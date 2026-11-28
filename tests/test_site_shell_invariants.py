@@ -197,14 +197,14 @@ class TestSiteShellInvariants(unittest.TestCase):
             f"Informal first_order / 1st-Order terminology found in site-shell HTML: {offenders}",
         )
 
+        # [WHY] Only -framework, -theory and -system are names (set_theory_prover/docs/decisions.txt,
+        # entry "names"); "-prover" is merely a synonym of "-system" and is not required.
         required_terms = (
             "MKTD1-framework",
             "MKTD1-system",
-            "MKTD1-prover",
             "MKTD1-theory",
             "MKTD2-framework",
             "MKTD2-system",
-            "MKTD2-prover",
             "MKTD2-theory",
         )
         for page_name in ("about.html", "obelisk_ai.html"):
