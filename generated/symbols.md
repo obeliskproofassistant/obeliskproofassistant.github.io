@@ -8,7 +8,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `{}^{\mathsf{code}}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/enc.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Goedel-Dunaev syntactic class code superscript (Constructor: HC (CpEnc ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Goedel-Dunaev syntactic class code superscript (Constructor: HC (CpEnc ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 2. `μ_Variable` (Explicit Typed Term Interpretation / Valuation for Variable sort (mu_Variable))
 - **ASCII**: `mu_Variable`
@@ -36,28 +36,28 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `{::}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/typing-colon.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level AST constructor typing double-colon :: (Isabelle/Pure style, distinct from object-level typing : and class membership in) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level AST constructor typing double-colon :: (Isabelle/Pure style, distinct from object-level typing : and class membership in) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 6. `⟾` (Meta-level functional AST constructor / higher-order binder arrow ==> (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication -->, MKTD2 type arrow ->, and set-function graph notation))
 - **ASCII**: `==>`
 - **LaTeX**: `{\color{#c084fc}{\Longrightarrow}}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level functional AST constructor / higher-order binder arrow ==&gt; (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication --&gt;, MKTD2 type arrow -&gt;, and set-function graph notation) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level functional AST constructor / higher-order binder arrow ==&gt; (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication --&gt;, MKTD2 type arrow -&gt;, and set-function graph notation) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 7. `↦` (AST constructor display / surface notation projection |-> (dStr))
 - **ASCII**: `|->`
 - **LaTeX**: `\mapsto`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/expression-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: AST constructor display / surface notation projection |-&gt; (dStr) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: AST constructor display / surface notation projection |-&gt; (dStr) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 8. `∘` (Meta-level constructor composition (o))
 - **ASCII**: `o`
 - **LaTeX**: `\circ`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level constructor composition (o) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level constructor composition (o) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 9. `∃!` (Exists and unique quantifier binder (Constructor: HP (TpExisUniq ...)))
 - **ASCII**: `exists!`
@@ -71,35 +71,35 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathcal{T}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/theory-tau.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Recursively Enumerable Base Class Theory T (Constructor: HI IpTau) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Recursively Enumerable Base Class Theory T (Constructor: HI IpTau) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 11. `𝘍` (Non-r.e. Theory F of the Intended Model (Constructor: HI IpFau))
 - **ASCII**: `Fau`
 - **LaTeX**: `\mathcal{F}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/theory-fau.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Non-r.e. Theory F of the Intended Model (Constructor: HI IpFau) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Non-r.e. Theory F of the Intended Model (Constructor: HI IpFau) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 12. `𝘌` (Unspecified Elementary Metatheory E in {I\Sigma_1, PA, T, NBG, MK})
 - **ASCII**: `Eau`
 - **LaTeX**: `\mathcal{E}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/theory-eau.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unspecified Elementary Metatheory E in {I\Sigma_1, PA, T, NBG, MK} &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unspecified Elementary Metatheory E in {I\Sigma_1, PA, T, NBG, MK} &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 13. `𝘞` (Schematic Formal Theory Variable W (W : Theory))
 - **ASCII**: `W`
 - **LaTeX**: `\mathcal{W}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/theory-wau.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Schematic Formal Theory Variable W (W : Theory) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Schematic Formal Theory Variable W (W : Theory) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 14. `𝒱` (Universal class of all sets V (Constructor: HC CpSets))
 - **ASCII**: `V`
 - **LaTeX**: `\mathcal{V}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/universal-class-const.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Universal class of all sets V (Constructor: HC CpSets) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Universal class of all sets V (Constructor: HC CpSets) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 15. `𝒫` (Powerclass / Exponent unary functional symbol (Constructor: HC (CpPower ...)))
 - **ASCII**: `Power`
@@ -232,21 +232,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathbf{1}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/unit-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Top type in MKTD2-system (ASCII: Unit, LaTeX: 1 / top, Constructor: UUnit / TTop) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Top type in MKTD2-system (ASCII: Unit, LaTeX: 1 / top, Constructor: UUnit / TTop) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 34. `𝟘` (Void / Empty / Bottom type in MKTD2-system (ASCII: Void, LaTeX: 0 / bottom, Constructor: UVoid / TBottom))
 - **ASCII**: `Void`
 - **LaTeX**: `\mathbf{0}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/void-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty / Bottom type in MKTD2-system (ASCII: Void, LaTeX: 0 / bottom, Constructor: UVoid / TBottom) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty / Bottom type in MKTD2-system (ASCII: Void, LaTeX: 0 / bottom, Constructor: UVoid / TBottom) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 35. `←→` (Logical bi-implication / equivalence connective on formulas (MKTD1-system: &lt;--&gt; / longleftrightarrow: leftarrow+rightarrow, Constructor: HP (TpIff ...)))
 - **ASCII**: `<-->`
 - **LaTeX**: `\longleftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iff-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Logical bi-implication / equivalence connective on formulas (MKTD1-system: &amp;lt;--&amp;gt; / longleftrightarrow: leftarrow+rightarrow, Constructor: HP (TpIff ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Logical bi-implication / equivalence connective on formulas (MKTD1-system: &amp;lt;--&amp;gt; / longleftrightarrow: leftarrow+rightarrow, Constructor: HP (TpIff ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 36. `⟷` (Logical bi-implication / equivalence connective on formulas (MKTD1-system: &lt;--&gt; / longleftrightarrow, Constructor: HP (TpIff ...)))
 - **ASCII**: `<-->`
@@ -260,70 +260,70 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\Leftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iff-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Logical bi-implication / equivalence connective on formulas (MKTD1-system: &amp;lt;--&amp;gt; / longleftrightarrow / Leftrightarrow, Constructor: HP (TpIff ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Logical bi-implication / equivalence connective on formulas (MKTD1-system: &amp;lt;--&amp;gt; / longleftrightarrow / Leftrightarrow, Constructor: HP (TpIff ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 38. `—→` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow, Constructor: HP (TpImpl ...)))
 - **ASCII**: `-->`
 - **LaTeX**: `\longrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 39. `-→` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow, Constructor: HP (TpImpl ...)))
 - **ASCII**: `-->`
 - **LaTeX**: `\longrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 40. `⟶` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow, Constructor: HP (TpImpl ...)))
 - **ASCII**: `-->`
 - **LaTeX**: `\longrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 41. `⇒` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow / Rightarrow, Constructor: HP (TpImpl ...)))
 - **ASCII**: `-->`
 - **LaTeX**: `\Rightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow / Rightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow / Rightarrow, Constructor: HP (TpImpl ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 42. `⇐` (Converse implication connective on formulas (MKTD1-system: &lt;-- / Leftarrow))
 - **ASCII**: `<--`
 - **LaTeX**: `\Leftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / Leftarrow) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / Leftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 43. `⟸` (Converse implication connective on formulas (MKTD1-system: &lt;-- / Longleftarrow))
 - **ASCII**: `<--`
 - **LaTeX**: `\Longleftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / Longleftarrow) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / Longleftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 44. `—↤` (Converse implication connective on formulas (MKTD1-system: &lt;-- / longleftarrow))
 - **ASCII**: `<--`
 - **LaTeX**: `\longleftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / longleftarrow) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / longleftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 45. `↤-` (Converse implication connective on formulas (MKTD1-system: &lt;-- / leftarrow-))
 - **ASCII**: `<--`
 - **LaTeX**: `\leftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / leftarrow-) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / leftarrow-) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 46. `↔` (Type-level equivalence / bi-arrow (MKTD2-system: &lt;-&gt; / leftrightarrow, Constructor: TIff))
 - **ASCII**: `<->`
 - **LaTeX**: `\leftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/type-iff.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Type-level equivalence / bi-arrow (MKTD2-system: &amp;lt;-&amp;gt; / leftrightarrow, Constructor: TIff) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Type-level equivalence / bi-arrow (MKTD2-system: &amp;lt;-&amp;gt; / leftrightarrow, Constructor: TIff) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 47. `→` (Function space / type arrow (MKTD2-system: -&gt; / rightarrow, Constructor: TArrow / Pi))
 - **ASCII**: `->`
@@ -337,14 +337,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\leftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Leftward arrow (MKTD2-system: &amp;lt;- / leftarrow) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Leftward arrow (MKTD2-system: &amp;lt;- / leftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 49. `×` (Binary Cartesian product type in MKTD2-system (ASCII: *, LaTeX: times, Constructor: UBinaryProduct / TProd))
 - **ASCII**: `*`
 - **LaTeX**: `\times`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/prod-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Binary Cartesian product type in MKTD2-system (ASCII: *, LaTeX: times, Constructor: UBinaryProduct / TProd) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Binary Cartesian product type in MKTD2-system (ASCII: *, LaTeX: times, Constructor: UBinaryProduct / TProd) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 50. `∧` (Logical conjunction connective (Constructor: HP (TpAnd ...)))
 - **ASCII**: `/\`
@@ -456,7 +456,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\dfrac`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/turnstile-derivability.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Gentzen horizontal inference bar separating rule premises (above) from conclusion (below) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Gentzen horizontal inference bar separating rule premises (above) from conclusion (below) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 66. `⪯` (Less than or equal in cardinality predicate symbol (Constructor: HP (TpLessEq ...)))
 - **ASCII**: `=<=`
@@ -477,7 +477,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\equiv`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/definitional-eq.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definitional / syntactic identity symbol &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definitional / syntactic identity symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 69. `Γ` (Context variable Gamma (Γ : Ctx))
 - **ASCII**: `Gamma`
@@ -512,21 +512,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\iota`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iota-binder.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definite description binder (Constructor: HC (CpIota ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definite description binder (Constructor: HC (CpIota ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 74. `ε` (Hilbert epsilon choice binder (Constructor: HC (CpEps ...)))
 - **ASCII**: `eps`
 - **LaTeX**: `\varepsilon`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/eps-binder.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Hilbert epsilon choice binder (Constructor: HC (CpEps ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Hilbert epsilon choice binder (Constructor: HC (CpEps ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 75. `κ` (Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)))
 - **ASCII**: `kappa`
 - **LaTeX**: `\kappa`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 76. `ω` (Smallest successor-inductive ordinal and subseteq-minimal successor-inductive class (Constructor: HC CpOmega))
 - **ASCII**: `omega`
@@ -547,70 +547,70 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `[\,]`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/empty-list-const.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Empty hypothesis context [] &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Empty hypothesis context [] &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 79. `{` (Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)))
 - **ASCII**: `{`
 - **LaTeX**: `\{`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 80. `}` (Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)))
 - **ASCII**: `}`
 - **LaTeX**: `\}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 81. `|` (Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)))
 - **ASCII**: `|`
 - **LaTeX**: `\mid`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 82. `(` (Left grouping / binder domain / ordered pair / application parenthesis)
 - **ASCII**: `(`
 - **LaTeX**: `(`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/parentheses.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Left grouping / binder domain / ordered pair / application parenthesis &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Left grouping / binder domain / ordered pair / application parenthesis &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 83. `)` (Right grouping / binder domain / ordered pair / application parenthesis)
 - **ASCII**: `)`
 - **LaTeX**: `)`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/parentheses.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Right grouping / binder domain / ordered pair / application parenthesis &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Right grouping / binder domain / ordered pair / application parenthesis &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 84. `:` (Typing judgment / conglomerate sort annotation colon (x:Class, A:Prop, T_e:Type))
+### 84. `:` (Typing colon: typed variable (x : A) in a binder, or judgement (e : S); not a symbol of the theory)
 - **ASCII**: `:`
 - **LaTeX**: `:`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/typing-colon.html`
 - **Definition**: [Primitive Kernel Judgment] Natural-Language Definition: Typing / conglomerate sort annotation (“term or variable t has type/conglomerate A”). Each type A : Type is a predicate on the conglomerate of all classes; Class is the constant-true predicate λ(C:Class).⊤.
 
-### 85. `@` (Stored-type annotation operator (@ in [x@T], analogous to : in x:T))
+### 85. `@` (Printer annotation: [x @ S] shows the sort S of the written symbol x (not the typing colon))
 - **ASCII**: `@`
 - **LaTeX**: `@`
 - **Category**: Operator / Connective / Constant
-- **Reference Page**: `symbols/typing-colon.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Stored-type annotation operator (@ in [x@T], analogous to : in x:T) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Reference Page**: `symbols/stored-type-brackets.html`
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Printer annotation: [x @ S] shows the sort S of the written symbol x (not the typing colon) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 86. `,` (Tuple, sequent context, and binder body separator comma (,))
 - **ASCII**: `,`
 - **LaTeX**: `,`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/comma-delim.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Tuple, sequent context, and binder body separator comma (,) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Tuple, sequent context, and binder body separator comma (,) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 87. `.` (Lambda binder body and sort projection separator (.))
 - **ASCII**: `.`
 - **LaTeX**: `.`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/dot-delim.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Lambda binder body and sort projection separator (.) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Lambda binder body and sort projection separator (.) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 88. `!` (At-most-one / uniqueness quantifier binder (Constructor: HP (TpUniq ...)))
 - **ASCII**: `!`
@@ -624,35 +624,35 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `/`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/subst-slash.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Capture-avoiding substitution slash ([t/x]) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Capture-avoiding substitution slash ([t/x]) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 90. `0` (von Neumann natural number 0 = empty set)
 - **ASCII**: `0`
 - **LaTeX**: `0`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-0.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 0 = empty set &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 0 = empty set &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 91. `1` (von Neumann natural number 1 = {0})
 - **ASCII**: `1`
 - **LaTeX**: `1`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-1.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 1 = {0} &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 1 = {0} &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 92. `2` (von Neumann natural number 2 = {0,1})
 - **ASCII**: `2`
 - **LaTeX**: `2`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-2.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 2 = {0,1} &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 2 = {0,1} &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 93. `3` (von Neumann natural number 3 = {0,1,2})
 - **ASCII**: `3`
 - **LaTeX**: `3`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-3.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 3 = {0,1,2} &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 3 = {0,1,2} &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 94. `≠` (Extensional inequality binary predicate symbol)
 - **ASCII**: `!=`
@@ -687,7 +687,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{Model}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/model-const.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Inner set model constant (Model) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Inner set model constant (Model) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 99. `Class` (Default Type Class (universal conglomerate / constant-true predicate on classes))
 - **ASCII**: `Class`
@@ -946,7 +946,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{NatModel}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/nat-model-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic model of natural numbers unary predicate symbol (NatModel) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic model of natural numbers unary predicate symbol (NatModel) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 136. `Ind` (Is successor-inductive (Peano-inductive) unary predicate symbol (Constructor: HP (TpInd ...)))
 - **ASCII**: `Ind`
@@ -974,42 +974,42 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathrm{LimitOrd}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/limit-ord-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Is a nonzero limit ordinal unary predicate symbol (Constructor: HP (TpSymbol (&quot;LimitOrd&quot;, ...))) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Is a nonzero limit ordinal unary predicate symbol (Constructor: HP (TpSymbol (&quot;LimitOrd&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 140. `IndexedUnionClosed` (Indexed-union closure unary predicate symbol (Constructor: HP (TpSymbol ("IndexedUnionClosed", ...))))
 - **ASCII**: `IndexedUnionClosed`
 - **LaTeX**: `\mathrm{IndexedUnionClosed}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/indexed-union-closed-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Indexed-union closure unary predicate symbol (Constructor: HP (TpSymbol (&quot;IndexedUnionClosed&quot;, ...))) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Indexed-union closure unary predicate symbol (Constructor: HP (TpSymbol (&quot;IndexedUnionClosed&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 141. `VStageLaws` (Von Neumann cumulative hierarchy recursion laws predicate symbol (Constructor: HP (TpSymbol ("VStageLaws", ...))))
 - **ASCII**: `VStageLaws`
 - **LaTeX**: `\mathrm{VStageLaws}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/v-stage-laws-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Von Neumann cumulative hierarchy recursion laws predicate symbol (Constructor: HP (TpSymbol (&quot;VStageLaws&quot;, ...))) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Von Neumann cumulative hierarchy recursion laws predicate symbol (Constructor: HP (TpSymbol (&quot;VStageLaws&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 142. `VStageGraph` (Canonical von Neumann cumulative hierarchy graph constant (Constructor: HC (CpSymbol ("VStageGraph", ...))))
 - **ASCII**: `VStageGraph`
 - **LaTeX**: `\mathrm{VStageGraph}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/v-stage-graph-const.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Canonical von Neumann cumulative hierarchy graph constant (Constructor: HC (CpSymbol (&quot;VStageGraph&quot;, ...))) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Canonical von Neumann cumulative hierarchy graph constant (Constructor: HC (CpSymbol (&quot;VStageGraph&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 143. `SetRankLaws` (Mirimanoff-von Neumann set rank recursion laws binary predicate symbol (Constructor: HP (TpSymbol ("SetRankLaws", ...))))
 - **ASCII**: `SetRankLaws`
 - **LaTeX**: `\mathrm{SetRankLaws}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-rank-laws-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Mirimanoff-von Neumann set rank recursion laws binary predicate symbol (Constructor: HP (TpSymbol (&quot;SetRankLaws&quot;, ...))) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Mirimanoff-von Neumann set rank recursion laws binary predicate symbol (Constructor: HP (TpSymbol (&quot;SetRankLaws&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 144. `SetRankGraph` (Canonical Mirimanoff-von Neumann set rank graph constant (Constructor: HC (CpSymbol ("SetRankGraph", ...))))
 - **ASCII**: `SetRankGraph`
 - **LaTeX**: `\mathrm{SetRankGraph}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-rank-graph-const.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Canonical Mirimanoff-von Neumann set rank graph constant (Constructor: HC (CpSymbol (&quot;SetRankGraph&quot;, ...))) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Canonical Mirimanoff-von Neumann set rank graph constant (Constructor: HC (CpSymbol (&quot;SetRankGraph&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 145. `Restrict` (Domain restriction binary functional symbol Restrict(F, A) (Constructor: HC (CpSymbol ("Restrict", ...))))
 - **ASCII**: `Restrict`
@@ -1044,14 +1044,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathrm{SubstVar}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/subst-var-op.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Reduced variable-substitution operator on classes SubstVar(t, x, v) = IF v = x THEN t ELSE v FI (Constructor: HC (CpSymbol (&quot;SubstVar&quot;, ...))) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Reduced variable-substitution operator on classes SubstVar(t, x, v) = IF v = x THEN t ELSE v FI (Constructor: HC (CpSymbol (&quot;SubstVar&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 150. `PiModel` (Set-theoretic dependent product section model PiModel(B))
 - **ASCII**: `PiModel`
 - **LaTeX**: `\mathrm{PiModel}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pi-binder.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic dependent product section model PiModel(B) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic dependent product section model PiModel(B) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 151. `H` (Class variable H (class-function / relation))
 - **ASCII**: `H`
@@ -1093,14 +1093,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{let}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/let-binder.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Explicit let-binder let x = t in e (Constructor: ELet) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Explicit let-binder let x = t in e (Constructor: ELet) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 157. `in` (Scope keyword of the explicit let-binder (Constructor: ELet))
 - **ASCII**: `in`
 - **LaTeX**: `\mathsf{in}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/let-binder.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Scope keyword of the explicit let-binder (Constructor: ELet) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Scope keyword of the explicit let-binder (Constructor: ELet) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 158. `Type` (Conglomerate / Type sort (predicates on the conglomerate of all classes))
 - **ASCII**: `Type`
@@ -1114,7 +1114,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{Ctx}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ctx-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Typing &amp; Hypothesis Context sort (Ctx) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Typing &amp; Hypothesis Context sort (Ctx) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 160. `Fm` (Object Formula syntactic sort (Fm = Bool.Expression))
 - **ASCII**: `Fm`
@@ -1135,49 +1135,49 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{Expression}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/expression-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Parameterized syntactic AST expression sort constructor (A.Expression) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Parameterized syntactic AST expression sort constructor (A.Expression) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 163. `Stmt` (Metatheoretic Sequent / Statement sort (Stmt))
 - **ASCII**: `Stmt`
 - **LaTeX**: `\mathsf{Stmt}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/stmt-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Metatheoretic Sequent / Statement sort (Stmt) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Metatheoretic Sequent / Statement sort (Stmt) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 164. `Theory` (Object & Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD2-theory in MKTD2-system))
 - **ASCII**: `Theory`
 - **LaTeX**: `\mathsf{Theory}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/theory-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Object &amp; Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD2-theory in MKTD2-system) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Object &amp; Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD2-theory in MKTD2-system) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 165. `Prf` (Formal Proof Certificate sort (Prf))
 - **ASCII**: `Prf`
 - **LaTeX**: `\mathsf{Prf}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/prf-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formal Proof Certificate sort (Prf) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formal Proof Certificate sort (Prf) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 166. `Term` (Polymorphic Term sort (Term / Term.Expression, Constructor: UTerm))
 - **ASCII**: `Term`
 - **LaTeX**: `\mathsf{Term}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/lcewip-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Polymorphic Term sort (Term / Term.Expression, Constructor: UTerm) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Polymorphic Term sort (Term / Term.Expression, Constructor: UTerm) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 167. `LOE` (Large Object Expression sort (LOE, Constructor: ULOE))
 - **ASCII**: `LOE`
 - **LaTeX**: `\mathsf{LOE}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/lcewip-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Large Object Expression sort (LOE, Constructor: ULOE) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Large Object Expression sort (LOE, Constructor: ULOE) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 168. `LCEWIP` (Polymorphic Term Expression sort (Term.Expression, formerly LCEWIP))
 - **ASCII**: `LCEWIP`
 - **LaTeX**: `\mathsf{Term.Expression}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/lcewip-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Polymorphic Term Expression sort (Term.Expression, formerly LCEWIP) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Polymorphic Term Expression sort (Term.Expression, formerly LCEWIP) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 169. `Enc` (Syntax & Context Variable Encoding functional symbol (Constructor: HC (CpEnc ...)))
 - **ASCII**: `Enc`
@@ -1205,21 +1205,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathrm{Fm.FV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fv-op.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Free Variables functional symbol (Fm.FV : Fm -&gt; Class.Expression, Constructor: HC (CpFV ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Free Variables functional symbol (Fm.FV : Fm -&gt; Class.Expression, Constructor: HC (CpFV ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 173. `Ctx.FV` (Context Free Variables functional symbol (Ctx.FV : Ctx.Expression -> Class.Expression, Constructor: HC (CpCtxFV ...)))
 - **ASCII**: `Ctx.FV`
 - **LaTeX**: `\mathrm{Ctx.FV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fv-op.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Context Free Variables functional symbol (Ctx.FV : Ctx.Expression -&gt; Class.Expression, Constructor: HC (CpCtxFV ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Context Free Variables functional symbol (Ctx.FV : Ctx.Expression -&gt; Class.Expression, Constructor: HC (CpCtxFV ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 174. `ClassTerm.FV` (Class-Term Free Variables functional symbol (ClassTerm.FV : Class.Expression -> Class.Expression, Constructor: HC (CpFV ...)))
 - **ASCII**: `ClassTerm.FV`
 - **LaTeX**: `\mathrm{ClassTerm.FV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fv-op.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Free Variables functional symbol (ClassTerm.FV : Class.Expression -&gt; Class.Expression, Constructor: HC (CpFV ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Free Variables functional symbol (ClassTerm.FV : Class.Expression -&gt; Class.Expression, Constructor: HC (CpFV ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 175. `FV` (Free Variables functional symbol (Fm.FV, Ctx.FV, ClassTerm.FV; Constructor: HC (CpFV ...)))
 - **ASCII**: `FV`
@@ -1233,21 +1233,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathrm{Fm.IFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ifv-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Is-Free-Variable binary predicate symbol (Fm.IFV : Variable.Expression * Fm -&gt; Fm, Constructor: HP (TpIFV ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Is-Free-Variable binary predicate symbol (Fm.IFV : Variable.Expression * Fm -&gt; Fm, Constructor: HP (TpIFV ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 177. `Ctx.IFV` (Context Is-Free-Variable binary predicate symbol (Ctx.IFV : Variable.Expression * Ctx.Expression -> Fm, Constructor: HP (TpCtxIFV ...)))
 - **ASCII**: `Ctx.IFV`
 - **LaTeX**: `\mathrm{Ctx.IFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ifv-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Context Is-Free-Variable binary predicate symbol (Ctx.IFV : Variable.Expression * Ctx.Expression -&gt; Fm, Constructor: HP (TpCtxIFV ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Context Is-Free-Variable binary predicate symbol (Ctx.IFV : Variable.Expression * Ctx.Expression -&gt; Fm, Constructor: HP (TpCtxIFV ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 178. `ClassTerm.IFV` (Class-Term Is-Free-Variable binary predicate symbol (ClassTerm.IFV : Variable.Expression * Class.Expression -> Fm, Constructor: HP (TpIFV ...)))
 - **ASCII**: `ClassTerm.IFV`
 - **LaTeX**: `\mathrm{ClassTerm.IFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ifv-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Is-Free-Variable binary predicate symbol (ClassTerm.IFV : Variable.Expression * Class.Expression -&gt; Fm, Constructor: HP (TpIFV ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Is-Free-Variable binary predicate symbol (ClassTerm.IFV : Variable.Expression * Class.Expression -&gt; Fm, Constructor: HP (TpIFV ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 179. `IFV` (Is Free Variable binary predicate symbol (Fm.IFV, Ctx.IFV, ClassTerm.IFV; Constructor: HP (TpIFV ...)))
 - **ASCII**: `IFV`
@@ -1261,14 +1261,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathrm{Fm.FFI}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ffi-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Free-For-Instantiation ternary predicate symbol (Fm.FFI : X.Expression * Variable.Expression * Fm -&gt; Fm, Constructor: HP (TpFFI ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Free-For-Instantiation ternary predicate symbol (Fm.FFI : X.Expression * Variable.Expression * Fm -&gt; Fm, Constructor: HP (TpFFI ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 181. `ClassTerm.FFI` (Class-Term Free-For-Instantiation ternary predicate symbol (ClassTerm.FFI : X.Expression * Variable.Expression * Class.Expression -> Fm, Constructor: HP (TpFFI ...)))
 - **ASCII**: `ClassTerm.FFI`
 - **LaTeX**: `\mathrm{ClassTerm.FFI}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ffi-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Free-For-Instantiation ternary predicate symbol (ClassTerm.FFI : X.Expression * Variable.Expression * Class.Expression -&gt; Fm, Constructor: HP (TpFFI ...)) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Free-For-Instantiation ternary predicate symbol (ClassTerm.FFI : X.Expression * Variable.Expression * Class.Expression -&gt; Fm, Constructor: HP (TpFFI ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 182. `FFI` (Free For Instantiation capture-avoidance predicate symbol (Fm.FFI, ClassTerm.FFI; Constructor: HP (TpFFI ...)))
 - **ASCII**: `FFI`
@@ -1282,7 +1282,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{ClassTerm}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/expression-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Syntactic Class Term sort (Class.Expression / ClassTerm) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Syntactic Class Term sort (Class.Expression / ClassTerm) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 184. `NFV` (Not Free Variable eigenvariable predicate symbol (NFV))
 - **ASCII**: `NFV`
@@ -1303,7 +1303,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{Name}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/name-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Syntactic variable-name sort (Name) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Syntactic variable-name sort (Name) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 187. `Bool` (Semantic Boolean truth-value type (Bool))
 - **ASCII**: `Bool`
@@ -1317,28 +1317,28 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\mathsf{true}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/bool-true.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Boolean truth value (true : Bool, distinct from formula Verum T / top and Unit type) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Boolean truth value (true : Bool, distinct from formula Verum T / top and Unit type) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 189. `false` (Boolean falsity value (false : Bool, distinct from formula Falsum F / bottom and Void type))
 - **ASCII**: `false`
 - **LaTeX**: `\mathsf{false}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/bool-false.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Boolean falsity value (false : Bool, distinct from formula Falsum F / bottom and Void type) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Boolean falsity value (false : Bool, distinct from formula Falsum F / bottom and Void type) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 190. `Unit` (Unit / Singleton Top type in MKTD2-system (Unit : Type, Constructor: UUnit / TTop))
 - **ASCII**: `Unit`
 - **LaTeX**: `\mathsf{Unit}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/unit-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Singleton Top type in MKTD2-system (Unit : Type, Constructor: UUnit / TTop) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Singleton Top type in MKTD2-system (Unit : Type, Constructor: UUnit / TTop) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 191. `Void` (Void / Empty Bottom type in MKTD2-system (Void : Type, Constructor: UVoid / TBottom))
 - **ASCII**: `Void`
 - **LaTeX**: `\mathsf{Void}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/void-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty Bottom type in MKTD2-system (Void : Type, Constructor: UVoid / TBottom) &mdash; see linked Personal Symbol Reference Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty Bottom type in MKTD2-system (Void : Type, Constructor: UVoid / TBottom) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 192. `Prop` (Curry-Howard Universe of Propositions (Prop))
 - **ASCII**: `Prop`

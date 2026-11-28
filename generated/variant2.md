@@ -13,7 +13,7 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 
 - **Live Kernel Audit:** 192/192 Mechanically Type-Checked Records (169 Derived Theorems, 16 Conservative Definitions, 7 Irreducible MK/NBG Axioms).
 - **Machine-Readable JSON Database:** [nbg_library.json](nbg_library.json)
-- **MKTD1-system Complete Entity Database (Markdown):** [manual.md](manual.md)
+- **MKTD1: all entries (Markdown):** [manual.md](manual.md)
 
 ### NBG-001 `thm_A01` (Derived)
 
