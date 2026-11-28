@@ -666,7 +666,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `=`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/eq-pred.html`
-- **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (RulClassComprehension (3.01)), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (ThmExtensionality (3.10)), and Intensionality (ThmIntensionality (3.11)).
+- **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (AxmLeftInSound (3.08), AxmRightInSound (3.09)), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (ThmExtensionality (3.10)), and Intensionality (ThmIntensionality (3.11)).
 
 ### 96. `valOf` (Evaluation of a function/family (Constructor: HC (CpValOf ...)))
 - **ASCII**: `valOf`
