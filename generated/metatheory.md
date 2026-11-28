@@ -69,7 +69,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaInstantiation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Postulated reflective universal instantiation schema (requiring Fm.FFI(t, v, φ) as enforced in IncompletenessMechanization.law_4_01_meta_instantiation), accompanied by a kernel-checked object-level instance (thm_4_01_meta_instantiation / sequent_4_01_instantiation : Thm, checked by Thm.checkPipeline and Thm.slow_check).
+- **Kernel Note:** Unchecked postulate. It requires that t is free for v in φ (Fm.FFI(t, v, φ)). One object-level instance is checked by the kernel (sequent_4_01_instantiation).
 - **Standalone Certificate:** [proofs/AxmMetaInstantiation.html](proofs/AxmMetaInstantiation.html)
 
 ### 4.02 `AxmMetaGeneralisation` — Generalisation (Axiom)
@@ -81,7 +81,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaGeneralisation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Postulated reflective context-indexed generalisation schema with explicit context freshness guard ¬Ctx.IFV(v, Γ), accompanied by a kernel-checked object-level instance (thm_4_02_meta_generalisation / sequent_4_02_generalisation : Thm). (A theory 𝘞 is assumed here to contain only closed axioms without free variables, so v has no free occurrences in 𝘞 whenever ¬Ctx.IFV(v, Γ) holds.)
+- **Kernel Note:** Unchecked postulate. v must not be free in Γ (¬Ctx.IFV(v, Γ)); the theory 𝘞 is assumed to have only closed axioms, so v is not free in 𝘞 either. One object-level instance is checked by the kernel (sequent_4_02_generalisation).
 - **Standalone Certificate:** [proofs/AxmMetaGeneralisation.html](proofs/AxmMetaGeneralisation.html)
 
 ### 4.03 `AxmMetaConecessitation` — CoNecessitation (Axiom)
@@ -105,7 +105,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `DefAtMostOneBinder (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed. Until 2026-11-28 the formula used the fixed names x, y without these conditions, although this comment listed them (#8112).
+- **Kernel Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed.
 - **Standalone Certificate:** [proofs/DefAtMostOneBinder.html](proofs/DefAtMostOneBinder.html)
 
 ### 4.05 `DefExistsUniqueBinder` — Quantifier “exists and unique” (Definition)
@@ -129,7 +129,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaClassComprehension (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Postulated reflective class comprehension schema guarded by Fm.FFI(k, x, φ), accompanied by a kernel-checked object-level instance (thm_4_06_meta_class_comprehension / sequent_4_06_comprehension : Thm, checked by Thm.checkPipeline and Thm.slow_check).
+- **Kernel Note:** Unchecked postulate. It requires that k is free for x in φ (Fm.FFI(k, x, φ)). One object-level instance is checked by the kernel (sequent_4_06_comprehension).
 - **Standalone Certificate:** [proofs/AxmMetaClassComprehension.html](proofs/AxmMetaClassComprehension.html)
 
 ## 5. Incompleteness-Related Statements (5.01-5.02) (5.01-5.02)
