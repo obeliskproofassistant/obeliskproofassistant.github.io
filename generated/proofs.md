@@ -25,7 +25,7 @@ Classical propositional calculus axiom schemas (A01-A13) and Modus Ponens.
 - **Identifier:** `RulModusPonens` (entry `1.14`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `(⟦𝛂⟧, (⟦𝛂⟧—→⟦𝛃⟧) ─── ⟦𝛃⟧)`
 - **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧, (⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧) ─── ⟦[𝛃@Fm.Expression]⟧)`
-- **Proof Constructor:** `PMP_prf (p, q)`
+- **Proof Term:** `inference rule; kernel proof node: PMP_prf (..., ...)`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
 - **Standalone Certificate:** [proofs/RulModusPonens.html](proofs/RulModusPonens.html)
 
@@ -38,7 +38,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Identifier:** `RulForallInstantiation` (entry `2.02`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((∀(⦃x⦄:⟦X⟧)⟦𝛗⟧)—→⟦𝛗[t/x]⟧)`
 - **Scheme of Types (Unicode):** `((∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)—→⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧)`
-- **Proof Constructor:** `PForaL_prf (φ, T, x, p)`
+- **Proof Term:** `inference rule; kernel proof node: PForaL_prf (...)`
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
 - **Kernel Note:** Inference rule schema (0-premise Hilbert-style axiom schema) of Universal Instantiation ((∀(x:X)𝛗) —→ 𝛗[t/x], i.e., ((forall (x:X) phi) -> phi[t/x])) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗).
@@ -49,7 +49,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Identifier:** `RulExistsInstantiation` (entry `2.03`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `(⟦𝛗[t/x]⟧—→∃(⦃x⦄:⟦X⟧)⟦𝛗⟧)`
 - **Scheme of Types (Unicode):** `(⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧—→∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)`
-- **Proof Constructor:** `PExisR_prf (φ, T, x, p)`
+- **Proof Term:** `inference rule; kernel proof node: PExisR_prf (...)`
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
 - **Kernel Note:** Inference rule schema (0-premise Hilbert-style axiom schema) of Existential Introduction (𝛗[t/x] —→ (∃(x:X)𝛗), i.e., (phi[t/x] -> (exists (x:X) phi))) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗). Dual to Universal Instantiation.
@@ -60,7 +60,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Identifier:** `RulForallAbstraction` (entry `2.04`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((⟦𝛃⟧—→⟦𝛂⟧) ─── (⟦𝛃⟧—→∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
 - **Scheme of Types (Unicode):** `((⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧) ─── (⟦[𝛃@Fm.Expression]⟧—→∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
-- **Proof Constructor:** `PForaR_prf (φ, x, x', T, p)`
+- **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm))`
 - **Kernel Note:** Inference rule schema of Universal Abstraction (Bernays' first quantifier rule, specialized to theorem derivations with empty undischarged context Γ = []): from ⊢ 𝛃 —→ 𝛂 infer ⊢ 𝛃 —→ ∀(x:X)𝛂, with formula freshness side condition NFV(X, x, 𝛃) (x not free in 𝛃). Under non-empty contexts Γ, the kernel rule PForaR_prf additionally enforces ¬Ctx.IFV(x, Γ).
@@ -71,7 +71,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Identifier:** `RulExistsAbstraction` (entry `2.05`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((⟦𝛂⟧—→⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧))`
 - **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧) ─── ((∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧)—→⟦[𝛃@Fm.Expression]⟧))`
-- **Proof Constructor:** `PExisL_prf (φ, x, x', T, p)`
+- **Proof Term:** `inference rule; kernel proof node: PExisL_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm))`
 - **Kernel Note:** Inference rule schema of Existential Elimination (Bernays' second quantifier rule, specialized to theorem derivations with empty undischarged context Γ = []): from ⊢ 𝛂 —→ 𝛃 infer ⊢ (∃(x:X)𝛂) —→ 𝛃, with formula freshness side condition NFV(X, x, 𝛃) (x not free in 𝛃). Under non-empty contexts Γ, the kernel rule PExisL_prf additionally enforces ¬Ctx.IFV(x, Γ).
@@ -82,7 +82,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Identifier:** `RulGeneralisation` (entry `2.06`, kind: `Inference Rule`, status: `Admissible Rule (Kernel, Γ = [])`)
 - **Formula (Unicode):** `(⟦𝛂⟧ ─── (∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
 - **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
-- **Proof Constructor:** `PForaR_prf`
+- **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(x:Variable), (X:Type), (𝛂:Fm)]`
 - **Kernel Note:** Admissible theorem-level inference rule schema of Generalisation (specialized to empty undischarged hypothesis context Γ = [], where ¬Ctx.IFV(x, []) holds vacuously): from theorem ⊢ 𝛂 infer ⊢ ∀(x:X)𝛂 (derivable from 1.13 AxmPropVerum and 2.04 RulForallAbstraction with 𝛃 := ⊤). For derivations under arbitrary contexts Γ, see 4.02 DefMetaGeneralisation, which explicitly requires the context freshness side condition ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/RulGeneralisation.html](proofs/RulGeneralisation.html)
@@ -96,7 +96,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `RulClassComprehension` (entry `3.01`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((⦃x⦄∈{⦃x⦄|⟦𝛗⟧})←→((⦃x⦄ set)∧⟦𝛗⟧))`
 - **Scheme of Types (Unicode):** `(([⦃[x@Variable.Expression]⦄@Class.Expression]∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})←→(([⦃[x@Variable.Expression]⦄@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))`
-- **Proof Constructor:** `PComprAx_prf (φ)`
+- **Proof Term:** `inference rule; kernel proof node: PComprAx_prf`
 - **Judgements:** `[(x:Variable), (𝛗:Fm)]`
 - **Kernel Note:** Impredicative Morse-Kelley (MKTD1-theory) class comprehension schema for variable x: ((x ∈ {x | 𝛗}) ⟷ ((x set) ∧ 𝛗)), where 𝛗 : Fm may contain arbitrary class quantifiers. Note that the binder x inside {x | 𝛗} binds occurrences of x in 𝛗 while x on the left of ∈ and in (x set) is free; this diagonal variable-instance form is completely sound and yields the general term instance (k ∈ {x | 𝛗}) ⟷ ((k set) ∧ (let x = k in 𝛗)) via 4.06 AxmMetaClassComprehension under Fm.FFI((k:Class.Expression), x, 𝛗).
 - **Standalone Certificate:** [proofs/RulClassComprehension.html](proofs/RulClassComprehension.html)
@@ -106,8 +106,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmEmptySetIsSubclass` (entry `3.07`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(∅⊆X))`
 - **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(∅⊆[X@Class.Expression]))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 95 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (95 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass`
 - **Kernel Prf Nodes:** `95`
@@ -119,8 +118,7 @@ PForaR_prf (...)`
 - **Identifier:** `AxmIntensionality` (entry `3.11`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)(((X set)∧(Y set))—→((∀(W:Class)((X∈W)←→(Y∈W)))—→(X=Y))))`
 - **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))—→((∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])←→([Y@Class.Expression]∈[W@Class.Expression])))—→([X@Class.Expression]=[Y@Class.Expression]))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 277 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (277 kernel proof nodes)`
 - **Axioms Used:** `RulClassComprehension`
 - **Definitions Used:** `DefSubclass, DefIff, DefClassEq`
 - **Kernel Prf Nodes:** `277`
@@ -132,8 +130,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmOrdinalsIsOrdinal` (entry `3.18`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ord(On)`
 - **Scheme of Types (Unicode):** `Ord(On)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 555 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (555 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension`
 - **Definitions Used:** `DefIsSet, DefIff, DefClassOfOrdinals, DefOrdinalClass, DefTransitiveClass, DefSubclass`
 - **Kernel Prf Nodes:** `555`
@@ -145,8 +142,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmFamilyEvaluation` (entry `3.37`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(x:Class)(((F family)∧(x∈Dom(F)))—→(F(x)=⋃{s|(x,s)∈F})))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([F@Class.Expression] family)∧([x@Class.Expression]∈Dom([F@Class.Expression])))—→([F@Class.Expression]([x@Class.Expression])=⋃{[s@Class.Expression]|([x@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]})))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 354 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (354 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmIfTrue`
 - **Definitions Used:** `DefValueAtArg, DefBigDomain, DefIff, DefSubclass, DefClassEq`
 - **Kernel Prf Nodes:** `354`
@@ -158,8 +154,7 @@ PForaR_prf (...)`
 - **Identifier:** `DefSigmaModel` (entry `3.38`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)((B family)—→(((x∈Dom(B))∧(y∈B(x)))←→((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(B))∧(b∈B(a))))}))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([B@Class.Expression] family)—→((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))←→(([x@Class.Expression],[y@Class.Expression])∈{[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 1249099 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (1249099 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmHeredity, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
 - **Definitions Used:** `DefIsSet, DefIff, DefBinaryUnion, DefSubclass, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefUniversalClass, DefPairfulClass, DefValueAtArg`
 - **Kernel Prf Nodes:** `1249099`
@@ -171,8 +166,7 @@ PForaR_prf (...)`
 - **Identifier:** `DefPiPredicateModel` (entry `3.39`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(f:Class)(((B family)∧((f family)∧((Dom(f)=Dom(B))∧∀(u:Class)((u∈Dom(B))—→(f(u)∈B(u))))))—→∀(x:Class)((x∈Dom(B))—→(f(x)∈B(x)))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([B@Class.Expression] family)∧(([f@Class.Expression] family)∧((Dom([f@Class.Expression])=Dom([B@Class.Expression]))∧∀([u@Variable]:[Class@Type])(([u@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([u@Class.Expression])∈[B@Class.Expression]([u@Class.Expression]))))))—→∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 25 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (25 kernel proof nodes)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `25`
@@ -184,8 +178,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmUniversalClassInductive` (entry `3.58`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ind(V)`
 - **Scheme of Types (Unicode):** `Ind(V)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 3511 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (3511 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, AxmPropVerum, PairSetAx, AxmUnion, AxmRightInSound`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefUniversalClass, DefUnorderedPair, DefPairfulClass, DefSingletonSet, DefClassEq, DefIsSet, DefBinaryUnion, DefUnaryUnion, DefInductiveClass`
 - **Kernel Prf Nodes:** `3511`
@@ -197,8 +190,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmOmegaInductive` (entry `3.59`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ind(ω)`
 - **Scheme of Types (Unicode):** `Ind(ω)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 160 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (160 kernel proof nodes)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
 - **Definitions Used:** `DefInductiveClass, DefIff, DefOmega`
 - **Kernel Prf Nodes:** `160`
@@ -210,8 +202,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmOrdinalsInductive` (entry `3.60`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ind(On)`
 - **Scheme of Types (Unicode):** `Ind(On)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 2705 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (2705 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, AxmExponent`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefTransitiveClass, DefOrdinalClass, DefClassOfOrdinals, DefBinaryUnion, DefIsSet, DefPowerClass, DefSingletonSet, DefClassEq, DefInductiveClass`
 - **Kernel Prf Nodes:** `2705`
@@ -223,8 +214,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmOmegaTransitive` (entry `3.61`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Tr(ω)`
 - **Scheme of Types (Unicode):** `Tr(ω)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 2696 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (2696 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, AxmRightInSound`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefInductiveClass, DefOmega, DefTransitiveClass, DefOrdinalClass, DefIsSet, DefBinaryUnion, DefSingletonSet, DefClassEq`
 - **Kernel Prf Nodes:** `2696`
@@ -236,8 +226,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmOmegaOrdinal` (entry `3.62`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ord(ω)`
 - **Scheme of Types (Unicode):** `Ord(ω)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 5419 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (5419 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, AxmRightInSound`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefInductiveClass, DefOmega, DefTransitiveClass, DefOrdinalClass, DefIsSet, DefBinaryUnion, DefSingletonSet, DefClassEq`
 - **Kernel Prf Nodes:** `5419`
@@ -249,8 +238,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmOmegaInOrdinals` (entry `3.63`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(ω∈On)`
 - **Scheme of Types (Unicode):** `(ω∈On)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 5479 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (5479 kernel proof nodes)`
 - **Axioms Used:** `AxmOmegaIsSet, AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmHeredity, AxmRightInSound`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefInductiveClass, DefOmega, DefTransitiveClass, DefOrdinalClass, DefIsSet, DefBinaryUnion, DefSingletonSet, DefClassEq, DefClassOfOrdinals`
 - **Kernel Prf Nodes:** `5479`
@@ -262,8 +250,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmOmegaCardinal` (entry `3.65`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Card(ω)`
 - **Scheme of Types (Unicode):** `Card(ω)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 60352498 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (60352498 kernel proof nodes)`
 - **Axioms Used:** `AxmOmegaIsSet, AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmHeredity, AxmRightInSound, PairSetAx, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropDisjElim, AxmExponent, DefAtMostOneBinder, DefExistsUniqueBinder, AxmIfTrue, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefInductiveClass, DefOmega, DefTransitiveClass, DefOrdinalClass, DefIsSet, DefBinaryUnion, DefSingletonSet, DefClassEq, DefClassOfOrdinals, DefBigDomain, DefDunaevOrderedPair, DefUnorderedPair, DefUniversalClass, DefPairfulClass, DefPowerClass, DefHasConcentratedValues, DefValueAtArg, DefUnaryUnion, DefIsProperClass, DefFlatValues, DefFamily, DefIsSetValued, DefClassFunction, DefRelationalImage, DefInjectiveClassFunction, DefCardLessEq, DefCardinality, DefBinaryIntersection, DefUnaryIntersection, DefIsCardinal`
 - **Kernel Prf Nodes:** `60352498`
@@ -275,8 +262,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmOrdinalsCardinal` (entry `3.66`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Card(On)`
 - **Scheme of Types (Unicode):** `Card(On)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 1141 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (1141 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropVerum, AxmSizeLimitation, CardLessOrderAx, AxmPropNegElim, AxmPropExFalso`
 - **Definitions Used:** `DefCardinality, DefBinaryIntersection, DefIff, DefIsSet, DefSubclass, DefUniversalClass, DefCardLess, DefUnaryIntersection, DefClassEq, DefIsCardinal`
 - **Kernel Prf Nodes:** `1141`
@@ -288,8 +274,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmUniversalClassNotCardinal` (entry `3.67`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(¬Card(V))`
 - **Scheme of Types (Unicode):** `(¬Card(V))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 6099 *)
-PNegR_prf (...)`
+- **Proof Term:** `PNegR_prf (...)  (6099 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmPropVerum, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, AxmRightInSound, AxmPropNegElim`
 - **Definitions Used:** `DefIsCardinal, DefIff, DefUniversalClass, DefUnorderedPair, DefPairfulClass, DefEmptySet, DefSubclass, DefSingletonSet, DefClassEq, DefCardinality, DefBinaryIntersection, DefIsSet, DefClassOfOrdinals, DefOrdinalClass, DefTransitiveClass`
 - **Kernel Prf Nodes:** `6099`
@@ -301,8 +286,7 @@ PNegR_prf (...)`
 - **Identifier:** `ThmUniversalClassIsUniverse` (entry `3.69`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(V universe)`
 - **Scheme of Types (Unicode):** `(V universe)`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 910 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (910 kernel proof nodes)`
 - **Axioms Used:** `AxmOmegaIsSet, AxmPropVerum, RulClassComprehension, AxmLeftInSound, AxmHeredity, AxmExponent, CardLessOrderAx, AxmSizeLimitation, PairSetAx`
 - **Definitions Used:** `DefIff, DefUniversalClass, DefIsSet, DefSubclass, DefTransitiveClass, DefHereditaryClass, DefPowerfulClass, DefCardLess, DefTightClass, DefUnorderedPair, DefPairfulClass, DefGrothendieckUniverse`
 - **Kernel Prf Nodes:** `910`
@@ -314,8 +298,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmTransitiveClassInduction` (entry `3.71`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(K:Class)∀(A:Class)((Tr(K)∧((K∩𝒫(A))⊆A))—→(K⊆A)))`
 - **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((Tr([K@Class.Expression])∧(([K@Class.Expression]∩𝒫([A@Class.Expression]))⊆[A@Class.Expression]))—→([K@Class.Expression]⊆[A@Class.Expression])))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 1224 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (1224 kernel proof nodes)`
 - **Axioms Used:** `AxmPropVerum, RulClassComprehension, AxmLeftInSound, AxmRegularity`
 - **Definitions Used:** `DefIsSet, DefIff, DefUniversalClass, DefPowerClass, DefTransitiveClass, DefSubclass, DefBinaryIntersection`
 - **Kernel Prf Nodes:** `1224`
@@ -327,8 +310,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmDunaevFirstProjection` (entry `3.77`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)({a|{{{{a}}},{∅}}∈(A,B)}=A))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])({[a@Class.Expression]|{{{{[a@Class.Expression]}}},{∅}}∈([A@Class.Expression],[B@Class.Expression])}=[A@Class.Expression]))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 41145 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (41145 kernel proof nodes)`
 - **Axioms Used:** `RulClassComprehension, AxmLeftInSound, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, PairSetAx, AxmPropVerum, AxmRightInSound, AxmPropNegElim, AxmRegularity`
 - **Definitions Used:** `DefIff, DefDunaevOrderedPair, DefBinaryUnion, DefEmptySet, DefSubclass, DefClassEq, DefUnorderedPair, DefSingletonSet, DefUniversalClass, DefPairfulClass, DefIsSet, DefPowerClass`
 - **Kernel Prf Nodes:** `41145`
@@ -340,8 +322,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmDunaevSecondProjection` (entry `3.78`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)({b|{{{{b}}},{∅,{∅}}}∈(A,B)}=B))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])({[b@Class.Expression]|{{{{[b@Class.Expression]}}},{∅,{∅}}}∈([A@Class.Expression],[B@Class.Expression])}=[B@Class.Expression]))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 38665 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (38665 kernel proof nodes)`
 - **Axioms Used:** `RulClassComprehension, AxmLeftInSound, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, PairSetAx, AxmPropVerum, AxmRightInSound, AxmPropNegElim, AxmRegularity`
 - **Definitions Used:** `DefIff, DefDunaevOrderedPair, DefBinaryUnion, DefEmptySet, DefSubclass, DefClassEq, DefUnorderedPair, DefSingletonSet, DefUniversalClass, DefPairfulClass, DefIsSet, DefPowerClass`
 - **Kernel Prf Nodes:** `38665`
@@ -353,8 +334,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmUniverseInterOnIsOrdinal` (entry `3.85`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U universe)—→Ord((U∩On))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] universe)—→Ord(([U@Class.Expression]∩On))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 1693 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (1693 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension`
 - **Definitions Used:** `DefGrothendieckUniverse, DefIff, DefIsSet, DefClassOfOrdinals, DefOrdinalClass, DefTransitiveClass, DefSubclass, DefBinaryIntersection`
 - **Kernel Prf Nodes:** `1693`
@@ -366,8 +346,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmUniverseUnionClosedFromIndexedUnion` (entry `3.86`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)∀(f:Class)(((Tr(U)∧IndexedUnionClosed(U))∧((f class-function)∧((V⊆Dom(f))∧∀(a:Class)(f(a)=a))))—→∀(x:Class)((x∈U)—→(⋃x∈U))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])(((Tr([U@Class.Expression])∧IndexedUnionClosed([U@Class.Expression]))∧(([f@Class.Expression] class-function)∧((V⊆Dom([f@Class.Expression]))∧∀([a@Variable]:[Class@Type])([f@Class.Expression]([a@Class.Expression])=[a@Class.Expression]))))—→∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(⋃[x@Class.Expression]∈[U@Class.Expression]))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 3757 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (3757 kernel proof nodes)`
 - **Axioms Used:** `AxmPropVerum, RulClassComprehension, AxmLeftInSound, AxmRightInSound`
 - **Definitions Used:** `DefIsSet, DefIff, DefUniversalClass, DefSubclass, DefRelationalImage, DefClassEq, DefTransitiveClass, DefIndexedUnionClosed, DefUnaryUnion`
 - **Kernel Prf Nodes:** `3757`
@@ -379,8 +358,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmUniverseInterOnIsLimitOrdinal` (entry `3.87`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)(((U universe)∧∀(x:Class)((x∈U)—→(⋃x∈U)))—→LimitOrd((U∩On))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((([U@Class.Expression] universe)∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(⋃[x@Class.Expression]∈[U@Class.Expression])))—→LimitOrd(([U@Class.Expression]∩On))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 12286 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (12286 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmRightInSound, PairSetAx`
 - **Definitions Used:** `DefGrothendieckUniverse, DefIff, DefIsSet, DefClassOfOrdinals, DefOrdinalClass, DefTransitiveClass, DefSubclass, DefBinaryIntersection, DefEmptySet, DefHereditaryClass, DefPairfulClass, DefUnorderedPair, DefSingletonSet, DefClassEq, DefBinaryUnion, DefUnaryUnion, DefLimitOrdinal`
 - **Kernel Prf Nodes:** `12286`
@@ -392,8 +370,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmVonNeumannStageSubUniverse` (entry `3.88`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(V:Class)∀(U:Class)((VStageLaws(V)∧(Tr(U)∧(LimitOrd((U∩On))∧∀(B:Class)((B∈(U∩On))—→(V(B)∈U)))))—→(V((U∩On))⊆U)))`
 - **Scheme of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(Tr([U@Class.Expression])∧(LimitOrd(([U@Class.Expression]∩On))∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))—→([V@Class.Expression]([B@Class.Expression])∈[U@Class.Expression])))))—→([V@Class.Expression](([U@Class.Expression]∩On))⊆[U@Class.Expression])))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 655 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (655 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmRightInSound`
 - **Definitions Used:** `DefVonNeumannStageLaws, DefIff, DefUnaryUnion, DefClassEq, DefSubclass, DefTransitiveClass`
 - **Kernel Prf Nodes:** `655`
@@ -405,8 +382,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmUniverseSubVonNeumannStage` (entry `3.89`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(V:Class)∀(R:Class)∀(U:Class)((VStageLaws(V)∧(SetRankLaws(R,V)∧(LimitOrd((U∩On))∧((∀(B:Class)((B∈(U∩On))—→(V(B)∈U)))∧∀(x:Class)((x∈U)—→(R(x)∈U))))))—→(U⊆V((U∩On)))))`
 - **Scheme of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(SetRankLaws([R@Class.Expression],[V@Class.Expression])∧(LimitOrd(([U@Class.Expression]∩On))∧((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))—→([V@Class.Expression]([B@Class.Expression])∈[U@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→([R@Class.Expression]([x@Class.Expression])∈[U@Class.Expression]))))))—→([U@Class.Expression]⊆[V@Class.Expression](([U@Class.Expression]∩On)))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 1626 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (1626 kernel proof nodes)`
 - **Axioms Used:** `RulClassComprehension, AxmLeftInSound`
 - **Definitions Used:** `DefIsSet, DefIff, DefSetRankLaws, DefClassOfOrdinals, DefBinaryIntersection, DefLimitOrdinal, DefSubclass, DefClassEq, DefUnaryUnion, DefVonNeumannStageLaws`
 - **Kernel Prf Nodes:** `1626`
@@ -418,8 +394,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmUniverseEqVonNeumannStageInterOn` (entry `3.90`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧(((U universe)∧∀(x:Class)((x∈U)—→(⋃x∈U)))∧((∀(B:Class)((B∈(U∩On))—→(VStageGraph(B)∈U)))∧∀(x:Class)((x∈U)—→(SetRankGraph(x)∈U))))))—→(LimitOrd((U∩On))∧(U=VStageGraph((U∩On))))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧((([U@Class.Expression] universe)∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(⋃[x@Class.Expression]∈[U@Class.Expression])))∧((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))—→(VStageGraph([B@Class.Expression])∈[U@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(SetRankGraph([x@Class.Expression])∈[U@Class.Expression]))))))—→(LimitOrd(([U@Class.Expression]∩On))∧([U@Class.Expression]=VStageGraph(([U@Class.Expression]∩On))))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 39444 *)
-PMP_prf (..., ...)`
+- **Proof Term:** `PMP_prf (..., ...)  (39444 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmRightInSound, PairSetAx`
 - **Definitions Used:** `DefGrothendieckUniverse, DefIff, DefIsSet, DefClassOfOrdinals, DefOrdinalClass, DefTransitiveClass, DefSubclass, DefBinaryIntersection, DefEmptySet, DefHereditaryClass, DefPairfulClass, DefUnorderedPair, DefSingletonSet, DefClassEq, DefBinaryUnion, DefUnaryUnion, DefLimitOrdinal, DefSetRankLaws, DefVonNeumannStageLaws`
 - **Kernel Prf Nodes:** `39444`
@@ -431,8 +406,7 @@ PMP_prf (..., ...)`
 - **Identifier:** `ThmTransfiniteApproxCoherence` (entry `3.95`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)((TransfiniteApprox(G,g)∧(TransfiniteApprox(G,h)∧((∀(z:Class)((g(pr1(z))=h(pr1(z)))—→((z∈g)←→(z∈h))))∧(A∈(Dom(g)∩Dom(h))))))—→((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))`
 - **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])∧(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧((∀([z@Variable]:[Class@Type])(([g@Class.Expression](pr1([z@Class.Expression]))=[h@Class.Expression](pr1([z@Class.Expression])))—→(([z@Class.Expression]∈[g@Class.Expression])←→([z@Class.Expression]∈[h@Class.Expression]))))∧([A@Class.Expression]∈(Dom([g@Class.Expression])∩Dom([h@Class.Expression]))))))—→((Restrict([g@Class.Expression],[A@Class.Expression])=Restrict([h@Class.Expression],[A@Class.Expression]))∧(([g@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([g@Class.Expression],[A@Class.Expression])))∧([g@Class.Expression]([A@Class.Expression])=[h@Class.Expression]([A@Class.Expression]))))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 18311 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (18311 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropVerum, AxmRegularity`
 - **Definitions Used:** `DefTransfiniteApproximation, DefIff, DefClassOfOrdinals, DefOrdinalClass, DefBinaryIntersection, DefIsSet, DefTransitiveClass, DefSubclass, DefUniversalClass, DefPowerClass, DefDomainRestriction, DefClassEq`
 - **Kernel Prf Nodes:** `18311`
@@ -444,8 +418,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmTransfiniteRecursionEquation` (entry `3.96`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(F:Class)∀(A:Class)((TransfiniteApprox(G,g)—→((g set)∧(g⊆TransfiniteRec(G))))∧(((∀(B:Class)((B∈On)—→∃(h:Class)(TransfiniteApprox(G,h)∧((B∈Dom(h))∧((F(B)=h(B))∧(Restrict(F,B)=Restrict(h,B)))))))∧(A∈On))—→(F(A)=G(Restrict(F,A))))))`
 - **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])—→(([g@Class.Expression] set)∧([g@Class.Expression]⊆TransfiniteRec([G@Class.Expression]))))∧(((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈On)—→∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(([B@Class.Expression]∈Dom([h@Class.Expression]))∧(([F@Class.Expression]([B@Class.Expression])=[h@Class.Expression]([B@Class.Expression]))∧(Restrict([F@Class.Expression],[B@Class.Expression])=Restrict([h@Class.Expression],[B@Class.Expression])))))))∧([A@Class.Expression]∈On))—→([F@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([F@Class.Expression],[A@Class.Expression]))))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 789 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (789 kernel proof nodes)`
 - **Axioms Used:** `RulClassComprehension, AxmLeftInSound`
 - **Definitions Used:** `DefTransfiniteApproximation, DefIff, DefSetFunction, DefIsSet, DefUnaryUnion, DefTransfiniteRecursionGraph, DefSubclass, DefClassEq`
 - **Kernel Prf Nodes:** `789`
@@ -457,8 +430,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmTransfiniteRecursionUniqueness` (entry `3.97`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)∀(A:Class)((((∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(F,B)))—→(F(B)=G(X))))∧∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(H,B)))—→(H(B)=G(X))))∧((∀(z:Class)((F(pr1(z))=H(pr1(z)))—→((z∈F)←→(z∈H))))∧(A∈On)))—→((Restrict(F,A)=Restrict(H,A))∧(F(A)=H(A)))))`
 - **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((((∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([F@Class.Expression],[B@Class.Expression])))—→([F@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([H@Class.Expression],[B@Class.Expression])))—→([H@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧((∀([z@Variable]:[Class@Type])(([F@Class.Expression](pr1([z@Class.Expression]))=[H@Class.Expression](pr1([z@Class.Expression])))—→(([z@Class.Expression]∈[F@Class.Expression])←→([z@Class.Expression]∈[H@Class.Expression]))))∧([A@Class.Expression]∈On)))—→((Restrict([F@Class.Expression],[A@Class.Expression])=Restrict([H@Class.Expression],[A@Class.Expression]))∧([F@Class.Expression]([A@Class.Expression])=[H@Class.Expression]([A@Class.Expression])))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 12773 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (12773 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropVerum, AxmRegularity`
 - **Definitions Used:** `DefIsSet, DefIff, DefClassOfOrdinals, DefOrdinalClass, DefTransitiveClass, DefSubclass, DefUniversalClass, DefPowerClass, DefDomainRestriction, DefClassEq`
 - **Kernel Prf Nodes:** `12773`
@@ -470,8 +442,7 @@ PForaR_prf (...)`
 - **Identifier:** `ThmVonNeumannHierarchyByTransfiniteRecursion` (entry `3.98`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(f:Class)∀(V:Class)∀(A:Class)(((∀(B:Class)¬(B∈Dom(f)))—→(VonNeumannStepG(f)=∅))∧(((V(A)=VonNeumannStepG(f))∧((Dom(f)=A)∧∀(B:Class)((B∈A)—→(f(B)=V(B)))))—→((VonNeumannStepG(f)=⋃{Y|∃(B:Class)((B∈A)∧(Y=𝒫(V(B))))})∧(V(A)=⋃{Y|∃(B:Class)((B∈A)∧(Y=𝒫(V(B))))})))))`
 - **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(((∀([B@Variable]:[Class@Type])¬([B@Class.Expression]∈Dom([f@Class.Expression])))—→(VonNeumannStepG([f@Class.Expression])=∅))∧((([V@Class.Expression]([A@Class.Expression])=VonNeumannStepG([f@Class.Expression]))∧((Dom([f@Class.Expression])=[A@Class.Expression])∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→([f@Class.Expression]([B@Class.Expression])=[V@Class.Expression]([B@Class.Expression])))))—→((VonNeumannStepG([f@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=𝒫([V@Class.Expression]([B@Class.Expression]))))})∧([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=𝒫([V@Class.Expression]([B@Class.Expression]))))})))))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 10507 *)
-PForaR_prf (...)`
+- **Proof Term:** `PForaR_prf (...)  (10507 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropNegElim, AxmPropExFalso`
 - **Definitions Used:** `DefVonNeumannStepGenerator, DefIff, DefUnaryUnion, DefSubclass, DefEmptySet, DefClassEq, DefPowerClass`
 - **Kernel Prf Nodes:** `10507`
@@ -487,7 +458,10 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Identifier:** `DefMetaConecessitation` (entry `4.03`, kind: `Inference Rule`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘍,[]⊢‹𝘍,Γ⊢𝛗›)—→(𝘍,Γ⊢𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘍,[]⊢‹𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]›)—→(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
-- **Proof Constructor:** `PKernelDef_prf ("DefMetaConecessitation")`
+- **Proof Term:** `PKernelDef_prf ("DefMetaConecessitation")  (1 kernel proof node)`
+- **Axioms Used:** `(none -- pure sequent / definitional)`
+- **Definitions Used:** `DefMetaConecessitation`
+- **Kernel Prf Nodes:** `1`
 - **Kernel Note:** If a formula  is derived in 𝘍 from the empty context, then the formula 𝛗 is derived in 𝘍 from the context Γ. Why this holds for 𝘍: for an arbitrary theory 𝘞, concluding (𝘞, Γ⊢𝛗) from (𝘞, [] ⊢ ) requires 1-consistency / Σ₁-soundness of 𝘞 (and for the r.e. base theory 𝘛, asserting internal co-necessitation would by Löb's theorem 5.01 trivialize 𝘛). Because 𝘍 is a non-r.e. theory of the intended model equipped with Soundness 3.72 ((𝘍, [] ⊢ ψ) → ⟦ψ⟧), instantiating 3.72 at ψ :=  directly yields (𝘍, Γ⊢𝛗).
 - **Standalone Certificate:** [proofs/DefMetaConecessitation.html](proofs/DefMetaConecessitation.html)
 
@@ -496,8 +470,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Identifier:** `ThmReducedVarSubstLaws` (entry `4.08`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((∀(t:Class)∀(x:Class)∀(v:Class)(((v=x)—→(SubstVar(t,x,v)=t))∧((¬(v=x))—→(SubstVar(t,x,v)=v))))∧((∀(x:Class)∀(v:Class)(SubstVar(x,x,v)=v))∧∀(a:Class)∀(x:Class)(SubstVar(a,x,x)=a)))`
 - **Scheme of Types (Unicode):** `((∀([t@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([v@Class.Expression]=[x@Class.Expression])—→(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[t@Class.Expression]))∧((¬([v@Class.Expression]=[x@Class.Expression]))—→(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])(SubstVar([x@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))∧∀([a@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])(SubstVar([a@Class.Expression],[x@Class.Expression],[x@Class.Expression])=[a@Class.Expression])))`
-- **Proof Constructor:** `(* Total kernel Prf nodes: 2069 *)
-PAndR_prf (..., ...)`
+- **Proof Term:** `PAndR_prf (..., ...)  (2069 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropNegElim, AxmPropExFalso, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefReducedVarSubst, DefIff, DefSubclass, DefIsSet, DefClassEq`
 - **Kernel Prf Nodes:** `2069`
@@ -513,7 +486,10 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Identifier:** `ThmLoeb` (entry `5.01`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(𝘌,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢𝛗)—→⟦𝛗⟧›)—→(𝘛,[]⊢𝛗)›))`
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘌,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢[𝛗@Fm.Expression])—→⟦[𝛗@Fm.Expression]⟧›)—→(𝘛,[]⊢[𝛗@Fm.Expression])›))`
-- **Proof Constructor:** `(the linked kernel proof has a different statement; see GitLab #8101)`
+- **Proof Term:** `PMP_prf (..., ...)  (16 kernel proof nodes)`
+- **Axioms Used:** `AxmPropFrege, AxmPropWeakening, AxmPropVerum`
+- **Definitions Used:** `ThmLoeb`
+- **Kernel Prf Nodes:** `16`
 - **Kernel Note:** Postulated, not derived: the MKTD1 kernel registers this statement as the unchecked GeneralDef ThmLoeb (general_definition_allowlist, newchecker/06_definitions.ML). An informal step-by-step trace exists only in the standalone model IncompletenessMechanization.derive_loeb_trace (incompleteness.ML), which is not connected to the kernel. Here 𝘌 ∈ {IΣ₁, PA, 𝘛, NBG, MK} is an unspecified elementary metatheory capable of proving HBL conditions D1-D3 for the r.e. base theory 𝘛 (specifically D3, formalized / internal Σ₁-completeness ψ —→ Pr_𝘛(⌜ψ⌝), which requires Σ₁-induction IΣ₁ and cannot be proved inside Robinson's arithmetic Q even though Q is externally Σ₁-complete for true Σ₁ sentences; see Hájek & Pudlák 1993; Bezboruah & Shepherdson 1976; Boolos 1993).
 - **Standalone Certificate:** [proofs/ThmLoeb.html](proofs/ThmLoeb.html)
 
@@ -522,7 +498,10 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Identifier:** `ThmSecondIncompleteness` (entry `5.02`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(𝘌,[]⊢‹(¬(𝘛,[]⊢‹⊥›))—→¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
 - **Scheme of Types (Unicode):** `(𝘌,[]⊢‹(¬(𝘛,[]⊢‹⊥›))—→¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
-- **Proof Constructor:** `(the linked kernel proof has a different statement; see GitLab #8101)`
+- **Proof Term:** `PMP_prf (..., ...)  (16 kernel proof nodes)`
+- **Axioms Used:** `AxmPropNegElim, AxmPropNegIntro, AxmPropWeakening, AxmPropFrege`
+- **Definitions Used:** `ThmSecondIncompleteness, ThmLoeb`
+- **Kernel Prf Nodes:** `16`
 - **Kernel Note:** Postulated, not derived: the MKTD1 kernel registers this statement as the unchecked GeneralDef ThmSecondIncompleteness (general_definition_allowlist, newchecker/06_definitions.ML). An informal step-by-step trace exists only in the standalone model IncompletenessMechanization.derive_second_incompleteness_trace (incompleteness.ML), which is not connected to the kernel. Formalized in the unspecified elementary metatheory 𝘌 ∈ {IΣ₁, PA, 𝘛, NBG, MK} for the r.e. object theory 𝘛 (whereas 𝘍 is non-r.e.).
 - **Standalone Certificate:** [proofs/ThmSecondIncompleteness.html](proofs/ThmSecondIncompleteness.html)
 

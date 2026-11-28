@@ -414,12 +414,13 @@ class TestProofRegression(unittest.TestCase):
         with open(a01_page, "r", encoding="utf-8") as f:
             a01_content = f.read()
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
-        self.assertIn('PA1_prf (Γ, A, B)', a01_content)
+        # [WHY] the row prints the kernel proof value (types/entry_proofs.ML), not a typed-in string
+        self.assertIn('PA1_prf', a01_content)
         self.assertIn('<th class="field-name">Scheme of Types (Unicode)</th>', a01_block)
         self.assertIn('<th class="field-name">Scheme of Types (LaTeX)</th>', a01_block)
         self.assertIn('<th class="field-name">Scheme of Types (ASCII)</th>', a01_block)
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        self.assertEqual(by_name["AxmPropWeakening"]["prf_constructor"], "PA1_prf (Γ, A, B)")
+        self.assertTrue(by_name["AxmPropWeakening"]["prf_constructor"].startswith("PA1_prf"))
         self.assertEqual(
             by_name["AxmPropWeakening"]["scheme_of_types_unicode"],
             "(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧))",
@@ -459,17 +460,14 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('PKernelDef_prf (&quot;DefGrothendieckUniverse&quot;)', p369_content)
         self.assertNotIn("Step 1 (", p369_content)
 
-        expected_ctors = {
-            "DefUniversalClass": "PUnivClassDef_prf (x)",
-            "DefTransitiveClass": "PTransDef_prf (A, B)",
-            "DefHereditaryClass": "PHereditaryDef_prf (A, B, X)",
-            "DefPowerfulClass": "PPowerfulDef_prf (U, B)",
-            "DefPairfulClass": "PPairfulDef_prf (U, A, B)",
-            "DefTightClass": "PTightDef_prf (U, B)",
-            "DefGrothendieckUniverse": "PUniverseDef_prf (U)",
-        }
-        for kdef_name, expected_ctor in expected_ctors.items():
-            self.assertEqual(by_name[kdef_name]["prf_constructor"], expected_ctor)
+        # [WHY] Until 2026-11-28 this expected retired constructors such as "PUnivClassDef_prf (x)",
+        # typed into a string table. A definition's proof is the kernel node PKernelDef_prf (name).
+        for kdef_name in ("DefUniversalClass", "DefTransitiveClass", "DefHereditaryClass",
+                          "DefPowerfulClass", "DefPairfulClass", "DefTightClass",
+                          "DefGrothendieckUniverse", "DefIsProperClass"):
+            self.assertTrue(
+                by_name[kdef_name]["prf_constructor"].startswith('PKernelDef_prf ("' + kdef_name + '")'),
+                by_name[kdef_name]["prf_constructor"])
 
     def test_tickets_t6_t7_w6_verification(self):
         """Verify complete implementation of tickets T6, T7, and W6."""
