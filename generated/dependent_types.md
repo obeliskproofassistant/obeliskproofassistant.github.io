@@ -16,7 +16,7 @@ Directly generated from `newchecker.ML` via `types/order_dependent_types.txt`.
 - **MKTD2-system JSON Database:** [nbg_library.json](nbg_library.json)
 - **Plain-Text Specification:** [output.txt](output.txt)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.100) (3.01-3.100)
+## 3. Set/Class-Theoretic Foundations (3.01-3.101) (3.01-3.101)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -26,8 +26,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)(Dom(F)={x|∃(b:Class)((x,b)∈F)}))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(Dom([F@Class.Expression])={[x@Class.Expression]|∃([b@Variable]:[Class@Type])(([x@Class.Expression],[b@Class.Expression])∈[F@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("DefBigDomain")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefBigDomain`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefBigDomain (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefBigDomain.html](proofs/DefBigDomain.html)
 
@@ -37,8 +37,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(Γ:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))—→(𝘞,Γ⊢‹⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
 - **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))—→(𝘞,[Γ@Ctx.Expression]⊢‹⟦IF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
 - **Proof Term:** `PKernelDef_prf ("DefClassConditional")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefClassConditional`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefClassConditional (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefClassConditional.html](proofs/DefClassConditional.html)
 
@@ -48,8 +48,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `∀(Tₑ:Type), ((simple_if(⟦Tₑ⟧):Bool→(⟦Tₑ⟧→(⟦Tₑ⟧→⟦Tₑ⟧)))∧∀(t₁:⟦Tₑ⟧)∀(t₂:⟦Tₑ⟧)((simple_if(⟦Tₑ⟧,true,t₁,t₂)=t₁)∧(simple_if(⟦Tₑ⟧,false,t₁,t₂)=t₂)))`
 - **Scheme of Types (Unicode):** `∀(Tₑ:Type), ((simple_if(⟦Tₑ⟧):Bool→(⟦Tₑ⟧→(⟦Tₑ⟧→⟦Tₑ⟧)))∧∀(t₁:⟦Tₑ⟧)∀(t₂:⟦Tₑ⟧)((simple_if(⟦Tₑ⟧,true,t₁,t₂)=t₁)∧(simple_if(⟦Tₑ⟧,false,t₁,t₂)=t₂)))`
 - **Proof Term:** `PKernelDef_prf ("DefSimpleConditional")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefSimpleConditional`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefSimpleConditional (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Ambient metalogical / type-theoretic non-dependent conditional schema over Type (bridging MKTD1's metalevel sort hierarchy with MKTD2-theory's typed function space; in the object-level class language of MKTD1-theory, see 3.22 DefClassConditional IF 𝛗 THEN A ELSE B FI and the kernel AST evaluation certificate def_simple_conditional_cert).
 - **Standalone Certificate:** [proofs/DefSimpleConditional.html](proofs/DefSimpleConditional.html)
@@ -60,8 +60,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `∀(Tₑ:Bool→Type), ((if_dep:Π(b:Bool),(⟦Tₑ(true)⟧→(⟦Tₑ(false)⟧→⟦Tₑ(b)⟧)))∧∀(b:Bool)∀(t₁:⟦Tₑ(true)⟧)∀(t₂:⟦Tₑ(false)⟧)((if_dep(b,t₁,t₂):⟦Tₑ(b)⟧)∧((if_dep(true,t₁,t₂)=t₁)∧(if_dep(false,t₁,t₂)=t₂))))`
 - **Scheme of Types (Unicode):** `∀(Tₑ:Bool→Type), ((if_dep:Π(b:Bool),(⟦Tₑ(true)⟧→(⟦Tₑ(false)⟧→⟦Tₑ(b)⟧)))∧∀(b:Bool)∀(t₁:⟦Tₑ(true)⟧)∀(t₂:⟦Tₑ(false)⟧)((if_dep(b,t₁,t₂):⟦Tₑ(b)⟧)∧((if_dep(true,t₁,t₂)=t₁)∧(if_dep(false,t₁,t₂)=t₂))))`
 - **Proof Term:** `PKernelDef_prf ("DefDependentConditional")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefDependentConditional`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefDependentConditional (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Ambient metalogical / type-theoretic dependent conditional schema over (Bool → Type) (bridging MKTD1's metalevel sort hierarchy with MKTD2-theory's dependent product Π(b:Bool); in the object-level class language of MKTD1-theory, see 3.22 DefClassConditional and the kernel AST evaluation certificate def_dependent_conditional_cert).
 - **Standalone Certificate:** [proofs/DefDependentConditional.html](proofs/DefDependentConditional.html)
@@ -72,8 +72,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)∀(a:Class)(F(a)=⟦IF (∃(s:Class)((a,s)∈F)) THEN ⋃{s|(a,s)∈F} ELSE V FI⟧))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])([F@Class.Expression]([a@Class.Expression])=⟦IF (∃([s@Variable]:[Class@Type])(([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression])) THEN ⋃{[s@Class.Expression]|([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]} ELSE V FI⟧))`
 - **Proof Term:** `PKernelDef_prf ("DefValueAtArg")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefValueAtArg`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefValueAtArg (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefValueAtArg.html](proofs/DefValueAtArg.html)
 
@@ -83,8 +83,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(f:Class)∀(A:Class)(f[A]={b|∃(a:Class)((a∈A)∧(f(a)=b))}))`
 - **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])([f@Class.Expression][[A@Class.Expression]]={[b@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[A@Class.Expression])∧([f@Class.Expression]([a@Class.Expression])=[b@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("DefRelationalImage")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefRelationalImage`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefRelationalImage (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefRelationalImage.html](proofs/DefRelationalImage.html)
 
@@ -94,8 +94,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(s:Class)((s singleton)←→(∃!(x:Class)(x∈s))))`
 - **Scheme of Types (Unicode):** `(∀([s@Variable]:[Class@Type])(([s@Class.Expression] singleton)←→(∃!([x@Variable]:[Class@Type])([x@Class.Expression]∈[s@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("DefIsSingleton")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefIsSingleton`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefIsSingleton (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefIsSingleton.html](proofs/DefIsSingleton.html)
 
@@ -105,8 +105,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)((F set-valued)←→(∀(x:Class)((x∈Dom(F))—→(F(x) set)))))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] set-valued)←→(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))—→([F@Class.Expression]([x@Class.Expression]) set)))))`
 - **Proof Term:** `PKernelDef_prf ("DefIsSetValued")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefIsSetValued`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefIsSetValued (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefIsSetValued.html](proofs/DefIsSetValued.html)
 
@@ -116,8 +116,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)((F concentrated set values)←→(∀(x:Class)((x∈Dom(F))—→((F(x) set)—→∃!(y:Class)((x,y)∈F))))))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] concentrated set values)←→(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))—→(([F@Class.Expression]([x@Class.Expression]) set)—→∃!([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[F@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("DefHasConcentratedValues")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefHasConcentratedValues`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefHasConcentratedValues (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefHasConcentratedValues.html](proofs/DefHasConcentratedValues.html)
 
@@ -127,8 +127,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)((F flat proper values)←→(∀(x:Class)((x∈Dom(F))—→((F(x) proper)—→∀(b:Class)(((x,b)∈F)—→(b singleton)))))))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] flat proper values)←→(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))—→(([F@Class.Expression]([x@Class.Expression]) proper)—→∀([b@Variable]:[Class@Type])((([x@Class.Expression],[b@Class.Expression])∈[F@Class.Expression])—→([b@Class.Expression] singleton)))))))`
 - **Proof Term:** `PKernelDef_prf ("DefFlatValues")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefFlatValues`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefFlatValues (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefFlatValues.html](proofs/DefFlatValues.html)
 
@@ -138,8 +138,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)((F family)←→((F concentrated set values)∧(F flat proper values))))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] family)←→(([F@Class.Expression] concentrated set values)∧([F@Class.Expression] flat proper values))))`
 - **Proof Term:** `PKernelDef_prf ("DefFamily")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefFamily`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefFamily (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefFamily.html](proofs/DefFamily.html)
 
@@ -149,8 +149,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)((F class-function)←→((F family)∧(F set-valued))))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] class-function)←→(([F@Class.Expression] family)∧([F@Class.Expression] set-valued))))`
 - **Proof Term:** `PKernelDef_prf ("DefClassFunction")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefClassFunction`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefClassFunction (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefClassFunction.html](proofs/DefClassFunction.html)
 
@@ -160,8 +160,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)((F injective)←→((F class-function)∧∀(x:Class)∀(y:Class)((((x∈Dom(F))∧(y∈Dom(F)))∧(F(x)=F(y)))—→(x=y)))))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] injective)←→(([F@Class.Expression] class-function)∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression]∈Dom([F@Class.Expression]))∧([y@Class.Expression]∈Dom([F@Class.Expression])))∧([F@Class.Expression]([x@Class.Expression])=[F@Class.Expression]([y@Class.Expression])))—→([x@Class.Expression]=[y@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("DefInjectiveClassFunction")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefInjectiveClassFunction`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefInjectiveClassFunction (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefInjectiveClassFunction.html](proofs/DefInjectiveClassFunction.html)
 
@@ -171,8 +171,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(f:Class)((f function)←→((f class-function)∧(f set))))`
 - **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])(([f@Class.Expression] function)←→(([f@Class.Expression] class-function)∧([f@Class.Expression] set))))`
 - **Proof Term:** `PKernelDef_prf ("DefSetFunction")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefSetFunction`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefSetFunction (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefSetFunction.html](proofs/DefSetFunction.html)
 
@@ -182,8 +182,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(s:Class)((s semi-singleton)←→(∀(x:Class)∀(y:Class)(((x∈s)∧(y∈s))—→(x=y)))))`
 - **Scheme of Types (Unicode):** `(∀([s@Variable]:[Class@Type])(([s@Class.Expression] semi-singleton)←→(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈[s@Class.Expression])∧([y@Class.Expression]∈[s@Class.Expression]))—→([x@Class.Expression]=[y@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("DefSemiSingleton")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefSemiSingleton`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefSemiSingleton (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefSemiSingleton.html](proofs/DefSemiSingleton.html)
 
@@ -193,8 +193,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(s:Class)∀(A:Class)((s sss A)←→((s semi-singleton)∧(s⊆A))))`
 - **Scheme of Types (Unicode):** `(∀([s@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([s@Class.Expression] sss [A@Class.Expression])←→(([s@Class.Expression] semi-singleton)∧([s@Class.Expression]⊆[A@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("DefSemiSingletonSubclass")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefSemiSingletonSubclass`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefSemiSingletonSubclass (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefSemiSingletonSubclass.html](proofs/DefSemiSingletonSubclass.html)
 
@@ -228,7 +228,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(B:Class)∀(f:Class)(((B family)∧((f family)∧((Dom(f)=Dom(B))∧∀(u:Class)((u∈Dom(B))—→(f(u)∈B(u))))))—→∀(x:Class)((x∈Dom(B))—→(f(x)∈B(x)))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([B@Class.Expression] family)∧(([f@Class.Expression] family)∧((Dom([f@Class.Expression])=Dom([B@Class.Expression]))∧∀([u@Variable]:[Class@Type])(([u@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([u@Class.Expression])∈[B@Class.Expression]([u@Class.Expression]))))))—→∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (25 kernel proof nodes)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
+- **Axioms Used:** `(none)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `25`
 - **Kernel Note:** Kernel proof term (thm_3_39_pi_predicate_model : Thm; historical identifier ThmPiPredicateModel retained for link stability): in MKTD1-theory, the dependent product predicate (f : Π(B)) is a macro abbreviation for ((f family) ∧ ((Dom(f) = Dom(B)) ∧ ∀(u:Class)((u ∈ Dom(B)) —→ (f(u) ∈ B(u))))), so the Π-elimination law ((B family ∧ f : Π(B)) —→ ∀(x:Class)((x ∈ Dom(B)) —→ (f(x) ∈ B(x)))) unfolds after macro expansion to the displayed universal projection theorem (bridged to primitive dependent product types in MKTD2-system via thm_232_pi_family_model_dependent_product_bridge).
@@ -240,8 +240,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A≼B)←→(∃(f:Class)((((f class-function)∧(A⊆Dom(f)))∧(f[A]⊆B))∧(f injective)))))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]≼[B@Class.Expression])←→(∃([f@Variable]:[Class@Type])(((([f@Class.Expression] class-function)∧([A@Class.Expression]⊆Dom([f@Class.Expression])))∧([f@Class.Expression][[A@Class.Expression]]⊆[B@Class.Expression]))∧([f@Class.Expression] injective)))))`
 - **Proof Term:** `PKernelDef_prf ("DefCardLessEq")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefCardLessEq`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefCardLessEq (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefCardLessEq.html](proofs/DefCardLessEq.html)
 
@@ -251,8 +251,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(K:Class)(|K|=(On∩⋂{a|(a∈On)∧(K≼a)})))`
 - **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(|[K@Class.Expression]|=(On∩⋂{[a@Class.Expression]|([a@Class.Expression]∈On)∧([K@Class.Expression]≼[a@Class.Expression])})))`
 - **Proof Term:** `PKernelDef_prf ("DefCardinality")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefCardinality`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefCardinality (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Defines the von Neumann initial-ordinal cardinality |K| = On ∩ ⋂{ a : Class | (a ∈ On) ∧ (K ≼ a) }: the intersection ⋂ of the class of all ordinal sets a ∈ On into which K injects (K ≼ a), intersected with On. Because the intersection of a non-empty class of ordinals is its least element, |K| equals the least ordinal a ∈ On with K ≼ a (the initial ordinal of K) when K is a well-orderable set, and equals On ∩ ⋂∅ = On ∩ V = On when no ordinal set a ∈ On satisfies K ≼ a (i.e., when K is a proper class). Paired in the kernel with CardLessOrderAx (PCardLessOrderAx_prf in 06_definitions.ML: ∀A∀B((|A| ≺ |B|) ⟷ (A ≺ B))).
 - **Standalone Certificate:** [proofs/DefCardinality.html](proofs/DefCardinality.html)
@@ -263,8 +263,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A≺B)←→(¬(B≼A))))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]≺[B@Class.Expression])←→(¬([B@Class.Expression]≼[A@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("DefCardLess")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefCardLess`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefCardLess (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Strict cardinality order A ≺ B ⟷ ¬(B ≼ A). Paired in the kernel with the cardinal-order reflection rule CardLessOrderAx (PCardLessOrderAx_prf in 06_definitions.ML: ∀(A:Class)∀(B:Class)((|A| ≺ |B|) ⟷ (A ≺ B))), which embodies the Global Choice / von Neumann cardinal-equipollence principle |K| ≈ K connecting 3.41 DefCardinality with 3.43 AxmSizeLimitation.
 - **Standalone Certificate:** [proofs/DefCardLess.html](proofs/DefCardLess.html)
@@ -275,7 +275,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(X:Class)((X∈V)←→(|X|≺|V|)))`
 - **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression]∈V)←→(|[X@Class.Expression]|≺|V|)))`
 - **Proof Term:** `PSizeLimAx_prf  (1 kernel proof node)`
-- **Axioms Used:** `AxmSizeLimitation`
+- **Axioms Used:** `AxmSizeLimitation (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Von Neumann Limitation of Size in initial-ordinal form (PSizeLimAx_prf): a class X is a set (X ∈ V) iff its initial-ordinal cardinality |X| (3.41 DefCardinality) is strictly smaller than |V| = On. Combined with the kernel's cardinal-order reflection rule CardLessOrderAx (PCardLessOrderAx_prf: (|A| ≺ |B|) ⟷ (A ≺ B), reflecting Global Choice V ≈ On), this yields (X ∈ V) ⟷ (X ≺ V) and hence Tight(V) in 3.69.
@@ -287,8 +287,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(A:Class)(Hereditary(A)←→(∀(B:Class)((B∈A)—→∀(X:Class)((X⊆B)—→(X∈A))))))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Hereditary([A@Class.Expression])←→(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→∀([X@Variable]:[Class@Type])(([X@Class.Expression]⊆[B@Class.Expression])—→([X@Class.Expression]∈[A@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("DefHereditaryClass")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefHereditaryClass`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefHereditaryClass (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefHereditaryClass.html](proofs/DefHereditaryClass.html)
 
@@ -298,8 +298,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(U:Class)(Powerful(U)←→(∀(B:Class)((B∈U)—→(𝒫(B)∈U)))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Powerful([U@Class.Expression])←→(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[U@Class.Expression])—→(𝒫([B@Class.Expression])∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("DefPowerfulClass")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefPowerfulClass`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefPowerfulClass (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefPowerfulClass.html](proofs/DefPowerfulClass.html)
 
@@ -309,8 +309,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(U:Class)(Pairful(U)←→(∀(A:Class)∀(B:Class)(((A∈U)∧(B∈U))—→({A,B}∈U)))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Pairful([U@Class.Expression])←→(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression]∈[U@Class.Expression])∧([B@Class.Expression]∈[U@Class.Expression]))—→({[A@Class.Expression],[B@Class.Expression]}∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("DefPairfulClass")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefPairfulClass`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefPairfulClass (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefPairfulClass.html](proofs/DefPairfulClass.html)
 
@@ -320,8 +320,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(U:Class)(Tight(U)←→(∀(B:Class)((B⊆U)—→((B≺U)←→(B∈U))))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Tight([U@Class.Expression])←→(∀([B@Variable]:[Class@Type])(([B@Class.Expression]⊆[U@Class.Expression])—→(([B@Class.Expression]≺[U@Class.Expression])←→([B@Class.Expression]∈[U@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("DefTightClass")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefTightClass`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefTightClass (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefTightClass.html](proofs/DefTightClass.html)
 
@@ -331,8 +331,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(U:Class)((U universe)←→(((ω∈U)∧((Tr(U)∧Hereditary(U))∧(Powerful(U)∧Tight(U))))∧Pairful(U))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] universe)←→(((ω∈[U@Class.Expression])∧((Tr([U@Class.Expression])∧Hereditary([U@Class.Expression]))∧(Powerful([U@Class.Expression])∧Tight([U@Class.Expression]))))∧Pairful([U@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("DefGrothendieckUniverse")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefGrothendieckUniverse`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefGrothendieckUniverse (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefGrothendieckUniverse.html](proofs/DefGrothendieckUniverse.html)
 
@@ -354,7 +354,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(x:Class)((x set)—→∃(u:Class)(((u universe)∧(x∈u))∧(u set))))`
 - **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→∃([u@Variable]:[Class@Type])((([u@Class.Expression] universe)∧([x@Class.Expression]∈[u@Class.Expression]))∧([u@Class.Expression] set))))`
 - **Proof Term:** `PTarskiAx_prf  (1 kernel proof node)`
-- **Axioms Used:** `AxmTarskiUniverses`
+- **Axioms Used:** `AxmTarskiUniverses (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/AxmTarskiUniverses.html](proofs/AxmTarskiUniverses.html)
@@ -377,8 +377,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(A:Class)(LimitOrd(A)←→(Ord(A)∧((¬(A=∅))∧∀(B:Class)((B∈A)—→((B∪{B})∈A))))))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(LimitOrd([A@Class.Expression])←→(Ord([A@Class.Expression])∧((¬([A@Class.Expression]=∅))∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→(([B@Class.Expression]∪{[B@Class.Expression]})∈[A@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("DefLimitOrdinal")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefLimitOrdinal`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefLimitOrdinal (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefLimitOrd, PKernelDef_prf): a class A is a nonzero limit ordinal (LimitOrd(A)) iff A is an ordinal, A is non-empty, and for every B in A, the von Neumann successor B u {B} also belongs to A.
 - **Standalone Certificate:** [proofs/DefLimitOrdinal.html](proofs/DefLimitOrdinal.html)
@@ -389,8 +389,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(U:Class)(IndexedUnionClosed(U)←→(∀(I:Class)∀(f:Class)(((I∈U)∧((f class-function)∧((I⊆Dom(f))∧(f[I]⊆U))))—→(⋃f[I]∈U)))))`
 - **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(IndexedUnionClosed([U@Class.Expression])←→(∀([I@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([I@Class.Expression]∈[U@Class.Expression])∧(([f@Class.Expression] class-function)∧(([I@Class.Expression]⊆Dom([f@Class.Expression]))∧([f@Class.Expression][[I@Class.Expression]]⊆[U@Class.Expression]))))—→(⋃[f@Class.Expression][[I@Class.Expression]]∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("DefIndexedUnionClosed")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefIndexedUnionClosed`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefIndexedUnionClosed (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefIndexedUnionClosed, PKernelDef_prf): a class U is closed under indexed unions (IndexedUnionClosed(U)) iff for every index set I in U and every class-function f with I c Dom(f) and relational image f[I] c U, the union U(f[I]) belongs to U.
 - **Standalone Certificate:** [proofs/DefIndexedUnionClosed.html](proofs/DefIndexedUnionClosed.html)
@@ -401,8 +401,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(V:Class)(VStageLaws(V)←→((V(∅)=∅)∧((∀(A:Class)(Ord(A)—→(V((A∪{A}))=𝒫(V(A)))))∧((∀(A:Class)(LimitOrd(A)—→(V(A)=⋃{Y|∃(B:Class)((B∈A)∧(Y=V(B)))})))∧∀(A:Class)(Ord(A)—→((A=∅)∨((∃(B:Class)((B∈A)∧(A=(B∪{B}))))∨LimitOrd(A)))))))))`
 - **Scheme of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(VStageLaws([V@Class.Expression])←→(([V@Class.Expression](∅)=∅)∧((∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])—→([V@Class.Expression](([A@Class.Expression]∪{[A@Class.Expression]}))=𝒫([V@Class.Expression]([A@Class.Expression])))))∧((∀([A@Variable]:[Class@Type])(LimitOrd([A@Class.Expression])—→([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=[V@Class.Expression]([B@Class.Expression])))})))∧∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])—→(([A@Class.Expression]=∅)∨((∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([A@Class.Expression]=([B@Class.Expression]∪{[B@Class.Expression]}))))∨LimitOrd([A@Class.Expression])))))))))`
 - **Proof Term:** `PKernelDef_prf ("DefVonNeumannStageLaws")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefVonNeumannStageLaws`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefVonNeumannStageLaws (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefVonNeumannStageLaws, PKernelDef_prf): VStageLaws(V) characterizes the transfinite recursion equations for the von Neumann cumulative hierarchy stages valOf(V, A) across base stage 0, successor ordinals A u {A}, and limit ordinals, together with the three-way ordinal classification (zero, successor, or limit). (Notational convention: here and in 3.82, 3.83, 3.88, 3.89, 3.98, the bound class variable V : Class, rendered in yellow in HTML and applied as V(A), denotes a candidate stage operator, distinguished by binding, tooltip, and arity from the 0-ary universal class constant V of 3.05 and 3.86.)
 - **Standalone Certificate:** [proofs/DefVonNeumannStageLaws.html](proofs/DefVonNeumannStageLaws.html)
@@ -413,8 +413,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(VStageGraph=⋂{V|(V class-function)∧VStageLaws(V)})`
 - **Scheme of Types (Unicode):** `(VStageGraph=⋂{[V@Class.Expression]|([V@Class.Expression] class-function)∧VStageLaws([V@Class.Expression])})`
 - **Proof Term:** `PKernelDef_prf ("DefVonNeumannStageGraph")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefVonNeumannStageGraph`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefVonNeumannStageGraph (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefVonNeumannStageGraph, PKernelDef_prf): VStageGraph is the intersection of all class-functions V satisfying VStageLaws(V). Restricting V to class-functions (3.32 DefClassFunction) ensures via 3.29 DefHasConcentratedValues that for each A in Dom(V) with set value V(A), there is a unique pair (A, y) in V, which by 3.25 DefValueAtArg (V(A) = U{s | (A, s) in V} = U{y} = y) forces y = V(A) and rules out non-functional multi-pair encodings. In 3.88-3.90, VStageLaws(V) is carried as an explicit antecedent hypothesis (and constructed bottom-up via 3.91-3.98 TransfiniteRec(VonNeumannStepG)).
 - **Standalone Certificate:** [proofs/DefVonNeumannStageGraph.html](proofs/DefVonNeumannStageGraph.html)
@@ -425,8 +425,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(R:Class)∀(V:Class)(SetRankLaws(R,V)←→((∀(x:Class)((x set)—→Ord(R(x))))∧((∀(x:Class)((x set)—→(R(x)=⋃{z|∃(y:Class)((y∈x)∧(z=(R(y)∪{R(y)})))})))∧∀(x:Class)((x set)—→(x∈V((R(x)∪{R(x)}))))))))`
 - **Scheme of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])(SetRankLaws([R@Class.Expression],[V@Class.Expression])←→((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→Ord([R@Class.Expression]([x@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→([R@Class.Expression]([x@Class.Expression])=⋃{[z@Class.Expression]|∃([y@Variable]:[Class@Type])(([y@Class.Expression]∈[x@Class.Expression])∧([z@Class.Expression]=([R@Class.Expression]([y@Class.Expression])∪{[R@Class.Expression]([y@Class.Expression])})))})))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→([x@Class.Expression]∈[V@Class.Expression](([R@Class.Expression]([x@Class.Expression])∪{[R@Class.Expression]([x@Class.Expression])}))))))))`
 - **Proof Term:** `PKernelDef_prf ("DefSetRankLaws")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefSetRankLaws`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefSetRankLaws (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefSetRankLaws, PKernelDef_prf): SetRankLaws(R, V) characterizes the set rank operator valOf(R, x) and its cumulative-stage bounding law x in valOf(V, valOf(R, x) u {valOf(R, x)}) for every set x.
 - **Standalone Certificate:** [proofs/DefSetRankLaws.html](proofs/DefSetRankLaws.html)
@@ -437,8 +437,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(SetRankGraph=⋂{R|(R class-function)∧SetRankLaws(R,VStageGraph)})`
 - **Scheme of Types (Unicode):** `(SetRankGraph=⋂{[R@Class.Expression]|([R@Class.Expression] class-function)∧SetRankLaws([R@Class.Expression],VStageGraph)})`
 - **Proof Term:** `PKernelDef_prf ("DefSetRankGraph")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefSetRankGraph`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefSetRankGraph (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefSetRankGraph, PKernelDef_prf): SetRankGraph is the intersection of all class-functions R satisfying SetRankLaws(R, VStageGraph). Restricting R to class-functions (3.32 DefClassFunction) ensures via 3.29 DefHasConcentratedValues and 3.25 DefValueAtArg (U{y} = y) that each set x in Dom(R) is paired with the unique value y = R(x). In 3.89-3.90, SetRankLaws(R, V) is carried as an explicit antecedent hypothesis on the rank operator R.
 - **Standalone Certificate:** [proofs/DefSetRankGraph.html](proofs/DefSetRankGraph.html)
@@ -521,8 +521,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(F:Class)∀(A:Class)(Restrict(F,A)={z|(z∈F)∧(pr1(z)∈A)}))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(Restrict([F@Class.Expression],[A@Class.Expression])={[z@Class.Expression]|([z@Class.Expression]∈[F@Class.Expression])∧(pr1([z@Class.Expression])∈[A@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("DefDomainRestriction")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefDomainRestriction`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefDomainRestriction (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefDomainRestriction, PKernelDef_prf): Restrict(F, A) = { z : Class | (z in F) /\ (pr1(z) in A) } restricts a class relation or function F to arguments whose first Dunaev projection belongs to A.
 - **Standalone Certificate:** [proofs/DefDomainRestriction.html](proofs/DefDomainRestriction.html)
@@ -533,8 +533,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(G:Class)∀(g:Class)(TransfiniteApprox(G,g)←→((g function)∧((Dom(g)∈On)∧∀(B:Class)∀(X:Class)(((B∈Dom(g))∧(X=Restrict(g,B)))—→(g(B)=G(X)))))))`
 - **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])←→(([g@Class.Expression] function)∧((Dom([g@Class.Expression])∈On)∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈Dom([g@Class.Expression]))∧([X@Class.Expression]=Restrict([g@Class.Expression],[B@Class.Expression])))—→([g@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression])))))))`
 - **Proof Term:** `PKernelDef_prf ("DefTransfiniteApproximation")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefTransfiniteApproximation`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefTransfiniteApproximation (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefTransfiniteApproximation, PKernelDef_prf): TransfiniteApprox(G, g) holds iff g is a set-sized function whose domain Dom(g) belongs to On and for all B in Dom(g) and X = Restrict(g, B), valOf(g, B) = valOf(G, X).
 - **Standalone Certificate:** [proofs/DefTransfiniteApproximation.html](proofs/DefTransfiniteApproximation.html)
@@ -545,8 +545,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(G:Class)(TransfiniteRec(G)=⋃{g|TransfiniteApprox(G,g)}))`
 - **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])(TransfiniteRec([G@Class.Expression])=⋃{[g@Class.Expression]|TransfiniteApprox([G@Class.Expression],[g@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("DefTransfiniteRecursionGraph")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefTransfiniteRecursionGraph`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefTransfiniteRecursionGraph (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefTransfiniteRecursionGraph, PKernelDef_prf): TransfiniteRec(G) = U { g : Class | TransfiniteApprox(G, g) } is the union of the class A(G) of all set-sized transfinite approximations for generator G.
 - **Standalone Certificate:** [proofs/DefTransfiniteRecursionGraph.html](proofs/DefTransfiniteRecursionGraph.html)
@@ -557,8 +557,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(f:Class)(VonNeumannStepG(f)=⋃{Y|∃(B:Class)((B∈Dom(f))∧(Y=𝒫(f(B))))}))`
 - **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])(VonNeumannStepG([f@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈Dom([f@Class.Expression]))∧([Y@Class.Expression]=𝒫([f@Class.Expression]([B@Class.Expression]))))}))`
 - **Proof Term:** `PKernelDef_prf ("DefVonNeumannStepGenerator")  (1 kernel proof node)`
-- **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefVonNeumannStepGenerator`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefVonNeumannStepGenerator (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (DefVonNeumannStepGenerator, PKernelDef_prf): VonNeumannStepG(f) = U { Y : Class | exists (B:Class), (B in Dom(f)) /\ (Y = Pow(valOf(f, B))) } maps any set-sized ordinal approximation f to the union of the powersets of its values.
 - **Standalone Certificate:** [proofs/DefVonNeumannStepGenerator.html](proofs/DefVonNeumannStepGenerator.html)
