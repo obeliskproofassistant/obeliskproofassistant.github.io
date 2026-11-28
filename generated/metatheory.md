@@ -26,7 +26,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(𝛗:Fm)((𝘍,[]⊢𝛗)—→eval(𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((𝘍,[]⊢[𝛗@Fm.Expression])—→eval([𝛗@Fm.Expression])))`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
-- **Kernel Note:** Soundness of the non-r.e. theory of the intended model 𝘍: if (𝘍, [] ⊢ φ), then ⟦φ⟧ holds in the fixed background model M. Two-Level Stratification (How the Kernel Excludes TpHolds(IpFau, ...) from Object-Level Fm₀): In MKTD1-system (FACTBOOK section 6 (metalevels)), object-level set/class formulas live at metalevel 0 (sort Fm₀, enforced in the kernel by KernelDefinitions.is_object_level_fm0 in newchecker/06_definitions.ML and checked on every PComprAx_prf class comprehension node in newchecker/07_theorems.ML), which explicitly rejects TpHolds, EEval, TpFFI, TpIFV, and TpCtxIFV inside object-level class comprehension {x | φ} and object-level predicate/class definitions. Because 3.72-3.74 and 4.03 live at metalevel +1 and TpHolds(IpFau, ...) is barred from Fm₀ comprehension by is_object_level_fm0, the object-level diagonal lemma cannot be applied to (𝘍, [] ⊢ ·) to form a Tarski liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) —→ φ).
+- **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. 3.72-3.74 and 4.03 are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) —→ φ).
 - **Standalone Certificate:** [proofs/RulSoundnessOfFullTheory.html](proofs/RulSoundnessOfFullTheory.html)
 
 ### 3.73 `StmSemanticCompletenessOfFullTheory` — Semantic Completeness of the theory 𝘍 (Statement)
@@ -35,7 +35,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)—→(𝘍,[]⊢𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
-- **Kernel Note:** Semantic completeness (omniscience, 3.73) of the non-r.e. theory of the intended model 𝘍 at metalevel 1: for every object-level sentence φ : Fm, if φ evaluates to true in the background model M (⟦φ⟧), then φ is formally derivable in 𝘍 (𝘍, [] ⊢ φ). It holds by the definition of 𝘍 as the theory of the intended model (FACTBOOK section 2) and is a metatheorem, not a kernel rule. Stated separately from syntactic negation-completeness (3.74 StmNegationCompletenessOfFullTheory, which is stated purely in terms of ⊢ and ¬ without mentioning ⟦φ⟧): neither implies the other in isolation, while under Soundness of 𝘍 (3.72) and classical model bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) they are conditionally equivalent.
+- **Kernel Note:** It holds because 𝘍 is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about 𝘍, not a rule of the kernel. Negation-completeness (3.74) mentions only ⊢ and ¬; together with soundness (3.72) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
 - **Standalone Certificate:** [proofs/StmSemanticCompletenessOfFullTheory.html](proofs/StmSemanticCompletenessOfFullTheory.html)
 
 ### 3.74 `StmNegationCompletenessOfFullTheory` — Negation-Completeness of the theory 𝘍 (Statement)
@@ -44,7 +44,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `(∀(𝛗:Fm)((¬(𝘍,[]⊢‹¬𝛗›))—→(𝘍,[]⊢𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬[𝛗@Fm]›))—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
-- **Kernel Note:** Syntactic negation-completeness (3.74) of the non-r.e. theory of the intended model 𝘍 at metalevel 1: for every object-level sentence φ : Fm, if ¬φ is not derivable in 𝘍 (¬(𝘍, [] ⊢ ¬φ)), then φ is derivable in 𝘍 (𝘍, [] ⊢ φ). Formulated as a separate purely syntactic axiom from semantic completeness / omniscience (3.73 StmSemanticCompletenessOfFullTheory): in classical logic, 3.74 is equivalent to (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ), and becomes equivalent to semantic completeness (3.73) when combined with Soundness of 𝘍 (3.72) and classical bivalence of M (⟦φ⟧ ∨ ⟦¬φ⟧).
+- **Kernel Note:** 𝘍 decides every sentence: classically this is (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ). It mentions only ⊢ and ¬; 3.73 explains how it relates to semantic completeness.
 - **Standalone Certificate:** [proofs/StmNegationCompletenessOfFullTheory.html](proofs/StmNegationCompletenessOfFullTheory.html)
 
 ### 3.75 `StmBaseSubtheoryOfFull` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
@@ -69,7 +69,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaInstantiation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Postulated +1 metalevel universal instantiation schema (requiring Fm.FFI(t, v, φ) as enforced in IncompletenessMechanization.law_4_01_meta_instantiation), accompanied by a kernel-checked object-level instance (thm_4_01_meta_instantiation / sequent_4_01_instantiation : Thm, checked by Thm.checkPipeline and Thm.slow_check).
+- **Kernel Note:** Postulated reflective universal instantiation schema (requiring Fm.FFI(t, v, φ) as enforced in IncompletenessMechanization.law_4_01_meta_instantiation), accompanied by a kernel-checked object-level instance (thm_4_01_meta_instantiation / sequent_4_01_instantiation : Thm, checked by Thm.checkPipeline and Thm.slow_check).
 - **Standalone Certificate:** [proofs/AxmMetaInstantiation.html](proofs/AxmMetaInstantiation.html)
 
 ### 4.02 `AxmMetaGeneralisation` — Generalisation (Axiom)
@@ -81,7 +81,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaGeneralisation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Postulated +1 metalevel context-indexed generalisation schema with explicit context freshness guard ¬Ctx.IFV(v, Γ), accompanied by a kernel-checked object-level instance (thm_4_02_meta_generalisation / sequent_4_02_generalisation : Thm). (A theory 𝘞 is assumed here to contain only closed axioms without free variables, so v has no free occurrences in 𝘞 whenever ¬Ctx.IFV(v, Γ) holds.)
+- **Kernel Note:** Postulated reflective context-indexed generalisation schema with explicit context freshness guard ¬Ctx.IFV(v, Γ), accompanied by a kernel-checked object-level instance (thm_4_02_meta_generalisation / sequent_4_02_generalisation : Thm). (A theory 𝘞 is assumed here to contain only closed axioms without free variables, so v has no free occurrences in 𝘞 whenever ¬Ctx.IFV(v, Γ) holds.)
 - **Standalone Certificate:** [proofs/AxmMetaGeneralisation.html](proofs/AxmMetaGeneralisation.html)
 
 ### 4.03 `AxmMetaConecessitation` — CoNecessitation (Axiom)
@@ -93,7 +93,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaConecessitation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** If a formula  is derived in 𝘍 from the empty context, then the formula 𝛗 is derived in 𝘍 from the context Γ. Why this holds for 𝘍: for an arbitrary theory 𝘞, concluding (𝘞, Γ⊢𝛗) from (𝘞, [] ⊢ ) requires 1-consistency / Σ₁-soundness of 𝘞 (and for the r.e. base theory 𝘛, asserting internal co-necessitation would by Löb's theorem 5.01 trivialize 𝘛). Because 𝘍 is a non-r.e. theory of the intended model equipped with Soundness 3.72 ((𝘍, [] ⊢ ψ) → ⟦ψ⟧), instantiating 3.72 at ψ :=  directly yields (𝘍, Γ⊢𝛗).
+- **Kernel Note:** For an arbitrary theory 𝘞 this step needs 𝘞 to be 1-consistent; for the r.e. base theory 𝘛, an internal version would make 𝘛 trivial by Löb's theorem (5.01). For 𝘍 it is soundness (3.72) instantiated at ψ := ⟨𝘍, Γ ⊢ 𝛗⟩.
 - **Standalone Certificate:** [proofs/AxmMetaConecessitation.html](proofs/AxmMetaConecessitation.html)
 
 ### 4.04 `DefAtMostOneBinder` — Quantifier “unique” (Definition)
@@ -129,7 +129,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaClassComprehension (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Postulated +1 metalevel class comprehension schema guarded by Fm.FFI(k, x, φ), accompanied by a kernel-checked object-level instance (thm_4_06_meta_class_comprehension / sequent_4_06_comprehension : Thm, checked by Thm.checkPipeline and Thm.slow_check).
+- **Kernel Note:** Postulated reflective class comprehension schema guarded by Fm.FFI(k, x, φ), accompanied by a kernel-checked object-level instance (thm_4_06_meta_class_comprehension / sequent_4_06_comprehension : Thm, checked by Thm.checkPipeline and Thm.slow_check).
 - **Standalone Certificate:** [proofs/AxmMetaClassComprehension.html](proofs/AxmMetaClassComprehension.html)
 
 ## 5. Incompleteness-Related Statements (5.01-5.02) (5.01-5.02)
@@ -145,7 +145,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `AxmPropFrege, AxmPropWeakening, AxmPropVerum`
 - **Definitions Used:** `ThmLoeb (this entry)`
 - **Kernel Prf Nodes:** `16`
-- **Kernel Note:** Postulated, not derived: the MKTD1 kernel registers this statement as the unchecked GeneralDef ThmLoeb (general_definition_allowlist, newchecker/06_definitions.ML). An informal step-by-step trace exists only in the standalone model IncompletenessMechanization.derive_loeb_trace (incompleteness.ML), which is not connected to the kernel. Here 𝘌 ∈ {IΣ₁, PA, 𝘛, NBG, MK} is an unspecified elementary metatheory capable of proving HBL conditions D1-D3 for the r.e. base theory 𝘛 (specifically D3, formalized / internal Σ₁-completeness ψ —→ Pr_𝘛(⌜ψ⌝), which requires Σ₁-induction IΣ₁ and cannot be proved inside Robinson's arithmetic Q even though Q is externally Σ₁-complete for true Σ₁ sentences; see Hájek & Pudlák 1993; Bezboruah & Shepherdson 1976; Boolos 1993).
+- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. 𝘌 ∈ {IΣ₁, PA, 𝘛, NBG, MK} is an unspecified elementary metatheory that proves the derivability conditions D1-D3 for the r.e. base theory 𝘛. D3 (formalised Σ₁-completeness, ψ —→ Pr_𝘛(⌜ψ⌝)) needs Σ₁-induction and is not provable in Robinson's Q (Hájek & Pudlák 1993; Bezboruah & Shepherdson 1976; Boolos 1993). An informal outline, not connected to the kernel, is in incompleteness.ML.
 - **Standalone Certificate:** [proofs/ThmLoeb.html](proofs/ThmLoeb.html)
 
 ### 5.02 `ThmSecondIncompleteness` — Gödel's second incompleteness theorem (Theorem)
@@ -157,6 +157,6 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `AxmPropNegElim, AxmPropNegIntro, AxmPropWeakening, AxmPropFrege`
 - **Definitions Used:** `ThmSecondIncompleteness (this entry), ThmLoeb`
 - **Kernel Prf Nodes:** `16`
-- **Kernel Note:** Postulated, not derived: the MKTD1 kernel registers this statement as the unchecked GeneralDef ThmSecondIncompleteness (general_definition_allowlist, newchecker/06_definitions.ML). An informal step-by-step trace exists only in the standalone model IncompletenessMechanization.derive_second_incompleteness_trace (incompleteness.ML), which is not connected to the kernel. Formalized in the unspecified elementary metatheory 𝘌 ∈ {IΣ₁, PA, 𝘛, NBG, MK} for the r.e. object theory 𝘛 (whereas 𝘍 is non-r.e.).
+- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on 5.01. It is about the r.e. base theory 𝘛 and is stated in the elementary metatheory 𝘌 of 5.01; it does not apply to 𝘍, which is not r.e. An informal outline, not connected to the kernel, is in incompleteness.ML.
 - **Standalone Certificate:** [proofs/ThmSecondIncompleteness.html](proofs/ThmSecondIncompleteness.html)
 
