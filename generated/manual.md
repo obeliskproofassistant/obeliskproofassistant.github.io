@@ -207,7 +207,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 
 ### 2.01 `AxmDiscourseNonEmpty` — Discourse domain is non-empty (admissible) (Axiom)
 
-- **Identifier:** `AxmDiscourseNonEmpty` (entry `2.01`, kind: `Axiom`, status: `Admissible / Postulated (Kernel Axiom)`)
+- **Identifier:** `AxmDiscourseNonEmpty` (entry `2.01`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
 - **Formula (Unicode):** `(∃(K:Class)⊤)`
 - **Scheme of Types (Unicode):** `(∃([K@Variable]:[Class@Type])⊤)`
 - **Proof Term:** `PA0_prf  (1 kernel proof node)`
@@ -263,12 +263,12 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 
 ### 2.06 `RulGeneralisation` — Generalisation (admissible rule) (Inference Rule)
 
-- **Identifier:** `RulGeneralisation` (entry `2.06`, kind: `Inference Rule`, status: `Admissible Rule (Kernel, Γ = [])`)
+- **Identifier:** `RulGeneralisation` (entry `2.06`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `(⟦𝛂⟧ ─── (∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
 - **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(x:Variable), (X:Type), (𝛂:Fm)]`
-- **Kernel Note:** Admissible theorem-level inference rule schema of Generalisation (specialized to empty undischarged hypothesis context Γ = [], where ¬Ctx.IFV(x, []) holds vacuously): from theorem ⊢ 𝛂 infer ⊢ ∀(x:X)𝛂 (derivable from 1.13 AxmPropVerum and 2.04 RulForallAbstraction with 𝛃 := ⊤). For derivations under arbitrary contexts Γ, see 4.02 DefMetaGeneralisation, which explicitly requires the context freshness side condition ¬Ctx.IFV(v, Γ).
+- **Kernel Note:** Admissible theorem-level inference rule schema of Generalisation (specialized to empty undischarged hypothesis context Γ = [], where ¬Ctx.IFV(x, []) holds vacuously): from theorem ⊢ 𝛂 infer ⊢ ∀(x:X)𝛂 (derivable from 1.13 AxmPropVerum and 2.04 RulForallAbstraction with 𝛃 := ⊤). For derivations under arbitrary contexts Γ, see 4.02 AxmMetaGeneralisation, which explicitly requires the context freshness side condition ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/RulGeneralisation.html](proofs/RulGeneralisation.html)
 
 ## 3. Set/Class-Theoretic Foundations (3.01-3.100) (3.01-3.100)
@@ -355,14 +355,14 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 
 ### 3.08 `AxmLeftInSound` — “Membership respects equality in right argument (container class)” (admissible) (Axiom)
 
-- **Identifier:** `AxmLeftInSound` (entry `3.08`, kind: `Axiom`, status: `Admissible / Postulated (Kernel Axiom)`)
+- **Identifier:** `AxmLeftInSound` (entry `3.08`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X=Y)—→∀(z:Class)((z∈X)←→(z∈Y))))`
 - **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]=[Y@Class.Expression])—→∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])←→([z@Class.Expression]∈[Y@Class.Expression]))))`
 - **Proof Term:** `PLeftInSoundAx_prf  (1 kernel proof node)`
 - **Axioms Used:** `AxmLeftInSound`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Admissible axiom: retained as a primitive kernel axiom (PLeftInSoundAx_prf, converse of 3.10 AxmExtensionality), though derivable from the kernel's class equality definition DefClassEq (EqDef: X = Y ⟷ (X ⊆ Y ∧ Y ⊆ X)) and 3.06 DefSubclass. (Note: the historical identifier AxmLeftInSound refers to X = Y appearing on the left of the implication arrow —→, whereas in the membership literals z ∈ X and z ∈ Y the equal classes X and Y stand in the right/container argument position.)
+- **Kernel Note:** Admissible axiom: retained as a primitive kernel axiom (PLeftInSoundAx_prf, converse of 3.10 ThmExtensionality), though derivable from the kernel's class equality definition DefClassEq (EqDef: X = Y ⟷ (X ⊆ Y ∧ Y ⊆ X)) and 3.06 DefSubclass. (Note: the historical identifier AxmLeftInSound refers to X = Y appearing on the left of the implication arrow —→, whereas in the membership literals z ∈ X and z ∈ Y the equal classes X and Y stand in the right/container argument position.)
 - **Standalone Certificate:** [proofs/AxmLeftInSound.html](proofs/AxmLeftInSound.html)
 
 ### 3.09 `AxmRightInSound` — “Membership respects equality in left argument (element)” (Axiom)
@@ -377,29 +377,29 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Element-position Leibniz congruence axiom for membership (PRightInSoundAx_prf): if X = Y, then X and Y belong to the same container classes W (X ∈ W ⟷ Y ∈ W). (Note: the historical identifier AxmRightInSound and its dual 3.08 AxmLeftInSound use the opposite left/right naming convention from the argument position of ∈ in the title.)
 - **Standalone Certificate:** [proofs/AxmRightInSound.html](proofs/AxmRightInSound.html)
 
-### 3.10 `AxmExtensionality` — “Extensionality” (Axiom)
+### 3.10 `ThmExtensionality` — “Extensionality” (Theorem)
 
-- **Identifier:** `AxmExtensionality` (entry `3.10`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
+- **Identifier:** `ThmExtensionality` (entry `3.10`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((∀(z:Class)((z∈X)←→(z∈Y)))—→(X=Y)))`
 - **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])←→([z@Class.Expression]∈[Y@Class.Expression])))—→([X@Class.Expression]=[Y@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (132 kernel proof nodes)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
 - **Definitions Used:** `DefIff, DefSubclass, DefClassEq`
 - **Kernel Prf Nodes:** `132`
-- **Kernel Note:** Class Extensionality: ∀(X:Class)∀(Y:Class)((∀(z:Class)((z ∈ X) ⟷ (z ∈ Y))) —→ (X = Y)). Paired in the kernel with the conservative class-equality definition DefClassEq (EqDef / def_classeq_cert in 06_definitions.ML: ∀(A:Class)∀(B:Class)((A = B) ⟷ ((A ⊆ B) ∧ (B ⊆ A)))), which combines 3.10 AxmExtensionality with its converse 3.08 AxmLeftInSound via 3.06 DefSubclass.
-- **Standalone Certificate:** [proofs/AxmExtensionality.html](proofs/AxmExtensionality.html)
+- **Kernel Note:** Class Extensionality: ∀(X:Class)∀(Y:Class)((∀(z:Class)((z ∈ X) ⟷ (z ∈ Y))) —→ (X = Y)). Paired in the kernel with the conservative class-equality definition DefClassEq (EqDef / def_classeq_cert in 06_definitions.ML: ∀(A:Class)∀(B:Class)((A = B) ⟷ ((A ⊆ B) ∧ (B ⊆ A)))), which combines 3.10 ThmExtensionality with its converse 3.08 AxmLeftInSound via 3.06 DefSubclass.
+- **Standalone Certificate:** [proofs/ThmExtensionality.html](proofs/ThmExtensionality.html)
 
-### 3.11 `AxmIntensionality` — “Intensionality”(admissible) (Theorem)
+### 3.11 `ThmIntensionality` — “Intensionality”(admissible) (Theorem)
 
-- **Identifier:** `AxmIntensionality` (entry `3.11`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `ThmIntensionality` (entry `3.11`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)(((X set)∧(Y set))—→((∀(W:Class)((X∈W)←→(Y∈W)))—→(X=Y))))`
 - **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))—→((∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])←→([Y@Class.Expression]∈[W@Class.Expression])))—→([X@Class.Expression]=[Y@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (277 kernel proof nodes)`
 - **Axioms Used:** `RulClassComprehension`
 - **Definitions Used:** `DefSubclass, DefIff, DefClassEq`
 - **Kernel Prf Nodes:** `277`
-- **Kernel Note:** Kernel proof term (thm_3_11_intensionality : Thm; historical anchor identifier AxmIntensionality retained for link stability): if X and Y are sets and belong to the same classes W, instantiating W with the singleton comprehension class { u : Class | u = X } yields Y = X and hence X = Y.
-- **Standalone Certificate:** [proofs/AxmIntensionality.html](proofs/AxmIntensionality.html)
+- **Kernel Note:** Kernel proof term (thm_3_11_intensionality : Thm; historical anchor identifier ThmIntensionality retained for link stability): if X and Y are sets and belong to the same classes W, instantiating W with the singleton comprehension class { u : Class | u = X } yields Y = X and hence X = Y.
+- **Standalone Certificate:** [proofs/ThmIntensionality.html](proofs/ThmIntensionality.html)
 
 ### 3.12 `AxmHeredity` — “Heredity”(a subclass of a set is also a set) (Axiom)
 
@@ -693,29 +693,29 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Kernel proof thm_3_37_family_eval_when_defined: x ∈ Dom(F) gives ∃s((x, s) ∈ F) by 3.21 DefBigDomain, so the conditional of 3.25 DefValueAtArg takes its THEN branch (IfTrueAx): F(x) = ⋃{ s : Class | (x, s) ∈ F }. The family hypothesis is not used.
 - **Standalone Certificate:** [proofs/ThmFamilyEvaluation.html](proofs/ThmFamilyEvaluation.html)
 
-### 3.38 `DefSigmaModel` — “Dependent Sum (Sigma-Type)” model over a family (Theorem)
+### 3.38 `ThmSigmaModel` — “Dependent Sum (Sigma-Type)” model over a family (Theorem)
 
-- **Identifier:** `DefSigmaModel` (entry `3.38`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `ThmSigmaModel` (entry `3.38`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)((B family)—→(((x∈Dom(B))∧(y∈B(x)))←→((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(B))∧(b∈B(a))))}))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([B@Class.Expression] family)—→((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))←→(([x@Class.Expression],[y@Class.Expression])∈{[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))))`
 - **Proof Term:** `PForaR_prf (...)  (1249099 kernel proof nodes)`
 - **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmHeredity, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
 - **Definitions Used:** `DefIsSet, DefIff, DefBinaryUnion, DefSubclass, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefUniversalClass, DefPairfulClass, DefValueAtArg`
 - **Kernel Prf Nodes:** `1249099`
-- **Kernel Note:** Kernel proof term (thm_3_38_sigma_model : Thm, types/family_models.ML; historical identifier DefSigmaModel retained for link stability alongside #ThmSigmaModel): (->) x and y are sets, so (x, y) is a set (thm_dunaev_pair_set) and lies in the comprehension class with a := x, b := y; (
-- **Standalone Certificate:** [proofs/DefSigmaModel.html](proofs/DefSigmaModel.html)
+- **Kernel Note:** Kernel proof term (thm_3_38_sigma_model : Thm, types/family_models.ML; historical identifier ThmSigmaModel retained for link stability alongside #ThmSigmaModel): (->) x and y are sets, so (x, y) is a set (thm_dunaev_pair_set) and lies in the comprehension class with a := x, b := y; (
+- **Standalone Certificate:** [proofs/ThmSigmaModel.html](proofs/ThmSigmaModel.html)
 
-### 3.39 `DefPiPredicateModel` — “Dependent Product (Pi-Type)” predicate and section model (Theorem)
+### 3.39 `ThmPiPredicateModel` — “Dependent Product (Pi-Type)” predicate and section model (Theorem)
 
-- **Identifier:** `DefPiPredicateModel` (entry `3.39`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `ThmPiPredicateModel` (entry `3.39`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(f:Class)(((B family)∧((f family)∧((Dom(f)=Dom(B))∧∀(u:Class)((u∈Dom(B))—→(f(u)∈B(u))))))—→∀(x:Class)((x∈Dom(B))—→(f(x)∈B(x)))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([B@Class.Expression] family)∧(([f@Class.Expression] family)∧((Dom([f@Class.Expression])=Dom([B@Class.Expression]))∧∀([u@Variable]:[Class@Type])(([u@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([u@Class.Expression])∈[B@Class.Expression]([u@Class.Expression]))))))—→∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (25 kernel proof nodes)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `25`
-- **Kernel Note:** Kernel proof term (thm_3_39_pi_predicate_model : Thm; historical identifier DefPiPredicateModel retained for link stability): in MKTD1-theory, the dependent product predicate (f : Π(B)) is a macro abbreviation for ((f family) ∧ ((Dom(f) = Dom(B)) ∧ ∀(u:Class)((u ∈ Dom(B)) —→ (f(u) ∈ B(u))))), so the Π-elimination law ((B family ∧ f : Π(B)) —→ ∀(x:Class)((x ∈ Dom(B)) —→ (f(x) ∈ B(x)))) unfolds after macro expansion to the displayed universal projection theorem (bridged to primitive dependent product types in MKTD2-system via thm_232_pi_family_model_dependent_product_bridge).
-- **Standalone Certificate:** [proofs/DefPiPredicateModel.html](proofs/DefPiPredicateModel.html)
+- **Kernel Note:** Kernel proof term (thm_3_39_pi_predicate_model : Thm; historical identifier ThmPiPredicateModel retained for link stability): in MKTD1-theory, the dependent product predicate (f : Π(B)) is a macro abbreviation for ((f family) ∧ ((Dom(f) = Dom(B)) ∧ ∀(u:Class)((u ∈ Dom(B)) —→ (f(u) ∈ B(u))))), so the Π-elimination law ((B family ∧ f : Π(B)) —→ ∀(x:Class)((x ∈ Dom(B)) —→ (f(x) ∈ B(x)))) unfolds after macro expansion to the displayed universal projection theorem (bridged to primitive dependent product types in MKTD2-system via thm_232_pi_family_model_dependent_product_bridge).
+- **Standalone Certificate:** [proofs/ThmPiPredicateModel.html](proofs/ThmPiPredicateModel.html)
 
 ### 3.40 `DefCardLessEq` — “Is not strictly larger than” binary relation (Definition)
 
@@ -904,14 +904,14 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 
 ### 3.56 `DefOmega` — The intersection class of all successor-inductive (Peano-inductive) classes is called omega (⊆-minimal successor-inductive class and smallest successor-inductive ordinal) (Definition)
 
-- **Identifier:** `DefOmega` (entry `3.56`, kind: `Definition`, status: `Definitional (Conservative Under Set Existence, Kernel AST)`)
+- **Identifier:** `DefOmega` (entry `3.56`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(x:Class)((x∈ω)←→(∀(Q:Class)(Ind(Q)—→(x∈Q)))))`
 - **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈ω)←→(∀([Q@Variable]:[Class@Type])(Ind([Q@Class.Expression])—→([x@Class.Expression]∈[Q@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("DefOmega")  (1 kernel proof node)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
 - **Definitions Used:** `DefOmega`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** By definition, ω is not only the smallest successor-inductive ordinal, but also the ⊆-minimal (least) element among all successor-inductive (Peano-inductive) classes in the subclass (⊆) order (Ind(ω) ∧ ∀(Q:Class), Ind(Q) —→ (ω ⊆ Q)), directly expressing simple countable mathematical (Peano) induction up to ω. Conservativity & Sethood Note: because (x ∈ Q) implies (x set) by 3.02 DefIsSet whenever at least one inductive class Q exists (such as On in 3.60 or ω under 3.57 AxmOmegaIsSet), the unguarded RHS ∀(Q:Class)(Ind(Q) —→ x ∈ Q) is equivalent in MKTD1-theory to the strict comprehension form ((x set) ∧ ∀(Q:Class)(Ind(Q) —→ x ∈ Q)); however, in a subtheory without set-existence axioms, omitting (x set) on the RHS makes ∅ ∈ ω (and hence ∅ set) derivable from DefOmega and DefInductiveClass alone. In our kernel proofs (universe_definitions.ML), ∅ set is derived explicitly from 3.57 AxmOmegaIsSet (ω set), 3.07 (∅ ⊆ ω), and 3.12 AxmHeredity. Similarly, the set-restricted intersection ω = ⋂{q | Ind(q)} over inductive sets q agrees with the general intersection over all inductive classes Q once an inductive set exists by 3.57 AxmOmegaIsSet. | Special Def.: ω = ⋂{q | Ind(q)} (set-restricted intersection over inductive sets, equivalent to the general form once an inductive set exists by 3.57 AxmOmegaIsSet); General Def.: ∀(x:Class), (x ∈ ω) ⟷ (∀(Q:Class), Ind(Q) —→ (x ∈ Q)).
+- **Kernel Note:** Conservative under set existence (3.57: ω is a set). By definition, ω is not only the smallest successor-inductive ordinal, but also the ⊆-minimal (least) element among all successor-inductive (Peano-inductive) classes in the subclass (⊆) order (Ind(ω) ∧ ∀(Q:Class), Ind(Q) —→ (ω ⊆ Q)), directly expressing simple countable mathematical (Peano) induction up to ω. Conservativity & Sethood Note: because (x ∈ Q) implies (x set) by 3.02 DefIsSet whenever at least one inductive class Q exists (such as On in 3.60 or ω under 3.57 AxmOmegaIsSet), the unguarded RHS ∀(Q:Class)(Ind(Q) —→ x ∈ Q) is equivalent in MKTD1-theory to the strict comprehension form ((x set) ∧ ∀(Q:Class)(Ind(Q) —→ x ∈ Q)); however, in a subtheory without set-existence axioms, omitting (x set) on the RHS makes ∅ ∈ ω (and hence ∅ set) derivable from DefOmega and DefInductiveClass alone. In our kernel proofs (universe_definitions.ML), ∅ set is derived explicitly from 3.57 AxmOmegaIsSet (ω set), 3.07 (∅ ⊆ ω), and 3.12 AxmHeredity. Similarly, the set-restricted intersection ω = ⋂{q | Ind(q)} over inductive sets q agrees with the general intersection over all inductive classes Q once an inductive set exists by 3.57 AxmOmegaIsSet. | Special Def.: ω = ⋂{q | Ind(q)} (set-restricted intersection over inductive sets, equivalent to the general form once an inductive set exists by 3.57 AxmOmegaIsSet); General Def.: ∀(x:Class), (x ∈ ω) ⟷ (∀(Q:Class), Ind(Q) —→ (x ∈ Q)).
 - **Standalone Certificate:** [proofs/DefOmega.html](proofs/DefOmega.html)
 
 ### 3.57 `AxmOmegaIsSet` — “Infinity”(ω is a set) (Axiom)
@@ -1092,41 +1092,41 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Kernel proof term (thm_3_71_transitive_class_induction : Thm): proved from AxmRegularity (PEpsIndAx_prf) applied to W = { x : Class | (x in K) -> (x in A) }. Transfinite membership (∈) induction on a well-founded transitive class, contrasted with successor-induction (Peano 0-successor-induction Ind(X) in 3.55).
 - **Standalone Certificate:** [proofs/ThmTransitiveClassInduction.html](proofs/ThmTransitiveClassInduction.html)
 
-### 3.72 `AxmSoundnessOfFullTheory` — Soundness of the theory 𝘍 (Axiom)
+### 3.72 `RulSoundnessOfFullTheory` — Soundness of the theory 𝘍 (Inference Rule)
 
-- **Identifier:** `AxmSoundnessOfFullTheory` (entry `3.72`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
+- **Identifier:** `RulSoundnessOfFullTheory` (entry `3.72`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)((𝘍,[]⊢𝛗)—→eval(𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((𝘍,[]⊢[𝛗@Fm.Expression])—→eval([𝛗@Fm.Expression])))`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
 - **Kernel Note:** Soundness of the non-r.e. theory of the intended model 𝘍: if (𝘍, [] ⊢ φ), then ⟦φ⟧ holds in the fixed background model M. Two-Level Stratification (How the Kernel Excludes TpHolds(IpFau, ...) from Object-Level Fm₀): In MKTD1-system (FACTBOOK section 6 (metalevels)), object-level set/class formulas live at metalevel 0 (sort Fm₀, enforced in the kernel by KernelDefinitions.is_object_level_fm0 in newchecker/06_definitions.ML and checked on every PComprAx_prf class comprehension node in newchecker/07_theorems.ML), which explicitly rejects TpHolds, EEval, TpFFI, TpIFV, and TpCtxIFV inside object-level class comprehension {x | φ} and object-level predicate/class definitions. Because 3.72-3.74 and 4.03 live at metalevel +1 and TpHolds(IpFau, ...) is barred from Fm₀ comprehension by is_object_level_fm0, the object-level diagonal lemma cannot be applied to (𝘍, [] ⊢ ·) to form a Tarski liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) —→ φ).
-- **Standalone Certificate:** [proofs/AxmSoundnessOfFullTheory.html](proofs/AxmSoundnessOfFullTheory.html)
+- **Standalone Certificate:** [proofs/RulSoundnessOfFullTheory.html](proofs/RulSoundnessOfFullTheory.html)
 
-### 3.73 `AxmSemanticCompletenessOfFullTheory` — Semantic Completeness of the theory 𝘍 (Statement)
+### 3.73 `StmSemanticCompletenessOfFullTheory` — Semantic Completeness of the theory 𝘍 (Statement)
 
-- **Identifier:** `AxmSemanticCompletenessOfFullTheory` (entry `3.73`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `StmSemanticCompletenessOfFullTheory` (entry `3.73`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)—→(𝘍,[]⊢𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
-- **Kernel Note:** Semantic completeness (omniscience, 3.73) of the non-r.e. theory of the intended model 𝘍 at metalevel 1: for every object-level sentence φ : Fm, if φ evaluates to true in the background model M (⟦φ⟧), then φ is formally derivable in 𝘍 (𝘍, [] ⊢ φ). It holds by the definition of 𝘍 as the theory of the intended model (FACTBOOK section 2) and is a metatheorem, not a kernel rule. Stated separately from syntactic negation-completeness (3.74 AxmNegationCompletenessOfFullTheory, which is stated purely in terms of ⊢ and ¬ without mentioning ⟦φ⟧): neither implies the other in isolation, while under Soundness of 𝘍 (3.72) and classical model bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) they are conditionally equivalent.
-- **Standalone Certificate:** [proofs/AxmSemanticCompletenessOfFullTheory.html](proofs/AxmSemanticCompletenessOfFullTheory.html)
+- **Kernel Note:** Semantic completeness (omniscience, 3.73) of the non-r.e. theory of the intended model 𝘍 at metalevel 1: for every object-level sentence φ : Fm, if φ evaluates to true in the background model M (⟦φ⟧), then φ is formally derivable in 𝘍 (𝘍, [] ⊢ φ). It holds by the definition of 𝘍 as the theory of the intended model (FACTBOOK section 2) and is a metatheorem, not a kernel rule. Stated separately from syntactic negation-completeness (3.74 StmNegationCompletenessOfFullTheory, which is stated purely in terms of ⊢ and ¬ without mentioning ⟦φ⟧): neither implies the other in isolation, while under Soundness of 𝘍 (3.72) and classical model bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) they are conditionally equivalent.
+- **Standalone Certificate:** [proofs/StmSemanticCompletenessOfFullTheory.html](proofs/StmSemanticCompletenessOfFullTheory.html)
 
-### 3.74 `AxmNegationCompletenessOfFullTheory` — Negation-Completeness of the theory 𝘍 (Statement)
+### 3.74 `StmNegationCompletenessOfFullTheory` — Negation-Completeness of the theory 𝘍 (Statement)
 
-- **Identifier:** `AxmNegationCompletenessOfFullTheory` (entry `3.74`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `StmNegationCompletenessOfFullTheory` (entry `3.74`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)((¬(𝘍,[]⊢‹¬𝛗›))—→(𝘍,[]⊢𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬[𝛗@Fm]›))—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
-- **Kernel Note:** Syntactic negation-completeness (3.74) of the non-r.e. theory of the intended model 𝘍 at metalevel 1: for every object-level sentence φ : Fm, if ¬φ is not derivable in 𝘍 (¬(𝘍, [] ⊢ ¬φ)), then φ is derivable in 𝘍 (𝘍, [] ⊢ φ). Formulated as a separate purely syntactic axiom from semantic completeness / omniscience (3.73 AxmSemanticCompletenessOfFullTheory): in classical logic, 3.74 is equivalent to (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ), and becomes equivalent to semantic completeness (3.73) when combined with Soundness of 𝘍 (3.72) and classical bivalence of M (⟦φ⟧ ∨ ⟦¬φ⟧).
-- **Standalone Certificate:** [proofs/AxmNegationCompletenessOfFullTheory.html](proofs/AxmNegationCompletenessOfFullTheory.html)
+- **Kernel Note:** Syntactic negation-completeness (3.74) of the non-r.e. theory of the intended model 𝘍 at metalevel 1: for every object-level sentence φ : Fm, if ¬φ is not derivable in 𝘍 (¬(𝘍, [] ⊢ ¬φ)), then φ is derivable in 𝘍 (𝘍, [] ⊢ φ). Formulated as a separate purely syntactic axiom from semantic completeness / omniscience (3.73 StmSemanticCompletenessOfFullTheory): in classical logic, 3.74 is equivalent to (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ), and becomes equivalent to semantic completeness (3.73) when combined with Soundness of 𝘍 (3.72) and classical bivalence of M (⟦φ⟧ ∨ ⟦¬φ⟧).
+- **Standalone Certificate:** [proofs/StmNegationCompletenessOfFullTheory.html](proofs/StmNegationCompletenessOfFullTheory.html)
 
-### 3.75 `AxmBaseSubtheoryOfFull` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
+### 3.75 `StmBaseSubtheoryOfFull` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
 
-- **Identifier:** `AxmBaseSubtheoryOfFull` (entry `3.75`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `StmBaseSubtheoryOfFull` (entry `3.75`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘛,Γ⊢𝛗)—→(𝘍,Γ⊢𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])—→(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** Theory extension monotonicity (𝘛 ⊆ 𝘍): every theorem of the r.e. base theory 𝘛 is also a theorem of its non-r.e. theory of the intended model 𝘍.
-- **Standalone Certificate:** [proofs/AxmBaseSubtheoryOfFull.html](proofs/AxmBaseSubtheoryOfFull.html)
+- **Standalone Certificate:** [proofs/StmBaseSubtheoryOfFull.html](proofs/StmBaseSubtheoryOfFull.html)
 
 ### 3.76 `DefDunaevOrderedPair` — Ordered pair(Dunaev's tagged class pair) (Definition)
 
@@ -1432,41 +1432,41 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 
 Explicit substitution, context encoding, co-necessitation, uniqueness quantifiers, and reflected comprehension.
 
-### 4.01 `DefMetaInstantiation` — Instantiation (Axiom)
+### 4.01 `AxmMetaInstantiation` — Instantiation (Axiom)
 
-- **Identifier:** `DefMetaInstantiation` (entry `4.01`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `AxmMetaInstantiation` (entry `4.01`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(A:Type)∀(G:Ctx.Expression)∀(𝛗:Fm)∀(t:eval(A).Expression)∀(v:Variable)(𝘞,⟦G⟧⊢‹(∀(⦃v⦄:⟦A⟧)⟦𝛗⟧)—→⟦𝛗⟧⦇⟦t⟧/⦃v⦄⦈›))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([G@Variable]:[Ctx.Expression@Type])∀([𝛗@Variable]:[Fm@Type])∀([t@Variable]:[eval([A@Type.Expression.Expression]).Expression@Type])∀([v@Variable]:[Variable@Type])(𝘞,⟦[G@Ctx.Expression.Expression]⟧⊢‹(∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)—→⟦[𝛗@Fm.Expression]⟧⦇⟦[t@Class.Expression.Expression]⟧/⦃[v@Variable.Expression]⦄⦈›))`
-- **Proof Term:** `PKernelDef_prf ("DefMetaInstantiation")  (1 kernel proof node)`
+- **Proof Term:** `PKernelDef_prf ("AxmMetaInstantiation")  (1 kernel proof node)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefMetaInstantiation`
+- **Definitions Used:** `AxmMetaInstantiation`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Postulated +1 metalevel universal instantiation schema (requiring Fm.FFI(t, v, φ) as enforced in IncompletenessMechanization.law_4_01_meta_instantiation), accompanied by a kernel-checked object-level instance (thm_4_01_meta_instantiation / sequent_4_01_instantiation : Thm, checked by Thm.checkPipeline and Thm.slow_check).
-- **Standalone Certificate:** [proofs/DefMetaInstantiation.html](proofs/DefMetaInstantiation.html)
+- **Standalone Certificate:** [proofs/AxmMetaInstantiation.html](proofs/AxmMetaInstantiation.html)
 
-### 4.02 `DefMetaGeneralisation` — Generalisation (Axiom)
+### 4.02 `AxmMetaGeneralisation` — Generalisation (Axiom)
 
-- **Identifier:** `DefMetaGeneralisation` (entry `4.02`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `AxmMetaGeneralisation` (entry `4.02`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(A:Type)∀(Γ:Ctx)∀(𝛗:Fm)∀(v:Variable)((¬Ctx.IFV(v,Γ))—→((𝘞,Γ⊢𝛗)—→(𝘞,Γ⊢‹∀(⦃v⦄:⟦A⟧)⟦𝛗⟧›))))`
 - **Scheme of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])((¬Ctx.IFV([v@Variable.Expression],[Γ@Ctx.Expression]))—→((𝘞,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])—→(𝘞,[Γ@Ctx.Expression]⊢‹∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧›))))`
-- **Proof Term:** `PKernelDef_prf ("DefMetaGeneralisation")  (1 kernel proof node)`
+- **Proof Term:** `PKernelDef_prf ("AxmMetaGeneralisation")  (1 kernel proof node)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefMetaGeneralisation`
+- **Definitions Used:** `AxmMetaGeneralisation`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Postulated +1 metalevel context-indexed generalisation schema with explicit context freshness guard ¬Ctx.IFV(v, Γ), accompanied by a kernel-checked object-level instance (thm_4_02_meta_generalisation / sequent_4_02_generalisation : Thm). (A theory 𝘞 is assumed here to contain only closed axioms without free variables, so v has no free occurrences in 𝘞 whenever ¬Ctx.IFV(v, Γ) holds.)
-- **Standalone Certificate:** [proofs/DefMetaGeneralisation.html](proofs/DefMetaGeneralisation.html)
+- **Standalone Certificate:** [proofs/AxmMetaGeneralisation.html](proofs/AxmMetaGeneralisation.html)
 
-### 4.03 `DefMetaConecessitation` — CoNecessitation (Inference Rule)
+### 4.03 `AxmMetaConecessitation` — CoNecessitation (Axiom)
 
-- **Identifier:** `DefMetaConecessitation` (entry `4.03`, kind: `Inference Rule`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `AxmMetaConecessitation` (entry `4.03`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘍,[]⊢‹𝘍,Γ⊢𝛗›)—→(𝘍,Γ⊢𝛗)))`
 - **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘍,[]⊢‹𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]›)—→(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
-- **Proof Term:** `PKernelDef_prf ("DefMetaConecessitation")  (1 kernel proof node)`
+- **Proof Term:** `PKernelDef_prf ("AxmMetaConecessitation")  (1 kernel proof node)`
 - **Axioms Used:** `(none -- pure sequent / definitional)`
-- **Definitions Used:** `DefMetaConecessitation`
+- **Definitions Used:** `AxmMetaConecessitation`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** If a formula  is derived in 𝘍 from the empty context, then the formula 𝛗 is derived in 𝘍 from the context Γ. Why this holds for 𝘍: for an arbitrary theory 𝘞, concluding (𝘞, Γ⊢𝛗) from (𝘞, [] ⊢ ) requires 1-consistency / Σ₁-soundness of 𝘞 (and for the r.e. base theory 𝘛, asserting internal co-necessitation would by Löb's theorem 5.01 trivialize 𝘛). Because 𝘍 is a non-r.e. theory of the intended model equipped with Soundness 3.72 ((𝘍, [] ⊢ ψ) → ⟦ψ⟧), instantiating 3.72 at ψ :=  directly yields (𝘍, Γ⊢𝛗).
-- **Standalone Certificate:** [proofs/DefMetaConecessitation.html](proofs/DefMetaConecessitation.html)
+- **Standalone Certificate:** [proofs/AxmMetaConecessitation.html](proofs/AxmMetaConecessitation.html)
 
 ### 4.04 `DefAtMostOneBinder` — Quantifier “unique” (Definition)
 
@@ -1546,7 +1546,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 
 ### 5.02 `ThmSecondIncompleteness` — Gödel's second incompleteness theorem (Theorem)
 
-- **Identifier:** `ThmSecondIncompleteness` (entry `5.02`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `ThmSecondIncompleteness` (entry `5.02`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived) (Depends on Unchecked: ThmLoeb)`)
 - **Formula (Unicode):** `(𝘌,[]⊢‹(¬(𝘛,[]⊢‹⊥›))—→¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
 - **Scheme of Types (Unicode):** `(𝘌,[]⊢‹(¬(𝘛,[]⊢‹⊥›))—→¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
 - **Proof Term:** `PMP_prf (..., ...)  (16 kernel proof nodes)`

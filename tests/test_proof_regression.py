@@ -392,7 +392,7 @@ class TestProofRegression(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(sym_dir, page)), f"Missing symbol page: {page}")
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertIn("¬Fm.IFV(v,𝛙)", by_name["DefClassConditional"]["formula_unicode"])
-        self.assertIn("¬Ctx.IFV(v,Γ)", by_name["DefMetaGeneralisation"]["formula_unicode"])
+        self.assertIn("¬Ctx.IFV(v,Γ)", by_name["AxmMetaGeneralisation"]["formula_unicode"])
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
         self.assertIn("Fm.FFI((k:Class.Expression),x,𝛗)", by_name["AxmMetaClassComprehension"]["formula_unicode"])
         self.assertEqual(by_name["RulForallInstantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
@@ -527,28 +527,29 @@ class TestProofRegression(unittest.TestCase):
         db = self.gen_db["entries"]
         by_name = {e["name"]: e for e in db}
 
-        # T1: Soundness of Full Theory F (3.72) is an Axiom and notes Tarski/Loeb
-        self.assertIn("AxmSoundnessOfFullTheory", by_name)
-        soundness_f = by_name["AxmSoundnessOfFullTheory"]
+        # T1: Soundness of Full Theory F (3.72) is the kernel rule Credo and notes Tarski/Loeb
+        # (until 2026-11-28 it was classified as an axiom, AxmSoundnessOfFullTheory)
+        self.assertIn("RulSoundnessOfFullTheory", by_name)
+        soundness_f = by_name["RulSoundnessOfFullTheory"]
         self.assertEqual(soundness_f["num"], "3.72")
-        self.assertEqual(soundness_f["kind"], "Axiom")
-        self.assertEqual(soundness_f["status"], "Postulated (Kernel Axiom)")
+        self.assertEqual(soundness_f["kind"], "Inference Rule")
+        self.assertEqual(soundness_f["status"], "Primitive / Derived Rule (Kernel)")
         self.assertIn("Tarski", soundness_f["comment"])
         self.assertIn("Löb", soundness_f["comment"])
         self.assertIn("theory of the intended model", soundness_f["comment"])
 
         # T2: 3.73 and 3.74 are metatheorems: they hold by the definition of F as the theory of
         # the intended model (FACTBOOK section 2); the kernel has no rule for them
-        self.assertIn("AxmSemanticCompletenessOfFullTheory", by_name)
-        sem_comp_f = by_name["AxmSemanticCompletenessOfFullTheory"]
+        self.assertIn("StmSemanticCompletenessOfFullTheory", by_name)
+        sem_comp_f = by_name["StmSemanticCompletenessOfFullTheory"]
         self.assertEqual(sem_comp_f["num"], "3.73")
         self.assertEqual(sem_comp_f["kind"], "Statement")
         self.assertEqual(sem_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
         self.assertIn("Semantic completeness", sem_comp_f["comment"])
         self.assertIn("eval", sem_comp_f["formula_unicode"])
 
-        self.assertIn("AxmNegationCompletenessOfFullTheory", by_name)
-        neg_comp_f = by_name["AxmNegationCompletenessOfFullTheory"]
+        self.assertIn("StmNegationCompletenessOfFullTheory", by_name)
+        neg_comp_f = by_name["StmNegationCompletenessOfFullTheory"]
         self.assertEqual(neg_comp_f["num"], "3.74")
         self.assertEqual(neg_comp_f["kind"], "Statement")
         self.assertEqual(neg_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
@@ -558,9 +559,9 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(len(db), self.gen_db["entry_count"])
 
         # the three entries are present in manual.html
-        self.assertIn('id="AxmSemanticCompletenessOfFullTheory"', self.gen_manual_html)
-        self.assertIn('id="AxmNegationCompletenessOfFullTheory"', self.gen_manual_html)
-        self.assertIn('id="AxmSoundnessOfFullTheory"', self.gen_manual_html)
+        self.assertIn('id="StmSemanticCompletenessOfFullTheory"', self.gen_manual_html)
+        self.assertIn('id="StmNegationCompletenessOfFullTheory"', self.gen_manual_html)
+        self.assertIn('id="RulSoundnessOfFullTheory"', self.gen_manual_html)
 
         # Verify changelog mentions v1.3.0 and tickets T1 & T2
         changelog_html = os.path.join(SITE_DIR, "generated", "changelog.html")

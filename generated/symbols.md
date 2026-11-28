@@ -393,7 +393,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\in`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/in-pred.html`
-- **Definition**: [Primitive / Undefinable] Natural-Language Definition: Binary class-membership relation (“class x is an element/member of class Y”). Undefinable primitive at the root of the class-theoretic ontology; governed by Class Comprehension (RulClassComprehension (3.01) / AxmMetaClassComprehension (4.06)), Sethood (DefIsSet (3.02)), and Extensionality (AxmExtensionality (3.10)). Never used for typing (use :).
+- **Definition**: [Primitive / Undefinable] Natural-Language Definition: Binary class-membership relation (“class x is an element/member of class Y”). Undefinable primitive at the root of the class-theoretic ontology; governed by Class Comprehension (RulClassComprehension (3.01) / AxmMetaClassComprehension (4.06)), Sethood (DefIsSet (3.02)), and Extensionality (ThmExtensionality (3.10)). Never used for typing (use :).
 
 ### 57. `∉` (Negated class membership binary predicate symbol)
 - **ASCII**: `notin`
@@ -463,7 +463,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\preceq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-leq-pred.html`
-- **Definition**: [Defined Relation] Formal Definition (DefPiPredicateModel (3.39)): Cardinality injection order: (A ⪯ B) ⟷ ∃(f:Class)((f is injective) ∧ (A⊆Dom(f)) ∧ (f[A]⊆B)).
+- **Definition**: [Defined Relation] Formal Definition (ThmPiPredicateModel (3.39)): Cardinality injection order: (A ⪯ B) ⟷ ∃(f:Class)((f is injective) ∧ (A⊆Dom(f)) ∧ (f[A]⊆B)).
 
 ### 67. `≺` (Strictly less in cardinality predicate symbol (Constructor: HP (TpLess ...)))
 - **ASCII**: `<`
@@ -491,21 +491,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `\Sigma`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/sigma-binder.html`
-- **Definition**: [Defined Binder / Type Constructor] Formal Definition (DefSigmaModel (3.38)): Dependent sum over a family B: (x,y) ∈ Σ(B) ⟷ ((x∈Dom(B)) ∧ (y∈B(x))).
+- **Definition**: [Defined Binder / Type Constructor] Formal Definition (ThmSigmaModel (3.38)): Dependent sum over a family B: (x,y) ∈ Σ(B) ⟷ ((x∈Dom(B)) ∧ (y∈B(x))).
 
 ### 71. `Π` (Dependent product binder / type constructor (Pi))
 - **ASCII**: `Pi`
 - **LaTeX**: `\Pi`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/pi-binder.html`
-- **Definition**: [Defined Binder / Type Constructor] Formal Definition (DefSigmaModel (3.38)): Dependent product over a family B: (f : Π(B)) ⟷ ((f is a family) ∧ (Dom(f)=Dom(B)) ∧ ∀(x∈Dom(B))(f(x)∈B(x))).
+- **Definition**: [Defined Binder / Type Constructor] Formal Definition (ThmSigmaModel (3.38)): Dependent product over a family B: (f : Π(B)) ⟷ ((f is a family) ∧ (Dom(f)=Dom(B)) ∧ ∀(x∈Dom(B))(f(x)∈B(x))).
 
 ### 72. `λ` (Lambda abstraction binder (Constructor: CpLam))
 - **ASCII**: `fn`
 - **LaTeX**: `\lambda`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/lambda-binder.html`
-- **Definition**: [Defined / Primitive Binder] Formal Definition (DefSigmaModel (3.38)): Function / family abstraction (λ(x:A). t(x)); on classes, (λx. t) = {(x,s) | s sss t} satisfying (λx. t)(x) = t (ThmFamilyEvaluation (3.37)).
+- **Definition**: [Defined / Primitive Binder] Formal Definition (ThmSigmaModel (3.38)): Function / family abstraction (λ(x:A). t(x)); on classes, (λx. t) = {(x,s) | s sss t} satisfying (λx. t)(x) = t (ThmFamilyEvaluation (3.37)).
 
 ### 73. `ι` (Definite description binder (Constructor: HC (CpIota ...)))
 - **ASCII**: `iota`
@@ -666,7 +666,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (230 registered tokens a
 - **LaTeX**: `=`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/eq-pred.html`
-- **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (RulClassComprehension (3.01)), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (AxmExtensionality (3.10)), and Intensionality (AxmIntensionality (3.11)).
+- **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (RulClassComprehension (3.01)), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (ThmExtensionality (3.10)), and Intensionality (ThmIntensionality (3.11)).
 
 ### 96. `valOf` (Evaluation of a function/family (Constructor: HC (CpValOf ...)))
 - **ASCII**: `valOf`
