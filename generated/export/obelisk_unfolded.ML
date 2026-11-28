@@ -23541,7 +23541,7 @@ structure ObeliskMonolithicMain = struct
       val (bridgePassed, bridgeTotal, bridgeOk) = VariantBridge.verifyAllBridgedTheorems ()
       val _ = if bridgeOk then () else raise Fail "VariantBridge verification failed"
     in
-      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString natCount ^ " NatProver theorems, " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " kernel theorems, " ^ Int.toString ordPassed ^ "/" ^ Int.toString ordTotal ^ " ordinal theorems, " ^ Int.toString nbgCertCount ^ " Dedukti certificates, and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD1/MKTD2 bridged theorems.\n")
+      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString natCount ^ " NatProver theorems, " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " kernel theorems, " ^ Int.toString ordPassed ^ "/" ^ Int.toString ordTotal ^ " ordinal theorems, " ^ Int.toString nbgCertCount ^ " Dedukti exports (not checked by Dedukti), and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD1/MKTD2 bridged theorems.\n")
     end
 end;
 
