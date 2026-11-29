@@ -211,11 +211,10 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(eneg_intro["formula_unicode"], "((⟦𝛂⟧—→⟦𝛃⟧)—→((⟦𝛂⟧—→¬⟦𝛃⟧)—→¬⟦𝛂⟧))")
         self.assertIn("Negation Introduction", eneg_intro["comment"])
 
-        # AxmRegularity shows exact kernel formula and labels both Kernel Form and textbook equivalent form
+        # AxmRegularity must preserve the exact kernel formula and axiom footprint.
         ereg = by_name["AxmRegularity"]
         self.assertEqual(ereg["formula_unicode"], "(∀(X:Class)((𝒫(X)⊆X)—→(V⊆X)))")
-        self.assertIn("Kernel Form", ereg["comment"])
-        self.assertIn("textbook", ereg["comment"].lower())
+        self.assertEqual(ereg["axioms_used"], ["AxmRegularity"])
 
     def test_certificate_pages_exist_and_non_empty(self):
         """Every entry in generated/ and frozen/ must have a corresponding standalone certificate page."""
@@ -438,8 +437,10 @@ class TestProofRegression(unittest.TestCase):
         # the field is generated from the linked kernel witness (root constructor of its proof)
         self.assertRegex(e369["prf_constructor"], r"\bP[A-Za-z0-9]+_prf\b")
         self.assertNotIn("PVUniverseAx_prf", e369["prf_constructor"])
-        self.assertIn("v_universe_thm_proof", e369["comment"])
-        self.assertIn("PVUniverseAx_prf", e369["comment"])
+        self.assertEqual(e369["status"], "Verified")
+        self.assertNotIn("AxmUniversalClassIsUniverseBackup", e369["axioms_used"])
+        self.assertIn("CardLessOrderAx", e369["axioms_used"])
+        self.assertIn("PairSetAx", e369["axioms_used"])
 
         # In list (manual.html), no proof steps or proof terms are shown
         idx = self.gen_manual_html.find('id="ThmUniversalClassIsUniverse"')
@@ -527,16 +528,15 @@ class TestProofRegression(unittest.TestCase):
         db = self.gen_db["entries"]
         by_name = {e["name"]: e for e in db}
 
-        # T1: Soundness of Full Theory F (3.72) is the kernel rule Credo and notes Tarski/Loeb
+        # T1: Soundness of Full Theory F (3.72) is the kernel rule Credo.
         # (until 2026-11-28 it was classified as an axiom, AxmSoundnessOfFullTheory)
         self.assertIn("RulSoundnessOfFullTheory", by_name)
         soundness_f = by_name["RulSoundnessOfFullTheory"]
         self.assertEqual(soundness_f["num"], "3.72")
         self.assertEqual(soundness_f["kind"], "Inference Rule")
         self.assertEqual(soundness_f["status"], "Primitive / Derived Rule (Kernel)")
-        self.assertIn("Tarski", soundness_f["comment"])
-        self.assertIn("Löb", soundness_f["comment"])
-        self.assertIn("theory of the intended model", soundness_f["comment"])
+        self.assertIn("PCredo_prf", soundness_f["prf_constructor"])
+        self.assertEqual(soundness_f["axioms_used"], [])
 
         # T2: 3.73 and 3.74 are metatheorems: they hold by the definition of F as the theory of
         # the intended model (FACTBOOK section 2); the kernel has no rule for them
@@ -545,7 +545,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(sem_comp_f["num"], "3.73")
         self.assertEqual(sem_comp_f["kind"], "Statement")
         self.assertEqual(sem_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
-        self.assertIn("Semantic completeness", sem_comp_f["comment"])
+        self.assertIn("no proof term", sem_comp_f["prf_constructor"])
         self.assertIn("eval", sem_comp_f["formula_unicode"])
 
         self.assertIn("StmNegationCompletenessOfFullTheory", by_name)
@@ -553,7 +553,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(neg_comp_f["num"], "3.74")
         self.assertEqual(neg_comp_f["kind"], "Statement")
         self.assertEqual(neg_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
-        self.assertIn("negation-completeness", neg_comp_f["comment"])
+        self.assertIn("no proof term", neg_comp_f["prf_constructor"])
+        self.assertNotIn("eval", neg_comp_f["formula_unicode"])
 
         # Entry count must match the database header (a frozen 118 went stale as entries were added)
         self.assertEqual(len(db), self.gen_db["entry_count"])

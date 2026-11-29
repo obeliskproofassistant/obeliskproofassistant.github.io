@@ -17,7 +17,7 @@ Test coverage:
 import unittest
 import subprocess
 import json
-import sys
+import shutil
 from pathlib import Path
 
 # Add the repo root to path
@@ -26,41 +26,25 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 
 def run_js_highlighter(source, method="highlight"):
     """Run the obelisk_highlighter.js module via Node.js and return results."""
-    tmp_src = '/tmp/test_obelisk_source.sml'
-    with open(tmp_src, 'w') as f:
-        f.write(source)
-
-    node_script = ""
-    if method == "highlight":
-        node_script = (
-            'const hl = require("/botworkspace/obeliskproofassistant.github.io/js/obelisk_highlighter.js");'
-            'const fs = require("fs");'
-            'const source = fs.readFileSync("/tmp/test_obelisk_source.sml", "utf8");'
-            'const output = hl.highlight(source);'
-            'console.log(JSON.stringify(output));'
-        )
-    elif method == "tokenize":
-        node_script = (
-            'const hl = require("/botworkspace/obeliskproofassistant.github.io/js/obelisk_highlighter.js");'
-            'const fs = require("fs");'
-            'const source = fs.readFileSync("/tmp/test_obelisk_source.sml", "utf8");'
-            'const tokens = hl.tokenize(source);'
-            'console.log(JSON.stringify({tokens: tokens, status: "ok"}));'
-        )
-
-    try:
-        result = subprocess.run(
-            ["node", "-e", node_script],
-            capture_output=True,
-            text=True,
-            timeout=10000
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            return json.loads(result.stdout)
-    except Exception as e:
-        print(f"Error running highlighter: {e}", file=sys.stderr)
-
-    return None
+    node = shutil.which("node")
+    if node is None:
+        raise unittest.SkipTest("Node.js is not available for the highlighter tests")
+    if method not in ("highlight", "tokenize"):
+        raise ValueError(f"Unknown highlighter method: {method}")
+    # Pass source over stdin: no shared temporary file or JavaScript interpolation.
+    node_script = """
+const hl = require(process.argv[1]);
+const source = require("fs").readFileSync(0, "utf8");
+const output = process.argv[2] === "tokenize"
+  ? {tokens: hl.tokenize(source), status: "ok"}
+  : hl.highlight(source);
+console.log(JSON.stringify(output));
+"""
+    result = subprocess.run(
+        [node, "-e", node_script, str(REPO_DIR / "js/obelisk_highlighter.js"), method],
+        input=source, capture_output=True, text=True, timeout=15, check=True,
+    )
+    return json.loads(result.stdout)
 
 
 class TestObeliskHighlighter(unittest.TestCase):

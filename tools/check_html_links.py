@@ -1,87 +1,155 @@
 #!/usr/bin/env python3
-"""Check every local href/src in the site's HTML pages (GitLab #8084).
+"""Check local HTML links, files, anchors, and embedding section buttons.
 
-Usage (from anywhere):
-    python3 /botworkspace/obeliskproofassistant.github.io/tools/check_html_links.py [--max N]
-
-Scans all *.html files except those under frozen/, archive/ and .git/ (frozen/ is kept
-byte-for-byte as an archive and is unlinked from navigation).  A link is broken when it is
-relative (or site-absolute) and the target file does not exist, or when it uses file://
-(meaningless on a public website).  External links (http, https, mailto, data, javascript,
-protocol-relative) and pure #fragment links are not checked.
-
-Exit status: 0 if no broken links, 1 otherwise.
+Run from any directory: python3 path/to/tools/check_html_links.py [--max N].
+Archived pages under frozen/ and archive/ are not scanned. External URL schemes
+are skipped; file: URLs and paths escaping the site root are rejected. HTML
+fragments are checked against id and legacy named anchors. PDF fragments and
+browser text-fragment directives are not HTML element IDs.
 """
-
 from __future__ import annotations
 
 import argparse
-import html
+from collections import Counter
+from html.parser import HTMLParser
 import os
+from pathlib import Path
 import re
 import sys
-from collections import Counter
-from typing import Dict, List, Tuple
+from urllib.parse import unquote, urlsplit
 
-SITE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SITE_DIR = str(Path(__file__).resolve().parent.parent)
 SKIP_DIRS = {".git", "frozen", "archive", "node_modules", "__pycache__"}
-LINK_RE = re.compile(r'(?:href|src)="([^"]*)"')
-EXTERNAL_RE = re.compile(r"^(?:https?:|mailto:|javascript:|data:|tel:|//)", re.I)
+SCROLL_RE = re.compile(r"\bscrollToText\(\s*(['\"])(.*?)\1\s*\)")
 
 
-def iter_html_files(root: str) -> List[str]:
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.anchors = set()
+        self.links = []
+        self.scroll_targets = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if attrs.get("id"):
+            self.anchors.add(attrs["id"])
+        if tag == "a" and attrs.get("name"):
+            self.anchors.add(attrs["name"])
+        for key in ("href", "src"):
+            if attrs.get(key):
+                self.links.append(attrs[key].strip())
+        for key, value in attrs.items():
+            if key.startswith("on") and value:
+                self.scroll_targets.extend(match[1] for match in SCROLL_RE.findall(value))
+
+    handle_startendtag = handle_starttag
+
+
+def iter_html_files(root):
     out = []
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
-        for fn in sorted(filenames):
-            if fn.endswith(".html"):
-                out.append(os.path.join(dirpath, fn))
+    for directory, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        out.extend(os.path.join(directory, name) for name in sorted(files)
+                   if name.endswith(".html"))
     return out
 
 
-def broken_links(root: str = SITE_DIR) -> List[Tuple[str, str]]:
-    """Return (page relative to root, link) pairs for every broken local link."""
-    found: List[Tuple[str, str]] = []
-    for page in iter_html_files(root):
-        with open(page, encoding="utf-8", errors="replace") as f:
-            text = f.read()
-        page_dir = os.path.dirname(page)
-        rel_page = os.path.relpath(page, root)
-        for raw in LINK_RE.findall(text):
-            link = html.unescape(raw).strip()
-            if not link or link.startswith("#") or EXTERNAL_RE.match(link):
+def run_verification(root=SITE_DIR):
+    root = Path(root).resolve()
+    pages = {}
+
+    def parse(path):
+        if path not in pages:
+            page = Page()
+            page.feed(path.read_text(encoding="utf-8", errors="replace"))
+            page.close()
+            pages[path] = page
+        return pages[path]
+
+    errors = []
+    scroll_errors = []
+    checked_references = 0
+    checked_anchors = 0
+    for path in map(Path, iter_html_files(root)):
+        page = parse(path)
+        relative = str(path.relative_to(root))
+        for link in page.links:
+            try:
+                url = urlsplit(link)
+            except ValueError:
+                errors.append((relative, link, "malformed URL"))
                 continue
-            if link.lower().startswith("file:"):
-                found.append((rel_page, link))
+            if url.scheme.lower() == "file":
+                errors.append((relative, link, "file URL is not a public site link"))
                 continue
-            path = re.split(r"[#?]", link, 1)[0]
-            if not path:
+            if url.scheme or url.netloc:
                 continue
-            target = os.path.join(root, path.lstrip("/")) if path.startswith("/") else os.path.join(page_dir, path)
-            if not os.path.exists(os.path.normpath(target)):
-                found.append((rel_page, link))
-    return found
+            checked_references += 1
+            decoded_path = unquote(url.path)
+            if not decoded_path:
+                target = path
+            elif decoded_path.startswith("/"):
+                target = root / decoded_path.lstrip("/")
+            else:
+                target = path.parent / decoded_path
+            target = target.resolve()
+            if not target.is_relative_to(root):
+                errors.append((relative, link, "path escapes site root"))
+                continue
+            if target.is_dir():
+                target = target / "index.html"
+            if not target.is_file():
+                errors.append((relative, link, "missing file"))
+                continue
+            # #:~:text=... is a browser directive, not an element ID. An ID can
+            # precede the directive and still needs checking.
+            anchor = unquote(url.fragment.split(":~:", 1)[0])
+            if anchor and target.suffix.lower() in (".html", ".htm"):
+                checked_anchors += 1
+                if anchor not in parse(target).anchors:
+                    errors.append((relative, link, "missing anchor"))
+        for label in page.scroll_targets:
+            # embedding.html routes numbered buttons to generated section files.
+            section = re.match(r"\s*([1-5])\s*[.)]", label)
+            if section:
+                target = root / "generated/sections" / f"sec-{section[1]}.html"
+                if not target.is_file():
+                    scroll_errors.append((relative, label, "missing section"))
+            else:
+                # Do not claim to verify arbitrary dynamic JavaScript targets.
+                scroll_errors.append((relative, label, "unsupported dynamic text target"))
+    return {
+        "ok": not errors and not scroll_errors,
+        "errors": errors,
+        "scroll_to_text_errors": scroll_errors,
+        "checked_local_references": checked_references,
+        "checked_anchors": checked_anchors,
+    }
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--max", type=int, default=40, help="maximum number of pages to list")
-    args = ap.parse_args()
-    found = broken_links()
-    if not found:
-        print("[OK] no broken local links")
+def broken_links(root=SITE_DIR):
+    """Compatibility API: return (page, link) for failed local references."""
+    return [(page, link) for page, link, _ in run_verification(root)["errors"]]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--max", type=int, default=40, help="maximum errors to list")
+    parser.add_argument("--root", type=Path, default=Path(SITE_DIR))
+    args = parser.parse_args()
+    report = run_verification(args.root)
+    if report["ok"]:
+        print(f"[OK] {report['checked_local_references']} local references, "
+              f"{report['checked_anchors']} anchors; no broken links")
         return 0
-    per_page: Dict[str, List[str]] = {}
-    for page, link in found:
-        per_page.setdefault(page, []).append(link)
-    by_target = Counter(link for _, link in found)
-    print(f"[FAIL] {len(found)} broken local links on {len(per_page)} pages")
-    for page in sorted(per_page)[: args.max]:
-        links = per_page[page]
-        print(f"  {page}: {len(links)} (e.g. {links[0]})")
+    errors = report["errors"] + report["scroll_to_text_errors"]
+    print(f"[FAIL] {len(errors)} broken local references")
+    for page, link, reason in errors[:args.max]:
+        print(f"  {page}: {link} ({reason})")
     print("Most frequent broken targets:")
-    for link, n in by_target.most_common(10):
-        print(f"  {n:5d}  {link}")
+    for link, count in Counter(link for _, link, _ in errors).most_common(10):
+        print(f"  {count:5d}  {link}")
     return 1
 
 
