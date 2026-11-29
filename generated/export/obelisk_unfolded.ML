@@ -804,12 +804,18 @@ struct
     | (NatLit n1, NatLit n2) => n1 = n2
     | (Succ n1, Succ n2) => alphaEqEnv renaming n1 n2
     | (Var x, Var y) =>
-        (case List.find (fn (x', _) => x' = x) renaming of
-          SOME (_, y') => y = y'
-        | NONE =>
-            (case List.find (fn (_, y') => y' = y) renaming of
-              SOME _ => false (* y was bound in t2 to a different variable *)
-            | NONE => x = y))
+        (* [WHY] SOUNDNESS (#8110, external report 2026-11-28): the innermost binder that binds
+           x or y must bind both. Taking the first pair for x alone ignored that y may be bound
+           again further in: with renaming [(B, P), (A, P)] both Var A and Var B matched Var P,
+           so Pi A B (A -> B) was alpha-equal to Pi P P (P -> P) and a closed term of type
+           False type-checked. *)
+        let
+          fun look [] = x = y
+            | look ((x', y') :: rest) =
+                if x' = x orelse y' = y then x' = x andalso y' = y else look rest
+        in
+          look renaming
+        end
     | (Const c1, Const c2) => c1 = c2
     | (Pi (x, a1, b1), Pi (y, a2, b2)) =>
         alphaEqEnv renaming a1 a2 andalso
@@ -875,8 +881,8 @@ struct
   (* ---------------------------------------------------------------------------
      Registered definitions (#8096 step 2). Conversion unfolds a constant only through
      this table; nothing else is built into conv. Parameters are written %1, %2, ...
-     and the member of a membership definition %0 (names that cannot occur in user
-     terms); instantiation is capture-avoiding substitution.
+     and the member of a membership definition %0. These are template names, not
+     reserved user identifiers; instantiation is simultaneous capture-avoiding substitution.
        DefPred (c, n, body)       c %1 ... %n            ==  body
        DefMember (c, n, body)     %0 in (c %1 ... %n)    ==  body
        DefPairMember (c, n, body) (DunaevPair %x %y) in (c %1 ... %n) == body
@@ -920,15 +926,19 @@ struct
       DefMember ("BinUnion", 2, orP (inT m (v 1), inT m (v 2))),
       DefMember ("BinInter", 2, andP (inT m (v 1), inT m (v 2))),
       DefMember ("Union", 1, existsP ("y", TClass, andP (inT (Var "y") (v 1), inT m (Var "y")))),
-      DefMember ("Inter", 1, Pi ("y", TClass, impl (inT (Var "y") (v 1), inT m (Var "y")))),
+      (* [WHY] A class member must be a set, even when the defining condition
+         is vacuous (Inter of the empty class) or is just equality (UPair). *)
+      DefMember ("Inter", 1, andP (App (Const "Set", m),
+                                  Pi ("y", TClass, impl (inT (Var "y") (v 1), inT m (Var "y"))))),
       DefMember ("Singleton", 1, andP (App (Const "Set", v 1), Id (TClass, m, v 1))),
-      DefMember ("UPair", 2, orP (Id (TClass, m, v 1), Id (TClass, m, v 2))),
+      DefMember ("UPair", 2, andP (App (Const "Set", m),
+                                  orP (Id (TClass, m, v 1), Id (TClass, m, v 2)))),
       DefMember ("Restrict", 2, andP (inT m (v 1), inT (App (Const "pr1", m)) (v 2))),
       DefPairMember ("SigmaModel", 1, andP (inT (Var "%x") (App (Const "Dom", v 1)),
                                             inT (Var "%y") (App (App (Const "ValOf", v 1), Var "%x")))),
-      DefMember ("PiModel", 1, Pi ("u", TClass,
+      DefMember ("PiModel", 1, andP (App (Const "Set", m), Pi ("u", TClass,
                    impl (inT (Var "u") (App (Const "Dom", v 1)),
-                         inT (App (App (Const "ValOf", m), Var "u")) (App (App (Const "ValOf", v 1), Var "u"))))),
+                         inT (App (App (Const "ValOf", m), Var "u")) (App (App (Const "ValOf", v 1), Var "u")))))),
       (* class comprehension {x | phi} = Kappa (fn x => phi): members are the sets satisfying phi *)
       DefMemberTyped ("Kappa", [Pi ("_", TClass, TProp)], andP (App (Const "Set", m), App (v 1, m))),
       DefMember ("SubstVar", 3, orP (andP (Id (TClass, v 3, v 2), inT m (v 1)),
@@ -948,7 +958,24 @@ struct
     | spine _ = NONE
 
   fun instantiate (body: Term) (binds: (string * Term) list) : Term =
-    List.foldl (fn ((x, r), acc) => subst x r acc) body binds
+    let
+      (* [WHY] Sequential substitution rewrote earlier arguments containing a
+         later placeholder: Subset (Var "%2") B became Subset B B. Kernel terms
+         may use any string as a variable name. Rename template parameters to
+         fresh temporary variables first, then insert the untouched arguments. *)
+      val used = freeVars body @ List.map #1 binds @
+                 List.concat (List.map (freeVars o #2) binds)
+      fun prepare [] _ acc = List.rev acc
+        | prepare ((x, replacement) :: rest) names acc =
+            let val temporary = fresh "%inst" names
+            in prepare rest (temporary :: names) ((x, temporary, replacement) :: acc) end
+      val prepared = prepare binds used []
+      val template = List.foldl
+        (fn ((x, temporary, _), acc) => subst x (Var temporary) acc) body prepared
+    in
+      List.foldl (fn ((_, temporary, replacement), acc) => subst temporary replacement acc)
+        template prepared
+    end
 
   fun paramBinds (args: Term list) : (string * Term) list =
     #2 (List.foldl (fn (a, (i, acc)) => (i + 1, acc @ [("%" ^ Int.toString i, a)])) (1, []) args)
@@ -1085,19 +1112,29 @@ struct
       SOME (_, ty) => ty
     | NONE => raise TypeError ("Unbound identifier: " ^ x)
 
-  (* [WHY] Constants live in the global signature, which is the suffix of the context
-     (local binders are prepended).  Looking Const c up like a variable let a local
-     binder named c shadow the constant: typing then used the binder's type, while
-     substitution (which never replaces Const) and unfoldDefs still treated c as the
-     global constant, e.g. (fn (V:Nat) => Const "V") 0 was typed Nat but reduces to the
-     class V.  A constant therefore resolves to its LAST declaration. *)
-  fun lookupConst (ctx: Context) (c: string) : Term =
-    case List.foldl (fn ((v, ty), acc) => if v = c then SOME ty else acc) NONE ctx of
+  (* [WHY] Constants resolve only in the signature supplied at the public entry
+     point. Local binders extend a separate variable context, never this list. *)
+  fun lookupConst (signatureCtx: Context) (c: string) : Term =
+    case List.foldl (fn ((v, ty), acc) => if v = c then SOME ty else acc) NONE signatureCtx of
       SOME ty => ty
     | NONE => raise TypeError ("Unknown constant: " ^ c)
 
+  local
+  (* [WHY] Context entries contain named types. Reusing a name could capture an
+     older entry's dependencies (p : Id Class a b under a second binder a).
+     Rename the new binder and its body, leaving older declarations unchanged. *)
+  fun openBinder (ctx: Context) x body avoid =
+    let
+      val contextNames = List.concat (List.map (fn (name, ty) => name :: freeVars ty) ctx)
+      val used = contextNames @ avoid
+      val x' = if List.exists (fn name => name = x) used
+               then fresh x (used @ freeVars body) else x
+    in
+      (x', if x' = x then body else subst x (Var x') body)
+    end
+
   (* Bidirectional checking: infer type of term *)
-  fun infer (ctx: Context) (t: Term) : Term =
+  fun inferIn (signatureCtx: Context) (ctx: Context) (t: Term) : Term =
     case t of
       Universe i => Universe (i + 1)
     | TProp => Universe 0
@@ -1106,12 +1143,12 @@ struct
     | TNat => Universe 0
     | NatLit _ => TNat
     | Succ n =>
-        let val _ = check ctx n TNat in
+        let val _ = checkIn signatureCtx ctx n TNat in
           TNat
         end
 
     | Var x => lookup ctx x
-    | Const c => lookupConst ctx c
+    | Const c => lookupConst signatureCtx c
 
     (* [WHY] Formation rules (audit #8079): every domain/codomain/carrier must be
        a TYPE, i.e. its own type must normalize to a sort (Universe i or TProp).
@@ -1128,8 +1165,9 @@ struct
          - Refine (x : A | p) lives in the sort of A. *)
     | Pi (x, a, b) =>
         let
-          val sortA = sortOf ctx a
-          val sortB = sortOf ((x, a) :: ctx) b
+          val sortA = sortOfIn signatureCtx ctx a
+          val (x', b') = openBinder ctx x b (freeVars a)
+          val sortB = sortOfIn signatureCtx ((x', a) :: ctx) b'
         in
           case sortB of
             TProp => TProp
@@ -1138,8 +1176,9 @@ struct
 
     | Sigma (x, a, b) =>
         let
-          val sortA = sortOf ctx a
-          val sortB = sortOf ((x, a) :: ctx) b
+          val sortA = sortOfIn signatureCtx ctx a
+          val (x', b') = openBinder ctx x b (freeVars a)
+          val sortB = sortOfIn signatureCtx ((x', a) :: ctx) b'
         in
           case (sortA, sortB) of
             (TProp, TProp) => TProp
@@ -1148,37 +1187,39 @@ struct
 
     | Id (a, u, v) =>
         let
-          val _ = sortOf ctx a
-          val _ = check ctx u a
-          val _ = check ctx v a
+          val _ = sortOfIn signatureCtx ctx a
+          val _ = checkIn signatureCtx ctx u a
+          val _ = checkIn signatureCtx ctx v a
         in
           TProp
         end
 
     | Refine (x, a, p) =>
         let
-          val sortA = sortOf ctx a
-          val _ = check ((x, a) :: ctx) p TProp
+          val sortA = sortOfIn signatureCtx ctx a
+          val (x', p') = openBinder ctx x p (freeVars a)
+          val _ = checkIn signatureCtx ((x', a) :: ctx) p' TProp
         in
           sortA
         end
 
     | Lam (x, a, body) =>
         let
-          val _ = sortOf ctx a
-          val b = infer ((x, a) :: ctx) body
+          val _ = sortOfIn signatureCtx ctx a
+          val (x', body') = openBinder ctx x body (freeVars a)
+          val b = inferIn signatureCtx ((x', a) :: ctx) body'
         in
-          Pi (x, a, b)
+          Pi (x', a, b)
         end
 
     | App (f, arg) =>
         let
-          val fTy = eval [] (infer ctx f)
+          val fTy = eval [] (inferIn signatureCtx ctx f)
         in
           case fTy of
             Pi (x, a, b) =>
               let
-                val _ = check ctx arg a
+                val _ = checkIn signatureCtx ctx arg a
                 (* DEPENDENT TYPE: replace x with argument value in return type! *)
                 val resTy = subst x arg b
               in
@@ -1190,16 +1231,18 @@ struct
 
     | Pair (a, b) =>
         let
-          val tyA = infer ctx a
-          val tyB = infer ctx b
+          val tyA = inferIn signatureCtx ctx a
+          val tyB = inferIn signatureCtx ctx b
         in
           (* Non-dependent product fallback if not checked against Sigma *)
-          Sigma ("_", tyA, tyB)
+          (* [WHY] Even a product's unused binder must not capture a free
+             variable of the second component's type. *)
+          Sigma (fresh "_" (freeVars tyA @ freeVars tyB), tyA, tyB)
         end
 
     | Fst p =>
         let
-          val pTy = eval [] (infer ctx p)
+          val pTy = eval [] (inferIn signatureCtx ctx p)
         in
           case pTy of
             Sigma (_, a, _) => a
@@ -1208,7 +1251,7 @@ struct
 
     | Snd p =>
         let
-          val pTy = eval [] (infer ctx p)
+          val pTy = eval [] (inferIn signatureCtx ctx p)
         in
           case pTy of
             Sigma (x, a, b) =>
@@ -1219,27 +1262,27 @@ struct
 
     | Refl x =>
         let
-          val a = infer ctx x
+          val a = inferIn signatureCtx ctx x
         in
           Id (a, x, x)
         end
 
     | NatRec (p, base, step, target) =>
         let
-          val _ = check ctx target TNat
-          val pSort = eval [] (infer ctx p)
+          val _ = checkIn signatureCtx ctx target TNat
+          val pSort = eval [] (inferIn signatureCtx ctx p)
           val _ =
             case pSort of
               Pi (_, TNat, Universe _) => ()
             | Pi (_, TNat, TProp) => ()
             | _ => raise TypeError ("NatRec expects predicate P : Nat -> Type/Prop, got: " ^ termToString pSort)
           val expectedBase = eval [] (App (p, NatLit 0))
-          val _ = check ctx base expectedBase
+          val _ = checkIn signatureCtx ctx base expectedBase
           (* [WHY] Fixed binder names n / ih captured free variables n / ih of the motive p. *)
           val n = fresh "n" (freeVars p)
           val ih = fresh "ih" (n :: freeVars p)
           val expectedStep = eval [] (Pi (n, TNat, Pi (ih, App (p, Var n), App (p, Succ (Var n)))))
-          val _ = check ctx step expectedStep
+          val _ = checkIn signatureCtx ctx step expectedStep
         in
           eval [] (App (p, target))
         end
@@ -1251,16 +1294,17 @@ struct
        DependentEval reduces Let to. *)
     | Let (x, ty, e1, e2) =>
         let
-          val _ = sortOf ctx ty
-          val _ = check ctx e1 ty
+          val _ = sortOfIn signatureCtx ctx ty
+          val _ = checkIn signatureCtx ctx e1 ty
+          val (x', e2') = openBinder ctx x e2 (freeVars ty)
         in
-          eval [] (subst x e1 (infer ((x, ty) :: ctx) e2))
+          eval [] (subst x' e1 (inferIn signatureCtx ((x', ty) :: ctx) e2'))
         end
 
   (* The sort of a type: its own type, normalized, which must be Universe i or
      TProp.  Raises TypeError when `a` is not a type (e.g. the numeral 0). *)
-  and sortOf (ctx: Context) (a: Term) : Term =
-    case eval [] (infer ctx a) of
+  and sortOfIn (signatureCtx: Context) (ctx: Context) (a: Term) : Term =
+    case eval [] (inferIn signatureCtx ctx a) of
       Universe i => Universe i
     | TProp => TProp
     | s => raise TypeError ("Not a type: " ^ termToString a ^
@@ -1273,7 +1317,7 @@ struct
     | _ => 0
 
   (* Bidirectional checking: check term against expected type *)
-  and check (ctx: Context) (t: Term) (expectedTy: Term) : unit =
+  and checkIn (signatureCtx: Context) (ctx: Context) (t: Term) (expectedTy: Term) : unit =
     let
       val expectedNorm = eval [] expectedTy
     in
@@ -1281,18 +1325,13 @@ struct
         (Lam (x0, a, body0), Pi (y, expectedA, expectedB)) =>
           if conv [] a expectedA then
             let
-              (* [WHY] SOUNDNESS (2026-11-24): renaming y to the lambda's x in B captured a
-                 free outer x of B.  In context x:Class, (fn x => refl x) was accepted as a
-                 proof of (forall y, x = y), and closed, fn x => fn x => refl x proved
-                 forall x y, x = y.  Rename the lambda binder when x is free in B. *)
-              val (x, body) =
-                if x0 <> y andalso List.exists (fn v => v = x0) (freeVars expectedB) then
-                  let val x' = fresh x0 (freeVars expectedB @ freeVars body0 @ List.map #1 ctx)
-                  in (x', subst x0 (Var x') body0) end
-                else (x0, body0)
+              val _ = sortOfIn signatureCtx ctx a
+              (* expectedB's y is bound by the expected Pi, not an outer name. *)
+              val (x, body) = openBinder ctx x0 body0
+                (freeVars a @ List.filter (fn name => name <> y) (freeVars expectedB))
               val bodyExpected = subst y (Var x) expectedB
             in
-              check ((x, a) :: ctx) body bodyExpected
+              checkIn signatureCtx ((x, a) :: ctx) body bodyExpected
             end
           else
             raise TypeError ("Parameter type mismatch: " ^ termToString a ^
@@ -1302,28 +1341,28 @@ struct
           let
             val pVar = if y = "_" then fresh "p" (List.map #1 ctx) else y
           in
-            check ctx (Lam (pVar, expectedA, Fst (Var pVar))) (Pi (y, expectedA, expectedB))
+            checkIn signatureCtx ctx (Lam (pVar, expectedA, Fst (Var pVar))) (Pi (y, expectedA, expectedB))
           end
 
       | (Const "snd", Pi (y, expectedA, expectedB)) =>
           let
             val pVar = if y = "_" then fresh "p" (List.map #1 ctx) else y
           in
-            check ctx (Lam (pVar, expectedA, Snd (Var pVar))) (Pi (y, expectedA, expectedB))
+            checkIn signatureCtx ctx (Lam (pVar, expectedA, Snd (Var pVar))) (Pi (y, expectedA, expectedB))
           end
 
       | (Pair (a, b), Sigma (x, tyA, tyB)) =>
           let
-            val _ = check ctx a tyA
+            val _ = checkIn signatureCtx ctx a tyA
             (* DEPENDENT TYPE: check b against tyB[x := a] *)
             val expectedB = subst x a tyB
           in
-            check ctx b expectedB
+            checkIn signatureCtx ctx b expectedB
           end
 
       | (Refl x, Id (a, u, v)) =>
           let
-            val _ = check ctx x a
+            val _ = checkIn signatureCtx ctx x a
             val uNorm = eval [] u
             val vNorm = eval [] v
             val xNorm = eval [] x
@@ -1336,22 +1375,16 @@ struct
 
       | (Let (x0, ty, e1, e2_0), _) =>
           let
-            val _ = sortOf ctx ty
-            val _ = check ctx e1 ty
-            (* [WHY] If the expected type mentions an outer x, checking the body under the
-               new x : A would capture it; rename the binder first. *)
-            val (x, e2) =
-              if List.exists (fn v => v = x0) (freeVars expectedNorm) then
-                let val x' = fresh x0 (freeVars expectedNorm @ freeVars e2_0 @ List.map #1 ctx)
-                in (x', subst x0 (Var x') e2_0) end
-              else (x0, e2_0)
+            val _ = sortOfIn signatureCtx ctx ty
+            val _ = checkIn signatureCtx ctx e1 ty
+            val (x, e2) = openBinder ctx x0 e2_0 (freeVars ty @ freeVars expectedNorm)
           in
-            check ((x, ty) :: ctx) e2 expectedNorm
+            checkIn signatureCtx ((x, ty) :: ctx) e2 expectedNorm
           end
 
       | _ =>
           let
-            val inferred = infer ctx t
+            val inferred = inferIn signatureCtx ctx t
           in
             if conv [] inferred expectedNorm then ()
             else
@@ -1359,6 +1392,14 @@ struct
                                "\n  Actual:   " ^ termToString inferred)
           end
     end
+
+  in
+    (* A caller-supplied context is the signature for this invocation. Recursion
+       below binders cannot promote local variables into constants. *)
+    fun infer ctx t = inferIn ctx ctx t
+    fun check ctx t expectedTy = checkIn ctx ctx t expectedTy
+    fun sortOf ctx a = sortOfIn ctx ctx a
+  end
 
   (* Check declaration and return new context entry *)
   fun checkDecl (ctx: Context) (d: Decl) : Context =
@@ -1376,8 +1417,8 @@ struct
           (* Construct dependent Pi type from parameters *)
           val fullTy = List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) retTy params
           val _ = sortOf ctx fullTy
-          val bodyCtx = List.rev params @ ctx
-          val _ = check bodyCtx body retTy
+          val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
+          val _ = check ctx fullBody fullTy
         in
           (name, fullTy) :: ctx
         end
@@ -1387,9 +1428,16 @@ struct
           (* [WHY] #8079: the declared kind ends in the ACTUAL sort of `body`,
              not a hard-coded Universe 0 (which let a large type be declared
              small). *)
-          val bodyCtx = List.rev params @ ctx
-          val bodySort = sortOf bodyCtx body
-          val fullTy = List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) bodySort params
+          (* Infer the parameter lambda through the same scope boundary as an
+             ordinary term; building a raw bodyCtx would expose locals as constants. *)
+          val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
+          val fullTy = infer ctx fullBody
+          fun requireSort [] result =
+                (case eval [] result of Universe _ => () | TProp => ()
+                 | _ => raise TypeError "TypeDecl body is not a type")
+            | requireSort (_ :: rest) (Pi (_, _, result)) = requireSort rest result
+            | requireSort _ _ = raise TypeError "TypeDecl parameter type mismatch"
+          val _ = requireSort params fullTy
           val _ = sortOf ctx fullTy
         in
           (name, fullTy) :: ctx
@@ -3333,17 +3381,19 @@ struct
                  (Exists "y" TClass (And (In (Var "y") (Var "A")) (In (Var "z") (Var "y"))))))
   }
 
-  (* 59. Unary Intersection: z in Inter(A) <-> forall y. y in A -> z in y *)
-  val thm_59_unary_inter_def : TheoremRecord = {
-    id = 59,
-    name = "def_unary_inter",
-    statement = Forall "A" TClass (Forall "z" TClass (Iff (In (Var "z") (App (Const "Inter", Var "A"))) (Forall "y" TClass (Impl (In (Var "y") (Var "A")) (In (Var "z") (Var "y")))))),
-    proofProgram =
-      Lam ("A", TClass,
-        Lam ("z", TClass,
-          DefIff (In (Var "z") (App (Const "Inter", Var "A")))
-                 (Forall "y" TClass (Impl (In (Var "y") (Var "A")) (In (Var "z") (Var "y"))))))
-  }
+  (* 59. Unary Intersection: only sets can be members, including when A is empty. *)
+  val thm_59_unary_inter_def : TheoremRecord =
+    let
+      fun rhs a z = And (IsSet z)
+        (Forall "y" TClass (Impl (In (Var "y") a) (In z (Var "y"))))
+    in {
+      id = 59,
+      name = "def_unary_inter",
+      statement = Forall "A" TClass (Forall "z" TClass
+        (Iff (In (Var "z") (App (Const "Inter", Var "A"))) (rhs (Var "A") (Var "z")))),
+      proofProgram = Lam ("A", TClass, Lam ("z", TClass,
+        DefIff (In (Var "z") (App (Const "Inter", Var "A"))) (rhs (Var "A") (Var "z"))))
+    } end
 
   (* 60. Singleton Class: z in {a} <-> (Set(a) /\ z = a) *)
   val thm_60_singleton_def : TheoremRecord = {
@@ -3357,18 +3407,18 @@ struct
                  (And (IsSet (Var "a")) (Eq (Var "z") (Var "a")))))
   }
 
-  (* 61. Unordered Pair: z in {a, b} <-> z = a \/ z = b *)
-  val thm_61_upair_def : TheoremRecord = {
-    id = 61,
-    name = "def_upair",
-    statement = Forall "a" TClass (Forall "b" TClass (Forall "z" TClass (Iff (In (Var "z") (UPair (Var "a") (Var "b"))) (Or (Eq (Var "z") (Var "a")) (Eq (Var "z") (Var "b")))))),
-    proofProgram =
-      Lam ("a", TClass,
-        Lam ("b", TClass,
-          Lam ("z", TClass,
-            DefIff (In (Var "z") (UPair (Var "a") (Var "b")))
-                   (Or (Eq (Var "z") (Var "a")) (Eq (Var "z") (Var "b"))))))
-  }
+  (* 61. Unordered Pair: z in {a,b} iff Set(z) and (z=a or z=b).
+     [WHY] Without Set(z), reflexivity made every class a member and hence a set. *)
+  val thm_61_upair_def : TheoremRecord =
+    let fun rhs a b z = And (IsSet z) (Or (Eq z a) (Eq z b))
+    in {
+      id = 61,
+      name = "def_upair",
+      statement = Forall "a" TClass (Forall "b" TClass (Forall "z" TClass
+        (Iff (In (Var "z") (UPair (Var "a") (Var "b"))) (rhs (Var "a") (Var "b") (Var "z"))))),
+      proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("z", TClass,
+        DefIff (In (Var "z") (UPair (Var "a") (Var "b"))) (rhs (Var "a") (Var "b") (Var "z")))))
+    } end
 
   (* 62. Russell Class Non-Sethood Contradiction -- Pure Constructive Proof by Argon (Zero ax_russell_diagonal) *)
   val thm_62_russell_class_not_set : TheoremRecord = {
@@ -3565,38 +3615,32 @@ struct
                Pair (Var "hSetA", Refl (Var "a")))))
   }
 
-  (* 72. Left Element Membership in Unordered Pair:
-         forall a b. a in {a, b}
-         Derived from thm_61_upair_def and Refl. *)
+  (* 72/73. Pair introduction requires sethood of the introduced element.
+     Proper classes cannot be members of an unordered pair. *)
   val thm_72_upair_left_in : TheoremRecord = {
     id = 72,
     name = "thm_upair_left_in",
-    statement = Forall "a" TClass (Forall "b" TClass (In (Var "a") (UPair (Var "a") (Var "b")))),
-    proofProgram =
-      Lam ("a", TClass,
-        Lam ("b", TClass,
-          App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "a")),
-               Lam ("C", TProp,
-                 Lam ("fa", Impl (Eq (Var "a") (Var "a")) (Var "C"),
-                   Lam ("fb", Impl (Eq (Var "a") (Var "b")) (Var "C"),
-                     App (Var "fa", Refl (Var "a"))))))))
+    statement = Forall "a" TClass (Forall "b" TClass
+      (Impl (IsSet (Var "a")) (In (Var "a") (UPair (Var "a") (Var "b"))))),
+    proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("hSetA", IsSet (Var "a"),
+      App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "a")),
+        Pair (Var "hSetA", Lam ("C", TProp,
+          Lam ("fa", Impl (Eq (Var "a") (Var "a")) (Var "C"),
+            Lam ("fb", Impl (Eq (Var "a") (Var "b")) (Var "C"),
+              App (Var "fa", Refl (Var "a"))))))))))
   }
 
-  (* 73. Right Element Membership in Unordered Pair:
-         forall a b. b in {a, b}
-         Derived from thm_61_upair_def and Refl. *)
   val thm_73_upair_right_in : TheoremRecord = {
     id = 73,
     name = "thm_upair_right_in",
-    statement = Forall "a" TClass (Forall "b" TClass (In (Var "b") (UPair (Var "a") (Var "b")))),
-    proofProgram =
-      Lam ("a", TClass,
-        Lam ("b", TClass,
-          App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "b")),
-               Lam ("C", TProp,
-                 Lam ("fa", Impl (Eq (Var "b") (Var "a")) (Var "C"),
-                   Lam ("fb", Impl (Eq (Var "b") (Var "b")) (Var "C"),
-                     App (Var "fb", Refl (Var "b"))))))))
+    statement = Forall "a" TClass (Forall "b" TClass
+      (Impl (IsSet (Var "b")) (In (Var "b") (UPair (Var "a") (Var "b"))))),
+    proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("hSetB", IsSet (Var "b"),
+      App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "b")),
+        Pair (Var "hSetB", Lam ("C", TProp,
+          Lam ("fa", Impl (Eq (Var "b") (Var "a")) (Var "C"),
+            Lam ("fb", Impl (Eq (Var "b") (Var "b")) (Var "C"),
+              App (Var "fb", Refl (Var "b"))))))))))
   }
 
   (* 74. Binary Intersection is a Subclass of Left Operand:
@@ -4068,7 +4112,8 @@ struct
                              Lam ("fb", Impl (Eq (Var "z") (Var "b")) (Var "C"),
                                App (Var "fa", hEq))))
                      in
-                       App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "z")), hOr)
+                       App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "z")),
+                         Pair (ExIntro ("Y", TClass, In (Var "z") (Var "Y")) singA (Var "hz"), hOr))
                      end)))
           end))
   }
@@ -4101,7 +4146,8 @@ struct
                              Lam ("fb", Impl (Eq (Var "z") (Var "b")) (Var "C"),
                                App (Var "fb", hEq))))
                      in
-                       App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "z")), hOr)
+                       App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "z")),
+                         Pair (ExIntro ("Y", TClass, In (Var "z") (Var "Y")) singB (Var "hz"), hOr))
                      end)))
           end))
   }
@@ -6220,7 +6266,7 @@ struct
             end)))
   }
 
-  (* 231. Dependent Sum (Sigma-Type) Family Class Model Bridge (Foundations ch. 130, Entry DefSigmaModel):
+  (* 231. Dependent Sum (Sigma-Type) Family Class Model Bridge (Foundations ch. 130, Entry ThmSigmaModel):
           forall B.
             ((Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(B)) ->
              (Sigma (x:Class). Sigma (y:Class). (x in Dom(B) /\ y in ValOf(B, x)))) /\
@@ -6228,7 +6274,7 @@ struct
              (Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(B)))
           Constructs a dependent Sigma-type proof object in MKTD2-system directly from a
           class-membership proof OPair(x, y) in Sigma(B) (and vice versa) via definitional
-          unfolding of DefSigmaModel. *)
+          unfolding of ThmSigmaModel. *)
   val thm_231_sigma_family_model_dependent_pair_bridge : TheoremRecord = {
     id = 231,
     name = "thm_sigma_family_model_dependent_pair_bridge",
@@ -6274,13 +6320,14 @@ struct
         end)
   }
 
-  (* 232. Dependent Product (Pi-Type) Family Class Model Bridge (Foundations ch. 130, Entry DefPiPredicateModel):
+  (* 232. Dependent Product (Pi-Type) Family Class Model Bridge (Foundations ch. 130, Entry ThmPiPredicateModel):
           forall B f x.
             (f in PiModel(B) /\ x in Dom(B)) ->
             Sigma (y:Class). (y = ValOf(f, x) /\ y in ValOf(B, x))
           Constructs a dependent existence/fiber proof in MKTD2-system directly from the
           class-membership proof f in PiModel(B) and x in Dom(B), interpreting f in PiModel(B)
-          as a dependent product section Pi (u:Class). (u in Dom(B) -> ValOf(f, u) in ValOf(B, u)). *)
+          as sethood of f together with the dependent product section
+          Pi (u:Class). (u in Dom(B) -> ValOf(f, u) in ValOf(B, u)). *)
   val thm_232_pi_family_model_dependent_product_bridge : TheoremRecord = {
     id = 232,
     name = "thm_pi_family_model_dependent_product_bridge",
@@ -6312,7 +6359,8 @@ struct
                            (App (App (Const "ValOf", Var "B"), Var "u"))))
             in
               Lam ("h", And (In (Var "f") piB) (In (Var "x") domB),
-                Let ("sec", secType, Fst (Var "h"),
+                Let ("sec", secType,
+                  Let ("member", And (IsSet (Var "f")) secType, Fst (Var "h"), Snd (Var "member")),
                   Pair (fx,
                         Pair (Refl fx,
                               App (App (Var "sec", Var "x"), Snd (Var "h"))))))
@@ -6391,7 +6439,8 @@ struct
                     val allYinK =
                       Forall "y" TClass (Impl (In (Var "y") (Var "K")) (In (Var "z") (Var "y")))
                   in
-                    Let ("hAll", allYinK, Var "hzInterK",
+                    Let ("hAll", allYinK,
+                      Let ("guarded", And (IsSet (Var "z")) allYinK, Var "hzInterK", Snd (Var "guarded")),
                       Pair (App (App (Var "hAll", Var "A"), Fst (Var "hAB")),
                             App (App (Var "hAll", Var "B"), Snd (Var "hAB"))))
                   end))))))
@@ -6491,7 +6540,7 @@ struct
             end)))
   }
 
-  (* 237. Intensionality via Singleton Witness (3.11 AxmIntensionality Bridge):
+  (* 237. Intensionality via Singleton Witness (3.11 ThmIntensionality Bridge):
           forall x y.
             (x in {x} /\ (forall z. z in {x} -> z in {y}) /\ (forall z. z in {y} -> z = y)) ->
             x = y
@@ -7665,7 +7714,7 @@ end;
 (*** BEGIN MODULE: peano_inductive_recursion.ML ***)
 (**
   set_theory_prover/program/peano_inductive_recursion.ML
-  FORMAL PROOF OF DEDEKIND-PEANO RECURSION THEOREM IN NBG / OBELISK
+  ARITHMETIC AND INDUCTION CHECKS OVER PRIMITIVE NAT
   
   Theorem 1: Base Step of Addition: (0 + m) = m
   Theorem 2: Successor Step of Addition: (succ n + m) = succ (n + m)
@@ -7679,7 +7728,9 @@ end;
   Theorem 10: Zero is Not Successor: succ n = 0 -> False
   Theorem 11: Well-Founded Induction Principle on Omega (Peano Axiom 5)
 
-  Verified strictly as typed proof programs via DependentTypeChecker.
+  Checked as typed proof programs via DependentTypeChecker under the explicit
+  helper assumptions in verificationContext. This is not a proof of the general
+  recursion theorem in ZF.
 **)
 
 structure PeanoInductiveRecursion =
@@ -7785,7 +7836,7 @@ struct
           Refl (Succ (Var "m")),
           Lam ("k", tyNat,
             Lam ("ih", NatEq (Add (Var "k") (Succ (Var "m"))) (Succ (Add (Var "k") (Var "m"))),
-              App (App (Const "ax_nat_congruence_succ_right", Var "k"), Var "ih"))),
+              App (App (App (Const "ax_nat_congruence_succ_right", Var "m"), Var "k"), Var "ih"))),
           Var "n"
         )))
 
@@ -7908,13 +7959,13 @@ struct
               NatRec (Var "P", Var "base", Var "step", Var "n")))))
     end
 
-  fun runVerification () =
-    let
-      val ctx = [
+  (* [WHY] Every parameter of an assumed lemma must be explicitly quantified.
+     A free m in the signature used to be captured by the proof lambda. *)
+  val verificationContext = [
         ("ax_nat_congruence_succ", NatPi "k" (PropPi "ih" (NatEq (Add (Var "k") (NatLit 0)) (Var "k"))
                                                           (NatEq (Succ (Add (Var "k") (NatLit 0))) (Succ (Var "k"))))),
-        ("ax_nat_congruence_succ_right", NatPi "k" (PropPi "ih" (NatEq (Add (Var "k") (Succ (Var "m"))) (Succ (Add (Var "k") (Var "m"))))
-                                                                (NatEq (Succ (Add (Var "k") (Succ (Var "m")))) (Succ (Succ (Add (Var "k") (Var "m"))))))),
+        ("ax_nat_congruence_succ_right", NatPi "m" (NatPi "k" (PropPi "ih" (NatEq (Add (Var "k") (Succ (Var "m"))) (Succ (Add (Var "k") (Var "m"))))
+                                                                (NatEq (Succ (Add (Var "k") (Succ (Var "m")))) (Succ (Succ (Add (Var "k") (Var "m")))))))),
         ("ax_nat_add_zero_comm", NatPi "m" (NatEq (Add (NatLit 0) (Var "m")) (Add (Var "m") (NatLit 0)))),
         ("ax_nat_add_succ_comm", NatPi "k" (NatPi "m" (PropPi "ih" (NatEq (Add (Var "k") (Var "m")) (Add (Var "m") (Var "k")))
                                                                    (NatEq (Add (Succ (Var "k")) (Var "m")) (Add (Var "m") (Succ (Var "k"))))))),
@@ -7924,17 +7975,27 @@ struct
         ("ax_peano_zero_not_succ", NatPi "n" (PropPi "h" (NatEq (Succ (Var "n")) (NatLit 0)) (Const "False"))),
         ("False", tyProp)
       ]
-      val _ = check ctx add_zero_proof add_zero_prop
-      val _ = check ctx add_succ_proof add_succ_prop
-      val _ = check ctx add_zero_right_proof add_zero_right_prop
-      val _ = check ctx add_succ_right_proof add_succ_right_prop
-      val _ = check ctx add_comm_proof add_comm_prop
-      val _ = check ctx mul_zero_proof mul_zero_prop
-      val _ = check ctx mul_succ_proof mul_succ_prop
-      val _ = check ctx mul_zero_right_proof mul_zero_right_prop
-      val _ = check ctx succ_inj_proof succ_inj_prop
-      val _ = check ctx zero_not_succ_proof zero_not_succ_prop
-      val _ = check ctx mathematical_induction_proof mathematical_induction_prop
+
+  val theorems = [
+    ("add_zero", add_zero_prop, add_zero_proof),
+    ("add_succ", add_succ_prop, add_succ_proof),
+    ("add_zero_right", add_zero_right_prop, add_zero_right_proof),
+    ("add_succ_right", add_succ_right_prop, add_succ_right_proof),
+    ("add_comm", add_comm_prop, add_comm_proof),
+    ("mul_zero", mul_zero_prop, mul_zero_proof),
+    ("mul_succ", mul_succ_prop, mul_succ_proof),
+    ("mul_zero_right", mul_zero_right_prop, mul_zero_right_proof),
+    ("succ_inj", succ_inj_prop, succ_inj_proof),
+    ("zero_not_succ", zero_not_succ_prop, zero_not_succ_proof),
+    ("mathematical_induction", mathematical_induction_prop, mathematical_induction_proof)
+  ]
+
+  fun runVerification () =
+    let
+      val _ = case illFormedContextEntries (List.rev verificationContext) of
+          [] => ()
+        | (name, reason) :: _ => raise TypeError ("Peano signature " ^ name ^ ": " ^ reason)
+      val _ = List.app (fn (_, statement, proof) => check verificationContext proof statement) theorems
     in
       print "[PASS] All 11 Dedekind-Peano Arithmetic & Inductive Recursion Theorems Verified in Kernel!\n"
     end
