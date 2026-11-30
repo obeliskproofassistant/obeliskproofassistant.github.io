@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
-VERIFY_TOOL = Path("/botworkspace/tools/verify_web_links.py")
+VERIFY_TOOL = REPO_DIR / "tools/check_html_links.py"
 
 
 def _load_verifier():

@@ -1,0 +1,85 @@
+"""Small site fixtures for URL resolution and anchor validation."""
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+spec = importlib.util.spec_from_file_location(
+    "check_html_links", Path(__file__).resolve().parents[1] / "tools/check_html_links.py")
+checker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(checker)
+
+
+class LinkCheckerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def report(self):
+        return checker.run_verification(self.root)
+
+    def test_single_double_unquoted_attributes_and_anchors(self):
+        self.write("index.html", """<a href='other.html#yes'>one</a>
+          <a href="other.html#old">two</a><a href=other.html#yes>three</a>
+          <a href='#local'>self</a><h2 id=local>Heading</h2>""")
+        self.write("other.html", '<h2 id="yes">yes</h2><a name="old"></a>')
+        report = self.report()
+        self.assertTrue(report["ok"], report)
+        self.assertEqual(report["checked_anchors"], 4)
+
+    def test_missing_file_and_missing_anchor_are_distinct(self):
+        self.write("index.html", '<a href="absent.html">file</a><a href="#no">anchor</a>')
+        self.assertEqual({e[2] for e in self.report()["errors"]}, {"missing file", "missing anchor"})
+
+    def test_percent_encoding_entities_query_and_directory_index(self):
+        self.write("index.html", """<a href='/sub/'>directory</a>
+          <a href='a%20b.html?q=x&amp;p=y#caf%C3%A9'>encoded</a>""")
+        self.write("a b.html", '<h1 id="café">target</h1>')
+        self.write("sub/index.html", '<a href="../a%20b.html#caf%C3%A9">back</a>')
+        self.assertTrue(self.report()["ok"], self.report())
+
+    def test_external_links_and_pdf_fragments(self):
+        self.write("index.html", """<a href='https://example.invalid/#missing'>external</a>
+          <img src='//example.invalid/a.png'><a href='mailto:a@b'>mail</a>
+          <img src='data:image/png;base64,a'><a href='book.pdf#page=2'>pdf</a>""")
+        self.write("book.pdf", "test placeholder")
+        self.assertTrue(self.report()["ok"])
+        self.assertEqual(self.report()["checked_local_references"], 1)
+
+    def test_text_fragment_is_not_an_id_but_preceding_id_is(self):
+        self.write("index.html", """<h1 id='exists'>hi</h1>
+          <a href='#:~:text=hi'>text</a><a href='#exists:~:text=hi'>both</a>
+          <a href='#missing:~:text=hi'>bad</a>""")
+        report = self.report()
+        self.assertEqual(report["checked_anchors"], 2)
+        self.assertEqual(report["errors"], [("index.html", "#missing:~:text=hi", "missing anchor")])
+
+    def test_archives_and_script_strings_are_not_scanned(self):
+        self.write("frozen/old.html", '<a href="gone.html">gone</a>')
+        self.write("archive/old.html", '<a href="gone.html">gone</a>')
+        self.write("index.html", '<script>const x = \'<a href="dynamic.html">\';</script>')
+        self.assertTrue(self.report()["ok"])
+
+    def test_file_urls_and_paths_outside_site_are_rejected(self):
+        self.write("index.html", '<a href="file:///tmp/a">file</a><a href="../outside">escape</a>')
+        self.assertEqual(len(self.report()["errors"]), 2)
+
+    def test_section_button_requires_generated_section(self):
+        self.write("embedding.html", '<button onclick="scrollToText(\'1. Logic\')">go</button>')
+        self.assertEqual(len(self.report()["scroll_to_text_errors"]), 1)
+        self.write("generated/sections/sec-1.html", '<h1>Logic</h1>')
+        self.assertTrue(self.report()["ok"])
+
+    def test_unknown_dynamic_text_target_is_not_silently_certified(self):
+        self.write("index.html", '<button onclick="scrollToText(\'unknown\')">go</button>')
+        self.assertFalse(self.report()["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -540,9 +540,9 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-059 `def_unary_inter` (Definitional)
 
 - **Identifier:** `def_unary_inter` (`NBG-059`, kind: `Definitional`)
-- **Statement (Unicode):** `Π(A:Class), Π(z:Class), (((z ∈ ⋂(A)) → Π(y:Class), ((y ∈ A) → (z ∈ y))) × ((Π(y:Class), ((y ∈ A) → (z ∈ y))) → (z ∈ ⋂(A))))`
-- **Statement (ASCII):** `Pi(A:Class), Pi(z:Class), (((z in Inter(A)) -> Pi(y:Class), ((y in A) -> (z in y))) * ((Pi(y:Class), ((y in A) -> (z in y))) -> (z in Inter(A))))`
-- **Proof Term:** `(λ(A:Class). (λ(z:Class). ⟨(λ(h:(z ∈ ⋂(A))). let res:Π(y:Class), ((y ∈ A) → (z ∈ y)) = h in res), (λ(h:Π(y:Class), ((y ∈ A) → (z ∈ y))). let res:(z ∈ ⋂(A)) = h in res)⟩))`
+- **Statement (Unicode):** `Π(A:Class), Π(z:Class), (((z ∈ ⋂(A)) → (set(z) × (Π(y:Class), ((y ∈ A) → (z ∈ y))))) × ((set(z) × (Π(y:Class), ((y ∈ A) → (z ∈ y)))) → (z ∈ ⋂(A))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(z:Class), (((z in Inter(A)) -> (set(z) * (Pi(y:Class), ((y in A) -> (z in y))))) * ((set(z) * (Pi(y:Class), ((y in A) -> (z in y)))) -> (z in Inter(A))))`
+- **Proof Term:** `(λ(A:Class). (λ(z:Class). ⟨(λ(h:(z ∈ ⋂(A))). let res:(set(z) × (Π(y:Class), ((y ∈ A) → (z ∈ y)))) = h in res), (λ(h:(set(z) × (Π(y:Class), ((y ∈ A) → (z ∈ y))))). let res:(z ∈ ⋂(A)) = h in res)⟩))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -558,9 +558,9 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-061 `def_upair` (Definitional)
 
 - **Identifier:** `def_upair` (`NBG-061`, kind: `Definitional`)
-- **Statement (Unicode):** `Π(a:Class), Π(b:Class), Π(z:Class), (((z ∈ {a, b}) → Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))) × ((Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))) → (z ∈ {a, b})))`
-- **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), Pi(z:Class), (((z in {a, b}) -> Pi(C:Prop), (((z = a) -> C) -> (((z = b) -> C) -> C))) * ((Pi(C:Prop), (((z = a) -> C) -> (((z = b) -> C) -> C))) -> (z in {a, b})))`
-- **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)) = h in res), (λ(h:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))). let res:(z ∈ {a, b}) = h in res)⟩)))`
+- **Statement (Unicode):** `Π(a:Class), Π(b:Class), Π(z:Class), (((z ∈ {a, b}) → (set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))))) × ((set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)))) → (z ∈ {a, b})))`
+- **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), Pi(z:Class), (((z in {a, b}) -> (set(z) * (Pi(C:Prop), (((z = a) -> C) -> (((z = b) -> C) -> C))))) * ((set(z) * (Pi(C:Prop), (((z = a) -> C) -> (((z = b) -> C) -> C)))) -> (z in {a, b})))`
+- **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)))) = h in res), (λ(h:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))))). let res:(z ∈ {a, b}) = h in res)⟩)))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -657,18 +657,18 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-072 `thm_upair_left_in` (Derived)
 
 - **Identifier:** `thm_upair_left_in` (`NBG-072`, kind: `Derived`)
-- **Statement (Unicode):** `Π(a:Class), Π(b:Class), (a ∈ {a, b})`
-- **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), (a in {a, b})`
-- **Proof Term:** `(λ(a:Class). (λ(b:Class). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)) = h in res), (λ(h:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) a)) (λ(C:Prop). (λ(fa:((a = a) → C)). (λ(fb:((a = b) → C)). (fa refl(a))))))))`
+- **Statement (Unicode):** `Π(a:Class), Π(b:Class), (set(a) → (a ∈ {a, b}))`
+- **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), (set(a) -> (a in {a, b}))`
+- **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(hSetA:set(a)). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)))) = h in res), (λ(h:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) a)) ⟨hSetA, (λ(C:Prop). (λ(fa:((a = a) → C)). (λ(fb:((a = b) → C)). (fa refl(a)))))⟩))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
 ### NBG-073 `thm_upair_right_in` (Derived)
 
 - **Identifier:** `thm_upair_right_in` (`NBG-073`, kind: `Derived`)
-- **Statement (Unicode):** `Π(a:Class), Π(b:Class), (b ∈ {a, b})`
-- **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), (b in {a, b})`
-- **Proof Term:** `(λ(a:Class). (λ(b:Class). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)) = h in res), (λ(h:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) b)) (λ(C:Prop). (λ(fa:((b = a) → C)). (λ(fb:((b = b) → C)). (fb refl(b))))))))`
+- **Statement (Unicode):** `Π(a:Class), Π(b:Class), (set(b) → (b ∈ {a, b}))`
+- **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), (set(b) -> (b in {a, b}))`
+- **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(hSetB:set(b)). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)))) = h in res), (λ(h:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) b)) ⟨hSetB, (λ(C:Prop). (λ(fa:((b = a) → C)). (λ(fb:((b = b) → C)). (fb refl(b)))))⟩))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -830,7 +830,7 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_singleton_subset_upair_left` (`NBG-091`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), ({a} ⊆ {a, b})`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), ({a} c= {a, b})`
-- **Proof Term:** `(λ(a:Class). (λ(b:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) {a}) {a, b})) (λ(z:Class). (λ(hz:(z ∈ {a})). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)) = h in res), (λ(h:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) z)) (λ(C:Prop). (λ(fa:((z = a) → C)). (λ(fb:((z = b) → C)). (fa ((((λ(a:Class). (λ(z:Class). (λ(hz:(z ∈ {a})). snd((fst((((λ(a:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a})). let res:(set(a) × (z = a)) = h in res), (λ(h:(set(a) × (z = a))). let res:(z ∈ {a}) = h in res)⟩)) a) z)) hz))))) a) z) hz)))))))))))`
+- **Proof Term:** `(λ(a:Class). (λ(b:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) {a}) {a, b})) (λ(z:Class). (λ(hz:(z ∈ {a})). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)))) = h in res), (λ(h:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) z)) ⟨(λ(C:Prop). (λ(k:Π(Y:Class), ((z ∈ Y) → C)). ((k {a}) hz))), (λ(C:Prop). (λ(fa:((z = a) → C)). (λ(fb:((z = b) → C)). (fa ((((λ(a:Class). (λ(z:Class). (λ(hz:(z ∈ {a})). snd((fst((((λ(a:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a})). let res:(set(a) × (z = a)) = h in res), (λ(h:(set(a) × (z = a))). let res:(z ∈ {a}) = h in res)⟩)) a) z)) hz))))) a) z) hz)))))⟩))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -839,7 +839,7 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_singleton_subset_upair_right` (`NBG-092`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), ({b} ⊆ {a, b})`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), ({b} c= {a, b})`
-- **Proof Term:** `(λ(a:Class). (λ(b:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) {b}) {a, b})) (λ(z:Class). (λ(hz:(z ∈ {b})). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)) = h in res), (λ(h:Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) z)) (λ(C:Prop). (λ(fa:((z = a) → C)). (λ(fb:((z = b) → C)). (fb ((((λ(a:Class). (λ(z:Class). (λ(hz:(z ∈ {a})). snd((fst((((λ(a:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a})). let res:(set(a) × (z = a)) = h in res), (λ(h:(set(a) × (z = a))). let res:(z ∈ {a}) = h in res)⟩)) a) z)) hz))))) b) z) hz)))))))))))`
+- **Proof Term:** `(λ(a:Class). (λ(b:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) {b}) {a, b})) (λ(z:Class). (λ(hz:(z ∈ {b})). (snd(((((λ(a:Class). (λ(b:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a, b})). let res:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C)))) = h in res), (λ(h:(set(z) × (Π(C:Prop), (((z = a) → C) → (((z = b) → C) → C))))). let res:(z ∈ {a, b}) = h in res)⟩))) a) b) z)) ⟨(λ(C:Prop). (λ(k:Π(Y:Class), ((z ∈ Y) → C)). ((k {b}) hz))), (λ(C:Prop). (λ(fa:((z = a) → C)). (λ(fb:((z = b) → C)). (fb ((((λ(a:Class). (λ(z:Class). (λ(hz:(z ∈ {a})). snd((fst((((λ(a:Class). (λ(z:Class). ⟨(λ(h:(z ∈ {a})). let res:(set(a) × (z = a)) = h in res), (λ(h:(set(a) × (z = a))). let res:(z ∈ {a}) = h in res)⟩)) a) z)) hz))))) b) z) hz)))))⟩))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -1226,7 +1226,7 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_pi_family_model_dependent_product_bridge` (`NBG-232`, kind: `Derived`)
 - **Statement (Unicode):** `Π(B:Class), Π(f:Class), Π(x:Class), (((f ∈ PiModel(B)) × (x ∈ Dom(B))) → Σ(y:Class), ((y = ValOf(f, x)) × (y ∈ ValOf(B, x))))`
 - **Statement (ASCII):** `Pi(B:Class), Pi(f:Class), Pi(x:Class), (((f in PiModel(B)) * (x in Dom(B))) -> Sigma(y:Class), ((y = ValOf(f, x)) * (y in ValOf(B, x))))`
-- **Proof Term:** `(λ(B:Class). (λ(f:Class). (λ(x:Class). (λ(h:((f ∈ PiModel(B)) × (x ∈ Dom(B)))). let sec:Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))) = fst(h) in ⟨ValOf(f, x), ⟨refl(ValOf(f, x)), ((sec x) snd(h))⟩⟩))))`
+- **Proof Term:** `(λ(B:Class). (λ(f:Class). (λ(x:Class). (λ(h:((f ∈ PiModel(B)) × (x ∈ Dom(B)))). let sec:Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))) = let member:(set(f) × (Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))))) = fst(h) in snd(member) in ⟨ValOf(f, x), ⟨refl(ValOf(f, x)), ((sec x) snd(h))⟩⟩))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -1244,7 +1244,7 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_unary_inter_subset_bin_inter` (`NBG-234`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), Π(A:Class), Π(B:Class), (((A ∈ K) × (B ∈ K)) → (⋂(K) ⊆ (A ∩ B)))`
 - **Statement (ASCII):** `Pi(K:Class), Pi(A:Class), Pi(B:Class), (((A in K) * (B in K)) -> (Inter(K) c= (A n* B)))`
-- **Proof Term:** `(λ(K:Class). (λ(A:Class). (λ(B:Class). (λ(hAB:((A ∈ K) × (B ∈ K))). (λ(z:Class). (λ(hzInterK:(z ∈ ⋂(K))). let hAll:Π(y:Class), ((y ∈ K) → (z ∈ y)) = hzInterK in ⟨((hAll A) fst(hAB)), ((hAll B) snd(hAB))⟩))))))`
+- **Proof Term:** `(λ(K:Class). (λ(A:Class). (λ(B:Class). (λ(hAB:((A ∈ K) × (B ∈ K))). (λ(z:Class). (λ(hzInterK:(z ∈ ⋂(K))). let hAll:Π(y:Class), ((y ∈ K) → (z ∈ y)) = let guarded:(set(z) × (Π(y:Class), ((y ∈ K) → (z ∈ y)))) = hzInterK in snd(guarded) in ⟨((hAll A) fst(hAB)), ((hAll B) snd(hAB))⟩))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
