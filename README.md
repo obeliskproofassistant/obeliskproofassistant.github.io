@@ -2,6 +2,7 @@
 
 The public website of the Obelisk proof assistant: <https://obeliskproofassistant.github.io>.
 The mathematics and the kernels live in the sibling repository `set_theory_prover`.
+Goals of the site, and how to tell whether each is reached: `GOALS.txt`, `GOALS_DETAILED.txt`.
 
 ## What is here
 
