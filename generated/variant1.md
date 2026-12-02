@@ -1474,7 +1474,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaConecessitation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** For an arbitrary theory 𝘞 this step needs 𝘞 to be 1-consistent; for the r.e. base theory 𝘛, an internal version would make 𝘛 trivial by Löb's theorem (5.01). For 𝘍 it is soundness (3.72) instantiated at ψ := ⟨𝘍, Γ ⊢ 𝛗⟩.
+- **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝘞. Only the internal axiom schema Pr_𝘛(‹𝛗›) —→ 𝛗 would make the r.e. base theory 𝘛 trivial, by Löb's theorem (5.01). For 𝘍 it is soundness (3.72) instantiated at 𝛙 := ⟨𝘍, Γ ⊢ 𝛗⟩.
 - **Standalone Certificate:** [proofs/AxmMetaConecessitation.html](proofs/AxmMetaConecessitation.html)
 
 ### 4.04 `DefAtMostOneBinder` — Quantifier “unique” (Definition)

@@ -7,7 +7,7 @@
      Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use export_theory_db.ML
 -->
 
-# Obelisk Proof Assistant — Verified Theorems & Inference Rules Gallery (MKTD1-system)
+# Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
 
 Agent-friendly Markdown edition of all 42 kernel theorems and inference rules in `MKTD1-system`.
 
