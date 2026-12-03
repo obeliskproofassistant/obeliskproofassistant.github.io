@@ -16,7 +16,7 @@ Directly generated from `newchecker.ML` via `types/order_dependent_types.txt`.
 - **MKTD2-system JSON Database:** [nbg_library.json](nbg_library.json)
 - **Plain-Text Specification:** [output.txt](output.txt)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.101) (3.01-3.101)
+## 3. Set/Class-Theoretic Foundations (3.01-3.118) (3.01-3.118)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -231,7 +231,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `25`
-- **Kernel Note:** In MKTD1 the predicate (f : Π(B)) is an abbreviation: f is a family with the same domain as B, and f(u) ∈ B(u) for every u ∈ Dom(B). Unfolding the abbreviation gives the displayed law. In MKTD2, Π is a primitive type former; the bridge theorem thm_232_pi_family_model_dependent_product_bridge relates the two.
+- **Kernel Note:** In MKTD1 the predicate (f : Π(B)) is an abbreviation: f is a family with the same domain as B, and f(u) ∈ B(u) for every u ∈ Dom(B). Unfolding the abbreviation gives the displayed law. In MKTD2, Π is a primitive type former; the bridge theorem thm_232_pi_family_model_dependent_product_bridge relates the two. The rules of the Pi-type on a named class are DefDependentProduct, ThmDependentProductApplication, ThmDependentProductLambda and ThmDependentProductExtensionality.
 - **Standalone Certificate:** [proofs/ThmPiPredicateModel.html](proofs/ThmPiPredicateModel.html)
 
 ### 3.40 `DefCardLessEq` — “Is not strictly larger than” binary relation (Definition)

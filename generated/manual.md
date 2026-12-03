@@ -271,7 +271,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/RulGeneralisation.html](proofs/RulGeneralisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.101) (3.01-3.101)
+## 3. Set/Class-Theoretic Foundations (3.01-3.118) (3.01-3.118)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -714,7 +714,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `25`
-- **Kernel Note:** In MKTD1 the predicate (f : Π(B)) is an abbreviation: f is a family with the same domain as B, and f(u) ∈ B(u) for every u ∈ Dom(B). Unfolding the abbreviation gives the displayed law. In MKTD2, Π is a primitive type former; the bridge theorem thm_232_pi_family_model_dependent_product_bridge relates the two.
+- **Kernel Note:** In MKTD1 the predicate (f : Π(B)) is an abbreviation: f is a family with the same domain as B, and f(u) ∈ B(u) for every u ∈ Dom(B). Unfolding the abbreviation gives the displayed law. In MKTD2, Π is a primitive type former; the bridge theorem thm_232_pi_family_model_dependent_product_bridge relates the two. The rules of the Pi-type on a named class are DefDependentProduct, ThmDependentProductApplication, ThmDependentProductLambda and ThmDependentProductExtensionality.
 - **Standalone Certificate:** [proofs/ThmPiPredicateModel.html](proofs/ThmPiPredicateModel.html)
 
 ### 3.40 `DefCardLessEq` — “Is not strictly larger than” binary relation (Definition)
@@ -1436,6 +1436,210 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `inference rule; kernel proof node: POmnis_prf (...)`
 - **Kernel Note:** Kernel rule Omnis (POmnis_prf): from a derivation of (T, Γ ⊢ φ) in any theory T, derive (𝘍, [] ⊢ Holds(T, Γ ⊢ φ)). Shown for T = 𝘍 and Γ = []. It is the converse of Credo (3.72); both are rules, not implications inside 𝘍.
 - **Standalone Certificate:** [proofs/RulOmnis.html](proofs/RulOmnis.html)
+
+### 3.102 `DefFirstProjection` — First projection pr1 of a Dunaev pair (Definition)
+
+- **Identifier:** `DefFirstProjection` (entry `3.102`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(L:Class)(pr1(L)={a|{{{{a}}},{∅}}∈L}))`
+- **Scheme of Types (Unicode):** `(∀([L@Variable]:[Class@Type])(pr1([L@Class.Expression])={[a@Class.Expression]|{{{{[a@Class.Expression]}}},{∅}}∈[L@Class.Expression]}))`
+- **Proof Term:** `PKernelDef_prf ("DefFirstProjection")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefFirstProjection (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (DefFirstProjection, types/type_former_models.ML). pr1(L) collects every a whose first-coordinate tag {{{{a}}}, {∅}} lies in L, the same class as in 3.77. Before this definition the symbol pr1 was used (3.91 DefDomainRestriction) but had no kernel meaning.
+- **Standalone Certificate:** [proofs/DefFirstProjection.html](proofs/DefFirstProjection.html)
+
+### 3.103 `DefSecondProjection` — Second projection pr2 of a Dunaev pair (Definition)
+
+- **Identifier:** `DefSecondProjection` (entry `3.103`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(L:Class)(pr2(L)={b|{{{{b}}},{∅,{∅}}}∈L}))`
+- **Scheme of Types (Unicode):** `(∀([L@Variable]:[Class@Type])(pr2([L@Class.Expression])={[b@Class.Expression]|{{{{[b@Class.Expression]}}},{∅,{∅}}}∈[L@Class.Expression]}))`
+- **Proof Term:** `PKernelDef_prf ("DefSecondProjection")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefSecondProjection (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (DefSecondProjection, types/type_former_models.ML). pr2(L) collects every b whose second-coordinate tag {{{{b}}}, {∅, {∅}}} lies in L, the same class as in 3.78.
+- **Standalone Certificate:** [proofs/DefSecondProjection.html](proofs/DefSecondProjection.html)
+
+### 3.104 `ThmProjectionsOfPair` — Projections of a Dunaev pair: pr1((A, B)) = A and pr2((A, B)) = B (Theorem)
+
+- **Identifier:** `ThmProjectionsOfPair` (entry `3.104`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((pr1((A,B))=A)∧(pr2((A,B))=B)))`
+- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((pr1(([A@Class.Expression],[B@Class.Expression]))=[A@Class.Expression])∧(pr2(([A@Class.Expression],[B@Class.Expression]))=[B@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (80409 kernel proof nodes)`
+- **Axioms Used:** `RulClassComprehension, AxmLeftInSound, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, PairSetAx, AxmPropVerum, AxmRightInSound, AxmPropNegElim, AxmRegularity`
+- **Definitions Used:** `DefFirstProjection, DefIff, DefDunaevOrderedPair, DefBinaryUnion, DefEmptySet, DefSubclass, DefClassEq, DefUnorderedPair, DefSingletonSet, DefUniversalClass, DefPairfulClass, DefIsSet, DefPowerClass, DefSecondProjection`
+- **Kernel Prf Nodes:** `80409`
+- **Kernel Note:** Kernel proof thm_projections_of_pair (types/type_former_models.ML): unfold DefFirstProjection and DefSecondProjection, then apply 3.77 and 3.78. Holds for arbitrary classes A and B.
+- **Standalone Certificate:** [proofs/ThmProjectionsOfPair.html](proofs/ThmProjectionsOfPair.html)
+
+### 3.105 `DefDependentSum` — Dependent sum Sigma(B): the class model of the Sigma-type (Definition)
+
+- **Identifier:** `DefDependentSum` (entry `3.105`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(B:Class)(Sigma(B)={s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(B))∧(b∈B(a))))}))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(Sigma([B@Class.Expression])={[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))`
+- **Proof Term:** `PKernelDef_prf ("DefDependentSum")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefDependentSum (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (DefDependentSum, types/type_former_models.ML). Sigma(B) is the class of pairs (a, b) with a in Dom(B) and b in B(a); it names the class of 3.38. B is an arbitrary class; for a family B it reads as the sum of the classes B(a) over a in Dom(B).
+- **Standalone Certificate:** [proofs/DefDependentSum.html](proofs/DefDependentSum.html)
+
+### 3.106 `ThmDependentSumPairs` — Pairs in Sigma(B): introduction of the Sigma-type and its converse (Theorem)
+
+- **Identifier:** `ThmDependentSumPairs` (entry `3.106`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)(((x∈Dom(B))∧(y∈B(x)))←→((x,y)∈Sigma(B))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))←→(([x@Class.Expression],[y@Class.Expression])∈Sigma([B@Class.Expression]))))`
+- **Proof Term:** `PForaR_prf (...)  (1249524 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmHeredity, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Definitions Used:** `DefIsSet, DefIff, DefBinaryUnion, DefSubclass, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefDependentSum, DefUniversalClass, DefPairfulClass, DefValueAtArg`
+- **Kernel Prf Nodes:** `1249524`
+- **Kernel Note:** Kernel proof thm_sigma_pair. (->) x and y are sets, so (x, y) is a set and lies in Sigma(B) with a := x, b := y. (
+- **Standalone Certificate:** [proofs/ThmDependentSumPairs.html](proofs/ThmDependentSumPairs.html)
+
+### 3.107 `ThmDependentSumProjections` — Projections out of Sigma(B): elimination and eta of the Sigma-type (Theorem)
+
+- **Identifier:** `ThmDependentSumProjections` (entry `3.107`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(p:Class)((p∈Sigma(B))—→(((pr1(p)∈Dom(B))∧(pr2(p)∈B(pr1(p))))∧(p=(pr1(p),pr2(p))))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])(([p@Class.Expression]∈Sigma([B@Class.Expression]))—→(((pr1([p@Class.Expression])∈Dom([B@Class.Expression]))∧(pr2([p@Class.Expression])∈[B@Class.Expression](pr1([p@Class.Expression]))))∧([p@Class.Expression]=(pr1([p@Class.Expression]),pr2([p@Class.Expression]))))))`
+- **Proof Term:** `PForaR_prf (...)  (923531 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, PairSetAx, AxmPropVerum, AxmRightInSound, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Definitions Used:** `DefDependentSum, DefIff, DefSubclass, DefClassEq, DefFirstProjection, DefDunaevOrderedPair, DefBinaryUnion, DefEmptySet, DefUnorderedPair, DefSingletonSet, DefUniversalClass, DefPairfulClass, DefIsSet, DefPowerClass, DefSecondProjection, DefValueAtArg, DefUnaryUnion`
+- **Kernel Prf Nodes:** `923531`
+- **Kernel Note:** Kernel proof thm_sigma_proj. An element p of Sigma(B) is a pair (a, b); by ThmProjectionsOfPair pr1(p) = a and pr2(p) = b, so pr1(p) is in Dom(B), pr2(p) is in B(pr1(p)), and p = (pr1(p), pr2(p)). Beta of the Sigma-type is ThmProjectionsOfPair.
+- **Standalone Certificate:** [proofs/ThmDependentSumProjections.html](proofs/ThmDependentSumProjections.html)
+
+### 3.108 `ThmEvaluationAtUniquePair` — Value f(x) when (x, y) is the only pair in f with first coordinate x (Theorem)
+
+- **Identifier:** `ThmEvaluationAtUniquePair` (entry `3.108`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)—→(z=y))))—→(f(x)=y)))`
+- **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([y@Class.Expression] set)∧∀([z@Variable]:[Class@Type])((([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression])—→([z@Class.Expression]=[y@Class.Expression]))))—→([f@Class.Expression]([x@Class.Expression])=[y@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (1454 kernel proof nodes)`
+- **Axioms Used:** `AxmIfTrue, AxmLeftInSound, RulClassComprehension`
+- **Definitions Used:** `DefValueAtArg, DefUnaryUnion, DefIff, DefSubclass, DefIsSet, DefClassEq`
+- **Kernel Prf Nodes:** `1454`
+- **Kernel Note:** Kernel proof thm_eval_unique_pair. The condition of 3.25 DefValueAtArg holds with witness y (IfTrueAx), so f(x) is the union of { s | (x, s) in f } = {y}, which is y. y must be a set: a proper class is not a member of { s | ... }.
+- **Standalone Certificate:** [proofs/ThmEvaluationAtUniquePair.html](proofs/ThmEvaluationAtUniquePair.html)
+
+### 3.109 `DefDependentProduct` — Dependent product Pi(B): the class model of the Pi-type (Definition)
+
+- **Identifier:** `DefDependentProduct` (entry `3.109`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(B:Class)(Pi(B)={f|(f⊆Sigma(B))∧((∀(x:Class)((x∈Dom(B))—→∃(y:Class)((x,y)∈f)))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈f)∧((x,z)∈f))—→(y=z)))}))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(Pi([B@Class.Expression])={[f@Class.Expression]|([f@Class.Expression]⊆Sigma([B@Class.Expression]))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→∃([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([z@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression]))—→([y@Class.Expression]=[z@Class.Expression])))}))`
+- **Proof Term:** `PKernelDef_prf ("DefDependentProduct")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefDependentProduct (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (DefDependentProduct, types/type_former_models.ML). Pi(B) is the class of sets f contained in Sigma(B) that give every x in Dom(B) exactly one value. Every element of Pi(B) is a set; for a proper class Dom(B) the predicate reading of 3.39 remains the model.
+- **Standalone Certificate:** [proofs/DefDependentProduct.html](proofs/DefDependentProduct.html)
+
+### 3.110 `ThmDependentProductApplication` — Application of an element of Pi(B): elimination of the Pi-type (Theorem)
+
+- **Identifier:** `ThmDependentProductApplication` (entry `3.110`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(x:Class)(((f∈Pi(B))∧(x∈Dom(B)))—→(((x,f(x))∈f)∧(f(x)∈B(x)))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([x@Class.Expression]∈Dom([B@Class.Expression])))—→((([x@Class.Expression],[f@Class.Expression]([x@Class.Expression]))∈[f@Class.Expression])∧([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
+- **Proof Term:** `PForaR_prf (...)  (6267677 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmHeredity, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Definitions Used:** `DefDependentProduct, DefIff, DefSubclass, DefIsSet, DefBinaryUnion, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefDependentSum, DefUniversalClass, DefPairfulClass, DefValueAtArg`
+- **Kernel Prf Nodes:** `6267677`
+- **Kernel Note:** Kernel proof thm_pi_app. For x in Dom(B), totality gives a pair (x, y) in f; f ⊆ Sigma(B) gives y in B(x); single-valuedness and ThmEvaluationAtUniquePair give f(x) = y.
+- **Standalone Certificate:** [proofs/ThmDependentProductApplication.html](proofs/ThmDependentProductApplication.html)
+
+### 3.111 `ThmDependentProductLambda` — Lambda abstraction into Pi(B) and beta: introduction and computation of the Pi-type (Theorem)
+
+- **Identifier:** `ThmDependentProductLambda` (entry `3.111`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)(((t set)∧((∀(x:Class)((x∈Dom(B))—→∃(y:Class)(((x,y)∈t)∧(y∈B(x)))))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈t)∧((x,z)∈t))—→(y=z))))—→(((t∩Sigma(B))∈Pi(B))∧∀(x:Class)((x∈Dom(B))—→((t∩Sigma(B))(x)=t(x))))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([t@Class.Expression] set)∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→∃([y@Variable]:[Class@Type])((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([z@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧(([x@Class.Expression],[z@Class.Expression])∈[t@Class.Expression]))—→([y@Class.Expression]=[z@Class.Expression]))))—→((([t@Class.Expression]∩Sigma([B@Class.Expression]))∈Pi([B@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→(([t@Class.Expression]∩Sigma([B@Class.Expression]))([x@Class.Expression])=[t@Class.Expression]([x@Class.Expression]))))))`
+- **Proof Term:** `PForaR_prf (...)  (3754647 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmHeredity, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Definitions Used:** `DefBinaryIntersection, DefIff, DefSubclass, DefIsSet, DefBinaryUnion, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefDependentSum, DefUniversalClass, DefPairfulClass, DefValueAtArg, DefDependentProduct`
+- **Kernel Prf Nodes:** `3754647`
+- **Kernel Note:** Kernel proof thm_pi_lambda. The abstraction of a set graph t is t ∩ Sigma(B): it is a set (3.12 AxmHeredity, as a subclass of t), it lies in Sigma(B), and it keeps exactly one value for each x in Dom(B). Beta: both (t ∩ Sigma(B))(x) and t(x) equal the unique y (ThmEvaluationAtUniquePair). The graph t is given as a set; building it from an operation on Dom(B) needs Replacement, which is not yet a library theorem.
+- **Standalone Certificate:** [proofs/ThmDependentProductLambda.html](proofs/ThmDependentProductLambda.html)
+
+### 3.112 `ThmDependentProductExtensionality` — Extensionality of Pi(B): eta of the Pi-type (Theorem)
+
+- **Identifier:** `ThmDependentProductExtensionality` (entry `3.112`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(g:Class)((((f∈Pi(B))∧(g∈Pi(B)))∧∀(x:Class)((x∈Dom(B))—→(f(x)=g(x))))—→(f=g)))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([g@Class.Expression]∈Pi([B@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])=[g@Class.Expression]([x@Class.Expression]))))—→([f@Class.Expression]=[g@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (12568841 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmHeredity, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Definitions Used:** `DefDependentProduct, DefIff, DefSubclass, DefDependentSum, DefIsSet, DefBinaryUnion, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefUniversalClass, DefPairfulClass, DefValueAtArg`
+- **Kernel Prf Nodes:** `12568841`
+- **Kernel Note:** Kernel proof thm_pi_ext. Every element of f in Pi(B) is a pair (a, b) with b = f(a) = g(a), and (a, g(a)) is in g (ThmDependentProductApplication), so f ⊆ g; symmetrically g ⊆ f. With ThmDependentProductLambda this gives eta: f equals the abstraction of its own values.
+- **Standalone Certificate:** [proofs/ThmDependentProductExtensionality.html](proofs/ThmDependentProductExtensionality.html)
+
+### 3.113 `DefFunctionSpace` — Function space Arrow(A, X): set functions from A to X (Definition)
+
+- **Identifier:** `DefFunctionSpace` (entry `3.113`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(A:Class)∀(X:Class)(Arrow(A,X)={f|(∀(z:Class)((z∈f)—→∃(u:Class)∃(v:Class)((z=(u,v))∧((u∈A)∧(v∈X)))))∧((∀(x:Class)((x∈A)—→∃(y:Class)((x,y)∈f)))∧∀(x:Class)∀(y:Class)∀(w:Class)((((x,y)∈f)∧((x,w)∈f))—→(y=w)))}))`
+- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(Arrow([A@Class.Expression],[X@Class.Expression])={[f@Class.Expression]|(∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[f@Class.Expression])—→∃([u@Variable]:[Class@Type])∃([v@Variable]:[Class@Type])(([z@Class.Expression]=([u@Class.Expression],[v@Class.Expression]))∧(([u@Class.Expression]∈[A@Class.Expression])∧([v@Class.Expression]∈[X@Class.Expression])))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[A@Class.Expression])—→∃([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([x@Class.Expression],[w@Class.Expression])∈[f@Class.Expression]))—→([y@Class.Expression]=[w@Class.Expression])))}))`
+- **Proof Term:** `PKernelDef_prf ("DefFunctionSpace")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefFunctionSpace (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (DefFunctionSpace, types/type_former_models.ML). The non-dependent case of Pi: sets of pairs (u, v) with u in A and v in X, giving every element of A exactly one value. Used for the subtrees of a W-type node.
+- **Standalone Certificate:** [proofs/DefFunctionSpace.html](proofs/DefFunctionSpace.html)
+
+### 3.114 `DefWClosed` — WClosed(B, X): X is closed under forming trees (r, s) (Definition)
+
+- **Identifier:** `DefWClosed` (entry `3.114`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)(WClosed(B,X)←→(∀(r:Class)∀(s:Class)(((r∈Dom(B))∧(s∈Arrow(B(r),X)))—→((r,s)∈X)))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(WClosed([B@Class.Expression],[X@Class.Expression])←→(∀([r@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])((([r@Class.Expression]∈Dom([B@Class.Expression]))∧([s@Class.Expression]∈Arrow([B@Class.Expression]([r@Class.Expression]),[X@Class.Expression])))—→(([r@Class.Expression],[s@Class.Expression])∈[X@Class.Expression])))))`
+- **Proof Term:** `PKernelDef_prf ("DefWClosed")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefWClosed (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (DefWClosed, types/type_former_models.ML). For every label r in Dom(B) and every set function s from the branch class B(r) into X, the tree (r, s) is in X.
+- **Standalone Certificate:** [proofs/DefWClosed.html](proofs/DefWClosed.html)
+
+### 3.115 `DefWType` — W-type WType(B): the class model of well-founded trees (Definition)
+
+- **Identifier:** `DefWType` (entry `3.115`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(B:Class)(WType(B)={w|∀(X:Class)(WClosed(B,X)—→(w∈X))}))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(WType([B@Class.Expression])={[w@Class.Expression]|∀([X@Variable]:[Class@Type])(WClosed([B@Class.Expression],[X@Class.Expression])—→([w@Class.Expression]∈[X@Class.Expression]))}))`
+- **Proof Term:** `PKernelDef_prf ("DefWType")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `DefWType (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (DefWType, types/type_former_models.ML). WType(B) is the intersection of all WClosed classes, defined like 3.56 omega with a quantifier over classes (Morse-Kelley comprehension). A label a has branches B(a); a tree is (a, f) with f giving a subtree for every branch. Only set-sized branch classes contribute trees, since f must be a set.
+- **Standalone Certificate:** [proofs/DefWType.html](proofs/DefWType.html)
+
+### 3.116 `ThmWTypeIntroduction` — Trees (a, f) are in WType(B): introduction of the W-type (sup) (Theorem)
+
+- **Identifier:** `ThmWTypeIntroduction` (entry `3.116`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(a:Class)∀(f:Class)(((a∈Dom(B))∧(f∈Arrow(B(a),WType(B))))—→((a,f)∈WType(B))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([a@Class.Expression]∈Dom([B@Class.Expression]))∧([f@Class.Expression]∈Arrow([B@Class.Expression]([a@Class.Expression]),WType([B@Class.Expression]))))—→(([a@Class.Expression],[f@Class.Expression])∈WType([B@Class.Expression]))))`
+- **Proof Term:** `PForaR_prf (...)  (229265 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmHeredity`
+- **Definitions Used:** `DefIsSet, DefIff, DefBinaryUnion, DefSubclass, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefFunctionSpace, DefWType, DefWClosed`
+- **Kernel Prf Nodes:** `229265`
+- **Kernel Note:** Kernel proof thm_w_intro. (a, f) is a set (Dunaev pair of sets). For any WClosed class X, WType(B) ⊆ X, so f is also a set function from B(a) into X, and closure of X gives (a, f) in X. Hence WType(B) itself is WClosed.
+- **Standalone Certificate:** [proofs/ThmWTypeIntroduction.html](proofs/ThmWTypeIntroduction.html)
+
+### 3.117 `ThmWTypeInduction` — Induction over WType(B): elimination of the W-type into propositions (Theorem)
+
+- **Identifier:** `ThmWTypeInduction` (entry `3.117`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(P:Class)(WClosed(B,P)—→(WType(B)⊆P)))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([P@Variable]:[Class@Type])(WClosed([B@Class.Expression],[P@Class.Expression])—→(WType([B@Class.Expression])⊆[P@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (196 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension`
+- **Definitions Used:** `DefWType, DefIff, DefSubclass`
+- **Kernel Prf Nodes:** `196`
+- **Kernel Note:** Kernel proof thm_w_induction: unfold DefWType. A property P that holds of (a, f) whenever f maps the branches of a into P holds of every element of WType(B). The recursion rule with its computation equation is not yet formalised (it needs founded class recursion beyond On).
+- **Standalone Certificate:** [proofs/ThmWTypeInduction.html](proofs/ThmWTypeInduction.html)
+
+### 3.118 `ThmWTypeInversion` — Every element of WType(B) is a tree (a, f): inversion of the W-type (Theorem)
+
+- **Identifier:** `ThmWTypeInversion` (entry `3.118`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(w:Class)((w∈WType(B))—→∃(a:Class)∃(f:Class)((w=(a,f))∧((a∈Dom(B))∧(f∈Arrow(B(a),WType(B)))))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])(([w@Class.Expression]∈WType([B@Class.Expression]))—→∃([a@Variable]:[Class@Type])∃([f@Variable]:[Class@Type])(([w@Class.Expression]=([a@Class.Expression],[f@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([f@Class.Expression]∈Arrow([B@Class.Expression]([a@Class.Expression]),WType([B@Class.Expression])))))))`
+- **Proof Term:** `PForaR_prf (...)  (461573 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmUnion, AxmExponent, AxmHeredity`
+- **Definitions Used:** `DefFunctionSpace, DefIff, DefSubclass, DefIsSet, DefBinaryUnion, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefDunaevOrderedPair, DefWType, DefWClosed`
+- **Kernel Prf Nodes:** `461573`
+- **Kernel Note:** Kernel proof thm_w_inversion. The class Q of elements of WType(B) that have the stated form is WClosed (by ThmWTypeIntroduction), so WType(B) ⊆ Q by ThmWTypeInduction. Injectivity of the tree constructor (a, f) is injectivity of the Dunaev pair (3.77, 3.78).
+- **Standalone Certificate:** [proofs/ThmWTypeInversion.html](proofs/ThmWTypeInversion.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
