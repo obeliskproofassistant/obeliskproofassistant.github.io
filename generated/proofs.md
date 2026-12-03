@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
 
-Agent-friendly Markdown edition of all 54 kernel theorems and inference rules in `MKTD1-system`.
+Agent-friendly Markdown edition of all 55 kernel theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
@@ -87,7 +87,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/RulGeneralisation.html](proofs/RulGeneralisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.120) (3.01-3.120)
+## 3. Set/Class-Theoretic Foundations (3.01-3.121) (3.01-3.121)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -616,6 +616,15 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
 - **Kernel Note:** Kernel rule InT (PInT_prf): from (𝘍, Γ ⊢ φ), derived without Omnis (3.101), Credo (3.72) and without an unchecked general definition, derive (𝘛, Γ ⊢ φ). 𝘛 is the recursively axiomatised, incomplete theory; 𝘍 is its complete extension, the theory of the intended model. The axioms, definitions and logical rules belong to 𝘛; only Omnis and Credo are specific to 𝘍. The kernel checks the whole proof of the premise.
 - **Standalone Certificate:** [proofs/RulInT.html](proofs/RulInT.html)
+
+### 3.121 `RulDescriptionBinder` — Definite description: ιx.φ is the unique class satisfying φ (Inference Rule)
+
+- **Identifier:** `RulDescriptionBinder` (entry `3.121`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Formula (Unicode):** `(⟦𝛂⟧—→(⟦𝛃⟧—→⟦𝛂⟧))`
+- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧))`
+- **Proof Term:** `inference rule; kernel proof node: PIotaDef_prf`
+- **Kernel Note:** Kernel rule IotaDef (PIotaDef_prf), a defining axiom over object-level formulas φ (Quine's definition). If exactly one class satisfies φ, then ιx.φ is that class, also when it is a proper class; otherwise it is the empty class. It does not use choice. It is a defining axiom rather than a registered definition because registered definitions cannot bind variables.
+- **Standalone Certificate:** [proofs/RulDescriptionBinder.html](proofs/RulDescriptionBinder.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
