@@ -402,7 +402,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/notin-pred.html`
 - **Definition**: [Defined Relation] Natural-Language &amp; Formal Definition: Negated class membership relation (“class x is not an element of class Y”), defined as (x ∉ Y) ⟷ ¬(x ∈ Y).
 
-### 58. `⊆` (Subclass inclusion binary predicate symbol (Constructor: HP (TpSub ...)))
+### 58. `⊆` (Subclass inclusion binary predicate symbol (Constructor: HP (TpSymbol ("Sub", ...))))
 - **ASCII**: `c=`
 - **LaTeX**: `\subseteq`
 - **Category**: Operator / Connective / Constant
@@ -458,7 +458,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/turnstile-derivability.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Gentzen horizontal inference bar separating rule premises (above) from conclusion (below) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 66. `⪯` (Less than or equal in cardinality predicate symbol (Constructor: HP (TpLessEq ...)))
+### 66. `⪯` (Less than or equal in cardinality predicate symbol (Constructor: HP (TpSymbol ("LessEq", ...))))
 - **ASCII**: `=<=`
 - **LaTeX**: `\preceq`
 - **Category**: Operator / Connective / Constant
@@ -710,7 +710,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/set-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefIsSet (3.02)): ∀(X:Class)((X set) ⟷ (∃(Y:Class)(X ∈ Y))) — a class is a set iff it is an element of some class.
 
-### 102. `proper` (Is a proper class unary predicate symbol (Constructor: HP (TpProper ...)))
+### 102. `proper` (Is a proper class unary predicate symbol (Constructor: HP (TpSymbol ("proper", ...))))
 - **ASCII**: `proper`
 - **LaTeX**: `\mathsf{proper}`
 - **Category**: Type / Predicate / Function / Variable
@@ -724,14 +724,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/universal-class-const.html`
 - **Definition**: [Defined Constant] Formal Definition (DefUniversalClass (3.05)): Universal class of all sets: 𝒱 = {x | ⊤} — the proper class whose elements are all sets.
 
-### 104. `Tr` (Transitivity unary predicate symbol (Constructor: HP (TpTrans ...)))
+### 104. `Tr` (Transitivity unary predicate symbol (Constructor: HP (TpSymbol ("Tr", ...))))
 - **ASCII**: `Tr`
 - **LaTeX**: `\mathrm{Tr}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/trans-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefTransitiveClass (3.15)): Transitive class predicate: ∀(X:Class)(Tr(X) ⟷ (∀(y:Class)((y∈X) → (y ⊆ X)))).
 
-### 105. `Ord` (Ordinality unary predicate symbol (Constructor: HP (TpOrd ...)))
+### 105. `Ord` (Ordinality unary predicate symbol (Constructor: HP (TpSymbol ("Ord", ...))))
 - **ASCII**: `Ord`
 - **LaTeX**: `\mathrm{Ord}`
 - **Category**: Type / Predicate / Function / Variable
@@ -801,75 +801,75 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/conditionals-if-dep.html`
 - **Definition**: [Defined Operator] Formal Definition (DefDependentConditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
 
-### 115. `singleton` (Has exactly one element unary predicate symbol (Constructor: HP (TpSingleton ...), Syntactic Type: Class.Expression -> Fm))
+### 115. `singleton` (Has exactly one element unary predicate symbol (Constructor: HPSingleton ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `singleton`
 - **LaTeX**: `\mathsf{singleton}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/singleton-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (DefIsSingleton (3.27)): ∀(s:Class)((s singleton) ⟷ ∃(y:Class)((y set) ∧ (s = {y}))).
 
-### 116. `set-valued` (Is set-valued unary predicate symbol (Constructor: HP (TpSetValued ...), Syntactic Type: Class.Expression -> Fm))
+### 116. `set-valued` (Is set-valued unary predicate symbol (Constructor: HPSetValued ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `set-valued`
 - **LaTeX**: `\mathsf{set\text{-}valued}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-valued-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (DefIsSetValued (3.28)): ∀(F:Class)((F set-valued) ⟷ ∀(x:Class)((x ∈ Dom(F)) —→ (F(x) set))).
 
-### 117. `concentrated set values` (Has concentrated set values unary multi-word predicate symbol (Constructor: HP (TpConcentrated ...), Syntactic Type: Class.Expression -> Fm))
+### 117. `concentrated set values` (Has concentrated set values unary multi-word predicate symbol (Constructor: HPConcentrated ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `concentrated set values`
 - **LaTeX**: `\mathsf{concentrated\ set\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/concentrated-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpConcentrated)] Formal Definition (DefHasConcentratedValues (3.29)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) —→ ({y | (x,y) ∈ F} singleton))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "concentrated set values")] Formal Definition (DefHasConcentratedValues (3.29)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) —→ ({y | (x,y) ∈ F} singleton))).
 
-### 118. `flat proper values` (Has flat proper values unary multi-word predicate symbol (Constructor: HP (TpFlat ...), Syntactic Type: Class.Expression -> Fm))
+### 118. `flat proper values` (Has flat proper values unary multi-word predicate symbol (Constructor: HPFlat ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `flat proper values`
 - **LaTeX**: `\mathsf{flat\ proper\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/flat-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpFlat)] Formal Definition (DefFlatValues (3.30)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) —→ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "flat proper values")] Formal Definition (DefFlatValues (3.30)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) —→ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
 
-### 119. `family` (Is a family unary predicate symbol (Constructor: HP (TpFamily ...), Syntactic Type: Class.Expression -> Fm))
+### 119. `family` (Is a family unary predicate symbol (Constructor: HPFamily ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `family`
 - **LaTeX**: `\mathsf{family}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpFamily)] Formal Definition (DefFamily (3.31)): Set-and-class-valued family defined via the two multi-word predicate symbols: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (DefFamily (3.31)): Set-and-class-valued family defined via the two multi-word predicate symbols: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
-### 120. `Family` (Family predicate / sort (Constructor: HP (TpFamily ...), Syntactic Type: Class.Expression -> Fm))
+### 120. `Family` (Family predicate / sort (Constructor: HPFamily ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `Family`
 - **LaTeX**: `\mathsf{Family}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpFamily)] Formal Definition (DefFamily (3.31)): Set-and-class-valued family: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (DefFamily (3.31)): Set-and-class-valued family: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
-### 121. `class-function` (Is a class-function unary predicate symbol (Constructor: HP (TpClassFunc ...), Syntactic Type: Class.Expression -> Fm))
+### 121. `class-function` (Is a class-function unary predicate symbol (Constructor: HPClassFunc ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `class-function`
 - **LaTeX**: `\mathsf{class\text{-}function}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpClassFunc)] Formal Definition (DefClassFunction (3.32)): ∀(F:Class)((F class-function) ⟷ ((F family) ∧ (F set-valued))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "class-function")] Formal Definition (DefClassFunction (3.32)): ∀(F:Class)((F class-function) ⟷ ((F family) ∧ (F set-valued))).
 
-### 122. `injective` (Is injective unary predicate symbol (Constructor: HP (TpInjective ...), Syntactic Type: Class.Expression -> Fm))
+### 122. `injective` (Is injective unary predicate symbol (Constructor: HPInjective ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `injective`
 - **LaTeX**: `\mathsf{injective}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/injective-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpInjective)] Formal Definition (DefInjectiveClassFunction (3.33)): ∀(F:Class)((F injective) ⟷ ((F class-function) ∧ ∀(x:Class)∀(y:Class)(((x ∈ Dom(F)) ∧ ((y ∈ Dom(F)) ∧ (F(x) = F(y)))) —→ (x = y)))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "injective")] Formal Definition (DefInjectiveClassFunction (3.33)): ∀(F:Class)((F injective) ⟷ ((F class-function) ∧ ∀(x:Class)∀(y:Class)(((x ∈ Dom(F)) ∧ ((y ∈ Dom(F)) ∧ (F(x) = F(y)))) —→ (x = y)))).
 
-### 123. `function` (Is a set-sized function unary predicate symbol (Constructor: HP (TpFunc ...), Syntactic Type: Class.Expression -> Fm))
+### 123. `function` (Is a set-sized function unary predicate symbol (Constructor: HPFunc ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `function`
 - **LaTeX**: `\mathsf{function}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpFunc)] Formal Definition (DefSetFunction (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (DefSetFunction (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
 
-### 124. `Func` (Function predicate / sort (Constructor: HP (TpFunc ...), Syntactic Type: Class.Expression -> Fm))
+### 124. `Func` (Function predicate / sort (Constructor: HPFunc ..., Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `Func`
 - **LaTeX**: `\mathsf{Func}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpFunc)] Formal Definition (DefSetFunction (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (DefSetFunction (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
 
 ### 125. `semi-singleton` (Has at most one element unary predicate symbol (Constructor: TpSymbol("semi-singleton", ...), Syntactic Type: Class.Expression -> Fm))
 - **ASCII**: `semi-singleton`
@@ -885,28 +885,28 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/sss-pred.html`
 - **Definition**: [Defined Relation] Formal Definition (DefSemiSingletonSubclass (3.36)): Semi-singleton subclass relation: (s sss A) ⟷ ((s semi-singleton) ∧ (s ⊆ A)).
 
-### 127. `Hereditary` (Is hereditary unary predicate symbol (Constructor: HP (TpHereditary ...)))
+### 127. `Hereditary` (Is hereditary unary predicate symbol (Constructor: HP (TpSymbol ("Hereditary", ...))))
 - **ASCII**: `Hereditary`
 - **LaTeX**: `\mathsf{Hereditary}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/hereditary-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefHereditaryClass (3.44)): Subclass-closed class: Hereditary(U) ⟷ ∀(x∈U)((𝒫(x) ∩ 𝒱) ⊆ U).
 
-### 128. `Powerful` (Is powerful unary predicate symbol (Constructor: HP (TpPowerful ...)))
+### 128. `Powerful` (Is powerful unary predicate symbol (Constructor: HP (TpSymbol ("Powerful", ...))))
 - **ASCII**: `Powerful`
 - **LaTeX**: `\mathsf{Powerful}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/powerful-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefPowerfulClass (3.45)): Power-set-closed class: Powerful(U) ⟷ ∀(x∈U)(𝒫(x) ∈ U).
 
-### 129. `Pairful` (Is pairful unary predicate symbol (Constructor: HP (TpPairful ...)))
+### 129. `Pairful` (Is pairful unary predicate symbol (Constructor: HP (TpSymbol ("Pairful", ...))))
 - **ASCII**: `Pairful`
 - **LaTeX**: `\mathsf{Pairful}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pairful-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefPairfulClass (3.46)): Unordered-pair-closed class: Pairful(U) ⟷ ∀(x∈U)∀(y∈U)({x,y} ∈ U).
 
-### 130. `Tight` (Is tight unary predicate symbol (Constructor: HP (TpTight ...)))
+### 130. `Tight` (Is tight unary predicate symbol (Constructor: HP (TpSymbol ("Tight", ...)), Entry DefTightClass))
 - **ASCII**: `Tight`
 - **LaTeX**: `\mathsf{Tight}`
 - **Category**: Type / Predicate / Function / Variable
@@ -983,14 +983,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/nat-model-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic model of natural numbers unary predicate symbol (NatModel) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 141. `Ind` (Is successor-inductive (Peano-inductive) unary predicate symbol (Constructor: HP (TpInd ...)))
+### 141. `Ind` (Is successor-inductive (Peano-inductive) unary predicate symbol (Constructor: HP (TpSymbol ("Ind", ...))))
 - **ASCII**: `Ind`
 - **LaTeX**: `\mathrm{Ind}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ind-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefInductiveClass (3.55)): Narrowest Peano successor-inductive class predicate: ∀(X:Class)(Ind(X) ⟷ ((∅∈X) ∧ (∀(a:Class)((a∈X) → ((a∪{a})∈X))))).
 
-### 142. `Card` (Is a cardinal unary predicate symbol (Constructor: HP (TpCard ...)))
+### 142. `Card` (Is a cardinal unary predicate symbol (Constructor: HP (TpSymbol ("Card", ...))))
 - **ASCII**: `Card`
 - **LaTeX**: `\mathrm{Card}`
 - **Category**: Type / Predicate / Function / Variable
