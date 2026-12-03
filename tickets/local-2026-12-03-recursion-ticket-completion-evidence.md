@@ -51,3 +51,13 @@ a file or an explicit removal disposition. See
 [the audit inventory](local-2026-12-03-deliverable-audit.txt). Its nonzero exit
 status intentionally exposes those unresolved records; this ticket's resolution
 does not certify or implement their deliverables.
+
+## Audit correction (2026-12-03)
+
+The removal inventory contains extension wildcards such as
+`docs/axioms_catalog.*`; the auditor previously matched these literally and
+reported removed files as unresolved. Component-wise glob matching now respects
+these dispositions without matching extra directory components or similarly
+named files. Both fixture tests pass. The current audit still reports 128 of
+188 deliverables without a file or documented removal; these are evidence gaps,
+not a count of confirmed open implementation defects.

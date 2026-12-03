@@ -2,7 +2,7 @@
 
 **Project:** obeliskproofassistant.github.io
 **Importance:** 9/10
-**State:** opened
+**State:** resolved locally; no remote synchronization
 **Labels:** audit-2026-11-24, P7, links, generator, priority:high
 
 ## Description
@@ -23,3 +23,11 @@ Link scan reports 0 broken local links outside `frozen/` and `archive/`.
 Source: cross-repo audit 2026-11-24, full evidence in `set_theory_prover/docs/AUDIT_2026-11-24_CROSS_REPO_TOP_PROBLEMS.md (commit 4bf75ef)`.
 Baseline: set_theory_prover@c4ed8b7, obeliskproofassistant.github.io@2beb2f5, foundations@2cbbc9c.
 
+
+## Local verification (2026-12-03)
+
+Closed after verifying the current implementation: symbol_pages.ML uses
+html_footer_sub for nested pages, the local link checker exists, and
+`python3 tools/check_html_links.py` reports 702251 local references, 12292
+anchors, and no broken links outside the excluded historical trees. No
+generated catalogue files were edited for this closure.

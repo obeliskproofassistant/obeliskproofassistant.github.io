@@ -1,10 +1,21 @@
 #!/usr/bin/env python3
 """Audit completed local ticket deliverables against files and the removal inventory."""
 import argparse
+from fnmatch import fnmatchcase
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def matches_removal(target, pattern):
+    if pattern.endswith('/'):
+        return target.startswith(pattern)
+    # [WHY] The removal inventory uses names such as docs/axioms_catalog.*.
+    # Match each component so a wildcard cannot consume directory separators.
+    target_parts, pattern_parts = target.split('/'), pattern.split('/')
+    return len(target_parts) == len(pattern_parts) and all(
+        fnmatchcase(part, glob) for part, glob in zip(target_parts, pattern_parts))
 
 
 def audit(root):
@@ -17,8 +28,7 @@ def audit(root):
             continue
         for target in re.findall(r'\*\*Target Deliverable:\*\*\s*`([^`]+)`', text):
             exists = (root / target).is_file()
-            disposed = any(target == p or (p.endswith('/') and target.startswith(p))
-                           for p in removed)
+            disposed = any(matches_removal(target, p) for p in removed)
             status = 'present' if exists else 'documented removal' if disposed else 'UNRESOLVED'
             results.append((ticket.name, target, status))
     return results
