@@ -1016,8 +1016,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Formula (Unicode):** `Card(ω)`
 - **Scheme of Types (Unicode):** `Card(ω)`
 - **Proof Term:** `PMP_prf (..., ...)  (60352498 kernel proof nodes)`
-- **Axioms Used:** `AxmOmegaIsSet, AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmHeredity, AxmRightInSound, PairSetAx, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropDisjElim, AxmExponent, DefAtMostOneBinder, DefExistsUniqueBinder, AxmIfTrue, AxmPropExcludedMiddle`
-- **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefInductiveClass, DefOmega, DefTransitiveClass, DefOrdinalClass, DefIsSet, DefBinaryUnion, DefSingletonSet, DefClassEq, DefClassOfOrdinals, DefBigDomain, DefDunaevOrderedPair, DefUnorderedPair, DefUniversalClass, DefPairfulClass, DefPowerClass, DefHasConcentratedValues, DefValueAtArg, DefUnaryUnion, DefIsProperClass, DefFlatValues, DefFamily, DefIsSetValued, DefClassFunction, DefRelationalImage, DefInjectiveClassFunction, DefCardLessEq, DefCardinality, DefBinaryIntersection, DefUnaryIntersection, DefIsCardinal`
+- **Axioms Used:** `AxmOmegaIsSet, AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmHeredity, AxmRightInSound, PairSetAx, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropDisjElim, AxmExponent, AxmIfTrue, AxmPropExcludedMiddle`
+- **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefInductiveClass, DefOmega, DefTransitiveClass, DefOrdinalClass, DefIsSet, DefBinaryUnion, DefSingletonSet, DefClassEq, DefClassOfOrdinals, DefBigDomain, DefDunaevOrderedPair, DefUnorderedPair, DefUniversalClass, DefPairfulClass, DefPowerClass, DefAtMostOne, DefExistsUnique, DefHasConcentratedValues, DefValueAtArg, DefUnaryUnion, DefIsProperClass, DefFlatValues, DefFamily, DefIsSetValued, DefClassFunction, DefRelationalImage, DefInjectiveClassFunction, DefCardLessEq, DefCardinality, DefBinaryIntersection, DefUnaryIntersection, DefIsCardinal`
 - **Kernel Prf Nodes:** `60352498`
 - **Kernel Note:** By 3.64 with K := ω it suffices that |ω| = ω (3.41). |ω| ⊆ ω because the identity on ω witnesses ω ≼ ω. ω ⊆ |ω| uses two inductions: every ordinal a satisfies n ∈ a or a ⊆ n for each n ∈ ω (EpsIndAx), and the finite pigeonhole principle ¬(ω ≼ n) for n ∈ ω.
 - **Standalone Certificate:** [proofs/ThmOmegaCardinal.html](proofs/ThmOmegaCardinal.html)
@@ -1662,10 +1662,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.121 `RulDescriptionBinder` — Definite description: ιx.φ is the unique class satisfying φ (Inference Rule)
 
 - **Identifier:** `RulDescriptionBinder` (entry `3.121`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `(⟦𝛂⟧—→(⟦𝛃⟧—→⟦𝛂⟧))`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧))`
-- **Proof Term:** `inference rule; kernel proof node: PIotaDef_prf`
-- **Kernel Note:** Kernel rule IotaDef (PIotaDef_prf), a defining axiom over object-level formulas φ (Quine's definition). If exactly one class satisfies φ, then ιx.φ is that class, also when it is a proper class; otherwise it is the empty class. It does not use choice. It is a defining axiom rather than a registered definition because registered definitions cannot bind variables.
+- **Formula (Unicode):** `(ιx.P={z|(∃!(x:Class)P)∧∃(x:Class)(P∧(z∈x))})`
+- **Scheme of Types (Unicode):** `(ι[x@Class.Expression].[P@Fm]={[z@Class.Expression]|(∃!([x@Variable]:[Class@Type])[P@Fm])∧∃([x@Variable]:[Class@Type])([P@Fm]∧([z@Class.Expression]∈[x@Class.Expression]))})`
+- **Proof Term:** `inference rule; kernel proof node: PBinderDef_prf`
+- **Kernel Note:** The binder definition DefDescription of the binder symbol Description, used through the kernel rule BinderDef (PBinderDef_prf) for any object-level body φ (Quine's definition). P stands for the body. If exactly one class satisfies φ, then ιx.φ is that class, also when it is a proper class; otherwise it is the empty class. It does not use choice.
 - **Standalone Certificate:** [proofs/RulDescriptionBinder.html](proofs/RulDescriptionBinder.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
@@ -1711,8 +1711,8 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 ### 4.04 `DefAtMostOneBinder` — Quantifier “unique” (Definition)
 
 - **Identifier:** `DefAtMostOneBinder` (entry `4.04`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))—→((!(z:Class)⟦𝛗⟧)←→(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)—→(⦃v⦄=⦃w⦄))))))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))—→((!([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)←→(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)—→([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))—→((∃≤1(z:Class)⟦𝛗⟧)←→(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)—→(⦃v⦄=⦃w⦄))))))`
+- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))—→((∃≤1([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)←→(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)—→([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("DefAtMostOneBinder")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `DefAtMostOneBinder (this entry)`
@@ -1723,8 +1723,8 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 ### 4.05 `DefExistsUniqueBinder` — Quantifier “exists and unique” (Definition)
 
 - **Identifier:** `DefExistsUniqueBinder` (entry `4.05`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘛,[]⊢((∃!(x:Class)⟦𝛗⟧)←→((∃(x:Class)⟦𝛗⟧)∧!(x:Class)⟦𝛗⟧))))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘛,[]⊢((∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)←→((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧))))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘛,[]⊢((∃!(x:Class)⟦𝛗⟧)←→((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧))))`
+- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘛,[]⊢((∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)←→((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧))))`
 - **Proof Term:** `PKernelDef_prf ("DefExistsUniqueBinder")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `DefExistsUniqueBinder (this entry)`

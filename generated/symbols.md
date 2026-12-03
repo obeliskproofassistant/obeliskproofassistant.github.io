@@ -59,7 +59,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/func-arrow.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level constructor composition (o) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 9. `∃!` (Exists and unique quantifier binder (Constructor: HP (TpExisUniq ...)))
+### 9. `∃!` (Exists and unique quantifier binder (Constructor: HP (TpBinder (ExistsUnique, ...))))
 - **ASCII**: `exists!`
 - **LaTeX**: `\exists!`
 - **Category**: Operator / Connective / Constant
@@ -507,12 +507,12 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/lambda-binder.html`
 - **Definition**: [Defined / Primitive Binder] Formal Definition (ThmSigmaModel (3.38)): Function / family abstraction (λ(x:A). t(x)); on classes, (λx. t) = {(x,s) | s sss t} satisfying (λx. t)(x) = t (ThmFamilyEvaluation (3.37)).
 
-### 73. `ι` (Definite description binder (Constructor: HC (CpIota ...)))
+### 73. `ι` (Definite description binder (Constructor: HC (CpBinder (Description, ...))))
 - **ASCII**: `iota`
 - **LaTeX**: `\iota`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iota-binder.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definite description binder (Constructor: HC (CpIota ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definite description binder (Constructor: HC (CpBinder (Description, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 74. `ε` (Hilbert epsilon choice binder (Constructor: HC (CpEps ...)))
 - **ASCII**: `eps`
@@ -612,7 +612,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/dot-delim.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Lambda binder body and sort projection separator (.) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 88. `!` (At-most-one / uniqueness quantifier binder (Constructor: HP (TpUniq ...)))
+### 88. `!` (At-most-one / uniqueness quantifier binder (Constructor: HP (TpBinder (AtMostOne, ...))))
 - **ASCII**: `!`
 - **LaTeX**: `!`
 - **Category**: Operator / Connective / Constant
