@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
 
-Agent-friendly Markdown edition of all 52 kernel theorems and inference rules in `MKTD1-system`.
+Agent-friendly Markdown edition of all 54 kernel theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
@@ -87,7 +87,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/RulGeneralisation.html](proofs/RulGeneralisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.118) (3.01-3.118)
+## 3. Set/Class-Theoretic Foundations (3.01-3.120) (3.01-3.120)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -598,6 +598,24 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `461573`
 - **Kernel Note:** Kernel proof thm_w_inversion. The class Q of elements of WType(B) that have the stated form is WClosed (by ThmWTypeIntroduction), so WType(B) ⊆ Q by ThmWTypeInduction. Injectivity of the tree constructor (a, f) is injectivity of the Dunaev pair (3.77, 3.78).
 - **Standalone Certificate:** [proofs/ThmWTypeInversion.html](proofs/ThmWTypeInversion.html)
+
+### 3.119 `RulGlobalChoice` — Global choice: ε chooses a set (Inference Rule)
+
+- **Identifier:** `RulGlobalChoice` (entry `3.119`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Formula (Unicode):** `((∃(x:Class)((x set)∧⟦𝛗⟧))—→(εx.⟦𝛗⟧∈{x|⟦𝛗⟧}))`
+- **Scheme of Types (Unicode):** `((∃([x@Variable]:[Class@Type])(([x@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))—→(ε[x@Class.Expression].⟦[𝛗@Fm.Expression]⟧∈{[x@Class.Expression]|⟦[𝛗@Fm.Expression]⟧}))`
+- **Proof Term:** `inference rule; kernel proof node: PEpsChoiceAx_prf`
+- **Kernel Note:** Kernel rule EpsChoiceAx (PEpsChoiceAx_prf), a schema over object-level formulas φ: if some set satisfies φ, then εx.φ is such a set (a member of {x | φ} is a set satisfying φ, by 3.01). Nothing is said when no set satisfies φ. This is global choice for sets, as in Kelley's and Morse's systems; it gives a well-ordering of all sets. It is part of the core.
+- **Standalone Certificate:** [proofs/RulGlobalChoice.html](proofs/RulGlobalChoice.html)
+
+### 3.120 `RulInT` — InT: a derivation without reflection is a derivation in 𝘛 (Inference Rule)
+
+- **Identifier:** `RulInT` (entry `3.120`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── (𝘛,[]⊢𝛂))`
+- **Scheme of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm]) ─── (𝘛,[]⊢[𝛂@Fm]))`
+- **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
+- **Kernel Note:** Kernel rule InT (PInT_prf): from (𝘍, Γ ⊢ φ), derived without Omnis (3.101), Credo (3.72) and without an unchecked general definition, derive (𝘛, Γ ⊢ φ). 𝘛 is the recursively axiomatised, incomplete theory; 𝘍 is its complete extension, the theory of the intended model. The axioms, definitions and logical rules belong to 𝘛; only Omnis and Credo are specific to 𝘍. The kernel checks the whole proof of the premise.
+- **Standalone Certificate:** [proofs/RulInT.html](proofs/RulInT.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
