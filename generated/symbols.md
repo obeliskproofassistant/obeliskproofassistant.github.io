@@ -465,7 +465,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/card-leq-pred.html`
 - **Definition**: [Defined Relation] Formal Definition (ThmPiPredicateModel (3.39)): Cardinality injection order: (A ⪯ B) ⟷ ∃(f:Class)((f is injective) ∧ (A⊆Dom(f)) ∧ (f[A]⊆B)).
 
-### 67. `≺` (Strictly less in cardinality predicate symbol (Constructor: HP (TpLess ...)))
+### 67. `≺` (Strictly less in cardinality predicate symbol (Constructor: HP (TpSymbol ("Less", ...))))
 - **ASCII**: `<`
 - **LaTeX**: `\prec`
 - **Category**: Operator / Connective / Constant
@@ -661,7 +661,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/neq-pred.html`
 - **Definition**: [Defined Relation] Natural-Language &amp; Formal Definition: Negated identity relation (“X and Y denote distinct objects”), defined as (X ≠ Y) ⟷ ¬(X = Y).
 
-### 95. `=` (Extensional equality binary predicate symbol (Constructor: HP (TpEq ...)))
+### 95. `=` (Extensional equality binary predicate symbol (Constructor: HP (TpSymbol ("Eq", ...))))
 - **ASCII**: `=`
 - **LaTeX**: `=`
 - **Category**: Operator / Connective / Constant
@@ -696,14 +696,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/class-type.html`
 - **Definition**: [Primitive Default Type / Conglomerate] Natural-Language Definition: The default object type of all classes (both sets and proper classes); in conglomerate semantics, the constant-true predicate λ(C:Class).⊤.
 
-### 100. `Set` (Is a set unary predicate symbol (Constructor: HP (TpSet ...)))
+### 100. `Set` (Is a set unary predicate symbol (Constructor: HP (TpSymbol ("set", ...))))
 - **ASCII**: `Set`
 - **LaTeX**: `\mathsf{Set}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-pred.html`
 - **Definition**: [Defined Predicate / Restricted Domain] Formal Definition (DefIsSet (3.02)): Denotes sethood (X set) ⟷ ∃(Y:Class)(X ∈ Y); note that variables in binders always use the default type Class, never Set.
 
-### 101. `set` (Is a set unary predicate symbol (Constructor: HP (TpSet ...)))
+### 101. `set` (Is a set unary predicate symbol (Constructor: HP (TpSymbol ("set", ...))))
 - **ASCII**: `set`
 - **LaTeX**: `\mathsf{set}`
 - **Category**: Type / Predicate / Function / Variable
@@ -997,7 +997,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/card-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (ThmOmegaInOrdinals (3.63)): Initial-ordinal cardinal predicate: Card(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈On) ∧ (C ⪯ w)} (DefCardinality (3.41)).
 
-### 143. `universe` (Is a Grothendieck/Tarski universe unary predicate symbol (Constructor: HP (TpUniverse ...)))
+### 143. `universe` (Is a Grothendieck/Tarski universe unary predicate symbol (Constructor: HP (TpSymbol ("universe", ...))))
 - **ASCII**: `universe`
 - **LaTeX**: `\mathsf{universe}`
 - **Category**: Type / Predicate / Function / Variable
