@@ -25,7 +25,7 @@ DEFAULT_PAGES = ["COMPILER_SEMANTICS_NON_COMPUTATIONAL", "QUOTATION_AND_ANTIQUOT
 class Math(InlineProcessor):
     def handleMatch(self, match, data):
         element = ET.Element("span", {"class": "math"})
-        element.text = markdown.util.AtomicString("$" + match.group(1) + "$")
+        element.text = markdown.util.AtomicString(match.group(0))
         return element, match.start(0), match.end(0)
 
 
@@ -58,7 +58,12 @@ class ProverDocs(Extension):
         super().__init__()
 
     def extendMarkdown(self, md):
-        md.inlinePatterns.register(Math(r"(?<!\\)\$([^$\n]+)\$"), "prover_math", 185)
+        # [WHY] Preserve display delimiters before Markdown consumes underscores
+        # or treats the inner pair of dollars as an inline formula (#8085).
+        md.inlinePatterns.register(Math(r"(?<![\\$])\$\$(?!\$)([\s\S]+?)(?<!\\)\$\$(?!\$)"),
+                                   "prover_display_math", 186)
+        md.inlinePatterns.register(Math(r"(?<![\\$])\$(?!\$)([^$\n]+)(?<!\\)\$(?!\$)"),
+                                   "prover_math", 185)
         md.treeprocessors.register(SourceLinks(md, self.source, self.root, self.pages), "prover_links", 1)
 
 

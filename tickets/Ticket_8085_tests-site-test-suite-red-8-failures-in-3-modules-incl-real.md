@@ -2,7 +2,7 @@
 
 **Project:** obeliskproofassistant.github.io
 **Importance:** 7/10
-**State:** opened
+**State:** resolved locally; no remote synchronization
 **Labels:** audit-2026-11-24, P8, tests, latex, priority:medium
 
 ## Description
@@ -21,3 +21,17 @@ Triage each failure as generator bug vs stale expectation; fix generator bugs in
 Source: cross-repo audit 2026-11-24, full evidence in `set_theory_prover/docs/AUDIT_2026-11-24_CROSS_REPO_TOP_PROBLEMS.md (commit 4bf75ef)`.
 Baseline: set_theory_prover@c4ed8b7, obeliskproofassistant.github.io@2beb2f5, foundations@2cbbc9c.
 
+
+## Resolution and local verification (2026-12-03)
+
+The earlier catalogue expectations are already corrected. A remaining renderer
+regression parsed the inside of display-math dollar delimiters as inline math,
+leaving stray delimiters around HTML spans. The Markdown renderer now protects
+display formulas before inline formulas and preserves complete delimiters and
+TeX content, including multiline expressions. Code samples remain literal.
+
+Installed tools/requirements-docs.txt in an isolated temporary virtualenv and
+regenerated the six documentation pages from their current sources. The full
+website suite passed 99 tests, including inline/display/multiline/code fixtures.
+Pre-existing renderer/provenance and generated-document edits remain outside
+this fix commit. No remote publication was performed.
