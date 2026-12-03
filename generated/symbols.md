@@ -94,14 +94,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/theory-wau.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Schematic Formal Theory Variable W (W : Theory) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 14. `𝒱` (Universal class of all sets V (Constructor: HC CpSets))
+### 14. `𝒱` (Universal class of all sets V (Constructor: HC (CpSymbol ("Sets", ...))))
 - **ASCII**: `V`
 - **LaTeX**: `\mathcal{V}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/universal-class-const.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Universal class of all sets V (Constructor: HC CpSets) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Universal class of all sets V (Constructor: HC (CpSymbol (&quot;Sets&quot;, ...))) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 15. `𝒫` (Powerclass / Exponent unary functional symbol (Constructor: HC (CpPower ...)))
+### 15. `𝒫` (Powerclass / Exponent unary functional symbol (Constructor: HC (CpSymbol ("Power", ...))))
 - **ASCII**: `Power`
 - **LaTeX**: `\mathcal{P}`
 - **Category**: Operator / Connective / Constant
@@ -409,35 +409,35 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/sub-pred.html`
 - **Definition**: [Defined Relation] Formal Definition (DefSubclass (3.06)): Subclass inclusion: ∀(X:Class)∀(Y:Class)((X ⊆ Y) ⟷ (∀(z:Class)((z∈X) → (z∈Y)))).
 
-### 59. `∅` (Empty set / empty class constant (Constructor: HC CpEmptySet))
+### 59. `∅` (Empty set / empty class constant (Constructor: HC (CpSymbol ("EmptySet", ...))))
 - **ASCII**: `EmptySet`
 - **LaTeX**: `\emptyset`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/emptyset-const.html`
 - **Definition**: [Defined Constant] Formal Definition (DefEmptySet (3.04)): Empty set/class: ∅ = {x | ⊥} — the unique class containing no elements.
 
-### 60. `⋃` (Unary union functional symbol (Constructor: HC (CpUnion ...)))
+### 60. `⋃` (Unary union functional symbol (Constructor: HC (CpSymbol ("Union", ...))))
 - **ASCII**: `Union`
 - **LaTeX**: `\bigcup`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/bigunion-op.html`
 - **Definition**: [Defined Operator] Formal Definition (DefUnaryUnion (3.19)): Unary union: ∀(X:Class)(⋃X = {z | ∃(y:Class)((z∈y) ∧ (y∈X))}).
 
-### 61. `⋂` (Unary intersection functional symbol (Constructor: HC (CpInter ...)))
+### 61. `⋂` (Unary intersection functional symbol (Constructor: HC (CpSymbol ("Inter", ...))))
 - **ASCII**: `Inter`
 - **LaTeX**: `\bigcap`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/biginter-op.html`
 - **Definition**: [Defined Operator] Formal Definition (DefUnaryIntersection (3.20)): Unary intersection: ∀(X:Class)(⋂X = {z | ∀(y:Class)((y∈X) → (z∈y))}).
 
-### 62. `∪` (Binary union functional symbol (Constructor: HC (CpBinUnion ...)))
+### 62. `∪` (Binary union functional symbol (Constructor: HC (CpSymbol ("BinUnion", ...))))
 - **ASCII**: `u+`
 - **LaTeX**: `\cup`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/binunion-op.html`
 - **Definition**: [Defined Operator] Formal Definition (DefBinaryUnion (3.53)): Binary union: ∀(A:Class)∀(B:Class)((A ∪ B) = {x | (x∈A) ∨ (x∈B)}).
 
-### 63. `∩` (Binary intersection functional symbol (Constructor: HC (CpBinInter ...)))
+### 63. `∩` (Binary intersection functional symbol (Constructor: HC (CpSymbol ("BinInter", ...))))
 - **ASCII**: `n+`
 - **LaTeX**: `\cap`
 - **Category**: Operator / Connective / Constant
@@ -528,7 +528,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/class-comprehension.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } (Constructor: HC (CpKappa ...)) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 76. `ω` (Smallest successor-inductive ordinal and subseteq-minimal successor-inductive class (Constructor: HC CpOmega))
+### 76. `ω` (Smallest successor-inductive ordinal and subseteq-minimal successor-inductive class (Constructor: HC (CpSymbol ("Omega", ...))))
 - **ASCII**: `omega`
 - **LaTeX**: `\omega`
 - **Category**: Operator / Connective / Constant
@@ -668,7 +668,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/eq-pred.html`
 - **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (AxmLeftInSound (3.08), AxmRightInSound (3.09)), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (ThmExtensionality (3.10)), and Intensionality (ThmIntensionality (3.11)).
 
-### 96. `valOf` (Evaluation of a function/family (Constructor: HC (CpValOf ...)))
+### 96. `valOf` (Evaluation of a function/family (Constructor: HC (CpSymbol ("ValOf", ...))))
 - **ASCII**: `valOf`
 - **LaTeX**: `\mathsf{valOf}`
 - **Category**: Type / Predicate / Function / Variable
@@ -717,7 +717,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/proper-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefIsProperClass (3.03)): ∀(K:Class)((K proper) ⟷ (¬(K set))) — a class is a proper class iff it is not a set.
 
-### 103. `V` (Universal class V constant (Constructor: HC CpSets))
+### 103. `V` (Universal class V constant (Constructor: HC (CpSymbol ("Sets", ...))))
 - **ASCII**: `V`
 - **LaTeX**: `\mathbf{V}`
 - **Category**: Type / Predicate / Function / Variable
@@ -738,14 +738,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/ord-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (DefOrdinalClass (3.16)): Ordinal class predicate: ∀(X:Class)(Ord(X) ⟷ (Tr(X) ∧ (∀(y:Class)((y∈X) → Tr(y))))).
 
-### 106. `On` (Class of all ordinal sets On constant (Constructor: HC CpOn))
+### 106. `On` (Class of all ordinal sets On constant (Constructor: HC (CpSymbol ("On", ...))))
 - **ASCII**: `On`
 - **LaTeX**: `\mathbf{On}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/on-const.html`
 - **Definition**: [Defined Constant] Formal Definition (DefClassOfOrdinals (3.17)): Class of all ordinal sets: On = {x | Ord(x)}.
 
-### 107. `Dom` (Domain unary functional symbol (Constructor: HC (CpDom ...)))
+### 107. `Dom` (Domain unary functional symbol (Constructor: HC (CpSymbol ("Dom", ...))))
 - **ASCII**: `Dom`
 - **LaTeX**: `\mathrm{Dom}`
 - **Category**: Type / Predicate / Function / Variable
