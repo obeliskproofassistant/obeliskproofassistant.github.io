@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 
 TOOL = Path(__file__).resolve().parents[1] / "tools/render_prover_docs.py"
@@ -10,6 +11,28 @@ spec.loader.exec_module(renderer)
 
 
 class ProverDocRendering(unittest.TestCase):
+    def test_revision_distinguishes_clean_modified_staged_and_untracked_sources(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(root), *args], stderr=subprocess.DEVNULL, text=True).strip()
+            git("init")
+            source = root / "doc.md"
+            source.write_text("# Original\n")
+            git("add", "doc.md")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "-m", "Fixture")
+            revision = git("rev-parse", "HEAD")
+            self.assertEqual(renderer.source_revision(root, source, revision), revision)
+            # Unrelated edits do not make a committed document look modified.
+            (root / "other.md").write_text("untracked")
+            self.assertEqual(renderer.source_revision(root, source, revision), revision)
+            source.write_text("# Edited\n")
+            self.assertEqual(renderer.source_revision(root, source, revision), revision + "+working-tree")
+            git("add", "doc.md")
+            self.assertEqual(renderer.source_revision(root, source, revision), revision + "+working-tree")
+            self.assertEqual(renderer.source_revision(root, root / "other.md", revision), revision + "+working-tree")
+
     def test_math_links_code_and_provenance(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

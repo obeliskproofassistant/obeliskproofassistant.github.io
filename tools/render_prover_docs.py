@@ -96,6 +96,14 @@ blockquote {{ border-left: 3px solid #aebdd2; padding-left: 1rem; margin-left: 0
 '''
 
 
+def source_revision(root, source, revision):
+    """A HEAD identifier alone must not label edited or untracked source text."""
+    status = subprocess.check_output(
+        ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all",
+         "--", source.relative_to(root).as_posix()], text=True)
+    return revision + "+working-tree" if status.strip() else revision
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prover", type=Path, default=SITE.parent / "set_theory_prover")
@@ -106,7 +114,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     for name in DEFAULT_PAGES:
         source = root / "docs" / (name + ".md")
-        (args.output / (name + ".html")).write_text(render(source, root, DEFAULT_PAGES, revision), encoding="utf-8")
+        provenance = source_revision(root, source, revision)
+        (args.output / (name + ".html")).write_text(render(source, root, DEFAULT_PAGES, provenance), encoding="utf-8")
         print("Rendered " + name)
 
 
