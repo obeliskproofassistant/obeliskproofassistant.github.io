@@ -427,6 +427,82 @@ val htUlOpen = htOpen "ul";
 fun htUlOpenA attrs = htOpenA "ul" attrs;
 val htUlClose = htClose "ul";
 
+(* ---- role layer --------------------------------------------------------- *)
+
+(* Repeated symbol tooltips (#8184).
+   [WHY] A formula links each symbol to its page and explains it in a title tooltip.  The same
+   few explanations ("Parenthesis", "Bound class variable x") repeat tens of thousands of times
+   on the large pages, which made mktd1_entries.html several megabytes larger than needed.
+   htCompactSymTips keeps the first link with a given explanation as it is; every later link
+   with the same explanation gets data-tip="k" instead, k numbering the distinct explanations.
+   A hidden table at the end of the page lists them once, and a small script copies each one
+   back into the title of its links when the page loads.  A page without repeats, or without a
+   closing body tag, is returned unchanged. *)
+val htSymTipKey = htAttr "class" "sym-link" ^ " title=\"";
+val htSymTipsScript =
+  "(function(){var t=document.querySelectorAll('.sym-tips span');" ^
+  "var a=document.querySelectorAll('a[data-tip]');" ^
+  "for(var i=0;i<a.length;i++){var s=t[+a[i].getAttribute('data-tip')];if(s)a[i].title=s.title;}})();";
+
+fun htCompactSymTips (page : string) : string =
+  let
+    val n = String.size page
+    val key = htSymTipKey
+    val klen = String.size key
+    val bodyEnd = htBodyClose
+    val blen = String.size bodyEnd
+    fun lastBodyClose j =
+      if j < 0 then NONE
+      else if String.substring (page, j, blen) = bodyEnd then SOME j
+      else lastBodyClose (j - 1)
+    fun findKey i =
+      if i + klen > n then NONE
+      else if String.sub (page, i) = #" " andalso String.substring (page, i, klen) = key then SOME i
+      else findKey (i + 1)
+    fun endQuote j = if j >= n orelse String.sub (page, j) = #"\"" then j else endQuote (j + 1)
+    fun lookup _ [] = NONE
+      | lookup t ((u, k) :: rest) = if t = u then SOME k else lookup t rest
+    fun loop i stop pieces table count repeats =
+      case findKey i of
+          NONE => (String.substring (page, i, stop - i) :: pieces, table, repeats)
+        | SOME j =>
+            if j >= stop then (String.substring (page, i, stop - i) :: pieces, table, repeats)
+            else
+              let
+                val ts = j + klen
+                val te = endQuote ts
+                val t = String.substring (page, ts, te - ts)
+              in
+                case lookup t table of
+                    NONE =>
+                      loop (te + 1) stop (String.substring (page, i, te + 1 - i) :: pieces)
+                        ((t, count) :: table) (count + 1) repeats
+                  | SOME k =>
+                      loop (te + 1) stop
+                        ((htAttr "class" "sym-link" ^ htAttr "data-tip" (Int.toString k))
+                           :: String.substring (page, i, j - i) :: pieces)
+                        table count (repeats + 1)
+              end
+  in
+    case (if n < blen then NONE else lastBodyClose (n - blen)) of
+        NONE => page
+      | SOME stop =>
+          let
+            val (pieces, table, repeats) = loop 0 stop [] [] 0 0
+          in
+            if repeats = 0 then page
+            else
+              let
+                val tips = String.concat (List.map (fn (t, _) => htSpanA [htAttr "title" t] "") (List.rev table))
+              in
+                String.concat (List.rev pieces)
+                ^ htDivA [htAttr "class" "sym-tips", htFlag "hidden"] tips ^ "\n"
+                ^ htScript htSymTipsScript ^ "\n"
+                ^ String.substring (page, stop, n - stop)
+              end
+          end
+  end;
+
 (*** END MODULE: htmltags.ML ***)
 
 (*** BEGIN MODULE: dependent_syntax.ML ***)
