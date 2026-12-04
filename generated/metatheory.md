@@ -14,7 +14,7 @@ Directly generated from `newchecker.ML` via `types/order_metatheory.txt`.
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
 - **MKTD2-system JSON Database:** [nbg_library.json](nbg_library.json)
-- **Plain-Text Specification:** [output.txt](output.txt)
+- **Plain-Text Specification:** [manual.txt](manual.txt)
 
 ## 3. Set/Class-Theoretic Foundations (3.01-3.121) (3.01-3.121)
 
@@ -145,7 +145,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `AxmPropFrege, AxmPropWeakening, AxmPropVerum`
 - **Definitions Used:** `ThmLoeb (this entry)`
 - **Kernel Prf Nodes:** `16`
-- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. 𝘌 ∈ {IΣ₁, PA, 𝘛, NBG, MK} is an unspecified elementary metatheory that proves the derivability conditions D1-D3 for the r.e. base theory 𝘛. D3 (formalised Σ₁-completeness, ψ —→ Pr_𝘛(⌜ψ⌝)) needs Σ₁-induction and is not provable in Robinson's Q (Hájek & Pudlák 1993; Bezboruah & Shepherdson 1976; Boolos 1993). An informal outline, not connected to the kernel, is in incompleteness.ML.
+- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. 𝘌 ∈ {IΣ₁, PA, 𝘛, NBG, MK} is an unspecified elementary metatheory that proves the derivability conditions D1-D3 for the r.e. base theory 𝘛. D3 (formalised Σ₁-completeness, ψ —→ Pr_𝘛(⌜ψ⌝)) needs Σ₁-induction and is not provable in Robinson's Q (Hájek & Pudlák 1993; Bezboruah & Shepherdson 1976; Boolos 1993). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/ThmLoeb.html](proofs/ThmLoeb.html)
 
 ### 5.02 `ThmSecondIncompleteness` — Gödel's second incompleteness theorem (Theorem)
@@ -157,6 +157,6 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `AxmPropNegElim, AxmPropNegIntro, AxmPropWeakening, AxmPropFrege`
 - **Definitions Used:** `ThmSecondIncompleteness (this entry), ThmLoeb`
 - **Kernel Prf Nodes:** `16`
-- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on 5.01. It is about the r.e. base theory 𝘛 and is stated in the elementary metatheory 𝘌 of 5.01; it does not apply to 𝘍, which is not r.e. An informal outline, not connected to the kernel, is in incompleteness.ML.
+- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on 5.01. It is about the r.e. base theory 𝘛 and is stated in the elementary metatheory 𝘌 of 5.01; it does not apply to 𝘍, which is not r.e. An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/ThmSecondIncompleteness.html](proofs/ThmSecondIncompleteness.html)
 

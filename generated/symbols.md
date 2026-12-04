@@ -458,19 +458,19 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **Reference Page**: `symbols/turnstile-derivability.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Gentzen horizontal inference bar separating rule premises (above) from conclusion (below) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 66. `⪯` (Less than or equal in cardinality predicate symbol (Constructor: HP (TpSymbol ("LessEq", ...))))
-- **ASCII**: `=<=`
-- **LaTeX**: `\preceq`
+### 66. `≼` (Less than or equal in cardinality predicate symbol (Constructor: HP (TpSymbol ("LessEq", ...))))
+- **ASCII**: `≼`
+- **LaTeX**: `\preccurlyeq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-leq-pred.html`
-- **Definition**: [Defined Relation] Formal Definition (ThmPiPredicateModel (3.39)): Cardinality injection order: (A ⪯ B) ⟷ ∃(f:Class)((f is injective) ∧ (A⊆Dom(f)) ∧ (f[A]⊆B)).
+- **Definition**: [Defined Relation] Formal Definition (ThmPiPredicateModel (3.39)): Cardinality injection order: (A ≼ B) ⟷ ∃(f:Class)((f is injective) ∧ (A⊆Dom(f)) ∧ (f[A]⊆B)).
 
 ### 67. `≺` (Strictly less in cardinality predicate symbol (Constructor: HP (TpSymbol ("Less", ...))))
 - **ASCII**: `<`
 - **LaTeX**: `\prec`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-lt-pred.html`
-- **Definition**: [Defined Relation] Formal Definition (DefCardLess (3.42)): Strict cardinality order: (A ≺ B) ⟷ ¬(B ⪯ A).
+- **Definition**: [Defined Relation] Formal Definition (DefCardLess (3.42)): Strict cardinality order: (A ≺ B) ⟷ ¬(B ≼ A).
 
 ### 68. `≡` (Definitional / syntactic identity symbol)
 - **ASCII**: `===`
@@ -995,7 +995,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathrm{Card}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/card-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (ThmOmegaInOrdinals (3.63)): Initial-ordinal cardinal predicate: Card(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈On) ∧ (C ⪯ w)} (DefCardinality (3.41)).
+- **Definition**: [Defined Predicate] Formal Definition (ThmOmegaInOrdinals (3.63)): Initial-ordinal cardinal predicate: Card(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈On) ∧ (C ≼ w)} (DefCardinality (3.41)).
 
 ### 143. `universe` (Is a Grothendieck/Tarski universe unary predicate symbol (Constructor: HP (TpSymbol ("universe", ...))))
 - **ASCII**: `universe`
