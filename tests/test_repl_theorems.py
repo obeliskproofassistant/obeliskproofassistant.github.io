@@ -11,7 +11,7 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parent.parent
 REPL_JS = REPO_DIR / "js" / "obelisk_repl.js"
 REPL_HTML = REPO_DIR / "repl.html"
-ENTRIES_HTML = REPO_DIR / "mktd1_entries.html"
+ENTRIES_HTML = REPO_DIR / "generated" / "mktd1_entries.html"
 
 class TestReplEngineIntegrity(unittest.TestCase):
     def setUp(self):

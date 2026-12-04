@@ -97,7 +97,14 @@ class TestProofRegression(unittest.TestCase):
             "sections/sec-3.html",
             "sections/sec-4.html",
             "sections/sec-5.html",
+            "mktd2_nbg-sec-1.html",
+            "mktd2_nbg-sec-2.html",
+            "mktd2_nbg-sec-3.html",
+            "mktd2_nbg-sec-4.html",
         ]
+        # [WHY] #8086: mktd1_entries_header.html is the frame only, and nbg_library.html lists
+        # entry names with links; the entry tables of MKTD2 are on the mktd2_nbg-sec-*.html pages.
+        pages_without_entity_table = ("mktd1_entries_header.html", "nbg_library.html")
         for rel in expected_pages:
             path = os.path.join(SITE_DIR, "generated", rel)
             self.assertTrue(os.path.isfile(path), f"Missing ML-generated page: {path}")
@@ -107,7 +114,7 @@ class TestProofRegression(unittest.TestCase):
             self.assertIn("mode-unicode", html, f"Unicode default missing in {rel}")
             self.assertIn("hide-ansii", html, f"Hide ASCII default missing in {rel}")
             self.assertNotIn("mode-membership", html, f"Forbidden CSS hack mode-membership in {rel}")
-            if rel != "mktd1_entries_header.html":
+            if rel not in pages_without_entity_table:
                 self.assertIn('class="internal-entity-table"', html, f"Vertical internal table missing in {rel}")
         nbg_json_path = os.path.join(SITE_DIR, "generated", "nbg_library.json")
         self.assertTrue(os.path.isfile(nbg_json_path))

@@ -86,7 +86,7 @@ class TestAIPortal(unittest.TestCase):
         # MKTD1 kernel facts
         self.assertIn("ThmWithPrf", content)
         self.assertIn("THM_KERNEL", content)
-        self.assertIn("PCheat_prf", content)
+        self.assertIn("no cheat constructor", content)  # D9: PCheat_prf is gone from Prf_p
         self.assertIn("ThmWithPrf.cheat", content)
         self.assertIn("free class variables", content)
         self.assertIn("v_universe_thm", content)
