@@ -130,16 +130,17 @@ class TestLatexRendering(unittest.TestCase):
                 f"{rel} has MathJax delimiters inside <code> tags (skipped by skipHtmlTags): {code_with_mathjax[:5]}",
             )
 
-    def test_output_html_has_zero_leaked_ansi_escape_codes(self):
-        output_html = os.path.join(SITE_DIR, "generated", "output.html")
-        with open(output_html, "r", encoding="utf-8") as f:
+    def test_manual_html_has_zero_leaked_ansi_escape_codes(self):
+        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of manual.html
+        manual_html = os.path.join(SITE_DIR, "generated", "manual.html")
+        with open(manual_html, "r", encoding="utf-8") as f:
             txt = f.read()
         self.assertNotIn("\x1b[", txt)
         leaked = re.findall(r"\[(?:0|1)?;\d+m", txt)
         self.assertEqual(
             leaked,
             [],
-            f"generated/output.html contains leaked ANSI CSI color codes: {leaked[:10]}",
+            f"generated/manual.html contains leaked ANSI CSI color codes: {leaked[:10]}",
         )
 
     def test_embedding_html_wires_mathjax_and_format_toggles(self):

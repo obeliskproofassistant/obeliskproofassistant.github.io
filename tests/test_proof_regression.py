@@ -60,13 +60,20 @@ class TestProofRegression(unittest.TestCase):
             self.assertNotIn(bad, clean_manual, f"Forbidden pseudo-membership {bad!r} found in generated/manual.html")
         self.assertGreaterEqual(len(self.gen_db["entries"]), 100)
 
+    def test_retired_duplicate_pages_are_gone(self):
+        """#8086 (operator 2026-12-04): each generated page exists once; output.html (copy of
+        manual.html) and proofs/item-<num>.html (copies of proofs/<Name>.html) are retired."""
+        gen = os.path.join(SITE_DIR, "generated")
+        self.assertFalse(os.path.exists(os.path.join(gen, "output.html")), "generated/output.html is back")
+        items = [f for f in os.listdir(os.path.join(gen, "proofs")) if re.match(r"item-.*\.html$", f)]
+        self.assertEqual(items, [], f"retired copies under generated/proofs: {items[:5]}")
+
     def test_ml_generated_subpages_and_nbg_library(self):
         """All subpages in generated/ must exist and carry the ML provenance header and Unicode default."""
         expected_pages = [
             "manual.html",
             "manual_top.html",
             "manual_the_rest.html",
-            "output.html",
             "variant1.html",
             "variant2.html",
             "nbg_library.html",

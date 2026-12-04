@@ -48,10 +48,11 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         self.assertIn("False_RussellIsSet", ai_html, "obelisk_ai.html missing False_RussellIsSet example")
         self.assertIn("repl.html", ai_html, "obelisk_ai.html missing link to repl.html")
 
-    def test_output_html_section_and_item_anchors_exist(self):
-        output_html = (REPO_DIR / "generated" / "output.html").read_text(encoding="utf-8")
-        self.assertIn('id="AxmPropWeakening"', output_html)
-        self.assertIn('id="RulClassComprehension"', output_html)
+    def test_manual_html_section_and_item_anchors_exist(self):
+        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of manual.html
+        manual_html = (REPO_DIR / "generated" / "manual.html").read_text(encoding="utf-8")
+        self.assertIn('id="AxmPropWeakening"', manual_html)
+        self.assertIn('id="RulClassComprehension"', manual_html)
         embedding_html = (REPO_DIR / "embedding.html").read_text(encoding="utf-8")
         self.assertIn("scrollTargetIntoContainer", embedding_html)
 
