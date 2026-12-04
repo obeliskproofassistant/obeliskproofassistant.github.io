@@ -686,11 +686,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmFamilyEvaluation` (entry `3.37`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(x:Class)(((F family)∧(x∈Dom(F)))—→(F(x)=⋃{s|(x,s)∈F})))`
 - **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([F@Class.Expression] family)∧([x@Class.Expression]∈Dom([F@Class.Expression])))—→([F@Class.Expression]([x@Class.Expression])=⋃{[s@Class.Expression]|([x@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]})))`
-- **Proof Term:** `PForaR_prf (...)  (354 kernel proof nodes)`
-- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmIfTrue`
-- **Definitions Used:** `DefValueAtArg, DefBigDomain, DefIff, DefSubclass, DefClassEq`
-- **Kernel Prf Nodes:** `354`
-- **Kernel Note:** Kernel proof thm_3_37_family_eval_when_defined: x ∈ Dom(F) gives ∃s((x, s) ∈ F) by 3.21 DefBigDomain, so the conditional of 3.25 DefValueAtArg takes its THEN branch (IfTrueAx): F(x) = ⋃{ s : Class | (x, s) ∈ F }. The family hypothesis is not used.
+- **Proof Term:** `PForaR_prf (...)  (678 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropNegElim, AxmPropExFalso, AxmPropDisjElim`
+- **Definitions Used:** `DefValueAtArg, DefBigDomain, DefIff, DefClassEq, DefSubclass, DefIsSet`
+- **Kernel Prf Nodes:** `678`
+- **Kernel Note:** Kernel proof thm_3_37_family_eval_when_defined: x ∈ Dom(F) gives ∃s((x, s) ∈ F) by 3.21 DefBigDomain, so the conditional of 3.25 DefValueAtArg takes its THEN branch (conditional law, derived from IfDef): F(x) = ⋃{ s : Class | (x, s) ∈ F }. The family hypothesis is not used.
 - **Standalone Certificate:** [proofs/ThmFamilyEvaluation.html](proofs/ThmFamilyEvaluation.html)
 
 ### 3.38 `ThmSigmaModel` — “Dependent Sum (Sigma-Type)” model over a family (Theorem)
@@ -698,10 +698,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmSigmaModel` (entry `3.38`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)((B family)—→(((x∈Dom(B))∧(y∈B(x)))←→((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(B))∧(b∈B(a))))}))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([B@Class.Expression] family)—→((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))←→(([x@Class.Expression],[y@Class.Expression])∈{[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))))`
-- **Proof Term:** `PForaR_prf (...)  (1249573 kernel proof nodes)`
-- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Proof Term:** `PForaR_prf (...)  (1252165 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefIsSet, DefIff, DefBinaryUnion, DefSubclass, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefGrothendieckUniverse, DefTransitiveClass, DefDunaevOrderedPair, DefUniversalClass, DefPairfulClass, DefValueAtArg`
-- **Kernel Prf Nodes:** `1249573`
+- **Kernel Prf Nodes:** `1252165`
 - **Kernel Note:** (→) x and y are sets, so (x, y) is a set and lies in the comprehension class with a := x, b := y. (←) Comprehension gives (x, y) = (a, b), and injectivity of the Dunaev pair (3.77, 3.78) gives x = a and y = b.
 - **Standalone Certificate:** [proofs/ThmSigmaModel.html](proofs/ThmSigmaModel.html)
 
@@ -1015,10 +1015,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmOmegaCardinal` (entry `3.65`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Card(ω)`
 - **Scheme of Types (Unicode):** `Card(ω)`
-- **Proof Term:** `PMP_prf (..., ...)  (60352498 kernel proof nodes)`
-- **Axioms Used:** `AxmOmegaIsSet, AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmHeredity, AxmRightInSound, PairSetAx, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropDisjElim, AxmExponent, AxmIfTrue, AxmPropExcludedMiddle`
+- **Proof Term:** `PMP_prf (..., ...)  (60356386 kernel proof nodes)`
+- **Axioms Used:** `AxmOmegaIsSet, AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmHeredity, AxmRightInSound, PairSetAx, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropDisjElim, AxmExponent, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefEmptySet, DefIff, DefSubclass, DefInductiveClass, DefOmega, DefTransitiveClass, DefOrdinalClass, DefIsSet, DefBinaryUnion, DefSingletonSet, DefClassEq, DefClassOfOrdinals, DefBigDomain, DefDunaevOrderedPair, DefUnorderedPair, DefUniversalClass, DefPairfulClass, DefPowerClass, DefAtMostOne, DefExistsUnique, DefHasConcentratedValues, DefValueAtArg, DefUnaryUnion, DefIsProperClass, DefFlatValues, DefFamily, DefIsSetValued, DefClassFunction, DefRelationalImage, DefInjectiveClassFunction, DefCardLessEq, DefCardinality, DefBinaryIntersection, DefUnaryIntersection, DefIsCardinal`
-- **Kernel Prf Nodes:** `60352498`
+- **Kernel Prf Nodes:** `60356386`
 - **Kernel Note:** By 3.64 with K := ω it suffices that |ω| = ω (3.41). |ω| ⊆ ω because the identity on ω witnesses ω ≼ ω. ω ⊆ |ω| uses two inductions: every ordinal a satisfies n ∈ a or a ⊆ n for each n ∈ ω (EpsIndAx), and the finite pigeonhole principle ¬(ω ≼ n) for n ∈ ω.
 - **Standalone Certificate:** [proofs/ThmOmegaCardinal.html](proofs/ThmOmegaCardinal.html)
 
@@ -1490,10 +1490,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmDependentSumPairs` (entry `3.106`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)(((x∈Dom(B))∧(y∈B(x)))←→((x,y)∈Sigma(B))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))←→(([x@Class.Expression],[y@Class.Expression])∈Sigma([B@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (1249998 kernel proof nodes)`
-- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Proof Term:** `PForaR_prf (...)  (1252590 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefIsSet, DefIff, DefBinaryUnion, DefSubclass, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefGrothendieckUniverse, DefTransitiveClass, DefDunaevOrderedPair, DefDependentSum, DefUniversalClass, DefPairfulClass, DefValueAtArg`
-- **Kernel Prf Nodes:** `1249998`
+- **Kernel Prf Nodes:** `1252590`
 - **Kernel Note:** Kernel proof thm_sigma_pair. (->) x and y are sets, so (x, y) is a set and lies in Sigma(B) with a := x, b := y. (
 - **Standalone Certificate:** [proofs/ThmDependentSumPairs.html](proofs/ThmDependentSumPairs.html)
 
@@ -1502,10 +1502,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmDependentSumProjections` (entry `3.107`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(p:Class)((p∈Sigma(B))—→(((pr1(p)∈Dom(B))∧(pr2(p)∈B(pr1(p))))∧(p=(pr1(p),pr2(p))))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])(([p@Class.Expression]∈Sigma([B@Class.Expression]))—→(((pr1([p@Class.Expression])∈Dom([B@Class.Expression]))∧(pr2([p@Class.Expression])∈[B@Class.Expression](pr1([p@Class.Expression]))))∧([p@Class.Expression]=(pr1([p@Class.Expression]),pr2([p@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (923531 kernel proof nodes)`
-- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, PairSetAx, AxmPropVerum, AxmRightInSound, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Proof Term:** `PForaR_prf (...)  (926123 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmPropExFalso, AxmOmegaIsSet, AxmHeredity, PairSetAx, AxmPropVerum, AxmRightInSound, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmPropDisjElim`
 - **Definitions Used:** `DefDependentSum, DefIff, DefSubclass, DefClassEq, DefFirstProjection, DefDunaevOrderedPair, DefBinaryUnion, DefEmptySet, DefUnorderedPair, DefSingletonSet, DefUniversalClass, DefPairfulClass, DefIsSet, DefPowerClass, DefSecondProjection, DefValueAtArg, DefUnaryUnion`
-- **Kernel Prf Nodes:** `923531`
+- **Kernel Prf Nodes:** `926123`
 - **Kernel Note:** Kernel proof thm_sigma_proj. An element p of Sigma(B) is a pair (a, b); by ThmProjectionsOfPair pr1(p) = a and pr2(p) = b, so pr1(p) is in Dom(B), pr2(p) is in B(pr1(p)), and p = (pr1(p), pr2(p)). Beta of the Sigma-type is ThmProjectionsOfPair.
 - **Standalone Certificate:** [proofs/ThmDependentSumProjections.html](proofs/ThmDependentSumProjections.html)
 
@@ -1514,11 +1514,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmEvaluationAtUniquePair` (entry `3.108`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)—→(z=y))))—→(f(x)=y)))`
 - **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([y@Class.Expression] set)∧∀([z@Variable]:[Class@Type])((([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression])—→([z@Class.Expression]=[y@Class.Expression]))))—→([f@Class.Expression]([x@Class.Expression])=[y@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (1454 kernel proof nodes)`
-- **Axioms Used:** `AxmIfTrue, AxmLeftInSound, RulClassComprehension`
-- **Definitions Used:** `DefValueAtArg, DefUnaryUnion, DefIff, DefSubclass, DefIsSet, DefClassEq`
-- **Kernel Prf Nodes:** `1454`
-- **Kernel Note:** Kernel proof thm_eval_unique_pair. The condition of 3.25 DefValueAtArg holds with witness y (IfTrueAx), so f(x) is the union of { s | (x, s) in f } = {y}, which is y. y must be a set: a proper class is not a member of { s | ... }.
+- **Proof Term:** `PForaR_prf (...)  (1778 kernel proof nodes)`
+- **Axioms Used:** `RulClassComprehension, AxmPropNegElim, AxmPropExFalso, AxmPropDisjElim, AxmLeftInSound`
+- **Definitions Used:** `DefValueAtArg, DefClassEq, DefIff, DefSubclass, DefIsSet, DefUnaryUnion`
+- **Kernel Prf Nodes:** `1778`
+- **Kernel Note:** Kernel proof thm_eval_unique_pair. The condition of 3.25 DefValueAtArg holds with witness y (conditional law, derived from IfDef), so f(x) is the union of { s | (x, s) in f } = {y}, which is y. y must be a set: a proper class is not a member of { s | ... }.
 - **Standalone Certificate:** [proofs/ThmEvaluationAtUniquePair.html](proofs/ThmEvaluationAtUniquePair.html)
 
 ### 3.109 `DefDependentProduct` — Dependent product Pi(B): the class model of the Pi-type (Definition)
@@ -1538,10 +1538,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmDependentProductApplication` (entry `3.110`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(x:Class)(((f∈Pi(B))∧(x∈Dom(B)))—→(((x,f(x))∈f)∧(f(x)∈B(x)))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([x@Class.Expression]∈Dom([B@Class.Expression])))—→((([x@Class.Expression],[f@Class.Expression]([x@Class.Expression]))∈[f@Class.Expression])∧([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (6270047 kernel proof nodes)`
-- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Proof Term:** `PForaR_prf (...)  (6284303 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefDependentProduct, DefIff, DefSubclass, DefIsSet, DefBinaryUnion, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefGrothendieckUniverse, DefTransitiveClass, DefDunaevOrderedPair, DefDependentSum, DefUniversalClass, DefPairfulClass, DefValueAtArg`
-- **Kernel Prf Nodes:** `6270047`
+- **Kernel Prf Nodes:** `6284303`
 - **Kernel Note:** Kernel proof thm_pi_app. For x in Dom(B), totality gives a pair (x, y) in f; f ⊆ Sigma(B) gives y in B(x); single-valuedness and ThmEvaluationAtUniquePair give f(x) = y.
 - **Standalone Certificate:** [proofs/ThmDependentProductApplication.html](proofs/ThmDependentProductApplication.html)
 
@@ -1550,10 +1550,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmDependentProductLambda` (entry `3.111`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(t:Class)(((t set)∧((∀(x:Class)((x∈Dom(B))—→∃(y:Class)(((x,y)∈t)∧(y∈B(x)))))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈t)∧((x,z)∈t))—→(y=z))))—→(((t∩Sigma(B))∈Pi(B))∧∀(x:Class)((x∈Dom(B))—→((t∩Sigma(B))(x)=t(x))))))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([t@Class.Expression] set)∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→∃([y@Variable]:[Class@Type])((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([z@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧(([x@Class.Expression],[z@Class.Expression])∈[t@Class.Expression]))—→([y@Class.Expression]=[z@Class.Expression]))))—→((([t@Class.Expression]∩Sigma([B@Class.Expression]))∈Pi([B@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→(([t@Class.Expression]∩Sigma([B@Class.Expression]))([x@Class.Expression])=[t@Class.Expression]([x@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (3756069 kernel proof nodes)`
-- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmHeredity, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Proof Term:** `PForaR_prf (...)  (3764493 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, AxmHeredity, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefBinaryIntersection, DefIff, DefSubclass, DefIsSet, DefBinaryUnion, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefGrothendieckUniverse, DefTransitiveClass, DefDunaevOrderedPair, DefDependentSum, DefUniversalClass, DefPairfulClass, DefValueAtArg, DefDependentProduct`
-- **Kernel Prf Nodes:** `3756069`
+- **Kernel Prf Nodes:** `3764493`
 - **Kernel Note:** Kernel proof thm_pi_lambda. The abstraction of a set graph t is t ∩ Sigma(B): it is a set (3.12 AxmHeredity, as a subclass of t), it lies in Sigma(B), and it keeps exactly one value for each x in Dom(B). Beta: both (t ∩ Sigma(B))(x) and t(x) equal the unique y (ThmEvaluationAtUniquePair). The graph t is given as a set; building it from an operation on Dom(B) needs Replacement, which is not yet a library theorem.
 - **Standalone Certificate:** [proofs/ThmDependentProductLambda.html](proofs/ThmDependentProductLambda.html)
 
@@ -1562,10 +1562,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `ThmDependentProductExtensionality` (entry `3.112`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(g:Class)((((f∈Pi(B))∧(g∈Pi(B)))∧∀(x:Class)((x∈Dom(B))—→(f(x)=g(x))))—→(f=g)))`
 - **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([g@Class.Expression]∈Pi([B@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])=[g@Class.Expression]([x@Class.Expression]))))—→([f@Class.Expression]=[g@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (12573581 kernel proof nodes)`
-- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle, AxmIfTrue, AxmIfFalse`
+- **Proof Term:** `PForaR_prf (...)  (12603389 kernel proof nodes)`
+- **Axioms Used:** `AxmLeftInSound, RulClassComprehension, PairSetAx, AxmRightInSound, AxmPropExFalso, AxmPropDisjElim, AxmTarskiUniverses, AxmHeredity, AxmExponent, AxmOmegaIsSet, AxmPropVerum, AxmPropNegElim, AxmRegularity, AxmPropExcludedMiddle`
 - **Definitions Used:** `DefDependentProduct, DefIff, DefSubclass, DefDependentSum, DefIsSet, DefBinaryUnion, DefClassEq, DefUnorderedPair, DefUnaryUnion, DefSingletonSet, DefPowerClass, DefInductiveClass, DefOmega, DefEmptySet, DefGrothendieckUniverse, DefTransitiveClass, DefDunaevOrderedPair, DefUniversalClass, DefPairfulClass, DefValueAtArg`
-- **Kernel Prf Nodes:** `12573581`
+- **Kernel Prf Nodes:** `12603389`
 - **Kernel Note:** Kernel proof thm_pi_ext. Every element of f in Pi(B) is a pair (a, b) with b = f(a) = g(a), and (a, g(a)) is in g (ThmDependentProductApplication), so f ⊆ g; symmetrically g ⊆ f. With ThmDependentProductLambda this gives eta: f equals the abstraction of its own values.
 - **Standalone Certificate:** [proofs/ThmDependentProductExtensionality.html](proofs/ThmDependentProductExtensionality.html)
 
