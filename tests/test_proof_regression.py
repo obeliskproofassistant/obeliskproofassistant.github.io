@@ -393,10 +393,22 @@ class TestProofRegression(unittest.TestCase):
         idx = self.gen_entries_html.find('id="DefEmptySet"')
         self.assertGreaterEqual(idx, 0)
         def_empty_block = self.gen_entries_html[idx:idx + 3000]
-        self.assertIn(
-            '<span class="ansi-light-yellow"><a href="symbols/variables.html" class="sym-link" title="Bound class variable x (binder)">x</a></span>',
+        # The tooltip is either written on the link (title="...") or, for a repeated tooltip,
+        # given once in the page's table of tooltips and referred to by data-tip="k" (#8184).
+        m = re.search(
+            r'<span class="ansi-light-yellow"><a href="symbols/variables\.html" class="sym-link" '
+            r'(?:title="([^"]*)"|data-tip="(\d+)")>x</a></span>',
             def_empty_block,
         )
+        self.assertIsNotNone(m, "DefEmptySet: the binder x is not a yellow symbol link")
+        if m.group(1) is not None:
+            tip = m.group(1)
+        else:
+            table = re.search(r'<div class="sym-tips" hidden>(.*?)</div>', self.gen_entries_html, re.S)
+            self.assertIsNotNone(table, "data-tip used but the page has no table of tooltips")
+            tips = re.findall(r'<span title="([^"]*)"></span>', table.group(1))
+            tip = tips[int(m.group(2))]
+        self.assertEqual(tip, "Bound class variable x (binder)")
         self.assertIn('<span class="metalevel-badge"', def_empty_block)
         # Personal symbol pages for distinct symbols
         sym_dir = os.path.join(SITE_DIR, "generated", "symbols")
