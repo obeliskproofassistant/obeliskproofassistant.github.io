@@ -617,9 +617,10 @@ class ObeliskREPL {
         '     - Every bound variable in class comprehension { (x : Class) | phi(x) } has sort Class.',
         '     - Ordered pairs use Dunaev Tagged Ordered Pairs [A, B]_D (never Kuratowski pairs for proper classes).',
         '  2. MKTD2-framework / MKTD2-system / MKTD2-theory (Formulas-as-Types / Lambda):',
-        '     - Kernel modules: program/nbg_compiler.ML, program/nbg_surface_compiler.ML, program/verified_theorems.ML',
+        '     - Kernel: program/dependent_typechecker.ML, program/dependent_eval.ML; library: program/verified_theorems.ML',
+        '     - The .nbg front end (program/nbg_compiler.ML) is not trusted: it elaborates proofs into terms the kernel checks.',
         '     - Formulas are types (implication as ->, universal quantifier as Pi-type Lam, existential as Sigma-type pack/unpack).',
-        '     - Proofs are explicit beta-normalizable lambda terms checked bidirectionally.'
+        '     - Proofs are explicit lambda terms checked bidirectionally.'
       ];
       if (found) {
         lines.push('');
