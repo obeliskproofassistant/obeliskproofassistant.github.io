@@ -94,7 +94,7 @@ def minimize_sml_proof_script(sml_code: str) -> Dict[str, Any]:
 
 
 def analyze_database_proofs(db_path: Path = DB_PATH) -> Dict[str, Any]:
-    """Run proof minimizer across all verified entries in `data/theory_database.json`."""
+    """Run proof minimizer across all verified entries in `generated/theory_db.json`."""
     data = json.loads(db_path.read_text(encoding="utf-8"))
     entries = data.get("entries", [])
     if not entries:

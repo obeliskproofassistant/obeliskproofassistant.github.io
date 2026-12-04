@@ -39,7 +39,7 @@ class TestLatexRendering(unittest.TestCase):
         self.assertEqual(
             offenders,
             [],
-            f"Found double-escaped LaTeX commands in theory_database.json: {offenders[:5]}",
+            f"Found double-escaped LaTeX commands in generated/theory_db.json: {offenders[:5]}",
         )
 
     def test_html_pages_have_no_double_escaped_latex_or_missing_mathjax(self):

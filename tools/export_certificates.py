@@ -4,7 +4,7 @@ tools/export_certificates.py — Dual Dedukti (.dk) and CakeML (.sml) Proof Cert
 
 Generates standalone Dedukti (LF modulo rewrite rules) and pure ASCII Standard ML '97
 (CakeML + Poly/ML compatible) proof certificate strings and files with embedded SHA-256 digests
-from `data/theory_database.json`.
+from `generated/theory_db.json`.
 """
 
 import hashlib
@@ -99,7 +99,7 @@ def render_cakeml_certificate(entry: Dict[str, Any]) -> str:
 
 
 def export_all_certificates(db_path: Path = DB_PATH, out_dir: Path = OUT_DIR) -> Dict[str, Any]:
-    """Export Dedukti and CakeML certificates for sample/all entries in theory_database.json."""
+    """Export Dedukti and CakeML certificates for sample/all entries in generated/theory_db.json."""
     data = json.loads(db_path.read_text(encoding="utf-8"))
     entries = _extract_entries(data)
     out_dir.mkdir(parents=True, exist_ok=True)
