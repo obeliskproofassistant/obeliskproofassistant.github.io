@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Obelisk Architecture, Formal Systems &amp; Developer Guide</title>
-  <meta name="description" content="Technical reference for the Obelisk proof assistant: MKTD1-system (classical sequent calculus) and MKTD2-system (classical dependent type theory) over Morse-Kelley class theory with Tarski universes and Dunaev tagged pairs.">
+  <meta name="description" content="Technical reference for the Obelisk proof assistant: MKTD1-system (classical sequent calculus) and MKTD2-system (classical dependent type theory) for MKTD: Morse-Kelley class theory with Tarski's axiom of universes, plus extensions.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://obeliskproofassistant.github.io/obelisk_ai.html">
   <link rel="alternate" type="text/markdown" title="Obelisk LLMs Index (llms.txt)" href="https://obeliskproofassistant.github.io/llms.txt">
@@ -326,7 +326,7 @@
     <section class="page-intro">
       <h1>Obelisk Architecture, Formal Systems &amp; Developer Guide</h1>
       <p>
-        <strong>MKTD</strong> stands for Morse–Kelley class theory + Tarski (Grothendieck) universes + Dunaev tagged pairs.
+        <strong>MKTD</strong> is the theory developed in Obelisk. Its core is Morse–Kelley class theory with Tarski's axiom of universes; to the core the project adds <a href="https://github.com/georgydunaev/set_theory_prover/blob/main/docs/extensions.txt">extensions</a> (definitions, eliminable notation and new principles; the Dunaev pair is one of them). The letters recall Morse, Kelley, Tarski and Dunaev.
         Obelisk develops this mathematical domain in two distinct formal systems implemented in Standard ML:
         <code>MKTD1-system</code> (classical sequent calculus) and <code>MKTD2-system</code> (classical dependent type theory).
         They differ in their primitive judgment and are never merged.
@@ -414,7 +414,7 @@
           <h4>Trusted MKTD1 Kernel (<code>program/newchecker/</code>)</h4>
           <p>
             <code>structure ThmWithPrf :&gt; THM_KERNEL</code> keeps <code>Thm</code> abstract.
-            <code>ThmWithPrf.cheat</code> raises an exception, and <code>derive</code>, <code>check</code>, <code>slow_check</code>, and <code>checkPlus</code> all reject <code>PCheat_prf</code> (as well as legacy <code>PS1_prf</code> and <code>PHenkin_prf</code>).
+            <code>ThmWithPrf.cheat</code> raises an exception, and the proof datatype has no cheat constructor (decision D9).
             A closedness gate rejects theorem statements with free class variables.
             Entry <code>3.69</code> (<code>v_universe_thm</code>, <code>v_universe_thm_proof</code>) is proved from standard axioms without using the backup <code>VUniverseAx</code>.
           </p>
@@ -439,7 +439,7 @@
           <p>
             <code>program/variant_bridge.ML</code> translates statement representations between MKTD1 and MKTD2 and checks consistency; it does not transfer proofs.
             The browser <a href="repl.html">Web REPL</a> (<code>js/obelisk_engine.js</code>) is a client-side JavaScript preview, not the Standard ML kernel.
-            Similarly, <code>obelisk_kernel.py</code> is a Python teaching model and <code>program/lcf.ML</code> is a standalone experiment.
+            <code>program/lcf.ML</code> is a standalone experiment. What each kernel trusts is listed in <a href="https://github.com/georgydunaev/set_theory_prover/blob/main/FACTBOOK.md#13-trusted-computing-base">FACTBOOK section 13</a>.
           </p>
         </div>
       </div>
@@ -468,7 +468,7 @@
             <tr>
               <td><code>IpFau</code></td>
               <td><code>𝘍</code></td>
-              <td>A complete (Henkin / Lindenbaum) extension of <code>𝘛</code>; not recursively axiomatizable. Most kernel axioms and rules are stated in <code>𝘍</code>.</td>
+              <td>The theory of the intended model <code>M</code> (all statements true in <code>M</code>): a complete extension of <code>𝘛</code>; not recursively axiomatizable. Most kernel axioms and rules are stated in <code>𝘍</code>.</td>
             </tr>
             <tr>
               <td><code>IpEau</code></td>
@@ -489,14 +489,14 @@
         <li><strong>Fixed axiom forms:</strong> <code>EpsIndAx K</code> is the ∈-induction principle <code>(𝒫(K) ⊆ K) —→ (V ⊆ K)</code> in <code>𝘍</code> with empty context. Additional primitives in MKTD1 are <code>CardLessOrderAx</code> (<code>|A| ≺ |B|</code> iff <code>A ≺ B</code>) and <code>IfTrueAx</code> / <code>IfFalseAx</code> for <code>IF φ THEN A ELSE B FI</code>.</li>
       </ul>
 
-      <h3>3.2 Syntax vs. Semantics, Variables, Binders &amp; Metalevels</h3>
+      <h3>3.2 Syntax vs. Semantics, Variables, Binders, Metalevels &amp; Strata</h3>
       <ul>
         <li><strong>Semantic objects vs. expressions:</strong> Semantic objects (<code>Class</code>, <code>Bool</code>, <code>Type</code>) are model-level values and are neither free nor bound. Free variables, substitution, and hygiene predicates exist only for syntactic expressions (<code>Class.Expression</code>, <code>Truth.Expression</code> = <code>Fm</code>, <code>Ctx.Expression</code>, <code>Stmt.Expression</code>). Say <em>"free class variable x"</em>, never <em>"free class x"</em>.</li>
         <li><strong>Terms denote classes; types are conglomerates:</strong> An object term denotes a class. A type is a predicate on classes (<code>Class → Bool</code>), with default type <code>Class</code>. Class comprehension <code>{x : Class | φ(x)}</code> always binds a <code>Class</code> variable, never <code>Set</code>. Sethood is a predicate: <code>(x set) ⟺ ∃u (x ∈ u)</code>.</li>
         <li><strong>Typing <code>:</code> is not membership <code>∈</code>:</strong> <code>(x : Class)</code> is a typing judgment; <code>(x ∈ Y)</code> is an object formula about two classes.</li>
         <li><strong>Kinds of variables:</strong> class variable (<code>x : Class</code>), variable-name metavariable (<code>x : Variable</code>), class-expression metavariable (<code>t : Class.Expression</code>), formula metavariable (<code>𝛗 : Fm</code>, Greek letters <code>𝛂 𝛃 𝛄 𝛗 𝛙 𝛘</code>), type metavariable (<code>A : Type</code>), and context metavariable (<code>Γ : Ctx</code>).</li>
         <li><strong>Binder vs. occurrence:</strong> The variable written at a binding site (after <code>∀ ∃ ∃! ι τ ε λ Π Σ</code>, in <code>{x | …}</code>, or in <code>let x = …</code>) is a <em>binder</em>; only uses inside the scope are bound or free <em>occurrences</em>.</li>
-        <li><strong>Metalevel 0 vs. Metalevel +1:</strong> Object formulas live at metalevel <code>0</code> (<code>Fm₀</code>). Side conditions and syntactic judgments live at metalevel <code>+1</code>: <code>Fm.FFI((t:X.Expression), x, (𝛗:Fm))</code>, <code>NFV(X, x, (𝛃:Fm))</code>, <code>Fm.IFV(x, 𝛙)</code>, <code>(t : X)</code>, <code>(x : Variable)</code>, and <code>Holds(…)</code>. Side conditions are printed directly without antiquotation brackets <code>⟦…⟧</code>, and free-variable occurrence uses the binary predicate <code>Fm.IFV(x, 𝛙)</code> rather than set membership. Substitution always takes arguments in the order <em>(what, instead of what, where)</em>: <code>FFI(t, x, 𝛗)</code>, <code>SubstVar(t, x, v)</code>.</li>
+        <li><strong>Metalevels and strata:</strong> The <em>metalevel</em> of a sort counts its <code>.Expression</code> layers: values (<code>Class</code>, <code>Bool</code>) have metalevel zero, every formula and class term has metalevel 1, quoted formulas <code>‹φ› : Fm.Expression</code> have metalevel 2. The <em>stratum</em> of a formula says whether it speaks only about classes: object-level formulas (<code>Fm₀</code>, stratum 0) contain no reflective symbol; side conditions such as <code>Fm.FFI((t:X.Expression), x, (𝛗:Fm))</code>, <code>NFV(X, x, (𝛃:Fm))</code>, <code>Fm.IFV(x, 𝛙)</code> and <code>Holds(…)</code> are reflective formulas (still metalevel 1). Judgments such as <code>(t : X)</code> and <code>(x : Variable)</code> are not formulas. See <a href="https://github.com/georgydunaev/set_theory_prover/blob/main/FACTBOOK.md#6-metalevels-and-strata">FACTBOOK section 6</a>. Side conditions are printed directly without antiquotation brackets <code>⟦…⟧</code>, and free-variable occurrence uses the binary predicate <code>Fm.IFV(x, 𝛙)</code> rather than set membership. Substitution always takes arguments in the order <em>(what, instead of what, where)</em>: <code>FFI(t, x, 𝛗)</code>, <code>SubstVar(t, x, v)</code>.</li>
       </ul>
 
       <h3>3.3 Dunaev Tagged Pairs vs. Set-Only Kuratowski Pairs</h3>
@@ -565,7 +565,7 @@
     <section id="walkthrough" class="section-block">
       <h2>4. Surface <code>.nbg</code> Type-Checking Walkthrough (<code>NBGCompiler.typeCheck</code>)</h2>
       <p>
-        In the <code>.nbg</code> surface language (checked by <code>NBGCompiler.typeCheck</code> in <code>program/nbg_compiler.ML</code> and previewed interactively in <a href="repl.html">Web REPL</a>),
+        In the <code>.nbg</code> surface language (type-inferred by the untrusted front end <code>NBGCompiler.typeCheck</code> in <code>program/nbg_compiler.ML</code>, elaborated into MKTD2 terms that <code>DependentTypeChecker</code> checks, and previewed interactively in <a href="repl.html">Web REPL</a>),
         a <code>formula</code> declaration defines a proposition type (even an uninhabited one such as <code>False_RussellIsSet</code>), whereas a <code>theorem</code> declaration supplies a proof term whose synthesized type must convert to the target formula:
       </p>
       <pre>formula False_RussellIsSet = Set({ x | ((x in x) -&gt; Bot) });
