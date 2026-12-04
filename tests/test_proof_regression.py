@@ -64,14 +64,16 @@ class TestProofRegression(unittest.TestCase):
         """#8086 (operator 2026-12-04): each generated page exists once. Retired copies:
         output.html, output.txt, variant1.html, variant1.txt, variant1.md (= mktd1_entries.*),
         the former names manual.html, manual.md, manual.txt, manual_top.html, manual_the_rest.html, variant2.html, variant2.md, variant2.txt (= nbg_library.*),
-        data/theory_db_raw.json and data/theory_database.json (= theory_db.json); in proofs/
+        data/theory_db_raw.json and data/theory_database.json (= theory_db.json),
+        mktd1_entries_body.html (= mktd1_entries.html without its frame); in proofs/
         only entry pages, formation-rule pages (Form*) and index.html remain (no item-<num>.html,
         no pages under former entry names)."""
         gen = os.path.join(SITE_DIR, "generated")
         for rel in ("output.html", "output.txt", "variant1.html", "variant1.txt", "variant1.md",
                     "variant2.html", "variant2.md", "variant2.txt",
                     "manual.html", "manual.md", "manual.txt", "manual_top.html", "manual_the_rest.html",
-                    "data/theory_db_raw.json", "data/theory_database.json"):
+                    "data/theory_db_raw.json", "data/theory_database.json",
+                    "mktd1_entries_body.html"):
             self.assertFalse(os.path.exists(os.path.join(gen, rel)), f"generated/{rel} is back")
         with open(os.path.join(gen, "theory_db.json"), encoding="utf-8") as f:
             names = {e["name"] for e in json.load(f)["entries"]}
@@ -85,7 +87,6 @@ class TestProofRegression(unittest.TestCase):
         expected_pages = [
             "mktd1_entries.html",
             "mktd1_entries_header.html",
-            "mktd1_entries_body.html",
             "nbg_library.html",
             "proofs.html",
             "symbols.html",
