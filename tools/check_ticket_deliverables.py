@@ -22,7 +22,9 @@ def audit(root):
     inventory = (root / 'docs/REMOVED_DOCUMENTS.md').read_text()
     removed = re.findall(r'`([^`]+)`', inventory)
     results = []
-    for ticket in sorted((root / 'tickets').glob('*.md')):
+    # [WHY] #8120 moved closed ticket files to archive/tickets/; both folders are audited.
+    tickets = sorted((root / 'tickets').glob('*.md')) + sorted((root / 'archive/tickets').glob('*.md'))
+    for ticket in tickets:
         text = ticket.read_text()
         if not re.search(r'\*\*Status:\*\*\s*`?\[COMPLETED\]', text):
             continue

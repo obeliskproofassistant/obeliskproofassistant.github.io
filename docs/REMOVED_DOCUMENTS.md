@@ -24,3 +24,5 @@ Restore any of them with
 `set_theory_prover/formal/ORDINAL_THEOREMS_PROOFS.md` and `set_theory_prover/docs/*.md` and had
 drifted from them. The `.html` pages are now rendered straight from the sources by
 `/botworkspace/tools/render_site_markdown.py`.
+
+2026-12-04 (#8120): 206 old wish-list and ticket files moved from `tickets/` to `archive/tickets/` (excluded from the published site in `_config.yml`). `tools/check_ticket_deliverables.py` audits both folders.
