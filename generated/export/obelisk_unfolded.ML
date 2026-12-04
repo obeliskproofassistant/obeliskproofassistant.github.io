@@ -311,6 +311,7 @@ val htMainClose = htClose "main";
 
 val htMeta = htVoid "meta";
 fun htMetaA attrs = htVoidA "meta" attrs;
+fun htLinkA attrs = htVoidA "link" attrs;
 
 fun htNav body = htElem "nav" body;
 fun htNavA attrs body = htElemA "nav" attrs body;
