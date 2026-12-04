@@ -1224,9 +1224,9 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-232 `thm_pi_family_model_dependent_product_bridge` (Derived)
 
 - **Identifier:** `thm_pi_family_model_dependent_product_bridge` (`NBG-232`, kind: `Derived`)
-- **Statement (Unicode):** `Π(B:Class), Π(f:Class), Π(x:Class), (((f ∈ PiModel(B)) × (x ∈ Dom(B))) → Σ(y:Class), ((y = ValOf(f, x)) × (y ∈ ValOf(B, x))))`
-- **Statement (ASCII):** `Pi(B:Class), Pi(f:Class), Pi(x:Class), (((f in PiModel(B)) * (x in Dom(B))) -> Sigma(y:Class), ((y = ValOf(f, x)) * (y in ValOf(B, x))))`
-- **Proof Term:** `(λ(B:Class). (λ(f:Class). (λ(x:Class). (λ(h:((f ∈ PiModel(B)) × (x ∈ Dom(B)))). let sec:Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))) = let member:(set(f) × (Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))))) = fst(h) in snd(member) in ⟨ValOf(f, x), ⟨refl(ValOf(f, x)), ((sec x) snd(h))⟩⟩))))`
+- **Statement (Unicode):** `Π(B:Class), Π(f:Class), Π(x:Class), (((f ∈ PiModel(B)) × (x ∈ Dom(B))) → Π(C:Prop), ((Π(y:Class), (((y = ValOf(f, x)) × (y ∈ ValOf(B, x))) → C)) → C))`
+- **Statement (ASCII):** `Pi(B:Class), Pi(f:Class), Pi(x:Class), (((f in PiModel(B)) * (x in Dom(B))) -> Pi(C:Prop), ((Pi(y:Class), (((y = ValOf(f, x)) * (y in ValOf(B, x))) -> C)) -> C))`
+- **Proof Term:** `(λ(B:Class). (λ(f:Class). (λ(x:Class). (λ(h:((f ∈ PiModel(B)) × (x ∈ Dom(B)))). let sec:Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))) = let member:(set(f) × (Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))))) = fst(h) in snd(member) in (λ(C:Prop). (λ(k:Π(y:Class), (((y = ValOf(f, x)) × (y ∈ ValOf(B, x))) → C)). ((k ValOf(f, x)) ⟨refl(ValOf(f, x)), ((sec x) snd(h))⟩)))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
