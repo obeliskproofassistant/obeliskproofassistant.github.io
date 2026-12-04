@@ -62,12 +62,14 @@ class TestProofRegression(unittest.TestCase):
 
     def test_retired_duplicate_pages_are_gone(self):
         """#8086 (operator 2026-12-04): each generated page exists once. Retired copies:
-        output.html, output.txt, variant1.txt (= manual.*), variant1.md (= manual.md),
+        output.html, output.txt, variant1.html, variant1.txt (= manual.*), variant1.md
+        (= manual.md), variant2.html, variant2.md, variant2.txt (= nbg_library.*),
         data/theory_db_raw.json and data/theory_database.json (= theory_db.json); in proofs/
         only entry pages, formation-rule pages (Form*) and index.html remain (no item-<num>.html,
         no pages under former entry names)."""
         gen = os.path.join(SITE_DIR, "generated")
-        for rel in ("output.html", "output.txt", "variant1.txt", "variant1.md",
+        for rel in ("output.html", "output.txt", "variant1.html", "variant1.txt", "variant1.md",
+                    "variant2.html", "variant2.md", "variant2.txt",
                     "data/theory_db_raw.json", "data/theory_database.json"):
             self.assertFalse(os.path.exists(os.path.join(gen, rel)), f"generated/{rel} is back")
         with open(os.path.join(gen, "theory_db.json"), encoding="utf-8") as f:
@@ -83,8 +85,6 @@ class TestProofRegression(unittest.TestCase):
             "manual.html",
             "manual_top.html",
             "manual_the_rest.html",
-            "variant1.html",
-            "variant2.html",
             "nbg_library.html",
             "proofs.html",
             "symbols.html",
@@ -120,7 +120,7 @@ class TestProofRegression(unittest.TestCase):
         )
         self.assertEqual(nbg_lib["definitional_count"], 16)
         self.assertEqual(nbg_lib["axiomatic_count"], 7)
-        for md_rel in ("manual.md", "proofs.md", "nbg_library.md", "variant2.md"):
+        for md_rel in ("manual.md", "proofs.md", "nbg_library.md"):
             md_path = os.path.join(SITE_DIR, "generated", md_rel)
             self.assertTrue(os.path.isfile(md_path), f"Missing ML-generated Markdown file: {md_path}")
         thm_a03 = next(t for t in nbg_lib["theorems"] if t["name"] == "thm_A03")
