@@ -254,8 +254,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `ax_extensionality` (`NBG-027`, kind: `Axiomatic`)
 - **Statement (Unicode):** `Π(X:Class), Π(Y:Class), ((Π(z:Class), (((z ∈ X) → (z ∈ Y)) × ((z ∈ Y) → (z ∈ X)))) → (X = Y))`
 - **Statement (ASCII):** `Pi(X:Class), Pi(Y:Class), ((Pi(z:Class), (((z in X) -> (z in Y)) * ((z in Y) -> (z in X)))) -> (X = Y))`
-- **Proof Term:** `plan_extensionality`
-- **Axioms Used:** `plan_extensionality`
+- **Proof Term:** `ax_extensionality`
+- **Axioms Used:** `ax_extensionality`
 - **Definitions Used:** `(none)`
 
 ### NBG-028 `ax_heredity` (Axiomatic)
@@ -263,8 +263,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `ax_heredity` (`NBG-028`, kind: `Axiomatic`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), (((A ⊆ B) × set(B)) → set(A))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), (((A c= B) * set(B)) -> set(A))`
-- **Proof Term:** `plan_heredity`
-- **Axioms Used:** `plan_heredity`
+- **Proof Term:** `ax_heredity`
+- **Axioms Used:** `ax_heredity`
 - **Definitions Used:** `(none)`
 
 ### NBG-029 `ax_exponent` (Axiomatic)
@@ -272,8 +272,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `ax_exponent` (`NBG-029`, kind: `Axiomatic`)
 - **Statement (Unicode):** `Π(x:Class), (set(x) → set(𝒫(x)))`
 - **Statement (ASCII):** `Pi(x:Class), (set(x) -> set(Power(x)))`
-- **Proof Term:** `plan_exponent`
-- **Axioms Used:** `plan_exponent`
+- **Proof Term:** `ax_exponent`
+- **Axioms Used:** `ax_exponent`
 - **Definitions Used:** `(none)`
 
 ### NBG-030 `ax_regularity` (Axiomatic)
@@ -281,8 +281,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `ax_regularity` (`NBG-030`, kind: `Axiomatic`)
 - **Statement (Unicode):** `Π(X:Class), ((𝒫(X) ⊆ X) → (V ⊆ X))`
 - **Statement (ASCII):** `Pi(X:Class), ((Power(X) c= X) -> (V c= X))`
-- **Proof Term:** `plan_regularity`
-- **Axioms Used:** `plan_regularity`
+- **Proof Term:** `ax_regularity`
+- **Axioms Used:** `ax_regularity`
 - **Definitions Used:** `(none)`
 
 ### NBG-031 `def_ord` (Definitional)
@@ -299,8 +299,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `ax_global_choice` (`NBG-032`, kind: `Axiomatic`)
 - **Statement (Unicode):** `Π(A:Class), ((Π(C:Prop), ((Π(x:Class), ((x ∈ A) → C)) → C)) → (choice(A) ∈ A))`
 - **Statement (ASCII):** `Pi(A:Class), ((Pi(C:Prop), ((Pi(x:Class), ((x in A) -> C)) -> C)) -> (choice(A) in A))`
-- **Proof Term:** `plan_global_choice`
-- **Axioms Used:** `plan_global_choice`
+- **Proof Term:** `ax_global_choice`
+- **Axioms Used:** `ax_global_choice`
 - **Definitions Used:** `(none)`
 
 ### NBG-033 `thm_subset_refl` (Derived)
@@ -416,8 +416,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_omega_set` (`NBG-045`, kind: `Axiomatic`)
 - **Statement (Unicode):** `set(ω)`
 - **Statement (ASCII):** `set(omega)`
-- **Proof Term:** `plan_omega_set`
-- **Axioms Used:** `plan_omega_set`
+- **Proof Term:** `ax_omega_set`
+- **Axioms Used:** `ax_omega_set`
 - **Definitions Used:** `(none)`
 
 ### NBG-046 `thm_omega_ind` (Derived)
@@ -452,8 +452,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_omega_in_on` (`NBG-049`, kind: `Derived`)
 - **Statement (Unicode):** `(ω ∈ On)`
 - **Statement (ASCII):** `(omega in On)`
-- **Proof Term:** `ax_on_intro(ω, ⟨plan_omega_set, (snd(((λ(A:Class). ⟨(λ(h:Ord(A)). let res:(Tr(A) × (Π(B:Class), ((B ∈ A) → Tr(B)))) = h in res), (λ(h:(Tr(A) × (Π(B:Class), ((B ∈ A) → Tr(B))))). let res:Ord(A) = h in res)⟩) ω)) ⟨ax_omega_trans_from_ind(ax_ind_intro(ω, ⟨(snd(((λ(x:Class). ⟨(λ(h:(x ∈ ω)). let res:Π(Q:Class), (Ind(Q) → (x ∈ Q)) = h in res), (λ(h:Π(Q:Class), (Ind(Q) → (x ∈ Q))). let res:(x ∈ ω) = h in res)⟩) ∅)) (λ(Q:Class). (λ(hIndQ:Ind(Q)). fst(ax_ind_elim(Q, hIndQ))))), (λ(y:Class). (λ(hyInOmega:(y ∈ ω)). (snd(((λ(x:Class). ⟨(λ(h:(x ∈ ω)). let res:Π(Q:Class), (Ind(Q) → (x ∈ Q)) = h in res), (λ(h:Π(Q:Class), (Ind(Q) → (x ∈ Q))). let res:(x ∈ ω) = h in res)⟩) SuccOrd(y))) (λ(Q:Class). (λ(hIndQ:Ind(Q)). ((snd(ax_ind_elim(Q, hIndQ)) y) (((fst(((λ(x:Class). ⟨(λ(h:(x ∈ ω)). let res:Π(Q:Class), (Ind(Q) → (x ∈ Q)) = h in res), (λ(h:Π(Q:Class), (Ind(Q) → (x ∈ Q))). let res:(x ∈ ω) = h in res)⟩) y)) hyInOmega) Q) hIndQ)))))))⟩), ax_omega_elements_trans), ax_omega_elements_trans⟩)⟩)`
-- **Axioms Used:** `ax_on_intro, plan_omega_set, ax_omega_trans_from_ind, ax_ind_intro, ax_ind_elim, ax_omega_elements_trans`
+- **Proof Term:** `ax_on_intro(ω, ⟨ax_omega_set, (snd(((λ(A:Class). ⟨(λ(h:Ord(A)). let res:(Tr(A) × (Π(B:Class), ((B ∈ A) → Tr(B)))) = h in res), (λ(h:(Tr(A) × (Π(B:Class), ((B ∈ A) → Tr(B))))). let res:Ord(A) = h in res)⟩) ω)) ⟨ax_omega_trans_from_ind(ax_ind_intro(ω, ⟨(snd(((λ(x:Class). ⟨(λ(h:(x ∈ ω)). let res:Π(Q:Class), (Ind(Q) → (x ∈ Q)) = h in res), (λ(h:Π(Q:Class), (Ind(Q) → (x ∈ Q))). let res:(x ∈ ω) = h in res)⟩) ∅)) (λ(Q:Class). (λ(hIndQ:Ind(Q)). fst(ax_ind_elim(Q, hIndQ))))), (λ(y:Class). (λ(hyInOmega:(y ∈ ω)). (snd(((λ(x:Class). ⟨(λ(h:(x ∈ ω)). let res:Π(Q:Class), (Ind(Q) → (x ∈ Q)) = h in res), (λ(h:Π(Q:Class), (Ind(Q) → (x ∈ Q))). let res:(x ∈ ω) = h in res)⟩) SuccOrd(y))) (λ(Q:Class). (λ(hIndQ:Ind(Q)). ((snd(ax_ind_elim(Q, hIndQ)) y) (((fst(((λ(x:Class). ⟨(λ(h:(x ∈ ω)). let res:Π(Q:Class), (Ind(Q) → (x ∈ Q)) = h in res), (λ(h:Π(Q:Class), (Ind(Q) → (x ∈ Q))). let res:(x ∈ ω) = h in res)⟩) y)) hyInOmega) Q) hIndQ)))))))⟩), ax_omega_elements_trans), ax_omega_elements_trans⟩)⟩)`
+- **Axioms Used:** `ax_on_intro, ax_omega_set, ax_omega_trans_from_ind, ax_ind_intro, ax_ind_elim, ax_omega_elements_trans`
 - **Definitions Used:** `(none)`
 
 ### NBG-050 `thm_on_ind` (Derived)
@@ -506,8 +506,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `ax_tarski_universes` (`NBG-055`, kind: `Axiomatic`)
 - **Statement (Unicode):** `Π(X:Class), (set(X) → Π(C:Prop), ((Π(U:Class), ((universe(U) × ((X ∈ U) × set(U))) → C)) → C))`
 - **Statement (ASCII):** `Pi(X:Class), (set(X) -> Pi(C:Prop), ((Pi(U:Class), ((universe(U) * ((X in U) * set(U))) -> C)) -> C))`
-- **Proof Term:** `plan_tarski_axm`
-- **Axioms Used:** `plan_tarski_axm`
+- **Proof Term:** `ax_tarski_universes`
+- **Axioms Used:** `ax_tarski_universes`
 - **Definitions Used:** `(none)`
 
 ### NBG-056 `def_binary_union` (Definitional)
@@ -596,8 +596,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_empty_set_elim` (`NBG-065`, kind: `Derived`)
 - **Statement (Unicode):** `Π(X:Class), ((Π(z:Class), ((z ∈ X) → 𝟘)) → (X = ∅))`
 - **Statement (ASCII):** `Pi(X:Class), ((Pi(z:Class), ((z in X) -> Void)) -> (X = EmptySet))`
-- **Proof Term:** `(λ(X:Class). (λ(h:Π(z:Class), ((z ∈ X) → 𝟘)). (plan_extensionality(X, ∅) (λ(z:Class). ⟨(λ(hz:(z ∈ X)). ax_false_elim((z ∈ ∅), ((h z) hz))), (λ(hz:(z ∈ ∅)). ax_false_elim((z ∈ X), ax_empty_no_elements(z, hz)))⟩))))`
-- **Axioms Used:** `plan_extensionality, ax_false_elim, ax_empty_no_elements`
+- **Proof Term:** `(λ(X:Class). (λ(h:Π(z:Class), ((z ∈ X) → 𝟘)). (ax_extensionality(X, ∅) (λ(z:Class). ⟨(λ(hz:(z ∈ X)). ax_false_elim((z ∈ ∅), ((h z) hz))), (λ(hz:(z ∈ ∅)). ax_false_elim((z ∈ X), ax_empty_no_elements(z, hz)))⟩))))`
+- **Axioms Used:** `ax_extensionality, ax_false_elim, ax_empty_no_elements`
 - **Definitions Used:** `(none)`
 
 ### NBG-066 `thm_every_set_in_v` (Derived)
@@ -632,8 +632,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_omega_in_v` (`NBG-069`, kind: `Derived`)
 - **Statement (Unicode):** `(ω ∈ V)`
 - **Statement (ASCII):** `(omega in V)`
-- **Proof Term:** `(((λ(x:Class). snd(((fst(((λ(X:Class). ⟨(λ(hEq:(X = V)). (λ(z:Class). ⟨(λ(hzX:(z ∈ X)). fst(let _u:(set(z) × 𝟙) = ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) X) V) hEq) hzX) in _u)), (λ(hzSet:set(z)). ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) V) X) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) X) V) hEq)) ⟨hzSet, (λ(P:Prop). (λ(h:P). h))⟩))⟩)), (λ(hChar:Π(z:Class), (((z ∈ X) → set(z)) × (set(z) → (z ∈ X)))). (ax_extensionality(X, V) (λ(z:Class). ⟨(λ(_a:(z ∈ X)). ⟨(fst((hChar z)) _a), (λ(P:Prop). (λ(h:P). h))⟩), (λ(_b:(z ∈ V)). (snd((hChar z)) fst(let _u:(set(z) × 𝟙) = _b in _u)))⟩)))⟩) V)) refl(V)) x))) ω) plan_omega_set)`
-- **Axioms Used:** `ax_extensionality, plan_omega_set`
+- **Proof Term:** `(((λ(x:Class). snd(((fst(((λ(X:Class). ⟨(λ(hEq:(X = V)). (λ(z:Class). ⟨(λ(hzX:(z ∈ X)). fst(let _u:(set(z) × 𝟙) = ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) X) V) hEq) hzX) in _u)), (λ(hzSet:set(z)). ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) V) X) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) X) V) hEq)) ⟨hzSet, (λ(P:Prop). (λ(h:P). h))⟩))⟩)), (λ(hChar:Π(z:Class), (((z ∈ X) → set(z)) × (set(z) → (z ∈ X)))). (ax_extensionality(X, V) (λ(z:Class). ⟨(λ(_a:(z ∈ X)). ⟨(fst((hChar z)) _a), (λ(P:Prop). (λ(h:P). h))⟩), (λ(_b:(z ∈ V)). (snd((hChar z)) fst(let _u:(set(z) × 𝟙) = _b in _u)))⟩)))⟩) V)) refl(V)) x))) ω) ax_omega_set)`
+- **Axioms Used:** `ax_extensionality, ax_omega_set`
 - **Definitions Used:** `(none)`
 
 ### NBG-070 `thm_power_omega_is_set` (Derived)
@@ -641,8 +641,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_power_omega_is_set` (`NBG-070`, kind: `Derived`)
 - **Statement (Unicode):** `set(𝒫(ω))`
 - **Statement (ASCII):** `set(Power(omega))`
-- **Proof Term:** `plan_exponent(ω, plan_omega_set)`
-- **Axioms Used:** `plan_exponent, plan_omega_set`
+- **Proof Term:** `ax_exponent(ω, ax_omega_set)`
+- **Axioms Used:** `ax_exponent, ax_omega_set`
 - **Definitions Used:** `(none)`
 
 ### NBG-071 `thm_singleton_self_in` (Derived)
@@ -731,8 +731,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_inter_set_left` (`NBG-080`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), (set(A) → set((A ∩ B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), (set(A) -> set((A n* B)))`
-- **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(hSetA:set(A)). (plan_heredity((A ∩ B), A) ⟨(((λ(A:Class). (λ(B:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) (A ∩ B)) A)) (λ(z:Class). (λ(hz:(z ∈ (A ∩ B))). fst((fst(((((λ(A:Class). (λ(B:Class). (λ(z:Class). ⟨(λ(h:(z ∈ (A ∩ B))). let res:((z ∈ A) × (z ∈ B)) = h in res), (λ(h:((z ∈ A) × (z ∈ B))). let res:(z ∈ (A ∩ B)) = h in res)⟩))) A) B) z)) hz))))))) A) B), hSetA⟩))))`
-- **Axioms Used:** `plan_heredity`
+- **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(hSetA:set(A)). (ax_heredity((A ∩ B), A) ⟨(((λ(A:Class). (λ(B:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) (A ∩ B)) A)) (λ(z:Class). (λ(hz:(z ∈ (A ∩ B))). fst((fst(((((λ(A:Class). (λ(B:Class). (λ(z:Class). ⟨(λ(h:(z ∈ (A ∩ B))). let res:((z ∈ A) × (z ∈ B)) = h in res), (λ(h:((z ∈ A) × (z ∈ B))). let res:(z ∈ (A ∩ B)) = h in res)⟩))) A) B) z)) hz))))))) A) B), hSetA⟩))))`
+- **Axioms Used:** `ax_heredity`
 - **Definitions Used:** `(none)`
 
 ### NBG-081 `thm_semi_singleton_sub_char` (Derived)
@@ -857,8 +857,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_inter_set_right` (`NBG-094`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), (set(B) → set((A ∩ B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), (set(B) -> set((A n* B)))`
-- **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(hSetB:set(B)). (plan_heredity((A ∩ B), B) ⟨(((λ(A:Class). (λ(B:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) (A ∩ B)) B)) (λ(z:Class). (λ(hz:(z ∈ (A ∩ B))). snd((fst(((((λ(A:Class). (λ(B:Class). (λ(z:Class). ⟨(λ(h:(z ∈ (A ∩ B))). let res:((z ∈ A) × (z ∈ B)) = h in res), (λ(h:((z ∈ A) × (z ∈ B))). let res:(z ∈ (A ∩ B)) = h in res)⟩))) A) B) z)) hz))))))) A) B), hSetB⟩))))`
-- **Axioms Used:** `plan_heredity`
+- **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(hSetB:set(B)). (ax_heredity((A ∩ B), B) ⟨(((λ(A:Class). (λ(B:Class). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) (A ∩ B)) B)) (λ(z:Class). (λ(hz:(z ∈ (A ∩ B))). snd((fst(((((λ(A:Class). (λ(B:Class). (λ(z:Class). ⟨(λ(h:(z ∈ (A ∩ B))). let res:((z ∈ A) × (z ∈ B)) = h in res), (λ(h:((z ∈ A) × (z ∈ B))). let res:(z ∈ (A ∩ B)) = h in res)⟩))) A) B) z)) hz))))))) A) B), hSetB⟩))))`
+- **Axioms Used:** `ax_heredity`
 - **Definitions Used:** `(none)`
 
 ### NBG-095 `thm_emptyset_subset_all` (Derived)
@@ -875,8 +875,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_subset_antisym` (`NBG-096`, kind: `Derived`)
 - **Statement (Unicode):** `Π(X:Class), Π(Y:Class), (((X ⊆ Y) × (Y ⊆ X)) → (X = Y))`
 - **Statement (ASCII):** `Pi(X:Class), Pi(Y:Class), (((X c= Y) * (Y c= X)) -> (X = Y))`
-- **Proof Term:** `(λ(X:Class). (λ(Y:Class). (λ(hSubPair:((X ⊆ Y) × (Y ⊆ X))). (plan_extensionality(X, Y) (λ(z:Class). ⟨((fst((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) X) Y)) fst(hSubPair)) z), ((fst((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) Y) X)) snd(hSubPair)) z)⟩)))))`
-- **Axioms Used:** `plan_extensionality`
+- **Proof Term:** `(λ(X:Class). (λ(Y:Class). (λ(hSubPair:((X ⊆ Y) × (Y ⊆ X))). (ax_extensionality(X, Y) (λ(z:Class). ⟨((fst((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) X) Y)) fst(hSubPair)) z), ((fst((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) Y) X)) snd(hSubPair)) z)⟩)))))`
+- **Axioms Used:** `ax_extensionality`
 - **Definitions Used:** `(none)`
 
 ### NBG-097 `thm_every_set_subset_v` (Derived)
@@ -902,8 +902,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Identifier:** `thm_power_omega_in_v` (`NBG-099`, kind: `Derived`)
 - **Statement (Unicode):** `(𝒫(ω) ∈ V)`
 - **Statement (ASCII):** `(Power(omega) in V)`
-- **Proof Term:** `(((λ(x:Class). snd(((fst(((λ(X:Class). ⟨(λ(hEq:(X = V)). (λ(z:Class). ⟨(λ(hzX:(z ∈ X)). fst(let _u:(set(z) × 𝟙) = ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) X) V) hEq) hzX) in _u)), (λ(hzSet:set(z)). ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) V) X) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) X) V) hEq)) ⟨hzSet, (λ(P:Prop). (λ(h:P). h))⟩))⟩)), (λ(hChar:Π(z:Class), (((z ∈ X) → set(z)) × (set(z) → (z ∈ X)))). (ax_extensionality(X, V) (λ(z:Class). ⟨(λ(_a:(z ∈ X)). ⟨(fst((hChar z)) _a), (λ(P:Prop). (λ(h:P). h))⟩), (λ(_b:(z ∈ V)). (snd((hChar z)) fst(let _u:(set(z) × 𝟙) = _b in _u)))⟩)))⟩) V)) refl(V)) x))) 𝒫(ω)) plan_exponent(ω, plan_omega_set))`
-- **Axioms Used:** `ax_extensionality, plan_exponent, plan_omega_set`
+- **Proof Term:** `(((λ(x:Class). snd(((fst(((λ(X:Class). ⟨(λ(hEq:(X = V)). (λ(z:Class). ⟨(λ(hzX:(z ∈ X)). fst(let _u:(set(z) × 𝟙) = ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) X) V) hEq) hzX) in _u)), (λ(hzSet:set(z)). ((((((λ(P:(Class → Prop)). (λ(x:Class). (λ(y:Class). (λ(h:(x = y)). (λ(px:(P x)). transport(Class, P, x, y, h, px)))))) (λ(C:Class). (z ∈ C))) V) X) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) X) V) hEq)) ⟨hzSet, (λ(P:Prop). (λ(h:P). h))⟩))⟩)), (λ(hChar:Π(z:Class), (((z ∈ X) → set(z)) × (set(z) → (z ∈ X)))). (ax_extensionality(X, V) (λ(z:Class). ⟨(λ(_a:(z ∈ X)). ⟨(fst((hChar z)) _a), (λ(P:Prop). (λ(h:P). h))⟩), (λ(_b:(z ∈ V)). (snd((hChar z)) fst(let _u:(set(z) × 𝟙) = _b in _u)))⟩)))⟩) V)) refl(V)) x))) 𝒫(ω)) ax_exponent(ω, ax_omega_set))`
+- **Axioms Used:** `ax_extensionality, ax_exponent, ax_omega_set`
 - **Definitions Used:** `(none)`
 
 ### NBG-100 `thm_inter_subset_both` (Derived)
