@@ -14,7 +14,7 @@ Agent-friendly Markdown edition of all 56 kernel theorems and inference rules in
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
 - **MKTD2-system JSON Database:** [nbg_library.json](nbg_library.json)
-- **Plain-Text Specification:** [manual.txt](manual.txt)
+- **Plain-Text Specification:** [mktd1_entries.txt](mktd1_entries.txt)
 
 ## 1. Propositional Logic (1.01-1.15) (1.01-1.15)
 

@@ -1,6 +1,6 @@
 (**
  * AUTO-GENERATED FILE -- DO NOT EDIT BY HAND (User Directives #6 & #17).
- * Source: set_theory_prover/program/export_certificates_and_bundles.ML (unfolding 41 kernel/prover modules in set_theory_prover/program/)
+ * Source: set_theory_prover/program/export_certificates_and_bundles.ML (unfolding the kernel/prover modules in set_theory_prover/program/)
  * Generator: Poly/ML batch exporter (set_theory_prover/program/export_certificates_and_bundles.ML)
  * Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
  *
@@ -10,6 +10,423 @@
  * Verify with Poly/ML:
  *   poly -q --error-exit < generated/export/obelisk_unfolded.ML
  *)
+
+(*** BEGIN MODULE: libs/unicodedefs.ML ***)
+(* libs/unicodedefs.ML: every non-ASCII or control character the SML sources use, by name.
+
+   [WHY] This is the only SML file that writes characters as \ddd codes. Every other file
+   joins these names into its strings, e.g. "text " ^ gRightTack ^ " more", so a string
+   never contains a raw character or a code (tests/test_unicode_in_source.py).
+   Names follow the Unicode name of the character (glyph layer). What a symbol MEANS (for
+   example sDerives = gRightTack) is defined once in libs/notation.ML (role layer): to use a
+   different symbol for a role, change that one line there.
+   This file has no dependencies and may be loaded more than once. *)
+
+val gEsc                               = "\027"; (* U+001B control character *)
+val gCopyrightSign                     = "\194\169"; (* U+00A9 COPYRIGHT SIGN *)
+val gLeftPointingDoubleAngleQuotationMark = "\194\171"; (* U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK *)
+val gNotSign                           = "\194\172"; (* U+00AC NOT SIGN *)
+val gMiddleDot                         = "\194\183"; (* U+00B7 MIDDLE DOT *)
+val gRightPointingDoubleAngleQuotationMark = "\194\187"; (* U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK *)
+val gMultiplicationSign                = "\195\151"; (* U+00D7 MULTIPLICATION SIGN *)
+val gLatinSmallAWithAcute              = "\195\161"; (* U+00E1 LATIN SMALL LETTER A WITH ACUTE *)
+val gLatinSmallOWithDiaeresis          = "\195\182"; (* U+00F6 LATIN SMALL LETTER O WITH DIAERESIS *)
+val gLatinSmallOpenE                   = "\201\155"; (* U+025B LATIN SMALL LETTER OPEN E *)
+val gGreekCapGamma                     = "\206\147"; (* U+0393 GREEK CAPITAL LETTER GAMMA *)
+val gGreekCapLamda                     = "\206\155"; (* U+039B GREEK CAPITAL LETTER LAMDA *)
+val gGreekCapPi                        = "\206\160"; (* U+03A0 GREEK CAPITAL LETTER PI *)
+val gGreekCapSigma                     = "\206\163"; (* U+03A3 GREEK CAPITAL LETTER SIGMA *)
+val gGreekSmallAlpha                   = "\206\177"; (* U+03B1 GREEK SMALL LETTER ALPHA *)
+val gGreekSmallBeta                    = "\206\178"; (* U+03B2 GREEK SMALL LETTER BETA *)
+val gGreekSmallGamma                   = "\206\179"; (* U+03B3 GREEK SMALL LETTER GAMMA *)
+val gGreekSmallEpsilon                 = "\206\181"; (* U+03B5 GREEK SMALL LETTER EPSILON *)
+val gGreekSmallEta                     = "\206\183"; (* U+03B7 GREEK SMALL LETTER ETA *)
+val gGreekSmallIota                    = "\206\185"; (* U+03B9 GREEK SMALL LETTER IOTA *)
+val gGreekSmallKappa                   = "\206\186"; (* U+03BA GREEK SMALL LETTER KAPPA *)
+val gGreekSmallLamda                   = "\206\187"; (* U+03BB GREEK SMALL LETTER LAMDA *)
+val gGreekSmallMu                      = "\206\188"; (* U+03BC GREEK SMALL LETTER MU *)
+val gGreekSmallRho                     = "\207\129"; (* U+03C1 GREEK SMALL LETTER RHO *)
+val gGreekSmallSigma                   = "\207\131"; (* U+03C3 GREEK SMALL LETTER SIGMA *)
+val gGreekSmallTau                     = "\207\132"; (* U+03C4 GREEK SMALL LETTER TAU *)
+val gGreekSmallPhi                     = "\207\134"; (* U+03C6 GREEK SMALL LETTER PHI *)
+val gGreekSmallChi                     = "\207\135"; (* U+03C7 GREEK SMALL LETTER CHI *)
+val gGreekSmallPsi                     = "\207\136"; (* U+03C8 GREEK SMALL LETTER PSI *)
+val gGreekSmallOmega                   = "\207\137"; (* U+03C9 GREEK SMALL LETTER OMEGA *)
+val gGreekKaiSymbol                    = "\207\151"; (* U+03D7 GREEK KAI SYMBOL *)
+val gModifierSmallD                    = "\225\181\136"; (* U+1D48 MODIFIER LETTER SMALL D *)
+val gModifierSmallE                    = "\225\181\137"; (* U+1D49 MODIFIER LETTER SMALL E *)
+val gModifierSmallO                    = "\225\181\146"; (* U+1D52 MODIFIER LETTER SMALL O *)
+val gModifierSmallC                    = "\225\182\156"; (* U+1D9C MODIFIER LETTER SMALL C *)
+val gEnQuad                            = "\226\128\128"; (* U+2000 EN QUAD *)
+val gEmQuad                            = "\226\128\129"; (* U+2001 EM QUAD *)
+val gEnSpace                           = "\226\128\130"; (* U+2002 EN SPACE *)
+val gEmSpace                           = "\226\128\131"; (* U+2003 EM SPACE *)
+val gEmDash                            = "\226\128\148"; (* U+2014 EM DASH *)
+val gLeftSingleQuotationMark           = "\226\128\152"; (* U+2018 LEFT SINGLE QUOTATION MARK *)
+val gRightSingleQuotationMark          = "\226\128\153"; (* U+2019 RIGHT SINGLE QUOTATION MARK *)
+val gLeftDoubleQuotationMark           = "\226\128\156"; (* U+201C LEFT DOUBLE QUOTATION MARK *)
+val gRightDoubleQuotationMark          = "\226\128\157"; (* U+201D RIGHT DOUBLE QUOTATION MARK *)
+val gHorizontalEllipsis                = "\226\128\166"; (* U+2026 HORIZONTAL ELLIPSIS *)
+val gSingleLeftPointingAngleQuotationMark = "\226\128\185"; (* U+2039 SINGLE LEFT-POINTING ANGLE QUOTATION MARK *)
+val gSingleRightPointingAngleQuotationMark = "\226\128\186"; (* U+203A SINGLE RIGHT-POINTING ANGLE QUOTATION MARK *)
+val gSubscriptZero                     = "\226\130\128"; (* U+2080 SUBSCRIPT ZERO *)
+val gSubscriptOne                      = "\226\130\129"; (* U+2081 SUBSCRIPT ONE *)
+val gSubscriptTwo                      = "\226\130\130"; (* U+2082 SUBSCRIPT TWO *)
+val gSubscriptThree                    = "\226\130\131"; (* U+2083 SUBSCRIPT THREE *)
+val gSubscriptFour                     = "\226\130\132"; (* U+2084 SUBSCRIPT FOUR *)
+val gSubscriptFive                     = "\226\130\133"; (* U+2085 SUBSCRIPT FIVE *)
+val gSubscriptSix                      = "\226\130\134"; (* U+2086 SUBSCRIPT SIX *)
+val gSubscriptSeven                    = "\226\130\135"; (* U+2087 SUBSCRIPT SEVEN *)
+val gSubscriptEight                    = "\226\130\136"; (* U+2088 SUBSCRIPT EIGHT *)
+val gSubscriptNine                     = "\226\130\137"; (* U+2089 SUBSCRIPT NINE *)
+val gLatinSubscriptSmallA              = "\226\130\144"; (* U+2090 LATIN SUBSCRIPT SMALL LETTER A *)
+val gLatinSubscriptSmallE              = "\226\130\145"; (* U+2091 LATIN SUBSCRIPT SMALL LETTER E *)
+val gLatinSubscriptSmallK              = "\226\130\150"; (* U+2096 LATIN SUBSCRIPT SMALL LETTER K *)
+val gLatinSubscriptSmallP              = "\226\130\154"; (* U+209A LATIN SUBSCRIPT SMALL LETTER P *)
+val gScriptCapE                        = "\226\132\176"; (* U+2130 SCRIPT CAPITAL E *)
+val gScriptCapF                        = "\226\132\177"; (* U+2131 SCRIPT CAPITAL F *)
+val gLeftwardsArrow                    = "\226\134\144"; (* U+2190 LEFTWARDS ARROW *)
+val gRightwardsArrow                   = "\226\134\146"; (* U+2192 RIGHTWARDS ARROW *)
+val gDownwardsArrow                    = "\226\134\147"; (* U+2193 DOWNWARDS ARROW *)
+val gLeftRightArrow                    = "\226\134\148"; (* U+2194 LEFT RIGHT ARROW *)
+val gLeftwardsArrowFromBar             = "\226\134\164"; (* U+21A4 LEFTWARDS ARROW FROM BAR *)
+val gRightwardsArrowFromBar            = "\226\134\166"; (* U+21A6 RIGHTWARDS ARROW FROM BAR *)
+val gRightwardsArrowWithHook           = "\226\134\170"; (* U+21AA RIGHTWARDS ARROW WITH HOOK *)
+val gUpwardsHarpoonWithBarbRightwards  = "\226\134\190"; (* U+21BE UPWARDS HARPOON WITH BARB RIGHTWARDS *)
+val gLeftwardsDoubleArrow              = "\226\135\144"; (* U+21D0 LEFTWARDS DOUBLE ARROW *)
+val gRightwardsDoubleArrow             = "\226\135\146"; (* U+21D2 RIGHTWARDS DOUBLE ARROW *)
+val gLeftRightDoubleArrow              = "\226\135\148"; (* U+21D4 LEFT RIGHT DOUBLE ARROW *)
+val gLeftwardsSquiggleArrow            = "\226\135\156"; (* U+21DC LEFTWARDS SQUIGGLE ARROW *)
+val gRightwardsSquiggleArrow           = "\226\135\157"; (* U+21DD RIGHTWARDS SQUIGGLE ARROW *)
+val gForAll                            = "\226\136\128"; (* U+2200 FOR ALL *)
+val gThereExists                       = "\226\136\131"; (* U+2203 THERE EXISTS *)
+val gEmptySet                          = "\226\136\133"; (* U+2205 EMPTY SET *)
+val gElementOf                         = "\226\136\136"; (* U+2208 ELEMENT OF *)
+val gNotAnElementOf                    = "\226\136\137"; (* U+2209 NOT AN ELEMENT OF *)
+val gNAryProduct                       = "\226\136\143"; (* U+220F N-ARY PRODUCT *)
+val gNAryCoproduct                     = "\226\136\144"; (* U+2210 N-ARY COPRODUCT *)
+val gNArySummation                     = "\226\136\145"; (* U+2211 N-ARY SUMMATION *)
+val gRingOperator                      = "\226\136\152"; (* U+2218 RING OPERATOR *)
+val gLogicalAnd                        = "\226\136\167"; (* U+2227 LOGICAL AND *)
+val gLogicalOr                         = "\226\136\168"; (* U+2228 LOGICAL OR *)
+val gIntersection                      = "\226\136\169"; (* U+2229 INTERSECTION *)
+val gUnion                             = "\226\136\170"; (* U+222A UNION *)
+val gProportion                        = "\226\136\183"; (* U+2237 PROPORTION *)
+val gAlmostEqualTo                     = "\226\137\136"; (* U+2248 ALMOST EQUAL TO *)
+val gColonEquals                       = "\226\137\148"; (* U+2254 COLON EQUALS *)
+val gNotEqualTo                        = "\226\137\160"; (* U+2260 NOT EQUAL TO *)
+val gIdenticalTo                       = "\226\137\161"; (* U+2261 IDENTICAL TO *)
+val gLessThanOrEqualTo                 = "\226\137\164"; (* U+2264 LESS-THAN OR EQUAL TO *)
+val gGreaterThanOrEqualTo              = "\226\137\165"; (* U+2265 GREATER-THAN OR EQUAL TO *)
+val gPrecedes                          = "\226\137\186"; (* U+227A PRECEDES *)
+val gPrecedesOrEqualTo                 = "\226\137\188"; (* U+227C PRECEDES OR EQUAL TO *)
+val gSubsetOfOrEqualTo                 = "\226\138\134"; (* U+2286 SUBSET OF OR EQUAL TO *)
+val gRightTack                         = "\226\138\162"; (* U+22A2 RIGHT TACK *)
+val gDownTack                          = "\226\138\164"; (* U+22A4 DOWN TACK *)
+val gUpTack                            = "\226\138\165"; (* U+22A5 UP TACK *)
+val gAssertion                         = "\226\138\166"; (* U+22A6 ASSERTION *)
+val gNAryIntersection                  = "\226\139\130"; (* U+22C2 N-ARY INTERSECTION *)
+val gNAryUnion                         = "\226\139\131"; (* U+22C3 N-ARY UNION *)
+val gTopLeftCorner                     = "\226\140\156"; (* U+231C TOP LEFT CORNER *)
+val gTopRightCorner                    = "\226\140\157"; (* U+231D TOP RIGHT CORNER *)
+val gBoxDrawingsLightHorizontal        = "\226\148\128"; (* U+2500 BOX DRAWINGS LIGHT HORIZONTAL *)
+val gWhiteRightPointingTriangle        = "\226\150\183"; (* U+25B7 WHITE RIGHT-POINTING TRIANGLE *)
+val gWhiteLeftPointingTriangle         = "\226\151\129"; (* U+25C1 WHITE LEFT-POINTING TRIANGLE *)
+val gBlackStar                         = "\226\152\133"; (* U+2605 BLACK STAR *)
+val gMathLeftWhiteSquareBracket        = "\226\159\166"; (* U+27E6 MATHEMATICAL LEFT WHITE SQUARE BRACKET *)
+val gMathRightWhiteSquareBracket       = "\226\159\167"; (* U+27E7 MATHEMATICAL RIGHT WHITE SQUARE BRACKET *)
+val gMathLeftAngleBracket              = "\226\159\168"; (* U+27E8 MATHEMATICAL LEFT ANGLE BRACKET *)
+val gMathRightAngleBracket             = "\226\159\169"; (* U+27E9 MATHEMATICAL RIGHT ANGLE BRACKET *)
+val gMathLeftDoubleAngleBracket        = "\226\159\170"; (* U+27EA MATHEMATICAL LEFT DOUBLE ANGLE BRACKET *)
+val gMathRightDoubleAngleBracket       = "\226\159\171"; (* U+27EB MATHEMATICAL RIGHT DOUBLE ANGLE BRACKET *)
+val gLongRightwardsArrow               = "\226\159\182"; (* U+27F6 LONG RIGHTWARDS ARROW *)
+val gLongLeftRightArrow                = "\226\159\183"; (* U+27F7 LONG LEFT RIGHT ARROW *)
+val gLongLeftwardsDoubleArrow          = "\226\159\184"; (* U+27F8 LONG LEFTWARDS DOUBLE ARROW *)
+val gLongRightwardsDoubleArrow         = "\226\159\185"; (* U+27F9 LONG RIGHTWARDS DOUBLE ARROW *)
+val gLongRightwardsDoubleArrowFromBar  = "\226\159\190"; (* U+27FE LONG RIGHTWARDS DOUBLE ARROW FROM BAR *)
+val gLeftWhiteCurlyBracket             = "\226\166\131"; (* U+2983 LEFT WHITE CURLY BRACKET *)
+val gRightWhiteCurlyBracket            = "\226\166\132"; (* U+2984 RIGHT WHITE CURLY BRACKET *)
+val gZNotationLeftImageBracket         = "\226\166\135"; (* U+2987 Z NOTATION LEFT IMAGE BRACKET *)
+val gZNotationRightImageBracket        = "\226\166\136"; (* U+2988 Z NOTATION RIGHT IMAGE BRACKET *)
+val gPrecedesAboveSingleLineEqualsSign = "\226\170\175"; (* U+2AAF PRECEDES ABOVE SINGLE-LINE EQUALS SIGN *)
+val gMathScriptCapA                    = "\240\157\146\156"; (* U+1D49C MATHEMATICAL SCRIPT CAPITAL A *)
+val gMathScriptCapC                    = "\240\157\146\158"; (* U+1D49E MATHEMATICAL SCRIPT CAPITAL C *)
+val gMathScriptCapP                    = "\240\157\146\171"; (* U+1D4AB MATHEMATICAL SCRIPT CAPITAL P *)
+val gMathScriptCapT                    = "\240\157\146\175"; (* U+1D4AF MATHEMATICAL SCRIPT CAPITAL T *)
+val gMathScriptCapV                    = "\240\157\146\177"; (* U+1D4B1 MATHEMATICAL SCRIPT CAPITAL V *)
+val gMathScriptCapW                    = "\240\157\146\178"; (* U+1D4B2 MATHEMATICAL SCRIPT CAPITAL W *)
+val gMathSansSerifItalicCapE           = "\240\157\152\140"; (* U+1D60C MATHEMATICAL SANS-SERIF ITALIC CAPITAL E *)
+val gMathSansSerifItalicCapF           = "\240\157\152\141"; (* U+1D60D MATHEMATICAL SANS-SERIF ITALIC CAPITAL F *)
+val gMathSansSerifItalicCapQ           = "\240\157\152\152"; (* U+1D618 MATHEMATICAL SANS-SERIF ITALIC CAPITAL Q *)
+val gMathSansSerifItalicCapT           = "\240\157\152\155"; (* U+1D61B MATHEMATICAL SANS-SERIF ITALIC CAPITAL T *)
+val gMathSansSerifItalicCapW           = "\240\157\152\158"; (* U+1D61E MATHEMATICAL SANS-SERIF ITALIC CAPITAL W *)
+val gMathSansSerifItalicSmallJ         = "\240\157\152\171"; (* U+1D62B MATHEMATICAL SANS-SERIF ITALIC SMALL J *)
+val gMathBoldSmallAlpha                = "\240\157\155\130"; (* U+1D6C2 MATHEMATICAL BOLD SMALL ALPHA *)
+val gMathBoldSmallBeta                 = "\240\157\155\131"; (* U+1D6C3 MATHEMATICAL BOLD SMALL BETA *)
+val gMathBoldSmallGamma                = "\240\157\155\132"; (* U+1D6C4 MATHEMATICAL BOLD SMALL GAMMA *)
+val gMathBoldSmallDelta                = "\240\157\155\133"; (* U+1D6C5 MATHEMATICAL BOLD SMALL DELTA *)
+val gMathBoldSmallFinalSigma           = "\240\157\155\147"; (* U+1D6D3 MATHEMATICAL BOLD SMALL FINAL SIGMA *)
+val gMathBoldSmallSigma                = "\240\157\155\148"; (* U+1D6D4 MATHEMATICAL BOLD SMALL SIGMA *)
+val gMathBoldSmallPhi                  = "\240\157\155\151"; (* U+1D6D7 MATHEMATICAL BOLD SMALL PHI *)
+val gMathBoldSmallChi                  = "\240\157\155\152"; (* U+1D6D8 MATHEMATICAL BOLD SMALL CHI *)
+val gMathBoldSmallPsi                  = "\240\157\155\153"; (* U+1D6D9 MATHEMATICAL BOLD SMALL PSI *)
+val gMathDoubleStruckDigitZero         = "\240\157\159\152"; (* U+1D7D8 MATHEMATICAL DOUBLE-STRUCK DIGIT ZERO *)
+val gMathDoubleStruckDigitOne          = "\240\157\159\153"; (* U+1D7D9 MATHEMATICAL DOUBLE-STRUCK DIGIT ONE *)
+
+(* Characters for #"c" literals and character comparisons. *)
+val cEsc                               = #"\027";
+
+(*** END MODULE: libs/unicodedefs.ML ***)
+
+(*** BEGIN MODULE: htmltags.ML ***)
+(* program/htmltags.ML: the only SML file that spells HTML tags and attributes.
+
+   [WHY] Rule "one change in one file": a generator never writes "<code>" or "</strong>"; it calls
+   the functions below. To change how something is marked up (another tag, a CSS class, an
+   attribute) everywhere, change its one definition here.
+   Two layers, as for characters (libs/unicodedefs.ML glyphs, libs/notation.ML roles):
+     - element layer: htElem / htOpen / htClose and one function per tag (htCode, htStrong, ...);
+     - role layer, at the end: what a piece of a page IS (an entry reference, a field name, ...),
+       mapped to its markup. Generators should prefer role functions where one exists.
+   Pure Standard ML, no dependencies; tests/test_html_in_source.py checks that no other SML
+   file contains an HTML tag in a string. *)
+
+(* ---- element layer ---------------------------------------------------- *)
+
+type htAttrs = string list;
+
+(* An attribute is its own text, starting with a space: htAttr "class" "x" = " class=\"x\"",
+   htFlag "async" = " async". *)
+fun htAttr key value = " " ^ key ^ "=\"" ^ value ^ "\"";
+fun htFlag key = " " ^ key;
+
+fun htOpenA tag (attrs : htAttrs) = "<" ^ tag ^ String.concat attrs ^ ">";
+fun htOpen tag = htOpenA tag [];
+fun htClose tag = "</" ^ tag ^ ">";
+fun htElemA tag (attrs : htAttrs) body = htOpenA tag attrs ^ body ^ htClose tag;
+fun htElem tag body = htElemA tag [] body;
+fun htVoidA tag (attrs : htAttrs) = htOpenA tag attrs;
+fun htVoid tag = htOpen tag;
+
+fun htClass c : htAttrs = [htAttr "class" c];
+
+
+(* Document parts that are not elements. *)
+val htDoctype = "<!DOCTYPE html>";
+val htCommentOpen = "<!--";
+val htCommentClose = "-->";
+fun htComment body = htCommentOpen ^ body ^ htCommentClose;
+
+(* ---- one function family per tag ---------------------------------------
+   htX body, htXA attrs body: the whole element; htXOpen(A) / hXClose: its two halves, for
+   elements whose content is produced elsewhere (page headers and footers). Void elements
+   (br, meta, ...) have only htX / hXA. *)
+
+fun htA body = htElem "a" body;
+fun htAA attrs body = htElemA "a" attrs body;
+val htAOpen = htOpen "a";
+fun htAOpenA attrs = htOpenA "a" attrs;
+val htAClose = htClose "a";
+
+fun htBody body = htElem "body" body;
+fun htBodyA attrs body = htElemA "body" attrs body;
+val htBodyOpen = htOpen "body";
+fun htBodyOpenA attrs = htOpenA "body" attrs;
+val htBodyClose = htClose "body";
+
+val htBr = htVoid "br";
+fun htBrA attrs = htVoidA "br" attrs;
+
+fun htButton body = htElem "button" body;
+fun htButtonA attrs body = htElemA "button" attrs body;
+val htButtonOpen = htOpen "button";
+fun htButtonOpenA attrs = htOpenA "button" attrs;
+val htButtonClose = htClose "button";
+
+fun htCode body = htElem "code" body;
+fun htCodeA attrs body = htElemA "code" attrs body;
+val htCodeOpen = htOpen "code";
+fun htCodeOpenA attrs = htOpenA "code" attrs;
+val htCodeClose = htClose "code";
+
+fun htDiv body = htElem "div" body;
+fun htDivA attrs body = htElemA "div" attrs body;
+val htDivOpen = htOpen "div";
+fun htDivOpenA attrs = htOpenA "div" attrs;
+val htDivClose = htClose "div";
+
+fun htEm body = htElem "em" body;
+fun htEmA attrs body = htElemA "em" attrs body;
+val htEmOpen = htOpen "em";
+fun htEmOpenA attrs = htOpenA "em" attrs;
+val htEmClose = htClose "em";
+
+fun htFooter body = htElem "footer" body;
+fun htFooterA attrs body = htElemA "footer" attrs body;
+val htFooterOpen = htOpen "footer";
+fun htFooterOpenA attrs = htOpenA "footer" attrs;
+val htFooterClose = htClose "footer";
+
+fun htH1 body = htElem "h1" body;
+fun htH1A attrs body = htElemA "h1" attrs body;
+val htH1Open = htOpen "h1";
+fun htH1OpenA attrs = htOpenA "h1" attrs;
+val htH1Close = htClose "h1";
+
+fun htH2 body = htElem "h2" body;
+fun htH2A attrs body = htElemA "h2" attrs body;
+val htH2Open = htOpen "h2";
+fun htH2OpenA attrs = htOpenA "h2" attrs;
+val htH2Close = htClose "h2";
+
+fun htHead body = htElem "head" body;
+fun htHeadA attrs body = htElemA "head" attrs body;
+val htHeadOpen = htOpen "head";
+fun htHeadOpenA attrs = htOpenA "head" attrs;
+val htHeadClose = htClose "head";
+
+fun htHeader body = htElem "header" body;
+fun htHeaderA attrs body = htElemA "header" attrs body;
+val htHeaderOpen = htOpen "header";
+fun htHeaderOpenA attrs = htOpenA "header" attrs;
+val htHeaderClose = htClose "header";
+
+fun htHtml body = htElem "html" body;
+fun htHtmlA attrs body = htElemA "html" attrs body;
+val htHtmlOpen = htOpen "html";
+fun htHtmlOpenA attrs = htOpenA "html" attrs;
+val htHtmlClose = htClose "html";
+
+fun htLi body = htElem "li" body;
+fun htLiA attrs body = htElemA "li" attrs body;
+val htLiOpen = htOpen "li";
+fun htLiOpenA attrs = htOpenA "li" attrs;
+val htLiClose = htClose "li";
+
+fun htMain body = htElem "main" body;
+fun htMainA attrs body = htElemA "main" attrs body;
+val htMainOpen = htOpen "main";
+fun htMainOpenA attrs = htOpenA "main" attrs;
+val htMainClose = htClose "main";
+
+val htMeta = htVoid "meta";
+fun htMetaA attrs = htVoidA "meta" attrs;
+
+fun htNav body = htElem "nav" body;
+fun htNavA attrs body = htElemA "nav" attrs body;
+val htNavOpen = htOpen "nav";
+fun htNavOpenA attrs = htOpenA "nav" attrs;
+val htNavClose = htClose "nav";
+
+fun htOl body = htElem "ol" body;
+fun htOlA attrs body = htElemA "ol" attrs body;
+val htOlOpen = htOpen "ol";
+fun htOlOpenA attrs = htOpenA "ol" attrs;
+val htOlClose = htClose "ol";
+
+fun htP body = htElem "p" body;
+fun htPA attrs body = htElemA "p" attrs body;
+val htPOpen = htOpen "p";
+fun htPOpenA attrs = htOpenA "p" attrs;
+val htPClose = htClose "p";
+
+fun htPre body = htElem "pre" body;
+fun htPreA attrs body = htElemA "pre" attrs body;
+val htPreOpen = htOpen "pre";
+fun htPreOpenA attrs = htOpenA "pre" attrs;
+val htPreClose = htClose "pre";
+
+fun htScript body = htElem "script" body;
+fun htScriptA attrs body = htElemA "script" attrs body;
+val htScriptOpen = htOpen "script";
+fun htScriptOpenA attrs = htOpenA "script" attrs;
+val htScriptClose = htClose "script";
+
+fun htSection body = htElem "section" body;
+fun htSectionA attrs body = htElemA "section" attrs body;
+val htSectionOpen = htOpen "section";
+fun htSectionOpenA attrs = htOpenA "section" attrs;
+val htSectionClose = htClose "section";
+
+fun htSmall body = htElem "small" body;
+fun htSmallA attrs body = htElemA "small" attrs body;
+val htSmallOpen = htOpen "small";
+fun htSmallOpenA attrs = htOpenA "small" attrs;
+val htSmallClose = htClose "small";
+
+fun htSpan body = htElem "span" body;
+fun htSpanA attrs body = htElemA "span" attrs body;
+val htSpanOpen = htOpen "span";
+fun htSpanOpenA attrs = htOpenA "span" attrs;
+val htSpanClose = htClose "span";
+
+fun htStrong body = htElem "strong" body;
+fun htStrongA attrs body = htElemA "strong" attrs body;
+val htStrongOpen = htOpen "strong";
+fun htStrongOpenA attrs = htOpenA "strong" attrs;
+val htStrongClose = htClose "strong";
+
+fun htStyle body = htElem "style" body;
+fun htStyleA attrs body = htElemA "style" attrs body;
+val htStyleOpen = htOpen "style";
+fun htStyleOpenA attrs = htOpenA "style" attrs;
+val htStyleClose = htClose "style";
+
+fun htSub body = htElem "sub" body;
+fun htSubA attrs body = htElemA "sub" attrs body;
+val htSubOpen = htOpen "sub";
+fun htSubOpenA attrs = htOpenA "sub" attrs;
+val htSubClose = htClose "sub";
+
+fun htTable body = htElem "table" body;
+fun htTableA attrs body = htElemA "table" attrs body;
+val htTableOpen = htOpen "table";
+fun htTableOpenA attrs = htOpenA "table" attrs;
+val htTableClose = htClose "table";
+
+fun htTbody body = htElem "tbody" body;
+fun htTbodyA attrs body = htElemA "tbody" attrs body;
+val htTbodyOpen = htOpen "tbody";
+fun htTbodyOpenA attrs = htOpenA "tbody" attrs;
+val htTbodyClose = htClose "tbody";
+
+fun htTd body = htElem "td" body;
+fun htTdA attrs body = htElemA "td" attrs body;
+val htTdOpen = htOpen "td";
+fun htTdOpenA attrs = htOpenA "td" attrs;
+val htTdClose = htClose "td";
+
+fun htTh body = htElem "th" body;
+fun htThA attrs body = htElemA "th" attrs body;
+val htThOpen = htOpen "th";
+fun htThOpenA attrs = htOpenA "th" attrs;
+val htThClose = htClose "th";
+
+fun htThead body = htElem "thead" body;
+fun htTheadA attrs body = htElemA "thead" attrs body;
+val htTheadOpen = htOpen "thead";
+fun htTheadOpenA attrs = htOpenA "thead" attrs;
+val htTheadClose = htClose "thead";
+
+fun htTitle body = htElem "title" body;
+fun htTitleA attrs body = htElemA "title" attrs body;
+val htTitleOpen = htOpen "title";
+fun htTitleOpenA attrs = htOpenA "title" attrs;
+val htTitleClose = htClose "title";
+
+fun htTr body = htElem "tr" body;
+fun htTrA attrs body = htElemA "tr" attrs body;
+val htTrOpen = htOpen "tr";
+fun htTrOpenA attrs = htOpenA "tr" attrs;
+val htTrClose = htClose "tr";
+
+fun htUl body = htElem "ul" body;
+fun htUlA attrs body = htElemA "ul" attrs body;
+val htUlOpen = htOpen "ul";
+fun htUlOpenA attrs = htOpenA "ul" attrs;
+val htUlClose = htClose "ul";
+
+(*** END MODULE: htmltags.ML ***)
 
 (*** BEGIN MODULE: dependent_syntax.ML ***)
 (**
@@ -21,7 +438,6 @@
     - Pi types:   Pi (x : A) -> B(x)    (Dependent function type)
     - Sigma types: Sigma (x : A) * B(x)   (Dependent pair type)
     - Equality:   Id A x y              (Type depending on values x and y)
-    - Refinements:{ x : A | P(x) }      (Types filtered by value predicates)
     - Universes:  Type i, Set, Class, Prop
 **)
 
@@ -29,24 +445,39 @@ structure DependentSyntax =
 struct
 
   datatype Term =
-      Universe of int                        (* Type 0, Type 1, ... *)
+      Universe of int                        (* Type 0, Type 1, ...; checker rejects negative indices *)
     | TProp                                  (* Universe of propositions *)
     | TSet                                   (* Sort of sets *)
     | TClass                                 (* Sort of classes *)
+    | TSum of Term * Term
+    | InL of Term * Term * Term
+    | InR of Term * Term * Term
+    | SumRec of Term * Term * Term * Term * Term * Term
+    | TTree of Term
+    | Leaf of Term * Term
+    | Branch of Term * Term * Term
+    | TreeRec of Term * Term * Term * Term * Term
+      (* tree_rec A P leafCase branchCase tree; branch case receives l,r,IHl,IHr *)
+    | TList of Term
+    | Nil of Term
+    | Cons of Term * Term * Term
+    | ListRec of Term * Term * Term * Term * Term
+      (* list_rec A P base step xs; step : Pi h:A. Pi t:List A. P t -> P(cons A h t) *)
     | TNat                                   (* Primitive natural numbers type *)
     | Var of string                          (* Variable reference: x, y, z *)
     | Const of string                        (* Constant / Axiom witness *)
-    | NatLit of int                          (* Numeric literal value: 0, 1, 2, ... *)
+    | NatLit of int                          (* 0, 1, 2, ...; checker rejects negative integers *)
     | Succ of Term                           (* Successor value: succ n *)
     | Pi of string * Term * Term             (* Pi (x : A) -> B(x) *)
     | Sigma of string * Term * Term          (* Sigma (x : A) * B(x) *)
     | Id of Term * Term * Term               (* Id A x y (Type depending on values x and y!) *)
-    | Refine of string * Term * Term         (* { x : A | P(x) } *)
     | Lam of string * Term * Term            (* fn (x : A) => e *)
     | App of Term * Term                     (* e1 e2 *)
     | Pair of Term * Term                    (* pair e1 e2 or (e1, e2) *)
     | Fst of Term                            (* fst p *)
     | Snd of Term                            (* snd p *)
+    | Transport of Term * Term * Term * Term * Term * Term
+      (* transport A P x y e px : P y, restricted to P : A -> Prop *)
     | Refl of Term                           (* refl x : Id A x x *)
     | NatRec of Term * Term * Term * Term     (* nat_rec P base step target *)
     | Let of string * Term * Term * Term     (* let val x : ty = e1 in e2 end *)
@@ -66,6 +497,18 @@ struct
     | TSet => "Set"
     | TClass => "Class"
     | TNat => "Nat"
+    | TSum (a, b) => "(Sum " ^ termToString a ^ " " ^ termToString b ^ ")"
+    | InL (a, b, x) => "(inl " ^ String.concatWith " " (List.map termToString [a, b, x]) ^ ")"
+    | InR (a, b, x) => "(inr " ^ String.concatWith " " (List.map termToString [a, b, x]) ^ ")"
+    | SumRec (a, b, p, l, r, v) => "(sum_rec " ^ String.concatWith " " (List.map termToString [a, b, p, l, r, v]) ^ ")"
+    | TTree a => "(Tree " ^ termToString a ^ ")"
+    | Leaf (a, x) => "(leaf " ^ termToString a ^ " " ^ termToString x ^ ")"
+    | Branch (a, l, r) => "(branch " ^ String.concatWith " " (List.map termToString [a, l, r]) ^ ")"
+    | TreeRec (a, p, l, b, t) => "(tree_rec " ^ String.concatWith " " (List.map termToString [a, p, l, b, t]) ^ ")"
+    | TList a => "(List " ^ termToString a ^ ")"
+    | Nil a => "(nil " ^ termToString a ^ ")"
+    | Cons (a, h, t) => "(cons " ^ String.concatWith " " (List.map termToString [a, h, t]) ^ ")"
+    | ListRec (a, p, b, s, t) => "(list_rec " ^ String.concatWith " " (List.map termToString [a, p, b, s, t]) ^ ")"
     | Var x => x
     | Const c => c
     | NatLit n => Int.toString n
@@ -76,8 +519,6 @@ struct
         "(Sigma (" ^ x ^ " : " ^ termToString a ^ ") * " ^ termToString b ^ ")"
     | Id (a, x, y) =>
         "(Id " ^ termToString a ^ " " ^ termToString x ^ " " ^ termToString y ^ ")"
-    | Refine (x, a, p) =>
-        "{" ^ x ^ " : " ^ termToString a ^ " | " ^ termToString p ^ "}"
     | Lam (x, a, body) =>
         "(fn (" ^ x ^ " : " ^ termToString a ^ ") => " ^ termToString body ^ ")"
     | App (e1, e2) =>
@@ -86,6 +527,8 @@ struct
         "(" ^ termToString e1 ^ ", " ^ termToString e2 ^ ")"
     | Fst e => "(fst " ^ termToString e ^ ")"
     | Snd e => "(snd " ^ termToString e ^ ")"
+    | Transport (a, p, x, y, e, px) =>
+        "(transport " ^ String.concatWith " " (List.map termToString [a, p, x, y, e, px]) ^ ")"
     | Refl x => "(refl " ^ termToString x ^ ")"
     | NatRec (p, b, s, t) =>
         "(nat_rec " ^ termToString p ^ " " ^ termToString b ^ " " ^
@@ -110,11 +553,16 @@ struct
   datatype Token =
       KW_val | KW_fun | KW_type | KW_let | KW_in | KW_end | KW_fn | KW_case | KW_of
     | KW_Pi | KW_Sigma | KW_forall | KW_exists | KW_Id | KW_refl
+    | KW_Sum | KW_inl | KW_inr | KW_sum_rec | KW_Tree | KW_leaf | KW_branch | KW_tree_rec
+    | KW_List | KW_nil | KW_cons | KW_list_rec
+    | KW_transport | KW_nat_rec
     | KW_Type | KW_Set | KW_Class | KW_Prop | KW_Nat | KW_succ | KW_fst | KW_snd | KW_pair
     | COLON | EQUALS | DARROW | ARROW | STAR | LPAREN | RPAREN | LBRACE | RBRACE | BAR | COMMA | SEMICOLON
     | IDENT of string
     | INT_LIT of int
     | EOF
+
+  exception LexError of string
 
   fun isAlpha c = Char.isAlpha c orelse c = #"_" orelse c = #"'"
   fun isAlphaNum c = isAlpha c orelse Char.isDigit c
@@ -131,10 +579,14 @@ struct
 
   fun lexNumber (chars: char list) : int * char list =
     let
+      fun number acc =
+        case (Int.fromString (implode (rev acc)) handle Overflow => NONE) of
+          SOME n => n
+        | NONE => raise LexError "Natural-number literal exceeds the host integer range"
       fun take (acc: char list) (rest: char list) =
         case rest of
-          c :: cs => if Char.isDigit c then take (c :: acc) cs else (valOf (Int.fromString (implode (rev acc))), rest)
-        | [] => (valOf (Int.fromString (implode (rev acc))), [])
+          c :: cs => if Char.isDigit c then take (c :: acc) cs else (number acc, rest)
+        | [] => (number acc, [])
     in
       take [] chars
     end
@@ -148,10 +600,16 @@ struct
     | #"(" :: #"*" :: cs => skipComment cs
     | _ => chars
   and skipComment (chars: char list) : char list =
-    case chars of
-      #"*" :: #")" :: cs => skipWhitespaceAndComments cs
-    | _ :: cs => skipComment cs
-    | [] => []
+    let
+      (* Standard ML comments nest. Never accept a truncated source file. *)
+      fun skip depth rest =
+        case rest of
+          #"(" :: #"*" :: cs => skip (depth + 1) cs
+        | #"*" :: #")" :: cs =>
+            if depth = 1 then skipWhitespaceAndComments cs else skip (depth - 1) cs
+        | _ :: cs => skip depth cs
+        | [] => raise LexError "Unterminated comment"
+    in skip 1 chars end
 
   fun tokenize (input: string) : Token list =
     let
@@ -199,6 +657,20 @@ struct
                   | "Class" => loop rest (KW_Class :: acc)
                   | "Prop" => loop rest (KW_Prop :: acc)
                   | "Nat" => loop rest (KW_Nat :: acc)
+                  | "Sum" => loop rest (KW_Sum :: acc)
+                  | "inl" => loop rest (KW_inl :: acc)
+                  | "inr" => loop rest (KW_inr :: acc)
+                  | "sum_rec" => loop rest (KW_sum_rec :: acc)
+                  | "Tree" => loop rest (KW_Tree :: acc)
+                  | "leaf" => loop rest (KW_leaf :: acc)
+                  | "branch" => loop rest (KW_branch :: acc)
+                  | "tree_rec" => loop rest (KW_tree_rec :: acc)
+                  | "List" => loop rest (KW_List :: acc)
+                  | "nil" => loop rest (KW_nil :: acc)
+                  | "cons" => loop rest (KW_cons :: acc)
+                  | "list_rec" => loop rest (KW_list_rec :: acc)
+                  | "transport" => loop rest (KW_transport :: acc)
+                  | "nat_rec" => loop rest (KW_nat_rec :: acc)
                   | "succ" => loop rest (KW_succ :: acc)
                   | "fst" => loop rest (KW_fst :: acc)
                   | "snd" => loop rest (KW_snd :: acc)
@@ -206,7 +678,7 @@ struct
                   | _ => loop rest (IDENT id :: acc)
                 end
               else
-                loop cs acc
+                raise LexError ("Unexpected character: " ^ String.str c)
         end
     in
       loop (explode input) []
@@ -348,6 +820,99 @@ struct
           (Pair (a, b), rest2)
         end
 
+    | KW_Sum :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (b, r2) = parseAtom r1
+        in (TSum (a, b), r2) end
+
+    | KW_inl :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (b, r2) = parseAtom r1
+          val (x, r3) = parseAtom r2
+        in (InL (a, b, x), r3) end
+
+    | KW_inr :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (b, r2) = parseAtom r1
+          val (x, r3) = parseAtom r2
+        in (InR (a, b, x), r3) end
+
+    | KW_sum_rec :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (b, r2) = parseAtom r1
+          val (p, r3) = parseAtom r2
+          val (l, r4) = parseAtom r3
+          val (r, r5) = parseAtom r4
+          val (v, r6) = parseAtom r5
+        in (SumRec (a, b, p, l, r, v), r6) end
+
+    | KW_Tree :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+        in (TTree a, r1) end
+
+    | KW_leaf :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (x, r2) = parseAtom r1
+        in (Leaf (a, x), r2) end
+
+    | KW_branch :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (l, r2) = parseAtom r1
+          val (r, r3) = parseAtom r2
+        in (Branch (a, l, r), r3) end
+
+    | KW_tree_rec :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (p, r2) = parseAtom r1
+          val (l, r3) = parseAtom r2
+          val (b, r4) = parseAtom r3
+          val (t, r5) = parseAtom r4
+        in (TreeRec (a, p, l, b, t), r5) end
+
+    | KW_List :: ts => let val (a, rest) = parseAtom ts in (TList a, rest) end
+    | KW_nil :: ts => let val (a, rest) = parseAtom ts in (Nil a, rest) end
+    | KW_cons :: ts =>
+        let val (a, r1) = parseAtom ts
+            val (h, r2) = parseAtom r1
+            val (t, r3) = parseAtom r2
+        in (Cons (a, h, t), r3) end
+    | KW_list_rec :: ts =>
+        let val (a, r1) = parseAtom ts
+            val (p, r2) = parseAtom r1
+            val (b, r3) = parseAtom r2
+            val (s, r4) = parseAtom r3
+            val (t, r5) = parseAtom r4
+        in (ListRec (a, p, b, s, t), r5) end
+
+    | KW_transport :: ts =>
+        let
+          val (a, r1) = parseAtom ts
+          val (p, r2) = parseAtom r1
+          val (x, r3) = parseAtom r2
+          val (y, r4) = parseAtom r3
+          val (e, r5) = parseAtom r4
+          val (px, r6) = parseAtom r5
+        in (Transport (a, p, x, y, e, px), r6) end
+
+    (* Four atomic arguments, like Id and pair; parentheses admit compound terms. *)
+    | KW_nat_rec :: ts =>
+        let
+          val (p, rest1) = parseAtom ts
+          val (base, rest2) = parseAtom rest1
+          val (step, rest3) = parseAtom rest2
+          val (target, rest4) = parseAtom rest3
+        in
+          (NatRec (p, base, step, target), rest4)
+        end
+
     (* Pi (x : A) -> B *)
     | KW_Pi :: LPAREN :: ts =>
         let
@@ -412,18 +977,7 @@ struct
           (Let (x, ty, e1, e2), rest8)
         end
 
-    (* { x : A | P } Refinement *)
-    | LBRACE :: ts =>
-        let
-          val (x, rest1) = parseIdent ts
-          val rest2 = expect COLON rest1
-          val (a, rest3) = parseTerm rest2
-          val rest4 = expect BAR rest3
-          val (p, rest5) = parseTerm rest4
-          val rest6 = expect RBRACE rest5
-        in
-          (Refine (x, a, p), rest6)
-        end
+    (* { x : A | P } was the refinement type, retired in M3 (2026-12-03); it no longer parses. *)
 
     (* (e) or (e1, e2) *)
     | LPAREN :: ts =>
@@ -533,8 +1087,9 @@ end;
   FEATURES & GUARANTEES:
   1. Capture-Avoiding Substitution: Detects variable capture and performs
      alpha-renaming of binders to guaranteed fresh names.
-  2. Total Fuel-Bounded Evaluation: Guarantees termination by limiting WHNF
-     reduction steps (default 20,000 fuel steps), preventing infinite loops.
+  2. Fuel-Bounded Evaluation: WHNF reduction stops with the exception EvalFuelExhausted
+     after 20,000 steps (M5, 2026-12-03), so evaluation terminates and never returns a
+     partly evaluated term.
   3. Sound Alpha-Equivalence: Compares bound scopes via de Bruijn variable
      correspondence environments without variable conflation.
 **)
@@ -556,6 +1111,18 @@ struct
     | TSet => []
     | TClass => []
     | TNat => []
+    | TSum (a, b) => List.concat (List.map freeVars [a, b])
+    | InL (a, b, x) => List.concat (List.map freeVars [a, b, x])
+    | InR (a, b, x) => List.concat (List.map freeVars [a, b, x])
+    | SumRec (a, b, p, l, r, v) => List.concat (List.map freeVars [a, b, p, l, r, v])
+    | TTree a => List.concat (List.map freeVars [a])
+    | Leaf (a, x) => List.concat (List.map freeVars [a, x])
+    | Branch (a, l, r) => List.concat (List.map freeVars [a, l, r])
+    | TreeRec (a, p, l, b, t) => List.concat (List.map freeVars [a, p, l, b, t])
+    | TList a => freeVars a
+    | Nil a => freeVars a
+    | Cons (a, h, t) => List.concat (List.map freeVars [a, h, t])
+    | ListRec (a, p, b, st, t) => List.concat (List.map freeVars [a, p, b, st, t])
     | NatLit _ => []
     | Succ n => freeVars n
     | Pi (x, a, b) =>
@@ -563,14 +1130,13 @@ struct
     | Sigma (x, a, b) =>
         freeVars a @ List.filter (fn y => y <> x) (freeVars b)
     | Id (a, u, v) => freeVars a @ freeVars u @ freeVars v
-    | Refine (x, a, p) =>
-        freeVars a @ List.filter (fn y => y <> x) (freeVars p)
     | Lam (x, a, b) =>
         freeVars a @ List.filter (fn y => y <> x) (freeVars b)
     | App (e1, e2) => freeVars e1 @ freeVars e2
     | Pair (e1, e2) => freeVars e1 @ freeVars e2
     | Fst e => freeVars e
     | Snd e => freeVars e
+    | Transport (a, p, x, y, e, px) => List.concat (List.map freeVars [a, p, x, y, e, px])
     | Refl e => freeVars e
     | NatRec (p, b, s, target) =>
         freeVars p @ freeVars b @ freeVars s @ freeVars target
@@ -635,22 +1201,6 @@ struct
           end
     | Id (a, u, v) =>
         Id (subst x replacement a, subst x replacement u, subst x replacement v)
-    | Refine (y, a, p) =>
-        if x = y then Refine (y, subst x replacement a, p)
-        else
-          let
-            val replFVs = freeVars replacement
-          in
-            if List.exists (fn fv => fv = y) replFVs andalso List.exists (fn fv => fv = x) (freeVars p) then
-              let
-                val y' = fresh y (replFVs @ freeVars p)
-                val p' = subst y (Var y') p
-              in
-                Refine (y', subst x replacement a, subst x replacement p')
-              end
-            else
-              Refine (y, subst x replacement a, subst x replacement p)
-          end
     | Lam (y, a, body) =>
         if x = y then Lam (y, subst x replacement a, body)
         else
@@ -673,6 +1223,22 @@ struct
         Pair (subst x replacement e1, subst x replacement e2)
     | Fst e => Fst (subst x replacement e)
     | Snd e => Snd (subst x replacement e)
+    | Transport (a, p, u, v, e, pu) =>
+        Transport (subst x replacement a, subst x replacement p, subst x replacement u,
+          subst x replacement v, subst x replacement e, subst x replacement pu)
+    | TSum (a, b) => TSum ((subst x replacement a), (subst x replacement b))
+    | InL (a, b, u) => InL ((subst x replacement a), (subst x replacement b), (subst x replacement u))
+    | InR (a, b, u) => InR ((subst x replacement a), (subst x replacement b), (subst x replacement u))
+    | SumRec (a, b, p, l, r, v) => SumRec ((subst x replacement a), (subst x replacement b), (subst x replacement p), (subst x replacement l), (subst x replacement r), (subst x replacement v))
+    | TTree a => TTree (subst x replacement a)
+    | Leaf (a, u) => Leaf ((subst x replacement a), (subst x replacement u))
+    | Branch (a, l, r) => Branch ((subst x replacement a), (subst x replacement l), (subst x replacement r))
+    | TreeRec (a, p, l, b, t) => TreeRec ((subst x replacement a), (subst x replacement p), (subst x replacement l), (subst x replacement b), (subst x replacement t))
+    | TList a => TList (subst x replacement a)
+    | Nil a => Nil (subst x replacement a)
+    | Cons (a, h, t) => Cons (subst x replacement a, subst x replacement h, subst x replacement t)
+    | ListRec (a, p, b, st, t) => ListRec (subst x replacement a, subst x replacement p,
+        subst x replacement b, subst x replacement st, subst x replacement t)
     | Refl v => Refl (subst x replacement v)
     | NatRec (p, b, s, target) =>
         NatRec (subst x replacement p, subst x replacement b,
@@ -695,12 +1261,41 @@ struct
               Let (y, subst x replacement ty, subst x replacement e1, subst x replacement e2)
           end
 
-  (* Step-bounded weak-head normal form (WHNF) evaluation *)
+  (* [WHY] M5 (operator 2026-12-03, ticket #8136): running out of steps is an error.  Until then
+     evaluation returned the term reached, so a conversion check could compare a partly
+     evaluated term without saying so.  Raising keeps conv sound and makes the limit visible. *)
+  exception EvalFuelExhausted of int
+
+  (* [WHY] Constructor computation is shared; callers own traversal order and
+     fuel. This function performs no recursive evaluation or type checking. *)
+  fun iotaStep term =
+    case term of
+      Fst (Pair (a, _)) => SOME a
+    | Snd (Pair (_, b)) => SOME b
+    | Transport (_, _, _, _, Refl _, px) => SOME px
+    | NatRec (_, b, _, NatLit 0) => SOME b
+    | NatRec (p, b, s, NatLit k) =>
+        if k > 0 then SOME (App (App (s, NatLit (k - 1)),
+          NatRec (p, b, s, NatLit (k - 1)))) else NONE
+    | NatRec (p, b, s, Succ k) =>
+        SOME (App (App (s, k), NatRec (p, b, s, k)))
+    | ListRec (_, _, b, _, Nil _) => SOME b
+    | ListRec (a, p, b, s, Cons (_, x, xs)) =>
+        SOME (App (App (App (s, x), xs), ListRec (a, p, b, s, xs)))
+    | SumRec (_, _, _, l, _, InL (_, _, x)) => SOME (App (l, x))
+    | SumRec (_, _, _, _, r, InR (_, _, x)) => SOME (App (r, x))
+    | TreeRec (_, _, l, _, Leaf (_, x)) => SOME (App (l, x))
+    | TreeRec (a, p, l, b, Branch (_, x, y)) =>
+        SOME (App (App (App (App (b, x), y),
+          TreeRec (a, p, l, b, x)), TreeRec (a, p, l, b, y)))
+    | _ => NONE
+
+  (* Bounded eager evaluation; full normal-order normalization is separate. *)
   fun evalFuel (fuel: int) (env: Env) (t: Term) : Term =
     let
       val budget = ref fuel
       fun step (cur: Term) : Term =
-        if !budget <= 0 then cur (* Halts on fuel exhaustion, preventing infinite loops *)
+        if !budget <= 0 then raise EvalFuelExhausted fuel
         else
           let
             val _ = budget := !budget - 1
@@ -728,8 +1323,9 @@ struct
                       step (Fst e2')
                   | Const "snd" =>
                       step (Snd e2')
-                  | App (Const "Pair", a) =>
-                      step (App (App (Const "DunaevPair", a), e2'))
+                  (* [WHY] M1 (2026-12-03): the pair (a, b) is no longer rewritten here to
+                     DunaevPair a b; it is the registered operator definition Pair below, so
+                     it is listed in the definition footprint like every other definition. *)
                   (* [WHY] Membership in EmptySet and V is no longer built in here: it is the
                      registered definitions In_EmptySet and In_V (definitionTable, #8096 step 2),
                      unfolded by conv like every other definition. *)
@@ -737,48 +1333,71 @@ struct
                 end
 
             | Fst e =>
-                let val e' = step e in
-                  case e' of
-                    Pair (a, _) => step a
-                  | _ => Fst e'
-                end
+                let val reduced = Fst (step e)
+                in case iotaStep reduced of SOME result => step result | NONE => reduced end
 
             | Snd e =>
-                let val e' = step e in
-                  case e' of
-                    Pair (_, b) => step b
-                  | _ => Snd e'
-                end
+                let val reduced = Snd (step e)
+                in case iotaStep reduced of SOME result => step result | NONE => reduced end
+
+            | Transport (a, p, x, y, e, px) =>
+                let val reduced = Transport (a, p, x, y, step e, px)
+                in case iotaStep reduced of SOME result => step result | NONE => reduced end
 
             | NatRec (p, base, stepFn, target) =>
-                let
-                  val target' = step target
-                in
-                  case target' of
-                    NatLit 0 => step base
-                  | Succ n =>
-                      let
-                        val prev = NatRec (p, base, stepFn, n)
-                      in
-                        step (App (App (stepFn, n), prev))
-                      end
-                  | _ => NatRec (step p,
-                                 step base,
-                                 step stepFn,
-                                 target')
+                let val target' = step target
+                    val reduced = NatRec (p, base, stepFn, target')
+                in case iotaStep reduced of
+                     SOME result => step result
+                   | NONE => (case target' of NatLit _ => reduced
+                       | _ => NatRec (step p, step base, step stepFn, target'))
                 end
 
+            | TSum (a, b) => TSum ((step a), (step b))
+            | InL (a, b, x) => InL ((step a), (step b), (step x))
+            | InR (a, b, x) => InR ((step a), (step b), (step x))
+            | TTree a => TTree (step a)
+            | Leaf (a, x) => Leaf ((step a), (step x))
+            | Branch (a, l, r) => Branch ((step a), (step l), (step r))
+            | SumRec (a, b, p, l, r, v) =>
+                let val target' = step v
+                    val reduced = SumRec (a, b, p, l, r, target')
+                in case iotaStep reduced of
+                     SOME result => step result
+                   | NONE => SumRec (step a, step b, step p, step l, step r, target')
+                end
+            | TreeRec (a, p, l, b, t) =>
+                let val target' = step t
+                    val reduced = TreeRec (a, p, l, b, target')
+                in case iotaStep reduced of
+                     SOME result => step result
+                   | NONE => TreeRec (step a, step p, step l, step b, target')
+                end
+            | TList a => TList (step a)
+            | Nil a => Nil (step a)
+            | Cons (a, h, t) => Cons (step a, step h, step t)
+            | ListRec (a, p, b, s, target) =>
+                let val target' = step target
+                    val reduced = ListRec (a, p, b, s, target')
+                in case iotaStep reduced of
+                     SOME result => step result
+                   | NONE => ListRec (step a, step p, step b, step s, target')
+                end
             | Let (x, _, e1, e2) =>
                 let val v1 = step e1 in
                   step (subst x v1 e2)
                 end
 
-            | Succ n => Succ (step n)
+            | Succ n =>
+                (case step n of
+                   NatLit k =>
+                     if k < 0 then Succ (NatLit k)
+                     else (NatLit (k + 1) handle Overflow => Succ (NatLit k))
+                 | n' => Succ n')
             | Pair (a, b) => Pair (step a, step b)
             | Pi (x, a, b) => Pi (x, step a, step b)
             | Sigma (x, a, b) => Sigma (x, step a, step b)
             | Id (a, u, v) => Id (step a, step u, step v)
-            | Refine (x, a, p) => Refine (x, step a, step p)
             | other => other
           end
     in
@@ -789,9 +1408,162 @@ struct
   fun eval (env: Env) (t: Term) : Term =
     evalFuel 20000 env t
 
-  (* Full normalization *)
-  fun normalize (env: Env) (t: Term) : Term =
-    eval env t
+  (* Full computational normalization. The caller supplies one shared budget;
+     no recursive subterm or conversion phase can silently reset it. Definitions
+     are unfolded separately: opaque set-theory constants are not algorithms. *)
+  fun makeNormalizer tick (env: Env) =
+    let
+      val envNames = List.map #1 env
+      val envFree = List.concat (List.map (freeVars o #2) env)
+      fun member x xs = List.exists (fn y => y = x) xs
+      (* Reduce the elimination spine before normalizing binder bodies. This
+         is normal-order reduction: discarded arguments need not normalize. *)
+      fun head bound cur =
+        let val _ = tick ()
+            fun h t = head bound t
+        in case cur of
+          Var x => if member x bound then cur else
+            (case List.find (fn (name, _) => name = x) env of
+               SOME (_, value) => head [] value | NONE => cur)
+        | Const c =>
+            (case List.find (fn (name, _) => name = c) env of
+               SOME (_, value) => head [] value | NONE => cur)
+        | App (f, arg) =>
+            (case h f of Lam (x, _, body) => h (subst x arg body)
+             | Const "fst" => h (Fst arg)
+             | Const "snd" => h (Snd arg)
+             | f' => App (f', arg))
+        | Let (x, _, value, body) => h (subst x value body)
+        | Fst p =>
+            let val reduced = Fst (h p)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | Snd p =>
+            let val reduced = Snd (h p)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | NatRec (p, b, s, t) =>
+            let val reduced = NatRec (p, b, s, h t)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | SumRec (a, b, p, l, r, v) =>
+            let val reduced = SumRec (a, b, p, l, r, h v)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | TreeRec (a, p, l, b, t) =>
+            let val reduced = TreeRec (a, p, l, b, h t)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | ListRec (a, p, b, s, t) =>
+            let val reduced = ListRec (a, p, b, s, h t)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | Transport (a, p, x, y, e, px) =>
+            let val reduced = Transport (a, p, x, y, h e, px)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | _ => cur end
+      fun norm bound cur =
+        let
+          val _ = tick ()
+          val cur = head bound cur
+          fun n t = norm bound t
+          fun binder ctor x a b =
+            let
+              val a' = n a
+              (* A free variable inserted from the environment must stay free.
+                 Constants keep their separate namespace even below a binder. *)
+              val x' = if member x envFree orelse member x envNames
+                       then fresh x (envNames @ envFree @ bound @ freeVars b @ freeVars a)
+                       else x
+              val b' = norm (x' :: bound) (if x = x' then b else subst x (Var x') b)
+            in ctor (x', a', b') end
+        in
+          case cur of
+            Var x => if member x bound then cur else
+              (case List.find (fn (name, _) => name = x) env of
+                 SOME (_, value) => norm [] value | NONE => cur)
+          | Const c =>
+              (case List.find (fn (name, _) => name = c) env of
+                 SOME (_, value) => norm [] value | NONE => cur)
+          | Pi (x, a, b) => binder Pi x a b
+          | Sigma (x, a, b) => binder Sigma x a b
+          | Lam (x, a, b) =>
+              (case binder Lam x a b of
+                 Lam (y, a', App (f, Var z)) =>
+                   if y = z andalso not (member y (freeVars f)) then f
+                   else Lam (y, a', App (f, Var z))
+               | result => result)
+          | App (f, arg) =>
+              (case n f of
+                 Lam (x, _, body) => n (subst x arg body)
+               | Const "fst" => n (Fst arg)
+               | Const "snd" => n (Snd arg)
+               | f' => App (f', n arg))
+          | Let (x, _, value, body) => n (subst x value body)
+          | Pair (a, b) => Pair (n a, n b)
+          | Fst p =>
+              let val reduced = Fst (n p)
+              in case iotaStep reduced of SOME result => result | NONE => reduced end
+          | Snd p =>
+              let val reduced = Snd (n p)
+              in case iotaStep reduced of SOME result => result | NONE => reduced end
+          | TSum (a, b) => TSum ((n a), (n b))
+          | InL (a, b, x) => InL ((n a), (n b), (n x))
+          | InR (a, b, x) => InR ((n a), (n b), (n x))
+          | TTree a => TTree (n a)
+          | Leaf (a, x) => Leaf ((n a), (n x))
+          | Branch (a, l, r) => Branch ((n a), (n l), (n r))
+          | SumRec (a, b, p, l, r, v) =>
+              let val target' = n v
+                  val reduced = SumRec (a, b, p, l, r, target')
+              in case iotaStep reduced of
+                   SOME result => n result
+                 | NONE => SumRec (n a, n b, n p, n l, n r, target')
+              end
+          | TreeRec (a, p, l, b, t) =>
+              let val target' = n t
+                  val reduced = TreeRec (a, p, l, b, target')
+              in case iotaStep reduced of
+                   SOME result => n result
+                 | NONE => TreeRec (n a, n p, n l, n b, target')
+              end
+          | TList a => TList (n a)
+          | Nil a => Nil (n a)
+          | Cons (a, h, t) => Cons (n a, n h, n t)
+          | ListRec (a, p, b, s, target) =>
+              let val target' = n target
+                  val reduced = ListRec (a, p, b, s, target')
+              in case iotaStep reduced of
+                   SOME result => n result
+                 | NONE => ListRec (n a, n p, n b, n s, target')
+              end
+          | Id (a, x, y) => Id (n a, n x, n y)
+          | Refl x => Refl (n x)
+          | Succ x =>
+              (case n x of
+                 NatLit k => if k < 0 then Succ (NatLit k)
+                             else (NatLit (k + 1) handle Overflow => Succ (NatLit k))
+               | x' => Succ x')
+          | NatRec (p, b, s, target) =>
+              let val target' = n target
+                  val reduced = NatRec (p, b, s, target')
+              in case iotaStep reduced of
+                   SOME result => n result
+                 | NONE => NatRec (n p, n b, n s, target')
+              end
+          | Transport (a, p, x, y, e, px) =>
+              let val e' = n e
+                  val reduced = Transport (a, p, x, y, e', px)
+              in case iotaStep reduced of
+                   SOME result => n result
+                 | NONE => Transport (n a, n p, n x, n y, e', n px)
+              end
+          | other => other
+        end
+    in norm [] end
+
+  fun fuelCounter fuel =
+    let val remaining = ref fuel in
+      fn () => if !remaining <= 0 then raise EvalFuelExhausted fuel
+               else remaining := !remaining - 1
+    end
+
+  fun normalizeFuel fuel env t = makeNormalizer (fuelCounter fuel) env t
+  fun normalize env t = normalizeFuel 20000 env t
 
   (* Sound Alpha Equivalence via Bound Variable Renaming Environment *)
   fun alphaEqEnv (renaming: (string * string) list) (t1: Term) (t2: Term) : bool =
@@ -801,6 +1573,19 @@ struct
     | (TSet, TSet) => true
     | (TClass, TClass) => true
     | (TNat, TNat) => true
+    | (TSum (a, b), TSum (a2, b2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b], [a2, b2])
+    | (InL (a, b, x), InL (a2, b2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x], [a2, b2, x2])
+    | (InR (a, b, x), InR (a2, b2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x], [a2, b2, x2])
+    | (SumRec (a, b, p, l, r, v), SumRec (a2, b2, p2, l2, r2, v2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, p, l, r, v], [a2, b2, p2, l2, r2, v2])
+    | (TTree a, TTree a2) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a], [a2])
+    | (Leaf (a, x), Leaf (a2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, x], [a2, x2])
+    | (Branch (a, l, r), Branch (a2, l2, r2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, l, r], [a2, l2, r2])
+    | (TreeRec (a, p, l, b, t), TreeRec (a2, p2, l2, b2, t2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, p, l, b, t], [a2, p2, l2, b2, t2])
+    | (TList a, TList b) => alphaEqEnv renaming a b
+    | (Nil a, Nil b) => alphaEqEnv renaming a b
+    | (Cons (a, h, t), Cons (b, j, u)) => ListPair.allEq (fn (x, y) => alphaEqEnv renaming x y) ([a, h, t], [b, j, u])
+    | (ListRec (a, p, z, s, t), ListRec (b, q, w, st, u)) =>
+        ListPair.allEq (fn (x, y) => alphaEqEnv renaming x y) ([a, p, z, s, t], [b, q, w, st, u])
     | (NatLit n1, NatLit n2) => n1 = n2
     | (Succ n1, Succ n2) => alphaEqEnv renaming n1 n2
     | (Var x, Var y) =>
@@ -827,9 +1612,6 @@ struct
         alphaEqEnv renaming a1 a2 andalso
         alphaEqEnv renaming u1 u2 andalso
         alphaEqEnv renaming v1 v2
-    | (Refine (x, a1, p1), Refine (y, a2, p2)) =>
-        alphaEqEnv renaming a1 a2 andalso
-        alphaEqEnv ((x, y) :: renaming) p1 p2
     | (Lam (x, a1, b1), Lam (y, a2, b2)) =>
         alphaEqEnv renaming a1 a2 andalso
         alphaEqEnv ((x, y) :: renaming) b1 b2
@@ -851,6 +1633,9 @@ struct
         alphaEqEnv renaming a1 a2 andalso alphaEqEnv renaming b1 b2
     | (Fst e1, Fst e2) => alphaEqEnv renaming e1 e2
     | (Snd e1, Snd e2) => alphaEqEnv renaming e1 e2
+    | (Transport (a, p, x, y, e, px), Transport (b, q, u, v, f, qu)) =>
+        ListPair.allEq (fn (l, r) => alphaEqEnv renaming l r)
+          ([a, p, x, y, e, px], [b, q, u, v, f, qu])
     | (Refl v1, Refl v2) => alphaEqEnv renaming v1 v2
     | (NatRec (p1, b1, s1, t1), NatRec (p2, b2, s2, t2)) =>
         alphaEqEnv renaming p1 p2 andalso
@@ -894,6 +1679,7 @@ struct
     | DefMemberTyped of string * Term list * Term   (* membership definition whose parameters
                                                        are not all classes (types listed) *)
     | DefClass of string * Term                     (* a class constant defined as a class term *)
+    | DefOperator of string * int * Term            (* c %1 ... %n == body, a class term (M1) *)
 
   local
     fun v i = Var ("%" ^ Int.toString i)
@@ -908,11 +1694,27 @@ struct
     fun dp a b = App (App (Const "DunaevPair", a), b)
   in
     val definitionTable : Definition list = [
+      (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (3.76); before 2026-12-03 eval
+         rewrote it silently. *)
+      DefOperator ("Pair", 2, dp (v 1) (v 2)),
       DefPred ("Set", 1, existsP ("Y", TClass, inT (v 1) (Var "Y"))),
       DefPred ("Proper", 1, impl (App (Const "Set", v 1), Const "False")),
       DefPred ("Subset", 2, Pi ("z", TClass, impl (inT (Var "z") (v 1), inT (Var "z") (v 2)))),
       DefPred ("Ord", 1, andP (App (Const "Trans", v 1),
                                Pi ("B", TClass, impl (inT (Var "B") (v 1), App (Const "Trans", Var "B"))))),
+      (* [WHY] #8114: Trans, Ind and On as in MKTD1 3.15, 3.55 and 3.17 (On = {w | Ord(w)}, so its
+         members are the sets that are ordinals); the successor stays the constant SuccOrd. *)
+      DefPred ("Trans", 1, Pi ("B", TClass, impl (inT (Var "B") (v 1), App (App (Const "Subset", Var "B"), v 1)))),
+      DefPred ("Ind", 1, andP (inT (Const "EmptySet") (v 1),
+                               Pi ("y", TClass, impl (inT (Var "y") (v 1), inT (App (Const "SuccOrd", Var "y")) (v 1))))),
+      DefMember ("On", 0, andP (App (Const "Set", m), App (Const "Ord", m))),
+      (* [WHY] #8114: the successor a u {a}, as in MKTD1 3.55 DefInductiveClass. *)
+      DefOperator ("SuccOrd", 1, App (App (Const "BinUnion", v 1), App (Const "Singleton", v 1))),
+      (* [WHY] #8114: |K| = On n Inter{a | a in On and K <= a}, as MKTD1 3.41 DefCardinality; the
+         order CardLessEq (MKTD1 3.40) is still an undefined constant in MKTD2. *)
+      DefOperator ("CardOf", 1, App (App (Const "BinInter", Const "On"),
+        App (Const "Inter", App (Const "Kappa", Lam ("a", TClass,
+          andP (inT (Var "a") (Const "On"), App (App (Const "CardLessEq", v 1), Var "a"))))))),
       DefPred ("Func", 1, Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass,
                  impl (andP (inT (dp (Var "x") (Var "y")) (v 1), inT (dp (Var "x") (Var "z")) (v 1)),
                        Id (TClass, Var "y", Var "z")))))),
@@ -922,6 +1724,10 @@ struct
          {x | True} (as in NBGCompiler), so membership in them is the Kappa definition. *)
       DefClass ("EmptySet", App (Const "Kappa", Lam ("x", TClass, Const "False"))),
       DefClass ("V", App (Const "Kappa", Lam ("x", TClass, Const "True"))),
+      (* [WHY] Power(X) = {y | y subset X}; comprehension admits only sets.
+         This is the guarded DefPowerClass definition of the class theory. *)
+      DefMember ("Power", 1, andP (App (Const "Set", m),
+                                  App (App (Const "Subset", m), v 1))),
       DefMember ("omega", 0, Pi ("Q", TClass, impl (App (Const "Ind", Var "Q"), inT m (Var "Q")))),
       DefMember ("BinUnion", 2, orP (inT m (v 1), inT m (v 2))),
       DefMember ("BinInter", 2, andP (inT m (v 1), inT m (v 2))),
@@ -934,6 +1740,17 @@ struct
       DefMember ("UPair", 2, andP (App (Const "Set", m),
                                   orP (Id (TClass, m, v 1), Id (TClass, m, v 2)))),
       DefMember ("Restrict", 2, andP (inT m (v 1), inT (App (Const "pr1", m)) (v 2))),
+      (* [WHY] Match MKTD1 DefBigDomain and the guarded DefValueAtArg.
+         Off-domain evaluation is V, so every set is a member of that value;
+         a represented empty value instead has no members. *)
+      DefMember ("Dom", 1, andP (App (Const "Set", m),
+        existsP ("y", TClass, inT (dp m (Var "y")) (v 1)))),
+      DefMember ("ValOf", 2, andP (App (Const "Set", m),
+        orP (
+          existsP ("s", TClass,
+            andP (inT (dp (v 2) (Var "s")) (v 1), inT m (Var "s"))),
+          impl (existsP ("s", TClass, inT (dp (v 2) (Var "s")) (v 1)),
+                Const "False")))),
       DefPairMember ("SigmaModel", 1, andP (inT (Var "%x") (App (Const "Dom", v 1)),
                                             inT (Var "%y") (App (App (Const "ValOf", v 1), Var "%x")))),
       DefMember ("PiModel", 1, andP (App (Const "Set", m), Pi ("u", TClass,
@@ -951,6 +1768,59 @@ struct
     | definitionName (DefPairMember (c, _, _)) = "InPair_" ^ c
     | definitionName (DefMemberTyped (c, _, _)) = "In_" ^ c
     | definitionName (DefClass (c, _)) = c
+    | definitionName (DefOperator (c, _, _)) = c
+
+  (* the head constant a definition defines, and its body (for the load-time checks of M1) *)
+  fun definitionHead (DefPred (c, _, _)) = c
+    | definitionHead (DefMember (c, _, _)) = c
+    | definitionHead (DefPairMember (c, _, _)) = c
+    | definitionHead (DefMemberTyped (c, _, _)) = c
+    | definitionHead (DefClass (c, _)) = c
+    | definitionHead (DefOperator (c, _, _)) = c
+  fun definitionBody (DefPred (_, _, b)) = b
+    | definitionBody (DefMember (_, _, b)) = b
+    | definitionBody (DefPairMember (_, _, b)) = b
+    | definitionBody (DefMemberTyped (_, _, b)) = b
+    | definitionBody (DefClass (_, b)) = b
+    | definitionBody (DefOperator (_, _, b)) = b
+  (* template parameter names a body may use free *)
+  fun definitionParams (DefPred (_, n, _)) = List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
+    | definitionParams (DefMember (_, n, _)) = "%0" :: List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
+    | definitionParams (DefPairMember (_, n, _)) = ["%x", "%y"] @ List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
+    | definitionParams (DefMemberTyped (_, tys, _)) = "%0" :: List.tabulate (List.length tys, fn i => "%" ^ Int.toString (i + 1))
+    | definitionParams (DefClass _) = []
+    | definitionParams (DefOperator (_, n, _)) = List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
+
+  (* constants occurring in a term *)
+  fun constsOf (t: Term) : string list =
+    case t of
+      Const c => [c]
+    | Succ n => constsOf n
+    | Pi (_, a, b) => constsOf a @ constsOf b
+    | Sigma (_, a, b) => constsOf a @ constsOf b
+    | Id (a, u, w) => constsOf a @ constsOf u @ constsOf w
+    | Lam (_, a, b) => constsOf a @ constsOf b
+    | App (e1, e2) => constsOf e1 @ constsOf e2
+    | Pair (e1, e2) => constsOf e1 @ constsOf e2
+    | Fst e => constsOf e
+    | Snd e => constsOf e
+    | Transport (a, p, x, y, e, px) => List.concat (List.map constsOf [a, p, x, y, e, px])
+    | TSum (a, b) => List.concat (List.map constsOf [a, b])
+    | InL (a, b, x) => List.concat (List.map constsOf [a, b, x])
+    | InR (a, b, x) => List.concat (List.map constsOf [a, b, x])
+    | SumRec (a, b, p, l, r, v) => List.concat (List.map constsOf [a, b, p, l, r, v])
+    | TTree a => List.concat (List.map constsOf [a])
+    | Leaf (a, x) => List.concat (List.map constsOf [a, x])
+    | Branch (a, l, r) => List.concat (List.map constsOf [a, l, r])
+    | TreeRec (a, p, l, b, t) => List.concat (List.map constsOf [a, p, l, b, t])
+    | TList a => constsOf a
+    | Nil a => constsOf a
+    | Cons (a, h, t) => List.concat (List.map constsOf [a, h, t])
+    | ListRec (a, p, b, s, t) => List.concat (List.map constsOf [a, p, b, s, t])
+    | Refl e => constsOf e
+    | NatRec (p, b, s, target) => constsOf p @ constsOf b @ constsOf s @ constsOf target
+    | Let (_, ty, e1, e2) => constsOf ty @ constsOf e1 @ constsOf e2
+    | _ => []
 
   (* head constant and arguments of an application spine *)
   fun spine (App (f, a)) = (case spine f of SOME (c, args) => SOME (c, args @ [a]) | NONE => NONE)
@@ -1003,6 +1873,10 @@ struct
                                   then SOME (instantiate body (("%0", z) :: paramBinds args)) else NONE
              | NONE => NONE)
         | (DefClass (c, body), Const c') => if c = c' then SOME body else NONE
+        | (DefOperator (c, n, body), _) =>
+            (case spine t of
+               SOME (c', args) => if c' = c andalso List.length args = n then SOME (instantiate body (paramBinds args)) else NONE
+             | NONE => NONE)
         | (DefMemberTyped (c, tys, body), App (App (Const "In", z), opT)) =>
             (case spine opT of
                SOME (c', args) => if c' = c andalso List.length args = List.length tys
@@ -1020,7 +1894,11 @@ struct
       first definitionTable
     end
 
-  fun unfoldDefs (t: Term) : Term =
+  fun unfoldDefsWith tick (t: Term) : Term =
+    let
+      val _ = tick ()
+      fun unfoldDefs t = unfoldDefsWith tick t
+    in
     case lookupDefinition t of
       SOME u => unfoldDefs u
     | NONE =>
@@ -1029,7 +1907,6 @@ struct
     | Pi (x, a, b) => Pi (x, unfoldDefs a, unfoldDefs b)
     | Sigma (x, a, b) => Sigma (x, unfoldDefs a, unfoldDefs b)
     | Id (a, u, v) => Id (unfoldDefs a, unfoldDefs u, unfoldDefs v)
-    | Refine (x, a, p) => Refine (x, unfoldDefs a, unfoldDefs p)
     | Lam (x, a, b) => Lam (x, unfoldDefs a, unfoldDefs b)
     | App (e1, e2) =>
         (* an argument may unfold into a definitional redex (z in V, V := Kappa ...) *)
@@ -1041,36 +1918,109 @@ struct
     | Pair (e1, e2) => Pair (unfoldDefs e1, unfoldDefs e2)
     | Fst e => Fst (unfoldDefs e)
     | Snd e => Snd (unfoldDefs e)
+    | Transport (a, p, x, y, e, px) =>
+        Transport (unfoldDefs a, unfoldDefs p, unfoldDefs x, unfoldDefs y,
+          unfoldDefs e, unfoldDefs px)
+    | TSum (a, b) => TSum ((unfoldDefs a), (unfoldDefs b))
+    | InL (a, b, x) => InL ((unfoldDefs a), (unfoldDefs b), (unfoldDefs x))
+    | InR (a, b, x) => InR ((unfoldDefs a), (unfoldDefs b), (unfoldDefs x))
+    | SumRec (a, b, p, l, r, v) => SumRec ((unfoldDefs a), (unfoldDefs b), (unfoldDefs p), (unfoldDefs l), (unfoldDefs r), (unfoldDefs v))
+    | TTree a => TTree (unfoldDefs a)
+    | Leaf (a, x) => Leaf ((unfoldDefs a), (unfoldDefs x))
+    | Branch (a, l, r) => Branch ((unfoldDefs a), (unfoldDefs l), (unfoldDefs r))
+    | TreeRec (a, p, l, b, t) => TreeRec ((unfoldDefs a), (unfoldDefs p), (unfoldDefs l), (unfoldDefs b), (unfoldDefs t))
+    | TList a => TList (unfoldDefs a)
+    | Nil a => Nil (unfoldDefs a)
+    | Cons (a, h, t) => Cons (unfoldDefs a, unfoldDefs h, unfoldDefs t)
+    | ListRec (a, p, b, s, t) => ListRec (unfoldDefs a, unfoldDefs p, unfoldDefs b, unfoldDefs s, unfoldDefs t)
     | Refl v => Refl (unfoldDefs v)
     | NatRec (p, b, s, target) =>
         NatRec (unfoldDefs p, unfoldDefs b, unfoldDefs s, unfoldDefs target)
     | Let (x, ty, e1, e2) =>
         Let (x, unfoldDefs ty, unfoldDefs e1, unfoldDefs e2)
     | other => other
-
-  (* Definitional conversion checker *)
-  fun conv (env: Env) (t1: Term) (t2: Term) : bool =
-    let
-      val n1 = normalize env t1
-      val n2 = normalize env t2
-    in
-      n1 = n2 orelse alphaEq n1 n2 orelse
-      (* [WHY] #8096: one delta-step at the head of one side, then beta. Full unfolding of
-         both sides can stop at different depths for a self-referential definition
-         (x in {x | ~ x in x}), where a single step already meets the other side. *)
-      (case lookupDefinition n1 of
-         SOME u => alphaEq (normalize env u) n2
-       | NONE => false) orelse
-      (case lookupDefinition n2 of
-         SOME u => alphaEq n1 (normalize env u)
-       | NONE => false) orelse
-      let
-        val u1 = unfoldDefs (normalize env (unfoldDefs n1))
-        val u2 = unfoldDefs (normalize env (unfoldDefs n2))
-      in
-        u1 = u2 orelse alphaEq u1 u2
-      end
     end
+
+  fun unfoldDefs t = unfoldDefsWith (fuelCounter 20000) t
+
+  (* Full computational conversion plus bounded definition exposure. Shared
+     fuel covers both operands and every repeated beta/delta phase. A closed
+     formula may expose itself through comprehension: exhaustion is observable,
+     not a negative result and not evidence for a normalization theorem. *)
+  fun convFuel fuel env t1 t2 =
+    let
+      val tick = fuelCounter fuel
+      val normal = makeNormalizer tick env
+      fun same a b = a = b orelse alphaEq a b
+      (* Expose definitions in a neutral elimination spine, without saturating
+         binder bodies. E.g. In z V becomes In z (Kappa ...), then its registered
+         membership rule becomes visible. Rigid constructor mismatches stop. *)
+      fun expose t =
+        let val _ = tick () in
+          case lookupDefinition t of SOME u => u | NONE =>
+          case t of
+            App (f, x) => App (expose f, expose x)
+          | SumRec (a, b, p, l, r, v) => SumRec (a, b, p, l, r, expose v)
+          | TreeRec (a, p, l, b, t) => TreeRec (a, p, l, b, expose t)
+          | ListRec (a, p, b, s, t) => ListRec (a, p, b, s, expose t)
+          | Fst x => Fst (expose x)
+          | Snd x => Snd (expose x)
+          | NatRec (p, z, st, n) => NatRec (p, z, st, expose n)
+          | Transport (t, p, x, y, e, px) => Transport (t, p, x, y, expose e, px)
+          | _ => t
+        end
+      fun loop a b =
+        let
+          val _ = tick ()
+          fun both xs ys = ListPair.allEq (fn (x, y) => loop x y) (xs, ys)
+          fun binders x a1 b1 y a2 b2 =
+            let val z = fresh "%conv" (x :: y :: freeVars b1 @ freeVars b2)
+            in loop a1 a2 andalso loop (subst x (Var z) b1) (subst y (Var z) b2) end
+          fun structural () = case (a, b) of
+              (Pi (x, a1, b1), Pi (y, a2, b2)) => binders x a1 b1 y a2 b2
+            | (Sigma (x, a1, b1), Sigma (y, a2, b2)) => binders x a1 b1 y a2 b2
+            | (Lam (x, a1, b1), Lam (y, a2, b2)) => binders x a1 b1 y a2 b2
+            | (App (f, x), App (g, y)) => both [f, x] [g, y]
+            | (Pair (x, y), Pair (u, v)) => both [x, y] [u, v]
+            | (Id (t, x, y), Id (u, v, w)) => both [t, x, y] [u, v, w]
+            | (TSum (a, b), TSum (a2, b2)) => both [a, b] [a2, b2]
+            | (InL (a, b, x), InL (a2, b2, x2)) => both [a, b, x] [a2, b2, x2]
+            | (InR (a, b, x), InR (a2, b2, x2)) => both [a, b, x] [a2, b2, x2]
+            | (SumRec (a, b, p, l, r, v), SumRec (a2, b2, p2, l2, r2, v2)) => both [a, b, p, l, r, v] [a2, b2, p2, l2, r2, v2]
+            | (TTree a, TTree a2) => both [a] [a2]
+            | (Leaf (a, x), Leaf (a2, x2)) => both [a, x] [a2, x2]
+            | (Branch (a, l, r), Branch (a2, l2, r2)) => both [a, l, r] [a2, l2, r2]
+            | (TreeRec (a, p, l, b, t), TreeRec (a2, p2, l2, b2, t2)) => both [a, p, l, b, t] [a2, p2, l2, b2, t2]
+            | (TList x, TList y) => loop x y
+            | (Nil x, Nil y) => loop x y
+            | (Cons (a, h, t), Cons (b, j, u)) => both [a, h, t] [b, j, u]
+            | (ListRec (a, p, z, st, t), ListRec (b, q, w, step, u)) => both [a, p, z, st, t] [b, q, w, step, u]
+            | (Succ x, Succ y) => loop x y
+            | (Fst x, Fst y) => loop x y
+            | (Snd x, Snd y) => loop x y
+            | (Refl x, Refl y) => loop x y
+            | (NatRec (p, z, st, n), NatRec (q, w, step, m)) => both [p, z, st, n] [q, w, step, m]
+            | (Transport (t, p, x, y, e, px), Transport (u, q, v, w, f, qv)) =>
+                both [t, p, x, y, e, px] [u, q, v, w, f, qv]
+            | _ => false
+        in
+          same a b orelse structural () orelse
+          (* Compare common subterms before exposing definitions. In particular,
+             R = Set(K) /\ R can be compared after one unfolding without
+             expanding the shared R forever. *)
+          (case (lookupDefinition a, lookupDefinition b) of
+             (SOME u, SOME v) => loop (normal u) (normal v)
+           | (SOME u, NONE) => loop (normal u) b
+           | (NONE, SOME v) => loop a (normal v)
+           | (NONE, NONE) =>
+               let val a' = normal (expose a)
+                   val b' = normal (expose b)
+               in if same a a' andalso same b b' then false else loop a' b' end)
+        end
+
+    in loop (normal t1) (normal t2) end
+
+  fun conv env t1 t2 = convFuel 20000 env t1 t2
 
 end;
 
@@ -1082,15 +2032,15 @@ end;
   Bidirectional Dependent Type Checker for Obelisk.
 
   FOUNDATIONAL SEMANTICS:
-    - Non-Computational Classical Semantics: Obelisk formalizes classical set theory
-      with Global Choice and classical logic. The semantics is declarative, not computational.
-    - Compile-to-Check Invariant: The compiler checks well-typedness of derivations.
-      Bytecode is NEVER produced.
-    - Technically type theory may be computational without choice, but choice is mandatory
-      for classical mathematics.
+    - The mathematical signature formalizes classical set theory with explicit
+      postulates. The pure dependent core also computes by structural recursion.
+    - This checker validates derivations; it does not emit bytecode. ODL programs
+      checked by it may implement compilers and produce ordinary instruction data.
+    - Classical logic and Choice are distinct assumptions. The supplied theorem
+      signature specifies its set-theoretic and choice postulates explicitly.
 
   Features:
-    - Types depending on values (Pi, Sigma, Id, Refinement).
+    - Types depending on values (Pi, Sigma, Id).
     - Dependent Application: (f a) has type B[x := a] when f has type Pi (x:A) -> B.
     - Dependent Pairs: (a, b) has type Sigma (x:A) * B where b has type B[x := a].
     - Propositional Equality: Id A x y with Refl witness.
@@ -1136,12 +2086,18 @@ struct
   (* Bidirectional checking: infer type of term *)
   fun inferIn (signatureCtx: Context) (ctx: Context) (t: Term) : Term =
     case t of
-      Universe i => Universe (i + 1)
+      (* [WHY] The raw AST stores machine integers, but the model's universe
+         levels and natural literals range over nonnegative integers only. *)
+      Universe i =>
+        if i < 0 then raise TypeError "Universe level must be nonnegative"
+        else (Universe (i + 1)
+              handle Overflow => raise TypeError "Universe successor exceeds integer range")
     | TProp => Universe 0
     | TSet => Universe 0
     | TClass => Universe 1
     | TNat => Universe 0
-    | NatLit _ => TNat
+    | NatLit n =>
+        if n < 0 then raise TypeError "Natural literal must be nonnegative" else TNat
     | Succ n =>
         let val _ = checkIn signatureCtx ctx n TNat in
           TNat
@@ -1153,16 +2109,15 @@ struct
     (* [WHY] Formation rules (audit #8079): every domain/codomain/carrier must be
        a TYPE, i.e. its own type must normalize to a sort (Universe i or TProp).
        The previous fallback `| _ => Universe 0` accepted numerals and other
-       terms as types, and Refine always landed in Universe 0, so that
-       Refine (x : Universe 0 | p) : Universe 0 (the Type:Type pattern).
+       terms as types, and the refinement type (retired in M3, 2026-12-03) always
+       landed in Universe 0 (the Type:Type pattern).
        Sorting discipline (CIC-style):
          - Pi into a proposition is a proposition (impredicative Prop; sound in
            the proof-irrelevant model Prop = {false, true}).
          - Sigma is a proposition only if BOTH components are propositions; a
            strong Sigma over a large carrier must never live in Prop (Coquand).
          - Otherwise Pi/Sigma live predicatively in Universe (max i j), TProp
-           counting as level 0 (TProp : Universe 0).
-         - Refine (x : A | p) lives in the sort of A. *)
+           counting as level 0 (TProp : Universe 0). *)
     | Pi (x, a, b) =>
         let
           val sortA = sortOfIn signatureCtx ctx a
@@ -1194,14 +2149,6 @@ struct
           TProp
         end
 
-    | Refine (x, a, p) =>
-        let
-          val sortA = sortOfIn signatureCtx ctx a
-          val (x', p') = openBinder ctx x p (freeVars a)
-          val _ = checkIn signatureCtx ((x', a) :: ctx) p' TProp
-        in
-          sortA
-        end
 
     | Lam (x, a, body) =>
         let
@@ -1260,6 +2207,98 @@ struct
           | _ => raise TypeError ("Snd expects Sigma/Pair type, got: " ^ termToString pTy)
         end
 
+    (* Fixed positive sums and trees live in Type, including Prop carriers. *)
+    | TSum (a, b) =>
+        let fun level t = case sortOfIn signatureCtx ctx t of
+                  TProp => 0 | Universe n => n
+                | _ => raise TypeError "Sum carrier is not a type"
+        in Universe (Int.max (level a, level b)) end
+    | InL (a, b, x) =>
+        (ignore (sortOfIn signatureCtx ctx (TSum (a, b)));
+         checkIn signatureCtx ctx x a; TSum (a, b))
+    | InR (a, b, x) =>
+        (ignore (sortOfIn signatureCtx ctx (TSum (a, b)));
+         checkIn signatureCtx ctx x b; TSum (a, b))
+    | SumRec (a, b, p, l, r, target) =>
+        let
+          val sumTy = TSum (a, b)
+          val _ = sortOfIn signatureCtx ctx sumTy
+          val _ = checkIn signatureCtx ctx target sumTy
+          val _ = checkRecursorMotive signatureCtx ctx "SumRec" "sum" sumTy p
+          val x = fresh "payload" (freeVars a @ freeVars b @ freeVars p)
+          val _ = checkIn signatureCtx ctx l
+            (Pi (x, a, App (p, InL (a, b, Var x))))
+          val _ = checkIn signatureCtx ctx r
+            (Pi (x, b, App (p, InR (a, b, Var x))))
+        in eval [] (App (p, target)) end
+    | TTree a =>
+        (case sortOfIn signatureCtx ctx a of TProp => Universe 0 | s => s)
+    | Leaf (a, x) =>
+        (ignore (sortOfIn signatureCtx ctx a);
+         checkIn signatureCtx ctx x a; TTree a)
+    | Branch (a, l, r) =>
+        (ignore (sortOfIn signatureCtx ctx a);
+         checkIn signatureCtx ctx l (TTree a);
+         checkIn signatureCtx ctx r (TTree a); TTree a)
+    | TreeRec (a, p, leafCase, branchCase, target) =>
+        let
+          val _ = sortOfIn signatureCtx ctx a
+          val treeTy = TTree a
+          val _ = checkIn signatureCtx ctx target treeTy
+          val _ = checkRecursorMotive signatureCtx ctx "TreeRec" "tree" treeTy p
+          val used = freeVars a @ freeVars p
+          val x = fresh "payload" used
+          val l = fresh "left" used
+          val r = fresh "right" (l :: used)
+          val il = fresh "ihLeft" (r :: l :: used)
+          val ir = fresh "ihRight" (il :: r :: l :: used)
+          val _ = checkIn signatureCtx ctx leafCase
+            (Pi (x, a, App (p, Leaf (a, Var x))))
+          val stepTy = Pi (l, treeTy, Pi (r, treeTy,
+            Pi (il, App (p, Var l), Pi (ir, App (p, Var r),
+              App (p, Branch (a, Var l, Var r))))))
+          val _ = checkIn signatureCtx ctx branchCase stepTy
+        in eval [] (App (p, target)) end
+
+    (* A fixed strictly positive data type; List never inhabits Prop. *)
+    | TList a =>
+        (case sortOfIn signatureCtx ctx a of TProp => Universe 0 | s => s)
+    | Nil a => (ignore (sortOfIn signatureCtx ctx a); TList a)
+    | Cons (a, h, t) =>
+        (ignore (sortOfIn signatureCtx ctx a);
+         checkIn signatureCtx ctx h a;
+         checkIn signatureCtx ctx t (TList a); TList a)
+    | ListRec (a, p, b, s, target) =>
+        let
+          val _ = sortOfIn signatureCtx ctx a
+          val listTy = TList a
+          val _ = checkIn signatureCtx ctx target listTy
+          val _ = checkRecursorMotive signatureCtx ctx "ListRec" "list" listTy p
+          val _ = checkIn signatureCtx ctx b (App (p, Nil a))
+          val used = freeVars a @ freeVars p
+          val h = fresh "head" used
+          val t = fresh "tail" (h :: used)
+          val ih = fresh "ih" (t :: h :: used)
+          val stepTy = Pi (h, a, Pi (t, listTy,
+            Pi (ih, App (p, Var t), App (p, Cons (a, Var h, Var t)))))
+          val _ = checkIn signatureCtx ctx s stepTy
+        in eval [] (App (p, target)) end
+
+    | Transport (a, p, x, y, e, px) =>
+        let
+          (* [WHY] Prop-only elimination: no witness extraction or large
+             elimination from proof-irrelevant identity into computational data. *)
+          val _ = sortOfIn signatureCtx ctx a
+          val binder = fresh "_transport" (freeVars a)
+          val _ = checkIn signatureCtx ctx p (Pi (binder, a, TProp))
+          val _ = checkIn signatureCtx ctx x a
+          val _ = checkIn signatureCtx ctx y a
+          val _ = checkIn signatureCtx ctx e (Id (a, x, y))
+          val _ = checkIn signatureCtx ctx px (App (p, x))
+        in
+          eval [] (App (p, y))
+        end
+
     | Refl x =>
         let
           val a = inferIn signatureCtx ctx x
@@ -1296,9 +2335,16 @@ struct
         let
           val _ = sortOfIn signatureCtx ctx ty
           val _ = checkIn signatureCtx ctx e1 ty
-          val (x', e2') = openBinder ctx x e2 (freeVars ty)
+          (* Keep the checked annotation while exposing the local definition
+             to conversion. Raw inlining loses dependent Sigma ascriptions;
+             an opaque context entry instead loses the defining equality. *)
+          val k = fresh "_letValue" (freeVars ty)
+          val ascribed = App (Lam (k, ty, Var k), e1)
         in
-          eval [] (subst x' e1 (inferIn signatureCtx ((x', ty) :: ctx) e2'))
+          (* The common ascription form already has a checked result type.
+             Do not recheck its value through another identity application. *)
+          if e2 = Var x then eval [] ty
+          else eval [] (inferIn signatureCtx ctx (subst x ascribed e2))
         end
 
   (* The sort of a type: its own type, normalized, which must be Universe i or
@@ -1310,6 +2356,17 @@ struct
     | s => raise TypeError ("Not a type: " ^ termToString a ^
                             " has type " ^ termToString s ^
                             ", which is not a sort (Universe i or Prop)")
+
+  (* [WHY] Lists, sums and trees share the same motive formation check;
+     branch types and freshness remain specific to each recursor. *)
+  and checkRecursorMotive signatureCtx ctx name carrier expectedDomain motive =
+    case eval [] (inferIn signatureCtx ctx motive) of
+      Pi (_, domain, codomain) =>
+        if conv [] domain expectedDomain then
+          (case codomain of Universe _ => () | TProp => ()
+           | _ => raise TypeError (name ^ " motive must land in Type or Prop"))
+        else raise TypeError (name ^ " motive has the wrong " ^ carrier ^ " domain")
+    | _ => raise TypeError (name ^ " expects a family over " ^ carrier ^ "s")
 
   and sortLevel (s: Term) : int =
     case s of
@@ -1377,9 +2434,13 @@ struct
           let
             val _ = sortOfIn signatureCtx ctx ty
             val _ = checkIn signatureCtx ctx e1 ty
-            val (x, e2) = openBinder ctx x0 e2_0 (freeVars ty @ freeVars expectedNorm)
+            val k = fresh "_letValue" (freeVars ty)
+            val ascribed = App (Lam (k, ty, Var k), e1)
           in
-            checkIn signatureCtx ((x, ty) :: ctx) e2 expectedNorm
+            if e2_0 = Var x0 then
+              (if conv [] ty expectedNorm then ()
+               else raise TypeError "Let ascription does not match the expected type")
+            else checkIn signatureCtx ctx (subst x0 ascribed e2_0) expectedNorm
           end
 
       | _ =>
@@ -1473,19 +2534,158 @@ end;
 
 (*** END MODULE: dependent_typechecker.ML ***)
 
+(*** BEGIN MODULE: dependent_computation.ML ***)
+(* Checked inspection of computational normal forms. This reports an observed
+   result, not a proof of termination/canonicity for every term in the calculus. *)
+structure DependentComputation =
+struct
+  open DependentSyntax
+  datatype ResultKind = Numeral | ListForm | SumForm | TreeForm | Function | PairForm | ProofForm | TypeForm | Neutral
+  type Report = {normal: Term, ty: Term, kind: ResultKind,
+                 freeVariables: string list, constants: string list}
+  fun kindName Numeral = "natural-number value"
+    | kindName ListForm = "constructor list (elements may be neutral)"
+    | kindName SumForm = "sum constructor (payload may be neutral)"
+    | kindName TreeForm = "constructor tree (labels may be neutral)"
+    | kindName Function = "function normal form"
+    | kindName PairForm = "pair normal form (inspect components to extract data)"
+    | kindName ProofForm = "proof normal form (not a projected data witness)"
+    | kindName TypeForm = "type/proposition normal form"
+    | kindName Neutral = "neutral normal form (no concrete data result)"
+  fun unique xs = List.foldl (fn (x, acc) =>
+    if List.exists (fn y => y = x) acc then acc else acc @ [x]) [] xs
+  fun inspectAs fuel ctx term ty : Report =
+    let
+      val _ = case DependentTypeChecker.illFormedContextEntries ctx of
+                [] => ()
+              | _ => raise DependentTypeChecker.TypeError "Computation inspection requires a well-formed signature"
+      val _ = DependentTypeChecker.sortOf ctx ty
+      val _ = DependentTypeChecker.check ctx term ty
+      val tick = DependentEval.fuelCounter fuel
+      val normalizer = DependentEval.makeNormalizer tick []
+      val value = normalizer term
+      val ty' = normalizer ty
+      (* A second kernel check is a useful implementation guard, not a general
+         subject-reduction theorem. Verification has its own conversion budget. *)
+      val _ = DependentTypeChecker.check ctx value ty
+      fun numeral (NatLit n) = n >= 0
+        | numeral (Succ n) = numeral n
+        | numeral _ = false
+      fun constructorList (Nil _) = true
+        | constructorList (Cons (_, _, t)) = constructorList t
+        | constructorList _ = false
+      fun constructorTree (Leaf _) = true
+        | constructorTree (Branch (_, l, r)) = constructorTree l andalso constructorTree r
+        | constructorTree _ = false
+      val kind =
+        if ty' = TNat andalso numeral value then Numeral
+        else case ty' of
+          Universe _ => TypeForm
+        | TProp => TypeForm
+        | _ =>
+          if DependentTypeChecker.sortOf ctx ty = TProp then ProofForm
+          else case (ty', value) of
+            (TSum _, InL _) => SumForm
+          | (TSum _, InR _) => SumForm
+          | (TTree _, _) => if constructorTree value then TreeForm else Neutral
+          | (TList _, Nil _) => ListForm
+          | (TList _, Cons _) => if constructorList value then ListForm else Neutral
+          | (Pi _, Lam _) => Function
+          | (Sigma _, Pair _) => PairForm
+          | _ => Neutral
+    in {normal = value, ty = ty', kind = kind,
+        freeVariables = unique (DependentEval.freeVars value),
+        constants = unique (DependentEval.constsOf value)} end
+  fun inspect fuel ctx term = inspectAs fuel ctx term (DependentTypeChecker.infer ctx term)
+end;
+
+(*** END MODULE: dependent_computation.ML ***)
+
+(*** BEGIN MODULE: odl_module.ML ***)
+(* Stage-zero ODL module loader. Untrusted elaboration: every closed declaration
+   is checked by DependentTypeChecker before it enters the opaque module value.
+   Earlier definitions are transparent; recursion and postulates are unsupported. *)
+signature ODL_MODULE =
+sig
+  type module
+  exception ModuleError of string
+  val loadSource : string -> module
+  val entryType : module -> string -> DependentSyntax.Term
+  val run : module -> string -> DependentSyntax.Term
+  val inspect : int -> module -> string -> DependentComputation.Report
+  val names : module -> string list
+end;
+structure ODLModule :> ODL_MODULE =
+struct
+  open DependentSyntax
+  exception ModuleError of string
+  type module = (string * Term * Term) list
+  fun names entries = List.map #1 entries
+  fun find entries name =
+    case List.find (fn (n, _, _) => n = name) entries of
+      SOME entry => entry
+    | NONE => raise ModuleError ("Unknown entry point: " ^ name)
+  fun entryType entries name = #2 (find entries name)
+  fun run entries name = DependentEval.eval [] (#3 (find entries name))
+  fun inspect fuel entries name =
+    let val (_, ty, body) = find entries name
+    in DependentComputation.inspectAs fuel [] body ty end
+  fun loadSource source =
+    let
+      val decls = DependentParser.parseProgram (DependentLexer.tokenize source)
+      (* [WHY] Stored bodies are closed, so sequential substitution cannot
+         capture variables or introduce dependencies on later declarations. *)
+      fun close entries term = List.foldl
+        (fn ((n, ty, body), t) =>
+          (* Preserve a declaration's checked dependent type during inference.
+             Raw inlining of a pair body would forget its dependent Sigma
+             ascription and infer only a non-dependent product. *)
+          DependentEval.subst n (Let ("_module", ty, body, Var "_module")) t) term entries
+      fun add (decl, entries) =
+        let
+          fun bind ps body = List.foldr (fn ((n, a), b) => Lam (n, a, b)) body ps
+          fun bindTy ps body = List.foldr (fn ((n, a), b) => Pi (n, a, b)) body ps
+          val (name, body, annotation) = case decl of
+              ValDecl (n, a, b) => (n, b, SOME a)
+            | FunDecl (n, ps, a, b) => (n, bind ps b, SOME (bindTy ps a))
+            | TypeDecl (n, ps, b) => (n, bind ps b, NONE)
+          val _ = if List.exists (fn (n, _, _) => n = name) entries
+                  then raise ModuleError ("Duplicate declaration: " ^ name) else ()
+          val closed = close entries body
+          val ty = case annotation of
+              SOME a => let val a' = close entries a
+                            val _ = DependentTypeChecker.sortOf [] a'
+                            val _ = DependentTypeChecker.check [] closed a'
+                        in a' end
+            | NONE =>
+                let
+                  (* A type constructor's inferred telescope must end in a sort. *)
+                  val inferred = DependentTypeChecker.infer [] closed
+                  fun isKind (Pi (_, _, b)) = isKind b
+                    | isKind (Universe _) = true
+                    | isKind TProp = true
+                    | isKind _ = false
+                  val _ = if isKind inferred then ()
+                          else raise ModuleError ("Type declaration is not a type: " ^ name)
+                in DependentTypeChecker.infer [] closed end
+          val _ = if null (DependentEval.freeVars closed) andalso null (DependentEval.freeVars ty)
+                  then () else raise ModuleError ("Open declaration: " ^ name)
+        in entries @ [(name, ty, closed)] end
+    in List.foldl add [] decls end
+end;
+
+(*** END MODULE: odl_module.ML ***)
+
 (*** BEGIN MODULE: obelisk_compiler.ML ***)
 (**
   set_theory_prover/program/obelisk_compiler.ML
   Top-Level Verification Compiler for the Obelisk Dependent Language.
 
-  ARCHITECTURAL PRINCIPLE:
-    - The semantics of this dependent type theory is NOT computational.
-    - We develop a verification compiler, which strictly checks proofs and types.
-    - Bytecode is NEVER produced. There is no bytecode VM or runtime code generator.
-    - Technically dependent type theory may be computational if without the choice axiom,
-      but classical set theory (NBG / MK) fundamentally requires the Axiom of Choice
-      (Global Choice) and full classical logic.
-    - Proof terms serve strictly as compile-time derivation witnesses.
+  This facade checks a complete ODL module and reports its checked declarations.
+  ODLModule is the shared source elaboration path used by the executable runner.
+  The facade does not emit code; checked ODL programs can themselves compile
+  finite syntax to instruction data and run explicit VMs. Classical library
+  postulates and the pure core's computation rules are separate concerns.
 
   PIPELINE:
     Source Code (SML-like syntax with dependent types)
@@ -1516,38 +2716,22 @@ struct
       CompileSuccess of (string * Term) list
     | CompileError of string
 
-  (* Initial Standard Context: Predefined types and constructors *)
-  val initialContext : Context = [
-    ("Nat", Universe 0),
-    ("Set", Universe 0),
-    ("Class", Universe 1),
-    ("Prop", Universe 0)
-  ]
+  (* Primitive types are AST constructors, not assumed named declarations. *)
+  val initialContext : Context = []
 
-  (* Compile a source code string *)
   fun compileString (source: string) : CompileReport =
     let
-      val tokens = tokenize source
-      val decls = parseProgram tokens
-      fun checkAll [] ctx acc = CompileSuccess (rev acc)
-        | checkAll (d :: ds) ctx acc =
-            let
-              val newCtx = checkDecl ctx d
-              val declInfo =
-                case d of
-                  ValDecl (name, ty, _) => (name, ty)
-                | FunDecl (name, params, retTy, _) =>
-                    (name, List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) retTy params)
-                | TypeDecl (name, params, _) =>
-                    (name, List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) (Universe 0) params)
-            in
-              checkAll ds newCtx (declInfo :: acc)
-            end
+      val m = ODLModule.loadSource source
     in
-      checkAll decls initialContext []
+      CompileSuccess (List.map (fn name => (name, ODLModule.entryType m name))
+        (ODLModule.names m))
     end
-    handle ParseError msg => CompileError ("Parse Error: " ^ msg)
+    handle LexError msg => CompileError ("Lexical Error: " ^ msg)
+         | ParseError msg => CompileError ("Parse Error: " ^ msg)
          | TypeError msg => CompileError ("Type Error: " ^ msg)
+         | ODLModule.ModuleError msg => CompileError ("Module Error: " ^ msg)
+         | DependentEval.EvalFuelExhausted fuel =>
+             CompileError ("Resource limit exhausted: " ^ Int.toString fuel)
 
   (* Pretty-print compilation result *)
   fun reportToString (r: CompileReport) : string =
@@ -1904,9 +3088,9 @@ end;
 
 (*** END MODULE: demo_types.ML ***)
 
-(*** BEGIN MODULE: nat_prover.ML ***)
+(*** BEGIN MODULE: experiments/nat_prover.ML ***)
 (**
-  set_theory_prover/program/nat_prover.ML
+  set_theory_prover/program/experiments/nat_prover.ML
   Automated Prover for Natural Numbers in NBG / Morse-Kelley Foundations.
 
   Writes mathematical proofs as functional programs (terms in the Obelisk language)
@@ -2250,7 +3434,7 @@ struct
 
 end;
 
-(*** END MODULE: nat_prover.ML ***)
+(*** END MODULE: experiments/nat_prover.ML ***)
 
 (*** BEGIN MODULE: verified_theorems.ML ***)
 (**
@@ -2272,12 +3456,13 @@ end;
     program (term) that strictly type-checks against its theorem type using
     DependentTypeChecker in MKTD2-system.
 
-    EPISTEMIC NOTE: `proofProgram = Const "plan_*"` records are not derivations.
-    They are explicitly classified by `proofKind` as either Definitional
-    (conservative definitions of Set, Proper, EmptySet, V, Ord, union, ...) or
-    Axiomatic (Extensionality, Heredity, Power, Regularity, Global Choice,
-    Infinity, Tarski universes). `countProofKinds()` reports the three counts
-    separately, and the module refuses to load an unclassified plan_* witness.
+    EPISTEMIC NOTE: a record whose whole proof is one postulate (`Const "ax_*"`,
+    `Const "def_*"`) is not a derivation. `proofKind` classifies it as either
+    Definitional (conservative definitions of Set, Proper, EmptySet, V, Ord, union, ...)
+    or Axiomatic (the MKTD axioms of mktdAxiomTable: Extensionality, Heredity,
+    Power, Regularity, Infinity, Tarski universes, Global Choice).
+    `countProofKinds()` reports the three counts separately, and the module refuses
+    to load an unclassified one or any `plan_` postulate (#8114).
 **)
 
 structure VerifiedTheorems =
@@ -2342,6 +3527,60 @@ struct
       Lam ("h", lhs, Let ("res", rhs, Var "h", Var "res")),
       Lam ("h", rhs, Let ("res", lhs, Var "h", Var "res")))
 
+  (* Derived closed equality proofs. Old ax_ names are lookup labels only:
+     they are absent from globalTheoremContext and never become trusted constants. *)
+  val derivedEqualityTypes : Context = [
+    ("ax_eq_subst", Forall "P" (Pi ("_", TClass, TProp)) (Forall "x" TClass (Forall "y" TClass (Impl (Eq (Var "x") (Var "y")) (Impl (App (Var "P", Var "x")) (App (Var "P", Var "y"))))))),
+    ("ax_eq_sym", Forall "x" TClass (Forall "y" TClass (Impl (Eq (Var "x") (Var "y")) (Eq (Var "y") (Var "x"))))),
+    ("ax_eq_trans", Forall "x" TClass (Forall "y" TClass (Forall "z" TClass (Impl (Eq (Var "x") (Var "y")) (Impl (Eq (Var "y") (Var "z")) (Eq (Var "x") (Var "z"))))))),
+    ("ax_eq_cong_pr1", Forall "p1" TClass (Forall "p2" TClass (Impl (Eq (Var "p1") (Var "p2")) (Eq (App (Const "DunaevPr1", Var "p1")) (App (Const "DunaevPr1", Var "p2")))))),
+    ("ax_eq_cong_pr2", Forall "p1" TClass (Forall "p2" TClass (Impl (Eq (Var "p1") (Var "p2")) (Eq (App (Const "DunaevPr2", Var "p1")) (App (Const "DunaevPr2", Var "p2"))))))
+  ]
+
+  val derivedEqualityProofs : (string * Term) list =
+    let
+      fun eqP a b = Eq a b
+      fun leibniz (motive : Term) (x : Term) (y : Term) (h : Term) (px : Term) : Term =
+        Transport (TClass, motive, x, y, h, px)
+      fun pr1 t = App (Const "DunaevPr1", t)
+      fun pr2 t = App (Const "DunaevPr2", t)
+    in
+      [
+        ("ax_eq_subst",
+         Lam ("P", Pi ("_", TClass, TProp),
+           Lam ("x", TClass, Lam ("y", TClass,
+             Lam ("h", eqP (Var "x") (Var "y"),
+               Lam ("px", App (Var "P", Var "x"),
+                 leibniz (Var "P") (Var "x") (Var "y") (Var "h") (Var "px"))))))),
+        (* x = y  implies  y = x : transport Refl x along the motive w |-> w = x *)
+        ("ax_eq_sym",
+         Lam ("x", TClass, Lam ("y", TClass, Lam ("h", eqP (Var "x") (Var "y"),
+           leibniz (Lam ("w", TClass, eqP (Var "w") (Var "x")))
+                   (Var "x") (Var "y") (Var "h") (Refl (Var "x")))))),
+        (* x = y, y = z  implies  x = z : transport h1 along w |-> x = w *)
+        ("ax_eq_trans",
+         Lam ("x", TClass, Lam ("y", TClass, Lam ("z", TClass,
+           Lam ("h1", eqP (Var "x") (Var "y"), Lam ("h2", eqP (Var "y") (Var "z"),
+             leibniz (Lam ("w", TClass, eqP (Var "x") (Var "w")))
+                     (Var "y") (Var "z") (Var "h2") (Var "h1"))))))),
+        (* p1 = p2  implies  pr1 p1 = pr1 p2 *)
+        ("ax_eq_cong_pr1",
+         Lam ("p1", TClass, Lam ("p2", TClass, Lam ("h", eqP (Var "p1") (Var "p2"),
+           leibniz (Lam ("w", TClass, eqP (pr1 (Var "p1")) (pr1 (Var "w"))))
+                   (Var "p1") (Var "p2") (Var "h") (Refl (pr1 (Var "p1"))))))),
+        (* p1 = p2  implies  pr2 p1 = pr2 p2 *)
+        ("ax_eq_cong_pr2",
+         Lam ("p1", TClass, Lam ("p2", TClass, Lam ("h", eqP (Var "p1") (Var "p2"),
+           leibniz (Lam ("w", TClass, eqP (pr2 (Var "p1")) (pr2 (Var "w"))))
+                   (Var "p1") (Var "p2") (Var "h") (Refl (pr2 (Var "p1")))))))
+      ]
+    end
+
+  fun equalityProof name =
+    case List.find (fn (n, _) => n = name) derivedEqualityProofs of
+      SOME (_, proof) => proof
+    | NONE => raise Fail ("Unknown derived equality lemma: " ^ name)
+
   (* Typing context establishing foundational constants and axiomatic witnesses *)
   val globalTheoremContext : Context = [
     ("Nat", Universe 0),
@@ -2379,15 +3618,11 @@ struct
     ("ax_dneg_elim", Pi ("P", TProp, Pi ("_", Impl (Impl (Var "P") (Const "False")) (Const "False"), Var "P"))),
     ("ax_peirce", Pi ("P", TProp, Pi ("Q", TProp, Pi ("_", Impl (Impl (Var "P") (Var "Q")) (Var "P"), Var "P")))),
     ("ax_empty_no_elements", Pi ("z", TClass, Pi ("_", In (Var "z") EmptySet, Const "False"))),
-    ("ax_eq_subst", Forall "P" (Pi ("_", TClass, TProp)) (Forall "x" TClass (Forall "y" TClass (Impl (Eq (Var "x") (Var "y")) (Impl (App (Var "P", Var "x")) (App (Var "P", Var "y"))))))),
-    ("plan_extensionality", Forall "X" TClass (Forall "Y" TClass (Impl (Forall "z" TClass (And (Impl (In (Var "z") (Var "X")) (In (Var "z") (Var "Y")))
-                                                                                                (Impl (In (Var "z") (Var "Y")) (In (Var "z") (Var "X")))))
-                                                                        (Eq (Var "X") (Var "Y"))))),
-    ("plan_heredity", Forall "A" TClass (Forall "B" TClass (Impl (And (Subset (Var "A") (Var "B")) (IsSet (Var "B"))) (IsSet (Var "A"))))),
-    ("plan_exponent", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (Power (Var "x"))))),
-    ("plan_regularity", Forall "X" TClass (Impl (Subset (Power (Var "X")) (Var "X")) (Subset UnivV (Var "X")))),
-    ("plan_global_choice", Forall "A" TClass (Impl (Exists "x" TClass (In (Var "x") (Var "A"))) (In (App (Const "choice", Var "A")) (Var "A")))),
-    ("plan_omega_set", IsSet Omega),
+    ("ax_heredity", Forall "A" TClass (Forall "B" TClass (Impl (And (Subset (Var "A") (Var "B")) (IsSet (Var "B"))) (IsSet (Var "A"))))),
+    ("ax_exponent", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (Power (Var "x"))))),
+    ("ax_regularity", Forall "X" TClass (Impl (Subset (Power (Var "X")) (Var "X")) (Subset UnivV (Var "X")))),
+    ("ax_global_choice", Forall "A" TClass (Impl (Exists "x" TClass (In (Var "x") (Var "A"))) (In (App (Const "choice", Var "A")) (Var "A")))),
+    ("ax_omega_set", IsSet Omega),
     ("ax_on_intro", Forall "x" TClass (Impl (And (IsSet (Var "x")) (Ord (Var "x"))) (In (Var "x") (Const "On")))),
     ("SuccOrd", Pi ("_", TClass, TClass)),
     ("ax_empty_set", IsSet EmptySet),
@@ -2399,6 +3634,7 @@ struct
     ("ax_peano_succ_inj", Pi ("n", TNat, Pi ("m", TNat, Pi ("h", Id (TNat, Succ (Var "n"), Succ (Var "m")), Id (TNat, Var "n", Var "m"))))),
     ("Card", Pi ("_", TClass, TProp)),
     ("CardOf", Pi ("_", TClass, TClass)),
+    ("CardLessEq", Pi ("_", TClass, Pi ("_", TClass, TProp))),
     ("Universe", Pi ("_", TClass, TProp)),
     ("BinUnion", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("BinInter", Pi ("_", TClass, Pi ("_", TClass, TClass))),
@@ -2427,10 +3663,6 @@ struct
                                                                           (In (App (Const "SuccOrd", Var "y")) (Var "Q"))))))),
     ("ax_omega_elements_trans", Forall "B" TClass (Impl (In (Var "B") Omega) (Trans (Var "B")))),
     ("ax_omega_trans_from_ind", Impl (Ind Omega) (Impl (Forall "B" TClass (Impl (In (Var "B") Omega) (Trans (Var "B")))) (Trans Omega))),
-    ("ax_eq_sym", Forall "x" TClass (Forall "y" TClass (Impl (Eq (Var "x") (Var "y")) (Eq (Var "y") (Var "x"))))),
-    ("ax_eq_trans", Forall "x" TClass (Forall "y" TClass (Forall "z" TClass (Impl (Eq (Var "x") (Var "y")) (Impl (Eq (Var "y") (Var "z")) (Eq (Var "x") (Var "z"))))))),
-    ("ax_eq_cong_pr1", Forall "p1" TClass (Forall "p2" TClass (Impl (Eq (Var "p1") (Var "p2")) (Eq (App (Const "DunaevPr1", Var "p1")) (App (Const "DunaevPr1", Var "p2")))))),
-    ("ax_eq_cong_pr2", Forall "p1" TClass (Forall "p2" TClass (Impl (Eq (Var "p1") (Var "p2")) (Eq (App (Const "DunaevPr2", Var "p1")) (App (Const "DunaevPr2", Var "p2")))))),
     ("ax_cardof_omega", Eq (App (Const "CardOf", Omega)) Omega),
     ("ax_cardof_on", Eq (App (Const "CardOf", Const "On")) (Const "On")),
     ("ax_cardof_never_v", Forall "K" TClass (Impl (Eq (App (Const "CardOf", Var "K")) UnivV) (Const "False"))),
@@ -2445,7 +3677,9 @@ struct
     ("pr1", Pi ("_", TClass, TClass)),
     ("VonNeumannStepG", Pi ("_", TClass, TClass)),
     ("SubstVar", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TClass)))),
-    ("plan_tarski_axm", Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (And (In (Var "X") (Var "U")) (IsSet (Var "U")))))))
+    ("ax_pair_set", Forall "A" TClass (Forall "B" TClass (Impl (And (IsSet (Var "A")) (IsSet (Var "B"))) (IsSet (UPair (Var "A") (Var "B")))))),
+    ("ax_union_set", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (App (Const "Union", Var "x"))))),
+    ("ax_tarski_universes", Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (And (In (Var "X") (Var "U")) (IsSet (Var "U")))))))
   ]
 
   (* Structure of a Theorem with Statement and Proof Program *)
@@ -2845,7 +4079,7 @@ struct
                       App (
                         App (
                           App (
-                            App (Const "ax_eq_subst", Lam ("C", TClass, In (Var "z") (Var "C"))),
+                            App (equalityProof "ax_eq_subst", Lam ("C", TClass, In (Var "z") (Var "C"))),
                             Var "X"),
                           EmptySet),
                         Var "hEq"),
@@ -2888,20 +4122,20 @@ struct
                     App (
                       App (
                         App (
-                          App (Const "ax_eq_subst", Lam ("C", TClass, In (Var "z") (Var "C"))),
+                          App (equalityProof "ax_eq_subst", Lam ("C", TClass, In (Var "z") (Var "C"))),
                           Var "X"),
                         UnivV),
                       Var "hEq"),
                     Var "hzX"), Var "_u"))),
                 Lam ("hzSet", IsSet (Var "z"),
                   let
-                    val hSym = App (App (App (Const "ax_eq_sym", Var "X"), UnivV), Var "hEq")
+                    val hSym = App (App (App (equalityProof "ax_eq_sym", Var "X"), UnivV), Var "hEq")
                   in
                     App (
                       App (
                         App (
                           App (
-                            App (Const "ax_eq_subst", Lam ("C", TClass, In (Var "z") (Var "C"))),
+                            App (equalityProof "ax_eq_subst", Lam ("C", TClass, In (Var "z") (Var "C"))),
                             UnivV),
                           Var "X"),
                         hSym),
@@ -2954,7 +4188,7 @@ struct
     statement = Forall "X" TClass (Forall "Y" TClass (Impl (Forall "z" TClass (And (Impl (In (Var "z") (Var "X")) (In (Var "z") (Var "Y")))
                                                                                    (Impl (In (Var "z") (Var "Y")) (In (Var "z") (Var "X")))))
                                                            (Eq (Var "X") (Var "Y")))),
-    proofProgram = Const "plan_extensionality"
+    proofProgram = Const "ax_extensionality"
   }
 
   (* 28. Heredity Axiom (foundations.ML:2023): forall A B. A subset B /\ Set(B) -> Set(A) *)
@@ -2962,7 +4196,7 @@ struct
     id = 28,
     name = "ax_heredity",
     statement = Forall "A" TClass (Forall "B" TClass (Impl (And (Subset (Var "A") (Var "B")) (IsSet (Var "B"))) (IsSet (Var "A")))),
-    proofProgram = Const "plan_heredity"
+    proofProgram = Const "ax_heredity"
   }
 
   (* 29. Exponent / Power Set Axiom: forall x. Set(x) -> Set(Power(x)) *)
@@ -2970,7 +4204,7 @@ struct
     id = 29,
     name = "ax_exponent",
     statement = Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (Power (Var "x")))),
-    proofProgram = Const "plan_exponent"
+    proofProgram = Const "ax_exponent"
   }
 
   (* 30. Regularity / Foundation Axiom: forall X. Power(X) subset X -> V subset X *)
@@ -2978,7 +4212,7 @@ struct
     id = 30,
     name = "ax_regularity",
     statement = Forall "X" TClass (Impl (Subset (Power (Var "X")) (Var "X")) (Subset UnivV (Var "X"))),
-    proofProgram = Const "plan_regularity"
+    proofProgram = Const "ax_regularity"
   }
 
   (* 31. Von Neumann Ordinal Definition: Ord(A) <-> Trans(A) /\ forall B in A. Trans(B) *)
@@ -2998,7 +4232,7 @@ struct
     id = 32,
     name = "ax_global_choice",
     statement = Forall "A" TClass (Impl (Exists "x" TClass (In (Var "x") (Var "A"))) (In (App (Const "choice", Var "A")) (Var "A"))),
-    proofProgram = Const "plan_global_choice"
+    proofProgram = Const "ax_global_choice"
   }
 
   (* 33. Subset Reflexivity: forall X. X subset X *)
@@ -3196,7 +4430,7 @@ struct
     id = 45,
     name = "thm_omega_set",
     statement = IsSet Omega,
-    proofProgram = Const "plan_omega_set"
+    proofProgram = Const "ax_omega_set"
   }
 
   (* 46. Omega is Inductive: Ind(Omega) -- Constructively derived by Argon from thm_44_omega_def + ax_ind_elim + ax_ind_intro *)
@@ -3340,7 +4574,7 @@ struct
     id = 55,
     name = "ax_tarski_universes",
     statement = Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (And (In (Var "X") (Var "U")) (IsSet (Var "U")))))),
-    proofProgram = Const "plan_tarski_axm"
+    proofProgram = Const "ax_tarski_universes"
   }
 
   (* 56. Binary Union: z in (A union B) <-> z in A \/ z in B *)
@@ -3500,17 +4734,17 @@ struct
                     val projCD = App (App (#proofProgram thm_63_dunaev_tagged_pair_proj, Var "C"), Var "D")
                     val pr1AB = Fst projAB
                     val pr1CD = Fst projCD
-                    val symPr1AB = App (App (App (Const "ax_eq_sym", App (Const "DunaevPr1", pAB)), Var "A"), pr1AB)
-                    val congPr1 = App (App (App (Const "ax_eq_cong_pr1", pAB), pCD), Var "hEq")
-                    val step1 = App (App (App (App (App (Const "ax_eq_trans", Var "A"), App (Const "DunaevPr1", pAB)), App (Const "DunaevPr1", pCD)), symPr1AB), congPr1)
-                    val eqAC = App (App (App (App (App (Const "ax_eq_trans", Var "A"), App (Const "DunaevPr1", pCD)), Var "C"), step1), pr1CD)
+                    val symPr1AB = App (App (App (equalityProof "ax_eq_sym", App (Const "DunaevPr1", pAB)), Var "A"), pr1AB)
+                    val congPr1 = App (App (App (equalityProof "ax_eq_cong_pr1", pAB), pCD), Var "hEq")
+                    val step1 = App (App (App (App (App (equalityProof "ax_eq_trans", Var "A"), App (Const "DunaevPr1", pAB)), App (Const "DunaevPr1", pCD)), symPr1AB), congPr1)
+                    val eqAC = App (App (App (App (App (equalityProof "ax_eq_trans", Var "A"), App (Const "DunaevPr1", pCD)), Var "C"), step1), pr1CD)
 
                     val pr2AB = Snd projAB
                     val pr2CD = Snd projCD
-                    val symPr2AB = App (App (App (Const "ax_eq_sym", App (Const "DunaevPr2", pAB)), Var "B"), pr2AB)
-                    val congPr2 = App (App (App (Const "ax_eq_cong_pr2", pAB), pCD), Var "hEq")
-                    val step2 = App (App (App (App (App (Const "ax_eq_trans", Var "B"), App (Const "DunaevPr2", pAB)), App (Const "DunaevPr2", pCD)), symPr2AB), congPr2)
-                    val eqBD = App (App (App (App (App (Const "ax_eq_trans", Var "B"), App (Const "DunaevPr2", pCD)), Var "D"), step2), pr2CD)
+                    val symPr2AB = App (App (App (equalityProof "ax_eq_sym", App (Const "DunaevPr2", pAB)), Var "B"), pr2AB)
+                    val congPr2 = App (App (App (equalityProof "ax_eq_cong_pr2", pAB), pCD), Var "hEq")
+                    val step2 = App (App (App (App (App (equalityProof "ax_eq_trans", Var "B"), App (Const "DunaevPr2", pAB)), App (Const "DunaevPr2", pCD)), symPr2AB), congPr2)
+                    val eqBD = App (App (App (App (App (equalityProof "ax_eq_trans", Var "B"), App (Const "DunaevPr2", pCD)), Var "D"), step2), pr2CD)
                   in
                     Pair (eqAC, eqBD)
                   end)
@@ -3519,7 +4753,7 @@ struct
 
   (* 65. Empty Set Elimination via Extensionality:
          forall X. (forall z. z in X -> False) -> X = EmptySet.
-         The converse direction is the definitional plan_empty_set_def; this
+         The converse direction is the definition def_empty_set; this
          derived direction is the useful elimination rule for proving equality
          to the empty class. *)
   val thm_65_empty_set_elim : TheoremRecord = {
@@ -3556,9 +4790,6 @@ struct
         Snd (App (App (Fst (App (#proofProgram thm_24_def_universal_class, UnivV)), Refl UnivV), Var "x")))
   }
 
-  (* 67. Every element of the Universal Class V is a set:
-         forall x. x in V -> Set(x)
-         Derived from universal_class definition (thm_24) instantiated at X := V and Refl V. *)
   val thm_67_in_v_is_set : TheoremRecord = {
     id = 67,
     name = "thm_in_v_is_set",
@@ -3855,10 +5086,6 @@ struct
                     end)))))))
   }
 
-  (* 83. Dependent Sum (Sigma-Type) Model Projection Rule (Foundations ch. 130):
-         forall B x y. ((In(OPair(x, y), Sigma(B)) -> (In(x, Dom(B)) /\ In(y, ValOf(B, x))))
-                        /\ In(OPair(x, y), Sigma(B)))
-           -> (In(x, Dom(B)) /\ In(y, ValOf(B, x))) *)
   val thm_83_sigma_model_proj : TheoremRecord = {
     id = 83,
     name = "thm_sigma_model_proj",
@@ -3894,9 +5121,6 @@ struct
             end)))
   }
 
-  (* 84. Dependent Product (Pi-Type) Model Elimination / Section Application Rule (Foundations ch. 130):
-         forall B f x. ((forall u. In(u, Dom(B)) -> In(ValOf(f, u), ValOf(B, u))) /\ In(x, Dom(B)))
-           -> In(ValOf(f, x), ValOf(B, x)) *)
   val thm_84_pi_model_elim : TheoremRecord = {
     id = 84,
     name = "thm_pi_model_elim",
@@ -3984,9 +5208,6 @@ struct
                 App (Snd (Var "branches"), Var "nh"))))))
   }
 
-  (* 87. Metalevel Theory Stratification Transitivity via Explicit Typed Term Interpretation mu_A(.) (Entry 6.01):
-         forall W E T F. ((mu_A(W) c= mu_A(E)) /\ ((mu_A(E) c= mu_A(T)) /\ (mu_A(T) c= mu_A(F))))
-           -> (mu_A(W) c= mu_A(F)) *)
   val thm_87_model_stratification_trans : TheoremRecord = {
     id = 87,
     name = "thm_model_stratification_trans",
@@ -4481,11 +5702,6 @@ struct
                     App (App (App (App (App (Var "hTight", Var "I"), Var "G"), Var "hI"), Var "hGSub"), Var "hImgSub"))))))))
   }
 
-  (* 106. Constructive Relational Inverse Symmetry / Involution Witness over Dunaev Pairs:
-          forall R x y.
-            (forall u v. ([u, v]_D in RelConverse(R) -> [v, u]_D in R) /\ ([v, u]_D in R -> [u, v]_D in RelConverse(R))) ->
-            (forall u v. ([u, v]_D in RelConverse(RelConverse(R)) -> [v, u]_D in RelConverse(R)) /\ ([v, u]_D in RelConverse(R) -> [u, v]_D in RelConverse(RelConverse(R)))) ->
-            (([x, y]_D in R -> [x, y]_D in RelConverse(RelConverse(R))) /\ ([x, y]_D in RelConverse(RelConverse(R)) -> [x, y]_D in R)) *)
   val thm_106_dunaev_rel_inverse_involutive : TheoremRecord = {
     id = 106,
     name = "thm_dunaev_rel_inverse_involutive",
@@ -4725,11 +5941,6 @@ struct
                    App (App (Fst (Var "hTransSucc"), Var "x"), Var "hxInA"))))))
   }
 
-  (* 112. Knaster-Tarski Post-Fixed Point Inclusion Property for Monotone Class Operators:
-          forall F A X.
-            (forall B C. Subset(B, C) -> Subset(ValOf(F, B), ValOf(F, C))) ->
-            (Subset(A, X) /\ Subset(ValOf(F, X), X)) ->
-            Subset(ValOf(F, A), X) *)
   val thm_112_knaster_tarski_post_fixed : TheoremRecord = {
     id = 112,
     name = "thm_knaster_tarski_post_fixed",
@@ -4846,11 +6057,6 @@ struct
                 end)))))
   }
 
-  (* 114. Simultaneous Power and Dunaev-Pair Closure inside a Grothendieck Universe (Entry 3.68):
-          forall U A B.
-            ((forall X. X in U -> Power(X) in U) /\
-             (forall X Y. (X in U /\ Y in U) -> [X, Y]_D in U)) ->
-            ((A in U /\ B in U) -> ([Power(A), Power(B)]_D in U)) *)
   val thm_114_universe_power_pair_closure : TheoremRecord = {
     id = 114,
     name = "thm_universe_power_pair_closure",
@@ -4910,8 +6116,6 @@ struct
   (* checker). Old names: docs/REMOVED_DOCUMENTS.md.                          *)
   (* ---------------------------------------------------------------------- *)
 
-  (* 115. (x, p) = (x, p), and (x, p) = (x, p) /\ x in V under (p in P /\ x in V)
-     (renamed 2026-11-26 from thm_forcing_check_name_refl, #8096) *)
   val thm_dunaev_pair_refl_conj : TheoremRecord = {
     id = 115,
     name = "thm_dunaev_pair_refl_conj",
@@ -4940,8 +6144,6 @@ struct
             end)))
   }
 
-  (* 116. (Ord a /\ F(a) = a) -> (Ord a /\ a = F(a))
-     (renamed 2026-11-26 from thm_veblen_normal_fixed_point, #8096) *)
   val thm_eq_sym_with_ord : TheoremRecord = {
     id = 116,
     name = "thm_eq_sym_with_ord",
@@ -4963,7 +6165,7 @@ struct
             Lam ("hFix", And (Ord (Var "a")) (Eq fa (Var "a")),
               Pair (
                 Fst (Var "hFix"),
-                App (App (App (Const "ax_eq_sym", fa), Var "a"), Snd (Var "hFix"))))
+                App (App (App (equalityProof "ax_eq_sym", fa), Var "a"), Snd (Var "hFix"))))
           end))
   }
 
@@ -5012,8 +6214,6 @@ struct
             end)))
   }
 
-  (* 119. ((u, p) in b /\ u = v) -> ((u, p) in b /\ v = u)
-     (renamed 2026-11-26 from thm_bval_extensionality_witness, #8096) *)
   val thm_eq_sym_with_pair_member : TheoremRecord = {
     id = 119,
     name = "thm_eq_sym_with_pair_member",
@@ -5039,7 +6239,7 @@ struct
                 Lam ("hBval", And (In up (Var "b")) (Eq (Var "u") (Var "v")),
                   Pair (
                     Fst (Var "hBval"),
-                    App (App (App (Const "ax_eq_sym", Var "u"), Var "v"), Snd (Var "hBval"))))
+                    App (App (App (equalityProof "ax_eq_sym", Var "u"), Var "v"), Snd (Var "hBval"))))
               end))))
   }
 
@@ -5059,8 +6259,6 @@ struct
           App (#proofProgram thm_26_emptyset_is_subclass, Var "L")))
   }
 
-  (* 125. (F c= B /\ x in B /\ (x, y) in F) -> (x in B /\ (x, y) in B)
-     (renamed 2026-11-26 from thm_family_canonical_record_proj, #8096) *)
   val thm_subclass_transfer_pair_member : TheoremRecord = {
     id = 125,
     name = "thm_subclass_transfer_pair_member",
@@ -5094,8 +6292,6 @@ struct
               end))))
   }
 
-  (* 127. (Phi(Psi(u)) = u /\ Psi(Phi(u)) = u) -> (u = Phi(Psi(u)) /\ u = Psi(Phi(u)))
-     (renamed 2026-11-26 from thm_yoneda_roundtrip_id, #8096) *)
   val thm_eq_sym_mutual_inverse_values : TheoremRecord = {
     id = 127,
     name = "thm_eq_sym_mutual_inverse_values",
@@ -5120,8 +6316,8 @@ struct
             in
               Lam ("hRT", And (Eq phiPsiU (Var "u")) (Eq psiPhiU (Var "u")),
                 Pair (
-                  App (App (App (Const "ax_eq_sym", phiPsiU), Var "u"), Fst (Var "hRT")),
-                  App (App (App (Const "ax_eq_sym", psiPhiU), Var "u"), Snd (Var "hRT"))))
+                  App (App (App (equalityProof "ax_eq_sym", phiPsiU), Var "u"), Fst (Var "hRT")),
+                  App (App (App (equalityProof "ax_eq_sym", psiPhiU), Var "u"), Snd (Var "hRT"))))
             end)))
   }
 
@@ -5178,8 +6374,6 @@ struct
               end))))
   }
 
-  (* 150. (A closed along R /\ R reflexive) -> forall x in A, (x in A /\ (x, x) in R)
-     (renamed 2026-11-26 from thm_universal_subclass_antisymmetry_witness, #8096) *)
   val thm_reflexive_pair_on_members : TheoremRecord = {
     id = 150,
     name = "thm_reflexive_pair_on_members",
@@ -5257,8 +6451,6 @@ struct
       end
   }
 
-  (* 241. ~(P /\ Q) -> (P -> ~Q)
-     (general form of former records 120) *)
   val thm_not_and_to_impl_not : TheoremRecord = {
     id = 241,
     name = "thm_not_and_to_impl_not",
@@ -5316,8 +6508,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hYon", And (Var "p1") (Impl (Var "p1") (Var "p2")), App (Snd (Var "hYon"), Fst (Var "hYon")))))
   }
 
-  (* 246. (P /\ (Q -> R)) -> (Q -> (P /\ R))
-     (general form of former records 128) *)
   val thm_and_impl_carry : TheoremRecord = {
     id = 246,
     name = "thm_and_impl_carry",
@@ -5327,8 +6517,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("hKan", And (Var "p1") (Impl (Var "p2") (Var "p3")), Lam ("hSubG", Var "p2", Pair (Fst (Var "hKan"), App (Snd (Var "hKan"), Var "hSubG")))))))
   }
 
-  (* 247. ((P \/ Q) /\ R) -> ((P /\ R) \/ (Q /\ R))
-     (general form of former records 131) *)
   val thm_or_and_distrib_right : TheoremRecord = {
     id = 247,
     name = "thm_or_and_distrib_right",
@@ -5338,8 +6526,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (Var "p2") (Var "C")) (Var "C")))) (Var "p3"), Lam ("C", TProp, Lam ("fL", Impl (And (Var "p1") (Var "p3")) (Var "C"), Lam ("fR", Impl (And (Var "p2") (Var "p3")) (Var "C"), App (App (App (Fst (Var "h"), Var "C"), Lam ("hxX", Var "p1", App (Var "fL", Pair (Var "hxX", Snd (Var "h"))))), Lam ("hxY", Var "p2", App (Var "fR", Pair (Var "hxY", Snd (Var "h"))))))))))))
   }
 
-  (* 248. (P /\ (Q \/ R)) -> ((P /\ Q) \/ (P /\ R))
-     (general form of former records 132, 143) *)
   val thm_and_or_distrib_left : TheoremRecord = {
     id = 248,
     name = "thm_and_or_distrib_left",
@@ -5349,8 +6535,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Var "p1") (Pi ("C", TProp, Impl (Impl (Var "p2") (Var "C")) (Impl (Impl (Var "p3") (Var "C")) (Var "C")))), Lam ("C", TProp, Lam ("fL", Impl (And (Var "p1") (Var "p2")) (Var "C"), Lam ("fR", Impl (And (Var "p1") (Var "p3")) (Var "C"), App (App (App (Snd (Var "h"), Var "C"), Lam ("hyY", Var "p2", App (Var "fL", Pair (Fst (Var "h"), Var "hyY")))), Lam ("hyZ", Var "p3", App (Var "fR", Pair (Fst (Var "h"), Var "hyZ")))))))))))
   }
 
-  (* 249. ((P /\ Q) /\ (R /\ S)) -> ((P /\ R) /\ (Q /\ S))
-     (general form of former records 133) *)
   val thm_and_interchange : TheoremRecord = {
     id = 249,
     name = "thm_and_interchange",
@@ -5371,8 +6555,6 @@ struct
       Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("A", TClass, Lam ("hOr", Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x"))) (Var "C")) (Var "C"))), App (App (App (Var "hOr", App (App (Var "p1", Var "x"), Var "A")), Lam ("hDiff", And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False")), Fst (Var "hDiff"))), Lam ("hInter", And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x")), Fst (Var "hInter"))))))))
   }
 
-  (* 251. (forall X, (P X <-> Q X)) -> ((forall X, P X -> Q X) /\ (forall X, Q X -> P X))
-     (general form of former records 135) *)
   val thm_forall_iff_split : TheoremRecord = {
     id = 251,
     name = "thm_forall_iff_split",
@@ -5382,8 +6564,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("hIff", Pi ("X", TClass, And (Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))) (Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X")))), Pair (Lam ("X", TClass, Fst (App (Var "hIff", Var "X"))), Lam ("X", TClass, Snd (App (Var "hIff", Var "X")))))))
   }
 
-  (* 252. ((forall X, P X -> Q X) /\ (forall X, Q X -> P X)) -> forall X, (P X <-> Q X)
-     (general form of former records 136) *)
   val thm_forall_iff_join : TheoremRecord = {
     id = 252,
     name = "thm_forall_iff_join",
@@ -5393,8 +6573,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("hConj", And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X")))), Lam ("X", TClass, Pair (App (Fst (Var "hConj"), Var "X"), App (Snd (Var "hConj"), Var "X"))))))
   }
 
-  (* 253. ((P /\ Q) /\ (P -> R)) -> (R /\ Q)
-     (general form of former records 137) *)
   val thm_and_map_left : TheoremRecord = {
     id = 253,
     name = "thm_and_map_left",
@@ -5404,8 +6582,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3")), Pair (App (Snd (Var "h"), Fst (Fst (Var "h"))), Snd (Fst (Var "h")))))))
   }
 
-  (* 254. ((P /\ Q) /\ (Q -> R)) -> (P /\ R)
-     (general form of former records 138) *)
   val thm_and_map_right : TheoremRecord = {
     id = 254,
     name = "thm_and_map_right",
@@ -5415,8 +6591,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Pair (Fst (Fst (Var "h")), App (Snd (Var "h"), Snd (Fst (Var "h"))))))))
   }
 
-  (* 255. (((A /\ ~B) \/ (B /\ ~A)) /\ ~A) -> (B /\ ~A)
-     (general form of former records 139) *)
   val thm_xor_elim_left : TheoremRecord = {
     id = 255,
     name = "thm_xor_elim_left",
@@ -5426,8 +6600,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p1", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p2", Var "x"), Var "B")), Lam ("hL", And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False")), App (App (Const "ax_false_elim", App (App (Var "p2", Var "x"), Var "B")), App (Snd (Var "h"), Fst (Var "hL"))))), Lam ("hR", And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False")), Fst (Var "hR"))), Snd (Var "h")))))))
   }
 
-  (* 256. (((A /\ ~B) \/ (B /\ ~A)) /\ ~B) -> (A /\ ~B)
-     (general form of former records 140) *)
   val thm_xor_elim_right : TheoremRecord = {
     id = 256,
     name = "thm_xor_elim_right",
@@ -5448,8 +6620,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (And (Var "p3") (Impl (Var "p2") (Const "False"))), App (Snd (Snd (Var "h")), App (Snd (Fst (Var "h")), Fst (Fst (Var "h"))))))))
   }
 
-  (* 258. ((P /\ Q) /\ ((P -> R) /\ (Q -> S))) -> (R /\ S)
-     (general form of former records 142) *)
   val thm_and_map_both : TheoremRecord = {
     id = 258,
     name = "thm_and_map_both",
@@ -5459,8 +6629,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (And (Impl (Var "p1") (Var "p3")) (Impl (Var "p2") (Var "p4"))), Pair (App (Fst (Snd (Var "h")), Fst (Fst (Var "h"))), App (Snd (Snd (Var "h")), Snd (Fst (Var "h")))))))))
   }
 
-  (* 259. ((P -> Q) /\ ((Q /\ R) -> S)) -> ((P /\ R) -> S)
-     (general form of former records 144) *)
   val thm_impl_then_and_rule : TheoremRecord = {
     id = 259,
     name = "thm_impl_then_and_rule",
@@ -5470,8 +6638,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("hSymTrans", And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p2") (Var "p3")) (Var "p4")), Lam ("hPair", And (Var "p1") (Var "p3"), App (Snd (Var "hSymTrans"), Pair (App (Fst (Var "hSymTrans"), Fst (Var "hPair")), Snd (Var "hPair")))))))))
   }
 
-  (* 260. ((forall X, P X -> Q X) /\ (forall X, P X -> R X)) -> forall X, (P X -> (Q X /\ R X))
-     (general form of former records 145) *)
   val thm_forall_impl_and_intro : TheoremRecord = {
     id = 260,
     name = "thm_forall_impl_and_intro",
@@ -5481,8 +6647,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (TProp), Lam ("hBoth", And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p3", Var "X")))), Lam ("X", TClass, Lam ("hxA", App (Var "p1", Var "X"), Pair (App (App (Fst (Var "hBoth"), Var "X"), Var "hxA"), App (App (Snd (Var "hBoth"), Var "X"), Var "hxA"))))))))
   }
 
-  (* 261. ((forall X, (P X /\ Q X) -> R X) /\ (forall X, S X -> (P X /\ Q X))) -> forall X, (S X -> R X)
-     (general form of former records 146) *)
   val thm_forall_impl_trans_through_and : TheoremRecord = {
     id = 261,
     name = "thm_forall_impl_trans_through_and",
@@ -5492,8 +6656,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (TProp), Lam ("p4", Impl (TClass) (TProp), Lam ("h", And (Pi ("X", TClass, Impl (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))) (App (Var "p3", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p4", Var "X")) (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))))), Lam ("X", TClass, Lam ("hxD", App (Var "p4", Var "X"), App (App (Fst (Var "h"), Var "X"), App (App (Snd (Var "h"), Var "X"), Var "hxD")))))))))
   }
 
-  (* 262. ((P -> Q) /\ (Q -> R)) -> (P -> R)
-     (general form of former records 147, 183, 184, 186, 193, 194, 195, 196, 198, 199, 200, 203, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 218, 219, 220) *)
   val thm_impl_trans_and : TheoremRecord = {
     id = 262,
     name = "thm_impl_trans_and",
@@ -5514,8 +6676,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (And (Impl (Var "p2") (Const "False")) (Var "p1")), App (Fst (Snd (Var "h")), App (Fst (Var "h"), Snd (Snd (Var "h")))))))
   }
 
-  (* 264. ((P -> (Q /\ R)) /\ P) -> ((Q \/ S) /\ (T \/ R))
-     (general form of former records 149) *)
   val thm_impl_and_to_two_ors : TheoremRecord = {
     id = 264,
     name = "thm_impl_and_to_two_ors",
@@ -5525,8 +6685,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("p5", TProp, Lam ("h", And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1"), Pair (Lam ("C", TProp, Lam ("fL", Impl (Var "p2") (Var "C"), Lam ("fR", Impl (Var "p4") (Var "C"), App (Var "fL", Fst (App (Fst (Var "h"), Snd (Var "h"))))))), Lam ("C", TProp, Lam ("gL", Impl (Var "p5") (Var "C"), Lam ("gR", Impl (Var "p3") (Var "C"), App (Var "gR", Snd (App (Fst (Var "h"), Snd (Var "h"))))))))))))))
   }
 
-  (* 265. ((P -> Q) /\ (Q -> (P /\ P))) -> (P -> (P /\ Q))
-     (general form of former records 151) *)
   val thm_impl_back_and_forth : TheoremRecord = {
     id = 265,
     name = "thm_impl_back_and_forth",
@@ -5536,8 +6694,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hDiag", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (And (Var "p1") (Var "p1"))), Lam ("hxA", Var "p1", Pair (Fst (App (Snd (Var "hDiag"), App (Fst (Var "hDiag"), Var "hxA"))), App (Fst (Var "hDiag"), Var "hxA"))))))
   }
 
-  (* 266. R transitive -> ((R a b /\ R c b) /\ R b d) -> (R a d /\ R c d)
-     (general form of former records 152) *)
   val thm_transitive_common_upper_bound : TheoremRecord = {
     id = 266,
     name = "thm_transitive_common_upper_bound",
@@ -5547,8 +6703,6 @@ struct
       Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("a", TClass, Lam ("b", TClass, Lam ("c", TClass, Lam ("d", TClass, Lam ("hTrans", Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z"))))), Lam ("hUB", And (And (App (App (Var "p1", Var "a"), Var "b")) (App (App (Var "p1", Var "c"), Var "b"))) (App (App (Var "p1", Var "b"), Var "d")), Pair (App (App (App (App (Var "hTrans", Var "a"), Var "b"), Var "d"), Pair (Fst (Fst (Var "hUB")), Snd (Var "hUB"))), App (App (App (App (Var "hTrans", Var "c"), Var "b"), Var "d"), Pair (Snd (Fst (Var "hUB")), Snd (Var "hUB")))))))))))
   }
 
-  (* 267. R transitive -> (R d b /\ (R b a /\ R b c)) -> (R d a /\ R d c)
-     (general form of former records 153) *)
   val thm_transitive_common_lower_bound : TheoremRecord = {
     id = 267,
     name = "thm_transitive_common_lower_bound",
@@ -5558,8 +6712,6 @@ struct
       Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("a", TClass, Lam ("b", TClass, Lam ("c", TClass, Lam ("d", TClass, Lam ("hTrans", Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z"))))), Lam ("hLB", And (App (App (Var "p1", Var "d"), Var "b")) (And (App (App (Var "p1", Var "b"), Var "a")) (App (App (Var "p1", Var "b"), Var "c"))), Pair (App (App (App (App (Var "hTrans", Var "d"), Var "b"), Var "a"), Pair (Fst (Var "hLB"), Fst (Snd (Var "hLB")))), App (App (App (App (Var "hTrans", Var "d"), Var "b"), Var "c"), Pair (Fst (Var "hLB"), Snd (Snd (Var "hLB"))))))))))))
   }
 
-  (* 268. (((P /\ Q) -> R) /\ ~R) -> (P -> ~Q)
-     (general form of former records 154, 155) *)
   val thm_not_conclusion_to_not_and : TheoremRecord = {
     id = 268,
     name = "thm_not_conclusion_to_not_and",
@@ -5580,8 +6732,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Var "p1"), App (Snd (Fst (Var "h")), App (Fst (Fst (Var "h")), Snd (Var "h")))))))
   }
 
-  (* 270. ((A -> B) /\ (C -> B)) -> ((A \/ C) -> B)
-     (general form of former records 157) *)
   val thm_or_elim_common_goal : TheoremRecord = {
     id = 270,
     name = "thm_or_elim_common_goal",
@@ -5591,8 +6741,6 @@ struct
       Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("A", TClass, Lam ("h", And (Impl (App (App (Var "p1", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))) (Impl (App (App (Var "p3", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))), Lam ("hOr", Pi ("C", TProp, Impl (Impl (App (App (Var "p1", Var "x"), Var "A")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "A")) (Var "C")) (Var "C"))), App (App (App (Var "hOr", App (App (Var "p2", Var "x"), Var "A")), Fst (Var "h")), Snd (Var "h")))))))))
   }
 
-  (* 271. ((P -> Q) /\ (P -> R)) -> (P -> (Q /\ R))
-     (general form of former records 158, 185) *)
   val thm_impl_and_intro : TheoremRecord = {
     id = 271,
     name = "thm_impl_and_intro",
@@ -5602,8 +6750,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3")), Lam ("hx", Var "p1", Pair (App (Fst (Var "h"), Var "hx"), App (Snd (Var "h"), Var "hx")))))))
   }
 
-  (* 272. (((P /\ Q) -> R) /\ ((S /\ R) -> T)) -> (((P /\ Q) /\ S) -> T)
-     (general form of former records 160) *)
   val thm_and_rule_then_rule : TheoremRecord = {
     id = 272,
     name = "thm_and_rule_then_rule",
@@ -5624,8 +6770,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("h", And (App (Var "p1", Var "x")) (Pi ("Z", TClass, Impl (App (Var "p1", Var "Z")) (App (Var "p2", Var "Z")))), App (App (Snd (Var "h"), Var "x"), Fst (Var "h"))))))
   }
 
-  (* 274. ((P -> Q) /\ ((P /\ Q) -> R)) -> (P -> R)
-     (general form of former records 163) *)
   val thm_impl_trans_keep_premise : TheoremRecord = {
     id = 274,
     name = "thm_impl_trans_keep_premise",
@@ -5635,8 +6779,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p1") (Var "p2")) (Var "p3")), Lam ("hxfx", Var "p1", App (Snd (Var "h"), Pair (Var "hxfx", App (Fst (Var "h"), Var "hxfx"))))))))
   }
 
-  (* 275. (H /\ (H -> R)) -> R with H = forall Y, (P Y -> Q Y)
-     (general form of former records 164) *)
   val thm_apply_hypothesis : TheoremRecord = {
     id = 275,
     name = "thm_apply_hypothesis",
@@ -5646,8 +6788,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", TProp, Lam ("h", And (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Impl (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Var "p3")), App (Snd (Var "h"), Fst (Var "h"))))))
   }
 
-  (* 276. ((P -> (Q /\ R)) /\ P) -> (R /\ Q)
-     (general form of former records 165) *)
   val thm_impl_and_apply_swap : TheoremRecord = {
     id = 276,
     name = "thm_impl_and_apply_swap",
@@ -5657,8 +6797,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1"), Pair (Snd (App (Fst (Var "h"), Snd (Var "h"))), Fst (App (Fst (Var "h"), Snd (Var "h"))))))))
   }
 
-  (* 277. ((P /\ (P -> Q)) /\ (Q -> R)) -> (P /\ R)
-     (general form of former records 166) *)
   val thm_modus_ponens_then_impl : TheoremRecord = {
     id = 277,
     name = "thm_modus_ponens_then_impl",
@@ -5668,8 +6806,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (Impl (Var "p2") (Var "p3")), Pair (Fst (Fst (Var "h")), App (Snd (Var "h"), App (Snd (Fst (Var "h")), Fst (Fst (Var "h")))))))))
   }
 
-  (* 278. ((P /\ Q) -> R) -> (P -> (Q -> R))
-     (general form of former records 167) *)
   val thm_curry : TheoremRecord = {
     id = 278,
     name = "thm_curry",
@@ -5679,8 +6815,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (And (Var "p1") (Var "p2")) (Var "p3"), Lam ("hxA", Var "p1", Lam ("hxB", Var "p2", App (Var "h", Pair (Var "hxA", Var "hxB"))))))))
   }
 
-  (* 279. (P -> (Q -> R)) -> ((P /\ Q) -> R)
-     (general form of former records 168) *)
   val thm_uncurry : TheoremRecord = {
     id = 279,
     name = "thm_uncurry",
@@ -5701,8 +6835,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (And (Var "p2") (Var "p3")) (Var "C")) (Var "C")))) (Impl (Var "p1") (Const "False"))) (Impl (Var "p3") (Const "False")), App (App (App (Fst (Fst (Var "h")), Const "False"), Snd (Fst (Var "h"))), Lam ("hR", And (Var "p2") (Var "p3"), App (Snd (Var "h"), Snd (Var "hR"))))))))
   }
 
-  (* 281. ((A -> (B \/ C)) /\ ~(A /\ B)) -> (A -> C)
-     (general form of former records 176, 177) *)
   val thm_disjunctive_syllogism_under_impl : TheoremRecord = {
     id = 281,
     name = "thm_disjunctive_syllogism_under_impl",
@@ -5712,8 +6844,6 @@ struct
       Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B2", TClass, Lam ("h", And (Impl (App (Var "p1", Var "x")) (Pi ("C", TProp, Impl (Impl (App (Var "p2", Var "x")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "B2")) (Var "C")) (Var "C"))))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False")), Lam ("hxB1", App (Var "p1", Var "x"), App (App (App (App (Fst (Var "h"), Var "hxB1"), App (App (Var "p3", Var "x"), Var "B2")), Lam ("hxA", App (Var "p2", Var "x"), App (App (Const "ax_false_elim", App (App (Var "p3", Var "x"), Var "B2")), App (Snd (Var "h"), Pair (Var "hxB1", Var "hxA"))))), Lam ("hxB2", App (App (Var "p3", Var "x"), Var "B2"), Var "hxB2")))))))))
   }
 
-  (* 282. ((P /\ Q) /\ R) -> (P /\ R)
-     (general form of former records 178) *)
   val thm_and3_drop_middle : TheoremRecord = {
     id = 282,
     name = "thm_and3_drop_middle",
@@ -5723,8 +6853,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Var "p3"), Pair (Fst (Fst (Var "h")), Snd (Var "h"))))))
   }
 
-  (* 283. ((P /\ Q) /\ R) -> (Q /\ R)
-     (general form of former records 179) *)
   val thm_and3_drop_first : TheoremRecord = {
     id = 283,
     name = "thm_and3_drop_first",
@@ -5734,8 +6862,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Var "p3"), Pair (Snd (Fst (Var "h")), Snd (Var "h"))))))
   }
 
-  (* 284. (((P -> Q) /\ (P -> R)) /\ (P -> S)) -> (P -> ((Q /\ R) /\ S))
-     (general form of former records 180) *)
   val thm_impl_and3_intro : TheoremRecord = {
     id = 284,
     name = "thm_impl_and3_intro",
@@ -5745,8 +6871,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (Var "p4")), Lam ("huP", Var "p1", Pair (Pair (App (Fst (Fst (Var "h")), Var "huP"), App (Snd (Fst (Var "h")), Var "huP")), App (Snd (Var "h"), Var "huP"))))))))
   }
 
-  (* 285. (P -> (Q /\ R)) -> (P -> R)
-     (general form of former records 181) *)
   val thm_impl_and_proj_right : TheoremRecord = {
     id = 285,
     name = "thm_impl_and_proj_right",
@@ -5756,8 +6880,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (Var "p1") (And (Var "p2") (Var "p3")), Lam ("hxEq", Var "p1", Snd (App (Var "h", Var "hxEq")))))))
   }
 
-  (* 286. (((P -> Q) /\ (R -> S)) /\ (P -> R)) -> (P -> S)
-     (general form of former records 182) *)
   val thm_impl_trans_three : TheoremRecord = {
     id = 286,
     name = "thm_impl_trans_three",
@@ -5767,8 +6889,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p3") (Var "p4"))) (Impl (Var "p1") (Var "p3")), Lam ("huX", Var "p1", App (Snd (Fst (Var "h")), App (Snd (Var "h"), Var "huX"))))))))
   }
 
-  (* 287. ((P /\ Q) /\ (Q -> R)) -> (P -> R)
-     (general form of former records 189) *)
   val thm_and_right_impl : TheoremRecord = {
     id = 287,
     name = "thm_and_right_impl",
@@ -5778,8 +6898,6 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Lam ("hfHom", Var "p1", App (Snd (Var "h"), Snd (Fst (Var "h"))))))))
   }
 
-  (* 288. (((P -> Q) /\ (P -> R)) /\ ((Q /\ R) -> S)) -> (P -> S)
-     (general form of former records 191) *)
   val thm_impl_and_intro_then_rule : TheoremRecord = {
     id = 288,
     name = "thm_impl_and_intro_then_rule",
@@ -5836,11 +6954,6 @@ struct
           end))
   }
 
-  (* 222. Universe Indexed Union Closure Identity-Map Union Step (MKTD2-theory mirror of Entry 3.86):
-          forall U x.
-            ((x in U -> [x, IdMor(x)]_D in U) /\
-             ([x, IdMor(x)]_D in U -> Union(x) in U)) ->
-            (x in U -> Union(x) in U) *)
   val thm_222_universe_indexed_union_identity_union_step : TheoremRecord = {
     id = 222,
     name = "thm_universe_indexed_union_identity_union_step",
@@ -5955,12 +7068,6 @@ struct
                 end)))))
   }
 
-  (* 225. Set Rank Bounding and Universe Inclusion in V_kappa (MKTD2-theory mirror of Entry 3.89 & 3.90):
-          forall U Vstage RankOp kap x.
-            (((x in U -> SuccOrd(ValOf(RankOp, x)) in kap) /\
-              (x in U -> x in ValOf(Vstage, SuccOrd(ValOf(RankOp, x))))) /\
-             ((SuccOrd(ValOf(RankOp, x)) in kap /\ x in ValOf(Vstage, SuccOrd(ValOf(RankOp, x)))) -> x in ValOf(Vstage, kap))) ->
-            (x in U -> x in ValOf(Vstage, kap)) *)
   val thm_225_universe_sub_von_neumann_stage_rank_step : TheoremRecord = {
     id = 225,
     name = "thm_universe_sub_von_neumann_stage_rank_step",
@@ -6100,8 +7207,8 @@ struct
                     val hgG = App (Fst (Fst (Var "hyp")), Fst (Fst (Snd (Var "hyp"))))
                     val hhG = App (Snd (Fst (Var "hyp")),
                                    Pair (Snd (Fst (Snd (Var "hyp"))), Snd (Snd (Var "hyp"))))
-                    val hGh = App (App (App (Const "ax_eq_sym", hB), gRgB), hhG)
-                    val hgh = App (App (App (App (App (Const "ax_eq_trans", gB), gRgB), hB), hgG), hGh)
+                    val hGh = App (App (App (equalityProof "ax_eq_sym", hB), gRgB), hhG)
+                    val hgh = App (App (App (App (App (equalityProof "ax_eq_trans", gB), gRgB), hB), hgG), hGh)
                   in
                     Pair (hgG, hgh)
                   end)
@@ -6157,7 +7264,7 @@ struct
               in
                 Lam ("hLaw", Impl (And aDomg eqR) eqGG,
                   Lam ("w", And eqFG (And aDomg eqR),
-                    App (App (App (App (App (Const "ax_eq_trans", fA), gA), gRFA),
+                    App (App (App (App (App (equalityProof "ax_eq_trans", fA), gA), gRFA),
                               Fst (Var "w")),
                          App (Var "hLaw", Snd (Var "w")))))
               end))))
@@ -6219,8 +7326,8 @@ struct
                   let
                     val hFG = App (Fst (Fst (Var "hyp")), Fst (Snd (Var "hyp")))
                     val hHG = App (Snd (Fst (Var "hyp")), Snd (Var "hyp"))
-                    val hGH = App (App (App (Const "ax_eq_sym", hA), gRFA), hHG)
-                    val hFH = App (App (App (App (App (Const "ax_eq_trans", fA), gRFA), hA), hFG), hGH)
+                    val hGH = App (App (App (equalityProof "ax_eq_sym", hA), gRFA), hHG)
+                    val hFH = App (App (App (App (App (equalityProof "ax_eq_trans", fA), gRFA), hA), hFG), hGH)
                   in
                     Pair (hFG, hFH)
                   end)
@@ -6260,7 +7367,7 @@ struct
               val eq2 = Eq stepRVA (Var "Ufam")
             in
               Lam ("h", And eq1 eq2,
-                App (App (App (App (App (Const "ax_eq_trans", vA), stepRVA), Var "Ufam"),
+                App (App (App (App (App (equalityProof "ax_eq_trans", vA), stepRVA), Var "Ufam"),
                           Fst (Var "h")),
                      Snd (Var "h")))
             end)))
@@ -6272,6 +7379,8 @@ struct
              (Sigma (x:Class). Sigma (y:Class). (x in Dom(B) /\ y in ValOf(B, x)))) /\
             ((Sigma (x:Class). Sigma (y:Class). (x in Dom(B) /\ y in ValOf(B, x))) ->
              (Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(B)))
+          [WHY] M4 (#8137): the strong Sigma is intended here; the statement is about the
+          dependent pair itself and the proof projects both witnesses (Fst).
           Constructs a dependent Sigma-type proof object in MKTD2-system directly from a
           class-membership proof OPair(x, y) in Sigma(B) (and vice versa) via definitional
           unfolding of ThmSigmaModel. *)
@@ -6320,10 +7429,14 @@ struct
         end)
   }
 
-  (* 232. Dependent Product (Pi-Type) Family Class Model Bridge (Foundations ch. 130, Entry ThmPiPredicateModel):
+  (* 232. Pointwise section predicate bridge (Foundations ch. 130, Entry ThmPiPredicateModel).
+          [WHY] PiModel here is the historical pointwise predicate on sets,
+          not MKTD1 DefDependentProduct's pure function-graph carrier:
+
           forall B f x.
             (f in PiModel(B) /\ x in Dom(B)) ->
-            Sigma (y:Class). (y = ValOf(f, x) /\ y in ValOf(B, x))
+            exists (y:Class). (y = ValOf(f, x) /\ y in ValOf(B, x))
+          [WHY] M4 (#8137): a proposition, so the weak existential; no proof projects y.
           Constructs a dependent existence/fiber proof in MKTD2-system directly from the
           class-membership proof f in PiModel(B) and x in Dom(B), interpreting f in PiModel(B)
           as sethood of f together with the dependent product section
@@ -6342,7 +7455,7 @@ struct
               val bx = App (App (Const "ValOf", Var "B"), Var "x")
             in
               Impl (And (In (Var "f") piB) (In (Var "x") domB))
-                   (Sigma ("y", TClass, And (Eq (Var "y") fx) (In (Var "y") bx)))
+                   (Exists "y" TClass (And (Eq (Var "y") fx) (In (Var "y") bx)))
             end))),
     proofProgram =
       Lam ("B", TClass,
@@ -6361,9 +7474,8 @@ struct
               Lam ("h", And (In (Var "f") piB) (In (Var "x") domB),
                 Let ("sec", secType,
                   Let ("member", And (IsSet (Var "f")) secType, Fst (Var "h"), Snd (Var "member")),
-                  Pair (fx,
-                        Pair (Refl fx,
-                              App (App (Var "sec", Var "x"), Snd (Var "h"))))))
+                  ExIntro ("y", TClass, And (Eq (Var "y") fx) (In (Var "y") (App (App (Const "ValOf", Var "B"), Var "x"))))
+                    fx (Pair (Refl fx, App (App (Var "sec", Var "x"), Snd (Var "h"))))))
             end)))
   }
 
@@ -6521,7 +7633,7 @@ struct
                             App (
                               App (
                                 App (
-                                  App (Const "ax_eq_subst", predV),
+                                  App (equalityProof "ax_eq_subst", predV),
                                   Var "v"),
                                 Var "x"),
                               Var "hEq"),
@@ -6842,10 +7954,9 @@ struct
   (* ----------------------------------------------------------------------- *)
   (* Epistemic classification of theorem records.                            *)
   (*                                                                         *)
-  (* `proofProgram = Const "plan_*"` records are NOT derived proofs. They    *)
+  (* Records whose whole proof is one postulate are NOT derived proofs. They *)
   (* are either conservative definitions of the language (e.g. Set, Ord,     *)
-  (* EmptySet, union, power) or irreducible Morse-Kelley axioms (e.g.        *)
-  (* Extensionality, Heredity, Global Choice, Infinity, Tarski universes).   *)
+  (* EmptySet, union, power) or MKTD axioms (mktdAxiomTable).                *)
   (* Keeping them in the catalog as a single undifferentiated "verified"     *)
   (* count would overstate the kernel's actual derivations.                  *)
   (* ----------------------------------------------------------------------- *)
@@ -6871,32 +7982,54 @@ struct
   ]
 
   val definitionalWitnessNames : string list = [
-    "plan_isSet_def",
-    "plan_isProper_def",
-    "plan_empty_set_def",
-    "plan_universal_class_def",
-    "plan_subclass_def",
-    "plan_ord_def",
-    "def_dunaev_opair_witness",
-    "plan_relational_func_def",
-    "plan_omega_def",
-    "plan_card_def",
-    "plan_bin_union",
-    "plan_bin_inter",
-    "plan_unary_union",
-    "plan_unary_inter",
-    "plan_singleton",
-    "plan_upair"
+    "def_dunaev_opair_witness"
   ]
 
-  val axiomaticWitnessNames : string list = [
-    "plan_extensionality",
-    "plan_heredity",
-    "plan_exponent",
-    "plan_regularity",
-    "plan_global_choice",
-    "plan_omega_set",
-    "plan_tarski_axm"
+  (* [WHY] #8114: the MKTD axioms that MKTD2 postulates, written once. Each postulate has the
+     name of the record that states it; the second column is the MKTD1 catalogue entry with the
+     same content; all belong to the core (MK with global choice and Tarski's axiom,
+     docs/extensions.txt). The laws of logic (ax_false_elim, ax_dneg_elim, ax_peirce) and the
+     facts about particular classes (ax_cardof_*, ax_on_*, ax_ind_*, ...) are not in this table;
+     they are classified by the footprint report (docs/MKTD2_AXIOM_FOOTPRINT.txt). *)
+  val mktdAxiomTable : (string * string * string) list = [
+    ("ax_extensionality", "ThmExtensionality (3.10)", "MKTD1 proves it; MKTD2 postulates it"),
+    ("ax_heredity", "AxmHeredity (3.12)", "axiom in both"),
+    ("ax_exponent", "AxmExponent (3.13)", "axiom in both"),
+    ("ax_regularity", "AxmRegularity (3.14)", "axiom in both"),
+    ("ax_omega_set", "AxmOmegaIsSet (3.57)", "axiom in both"),
+    ("ax_pair_set", "kernel rule PairSetAx (no catalogue entry)", "axiom in both"),
+    ("ax_union_set", "ThmUnion (3.100)", "axiom in both (kernel rule UnionSetAx); MKTD1 proves it from TarskiAx"),
+    ("ax_tarski_universes", "AxmTarskiUniverses (3.70)", "axiom in both"),
+    ("ax_global_choice", "RulGlobalChoice (3.119)", "MKTD1 states it for the binder epsilon, MKTD2 for the constant choice")
+  ]
+
+  val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
+
+  (* [WHY] #8114: every primitive axiom rule of the MKTD1 kernel (a row of Thm.rule_extension in
+     newchecker/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD2 counterpart: an
+     MKTD axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
+     checked by tests/test_mktd_axiom_table.py (gate step 5e). *)
+  val mktd1AxiomRules : (string * string) list = [
+    ("ComprAx", "definition: In_Kappa of DependentEval.definitionTable (members of {x | phi} are the sets satisfying phi)"),
+    ("EpsIndAx", "ax_regularity"),
+    ("PowSetAx", "ax_exponent"),
+    ("HeredityAx", "ax_heredity"),
+    ("OmegaSetAx", "ax_omega_set"),
+    ("TarskiAx", "ax_tarski_universes"),
+    ("EpsChoiceAx", "ax_global_choice"),
+    ("LeftInSoundAx", "logic: the identity type Id and its transport"),
+    ("RightInSoundAx", "logic: the identity type Id and its transport"),
+    ("SizeLimAx", "none: MKTD2 does not postulate limitation of size; no MKTD2 theorem needs it"),
+    ("PairSetAx", "ax_pair_set"),
+    ("UnionSetAx", "ax_union_set"),
+    ("VUniverseAx", "none: backup only, MKTD1 proves it as 3.69"),
+    ("CardLessOrderAx", "none: extension 'Cardinal order axiom' (docs/extensions.txt 3.0)"),
+    ("IfTrueAx", "none: extension 'Conditionals'"),
+    ("IfFalseAx", "none: extension 'Conditionals'"),
+    ("SigmaAx", "none: extension 'Four let and substitution constructs'"),
+    ("SigmaClassAx", "none: extension 'Four let and substitution constructs'"),
+    ("ZetaAx", "none: extension 'Four let and substitution constructs'"),
+    ("ZetaClassAx", "none: extension 'Four let and substitution constructs'")
   ]
 
   fun nameIn (names: string list) (name: string) : bool =
@@ -6925,12 +8058,25 @@ struct
       | Pi (_, d, b) => axiomsUsedInTerm b (axiomsUsedInTerm d acc)
       | Sigma (_, d, b) => axiomsUsedInTerm b (axiomsUsedInTerm d acc)
       | Id (ty, l, r) => axiomsUsedInTerm r (axiomsUsedInTerm l (axiomsUsedInTerm ty acc))
-      | Refine (_, d, p) => axiomsUsedInTerm p (axiomsUsedInTerm d acc)
       | Lam (_, d, b) => axiomsUsedInTerm b (axiomsUsedInTerm d acc)
       | App (f, a) => axiomsUsedInTerm a (axiomsUsedInTerm f acc)
       | Pair (a, b) => axiomsUsedInTerm b (axiomsUsedInTerm a acc)
       | Fst p => axiomsUsedInTerm p acc
       | Snd p => axiomsUsedInTerm p acc
+      | Transport (a, p, x, y, e, px) =>
+          List.foldl (fn (t, used) => axiomsUsedInTerm t used) acc [a, p, x, y, e, px]
+      | TSum (a, b) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b]
+      | InL (a, b, x) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, x]
+      | InR (a, b, x) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, x]
+      | SumRec (a, b, p, l, r, v) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, p, l, r, v]
+      | TTree a => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a]
+      | Leaf (a, x) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, x]
+      | Branch (a, l, r) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, l, r]
+      | TreeRec (a, p, l, b, t) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, p, l, b, t]
+      | TList a => axiomsUsedInTerm a acc
+      | Nil a => axiomsUsedInTerm a acc
+      | Cons (a, h, t) => List.foldl (fn (x, used) => axiomsUsedInTerm x used) acc [a, h, t]
+      | ListRec (a, p, b, s, t) => List.foldl (fn (x, used) => axiomsUsedInTerm x used) acc [a, p, b, s, t]
       | Refl u => axiomsUsedInTerm u acc
       | NatRec (p, z, s, n) =>
           axiomsUsedInTerm n (axiomsUsedInTerm s (axiomsUsedInTerm z (axiomsUsedInTerm p acc)))
@@ -6958,15 +8104,16 @@ struct
     | Definitional => "Definitional"
     | Axiomatic => "Axiomatic"
 
-  (* A plan-backed record must be classified explicitly; adding a new        *)
-  (* `plan_*` proof without classifying it is a build-time error.            *)
+  (* A record whose whole proof is one postulate (ax_..., def_...) must be classified explicitly;
+     otherwise it would count as Derived. Adding one without classifying it is a build-time error. *)
   fun unclassifiedWitnesses () : (string * string) list =
     let
       val allWitnesses = definitionalWitnessNames @ axiomaticWitnessNames
       fun collect (th: TheoremRecord, acc: (string * string) list) =
         case #proofProgram th of
           Const c =>
-            if (startsWithPlan c orelse startsWithDef c) andalso not (nameIn allWitnesses c)
+            if (startsWithPlan c orelse startsWithDef c orelse startsWithAx c)
+               andalso not (nameIn allWitnesses c)
             then (#name th, c) :: acc
             else acc
         | _ => acc
@@ -6978,9 +8125,16 @@ struct
     case unclassifiedWitnesses () of
       [] => ()
     | missing =>
-        raise Fail ("Unclassified definition/plan proof witnesses: " ^
+        raise Fail ("Unclassified postulate proof witnesses: " ^
                     String.concatWith ", "
                       (List.map (fn (n, c) => n ^ " (" ^ c ^ ")") missing))
+
+  (* [WHY] #8114 step 3: placeholder names hid which MKTD axiom a postulate is. *)
+  val _ =
+    case List.filter (fn (n, _) => startsWithPlan n) globalTheoremContext of
+      [] => ()
+    | bad => raise Fail ("plan_ postulates are not allowed; name the axiom (mktdAxiomTable): " ^
+                         String.concatWith ", " (List.map #1 bad))
 
   (* Counts are returned separately so callers cannot mistake axioms and     *)
   (* definitions for derived theorems.                                       *)
@@ -7042,41 +8196,243 @@ struct
   (* so c adds no logical strength.  Each justification is re-checked at load *)
   (* time against the context with ALL eliminable postulates removed.         *)
   (* ------------------------------------------------------------------------ *)
-  val eliminablePostulates : (string * Term) list =
-    let
-      fun eqP a b = Eq a b
-      val subst = Const "ax_eq_subst"
-      fun leibniz (motive : Term) (x : Term) (y : Term) (h : Term) (px : Term) : Term =
-        App (App (App (App (App (subst, motive), x), y), h), px)
-      fun pr1 t = App (Const "DunaevPr1", t)
-      fun pr2 t = App (Const "DunaevPr2", t)
-    in
-      [
-        (* x = y  implies  y = x : transport Refl x along the motive w |-> w = x *)
-        ("ax_eq_sym",
-         Lam ("x", TClass, Lam ("y", TClass, Lam ("h", eqP (Var "x") (Var "y"),
-           leibniz (Lam ("w", TClass, eqP (Var "w") (Var "x")))
-                   (Var "x") (Var "y") (Var "h") (Refl (Var "x")))))),
-        (* x = y, y = z  implies  x = z : transport h1 along w |-> x = w *)
-        ("ax_eq_trans",
-         Lam ("x", TClass, Lam ("y", TClass, Lam ("z", TClass,
-           Lam ("h1", eqP (Var "x") (Var "y"), Lam ("h2", eqP (Var "y") (Var "z"),
-             leibniz (Lam ("w", TClass, eqP (Var "x") (Var "w")))
-                     (Var "y") (Var "z") (Var "h2") (Var "h1"))))))),
-        (* p1 = p2  implies  pr1 p1 = pr1 p2 *)
-        ("ax_eq_cong_pr1",
-         Lam ("p1", TClass, Lam ("p2", TClass, Lam ("h", eqP (Var "p1") (Var "p2"),
-           leibniz (Lam ("w", TClass, eqP (pr1 (Var "p1")) (pr1 (Var "w"))))
-                   (Var "p1") (Var "p2") (Var "h") (Refl (pr1 (Var "p1"))))))),
-        (* p1 = p2  implies  pr2 p1 = pr2 p2 *)
-        ("ax_eq_cong_pr2",
-         Lam ("p1", TClass, Lam ("p2", TClass, Lam ("h", eqP (Var "p1") (Var "p2"),
-           leibniz (Lam ("w", TClass, eqP (pr2 (Var "p1")) (pr2 (Var "w"))))
-                   (Var "p1") (Var "p2") (Var "h") (Refl (pr2 (Var "p1"))))))),
-        (* literally the same statement as plan_extensionality *)
-        ("ax_extensionality", Const "plan_extensionality")
-      ]
-    end
+  (* [WHY] #8114: each postulate here has a closed proof from the remaining context, so it adds
+     no strength; the proofs use the definitions of DependentEval.definitionTable. *)
+  local
+    val emptyNoElements =
+      Lam ("z", TClass, Lam ("h", In (Var "z") EmptySet,
+        Let ("h2", And (IsSet (Var "z")) (Const "False"), Var "h", Snd (Var "h2"))))
+    fun absurd z h p = App (App (Const "ax_false_elim", p), App (App (emptyNoElements, z), h))
+    fun fromEmpty p = Lam ("B", TClass, Lam ("h", In (Var "B") EmptySet, absurd (Var "B") (Var "h") (p (Var "B"))))
+    val emptySubOmega = Lam ("z", TClass, Lam ("h", In (Var "z") EmptySet, absurd (Var "z") (Var "h") (In (Var "z") Omega)))
+    val indBody = And (In EmptySet (Var "X"))
+                      (Forall "y" TClass (Impl (In (Var "y") (Var "X")) (In (App (Const "SuccOrd", Var "y")) (Var "X"))))
+    val emptySetProof = App (App (App (Const "ax_heredity", EmptySet), Omega), Pair (emptySubOmega, Const "ax_omega_set"))
+    val transEmpty = fromEmpty (fn b => Subset b EmptySet)
+
+    (* [WHY] #8114: the checker unfolds a definition when it checks a term against a type, but an
+       eliminator (Fst, Snd, application) needs the unfolded shape syntactically; asT states it. *)
+    fun asT ty t = Let ("asT", ty, t, Var "asT")
+    fun so y = App (Const "SuccOrd", y)
+    fun subTy x y = Pi ("z", TClass, Impl (In (Var "z") x) (In (Var "z") y))
+    fun transTy x = Pi ("B", TClass, Impl (In (Var "B") x) (Subset (Var "B") x))
+    fun orInl a b t =
+      case Or a b of
+        Pi (c, _, _) => Lam (c, TProp, Lam ("l%", Impl a (Var c), Lam ("r%", Impl b (Var c), App (Var "l%", t))))
+      | _ => raise Fail "orInl"
+    fun eqSym x y h = App (App (App (equalityProof "ax_eq_sym", x), y), h)
+    (* ax_eq_subst P x y (h : x = y) (px : P x) : P y *)
+    fun transport p x y h px = App (App (App (App (App (equalityProof "ax_eq_subst", p), x), y), h), px)
+    fun mkSucc y = so y
+    (* cases on hB : B in a u {a}: inA (B in a) or isA (B = a) *)
+    fun succCases (b, a, hB, goal) inA isA =
+      App (App (App (asT (Or (In b a) (In b (App (Const "Singleton", a)))) hB, goal), inA),
+        Lam ("hsg%", In b (App (Const "Singleton", a)),
+          App (isA, Snd (asT (And (IsSet a) (Eq b a)) (Var "hsg%")))))
+    (* a subset of a u {a} *)
+    fun subSucc a =
+      Lam ("z", TClass, Lam ("hz%", In (Var "z") a,
+        asT (In (Var "z") (mkSucc a))
+          (asT (Or (In (Var "z") a) (In (Var "z") (App (Const "Singleton", a)))) (orInl (In (Var "z") a) (In (Var "z") (App (Const "Singleton", a))) (Var "hz%")))))
+    fun compose x y w s1 s2 =
+      Lam ("z", TClass, Lam ("hz%", In (Var "z") x,
+        App (App (asT (subTy y w) s2, Var "z"), App (App (asT (subTy x y) s1, Var "z"), Var "hz%"))))
+    (* Trans a  ==>  Trans (a u {a}) *)
+    fun transSucc a ta =
+      Lam ("B", TClass, Lam ("hB%", In (Var "B") (mkSucc a),
+        succCases (Var "B", a, Var "hB%", Subset (Var "B") (mkSucc a))
+          (Lam ("hBa%", In (Var "B") a,
+             compose (Var "B") a (mkSucc a) (App (App (asT (transTy a) ta, Var "B"), Var "hBa%")) (subSucc a)))
+          (Lam ("e%", Eq (Var "B") a,
+             transport (Lam ("w", TClass, Subset (Var "w") (mkSucc a))) a (Var "B")
+                       (eqSym (Var "B") a (Var "e%")) (subSucc a)))))
+    val ordSuccOrd =
+      Lam ("a", TClass, Lam ("h%", And (IsSet (Var "a")) (Ord (Var "a")),
+        Let ("ho%", And (Trans (Var "a")) (Forall "B" TClass (Impl (In (Var "B") (Var "a")) (Trans (Var "B")))), Snd (Var "h%"),
+          asT (Ord (mkSucc (Var "a")))
+            (Pair (transSucc (Var "a") (Fst (Var "ho%")),
+                   Lam ("C", TClass, Lam ("hC%", In (Var "C") (mkSucc (Var "a")),
+                     succCases (Var "C", Var "a", Var "hC%", Trans (Var "C"))
+                       (Lam ("hCa%", In (Var "C") (Var "a"), App (App (Snd (Var "ho%"), Var "C"), Var "hCa%")))
+                       (Lam ("e%", Eq (Var "C") (Var "a"),
+                          transport (Lam ("w", TClass, Trans (Var "w"))) (Var "a") (Var "C")
+                                    (eqSym (Var "C") (Var "a") (Var "e%")) (Fst (Var "ho%")))))))))))
+    (* Set(a) ==> Set(a u {a}): {a} is a subclass of the set {a, a}; a u {a} is a subclass of the
+       set U{a, {a}} (pairing, union, heredity; MKTD1 PairSetAx, UnionSetAx). *)
+    val ordSuccSet =
+      let
+        val a = Var "a"
+        val sg = App (Const "Singleton", a)
+        val pr = UPair a sg
+        fun her x y sub sety = App (App (App (Const "ax_heredity", x), y), Pair (sub, sety))
+        fun pairSet x y hx hy = App (App (App (Const "ax_pair_set", x), y), Pair (hx, hy))
+        fun inUPair z x y = And (IsSet z) (Or (Eq z x) (Eq z y))
+        fun orInr a' b' t =
+          case Or a' b' of
+            Pi (c, _, _) => Lam (c, TProp, Lam ("l%", Impl a' (Var c), Lam ("r%", Impl b' (Var c), App (Var "r%", t))))
+          | _ => raise Fail "orInr"
+        val sgSubPair =
+          Lam ("z", TClass, Lam ("hz%", In (Var "z") sg,
+            Let ("hz2%", And (IsSet a) (Eq (Var "z") a), Var "hz%",
+              asT (In (Var "z") (UPair a a)) (asT (inUPair (Var "z") a a)
+                (Pair (transport (Lam ("w", TClass, IsSet (Var "w"))) a (Var "z")
+                                 (eqSym (Var "z") a (Snd (Var "hz2%"))) (Var "hs%"),
+                       orInl (Eq (Var "z") a) (Eq (Var "z") a) (Snd (Var "hz2%"))))))))
+        val sgSet = her sg (UPair a a) sgSubPair (pairSet a a (Var "hs%") (Var "hs%"))
+        val unionTy = fn z => Exists "y" TClass (And (In (Var "y") pr) (In z (Var "y")))
+        val aInPr = asT (In a pr) (asT (inUPair a a sg) (Pair (Var "hs%", orInl (Eq a a) (Eq a sg) (Refl a))))
+        val sgInPr = asT (In sg pr) (asT (inUPair sg a sg) (Pair (sgSet, orInr (Eq sg a) (Eq sg sg) (Refl sg))))
+        val succSubUnion =
+          Lam ("z", TClass, Lam ("hz%", In (Var "z") (mkSucc a),
+            asT (In (Var "z") (App (Const "Union", pr))) (
+              succCases (Var "z", a, Var "hz%", unionTy (Var "z"))
+                (Lam ("hza%", In (Var "z") a,
+                   ExIntro ("y", TClass, And (In (Var "y") pr) (In (Var "z") (Var "y"))) a (Pair (aInPr, Var "hza%"))))
+                (Lam ("e%", Eq (Var "z") a,
+                   ExIntro ("y", TClass, And (In (Var "y") pr) (In (Var "z") (Var "y"))) sg
+                     (Pair (sgInPr, asT (In (Var "z") sg) (asT (And (IsSet a) (Eq (Var "z") a)) (Pair (Var "hs%", Var "e%"))))))))))
+        val unionSet = App (App (Const "ax_union_set", pr), pairSet a sg (Var "hs%") sgSet)
+      in
+        Lam ("a", TClass, Lam ("hs%", IsSet a, her (mkSucc a) (App (Const "Union", pr)) succSubUnion unionSet))
+      end
+    (* |K| is never V: |K| is a subclass of On, but {{0}} is a set that is not an ordinal
+       ({0} in {{0}} would give 0 in {{0}}, so 0 = {0}, so 0 in 0). *)
+    val cardOfNeverV =
+      let
+        val e0 = EmptySet
+        val s1 = UPair e0 e0
+        val w = UPair s1 s1
+        fun inUPair z x y = And (IsSet z) (Or (Eq z x) (Eq z y))
+        fun pairSet x y hx hy = App (App (App (Const "ax_pair_set", x), y), Pair (hx, hy))
+        val setS1 = pairSet e0 e0 emptySetProof emptySetProof
+        val setW = pairSet s1 s1 setS1 setS1
+        val wInV = asT (In w UnivV) (asT (And (IsSet w) (Const "True")) (Pair (setW, TrueIntro)))
+        val s1InW = asT (inUPair s1 s1 s1) (Pair (setS1, orInl (Eq s1 s1) (Eq s1 s1) (Refl s1)))
+        val e0InS1 = asT (In e0 s1) (asT (inUPair e0 e0 e0) (Pair (emptySetProof, orInl (Eq e0 e0) (Eq e0 e0) (Refl e0))))
+        val card = App (Const "CardOf", Var "K")
+        val interPart = App (Const "Inter", App (Const "Kappa", Lam ("a", TClass,
+                          And (In (Var "a") (Const "On")) (App (App (Const "CardLessEq", Var "K"), Var "a")))))
+        fun absurdFrom e = (* e : 0 = {0} *)
+          App (App (emptyNoElements, e0),
+            transport (Lam ("X", TClass, In e0 (Var "X"))) s1 e0 (eqSym e0 s1 e) e0InS1)
+      in
+        Lam ("K", TClass, Lam ("h%", Eq card UnivV,
+          Let ("wc%", And (In w (Const "On")) (In w interPart),
+            transport (Lam ("X", TClass, In w (Var "X"))) UnivV card (eqSym card UnivV (Var "h%")) wInV,
+            Let ("ow%", And (Trans w) (Forall "B" TClass (Impl (In (Var "B") w) (Trans (Var "B")))),
+              Snd (asT (And (IsSet w) (Ord w)) (Fst (Var "wc%"))),
+              Let ("e0w%", inUPair e0 s1 s1,
+                App (App (asT (subTy s1 w) (App (App (asT (transTy w) (Fst (Var "ow%")), s1), s1InW)), e0), e0InS1),
+                App (App (App (asT (Or (Eq e0 s1) (Eq e0 s1)) (Snd (Var "e0w%")), Const "False"),
+                          Lam ("e1%", Eq e0 s1, absurdFrom (Var "e1%"))),
+                     Lam ("e2%", Eq e0 s1, absurdFrom (Var "e2%"))))))))
+      end
+    fun kappa x body = App (Const "Kappa", Lam (x, TClass, body))
+    fun indTy q = And (In EmptySet q) (Forall "y" TClass (Impl (In (Var "y") q) (In (mkSucc (Var "y")) q)))
+    fun omegaTy b = Pi ("Q", TClass, Impl (Ind (Var "Q")) (In b (Var "Q")))
+    (* every element of omega is transitive: induction over {x | Trans x} *)
+    val omegaElementsTrans =
+      let
+        val q = kappa "x" (Trans (Var "x"))
+        val step =
+          Lam ("y", TClass, Lam ("hy%", In (Var "y") q,
+            Let ("hy2%", And (IsSet (Var "y")) (Trans (Var "y")), Var "hy%",
+              asT (In (mkSucc (Var "y")) q)
+                (asT (And (IsSet (mkSucc (Var "y"))) (Trans (mkSucc (Var "y"))))
+                  (Pair (App (App (ordSuccSet, Var "y"), Fst (Var "hy2%")),
+                         transSucc (Var "y") (Snd (Var "hy2%"))))))))
+        val indQ = asT (Ind q) (asT (indTy q) (Pair (asT (In EmptySet q) (asT (And (IsSet EmptySet) (Trans EmptySet)) (Pair (emptySetProof, transEmpty))), step)))
+      in
+        Lam ("B", TClass, Lam ("hB%", In (Var "B") Omega,
+          Snd (asT (And (IsSet (Var "B")) (Trans (Var "B")))
+                 (App (App (asT (omegaTy (Var "B")) (Var "hB%"), q), indQ)))))
+      end
+    (* Ind omega ==> ... ==> Trans omega: induction over {x | x in omega and x subset omega} *)
+    val omegaTransFromInd =
+      let
+        val q = kappa "x" (And (In (Var "x") Omega) (Subset (Var "x") Omega))
+        fun qTy x = And (IsSet x) (And (In x Omega) (Subset x Omega))
+        val io = asT (indTy Omega) (Var "hi%")
+        val emptyIn = asT (In EmptySet q) (asT (qTy EmptySet)
+                        (Pair (emptySetProof, Pair (Fst io, emptySubOmega))))
+        val step =
+          Lam ("y", TClass, Lam ("hy%", In (Var "y") q,
+            Let ("hy2%", qTy (Var "y"), Var "hy%",
+              let
+                val yInO = Fst (Snd (Var "hy2%"))
+                val ySubO = Snd (Snd (Var "hy2%"))
+                val succSub =
+                  Lam ("z", TClass, Lam ("hz%", In (Var "z") (mkSucc (Var "y")),
+                    succCases (Var "z", Var "y", Var "hz%", In (Var "z") Omega)
+                      (Lam ("hzy%", In (Var "z") (Var "y"), App (App (asT (subTy (Var "y") Omega) ySubO, Var "z"), Var "hzy%")))
+                      (Lam ("e%", Eq (Var "z") (Var "y"),
+                         transport (Lam ("w", TClass, In (Var "w") Omega)) (Var "y") (Var "z")
+                                   (eqSym (Var "z") (Var "y") (Var "e%")) yInO))))
+              in
+                asT (In (mkSucc (Var "y")) q) (asT (qTy (mkSucc (Var "y")))
+                  (Pair (App (App (ordSuccSet, Var "y"), Fst (Var "hy2%")),
+                         Pair (App (App (Snd io, Var "y"), yInO), succSub))))
+              end)))
+        val indQ = asT (Ind q) (asT (indTy q) (Pair (emptyIn, step)))
+      in
+        Lam ("hi%", Ind Omega, Lam ("_", Forall "B" TClass (Impl (In (Var "B") Omega) (Trans (Var "B"))),
+          asT (Trans Omega) (Lam ("B", TClass, Lam ("hB%", In (Var "B") Omega,
+            Snd (Snd (asT (qTy (Var "B")) (App (App (asT (omegaTy (Var "B")) (Var "hB%"), q), indQ)))))))))
+      end
+  in
+    val eliminablePostulates : (string * Term) list = [
+      ("ax_empty_no_elements", emptyNoElements),
+      ("ax_empty_set", emptySetProof),
+      ("ax_empty_ord", Pair (transEmpty, fromEmpty Trans)),
+      ("ax_on_intro", Lam ("x", TClass, Lam ("h", And (IsSet (Var "x")) (Ord (Var "x")), Var "h"))),
+      ("ax_on_elim", Lam ("x", TClass, Lam ("h", In (Var "x") (Const "On"), Var "h"))),
+      ("ax_ind_intro", Lam ("X", TClass, Lam ("h", indBody, Var "h"))),
+      ("ax_ind_elim", Lam ("Q", TClass, Lam ("h", Ind (Var "Q"), Var "h"))),
+      ("ax_ord_succ_set", ordSuccSet),
+      ("ax_ord_succ_ord", ordSuccOrd),
+      ("ax_cardof_never_v", cardOfNeverV),
+      ("ax_omega_elements_trans", omegaElementsTrans),
+      ("ax_omega_trans_from_ind", omegaTransFromInd)
+    ]
+  end
+
+  (* [WHY] #8114: every other postulate of MKTD2, classified once. Kinds:
+       "logic"   - a law of classical logic (MKTD1: the propositional axioms A0-A13);
+       "system"  - a law of the type Nat of MKTD2-system, not a statement about classes;
+       "theorem" - a theorem of MKTD, assumed in MKTD2 until it is derived there; the note names
+                   the MKTD1 entry that proves it, or says why the MKTD2 form differs.
+     Together with mktdAxiomTable and eliminablePostulates this covers every ax_ postulate of
+     globalTheoremContext; the load-time check below refuses an unclassified one. *)
+  val mktd2PostulateTable : (string * string * string) list = [
+    ("ax_false_elim", "logic", "ex falso quodlibet"),
+    ("ax_dneg_elim", "logic", "double negation elimination (MKTD1 A12, excluded middle)"),
+    ("ax_peirce", "logic", "Peirce's law"),
+    ("ax_peano_zero_not_succ", "system", "0 is not a successor in the type Nat"),
+    ("ax_peano_succ_inj", "system", "the successor of the type Nat is injective"),
+    ("ax_dunaev_pr1", "theorem", "MKTD1 3.77 ThmDunaevFirstProjection"),
+    ("ax_dunaev_pr2", "theorem", "MKTD1 3.78 ThmDunaevSecondProjection"),
+    ("ax_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 DefCardinality; MKTD1 3.65 proves Card(omega) only with the extension CardLessOrderAx; in MKTD2 CardOf is defined as in 3.41 but the order CardLessEq is still undefined"),
+    ("ax_cardof_on", "theorem", "|On| = On under MKTD1 3.41 DefCardinality (no ordinal dominates On); in MKTD2 CardOf is defined as in 3.41 but the order CardLessEq is still undefined")
+  ]
+
+  fun postulateClass (c : string) : string option =
+    if nameIn axiomaticWitnessNames c then SOME "MKTD axiom"
+    else if List.exists (fn (n, _) => n = c) eliminablePostulates then SOME "eliminable"
+    else case List.find (fn (n, _, _) => n = c) mktd2PostulateTable of
+           SOME (_, k, _) => SOME k
+         | NONE => NONE
+
+  val _ =
+    case List.filter (fn (n, _) => startsWithAx n andalso postulateClass n = NONE) globalTheoremContext of
+      [] => ()
+    | bad => raise Fail ("Unclassified MKTD2 postulates (add them to mktdAxiomTable or mktd2PostulateTable): " ^
+                         String.concatWith ", " (List.map #1 bad))
+
+  (* Equality lemmas are checked without declarations for their old axiom names. *)
+  val _ = List.app (fn (name, body) =>
+    case List.find (fn (n, _) => n = name) derivedEqualityTypes of
+      SOME (_, ty) => check globalTheoremContext body ty
+    | NONE => raise Fail ("Missing equality lemma type: " ^ name)) derivedEqualityProofs
 
   val contextWithoutEliminable : Context =
     List.filter (fn (n, _) => not (List.exists (fn (m, _) => m = n) eliminablePostulates))
@@ -7134,16 +8490,50 @@ struct
           | DependentEval.DefMemberTyped (_, tys, b) =>
               (b, ("%0", TClass) :: ListPair.zip (params (List.length tys), tys))
           | DependentEval.DefClass (_, b) => (b, [])
+          | DependentEval.DefOperator (_, n, b) => (b, classes (params n))
         val ctx = pctx @ globalTheoremContext
       in
         (case d of
            DependentEval.DefClass (_, b) =>
+             (check ctx b TClass handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
+         | DependentEval.DefOperator (_, _, b) =>
              (check ctx b TClass handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
          | _ =>
              case (sortOf ctx body handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m)) of
                TProp => ()
              | _ => raise Fail ("definition " ^ DependentEval.definitionName d ^ " is not a proposition"))
       end) DependentEval.definitionTable
+
+  (* [WHY] M1 (operator 2026-12-03, ticket #8133): the definitions are declared constants with
+     checked bodies.  Besides the typing above: each definition has its own name; a body uses no
+     free variable except its template parameters; and no definition depends on itself, directly
+     or through other definitions (the heads are partly ordered), so unfolding terminates and
+     every definition is an abbreviation. *)
+  val _ =
+    let
+      val defs = DependentEval.definitionTable
+      val names = List.map DependentEval.definitionName defs
+      fun dup [] = NONE
+        | dup (n :: r) = if List.exists (fn m => m = n) r then SOME n else dup r
+      val _ = case dup names of SOME n => raise Fail ("definition " ^ n ^ " is declared twice") | NONE => ()
+      val _ =
+        List.app (fn d =>
+          case List.filter (fn x => not (List.exists (fn p => p = x) (DependentEval.definitionParams d)))
+                 (DependentEval.freeVars (DependentEval.definitionBody d)) of
+            [] => ()
+          | x :: _ => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": free variable " ^ x)) defs
+      val heads = List.map DependentEval.definitionHead defs
+      fun uses h =
+        List.concat (List.map (fn d => if DependentEval.definitionHead d = h
+                                       then DependentEval.constsOf (DependentEval.definitionBody d) else []) defs)
+      fun visit path h =
+        if List.exists (fn p => p = h) path then
+          raise Fail ("definitions are circular: " ^ String.concatWith " -> " (List.rev (h :: path)))
+        else
+          List.app (fn c => if List.exists (fn k => k = c) heads then visit (h :: path) c else ()) (uses h)
+    in
+      List.app (visit []) heads
+    end
 
   (* Mandatory load-time verification of all MKTD2-system theorems *)
   val _ =
@@ -7602,8 +8992,6 @@ struct
         "(sigma " ^ termToDedukti a ^ " (" ^ sanitize x ^ " : " ^ termToDedukti a ^ " => " ^ termToDedukti b ^ "))"
     | Id (a, x, y) =>
         "(eq " ^ termToDedukti a ^ " " ^ termToDedukti x ^ " " ^ termToDedukti y ^ ")"
-    | Refine (x, a, p) =>
-        "(refinement " ^ termToDedukti a ^ " (" ^ sanitize x ^ " : " ^ termToDedukti a ^ " => " ^ termToDedukti p ^ "))"
     | Lam (x, a, body) =>
         "(" ^ sanitize x ^ " : " ^ termToDedukti a ^ " => " ^ termToDedukti body ^ ")"
     | App (e1, e2) =>
@@ -7612,6 +9000,20 @@ struct
         "(pair " ^ termToDedukti e1 ^ " " ^ termToDedukti e2 ^ ")"
     | Fst e => "(fst " ^ termToDedukti e ^ ")"
     | Snd e => "(snd " ^ termToDedukti e ^ ")"
+    (* No target typing/reduction rule has been validated for Prop transport. *)
+    | TSum _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | InL _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | InR _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | SumRec _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | TTree _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | Leaf _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | Branch _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | TreeRec _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | TList _ => raise Fail "Dedukti export: lists are not supported"
+    | Nil _ => raise Fail "Dedukti export: lists are not supported"
+    | Cons _ => raise Fail "Dedukti export: lists are not supported"
+    | ListRec _ => raise Fail "Dedukti export: lists are not supported"
+    | Transport _ => raise Fail "Dedukti export: propositional transport is not supported"
     | Refl x => "(refl " ^ termToDedukti x ^ ")"
     | NatRec (p, b, s, target) =>
         "(nat_rec " ^ termToDedukti p ^ " " ^ termToDedukti b ^ " " ^
@@ -7740,7 +9142,7 @@ struct
   open DependentEval
   open DependentTypeChecker
 
-  (* Types *)
+  
   val tyNat  = TNat
   val tyProp = TProp
 
@@ -8004,9 +9406,9 @@ end;
 
 (*** END MODULE: peano_inductive_recursion.ML ***)
 
-(*** BEGIN MODULE: unification.ML ***)
+(*** BEGIN MODULE: experiments/unification.ML ***)
 (**
-  set_theory_prover/program/unification.ML
+  set_theory_prover/program/experiments/unification.ML
   Robinson's First-Order Unification Algorithm with Occurs Check in Standard ML.
 
   Target: Poly/ML and CakeML.
@@ -8095,11 +9497,11 @@ struct
 
 end;
 
-(*** END MODULE: unification.ML ***)
+(*** END MODULE: experiments/unification.ML ***)
 
-(*** BEGIN MODULE: subsumption.ML ***)
+(*** BEGIN MODULE: experiments/subsumption.ML ***)
 (**
-  set_theory_prover/program/subsumption.ML
+  set_theory_prover/program/experiments/subsumption.ML
   First-Order Clause Subsumption Algorithm in Standard ML.
 
   Target: Poly/ML and CakeML.
@@ -8211,11 +9613,11 @@ struct
 
 end;
 
-(*** END MODULE: subsumption.ML ***)
+(*** END MODULE: experiments/subsumption.ML ***)
 
-(*** BEGIN MODULE: resolution_prover.ML ***)
+(*** BEGIN MODULE: experiments/resolution_prover.ML ***)
 (**
-  set_theory_prover/program/resolution_prover.ML
+  set_theory_prover/program/experiments/resolution_prover.ML
   Propositional and First-Order Resolution Refutation Prover in Standard ML.
 
   Target: Poly/ML (v5.7.1+) and CakeML (v2000+).
@@ -8372,11 +9774,11 @@ struct
 
 end;
 
-(*** END MODULE: resolution_prover.ML ***)
+(*** END MODULE: experiments/resolution_prover.ML ***)
 
-(*** BEGIN MODULE: tableaux_prover.ML ***)
+(*** BEGIN MODULE: experiments/tableaux_prover.ML ***)
 (**
-  set_theory_prover/program/tableaux_prover.ML
+  set_theory_prover/program/experiments/tableaux_prover.ML
   Analytic Tableaux Refutation Proof Engine in Standard ML.
 
   Target: Poly/ML (v5.7.1+) and CakeML (v2000+).
@@ -8541,11 +9943,11 @@ struct
 
 end;
 
-(*** END MODULE: tableaux_prover.ML ***)
+(*** END MODULE: experiments/tableaux_prover.ML ***)
 
-(*** BEGIN MODULE: tptp_translator.ML ***)
+(*** BEGIN MODULE: experiments/tptp_translator.ML ***)
 (**
-  set_theory_prover/program/tptp_translator.ML
+  set_theory_prover/program/experiments/tptp_translator.ML
   TPTP (Thousands of Problems for Theorem Provers) CNF and FOF Exporter in Standard ML.
 
   Target: Poly/ML (v5.7.1+) and CakeML (v2000+).
@@ -8676,9 +10078,9 @@ struct
 
 end;
 
-(*** END MODULE: tptp_translator.ML ***)
+(*** END MODULE: experiments/tptp_translator.ML ***)
 
-(*** BEGIN MODULE: lcf.ML ***)
+(*** BEGIN MODULE: experiments/lcf.ML ***)
 (* Obelisk Sound LCF Architecture (Logic for Computable Functions) *)
 (* Implements Robin Milner's LCF kernel paradigm with sealed abstract theorem types *)
 (* Guaranteed termination: No infinite loops, total inference rules, sound deduction *)
@@ -8866,7 +10268,7 @@ struct
   val hyps = LCFKernel.hyps
 end;
 
-(*** END MODULE: lcf.ML ***)
+(*** END MODULE: experiments/lcf.ML ***)
 
 (*** BEGIN MODULE: nbg_compiler.ML ***)
 (**
@@ -8982,7 +10384,7 @@ struct
     | CInter of Term                         (* () A *)
     | CPower of Term                         (* P(A) *)
     | CSucc of Term                          (* Succ(x) = x u {x} *)
-    | COmega                                 (* omega *)
+    | COmega                                 
     | COn                                    (* On (Class of all ordinals) *)
 
   and Type =
@@ -9006,7 +10408,7 @@ struct
     | TInjective of Term * Term * Term       (* Injective(F, A, B) *)
     | TArrow of Type * Type                  (* A -> B (Implication) *)
     | TProd of Type * Type                   (* A * B (Conjunction) *)
-    | TSum of Type * Type                    (* A + B (Disjunction) *)
+    | TOr of Type * Type                    (* A + B (Disjunction) *)
     | TBottom                                (* False / Contradiction *)
     | TTop                                   (* True / Unit *)
     | TNeg of Type                           (* ~A (Negation) *)
@@ -9126,7 +10528,7 @@ struct
     | TInjective (f, a, b) => "Injective(" ^ termToString f ^ ", " ^ termToString a ^ ", " ^ termToString b ^ ")"
     | TArrow (t1, t2) => "(" ^ typeToString t1 ^ " -> " ^ typeToString t2 ^ ")"
     | TProd (t1, t2) => "(" ^ typeToString t1 ^ " /\\ " ^ typeToString t2 ^ ")"
-    | TSum (t1, t2) => "(" ^ typeToString t1 ^ " \\/ " ^ typeToString t2 ^ ")"
+    | TOr (t1, t2) => "(" ^ typeToString t1 ^ " \\/ " ^ typeToString t2 ^ ")"
     | TBottom => "_|_"
     | TTop => "Top"
     | TNeg a => "(~" ^ typeToString a ^ ")"
@@ -9147,25 +10549,25 @@ struct
   fun termToStrategy (st: PrintStrategy) (t: Term) : string =
     case (st, t) of
       (StratLatex, Const "0") => "\\emptyset"
-    | (StratUnicode, Const "0") => "\226\136\133"
+    | (StratUnicode, Const "0") => gEmptySet
     | (StratAscii, Const "0") => "0"
     | (StratLatex, Const "omega") => "\\omega"
-    | (StratUnicode, Const "omega") => "\207\137"
+    | (StratUnicode, Const "omega") => gGreekSmallOmega
     | (StratAscii, Const "omega") => "omega"
     | (_, Const c) => c
     | (_, BVar i) => "#" ^ Int.toString i
     | (_, FVar x) => x
     | (StratLatex, Fn ("P", [a])) => "\\mathcal{P}(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, Fn ("P", [a])) => "\240\157\146\171(" ^ termToStrategy st a ^ ")"
+    | (StratUnicode, Fn ("P", [a])) => (gMathScriptCapP ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, Fn ("P", [a])) => "P(" ^ termToStrategy st a ^ ")"
     | (StratLatex, Fn ("U", [a])) => "\\bigcup(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, Fn ("U", [a])) => "\226\139\131(" ^ termToStrategy st a ^ ")"
+    | (StratUnicode, Fn ("U", [a])) => (gNAryUnion ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, Fn ("U", [a])) => "U(" ^ termToStrategy st a ^ ")"
     | (StratLatex, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ " \\cup " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ " \226\136\170 " ^ termToStrategy st b ^ ")"
+    | (StratUnicode, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ (" " ^ gUnion ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ " cup " ^ termToStrategy st b ^ ")"
     | (StratLatex, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ " \\cap " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ " \226\136\169 " ^ termToStrategy st b ^ ")"
+    | (StratUnicode, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ (" " ^ gIntersection ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ " cap " ^ termToStrategy st b ^ ")"
     | (_, Fn (f, args)) =>
         f ^ "(" ^ String.concatWith ", " (List.map (termToStrategy st) args) ^ ")"
@@ -9173,13 +10575,13 @@ struct
     | (StratUnicode, CKappa (x, phi)) => "{ " ^ x ^ " | " ^ typeToStrategy st phi ^ " }"
     | (StratAscii, CKappa (x, phi)) => "{ " ^ x ^ " | " ^ typeToStrategy st phi ^ " }"
     | (StratLatex, CEps (x, phi)) => "(\\varepsilon " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
-    | (StratUnicode, CEps (x, phi)) => "(\206\181 " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
+    | (StratUnicode, CEps (x, phi)) => ("(" ^ gGreekSmallEpsilon ^ " ") ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratAscii, CEps (x, phi)) => "(eps " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratLatex, CIota (x, phi)) => "(\\iota " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
-    | (StratUnicode, CIota (x, phi)) => "(\206\185 " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
+    | (StratUnicode, CIota (x, phi)) => ("(" ^ gGreekSmallIota ^ " ") ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratAscii, CIota (x, phi)) => "(iota " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratLatex, CEmpty) => "\\emptyset"
-    | (StratUnicode, CEmpty) => "\226\136\133"
+    | (StratUnicode, CEmpty) => gEmptySet
     | (StratAscii, CEmpty) => "0"
     | (_, CUniv) => "V"
     | (StratLatex, CSingleton a) => "\\{ " ^ termToStrategy st a ^ " \\}"
@@ -9197,26 +10599,26 @@ struct
     | (_, CPr1 p) => "pr1(" ^ termToStrategy st p ^ ")"
     | (_, CPr2 p) => "pr2(" ^ termToStrategy st p ^ ")"
     | (StratLatex, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ " \\cup " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ " \226\136\170 " ^ termToStrategy st b ^ ")"
+    | (StratUnicode, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ (" " ^ gUnion ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ " u " ^ termToStrategy st b ^ ")"
     | (StratLatex, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ " \\cap " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ " \226\136\169 " ^ termToStrategy st b ^ ")"
+    | (StratUnicode, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ (" " ^ gIntersection ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ " n " ^ termToStrategy st b ^ ")"
     | (StratLatex, CDiff (a, b)) => "(" ^ termToStrategy st a ^ " \\setminus " ^ termToStrategy st b ^ ")"
     | (_, CDiff (a, b)) => "(" ^ termToStrategy st a ^ " \\ " ^ termToStrategy st b ^ ")"
     | (StratLatex, CUnion a) => "\\bigcup(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, CUnion a) => "\226\139\131(" ^ termToStrategy st a ^ ")"
+    | (StratUnicode, CUnion a) => (gNAryUnion ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, CUnion a) => "U(" ^ termToStrategy st a ^ ")"
     | (StratLatex, CInter a) => "\\bigcap(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, CInter a) => "\226\139\130(" ^ termToStrategy st a ^ ")"
+    | (StratUnicode, CInter a) => (gNAryIntersection ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, CInter a) => "Inter(" ^ termToStrategy st a ^ ")"
     | (StratLatex, CPower a) => "\\mathcal{P}(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, CPower a) => "\240\157\146\171(" ^ termToStrategy st a ^ ")"
+    | (StratUnicode, CPower a) => (gMathScriptCapP ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, CPower a) => "P(" ^ termToStrategy st a ^ ")"
     | (StratLatex, CSucc a) => "\\mathrm{Succ}(" ^ termToStrategy st a ^ ")"
     | (_, CSucc a) => "Succ(" ^ termToStrategy st a ^ ")"
     | (StratLatex, COmega) => "\\omega"
-    | (StratUnicode, COmega) => "\207\137"
+    | (StratUnicode, COmega) => gGreekSmallOmega
     | (StratAscii, COmega) => "omega"
     | (StratLatex, COn) => "\\mathrm{On}"
     | (_, COn) => "On"
@@ -9227,18 +10629,18 @@ struct
     | (StratUnicode, TProp) => "Prop"
     | (StratAscii, TProp) => "Prop"
     | (StratLatex, TTop) => "\\mathbf{1}"
-    | (StratUnicode, TTop) => "\240\157\159\153"
+    | (StratUnicode, TTop) => gMathDoubleStruckDigitOne
     | (StratAscii, TTop) => "Unit"
     | (StratLatex, TBottom) => "\\mathbf{0}"
-    | (StratUnicode, TBottom) => "\240\157\159\152"
+    | (StratUnicode, TBottom) => gMathDoubleStruckDigitZero
     | (StratAscii, TBottom) => "Void"
     | (StratLatex, TIn (x, y)) => "(" ^ termToStrategy st x ^ " \\in " ^ termToStrategy st y ^ ")"
-    | (StratUnicode, TIn (x, y)) => "(" ^ termToStrategy st x ^ " \226\136\136 " ^ termToStrategy st y ^ ")"
+    | (StratUnicode, TIn (x, y)) => "(" ^ termToStrategy st x ^ (" " ^ gElementOf ^ " ") ^ termToStrategy st y ^ ")"
     | (StratAscii, TIn (x, y)) => "(" ^ termToStrategy st x ^ " in " ^ termToStrategy st y ^ ")"
     | (_, TEq (x, y)) => "(" ^ termToStrategy st x ^ " = " ^ termToStrategy st y ^ ")"
     | (_, TSet x) => "Set(" ^ termToStrategy st x ^ ")"
     | (StratLatex, TSub (x, y)) => "(" ^ termToStrategy st x ^ " \\subseteq " ^ termToStrategy st y ^ ")"
-    | (StratUnicode, TSub (x, y)) => "(" ^ termToStrategy st x ^ " \226\138\134 " ^ termToStrategy st y ^ ")"
+    | (StratUnicode, TSub (x, y)) => "(" ^ termToStrategy st x ^ (" " ^ gSubsetOfOrEqualTo ^ " ") ^ termToStrategy st y ^ ")"
     | (StratAscii, TSub (x, y)) => "(" ^ termToStrategy st x ^ " c= " ^ termToStrategy st y ^ ")"
     | (_, TProper x) => "ProperClass(" ^ termToStrategy st x ^ ")"
     | (_, TTrans x) => "Tr(" ^ termToStrategy st x ^ ")"
@@ -9250,29 +10652,29 @@ struct
     | (_, TTight x) => "Tight(" ^ termToStrategy st x ^ ")"
     | (_, TCardLess (a, b)) => "(|" ^ termToStrategy st a ^ "| < |" ^ termToStrategy st b ^ "|)"
     | (StratLatex, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ "| \\le |" ^ termToStrategy st b ^ "|)"
-    | (StratUnicode, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ "| \226\137\164 |" ^ termToStrategy st b ^ "|)"
+    | (StratUnicode, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ ("| " ^ gLessThanOrEqualTo ^ " |") ^ termToStrategy st b ^ "|)"
     | (StratAscii, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ "| <= |" ^ termToStrategy st b ^ "|)"
     | (_, TUniverse x) => "(" ^ termToStrategy st x ^ " universe)"
     | (_, TFunc (f, a, b)) => "Func(" ^ termToStrategy st f ^ ", " ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
     | (_, TInjective (f, a, b)) => "Injective(" ^ termToStrategy st f ^ ", " ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
     | (StratLatex, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " \\rightarrow " ^ typeToStrategy st t2 ^ ")"
-    | (StratUnicode, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " \226\134\146 " ^ typeToStrategy st t2 ^ ")"
+    | (StratUnicode, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ (" " ^ gRightwardsArrow ^ " ") ^ typeToStrategy st t2 ^ ")"
     | (StratAscii, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " -> " ^ typeToStrategy st t2 ^ ")"
     | (StratLatex, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " \\times " ^ typeToStrategy st t2 ^ ")"
-    | (StratUnicode, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " \195\151 " ^ typeToStrategy st t2 ^ ")"
+    | (StratUnicode, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ (" " ^ gMultiplicationSign ^ " ") ^ typeToStrategy st t2 ^ ")"
     | (StratAscii, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " * " ^ typeToStrategy st t2 ^ ")"
-    | (_, TSum (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " + " ^ typeToStrategy st t2 ^ ")"
+    | (_, TOr (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " + " ^ typeToStrategy st t2 ^ ")"
     | (StratLatex, TNeg a) => "(" ^ typeToStrategy st a ^ " \\rightarrow \\mathbf{0})"
-    | (StratUnicode, TNeg a) => "(" ^ typeToStrategy st a ^ " \226\134\146 \240\157\159\152)"
+    | (StratUnicode, TNeg a) => "(" ^ typeToStrategy st a ^ (" " ^ gRightwardsArrow ^ " " ^ gMathDoubleStruckDigitZero ^ ")")
     | (StratAscii, TNeg a) => "(" ^ typeToStrategy st a ^ " -> Void)"
     | (StratLatex, TIff (a, b)) => "(" ^ typeToStrategy st a ^ " \\leftrightarrow " ^ typeToStrategy st b ^ ")"
-    | (StratUnicode, TIff (a, b)) => "(" ^ typeToStrategy st a ^ " \226\134\148 " ^ typeToStrategy st b ^ ")"
+    | (StratUnicode, TIff (a, b)) => "(" ^ typeToStrategy st a ^ (" " ^ gLeftRightArrow ^ " ") ^ typeToStrategy st b ^ ")"
     | (StratAscii, TIff (a, b)) => "(" ^ typeToStrategy st a ^ " <-> " ^ typeToStrategy st b ^ ")"
     | (StratLatex, TPi (x, s, body)) => "(\\Pi (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
-    | (StratUnicode, TPi (x, s, body)) => "(\206\160(" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
+    | (StratUnicode, TPi (x, s, body)) => ("(" ^ gGreekCapPi ^ "(") ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
     | (StratAscii, TPi (x, s, body)) => "(Pi (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
     | (StratLatex, TSigma (x, s, body)) => "(\\Sigma (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
-    | (StratUnicode, TSigma (x, s, body)) => "(\206\163(" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
+    | (StratUnicode, TSigma (x, s, body)) => ("(" ^ gGreekCapSigma ^ "(") ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
     | (StratAscii, TSigma (x, s, body)) => "(Sigma (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
 
   val typeToLatex   = typeToStrategy StratLatex
@@ -9389,7 +10791,7 @@ struct
     | TInjective (f, a, b) => unionVars (freeVarsTerm f) (unionVars (freeVarsTerm a) (freeVarsTerm b))
     | TArrow (a, b) => unionVars (freeVarsType a) (freeVarsType b)
     | TProd (a, b) => unionVars (freeVarsType a) (freeVarsType b)
-    | TSum (a, b) => unionVars (freeVarsType a) (freeVarsType b)
+    | TOr (a, b) => unionVars (freeVarsType a) (freeVarsType b)
     | TBottom => []
     | TTop => []
     | TNeg a => freeVarsType a
@@ -9509,7 +10911,7 @@ struct
         | TInjective (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
         | TArrow (a, b) => okType bound a andalso okType bound b
         | TProd (a, b) => okType bound a andalso okType bound b
-        | TSum (a, b) => okType bound a andalso okType bound b
+        | TOr (a, b) => okType bound a andalso okType bound b
         | TBottom => true
         | TTop => true
         | TNeg a => okType bound a
@@ -9580,7 +10982,7 @@ struct
         | TInjective (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
         | TArrow (a, b) => okType bound a andalso okType bound b
         | TProd (a, b) => okType bound a andalso okType bound b
-        | TSum (a, b) => okType bound a andalso okType bound b
+        | TOr (a, b) => okType bound a andalso okType bound b
         | TBottom => true
         | TTop => true
         | TNeg a => okType bound a
@@ -9659,7 +11061,7 @@ struct
     | TInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
     | TArrow (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
     | TProd (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
-    | TSum (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
+    | TOr (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
     | TBottom => true
     | TTop => true
     | TNeg a => isPredicativeFormula a
@@ -9762,7 +11164,7 @@ struct
         TInjective (substTermInTerm x rep f, substTermInTerm x rep a, substTermInTerm x rep b)
     | TArrow (a, b) => TArrow (substTermInType x rep a, substTermInType x rep b)
     | TProd (a, b) => TProd (substTermInType x rep a, substTermInType x rep b)
-    | TSum (a, b) => TSum (substTermInType x rep a, substTermInType x rep b)
+    | TOr (a, b) => TOr (substTermInType x rep a, substTermInType x rep b)
     | TBottom => TBottom
     | TTop => TTop
     | TNeg a => TNeg (substTermInType x rep a)
@@ -9806,14 +11208,14 @@ struct
         let val a' = unfoldTerm a
             val b' = unfoldTerm b
             val v = freshVar "_u" (unionVars (freeVarsTerm a') (freeVarsTerm b'))
-        in CKappa (v, TSum (TEq (FVar v, a'), TEq (FVar v, b'))) end
+        in CKappa (v, TOr (TEq (FVar v, a'), TEq (FVar v, b'))) end
     | COPair (a, b) =>
         unfoldTerm (CUPair (CSingleton a, CUPair (a, b)))
     | CBinUnion (a, b) =>
         let val a' = unfoldTerm a
             val b' = unfoldTerm b
             val v = freshVar "_u" (unionVars (freeVarsTerm a') (freeVarsTerm b'))
-        in CKappa (v, TSum (TIn (FVar v, a'), TIn (FVar v, b'))) end
+        in CKappa (v, TOr (TIn (FVar v, a'), TIn (FVar v, b'))) end
     | CBinInter (a, b) =>
         let val a' = unfoldTerm a
             val b' = unfoldTerm b
@@ -9970,7 +11372,7 @@ struct
         end
     | TArrow (a, b) => TArrow (unfoldType a, unfoldType b)
     | TProd (a, b) => TProd (unfoldType a, unfoldType b)
-    | TSum (a, b) => TSum (unfoldType a, unfoldType b)
+    | TOr (a, b) => TOr (unfoldType a, unfoldType b)
     | TBottom => TBottom
     | TTop => TTop
     | TNeg a => TArrow (unfoldType a, TBottom)
@@ -10042,7 +11444,7 @@ struct
         alphaEqTerm (f1, f2) andalso alphaEqTerm (a1, a2) andalso alphaEqTerm (b1, b2)
     | (TArrow (a1, b1), TArrow (a2, b2)) => alphaEqType (a1, a2) andalso alphaEqType (b1, b2)
     | (TProd (a1, b1), TProd (a2, b2)) => alphaEqType (a1, a2) andalso alphaEqType (b1, b2)
-    | (TSum (a1, b1), TSum (a2, b2)) => alphaEqType (a1, a2) andalso alphaEqType (b1, b2)
+    | (TOr (a1, b1), TOr (a2, b2)) => alphaEqType (a1, a2) andalso alphaEqType (b1, b2)
     | (TBottom, TBottom) => true
     | (TTop, TTop) => true
     | (TNeg a1, TNeg a2) => alphaEqType (a1, a2)
@@ -10120,7 +11522,7 @@ struct
     | TInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
     | TArrow (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
     | TProd (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
-    | TSum (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
+    | TOr (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
     | TBottom => true
     | TTop => true
     | TNeg a => isPredicativeFormula a
@@ -10161,8 +11563,8 @@ struct
         TSigma ("p", SetSort,
           TPi ("z", SetSort,
             TProd (
-              TArrow (TIn (FVar "z", FVar "p"), TSum (TEq (FVar "z", FVar "x"), TEq (FVar "z", FVar "y"))),
-              TArrow (TSum (TEq (FVar "z", FVar "x"), TEq (FVar "z", FVar "y")), TIn (FVar "z", FVar "p"))
+              TArrow (TIn (FVar "z", FVar "p"), TOr (TEq (FVar "z", FVar "x"), TEq (FVar "z", FVar "y"))),
+              TArrow (TOr (TEq (FVar "z", FVar "x"), TEq (FVar "z", FVar "y")), TIn (FVar "z", FVar "p"))
             )
           )
         )
@@ -10387,19 +11789,19 @@ struct
         let
           val leftTy = tc sctx ctx e1
         in
-          TSum (leftTy, rightTy)
+          TOr (leftTy, rightTy)
         end
 
     | EInr (e1, leftTy) =>
         let
           val rightTy = tc sctx ctx e1
         in
-          TSum (leftTy, rightTy)
+          TOr (leftTy, rightTy)
         end
 
     | ECase (scrut, x1, e1, x2, e2) =>
         (case tc sctx ctx scrut of
-          TSum (t1, t2) =>
+          TOr (t1, t2) =>
             let
               val res1 = tc sctx ((x1, t1) :: ctx) e1
               val res2 = tc sctx ((x2, t2) :: ctx) e2
@@ -10427,7 +11829,7 @@ struct
         end
 
     | ELEM targetTy =>
-        TSum (targetTy, TArrow (targetTy, TBottom))
+        TOr (targetTy, TArrow (targetTy, TBottom))
 
     | EIffIntro (eLR, eRL) =>
         let
@@ -10642,8 +12044,8 @@ struct
           val memEqv =
             TPi (z, SetSort,
               TProd (
-                TArrow (TIn (FVar z, up), TSum (TEq (FVar z, a), TEq (FVar z, b))),
-                TArrow (TSum (TEq (FVar z, a), TEq (FVar z, b)), TIn (FVar z, up))
+                TArrow (TIn (FVar z, up), TOr (TEq (FVar z, a), TEq (FVar z, b))),
+                TArrow (TOr (TEq (FVar z, a), TEq (FVar z, b)), TIn (FVar z, up))
               )
             )
         in
@@ -10975,7 +12377,7 @@ struct
 
   (* Theorem: Disjunction Commutativity: (A \/ B) -> (B \/ A) *)
   fun proofOrComm (tyA: Type) (tyB: Type) : Expr =
-    ELam ("s", TSum (tyA, tyB),
+    ELam ("s", TOr (tyA, tyB),
       ECase (EVar "s",
         "a", EInr (EVar "a", tyB),
         "b", EInl (EVar "b", tyA)))
@@ -11125,8 +12527,8 @@ struct
       ETLam ("B", ClassSort,
         ETLam ("z", ClassSort,
           let
-            val phiAB = TSum (TIn (FVar "x", FVar "A"), TIn (FVar "x", FVar "B"))
-            val phiBA = TSum (TIn (FVar "x", FVar "B"), TIn (FVar "x", FVar "A"))
+            val phiAB = TOr (TIn (FVar "x", FVar "A"), TIn (FVar "x", FVar "B"))
+            val phiBA = TOr (TIn (FVar "x", FVar "B"), TIn (FVar "x", FVar "A"))
             val unionAB = CKappa ("x", phiAB)
             val comprAB = EAxCompr ("x", phiAB, FVar "z")
             val comprBA = EAxCompr ("x", phiBA, FVar "z")
@@ -11251,7 +12653,7 @@ struct
     ETLam ("x", ClassSort,
       ELam ("hSetX", TSet (FVar "x"),
         let
-          val phi = TSum (TIn (FVar "u", FVar "x"), TEq (FVar "u", FVar "x"))
+          val phi = TOr (TIn (FVar "u", FVar "x"), TEq (FVar "u", FVar "x"))
           val compr = EAxCompr ("u", phi, FVar "x")
           val disj = EInr (ERefl (FVar "x"), TIn (FVar "x", FVar "x"))
         in
@@ -11265,7 +12667,7 @@ struct
       ETLam ("z", ClassSort,
         ELam ("hInX", TIn (FVar "z", FVar "x"),
           let
-            val phi = TSum (TIn (FVar "u", FVar "x"), TEq (FVar "u", FVar "x"))
+            val phi = TOr (TIn (FVar "u", FVar "x"), TEq (FVar "u", FVar "x"))
             val compr = EAxCompr ("u", phi, FVar "z")
             val hSetZ = EApp (EAxHeredity (FVar "z", FVar "x"), EVar "hInX")
             val disj = EInl (EVar "hInX", TEq (FVar "z", FVar "x"))
@@ -11393,7 +12795,7 @@ struct
       ETLam ("B", ClassSort,
         ETLam ("z", ClassSort,
           let
-            val phiAB = TSum (TIn (FVar "u", FVar "A"), TIn (FVar "u", FVar "B"))
+            val phiAB = TOr (TIn (FVar "u", FVar "A"), TIn (FVar "u", FVar "B"))
             val comprAB = EAxCompr ("u", phiAB, FVar "z")
           in
             ELam ("hInA", TIn (FVar "z", FVar "A"),
@@ -11480,7 +12882,7 @@ struct
 
   (* Theorem: Constructive De Morgan 1: ((A \/ B) -> _|_) -> ((A -> _|_) /\ (B -> _|_)) *)
   fun proofDeMorganNotOr (tyA: Type) (tyB: Type) : Expr =
-    ELam ("notOr", TArrow (TSum (tyA, tyB), TBottom),
+    ELam ("notOr", TArrow (TOr (tyA, tyB), TBottom),
       EPair (
         ELam ("a", tyA, EApp (EVar "notOr", EInl (EVar "a", tyB))),
         ELam ("b", tyB, EApp (EVar "notOr", EInr (EVar "b", tyA)))
@@ -11489,7 +12891,7 @@ struct
   (* Theorem: Constructive De Morgan 2: ((A -> _|_) /\ (B -> _|_)) -> ((A \/ B) -> _|_) *)
   fun proofDeMorganAndNotToNotOr (tyA: Type) (tyB: Type) : Expr =
     ELam ("p", TProd (TArrow (tyA, TBottom), TArrow (tyB, TBottom)),
-      ELam ("disj", TSum (tyA, tyB),
+      ELam ("disj", TOr (tyA, tyB),
         ECase (EVar "disj",
           "a", EApp (EFst (EVar "p"), EVar "a"),
           "b", EApp (ESnd (EVar "p"), EVar "b"))))
@@ -11715,7 +13117,7 @@ struct
   val proofUnionIdemp : Expr =
     introAllVars [("A", ClassSort), ("x", ClassSort)]
       (let
-        val unionPhi = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "A"))
+        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "A"))
         val unionKappa = CKappa ("_u", unionPhi)
         val comprX = EAxCompr ("_u", unionPhi, FVar "x")
         val fwd =
@@ -11792,7 +13194,7 @@ struct
   val proofUnionSubLeft : Expr =
     introAllVars [("A", ClassSort), ("B", ClassSort)]
       (let
-        val unionPhi = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
+        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
         val comprZ = EAxCompr ("_u", unionPhi, FVar "z")
         val body =
           ETLam ("z", ClassSort,
@@ -11815,7 +13217,7 @@ struct
   val proofUnionSubRight : Expr =
     introAllVars [("A", ClassSort), ("B", ClassSort)]
       (let
-        val unionPhi = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
+        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
         val comprZ = EAxCompr ("_u", unionPhi, FVar "z")
         val body =
           ETLam ("z", ClassSort,
@@ -11859,7 +13261,7 @@ struct
   val proofUnionEmptyRight : Expr =
     introAllVars [("A", ClassSort), ("x", ClassSort)]
       (let
-        val unionPhi = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", CEmpty))
+        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", CEmpty))
         val unionKappa = CKappa ("_u", unionPhi)
         val comprX = EAxCompr ("_u", unionPhi, FVar "x")
         val fwd =
@@ -11932,8 +13334,8 @@ struct
   val proofUnionComm : Expr =
     introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort)]
       (let
-        val unionPhiAB = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val unionPhiBA = TSum (TIn (FVar "_u", FVar "B"), TIn (FVar "_u", FVar "A"))
+        val unionPhiAB = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
+        val unionPhiBA = TOr (TIn (FVar "_u", FVar "B"), TIn (FVar "_u", FVar "A"))
         val comprAB = EAxCompr ("_u", unionPhiAB, FVar "x")
         val comprBA = EAxCompr ("_u", unionPhiBA, FVar "x")
         val fwd =
@@ -11994,7 +13396,7 @@ struct
   val proofUnionEmptyLeft : Expr =
     introAllVars [("A", ClassSort), ("x", ClassSort)]
       (let
-        val unionPhi = TSum (TIn (FVar "_u", CEmpty), TIn (FVar "_u", FVar "A"))
+        val unionPhi = TOr (TIn (FVar "_u", CEmpty), TIn (FVar "_u", FVar "A"))
         val unionKappa = CKappa ("_u", unionPhi)
         val comprX = EAxCompr ("_u", unionPhi, FVar "x")
         val fwd =
@@ -12098,7 +13500,7 @@ struct
       (ELam ("hAC", TSub (FVar "A", FVar "C"),
         ELam ("hBC", TSub (FVar "B", FVar "C"),
           let
-            val unionPhi = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
+            val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
             val unionKappa = CKappa ("_u", unionPhi)
             val comprZ = EAxCompr ("_u", unionPhi, FVar "z")
             val unAC = EUnfold (EVar "hAC", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TIn (FVar "z", FVar "C"))))
@@ -12128,7 +13530,7 @@ struct
     introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort)]
       (let
         val unionAB = CBinUnion (FVar "A", FVar "B")
-        val unionPhi = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
+        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
         val comprUnion = EAxCompr ("_u", unionPhi, FVar "x")
         val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", unionAB))
         val comprInter = EAxCompr ("_u", interPhi, FVar "x")
@@ -12165,7 +13567,7 @@ struct
         val interAB = CBinInter (FVar "A", FVar "B")
         val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
         val comprInter = EAxCompr ("_u", interPhi, FVar "x")
-        val unionPhi = TSum (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", interAB))
+        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", interAB))
         val comprUnion = EAxCompr ("_u", unionPhi, FVar "x")
         val fwd =
           ELam ("hInUnion", TIn (FVar "x", CBinUnion (FVar "A", interAB)),
@@ -12632,11 +14034,6 @@ struct
       end)
 
   (* Theorem: Bijection inverse preservation (`proofBijectiveInverse`) *)
-  (* forall f:Class. forall B:Class.
-       isBijectiveRel(f, B) ->
-       (isSingleValued(relationalInverse(f)) /\
-        (isInjectiveRel(relationalInverse(f)) /\
-         isSurjectiveRel(relationalInverse(f), relDomain(f)))) *)
   val proofBijectiveInverse : Expr =
     introAllVars [("f", ClassSort), ("B", ClassSort)]
       (ELam ("hBij", isBijectiveRel (FVar "f", FVar "B"),
@@ -14597,12 +15994,6 @@ struct
                 ETrans (eq1, ESym eq2)
               end)))))
 
-  (* 3.9 Canonical Projection is Total onto Quotient Class A/R:
-     forall A:Class. forall R:Class.
-       (forall x:Class. x in A -> Set(mkEquivClass(A, R, x))) ->
-       (forall x:Class. x in A -> Set([x, mkEquivClass(A, R, x)]_D)) ->
-         isTotalOn(A, mkQuotientClass(A, R), mkCanonProj(A, R))
-  *)
   val proofCanonProjTotal : Expr =
     ETLam ("A", ClassSort,
       ETLam ("R", ClassSort,
@@ -14665,12 +16056,6 @@ struct
                 EPair (uInA, vInQuot)
               end)))))
 
-  (* 3.11 Canonical Projection is a Class Map:
-     forall A:Class. forall R:Class.
-       (forall x:Class. x in A -> Set(mkEquivClass(A, R, x))) ->
-       (forall x:Class. x in A -> Set([x, mkEquivClass(A, R, x)]_D)) ->
-         isClassMap(A, mkQuotientClass(A, R), mkCanonProj(A, R))
-  *)
   val proofCanonProjIsClassMap : Expr =
     ETLam ("A", ClassSort,
       ETLam ("R", ClassSort,
@@ -14684,12 +16069,6 @@ struct
               EPair (relBtw, EPair (sv, tot))
             end))))
 
-  (* 3.12 Canonical Projection is Surjective onto Quotient Class A/R:
-     forall A:Class. forall R:Class.
-       (forall x:Class. x in A -> Set(mkEquivClass(A, R, x))) ->
-       (forall x:Class. x in A -> Set([x, mkEquivClass(A, R, x)]_D)) ->
-         isClassSurj(A, mkQuotientClass(A, R), mkCanonProj(A, R))
-  *)
   val proofCanonProjIsClassSurj : Expr =
     ETLam ("A", ClassSort,
       ETLam ("R", ClassSort,
@@ -15177,7 +16556,7 @@ struct
           TIn (FVar "x", a),
           TArrow (
             TIn (FVar "y", a),
-            TSum (
+            TOr (
               TIn (CDunaevPair (FVar "x", FVar "y"), r),
               TIn (CDunaevPair (FVar "y", FVar "x"), r)
             )))))
@@ -15201,9 +16580,9 @@ struct
           TIn (FVar "x", a),
           TArrow (
             TIn (FVar "y", a),
-            TSum (
+            TOr (
               TIn (CDunaevPair (FVar "x", FVar "y"), r),
-              TSum (
+              TOr (
                 TEq (FVar "x", FVar "y"),
                 TIn (CDunaevPair (FVar "y", FVar "x"), r)
               )
@@ -15230,7 +16609,7 @@ struct
             TIn (FVar "x", c),
             TArrow (
               TIn (FVar "y", c),
-              TSum (
+              TOr (
                 TIn (CDunaevPair (FVar "x", FVar "y"), r),
                 TIn (CDunaevPair (FVar "y", FVar "x"), r)
               )
@@ -15971,7 +17350,7 @@ struct
       (ELam ("hSets", TProd (TSet (FVar "a"), TSet (FVar "b")),
         ELam ("hCycle", TProd (TIn (FVar "a", FVar "b"), TIn (FVar "b", FVar "a")),
           let
-            val pairPhi = TSum (TEq (FVar "u", FVar "a"), TEq (FVar "u", FVar "b"))
+            val pairPhi = TOr (TEq (FVar "u", FVar "a"), TEq (FVar "u", FVar "b"))
             val upAB = CKappa ("u", pairPhi)
             val prfAinUp =
               EApp (ESnd (EAxCompr ("u", pairPhi, FVar "a")),
@@ -16198,7 +17577,7 @@ struct
   (*   Core von Neumann ordinal lemma: any transitive class has a transitive successor.*)
   val proofSuccPreservesTrans : Expr =
     let
-      val phi = TSum (TIn (FVar "u", FVar "x"), TEq (FVar "u", FVar "x"))
+      val phi = TOr (TIn (FVar "u", FVar "x"), TEq (FVar "u", FVar "x"))
       val sX = CKappa ("u", phi)
     in
       ETLam ("x", ClassSort,
@@ -16445,7 +17824,7 @@ struct
     | TProper a => Fn ("QuoteProper", [reflectStage1Term a])
     | TArrow (a, b) => Fn ("QuoteArrow", [reflectStage1Type a, reflectStage1Type b])
     | TProd (a, b) => Fn ("QuoteProd", [reflectStage1Type a, reflectStage1Type b])
-    | TSum (a, b) => Fn ("QuoteSum", [reflectStage1Type a, reflectStage1Type b])
+    | TOr (a, b) => Fn ("QuoteSum", [reflectStage1Type a, reflectStage1Type b])
     | TBottom => Fn ("QuoteBottom", [])
     | TTop => Fn ("QuoteTop", [])
     | TNeg a => Fn ("QuoteNeg", [reflectStage1Type a])
@@ -16576,7 +17955,7 @@ struct
       | QProper a => TProper (evalQuoteTerm ambient env a)
       | QArrow (a, b) => TArrow (evalQuoteFm ambient env a, evalQuoteFm ambient env b)
       | QProd (a, b) => TProd (evalQuoteFm ambient env a, evalQuoteFm ambient env b)
-      | QSum (a, b) => TSum (evalQuoteFm ambient env a, evalQuoteFm ambient env b)
+      | QSum (a, b) => TOr (evalQuoteFm ambient env a, evalQuoteFm ambient env b)
       | QBottom => TBottom
       | QTop => TTop
       | QNeg a => TNeg (evalQuoteFm ambient env a)
@@ -17228,7 +18607,7 @@ struct
     | TInjective (f, a, b) => CDunaevPair (Const "Q_Injective", CDunaevPair (encodeQuotedTerm f, CDunaevPair (encodeQuotedTerm a, encodeQuotedTerm b)))
     | TArrow (a, b) => CDunaevPair (Const "Q_Impl", CDunaevPair (encodeQuotedFormula a, encodeQuotedFormula b))
     | TProd (a, b) => CDunaevPair (Const "Q_And", CDunaevPair (encodeQuotedFormula a, encodeQuotedFormula b))
-    | TSum (a, b) => CDunaevPair (Const "Q_Or", CDunaevPair (encodeQuotedFormula a, encodeQuotedFormula b))
+    | TOr (a, b) => CDunaevPair (Const "Q_Or", CDunaevPair (encodeQuotedFormula a, encodeQuotedFormula b))
     | TNeg a => CDunaevPair (Const "Q_Neg", encodeQuotedFormula a)
     | TIff (a, b) => CDunaevPair (Const "Q_Iff", CDunaevPair (encodeQuotedFormula a, encodeQuotedFormula b))
     | TPi (x, s, body) =>
@@ -17445,7 +18824,7 @@ struct
       case rest1 of
         TokOr :: rest2 =>
           let val (rhs, rest3) = parseOrFormula rest2
-          in (TSum (lhs, rhs), rest3) end
+          in (TOr (lhs, rhs), rest3) end
       | _ => (lhs, rest1)
     end
 
@@ -18140,7 +19519,16 @@ struct
       }
     | SurfaceCompileFailure of string
 
-  fun compileSurfaceString (src: string) : CheckedProgramReport =
+  type CheckedTheorem = {
+    name: string, theory: TheoryLevel, formula: Type, proofTerm: Expr,
+    proofSize: int, normalizedSize: int
+  }
+
+  (* [WHY] Consumers that invoke the dependent kernel need the resolved statement
+     and proof from the same parse, and the theory at this declaration, not the
+     final theory directive of the file. The callback is internal to compilation;
+     extractCheckedTheorems returns its results only after the whole file passes. *)
+  fun compileSurfaceStringWith (emit: CheckedTheorem -> unit) (src: string) : CheckedProgramReport =
     let
       val toks = tokenize src
       val decls = parseProgram toks
@@ -18175,7 +19563,7 @@ struct
             end
         | TArrow (a, b) => TArrow (resolveFormulaAliases fNames a, resolveFormulaAliases fNames b)
         | TProd (a, b) => TProd (resolveFormulaAliases fNames a, resolveFormulaAliases fNames b)
-        | TSum (a, b) => TSum (resolveFormulaAliases fNames a, resolveFormulaAliases fNames b)
+        | TOr (a, b) => TOr (resolveFormulaAliases fNames a, resolveFormulaAliases fNames b)
         | TNeg a => TNeg (resolveFormulaAliases fNames a)
         | TIff (a, b) => TIff (resolveFormulaAliases fNames a, resolveFormulaAliases fNames b)
         | TPi (v, s, body) => TPi (v, s, resolveFormulaAliases fNames body)
@@ -18237,6 +19625,11 @@ struct
                     proofSize = proofSize resolvedProof,
                     normalizedSize = proofSize normPrf
                   }
+                  val _ = emit {
+                    name = name, theory = curTheory, formula = resolvedExpected,
+                    proofTerm = resolvedProof, proofSize = #proofSize info,
+                    normalizedSize = #normalizedSize info
+                  }
                 in
                   step ds curTheory ((name, resolvedExpected) :: ctx) fNames (info :: acc)
                 end
@@ -18252,6 +19645,28 @@ struct
          | ParseError msg => SurfaceCompileFailure ("ParseError: " ^ msg)
          | TypeError msg => SurfaceCompileFailure ("TypeError: " ^ msg)
 
+  fun compileSurfaceString src = compileSurfaceStringWith (fn _ => ()) src
+
+  fun extractCheckedTheoremsFromString (src: string) : CheckedTheorem list =
+    let
+      val checked = ref ([] : CheckedTheorem list)
+      val report = compileSurfaceStringWith (fn th => checked := th :: !checked) src
+    in
+      case report of
+        SurfaceCompileSuccess _ => List.rev (!checked)
+      | SurfaceCompileFailure err => raise TypeError err
+    end
+
+  fun extractCheckedTheorems (path: string) : CheckedTheorem list =
+    let
+      val inStream = TextIO.openIn path
+      val content = TextIO.inputAll inStream
+        handle e => (TextIO.closeIn inStream; raise e)
+      val _ = TextIO.closeIn inStream
+    in
+      extractCheckedTheoremsFromString content
+    end
+
   fun compileSurfaceFile (path: string) : CheckedProgramReport =
     let
       val inStream = TextIO.openIn path
@@ -18263,23 +19678,11 @@ struct
 
   val compileFile = compileSurfaceFile
 
+  (* [WHY] Export the same resolved proof terms that compilation checked;
+     reparsing raw declarations would lose formula aliases in annotations. *)
   fun extractVerifiedTheoremTerms (path: string) : (string * Expr) list =
-    let
-      val inStream = TextIO.openIn path
-      val content = TextIO.inputAll inStream
-      val _ = TextIO.closeIn inStream
-      val toks = tokenize content
-      val decls = parseProgram toks
-      fun collect [] acc = List.rev acc
-        | collect (TheoryDirective _ :: ds) acc = collect ds acc
-        | collect (FormulaDecl _ :: ds) acc = collect ds acc
-        | collect (TheoremDecl { name, proofTerm, ... } :: ds) acc =
-            collect ds ((name, proofTerm) :: acc)
-    in
-      case compileSurfaceString content of
-        SurfaceCompileSuccess _ => collect decls []
-      | SurfaceCompileFailure err => raise TypeError err
-    end
+    List.map (fn (th: CheckedTheorem) => (#name th, #proofTerm th))
+      (extractCheckedTheorems path)
 
   fun extractDefinedFormulas (path: string) : (string * Type) list =
     let
@@ -18387,7 +19790,7 @@ struct
     | TInjective (f, a, b) => "(inj_fm " ^ termToLP f ^ " " ^ termToLP a ^ " " ^ termToLP b ^ ")"
     | TArrow (a, b) => "(imp_fm " ^ typeToLP a ^ " " ^ typeToLP b ^ ")"
     | TProd (a, b) => "(and_fm " ^ typeToLP a ^ " " ^ typeToLP b ^ ")"
-    | TSum (a, b) => "(or_fm " ^ typeToLP a ^ " " ^ typeToLP b ^ ")"
+    | TOr (a, b) => "(or_fm " ^ typeToLP a ^ " " ^ typeToLP b ^ ")"
     | TBottom => "bot_fm"
     | TTop => "top_fm"
     | TNeg a => "(imp_fm " ^ typeToLP a ^ " bot_fm)"
@@ -18603,20 +20006,25 @@ struct
 
   fun exportTheoremsToLPString (thms: (string * Expr) list) : string =
     let
-      fun renderEntry (name, prf) =
+      fun renderEntry ((name, prf), (ctx, entries)) =
         let
-          val checkedTy = typeCheck [] prf
-            handle TypeError _ => typeCheckWithTheory MK_Impredicative [] prf
+          (* [WHY] A later surface theorem may cite an earlier checked theorem.
+             Keep declaration order and its proof context when rendering. *)
+          val checkedTy = typeCheck ctx prf
+            handle TypeError _ => typeCheckWithTheory MK_Impredicative ctx prf
+          val entry =
+            "// -----------------------------------------------------------------------------\n" ^
+            "// Certified NBG Theorem: " ^ name ^ "\n" ^
+            "// Formula (Type): " ^ typeToString checkedTy ^ "\n" ^
+            "// -----------------------------------------------------------------------------\n" ^
+            "def " ^ sanitize name ^ " : Prf " ^ typeToLP checkedTy ^ " :=\n" ^
+            "  " ^ exprToLP prf ^ ";\n\n"
         in
-          "// -----------------------------------------------------------------------------\n" ^
-          "// Certified NBG Theorem: " ^ name ^ "\n" ^
-          "// Formula (Type): " ^ typeToString checkedTy ^ "\n" ^
-          "// -----------------------------------------------------------------------------\n" ^
-          "def " ^ sanitize name ^ " : Prf " ^ typeToLP checkedTy ^ " :=\n" ^
-          "  " ^ exprToLP prf ^ ";\n\n"
+          ((name, checkedTy) :: ctx, entry :: entries)
         end
+      val (_, entries) = List.foldl renderEntry ([], []) thms
     in
-      nbgCertificateHeader ^ String.concat (List.map renderEntry thms)
+      nbgCertificateHeader ^ String.concat (List.rev entries)
     end
 
   fun exportTheoremsToLPFile (path: string) (thms: (string * Expr) list) : unit =
@@ -18785,8 +20193,8 @@ struct
     | V1CEnc of V1SynObj                      (* Enc(s): encodes syntax object s as NBG Class *)
     | V1CDec of V1ClassTerm * V1Type          (* Dec(c, T): decodes NBG Class c into type T *)
     | V1CEmpty                                (* \emptyset *)
-    | V1CUniv                                 (* V *)
-    | V1COn                                   (* On *)
+    | V1CUniv                                 
+    | V1COn                                   
     | V1COmega                                (* \omega *)
     | V1CSingleton of V1ClassTerm             (* {a} *)
     | V1CUPair of V1ClassTerm * V1ClassTerm   (* {a, b} *)
@@ -18962,17 +20370,17 @@ struct
       (_, V1CVar x) => x
     | (_, V1CConst k) => k
     | (V1Latex, V1CAnti x) => "\\langle " ^ x ^ " \\rangle"
-    | (V1Unicode, V1CAnti x) => "\226\159\168" ^ x ^ "\226\159\169"
+    | (V1Unicode, V1CAnti x) => gMathLeftAngleBracket ^ x ^ gMathRightAngleBracket
     | (V1Ascii, V1CAnti x) => "[|" ^ x ^ "|]"
     | (_, V1CEnc s) => "Enc(" ^ v1SynObjToString s ^ ")"
     | (_, V1CDec (t, ty)) => "Dec(" ^ v1ClassToStrategy st t ^ ", " ^ v1TypeToString ty ^ ")"
     | (V1Latex, V1CEmpty) => "\\emptyset"
-    | (V1Unicode, V1CEmpty) => "\226\136\133"
+    | (V1Unicode, V1CEmpty) => gEmptySet
     | (V1Ascii, V1CEmpty) => "0"
     | (_, V1CUniv) => "V"
     | (_, V1COn) => "On"
     | (V1Latex, V1COmega) => "\\omega"
-    | (V1Unicode, V1COmega) => "\207\137"
+    | (V1Unicode, V1COmega) => gGreekSmallOmega
     | (V1Ascii, V1COmega) => "omega"
     | (_, V1CSingleton a) => "{" ^ v1ClassToStrategy st a ^ "}"
     | (_, V1CUPair (a, b)) => "{" ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ "}"
@@ -18980,29 +20388,29 @@ struct
     | (_, V1CPr1 p) => "pr1(" ^ v1ClassToStrategy st p ^ ")"
     | (_, V1CPr2 p) => "pr2(" ^ v1ClassToStrategy st p ^ ")"
     | (V1Latex, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \\cup " ^ v1ClassToStrategy st b ^ ")"
-    | (V1Unicode, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \226\136\170 " ^ v1ClassToStrategy st b ^ ")"
+    | (V1Unicode, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ (" " ^ gUnion ^ " ") ^ v1ClassToStrategy st b ^ ")"
     | (V1Ascii, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ " cup " ^ v1ClassToStrategy st b ^ ")"
     | (V1Latex, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \\cap " ^ v1ClassToStrategy st b ^ ")"
-    | (V1Unicode, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \226\136\169 " ^ v1ClassToStrategy st b ^ ")"
+    | (V1Unicode, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ (" " ^ gIntersection ^ " ") ^ v1ClassToStrategy st b ^ ")"
     | (V1Ascii, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ " cap " ^ v1ClassToStrategy st b ^ ")"
     | (_, V1CDiff (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \\ " ^ v1ClassToStrategy st b ^ ")"
     | (V1Latex, V1CUnion a) => "\\bigcup(" ^ v1ClassToStrategy st a ^ ")"
-    | (V1Unicode, V1CUnion a) => "\226\139\131(" ^ v1ClassToStrategy st a ^ ")"
+    | (V1Unicode, V1CUnion a) => (gNAryUnion ^ "(") ^ v1ClassToStrategy st a ^ ")"
     | (V1Ascii, V1CUnion a) => "Union(" ^ v1ClassToStrategy st a ^ ")"
     | (V1Latex, V1CInter a) => "\\bigcap(" ^ v1ClassToStrategy st a ^ ")"
-    | (V1Unicode, V1CInter a) => "\226\139\130(" ^ v1ClassToStrategy st a ^ ")"
+    | (V1Unicode, V1CInter a) => (gNAryIntersection ^ "(") ^ v1ClassToStrategy st a ^ ")"
     | (V1Ascii, V1CInter a) => "Inter(" ^ v1ClassToStrategy st a ^ ")"
     | (V1Latex, V1CPower a) => "\\mathcal{P}(" ^ v1ClassToStrategy st a ^ ")"
-    | (V1Unicode, V1CPower a) => "\240\157\146\171(" ^ v1ClassToStrategy st a ^ ")"
+    | (V1Unicode, V1CPower a) => (gMathScriptCapP ^ "(") ^ v1ClassToStrategy st a ^ ")"
     | (V1Ascii, V1CPower a) => "Pow(" ^ v1ClassToStrategy st a ^ ")"
     | (_, V1CSucc a) => "Succ(" ^ v1ClassToStrategy st a ^ ")"
     | (V1Latex, V1CKappa (x, phi)) => "\\{ " ^ x ^ " \\mid " ^ v1FmToStrategy st phi ^ " \\}"
     | (_, V1CKappa (x, phi)) => "{ " ^ x ^ " | " ^ v1FmToStrategy st phi ^ " }"
     | (V1Latex, V1CEps (x, phi)) => "(\\varepsilon " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
-    | (V1Unicode, V1CEps (x, phi)) => "(\206\181 " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
+    | (V1Unicode, V1CEps (x, phi)) => ("(" ^ gGreekSmallEpsilon ^ " ") ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Ascii, V1CEps (x, phi)) => "(eps " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Latex, V1CIota (x, phi)) => "(\\iota " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
-    | (V1Unicode, V1CIota (x, phi)) => "(\206\185 " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
+    | (V1Unicode, V1CIota (x, phi)) => ("(" ^ gGreekSmallIota ^ " ") ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Ascii, V1CIota (x, phi)) => "(iota " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (_, V1CProofsOfClass s) => "ProofsOf(" ^ v1ClassToStrategy st s ^ ")"
     | (_, V1CTheoremsClass) => "Theorems"
@@ -19010,21 +20418,21 @@ struct
   and v1FmToStrategy (st: V1PrintStrategy) (fm: V1Fm) : string =
     case (st, fm) of
       (V1Latex, V1FTop) => "\\top"
-    | (V1Unicode, V1FTop) => "\226\138\164"
+    | (V1Unicode, V1FTop) => gDownTack
     | (V1Ascii, V1FTop) => "T"
     | (V1Latex, V1FBot) => "\\bot"
-    | (V1Unicode, V1FBot) => "\226\138\165"
+    | (V1Unicode, V1FBot) => gUpTack
     | (V1Ascii, V1FBot) => "F"
     | (V1Latex, V1FAnti a) => "\\langle " ^ a ^ " \\rangle"
-    | (V1Unicode, V1FAnti a) => "\226\159\168" ^ a ^ "\226\159\169"
+    | (V1Unicode, V1FAnti a) => gMathLeftAngleBracket ^ a ^ gMathRightAngleBracket
     | (V1Ascii, V1FAnti a) => "[|" ^ a ^ "|]"
     | (V1Latex, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ " \\in " ^ v1ClassToStrategy st y ^ ")"
-    | (V1Unicode, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ " \226\136\136 " ^ v1ClassToStrategy st y ^ ")"
+    | (V1Unicode, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ (" " ^ gElementOf ^ " ") ^ v1ClassToStrategy st y ^ ")"
     | (V1Ascii, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ " in " ^ v1ClassToStrategy st y ^ ")"
     | (_, V1FEq (x, y)) => "(" ^ v1ClassToStrategy st x ^ " = " ^ v1ClassToStrategy st y ^ ")"
     | (_, V1FSet x) => "Set(" ^ v1ClassToStrategy st x ^ ")"
     | (V1Latex, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ " \\subseteq " ^ v1ClassToStrategy st y ^ ")"
-    | (V1Unicode, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ " \226\138\134 " ^ v1ClassToStrategy st y ^ ")"
+    | (V1Unicode, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ (" " ^ gSubsetOfOrEqualTo ^ " ") ^ v1ClassToStrategy st y ^ ")"
     | (V1Ascii, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ " c= " ^ v1ClassToStrategy st y ^ ")"
     | (_, V1FProper x) => "ProperClass(" ^ v1ClassToStrategy st x ^ ")"
     | (_, V1FTrans x) => "Tr(" ^ v1ClassToStrategy st x ^ ")"
@@ -19036,31 +20444,31 @@ struct
     | (_, V1FTight x) => "Tight(" ^ v1ClassToStrategy st x ^ ")"
     | (_, V1FCardLess (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| < |" ^ v1ClassToStrategy st b ^ "|)"
     | (V1Latex, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| \\le |" ^ v1ClassToStrategy st b ^ "|)"
-    | (V1Unicode, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| \226\137\164 |" ^ v1ClassToStrategy st b ^ "|)"
+    | (V1Unicode, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ ("| " ^ gLessThanOrEqualTo ^ " |") ^ v1ClassToStrategy st b ^ "|)"
     | (V1Ascii, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| <= |" ^ v1ClassToStrategy st b ^ "|)"
     | (_, V1FUniverse x) => "(" ^ v1ClassToStrategy st x ^ " universe)"
     | (_, V1FFunc (f, a, b)) => "Func(" ^ v1ClassToStrategy st f ^ ", " ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ ")"
     | (_, V1FInjective (f, a, b)) => "Injective(" ^ v1ClassToStrategy st f ^ ", " ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ ")"
     | (V1Latex, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\longrightarrow " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ " \226\128\148\226\134\146 " ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gEmDash ^ gRightwardsArrow ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ " --> " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\land " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ " \226\136\167 " ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gLogicalAnd ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ " /\\ " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\lor " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ " \226\136\168 " ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gLogicalOr ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\/ " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FNeg a) => "(\\neg " ^ v1FmToStrategy st a ^ ")"
-    | (V1Unicode, V1FNeg a) => "(\194\172" ^ v1FmToStrategy st a ^ ")"
+    | (V1Unicode, V1FNeg a) => ("(" ^ gNotSign) ^ v1FmToStrategy st a ^ ")"
     | (V1Ascii, V1FNeg a) => "(~" ^ v1FmToStrategy st a ^ ")"
     | (V1Latex, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\longleftrightarrow " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ " \226\134\144\226\134\146 " ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gLeftwardsArrow ^ gRightwardsArrow ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ " <--> " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FForall (x, ty, body)) => "(\\forall (" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
-    | (V1Unicode, V1FForall (x, ty, body)) => "(\226\136\128(" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
+    | (V1Unicode, V1FForall (x, ty, body)) => ("(" ^ gForAll ^ "(") ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Ascii, V1FForall (x, ty, body)) => "(forall(" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Latex, V1FExists (x, ty, body)) => "(\\exists (" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
-    | (V1Unicode, V1FExists (x, ty, body)) => "(\226\136\131(" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
+    | (V1Unicode, V1FExists (x, ty, body)) => ("(" ^ gThereExists ^ "(") ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Ascii, V1FExists (x, ty, body)) => "(exists(" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (_, V1FPredApp (pred, c)) => "(" ^ v1PredToString pred ^ ")(" ^ v1ClassToStrategy st c ^ ")"
 
@@ -19498,7 +20906,7 @@ struct
     | TInjective (f, a, b) => V1FInjective (translateTermV2ToV1 f, translateTermV2ToV1 a, translateTermV2ToV1 b)
     | TArrow (a, b) => V1FImp (translateTypeV2ToV1Fm a, translateTypeV2ToV1Fm b)
     | TProd (a, b) => V1FAnd (translateTypeV2ToV1Fm a, translateTypeV2ToV1Fm b)
-    | TSum (a, b) => V1FOr (translateTypeV2ToV1Fm a, translateTypeV2ToV1Fm b)
+    | TOr (a, b) => V1FOr (translateTypeV2ToV1Fm a, translateTypeV2ToV1Fm b)
     | TBottom => V1FBot
     | TTop => V1FTop
     | TNeg a => V1FNeg (translateTypeV2ToV1Fm a)
@@ -19656,7 +21064,7 @@ struct
     | V1FInjective (f, a, b) => TInjective (translateTermV1ToV2 f, translateTermV1ToV2 a, translateTermV1ToV2 b)
     | V1FImp (a, b) => TArrow (translateFmV1ToV2Type a, translateFmV1ToV2Type b)
     | V1FAnd (a, b) => TProd (translateFmV1ToV2Type a, translateFmV1ToV2Type b)
-    | V1FOr (a, b) => TSum (translateFmV1ToV2Type a, translateFmV1ToV2Type b)
+    | V1FOr (a, b) => TOr (translateFmV1ToV2Type a, translateFmV1ToV2Type b)
     | V1FNeg a => TNeg (translateFmV1ToV2Type a)
     | V1FIff (a, b) => TIff (translateFmV1ToV2Type a, translateFmV1ToV2Type b)
     | V1FForall (x, V1TySet, body) => TPi (x, SetSort, translateFmV1ToV2Type body)
@@ -20053,7 +21461,7 @@ struct
       ETLam ("A", ClassSort,
         ETLam ("B", ClassSort,
           ETLam ("C", ClassSort,
-            ELam ("h", TSum (TIn (FVar "z", FVar "A"), TProd (TIn (FVar "z", FVar "B"), TIn (FVar "z", FVar "C"))),
+            ELam ("h", TOr (TIn (FVar "z", FVar "A"), TProd (TIn (FVar "z", FVar "B"), TIn (FVar "z", FVar "C"))),
               EPair (
                 ECase (EVar "h",
                   "hA", EInl (EVar "hA", TIn (FVar "z", FVar "B")),
@@ -20194,11 +21602,6 @@ struct
                              EPair (ESnd (EFst (EVar "hComp")), ESnd (EVar "hComp"))))
                   end)))))))
 
-  (* Simultaneous Power and Dunaev-Pair Closure inside a Grothendieck Universe (thm_114):
-     forall (U:Class) (A:Class) (B:Class),
-       ((forall (X:Class), X in U -> P(X) in U) /\
-        (forall (X:Class) (Y:Class), (X in U /\ Y in U) -> [X, Y]_D in U)) ->
-       ((A in U /\ B in U) -> [P(A), P(B)]_D in U) *)
   val proofUniversePowerPairClosure : Expr =
     ETLam ("U", ClassSort,
       ETLam ("A", ClassSort,
@@ -20254,11 +21657,6 @@ struct
             EPair (ESnd (EVar "hFix"), EFst (EVar "hFix")))
         end))
 
-  (* Closure of Club Classes under Binary Intersection (thm_117):
-     forall (C1:Class) (C2:Class) (B:Class),
-       ((B c= C1 /\ B c= C2) /\
-        ((B c= C1 -> U(B) in C1) /\ (B c= C2 -> U(B) in C2))) ->
-       (U(B) in C1 /\ U(B) in C2) *)
   val proofClubIntersectionClosed : Expr =
     ETLam ("C1", ClassSort,
       ETLam ("C2", ClassSort,
@@ -20361,11 +21759,6 @@ struct
                       EApp (EFst (EVar "hFK"), ESnd (ESnd (EVar "hFK")))))
             end))))
 
-  (* Universal Subclass Antisymmetry and Reflexive Saturation Witness over Dunaev Pairs (thm_150):
-     forall (R:Class) (A:Class),
-       ((forall (x:Class) (y:Class), (x in A /\ [x, y]_D in R) -> y in A) /\
-        (forall (x:Class), [x, x]_D in R)) ->
-       (forall (x:Class), x in A -> (x in A /\ [x, x]_D in R)) *)
   val proofUniversalSubclassAntisymmetryWitness : Expr =
     ETLam ("R", ClassSort,
       ETLam ("A", ClassSort,
@@ -20408,11 +21801,6 @@ struct
                 EApp (ETApp (ESnd (ESnd (EFst (EVar "h"))), FVar "b"), ESnd (EVar "h")))))
         end))
 
-  (* Universe Indexed Union Closure Identity-Map Union Step (thm_222, Entry 3.86):
-     forall (U:Class) (x:Class),
-       ((x in U -> [x, IdMor(x)]_D in U) /\
-        ([x, IdMor(x)]_D in U -> U(x) in U)) ->
-       (x in U -> U(x) in U) *)
   val proofUniverseIndexedUnionIdentityUnionStep : Expr =
     ETLam ("U", ClassSort,
       ETLam ("x", ClassSort,
@@ -20474,12 +21862,6 @@ struct
                         ESnd (ESnd (EVar "h"))))
               end)))))
 
-  (* Set Rank Bounding and Universe Inclusion in V_kappa (thm_225, Entry 3.89 & 3.90):
-     forall (U:Class) (Vstage:Class) (RankOp:Class) (kap:Class) (x:Class),
-       (((x in U -> Succ(ValOf(RankOp, x)) in kap) /\
-         (x in U -> x in ValOf(Vstage, Succ(ValOf(RankOp, x))))) /\
-        ((Succ(ValOf(RankOp, x)) in kap /\ x in ValOf(Vstage, Succ(ValOf(RankOp, x)))) -> x in ValOf(Vstage, kap))) ->
-       (x in U -> x in ValOf(Vstage, kap)) *)
   val proofUniverseSubVonNeumannStageRankStep : Expr =
     ETLam ("U", ClassSort,
       ETLam ("Vstage", ClassSort,
@@ -21418,11 +22800,11 @@ struct
     let
       val br1 = TProd (TEq (FVar "v", FVar "x"), TIn (FVar "w", FVar "t"))
       val br2 = TProd (TNeg (TEq (FVar "v", FVar "x")), TIn (FVar "w", FVar "v"))
-      val body = TSum (br1, br2)
+      val body = TOr (br1, br2)
       val svClass = CKappa ("w", body)
       val uBr1 = TProd (TEq (FVar "v", FVar "x"), TIn (FVar "u", FVar "t"))
       val uBr2 = TProd (TNeg (TEq (FVar "v", FVar "x")), TIn (FVar "u", FVar "v"))
-      val uBody = TSum (uBr1, uBr2)
+      val uBody = TOr (uBr1, uBr2)
       val hitProof =
         ELam ("hHit", uBr1,
           let
@@ -21479,9 +22861,6 @@ struct
   structure ArchitecturalHypotheses =
   struct
 
-    (* Hypothesis H1 (Decoupled Quotation vs Encoding Safety):
-       Set(Enc(s)) holds for all syntax codes s in V_omega, whereas Set([|X|])
-       and Set(V) do NOT hold because X/V can be proper classes. *)
     fun testH1_DecoupledBracketsSafety () : bool =
       DualSemantics.isGuaranteedSet (V1CEnc (V1SynNamed "thm_russell_not_set")) andalso
       not (DualSemantics.isGuaranteedSet (V1CAnti "X")) andalso
@@ -21564,10 +22943,6 @@ struct
         (rInSet = V1FSet rTerm)
       end
 
-    (* Hypothesis H6 (Opaque PKernelDef_prf Unfolding & Grothendieck Universe Bidirectional Bridge):
-       All 6 Grothendieck universe predicate definitions (Tr, Hereditary, Powerful, Pairful, Tight, universe)
-       and ThmUniversalClassIsUniverse (V universe) unfold and translate bidirectionally between
-       MKTD1-theory and MKTD2-theory and type-check in the MKTD2-system kernel. *)
     fun testH6_UniverseAndPKernelDefBridge () : bool =
       let
         val (_, _, univOk) = verifyUniverseBridge ()
@@ -21632,9 +23007,9 @@ end;
 
 (*** END MODULE: variant_bridge.ML ***)
 
-(*** BEGIN MODULE: hol_definitions.ML ***)
+(*** BEGIN MODULE: experiments/hol_definitions.ML ***)
 (**
-  set_theory_prover/program/hol_definitions.ML
+  set_theory_prover/program/experiments/hol_definitions.ML
   HOL-Inspired Opaque Definitional Extension Mechanism for Obelisk.
 
   MOTIVATION (User Item #13 & typetheory.ML lines 504-539 / 673-700):
@@ -22093,7 +23468,7 @@ struct
           "{" ^ x ^ ":Class | " ^ formula_to_string phi ^ "}"
       | PDefTerm (nm, []) => nm
       | PDefTerm (nm, [a, b]) =>
-          if nm = "\226\136\170" orelse nm = "\226\136\169" then
+          if nm = gUnion orelse nm = gIntersection then
             "(" ^ term_to_string a ^ " " ^ nm ^ " " ^ term_to_string b ^ ")"
           else
             nm ^ "(" ^ term_to_string a ^ ", " ^ term_to_string b ^ ")"
@@ -22102,26 +23477,26 @@ struct
 
   and formula_to_string (f: PrimFormula) : string =
     case f of
-        PFBot => "\226\138\165"
-      | PFTop => "\226\138\164"
+        PFBot => gUpTack
+      | PFTop => gDownTack
       | PFIn (a, b) =>
-          "(" ^ term_to_string a ^ " \226\136\136 " ^ term_to_string b ^ ")"
+          "(" ^ term_to_string a ^ (" " ^ gElementOf ^ " ") ^ term_to_string b ^ ")"
       | PFEq (a, b) =>
           "(" ^ term_to_string a ^ " = " ^ term_to_string b ^ ")"
       | PFNot p =>
-          "\194\172" ^ formula_to_string p
+          gNotSign ^ formula_to_string p
       | PFAnd (p, q) =>
-          "(" ^ formula_to_string p ^ " \226\136\167 " ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ gLogicalAnd ^ " ") ^ formula_to_string q ^ ")"
       | PFOr (p, q) =>
-          "(" ^ formula_to_string p ^ " \226\136\168 " ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ gLogicalOr ^ " ") ^ formula_to_string q ^ ")"
       | PFImp (p, q) =>
-          "(" ^ formula_to_string p ^ " \226\134\146 " ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ gRightwardsArrow ^ " ") ^ formula_to_string q ^ ")"
       | PFIff (p, q) =>
-          "(" ^ formula_to_string p ^ " \226\159\183 " ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ gLongLeftRightArrow ^ " ") ^ formula_to_string q ^ ")"
       | PFForall (x, p) =>
-          "\226\136\128(" ^ x ^ ":Class), " ^ formula_to_string p
+          (gForAll ^ "(") ^ x ^ ":Class), " ^ formula_to_string p
       | PFExists (x, p) =>
-          "\226\136\131(" ^ x ^ ":Class), " ^ formula_to_string p
+          (gThereExists ^ "(") ^ x ^ ":Class), " ^ formula_to_string p
       | PFDefPred (nm, isInfix, args) =>
           (case (isInfix, args) of
                (true, [a, b]) =>
@@ -22131,7 +23506,7 @@ struct
                  nm ^ "(" ^ String.concatWith ", " (List.map term_to_string args) ^ ")")
 
   fun def_to_string (d: def_thm) : string =
-    "\226\138\162 " ^ formula_to_string (def_axiom_formula d)
+    (gRightTack ^ " ") ^ formula_to_string (def_axiom_formula d)
 
   fun mk_const_term (store: theory_store) (name: string) (args: PrimTerm list) : PrimTerm =
     case lookup_definition store name of
@@ -22169,18 +23544,12 @@ struct
      conglomerate / constant-true predicate on classes \lambda(C:Class). \top). *)
   val default_type : string = "Class"
 
-  (* Untyped quantifiers implicitly bind variables of the default type Class:
-       \forall x, \varphi(x)  :\equiv  \forall (x:Class), \varphi(x)
-       \exists x, \varphi(x)  :\equiv  \exists (x:Class), \varphi(x) *)
   fun mk_default_forall (x: string, phi: PrimFormula) : PrimFormula =
     PFForall (x, phi)
 
   fun mk_default_exists (x: string, phi: PrimFormula) : PrimFormula =
     PFExists (x, phi)
 
-  (* Bound (bounded) quantifiers are short forms using the default type Class:
-       \forall (x \in Y), \varphi(x)  :\equiv  \forall (x:Class), (x \in Y) \rightarrow \varphi(x)
-       \exists (x \in Y), \varphi(x)  :\equiv  \exists (x:Class), (x \in Y) \land \varphi(x) *)
   fun mk_bounded_forall (x: string, y: PrimTerm, phi: PrimFormula) : PrimFormula =
     PFForall (x, PFImp (PFIn (PVar x, y), phi))
 
@@ -22352,7 +23721,7 @@ struct
 
   val (store_3, def_empty_set) =
     new_term_definition store_2 {
-      name = "\226\136\133",
+      name = gEmptySet,
       params = [],
       rhs = PCompr ("x", PFBot),
       description = "3.04: Empty set: EmptySet = {x:Class | False}"
@@ -22368,7 +23737,7 @@ struct
 
   val (store_5, def_subclass) =
     new_pred_definition store_4 {
-      name = "\226\138\134",
+      name = gSubsetOfOrEqualTo,
       is_infix = true,
       params = ["A", "B"],
       rhs = PFForall ("z", PFImp (PFIn (PVar "z", PVar "A"), PFIn (PVar "z", PVar "B"))),
@@ -22377,7 +23746,7 @@ struct
 
   val (store_6, def_bin_union) =
     new_term_definition store_5 {
-      name = "\226\136\170",
+      name = gUnion,
       params = ["A", "B"],
       rhs = PCompr ("z", PFOr (PFIn (PVar "z", PVar "A"), PFIn (PVar "z", PVar "B"))),
       description = "3.53: Binary union of classes: (A U B) = {z:Class | (z in A) \\/ (z in B)}"
@@ -22389,7 +23758,7 @@ struct
       is_infix = false,
       params = ["A"],
       rhs = PFForall ("x", PFImp (PFIn (PVar "x", PVar "A"),
-                                  mk_pred_formula store_6 "\226\138\134" [PVar "x", PVar "A"])),
+                                  mk_pred_formula store_6 gSubsetOfOrEqualTo [PVar "x", PVar "A"])),
       description = "3.15: Transitive class predicate: Tr(A) <-> forall(x:Class), ((x in A) -> (x <= A))"
     }
 
@@ -22417,9 +23786,9 @@ struct
       name = "Ind",
       is_infix = false,
       params = ["X"],
-      rhs = PFAnd (PFIn (mk_const_term store_9 "\226\136\133" [], PVar "X"),
+      rhs = PFAnd (PFIn (mk_const_term store_9 gEmptySet [], PVar "X"),
                    mk_bounded_forall ("a", PVar "X",
-                     PFIn (mk_const_term store_9 "\226\136\170"
+                     PFIn (mk_const_term store_9 gUnion
                              [PVar "a", mk_const_term store_9 "Singleton" [PVar "a"]],
                            PVar "X"))),
       description = "3.55: Is successor-inductive (Peano 0-successor-inductive) class predicate: Ind(X) <-> (EmptySet in X) /\\ forall(a:Class), ((a in X) -> ((a U Singleton(a)) in X))"
@@ -22427,7 +23796,7 @@ struct
 
   val (store_11, def_omega) =
     new_term_definition store_10 {
-      name = "\207\137",
+      name = gGreekSmallOmega,
       params = [],
       rhs = PCompr ("x",
               PFForall ("Q",
@@ -22470,7 +23839,7 @@ struct
       val ok_tr_A = definitional_eq_formula standard_store tr_A expected_tr_A
 
       (* 4. Check capture avoidance when unfolding (z <= A) where 'z' is the bound var of Subclass *)
-      val sub_z_A = mk_pred_formula standard_store "\226\138\134" [PVar "z", PVar "A"]
+      val sub_z_A = mk_pred_formula standard_store gSubsetOfOrEqualTo [PVar "z", PVar "A"]
       val unfolded_sub_z_A = unfold_all_formula standard_store sub_z_A
       val fvs_sub_z_A = free_vars_formula unfolded_sub_z_A
       val ok_capture =
@@ -22537,9 +23906,9 @@ end;
 
 
 
-(*** END MODULE: hol_definitions.ML ***)
+(*** END MODULE: experiments/hol_definitions.ML ***)
 
-(*** BEGIN MODULE: hol_universe_definitions.ML ***)
+(*** BEGIN MODULE: experiments/hol_universe_definitions.ML ***)
 (* ========================================================================== *)
 (* program/hol_universe_definitions.ML                                        *)
 (*                                                                            *)
@@ -22577,8 +23946,8 @@ structure HOLUniverseDefinitions :> HOL_UNIVERSE_DEFINITIONS =
 struct
   open HOLDefinitions
 
-  val sSub = "\226\138\134"
-  val sOmega = "\207\137"
+  val sSub = gSubsetOfOrEqualTo
+  val sOmega = gGreekSmallOmega
 
   (* 1. 3.16 DefPowerClass: Pow(K) = {x:Class | (x <= K)} *)
   val (u_store_1, def_pow) =
@@ -22710,7 +24079,7 @@ struct
     else raise DefinitionError "HOLUniverseDefinitions self-tests failed at module load time!"
 end;
 
-(*** END MODULE: hol_universe_definitions.ML ***)
+(*** END MODULE: experiments/hol_universe_definitions.ML ***)
 
 (*** BEGIN MODULE: types/ast_formatter.ML ***)
 (* ========================================================================= *)
@@ -22865,51 +24234,51 @@ struct
     | SideCustom of string
 
   (* Unicode string constants via ASCII decimal escapes *)
-  val u_alpha = "\206\177"
-  val u_beta  = "\206\178"
-  val u_gamma = "\206\179"
-  val u_phi   = "\207\134"
-  val u_psi   = "\207\136"
-  val u_chi   = "\207\135"
-  val u_sigma = "\207\131"
-  val u_rho   = "\207\129"
-  val u_omega = "\207\137"
-  val u_Gamma = "\206\147"
-  val u_Pi    = "\206\160"
-  val u_Sigma = "\206\163"
+  val u_alpha = gGreekSmallAlpha
+  val u_beta  = gGreekSmallBeta
+  val u_gamma = gGreekSmallGamma
+  val u_phi   = gGreekSmallPhi
+  val u_psi   = gGreekSmallPsi
+  val u_chi   = gGreekSmallChi
+  val u_sigma = gGreekSmallSigma
+  val u_rho   = gGreekSmallRho
+  val u_omega = gGreekSmallOmega
+  val u_Gamma = gGreekCapGamma
+  val u_Pi    = gGreekCapPi
+  val u_Sigma = gGreekCapSigma
 
-  val u_sub1  = "\226\130\129"
-  val u_sub2  = "\226\130\130"
+  val u_sub1  = gSubscriptOne
+  val u_sub2  = gSubscriptTwo
 
-  val u_iff   = "\226\159\183"
-  val u_arrow = "\226\134\146"
-  val u_and   = "\226\136\167"
-  val u_or    = "\226\136\168"
-  val u_not   = "\194\172"
-  val u_bot   = "\226\138\165"
-  val u_top   = "\226\138\164"
-  val u_all   = "\226\136\128"
-  val u_ex    = "\226\136\131"
-  val u_in    = "\226\136\136"
-  val u_notin = "\226\136\137"
-  val u_sub   = "\226\138\134"
-  val u_prec  = "\226\137\186"
-  val u_preceq= "\226\137\188"
-  val u_cup   = "\226\136\170"
-  val u_cap   = "\226\136\169"
-  val u_bigcup= "\226\139\131"
-  val u_bigcap= "\226\139\130"
-  val u_empty = "\226\136\133"
-  val u_pow   = "\240\157\146\171"
-  val u_vdash = "\226\138\162"
-  val u_neq   = "\226\137\160"
+  val u_iff   = gLongLeftRightArrow
+  val u_arrow = gRightwardsArrow
+  val u_and   = gLogicalAnd
+  val u_or    = gLogicalOr
+  val u_not   = gNotSign
+  val u_bot   = gUpTack
+  val u_top   = gDownTack
+  val u_all   = gForAll
+  val u_ex    = gThereExists
+  val u_in    = gElementOf
+  val u_notin = gNotAnElementOf
+  val u_sub   = gSubsetOfOrEqualTo
+  val u_prec  = gPrecedes
+  val u_preceq= gPrecedesOrEqualTo
+  val u_cup   = gUnion
+  val u_cap   = gIntersection
+  val u_bigcup= gNAryUnion
+  val u_bigcap= gNAryIntersection
+  val u_empty = gEmptySet
+  val u_pow   = gMathScriptCapP
+  val u_vdash = gRightTack
+  val u_neq   = gNotEqualTo
 
-  val u_lwsquare = "\226\159\166"
-  val u_rwsquare = "\226\159\167"
-  val u_lwcurly  = "\226\166\131"
-  val u_rwcurly  = "\226\166\132"
-  val u_langle   = "\226\128\185"
-  val u_rangle   = "\226\128\186"
+  val u_lwsquare = gMathLeftWhiteSquareBracket
+  val u_rwsquare = gMathRightWhiteSquareBracket
+  val u_lwcurly  = gLeftWhiteCurlyBracket
+  val u_rwcurly  = gRightWhiteCurlyBracket
+  val u_langle   = gSingleLeftPointingAngleQuotationMark
+  val u_rangle   = gSingleRightPointingAngleQuotationMark
 
   (* Portable String Helpers *)
   fun is_space c =
@@ -22979,22 +24348,22 @@ struct
 
   (* Unicode Normalization: transforms mathematical bold/italic to standard Unicode *)
   val unicode_norm_map = [
-    ("\240\157\155\130", u_alpha), (* bold alpha *)
-    ("\240\157\155\131", u_beta),  (* bold beta  *)
-    ("\240\157\155\132", u_gamma), (* bold gamma *)
-    ("\240\157\155\151", u_phi),   (* bold phi   *)
-    ("\240\157\155\153", u_psi),   (* bold psi   *)
-    ("\240\157\155\152", u_chi),   (* bold chi   *)
-    ("\240\157\155\148", u_sigma), (* bold sigma *)
-    ("\240\157\155\147", u_sigma), (* bold sigma alt *)
-    ("\240\157\152\158", "W"),     (* italic W   *)
-    ("\240\157\152\152", "Q"),     (* italic Q   *)
-    ("\240\157\152\140", "Q"),     (* italic E/Q *)
-    ("\240\157\152\155", "T"),     (* italic T   *)
-    ("\240\157\152\141", "F"),     (* italic F   *)
-    ("\226\136\143",     u_Pi),    (* product to Pi *)
-    ("\226\151\129",     ""),      (* left triangle *)
-    ("\226\150\183",     "")       (* right triangle *)
+    (gMathBoldSmallAlpha, u_alpha), (* bold alpha *)
+    (gMathBoldSmallBeta, u_beta),  (* bold beta  *)
+    (gMathBoldSmallGamma, u_gamma), (* bold gamma *)
+    (gMathBoldSmallPhi, u_phi),   (* bold phi   *)
+    (gMathBoldSmallPsi, u_psi),   (* bold psi   *)
+    (gMathBoldSmallChi, u_chi),   (* bold chi   *)
+    (gMathBoldSmallSigma, u_sigma), (* bold sigma *)
+    (gMathBoldSmallFinalSigma, u_sigma), (* bold sigma alt *)
+    (gMathSansSerifItalicCapW, "W"),     (* italic W   *)
+    (gMathSansSerifItalicCapQ, "Q"),     (* italic Q   *)
+    (gMathSansSerifItalicCapE, "Q"),     (* italic E/Q *)
+    (gMathSansSerifItalicCapT, "T"),     (* italic T   *)
+    (gMathSansSerifItalicCapF, "F"),     (* italic F   *)
+    (gNAryProduct,     u_Pi),    (* product to Pi *)
+    (gWhiteLeftPointingTriangle,     ""),      (* left triangle *)
+    (gWhiteRightPointingTriangle,     "")       (* right triangle *)
   ]
 
   fun normalize_sml_unicode raw =
@@ -23157,16 +24526,16 @@ struct
 
   val latex_symbol_map = [
     (u_iff, " \\longleftrightarrow "),
-    ("\226\134\144\226\134\146", " \\longleftrightarrow "), (* left-right arrow pair *)
-    ("\226\134\148", " \\longleftrightarrow "), (* short left-right arrow *)
+    ((gLeftwardsArrow ^ gRightwardsArrow), " \\longleftrightarrow "), (* left-right arrow pair *)
+    (gLeftRightArrow, " \\longleftrightarrow "), (* short left-right arrow *)
     (u_arrow, " \\to "),
-    ("\226\128\148\226\134\146", " \\to "), (* em-dash right arrow *)
+    ((gEmDash ^ gRightwardsArrow), " \\to "), (* em-dash right arrow *)
     (u_and, " \\land "),
     (u_or, " \\lor "),
     (u_not, "\\neg "),
     (u_bot, "\\bot"),
     (u_top, "\\top"),
-    ("\226\136\131!", "\\exists! "),
+    ((gThereExists ^ "!"), "\\exists! "),
     (u_all, "\\forall "),
     (u_ex, "\\exists "),
     (u_in, " \\in "),
@@ -23191,7 +24560,7 @@ struct
     (u_neq, " \\ne "),
     (u_Pi, "\\Pi "),
     (u_Sigma, "\\Sigma "),
-    ("\206\155", "\\Lambda "),
+    (gGreekCapLamda, "\\Lambda "),
     (u_alpha, "\\alpha"),
     (u_beta, "\\beta"),
     (u_gamma, "\\gamma"),
@@ -23276,7 +24645,7 @@ struct
             if c = #"{" then loop (i + 1) ("\\{" :: acc)
             else if c = #"}" then loop (i + 1) ("\\}" :: acc)
             else if c = #"|" then loop (i + 1) (" \\mid " :: acc)
-            (* if_dep *)
+            
             else if has_word_match norm i "if_dep" then
               loop (i + 6) ("\\mathrm{if}_{\\mathrm{dep}}" :: acc)
             (* Isolated V *)
@@ -23443,7 +24812,7 @@ struct
     case ty of
       TyBase s => s
     | TyArrow (t1, t2) => "(" ^ fmt_type_unicode t1 ^ " " ^ u_arrow ^ " " ^ fmt_type_unicode t2 ^ ")"
-    | TyProd (t1, t2) => "(" ^ fmt_type_unicode t1 ^ " \195\151 " ^ fmt_type_unicode t2 ^ ")"
+    | TyProd (t1, t2) => "(" ^ fmt_type_unicode t1 ^ (" " ^ gMultiplicationSign ^ " ") ^ fmt_type_unicode t2 ^ ")"
     | TyValuation s => u_lwsquare ^ s ^ u_rwsquare
     | TyCustom s => s
 
@@ -23565,13 +24934,13 @@ struct
   (* Self-Test Suite *)
   fun run_tests () =
     let
-      val raw1 = "(" ^ u_lwsquare ^ "\240\157\155\130" ^ u_rwsquare ^ u_arrow ^ "(" ^ u_lwsquare ^ "\240\157\155\131" ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ "\240\157\155\130" ^ u_rwsquare ^ "))"
+      val raw1 = "(" ^ u_lwsquare ^ gMathBoldSmallAlpha ^ u_rwsquare ^ u_arrow ^ "(" ^ u_lwsquare ^ gMathBoldSmallBeta ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ gMathBoldSmallAlpha ^ u_rwsquare ^ "))"
       val norm1 = normalize_sml_unicode raw1
       val ltx1 = sml_term_to_latex norm1
       val pass1 = (norm1 = ("(" ^ u_lwsquare ^ u_alpha ^ u_rwsquare ^ u_arrow ^ "(" ^ u_lwsquare ^ u_beta ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ u_alpha ^ u_rwsquare ^ "))"))
       val pass1_ltx = (ltx1 = "([\\![ \\alpha ]\\!] \\to ([\\![ \\beta ]\\!] \\to [\\![ \\alpha ]\\!]))")
 
-      val typed1 = "(" ^ u_lwsquare ^ "[" ^ "\240\157\155\130" ^ "@Fm.Expression]" ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ "[" ^ "\240\157\155\131" ^ "@Fm.Expression]" ^ u_rwsquare ^ ")"
+      val typed1 = "(" ^ u_lwsquare ^ "[" ^ gMathBoldSmallAlpha ^ "@Fm.Expression]" ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ "[" ^ gMathBoldSmallBeta ^ "@Fm.Expression]" ^ u_rwsquare ^ ")"
       val judgs1 = extract_typing_judgments_from_sml_typed typed1
       val pass2 = (judgs1 = [(u_alpha, "Bool"), (u_beta, "Bool")])
 

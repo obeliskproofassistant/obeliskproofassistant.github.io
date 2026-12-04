@@ -26,7 +26,7 @@ Across all generated specifications, proof certificates, and symbol pages, Obeli
 Run from `/botworkspace/set_theory_prover/program`:
 
 ```bash
-# 1. Generate manual.html, variant1.html, variant2.html, symbols.html, index.html, and symbols/*.html
+# 1. Generate mktd1_entries.html, symbols.html, index.html, and symbols/*.html
 poly -q --use html_generator.ML </dev/null
 
 # 2. Generate MKTD2-system proof showcase (nbg_propositions_as_types.html) and proofpages/*.html
@@ -39,12 +39,10 @@ poly -q --use export_certificates_and_bundles.ML </dev/null
 ## Directory Contents
 
 - `index.html`: Master directory of all SML-generated HTML pages, proof certificates, and export bundles.
-- `manual.html`: Complete unified reference for `MKTD1-system` and `MKTD2-system` with clickable Unicode, LaTeX, and ANSII formula rows.
-- `variant1.html`: Dedicated `MKTD1-system` (`MKTD1-theory` / `MKTD1-framework`) sequent calculus and typed AST reference.
-- `variant2.html`: Dedicated `MKTD2-system` (`MKTD2-theory` / `MKTD2-framework`) propositions-as-types and lambda-term reference.
-- `symbols.html` & `symbols/*.html`: Complete clickable symbol registry and 81 dedicated personal symbol reference pages.
+- `mktd1_entries.html`: Complete unified reference for `MKTD1-system` and `MKTD2-system` with clickable Unicode, LaTeX, and ANSII formula rows.
+- `symbols.html` & `symbols/*.html`: Complete clickable symbol registry and the personal symbol pages.
 - `nbg_propositions_as_types.html` & `proofpages/*.html`: Interactive step-by-step proof explorer for `MKTD1-system` and `MKTD2-system` theorems.
-- `certificates/nbg_propositions_as_types.lp`: Lambdapi / Dedukti proof certificate for the 20 core `MKTD2-system` set-theoretic theorems.
+- `certificates/nbg_propositions_as_types.lp`: Lambdapi / Dedukti proof certificate for the core `MKTD2-system` set-theoretic theorems.
 - `certificates/recursion_theorem_zf.cert.json`: Arithmetic and induction check report with explicit helper assumptions (legacy filename; not a general ZF recursion proof).
 - `export/ObeliskTheorems.lean`: Lean 4 exported theorem library cross-checked against the Obelisk SML kernel.
 - `export/obelisk_unfolded.ML`: Dependency-ordered monolithic SML'97 kernel and prover bundle compatible with Poly/ML and CakeML.
