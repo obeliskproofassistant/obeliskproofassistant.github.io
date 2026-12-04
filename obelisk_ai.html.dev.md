@@ -22,7 +22,7 @@ summarises:
    SML constructor naming).
 4. A worked `.nbg` surface language walkthrough (`NBGCompiler.typeCheck`, contexts `Δ` and `Γ`,
    and constructor rules `ELam`, `EFn`, `ECompr`, `EFst`, `ESnd`, `EApp`).
-5. Links to generated reports (`generated/manual.html`, `generated/nbg_library.html`,
+5. Links to generated reports (`generated/mktd1_entries.html`, `generated/nbg_library.html`,
    `generated/theory_db.json`, `generated/nbg_library.json`) and verification commands.
 
 ## Invariants

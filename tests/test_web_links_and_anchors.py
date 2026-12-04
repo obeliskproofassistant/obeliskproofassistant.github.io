@@ -48,11 +48,11 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         self.assertIn("False_RussellIsSet", ai_html, "obelisk_ai.html missing False_RussellIsSet example")
         self.assertIn("repl.html", ai_html, "obelisk_ai.html missing link to repl.html")
 
-    def test_manual_html_section_and_item_anchors_exist(self):
-        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of manual.html
-        manual_html = (REPO_DIR / "generated" / "manual.html").read_text(encoding="utf-8")
-        self.assertIn('id="AxmPropWeakening"', manual_html)
-        self.assertIn('id="RulClassComprehension"', manual_html)
+    def test_entries_html_section_and_item_anchors_exist(self):
+        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
+        entries_html = (REPO_DIR / "generated" / "mktd1_entries.html").read_text(encoding="utf-8")
+        self.assertIn('id="AxmPropWeakening"', entries_html)
+        self.assertIn('id="RulClassComprehension"', entries_html)
         embedding_html = (REPO_DIR / "embedding.html").read_text(encoding="utf-8")
         self.assertIn("scrollTargetIntoContainer", embedding_html)
 
@@ -70,15 +70,15 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         self.assertIn("Binder", comp_page)
         self.assertIn("#RulClassComprehension", comp_page)
         self.assertIn('id="symbol-defining-axioms"', comp_page)
-        manual_html = (REPO_DIR / "generated" / "manual.html").read_text(encoding="utf-8")
-        self.assertIn('id="RulClassComprehension"', manual_html)
-        self.assertIn('id="AxmPropVerum"', manual_html)
+        entries_html = (REPO_DIR / "generated" / "mktd1_entries.html").read_text(encoding="utf-8")
+        self.assertIn('id="RulClassComprehension"', entries_html)
+        self.assertIn('id="AxmPropVerum"', entries_html)
         for token in ("{", "|", "}"):
             self.assertIn(
                 f'href="symbols/class-comprehension.html" class="sym-link" title="Class comprehension',
-                manual_html,
+                entries_html,
             )
-            self.assertIn(f">{token}</a>", manual_html)
+            self.assertIn(f">{token}</a>", entries_html)
 
 
 if __name__ == "__main__":

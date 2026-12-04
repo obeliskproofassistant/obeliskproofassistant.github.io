@@ -5,7 +5,7 @@ test_ai_portal.py — Regression checks for the canonical technical reference pa
 Invariants (`obelisk_ai.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`):
   - `ai.html` and `ai_version.html` redirect to `obelisk_ai.html`;
   - `obelisk_ai.html` links to the SML-generated catalogs and JSON reports
-    (`generated/manual.html`, `generated/nbg_library.html`, `generated/theory_db.json`,
+    (`generated/mktd1_entries.html`, `generated/nbg_library.html`, `generated/theory_db.json`,
     `generated/nbg_library.json`) and contains zero hardcoded stale theorem/entry counts;
   - `obelisk_ai.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD2
     (`program/dependent_typechecker.ML`, classical via `ax_dneg_elim` and `ax_peirce`) from
@@ -42,7 +42,7 @@ class TestAIPortal(unittest.TestCase):
     def test_canonical_portal_links_generated_reports_without_hardcoded_counts(self):
         content = self.contents[CANONICAL_PAGE]
         for target in (
-            "generated/manual.html",
+            "generated/mktd1_entries.html",
             "generated/nbg_library.html",
             "generated/theory_db.json",
             "generated/nbg_library.json",

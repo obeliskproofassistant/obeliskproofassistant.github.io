@@ -130,17 +130,17 @@ class TestLatexRendering(unittest.TestCase):
                 f"{rel} has MathJax delimiters inside <code> tags (skipped by skipHtmlTags): {code_with_mathjax[:5]}",
             )
 
-    def test_manual_html_has_zero_leaked_ansi_escape_codes(self):
-        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of manual.html
-        manual_html = os.path.join(SITE_DIR, "generated", "manual.html")
-        with open(manual_html, "r", encoding="utf-8") as f:
+    def test_entries_html_has_zero_leaked_ansi_escape_codes(self):
+        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
+        entries_html = os.path.join(SITE_DIR, "generated", "mktd1_entries.html")
+        with open(entries_html, "r", encoding="utf-8") as f:
             txt = f.read()
         self.assertNotIn("\x1b[", txt)
         leaked = re.findall(r"\[(?:0|1)?;\d+m", txt)
         self.assertEqual(
             leaked,
             [],
-            f"generated/manual.html contains leaked ANSI CSI color codes: {leaked[:10]}",
+            f"generated/mktd1_entries.html contains leaked ANSI CSI color codes: {leaked[:10]}",
         )
 
     def test_embedding_html_wires_mathjax_and_format_toggles(self):
@@ -153,13 +153,13 @@ class TestLatexRendering(unittest.TestCase):
         self.assertIn("typesetPromise", txt)
 
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
-        manual_html = os.path.join(SITE_DIR, "generated", "manual.html")
-        with open(manual_html, "r", encoding="utf-8") as f:
+        entries_html = os.path.join(SITE_DIR, "generated", "mktd1_entries.html")
+        with open(entries_html, "r", encoding="utf-8") as f:
             mtxt = f.read()
         self.assertIn(r"\mathcal{E}", mtxt)
         self.assertIn(r"\mathcal{F}", mtxt)
         # The typed interpretation notation mu_A is defined on the symbol pages; kernel entry notes
-        # in manual.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
+        # in mktd1_entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
         with open(os.path.join(SITE_DIR, "generated", "symbols.html"), "r", encoding="utf-8") as f:
             self.assertIn("μ_", f.read())
         self.assertIn("Bezboruah", mtxt)
