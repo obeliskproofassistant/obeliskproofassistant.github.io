@@ -4221,7 +4221,7 @@ struct
   (*****************************************************************************)
 
   (* 21. isSet Definition: forall X. Set(X) <-> exists Y. X in Y *)
-  val thm_21_def_isSet : TheoremRecord = {
+  val def_21_is_set : TheoremRecord = {
     id = 21,
     name = "def_is_set",
     statement = Forall "X" TClass (And (Impl (IsSet (Var "X")) (Exists "Y" TClass (In (Var "X") (Var "Y"))))
@@ -4232,7 +4232,7 @@ struct
   }
 
   (* 22. isProper Definition: forall K. Proper(K) <-> ~ Set(K) *)
-  val thm_22_def_isProper : TheoremRecord = {
+  val def_22_is_proper : TheoremRecord = {
     id = 22,
     name = "def_is_proper",
     statement = Forall "K" TClass (And (Impl (IsProper (Var "K")) (Impl (IsSet (Var "K")) (Const "False")))
@@ -4243,7 +4243,7 @@ struct
   }
 
   (* 23. empty_set Definition: forall X. X = EmptySet <-> forall z. ~ (z in X) *)
-  val thm_23_def_empty_set : TheoremRecord = {
+  val def_23_empty_set : TheoremRecord = {
     id = 23,
     name = "def_empty_set",
     statement = Forall "X" TClass (And (Impl (Eq (Var "X") EmptySet) (Forall "z" TClass (Impl (In (Var "z") (Var "X")) (Const "False"))))
@@ -4282,7 +4282,7 @@ struct
   }
 
   (* 24. universal_class Definition: forall X. X = V <-> forall z. z in X <-> Set(z) *)
-  val thm_24_def_universal_class : TheoremRecord = {
+  val def_24_universal_class : TheoremRecord = {
     id = 24,
     name = "def_universal_class",
     statement = Forall "X" TClass (And (Impl (Eq (Var "X") UnivV) (Forall "z" TClass (And (Impl (In (Var "z") (Var "X")) (IsSet (Var "z")))
@@ -4334,7 +4334,7 @@ struct
   }
 
   (* 25. subclass Definition: forall X Y. X subset Y <-> forall z. z in X -> z in Y *)
-  val thm_25_def_subclass : TheoremRecord = {
+  val def_25_subclass : TheoremRecord = {
     id = 25,
     name = "def_subclass",
     statement = Forall "X" TClass (Forall "Y" TClass (And (Impl (Subset (Var "X") (Var "Y")) (Forall "z" TClass (Impl (In (Var "z") (Var "X")) (In (Var "z") (Var "Y")))))
@@ -4363,7 +4363,7 @@ struct
   }
 
   (* 27. Axiom of Extensionality *)
-  val thm_27_ax_extensionality : TheoremRecord = {
+  val axm_27_extensionality : TheoremRecord = {
     id = 27,
     name = "axm_extensionality",
     statement = Forall "X" TClass (Forall "Y" TClass (Impl (Forall "z" TClass (And (Impl (In (Var "z") (Var "X")) (In (Var "z") (Var "Y")))
@@ -4373,7 +4373,7 @@ struct
   }
 
   (* 28. Heredity Axiom (foundations.ML:2023): forall A B. A subset B /\ Set(B) -> Set(A) *)
-  val thm_28_ax_heredity : TheoremRecord = {
+  val axm_28_heredity : TheoremRecord = {
     id = 28,
     name = "axm_heredity",
     statement = Forall "A" TClass (Forall "B" TClass (Impl (And (Subset (Var "A") (Var "B")) (IsSet (Var "B"))) (IsSet (Var "A")))),
@@ -4381,7 +4381,7 @@ struct
   }
 
   (* 29. Exponent / Power Set Axiom: forall x. Set(x) -> Set(Power(x)) *)
-  val thm_29_ax_exponent : TheoremRecord = {
+  val axm_29_exponent : TheoremRecord = {
     id = 29,
     name = "axm_exponent",
     statement = Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (Power (Var "x")))),
@@ -4389,7 +4389,7 @@ struct
   }
 
   (* 30. Regularity / Foundation Axiom: forall X. Power(X) subset X -> V subset X *)
-  val thm_30_ax_regularity : TheoremRecord = {
+  val axm_30_regularity : TheoremRecord = {
     id = 30,
     name = "axm_regularity",
     statement = Forall "X" TClass (Impl (Subset (Power (Var "X")) (Var "X")) (Subset UnivV (Var "X"))),
@@ -4397,7 +4397,7 @@ struct
   }
 
   (* 31. Von Neumann Ordinal Definition: Ord(A) <-> Trans(A) /\ forall B in A. Trans(B) *)
-  val thm_31_def_ord : TheoremRecord = {
+  val def_31_ord : TheoremRecord = {
     id = 31,
     name = "def_ord",
     statement = Forall "A" TClass (And (Impl (Ord (Var "A")) (And (Trans (Var "A")) (Forall "B" TClass (Impl (In (Var "B") (Var "A")) (Trans (Var "B"))))))
@@ -4409,7 +4409,7 @@ struct
   }
 
   (* 32. Global Choice Axiom for Classes *)
-  val thm_32_ax_global_choice : TheoremRecord = {
+  val axm_32_global_choice : TheoremRecord = {
     id = 32,
     name = "axm_global_choice",
     statement = Forall "A" TClass (Impl (Exists "x" TClass (In (Var "x") (Var "A"))) (In (App (Const "choice", Var "A")) (Var "A"))),
@@ -4453,7 +4453,7 @@ struct
   (* 35. Dunaev Tagged Ordered Pair Definition for arbitrary classes:
          Pair(A, B) = [A, B]_D = mark(A,1) u mark(B,2).
          Unlike Kuratowski pairs, this is injective on proper classes. *)
-  val thm_35_def_dunaev_opair : TheoremRecord = {
+  val def_35_dunaev_opair : TheoremRecord = {
     id = 35,
     name = "def_dunaev_opair",
     statement = Forall "a" TClass (Forall "b" TClass (Eq (App (App (Const "Pair", Var "a"), Var "b")) (App (App (Const "DunaevPair", Var "a"), Var "b")))),
@@ -4466,7 +4466,7 @@ struct
   (* 36. Relational Function Definition (Question #7 Resolution):
          Func(F) is checked on Dunaev tagged pairs [x, y]_D, so it remains
          meaningful when x or y is a proper class. *)
-  val thm_36_def_relational_func : TheoremRecord = {
+  val def_36_relational_func : TheoremRecord = {
     id = 36,
     name = "def_relational_func",
     statement = Forall "F" TClass (Iff (Func (Var "F"))
@@ -4578,7 +4578,7 @@ struct
     proofProgram =
       let
         (* vChar : forall z:Class. (z in V -> Set(z)) /\ (Set(z) -> z in V) *)
-        val vChar = App (Fst (App (#proofProgram thm_24_def_universal_class, UnivV)), Refl UnivV)
+        val vChar = App (Fst (App (#proofProgram def_24_universal_class, UnivV)), Refl UnivV)
         val emptyInV = App (Snd (App (vChar, EmptySet)), Const "pst_empty_set")
         val stepInV =
           Lam ("y", TClass,
@@ -4595,7 +4595,7 @@ struct
   }
 
   (* 44. Intersection of Inductive Classes is Omega: Omega def *)
-  val thm_44_omega_def : TheoremRecord = {
+  val def_44_omega : TheoremRecord = {
     id = 44,
     name = "def_omega",
     statement = Forall "x" TClass (And (Impl (In (Var "x") Omega) (Forall "Q" TClass (Impl (Ind (Var "Q")) (In (Var "x") (Var "Q")))))
@@ -4614,7 +4614,7 @@ struct
     proofProgram = Const "axm_omega_set"
   }
 
-  (* 46. Omega is Inductive: Ind(Omega) -- Constructively derived by Argon from thm_44_omega_def + pst_ind_elim + pst_ind_intro *)
+  (* 46. Omega is Inductive: Ind(Omega) -- Constructively derived by Argon from def_44_omega + pst_ind_elim + pst_ind_intro *)
   val thm_46_omega_ind : TheoremRecord = {
     id = 46,
     name = "thm_omega_ind",
@@ -4622,18 +4622,18 @@ struct
     proofProgram =
       let
         val emptyInOmega =
-          App (Snd (App (#proofProgram thm_44_omega_def, EmptySet)),
+          App (Snd (App (#proofProgram def_44_omega, EmptySet)),
             Lam ("Q", TClass,
               Lam ("hIndQ", Ind (Var "Q"),
                 Fst (App (App (Const "pst_ind_elim", Var "Q"), Var "hIndQ")))))
         val stepInOmega =
           Lam ("y", TClass,
             Lam ("hyInOmega", In (Var "y") Omega,
-              App (Snd (App (#proofProgram thm_44_omega_def, App (Const "SuccOrd", Var "y"))),
+              App (Snd (App (#proofProgram def_44_omega, App (Const "SuccOrd", Var "y"))),
                 Lam ("Q", TClass,
                   Lam ("hIndQ", Ind (Var "Q"),
                     let
-                      val hyInQ = App (App (Fst (App (#proofProgram thm_44_omega_def, Var "y")), Var "hyInOmega"), Var "Q")
+                      val hyInQ = App (App (Fst (App (#proofProgram def_44_omega, Var "y")), Var "hyInOmega"), Var "Q")
                       val hyInQProof = App (hyInQ, Var "hIndQ")
                       val hStepQ = Snd (App (App (Const "pst_ind_elim", Var "Q"), Var "hIndQ"))
                     in
@@ -4660,7 +4660,7 @@ struct
     name = "thm_ord_omega",
     statement = Ord Omega,
     proofProgram =
-      App (Snd (App (#proofProgram thm_31_def_ord, Omega)),
+      App (Snd (App (#proofProgram def_31_ord, Omega)),
         Pair (#proofProgram thm_47_tr_omega, Const "pst_omega_elements_trans"))
   }
 
@@ -4705,7 +4705,7 @@ struct
   }
 
   (* 51. Cardinal Definition: Card(C) <-> exists K. |K| = C *)
-  val thm_51_isCard_def : TheoremRecord = {
+  val def_51_is_card : TheoremRecord = {
     id = 51,
     name = "def_is_card",
     statement = Forall "C" TClass (Iff (App (Const "Card", Var "C")) (Exists "K" TClass (Eq (App (Const "CardOf", Var "K")) (Var "C")))),
@@ -4721,7 +4721,7 @@ struct
     name = "thm_omega_card",
     statement = App (Const "Card", Omega),
     proofProgram =
-      App (Snd (App (#proofProgram thm_51_isCard_def, Omega)),
+      App (Snd (App (#proofProgram def_51_is_card, Omega)),
         ExIntro ("K", TClass, Eq (App (Const "CardOf", Var "K")) Omega) Omega (Const "pst_cardof_omega"))
   }
 
@@ -4731,7 +4731,7 @@ struct
     name = "thm_on_card",
     statement = App (Const "Card", Const "On"),
     proofProgram =
-      App (Snd (App (#proofProgram thm_51_isCard_def, Const "On")),
+      App (Snd (App (#proofProgram def_51_is_card, Const "On")),
         ExIntro ("K", TClass, Eq (App (Const "CardOf", Var "K")) (Const "On")) (Const "On") (Const "pst_cardof_on"))
   }
 
@@ -4743,7 +4743,7 @@ struct
     proofProgram =
       Lam ("hCardV", App (Const "Card", UnivV),
         let
-          val hEx = App (Fst (App (#proofProgram thm_51_isCard_def, UnivV)), Var "hCardV")
+          val hEx = App (Fst (App (#proofProgram def_51_is_card, UnivV)), Var "hCardV")
         in
           ExElim hEx (Const "False") ("K", TClass, Eq (App (Const "CardOf", Var "K")) UnivV) "hEqV"
             (App (App (Const "pst_cardof_never_v", Var "K"), Var "hEqV"))
@@ -4751,7 +4751,7 @@ struct
   }
 
   (* 55. Tarski Axiom of Universes: forall X. Set(X) -> exists U. Universe(U) /\ X in U /\ Set(U) *)
-  val thm_55_tarski_axm : TheoremRecord = {
+  val axm_55_tarski_universes : TheoremRecord = {
     id = 55,
     name = "axm_tarski_universes",
     statement = Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (And (In (Var "X") (Var "U")) (IsSet (Var "U")))))),
@@ -4759,7 +4759,7 @@ struct
   }
 
   (* 56. Binary Union: z in (A union B) <-> z in A \/ z in B *)
-  val thm_56_binary_union_def : TheoremRecord = {
+  val def_56_binary_union : TheoremRecord = {
     id = 56,
     name = "def_binary_union",
     statement = Forall "A" TClass (Forall "B" TClass (Forall "z" TClass (Iff (In (Var "z") (App (App (Const "BinUnion", Var "A"), Var "B"))) (Or (In (Var "z") (Var "A")) (In (Var "z") (Var "B")))))),
@@ -4772,7 +4772,7 @@ struct
   }
 
   (* 57. Binary Intersection: z in (A inter B) <-> z in A /\ z in B *)
-  val thm_57_binary_inter_def : TheoremRecord = {
+  val def_57_binary_inter : TheoremRecord = {
     id = 57,
     name = "def_binary_inter",
     statement = Forall "A" TClass (Forall "B" TClass (Forall "z" TClass (Iff (In (Var "z") (App (App (Const "BinInter", Var "A"), Var "B"))) (And (In (Var "z") (Var "A")) (In (Var "z") (Var "B")))))),
@@ -4785,7 +4785,7 @@ struct
   }
 
   (* 58. Unary Union: z in Union(A) <-> exists y. y in A /\ z in y *)
-  val thm_58_unary_union_def : TheoremRecord = {
+  val def_58_unary_union : TheoremRecord = {
     id = 58,
     name = "def_unary_union",
     statement = Forall "A" TClass (Forall "z" TClass (Iff (In (Var "z") (App (Const "Union", Var "A"))) (Exists "y" TClass (And (In (Var "y") (Var "A")) (In (Var "z") (Var "y")))))),
@@ -4797,7 +4797,7 @@ struct
   }
 
   (* 59. Unary Intersection: only sets can be members, including when A is empty. *)
-  val thm_59_unary_inter_def : TheoremRecord =
+  val def_59_unary_inter : TheoremRecord =
     let
       fun rhs a z = And (IsSet z)
         (Forall "y" TClass (Impl (In (Var "y") a) (In z (Var "y"))))
@@ -4811,7 +4811,7 @@ struct
     } end
 
   (* 60. Singleton Class: z in {a} <-> (Set(a) /\ z = a) *)
-  val thm_60_singleton_def : TheoremRecord = {
+  val def_60_singleton : TheoremRecord = {
     id = 60,
     name = "def_singleton",
     statement = Forall "a" TClass (Forall "z" TClass (Iff (In (Var "z") (App (Const "Singleton", Var "a"))) (And (IsSet (Var "a")) (Eq (Var "z") (Var "a"))))),
@@ -4824,7 +4824,7 @@ struct
 
   (* 61. Unordered Pair: z in {a,b} iff Set(z) and (z=a or z=b).
      [WHY] Without Set(z), reflexivity made every class a member and hence a set. *)
-  val thm_61_upair_def : TheoremRecord =
+  val def_61_upair : TheoremRecord =
     let fun rhs a b z = And (IsSet z) (Or (Eq z a) (Eq z b))
     in {
       id = 61,
@@ -4947,7 +4947,7 @@ struct
     proofProgram =
       Lam ("X", TClass,
         Lam ("h", Forall "z" TClass (Impl (In (Var "z") (Var "X")) (Const "False")),
-          App (App (App (#proofProgram thm_27_ax_extensionality, Var "X"), EmptySet),
+          App (App (App (#proofProgram axm_27_extensionality, Var "X"), EmptySet),
             Lam ("z", TClass,
               Pair (
                 Lam ("hz", In (Var "z") (Var "X"),
@@ -4968,7 +4968,7 @@ struct
     statement = Forall "x" TClass (Impl (IsSet (Var "x")) (In (Var "x") UnivV)),
     proofProgram =
       Lam ("x", TClass,
-        Snd (App (App (Fst (App (#proofProgram thm_24_def_universal_class, UnivV)), Refl UnivV), Var "x")))
+        Snd (App (App (Fst (App (#proofProgram def_24_universal_class, UnivV)), Refl UnivV), Var "x")))
   }
 
   val thm_67_in_v_is_set : TheoremRecord = {
@@ -4977,7 +4977,7 @@ struct
     statement = Forall "x" TClass (Impl (In (Var "x") UnivV) (IsSet (Var "x"))),
     proofProgram =
       Lam ("x", TClass,
-        Fst (App (App (Fst (App (#proofProgram thm_24_def_universal_class, UnivV)), Refl UnivV), Var "x")))
+        Fst (App (App (Fst (App (#proofProgram def_24_universal_class, UnivV)), Refl UnivV), Var "x")))
   }
 
   (* 68. The Empty Set belongs to the Universal Class V:
@@ -5004,18 +5004,18 @@ struct
 
   (* 70. The Powerset of Omega is a Set:
          Set(Power(omega))
-         Derived from thm_29_ax_exponent and thm_45_omega_set. *)
+         Derived from axm_29_exponent and thm_45_omega_set. *)
   val thm_70_power_omega_is_set : TheoremRecord = {
     id = 70,
     name = "thm_power_omega_is_set",
     statement = IsSet (Power Omega),
     proofProgram =
-      App (App (#proofProgram thm_29_ax_exponent, Omega), #proofProgram thm_45_omega_set)
+      App (App (#proofProgram axm_29_exponent, Omega), #proofProgram thm_45_omega_set)
   }
 
   (* 71. Every Set Belongs to its Singleton Class:
          forall a. Set(a) -> a in Singleton(a)
-         Derived from thm_60_singleton_def and Refl. *)
+         Derived from def_60_singleton and Refl. *)
   val thm_71_singleton_self_in : TheoremRecord = {
     id = 71,
     name = "thm_singleton_self_in",
@@ -5023,7 +5023,7 @@ struct
     proofProgram =
       Lam ("a", TClass,
         Lam ("hSetA", IsSet (Var "a"),
-          App (Snd (App (App (#proofProgram thm_60_singleton_def, Var "a"), Var "a")),
+          App (Snd (App (App (#proofProgram def_60_singleton, Var "a"), Var "a")),
                Pair (Var "hSetA", Refl (Var "a")))))
   }
 
@@ -5035,7 +5035,7 @@ struct
     statement = Forall "a" TClass (Forall "b" TClass
       (Impl (IsSet (Var "a")) (In (Var "a") (UPair (Var "a") (Var "b"))))),
     proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("hSetA", IsSet (Var "a"),
-      App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "a")),
+      App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "a")),
         Pair (Var "hSetA", Lam ("C", TProp,
           Lam ("fa", Impl (Eq (Var "a") (Var "a")) (Var "C"),
             Lam ("fb", Impl (Eq (Var "a") (Var "b")) (Var "C"),
@@ -5048,7 +5048,7 @@ struct
     statement = Forall "a" TClass (Forall "b" TClass
       (Impl (IsSet (Var "b")) (In (Var "b") (UPair (Var "a") (Var "b"))))),
     proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("hSetB", IsSet (Var "b"),
-      App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "b")),
+      App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "b")),
         Pair (Var "hSetB", Lam ("C", TProp,
           Lam ("fa", Impl (Eq (Var "b") (Var "a")) (Var "C"),
             Lam ("fb", Impl (Eq (Var "b") (Var "b")) (Var "C"),
@@ -5057,7 +5057,7 @@ struct
 
   (* 74. Binary Intersection is a Subclass of Left Operand:
          forall A B. Subset(BinInter(A, B), A)
-         Derived from thm_25_def_subclass and thm_57_binary_inter_def. *)
+         Derived from def_25_subclass and def_57_binary_inter. *)
   val thm_74_inter_subset_left : TheoremRecord = {
     id = 74,
     name = "thm_inter_subset_left",
@@ -5068,16 +5068,16 @@ struct
           let
             val interAB = App (App (Const "BinInter", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram thm_25_def_subclass, interAB), Var "A")),
+            App (Snd (App (App (#proofProgram def_25_subclass, interAB), Var "A")),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") interAB,
-                     Fst (App (Fst (App (App (App (#proofProgram thm_57_binary_inter_def, Var "A"), Var "B"), Var "z")), Var "hz")))))
+                     Fst (App (Fst (App (App (App (#proofProgram def_57_binary_inter, Var "A"), Var "B"), Var "z")), Var "hz")))))
           end))
   }
 
   (* 75. Binary Intersection is a Subclass of Right Operand:
          forall A B. Subset(BinInter(A, B), B)
-         Derived from thm_25_def_subclass and thm_57_binary_inter_def. *)
+         Derived from def_25_subclass and def_57_binary_inter. *)
   val thm_75_inter_subset_right : TheoremRecord = {
     id = 75,
     name = "thm_inter_subset_right",
@@ -5088,16 +5088,16 @@ struct
           let
             val interAB = App (App (Const "BinInter", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram thm_25_def_subclass, interAB), Var "B")),
+            App (Snd (App (App (#proofProgram def_25_subclass, interAB), Var "B")),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") interAB,
-                     Snd (App (Fst (App (App (App (#proofProgram thm_57_binary_inter_def, Var "A"), Var "B"), Var "z")), Var "hz")))))
+                     Snd (App (Fst (App (App (App (#proofProgram def_57_binary_inter, Var "A"), Var "B"), Var "z")), Var "hz")))))
           end))
   }
 
   (* 76. Left Operand is a Subclass of Binary Union:
          forall A B. Subset(A, BinUnion(A, B))
-         Derived from thm_25_def_subclass and thm_56_binary_union_def. *)
+         Derived from def_25_subclass and def_56_binary_union. *)
   val thm_76_union_subset_left : TheoremRecord = {
     id = 76,
     name = "thm_union_subset_left",
@@ -5108,10 +5108,10 @@ struct
           let
             val unionAB = App (App (Const "BinUnion", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram thm_25_def_subclass, Var "A"), unionAB)),
+            App (Snd (App (App (#proofProgram def_25_subclass, Var "A"), unionAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") (Var "A"),
-                     App (Snd (App (App (App (#proofProgram thm_56_binary_union_def, Var "A"), Var "B"), Var "z")),
+                     App (Snd (App (App (App (#proofProgram def_56_binary_union, Var "A"), Var "B"), Var "z")),
                           Lam ("C", TProp,
                             Lam ("fa", Impl (In (Var "z") (Var "A")) (Var "C"),
                               Lam ("fb", Impl (In (Var "z") (Var "B")) (Var "C"),
@@ -5121,7 +5121,7 @@ struct
 
   (* 77. Right Operand is a Subclass of Binary Union:
          forall A B. Subset(B, BinUnion(A, B))
-         Derived from thm_25_def_subclass and thm_56_binary_union_def. *)
+         Derived from def_25_subclass and def_56_binary_union. *)
   val thm_77_union_subset_right : TheoremRecord = {
     id = 77,
     name = "thm_union_subset_right",
@@ -5132,10 +5132,10 @@ struct
           let
             val unionAB = App (App (Const "BinUnion", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram thm_25_def_subclass, Var "B"), unionAB)),
+            App (Snd (App (App (#proofProgram def_25_subclass, Var "B"), unionAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") (Var "B"),
-                     App (Snd (App (App (App (#proofProgram thm_56_binary_union_def, Var "A"), Var "B"), Var "z")),
+                     App (Snd (App (App (App (#proofProgram def_56_binary_union, Var "A"), Var "B"), Var "z")),
                           Lam ("C", TProp,
                             Lam ("fa", Impl (In (Var "z") (Var "A")) (Var "C"),
                               Lam ("fb", Impl (In (Var "z") (Var "B")) (Var "C"),
@@ -5169,7 +5169,7 @@ struct
 
   (* 80. Intersection of a Set with Any Class is a Set:
          forall A B. Set(A) -> Set(BinInter(A, B))
-         Derived from thm_28_ax_heredity and thm_74_inter_subset_left. *)
+         Derived from axm_28_heredity and thm_74_inter_subset_left. *)
   val thm_80_inter_set_left : TheoremRecord = {
     id = 80,
     name = "thm_inter_set_left",
@@ -5181,7 +5181,7 @@ struct
             let
               val interAB = App (App (Const "BinInter", Var "A"), Var "B")
             in
-              App (App (App (#proofProgram thm_28_ax_heredity, interAB), Var "A"),
+              App (App (App (#proofProgram axm_28_heredity, interAB), Var "A"),
                    Pair (App (App (#proofProgram thm_74_inter_subset_left, Var "A"), Var "B"), Var "hSetA"))
             end)))
   }
@@ -5220,7 +5220,7 @@ struct
                   let
                     val hSub = Fst (Var "hSSS")
                     val hUniq = Snd (Var "hSSS")
-                    val hSubDef = Fst (App (App (#proofProgram thm_25_def_subclass, Var "s"), Var "A"))
+                    val hSubDef = Fst (App (App (#proofProgram def_25_subclass, Var "s"), Var "A"))
                     val hXinA = App (App (hSubDef, hSub), Var "x")
                   in
                     Pair (App (hXinA, Fst (Var "hXY")),
@@ -5259,7 +5259,7 @@ struct
                             (In (Var "u") (Var "s"))),
                   Lam ("hUinVal", In (Var "u") (App (App (Const "ValOf", Var "F"), Var "x")),
                     let
-                      val hSubDef = Fst (App (App (#proofProgram thm_25_def_subclass, Var "s"), Var "z"))
+                      val hSubDef = Fst (App (App (#proofProgram def_25_subclass, Var "s"), Var "z"))
                       val hSinZ = App (App (hSubDef, Fst (Var "hFam")), Var "u")
                       val hUinS = App (Snd (Var "hFam"), Var "hUinVal")
                     in
@@ -5417,10 +5417,10 @@ struct
                 val mE = App (Const "mu_A", Var "E")
                 val mT = App (Const "mu_A", Var "T")
                 val mF = App (Const "mu_A", Var "F")
-                val subElimWE = Fst (App (App (#proofProgram thm_25_def_subclass, mW), mE))
-                val subElimET = Fst (App (App (#proofProgram thm_25_def_subclass, mE), mT))
-                val subElimTF = Fst (App (App (#proofProgram thm_25_def_subclass, mT), mF))
-                val subIntroWF = Snd (App (App (#proofProgram thm_25_def_subclass, mW), mF))
+                val subElimWE = Fst (App (App (#proofProgram def_25_subclass, mW), mE))
+                val subElimET = Fst (App (App (#proofProgram def_25_subclass, mE), mT))
+                val subElimTF = Fst (App (App (#proofProgram def_25_subclass, mT), mF))
+                val subIntroWF = Snd (App (App (#proofProgram def_25_subclass, mW), mF))
               in
                 Lam ("hStrat", And (Subset mW mE) (And (Subset mE mT) (Subset mT mF)),
                   App (subIntroWF,
@@ -5483,12 +5483,12 @@ struct
       Lam ("a", TClass,
         Lam ("z", TClass,
           Lam ("hz", In (Var "z") (App (Const "Singleton", Var "a")),
-            Snd (App (Fst (App (App (#proofProgram thm_60_singleton_def, Var "a"), Var "z")), Var "hz")))))
+            Snd (App (Fst (App (App (#proofProgram def_60_singleton, Var "a"), Var "z")), Var "hz")))))
   }
 
   (* 91. Singleton Left Subclass of Unordered Pair:
          forall a b. Subset(Singleton(a), UPair(a, b))
-         Derived from thm_25_def_subclass, thm_90_singleton_elem_eq, and thm_61_upair_def. *)
+         Derived from def_25_subclass, thm_90_singleton_elem_eq, and def_61_upair. *)
   val thm_91_singleton_subset_upair_left : TheoremRecord = {
     id = 91,
     name = "thm_singleton_subset_upair_left",
@@ -5503,7 +5503,7 @@ struct
             val singA = App (Const "Singleton", Var "a")
             val upAB = UPair (Var "a") (Var "b")
           in
-            App (Snd (App (App (#proofProgram thm_25_def_subclass, singA), upAB)),
+            App (Snd (App (App (#proofProgram def_25_subclass, singA), upAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") singA,
                      let
@@ -5514,7 +5514,7 @@ struct
                              Lam ("fb", Impl (Eq (Var "z") (Var "b")) (Var "C"),
                                App (Var "fa", hEq))))
                      in
-                       App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "z")),
+                       App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "z")),
                          Pair (ExIntro ("Y", TClass, In (Var "z") (Var "Y")) singA (Var "hz"), hOr))
                      end)))
           end))
@@ -5522,7 +5522,7 @@ struct
 
   (* 92. Singleton Right Subclass of Unordered Pair:
          forall a b. Subset(Singleton(b), UPair(a, b))
-         Derived from thm_25_def_subclass, thm_90_singleton_elem_eq, and thm_61_upair_def. *)
+         Derived from def_25_subclass, thm_90_singleton_elem_eq, and def_61_upair. *)
   val thm_92_singleton_subset_upair_right : TheoremRecord = {
     id = 92,
     name = "thm_singleton_subset_upair_right",
@@ -5537,7 +5537,7 @@ struct
             val singB = App (Const "Singleton", Var "b")
             val upAB = UPair (Var "a") (Var "b")
           in
-            App (Snd (App (App (#proofProgram thm_25_def_subclass, singB), upAB)),
+            App (Snd (App (App (#proofProgram def_25_subclass, singB), upAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") singB,
                      let
@@ -5548,7 +5548,7 @@ struct
                              Lam ("fb", Impl (Eq (Var "z") (Var "b")) (Var "C"),
                                App (Var "fb", hEq))))
                      in
-                       App (Snd (App (App (App (#proofProgram thm_61_upair_def, Var "a"), Var "b"), Var "z")),
+                       App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "z")),
                          Pair (ExIntro ("Y", TClass, In (Var "z") (Var "Y")) singB (Var "hz"), hOr))
                      end)))
           end))
@@ -5556,7 +5556,7 @@ struct
 
   (* 93. Binary Intersection is a Subclass of Binary Union:
          forall A B. Subset(BinInter(A, B), BinUnion(A, B))
-         Derived from thm_25_def_subclass, thm_74_inter_subset_left, and thm_76_union_subset_left. *)
+         Derived from def_25_subclass, thm_74_inter_subset_left, and thm_76_union_subset_left. *)
   val thm_93_inter_subset_union : TheoremRecord = {
     id = 93,
     name = "thm_inter_subset_union",
@@ -5573,18 +5573,18 @@ struct
             val unionAB = App (App (Const "BinUnion", Var "A"), Var "B")
             val hSubLeft = App (App (#proofProgram thm_74_inter_subset_left, Var "A"), Var "B")
             val hSubUnion = App (App (#proofProgram thm_76_union_subset_left, Var "A"), Var "B")
-            val hInterToA = App (Fst (App (App (#proofProgram thm_25_def_subclass, interAB), Var "A")), hSubLeft)
-            val hAToUnion = App (Fst (App (App (#proofProgram thm_25_def_subclass, Var "A"), unionAB)), hSubUnion)
+            val hInterToA = App (Fst (App (App (#proofProgram def_25_subclass, interAB), Var "A")), hSubLeft)
+            val hAToUnion = App (Fst (App (App (#proofProgram def_25_subclass, Var "A"), unionAB)), hSubUnion)
             val hTrans =
               App (App (App (App (App (#proofProgram thm_34_subset_trans, interAB), Var "A"), unionAB), hInterToA), hAToUnion)
           in
-            App (Snd (App (App (#proofProgram thm_25_def_subclass, interAB), unionAB)), hTrans)
+            App (Snd (App (App (#proofProgram def_25_subclass, interAB), unionAB)), hTrans)
           end))
   }
 
   (* 94. Intersection of Any Class with a Set is a Set (Right Operand):
          forall A B. Set(B) -> Set(BinInter(A, B))
-         Derived from thm_28_ax_heredity and thm_75_inter_subset_right. *)
+         Derived from axm_28_heredity and thm_75_inter_subset_right. *)
   val thm_94_inter_set_right : TheoremRecord = {
     id = 94,
     name = "thm_inter_set_right",
@@ -5600,27 +5600,27 @@ struct
             let
               val interAB = App (App (Const "BinInter", Var "A"), Var "B")
             in
-              App (App (App (#proofProgram thm_28_ax_heredity, interAB), Var "B"),
+              App (App (App (#proofProgram axm_28_heredity, interAB), Var "B"),
                    Pair (App (App (#proofProgram thm_75_inter_subset_right, Var "A"), Var "B"), Var "hSetB"))
             end)))
   }
 
   (* 95. Empty Set is a Subclass of Every Class (Folded Subset Form):
          forall X. Subset(EmptySet, X)
-         Derived from thm_25_def_subclass and thm_26_emptyset_is_subclass. *)
+         Derived from def_25_subclass and thm_26_emptyset_is_subclass. *)
   val thm_95_emptyset_subset_all : TheoremRecord = {
     id = 95,
     name = "thm_emptyset_subset_all",
     statement = Forall "X" TClass (Subset EmptySet (Var "X")),
     proofProgram =
       Lam ("X", TClass,
-        App (Snd (App (App (#proofProgram thm_25_def_subclass, EmptySet), Var "X")),
+        App (Snd (App (App (#proofProgram def_25_subclass, EmptySet), Var "X")),
              App (#proofProgram thm_26_emptyset_is_subclass, Var "X")))
   }
 
   (* 96. Subclass Antisymmetry via Extensionality:
          forall X Y. (Subset(X, Y) /\ Subset(Y, X)) -> X = Y
-         Derived from thm_25_def_subclass and thm_27_ax_extensionality. *)
+         Derived from def_25_subclass and axm_27_extensionality. *)
   val thm_96_subset_antisym : TheoremRecord = {
     id = 96,
     name = "thm_subset_antisym",
@@ -5634,10 +5634,10 @@ struct
         Lam ("Y", TClass,
           Lam ("hSubPair", And (Subset (Var "X") (Var "Y")) (Subset (Var "Y") (Var "X")),
             let
-              val hXY = App (Fst (App (App (#proofProgram thm_25_def_subclass, Var "X"), Var "Y")), Fst (Var "hSubPair"))
-              val hYX = App (Fst (App (App (#proofProgram thm_25_def_subclass, Var "Y"), Var "X")), Snd (Var "hSubPair"))
+              val hXY = App (Fst (App (App (#proofProgram def_25_subclass, Var "X"), Var "Y")), Fst (Var "hSubPair"))
+              val hYX = App (Fst (App (App (#proofProgram def_25_subclass, Var "Y"), Var "X")), Snd (Var "hSubPair"))
             in
-              App (App (App (#proofProgram thm_27_ax_extensionality, Var "X"), Var "Y"),
+              App (App (App (#proofProgram axm_27_extensionality, Var "X"), Var "Y"),
                    Lam ("z", TClass,
                      Pair (App (hXY, Var "z"), App (hYX, Var "z"))))
             end)))
@@ -5645,7 +5645,7 @@ struct
 
   (* 97. Universal Subclass Criterion (Classes of Sets are Subclasses of V):
          forall A. (forall z. z in A -> Set(z)) -> Subset(A, V)
-         Derived from thm_25_def_subclass and thm_66_every_set_in_v. *)
+         Derived from def_25_subclass and thm_66_every_set_in_v. *)
   val thm_97_every_set_subset_v : TheoremRecord = {
     id = 97,
     name = "thm_every_set_subset_v",
@@ -5656,7 +5656,7 @@ struct
     proofProgram =
       Lam ("A", TClass,
         Lam ("hElemSet", Forall "z" TClass (Impl (In (Var "z") (Var "A")) (IsSet (Var "z"))),
-          App (Snd (App (App (#proofProgram thm_25_def_subclass, Var "A"), UnivV)),
+          App (Snd (App (App (#proofProgram def_25_subclass, Var "A"), UnivV)),
                Lam ("z", TClass,
                  Lam ("hz", In (Var "z") (Var "A"),
                    App (App (#proofProgram thm_66_every_set_in_v, Var "z"),
@@ -6156,9 +6156,9 @@ struct
                     Impl (Subset (Var "B") (Var "C"))
                          (Subset (App (App (Const "ValOf", Var "F"), Var "B"))
                                  (App (App (Const "ValOf", Var "F"), Var "C")))))
-              val subElimFAX = Fst (App (App (#proofProgram thm_25_def_subclass, fA), fX))
-              val subElimFXX = Fst (App (App (#proofProgram thm_25_def_subclass, fX), Var "X"))
-              val subIntroFAX = Snd (App (App (#proofProgram thm_25_def_subclass, fA), Var "X"))
+              val subElimFAX = Fst (App (App (#proofProgram def_25_subclass, fA), fX))
+              val subElimFXX = Fst (App (App (#proofProgram def_25_subclass, fX), Var "X"))
+              val subIntroFAX = Snd (App (App (#proofProgram def_25_subclass, fA), Var "X"))
             in
               Lam ("hMono", mono,
                 Lam ("hPost", And (Subset (Var "A") (Var "X")) (Subset fX (Var "X")),
@@ -6377,7 +6377,7 @@ struct
               val uB = App (Const "Union", Var "B")
               val cl1 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C1")) (In (App (Const "Union", Var "D")) (Var "C1")))
               val cl2 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C2")) (In (App (Const "Union", Var "D")) (Var "C2")))
-              val interIntro = Snd (App (App (App (#proofProgram thm_57_binary_inter_def, Var "C1"), Var "C2"), uB))
+              val interIntro = Snd (App (App (App (#proofProgram def_57_binary_inter, Var "C1"), Var "C2"), uB))
             in
               Lam ("hClub",
                 And (And (Subset (Var "B") (Var "C1")) (Subset (Var "B") (Var "C2")))
@@ -6462,7 +6462,7 @@ struct
             Lam ("y", TClass,
               let
                 val dp = App (App (Const "DunaevPair", Var "x"), Var "y")
-                val subElimFB = Fst (App (App (#proofProgram thm_25_def_subclass, Var "F"), Var "B"))
+                val subElimFB = Fst (App (App (#proofProgram def_25_subclass, Var "F"), Var "B"))
               in
                 Lam ("hFam",
                   And (Subset (Var "F") (Var "B"))
@@ -8291,7 +8291,7 @@ struct
     fun upL a b h = App (App (App (#proofProgram thm_72_upair_left_in, a), b), h)
     fun upR a b h = App (App (App (#proofProgram thm_73_upair_right_in, a), b), h)
     (* w in {p, q} -> w = p \/ w = q *)
-    fun upCases p q w h = Snd (App (Fst (App (App (App (#proofProgram thm_61_upair_def, p), q), w)), h))
+    fun upCases p q w h = Snd (App (Fst (App (App (App (#proofProgram def_61_upair, p), q), w)), h))
     fun orElim ov goal (na, ta, fa) (nb, tb, fb) =
       App (App (App (ov, goal), Lam (na, ta, fa)), Lam (nb, tb, fb))
     fun orL a b pa = Lam ("C", TProp, Lam ("l", Impl a (Var "C"), Lam ("r", Impl b (Var "C"), App (Var "l", pa))))
@@ -8439,22 +8439,22 @@ struct
     thm_18_D01,
     thm_19_forall_inst,
     thm_20_exists_intro,
-    thm_21_def_isSet,
-    thm_22_def_isProper,
-    thm_23_def_empty_set,
-    thm_24_def_universal_class,
-    thm_25_def_subclass,
+    def_21_is_set,
+    def_22_is_proper,
+    def_23_empty_set,
+    def_24_universal_class,
+    def_25_subclass,
     thm_26_emptyset_is_subclass,
-    thm_27_ax_extensionality,
-    thm_28_ax_heredity,
-    thm_29_ax_exponent,
-    thm_30_ax_regularity,
-    thm_31_def_ord,
-    thm_32_ax_global_choice,
+    axm_27_extensionality,
+    axm_28_heredity,
+    axm_29_exponent,
+    axm_30_regularity,
+    def_31_ord,
+    axm_32_global_choice,
     thm_33_subset_refl,
     thm_34_subset_trans,
-    thm_35_def_dunaev_opair,
-    thm_36_def_relational_func,
+    def_35_dunaev_opair,
+    def_36_relational_func,
     thm_37_zero_is_nat,
     thm_38_succ_preserves_nat,
     thm_39_zero_not_succ,
@@ -8462,24 +8462,24 @@ struct
     thm_41_add_zero_left,
     thm_42_mathematical_induction,
     thm_43_v_ind,
-    thm_44_omega_def,
+    def_44_omega,
     thm_45_omega_set,
     thm_46_omega_ind,
     thm_47_tr_omega,
     thm_48_ord_omega,
     thm_49_omega_in_on,
     thm_50_on_ind,
-    thm_51_isCard_def,
+    def_51_is_card,
     thm_52_omega_card,
     thm_53_on_card,
     thm_54_v_not_card,
-    thm_55_tarski_axm,
-    thm_56_binary_union_def,
-    thm_57_binary_inter_def,
-    thm_58_unary_union_def,
-    thm_59_unary_inter_def,
-    thm_60_singleton_def,
-    thm_61_upair_def,
+    axm_55_tarski_universes,
+    def_56_binary_union,
+    def_57_binary_inter,
+    def_58_unary_union,
+    def_59_unary_inter,
+    def_60_singleton,
+    def_61_upair,
     thm_62_russell_class_not_set,
     thm_63_dunaev_tagged_pair_proj,
     thm_64_dunaev_pair_injectivity,
