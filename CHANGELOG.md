@@ -8,13 +8,13 @@ All notable changes to the formal kernel, entity database, proof compilers, and 
 
 ### Changed & Refined
 - **T1: Tarski/Löb Risk Resolution in Soundness Axioms:**
-  - Resolved Tarski undefinability and Gödel-Löb self-referential reflection risk by restricting soundness exclusively to the non-r.e. Henkin completion $\mathcal{F}$ (`axm_soundness_of_full_theory` 3.72: $(\mathcal{F}, [] \vdash \varphi) \rightarrow \mathrm{eval}(\varphi)$).
+  - Resolved Tarski undefinability and Gödel-Löb self-referential reflection risk by restricting soundness exclusively to the non-r.e. Henkin completion $\mathcal{F}$ (`AxmSoundnessOfFullTheory` 3.72: $(\mathcal{F}, [] \vdash \varphi) \rightarrow \mathrm{eval}(\varphi)$).
   - Omitted the base theory $\mathcal{T}$ soundness axiom from the active theory sequence to prevent inconsistent reflection ($(\mathcal{T} \vdash \varphi) \rightarrow \varphi$) in an r.e. theory.
   - Documented the stratification: evaluation operator $\mathrm{eval}$ lives in the $+1$ metalogic on the base formula sublanguage $\mathrm{Fm}_0$ without self-referential truth predicate internalization, escaping Tarski's undefinability obstruction.
 - **T2: Decoupled Semantic Completeness & Negation-Completeness:**
   - Split entry 3.74 into two distinct axiomatic entries:
-    - `axm_semantic_completeness_of_full_theory` (3.73): $\forall \varphi:\mathrm{Fm}.\; \mathrm{eval}(\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, establishing together with Soundness that $(\mathcal{F}, [] \vdash \varphi) \leftrightarrow \mathrm{eval}(\varphi)$ (so $\mathcal{F}$ coincides with $\mathrm{Th}(\mathcal{M})$).
-    - `axm_negation_completeness_of_full_theory` (3.74): $\forall \varphi:\mathrm{Fm}.\; \neg(\mathcal{F}, [] \vdash \neg\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, formalizing syntactic negation-completeness $(\mathcal{F} \vdash \varphi) \lor (\mathcal{F} \vdash \neg\varphi)$.
+    - `AxmSemanticCompletenessOfFullTheory` (3.73): $\forall \varphi:\mathrm{Fm}.\; \mathrm{eval}(\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, establishing together with Soundness that $(\mathcal{F}, [] \vdash \varphi) \leftrightarrow \mathrm{eval}(\varphi)$ (so $\mathcal{F}$ coincides with $\mathrm{Th}(\mathcal{M})$).
+    - `AxmNegationCompletenessOfFullTheory` (3.74): $\forall \varphi:\mathrm{Fm}.\; \neg(\mathcal{F}, [] \vdash \neg\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, formalizing syntactic negation-completeness $(\mathcal{F} \vdash \varphi) \lor (\mathcal{F} \vdash \neg\varphi)$.
   - Corrected entry classifications from `Definition` (`YDef`) to `Axiom` (`YAxm`), and verification tags to `Postulated (Kernel Axiom)`.
   - Documented the semantic link: in the bivalent background model $\mathcal{M}$ ($\mathrm{eval}(\varphi) \lor \mathrm{eval}(\neg\varphi)$), negation-completeness is logically entailed by semantic completeness and soundness.
 
