@@ -212,9 +212,9 @@ class TestProofRegression(unittest.TestCase):
             )
 
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        # rul_class_comprehension must separate Judgements [(x:Variable), (𝛗:Fm)] from Side Condition ⊤
+        # axm_class_comprehension must separate Judgements [(x:Variable), (𝛗:Fm)] from Side Condition ⊤
         # (HARDEST_INVARIANTS_REMINDER.md: variables are typed (x:Variable))
-        eccr = by_name["rul_class_comprehension"]
+        eccr = by_name["axm_class_comprehension"]
         self.assertEqual(eccr["judgements_unicode"], "[(x:Variable), (𝛗:Fm)]")
         self.assertEqual(eccr["side_condition_unicode"], "⊤")
         self.assertIn('<th class="field-name">Judgements (Unicode)</th>', self.gen_entries_html)

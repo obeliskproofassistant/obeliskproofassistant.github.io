@@ -52,7 +52,7 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
         entries_html = (REPO_DIR / "generated" / "mktd1_entries.html").read_text(encoding="utf-8")
         self.assertIn('id="axm_prop_weakening"', entries_html)
-        self.assertIn('id="rul_class_comprehension"', entries_html)
+        self.assertIn('id="axm_class_comprehension"', entries_html)
         embedding_html = (REPO_DIR / "embedding.html").read_text(encoding="utf-8")
         self.assertIn("scrollTargetIntoContainer", embedding_html)
 
@@ -68,10 +68,10 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         comp_page = (REPO_DIR / "generated" / "symbols" / "class-comprehension.html").read_text(encoding="utf-8")
         self.assertIn("CpKappa", comp_page)
         self.assertIn("Binder", comp_page)
-        self.assertIn("#rul_class_comprehension", comp_page)
+        self.assertIn("#axm_class_comprehension", comp_page)
         self.assertIn('id="symbol-defining-axioms"', comp_page)
         entries_html = (REPO_DIR / "generated" / "mktd1_entries.html").read_text(encoding="utf-8")
-        self.assertIn('id="rul_class_comprehension"', entries_html)
+        self.assertIn('id="axm_class_comprehension"', entries_html)
         self.assertIn('id="axm_prop_verum"', entries_html)
         for token in ("{", "|", "}"):
             self.assertIn(
