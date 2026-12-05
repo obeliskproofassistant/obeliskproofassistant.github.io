@@ -8,13 +8,13 @@ All notable changes to the formal kernel, entity database, proof compilers, and 
 
 ### Changed & Refined
 - **T1: Tarski/Löb Risk Resolution in Soundness Axioms:**
-  - Resolved Tarski undefinability and Gödel-Löb self-referential reflection risk by restricting soundness exclusively to the non-r.e. Henkin completion $\mathcal{F}$ (`AxmSoundnessOfFullTheory` 3.72: $(\mathcal{F}, [] \vdash \varphi) \rightarrow \mathrm{eval}(\varphi)$).
+  - Resolved Tarski undefinability and Gödel-Löb self-referential reflection risk by restricting soundness exclusively to the non-r.e. Henkin completion $\mathcal{F}$ (`axm_soundness_of_full_theory` 3.72: $(\mathcal{F}, [] \vdash \varphi) \rightarrow \mathrm{eval}(\varphi)$).
   - Omitted the base theory $\mathcal{T}$ soundness axiom from the active theory sequence to prevent inconsistent reflection ($(\mathcal{T} \vdash \varphi) \rightarrow \varphi$) in an r.e. theory.
   - Documented the stratification: evaluation operator $\mathrm{eval}$ lives in the $+1$ metalogic on the base formula sublanguage $\mathrm{Fm}_0$ without self-referential truth predicate internalization, escaping Tarski's undefinability obstruction.
 - **T2: Decoupled Semantic Completeness & Negation-Completeness:**
   - Split entry 3.74 into two distinct axiomatic entries:
-    - `AxmSemanticCompletenessOfFullTheory` (3.73): $\forall \varphi:\mathrm{Fm}.\; \mathrm{eval}(\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, establishing together with Soundness that $(\mathcal{F}, [] \vdash \varphi) \leftrightarrow \mathrm{eval}(\varphi)$ (so $\mathcal{F}$ coincides with $\mathrm{Th}(\mathcal{M})$).
-    - `AxmNegationCompletenessOfFullTheory` (3.74): $\forall \varphi:\mathrm{Fm}.\; \neg(\mathcal{F}, [] \vdash \neg\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, formalizing syntactic negation-completeness $(\mathcal{F} \vdash \varphi) \lor (\mathcal{F} \vdash \neg\varphi)$.
+    - `axm_semantic_completeness_of_full_theory` (3.73): $\forall \varphi:\mathrm{Fm}.\; \mathrm{eval}(\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, establishing together with Soundness that $(\mathcal{F}, [] \vdash \varphi) \leftrightarrow \mathrm{eval}(\varphi)$ (so $\mathcal{F}$ coincides with $\mathrm{Th}(\mathcal{M})$).
+    - `axm_negation_completeness_of_full_theory` (3.74): $\forall \varphi:\mathrm{Fm}.\; \neg(\mathcal{F}, [] \vdash \neg\varphi) \rightarrow (\mathcal{F}, [] \vdash \varphi)$, formalizing syntactic negation-completeness $(\mathcal{F} \vdash \varphi) \lor (\mathcal{F} \vdash \neg\varphi)$.
   - Corrected entry classifications from `Definition` (`YDef`) to `Axiom` (`YAxm`), and verification tags to `Postulated (Kernel Axiom)`.
   - Documented the semantic link: in the bivalent background model $\mathcal{M}$ ($\mathrm{eval}(\varphi) \lor \mathrm{eval}(\neg\varphi)$), negation-completeness is logically entailed by semantic completeness and soundness.
 
@@ -35,7 +35,7 @@ All notable changes to the formal kernel, entity database, proof compilers, and 
 - **Decoupled Manual Components:**
   - `generated/manual_top.html`: Standalone header, formula toggles, and TOC component.
   - `generated/manual_the_rest.html`: Standalone body sections 1–5 without duplicate header.
-  - `#DefIsProperClass` direct URL targeting inside embedded portal.
+  - `#def_is_proper_class` direct URL targeting inside embedded portal.
 
 ### Fixed
 - **LaTeX Math Mode `#` Macro Parameter Error:** Removed TeX `\color{#...}` commands from math mode; styled hyperlinked tokens natively via CSS `.formula-latex a, mjx-container a { color: #60a5fa !important; }`.
@@ -47,11 +47,11 @@ All notable changes to the formal kernel, entity database, proof compilers, and 
 
 ### Added
 - **Dunaev Tagged Ordered Pairs (Section 3, 3.76–3.78):**
-  - `DefDunaevOrderedPair` (3.76): Ordered pair for arbitrary classes $(A, B)_D = (\operatorname{mark}(A, 1) \cup \operatorname{mark}(B, 2))$.
-  - `ThmDunaevFirstProjection` (3.77): First projection $\pi_1((A, B)_D) = A$.
-  - `ThmDunaevSecondProjection` (3.78): Second projection $\pi_2((A, B)_D) = B$.
+  - `def_dunaev_ordered_pair` (3.76): Ordered pair for arbitrary classes $(A, B)_D = (\operatorname{mark}(A, 1) \cup \operatorname{mark}(B, 2))$.
+  - `thm_dunaev_first_projection` (3.77): First projection $\pi_1((A, B)_D) = A$.
+  - `thm_dunaev_second_projection` (3.78): Second projection $\pi_2((A, B)_D) = B$.
 - **Dunaev Class-Lists (Section 3, 3.39):**
-  - `DefClassLists` (3.39): Inductive sequence representation for classes using iterated tagged pairs.
+  - `def_class_lists` (3.39): Inductive sequence representation for classes using iterated tagged pairs.
 - **Variant 2 (MKTD2 Formulas-as-Types):**
   - 100 mechanically type-checked lambda-term records: 77 Derived Theorems + 16 Conservative Definitions + 7 Irreducible MK/NBG Axioms in `generated/nbg_library.html` and `generated/variant2.html`.
 
@@ -68,4 +68,4 @@ All notable changes to the formal kernel, entity database, proof compilers, and 
 - **Section 2: Predicate Logic (2.01–2.06):** Specialisation, Distribution, Existential/Universal Abstraction, and Generalisation.
 - **Section 3: Set/Class Foundations (3.01–3.75):** Extensionality, Impredicative Class Comprehension, Sethood, Subclass, Heredity, Exponents, Regularity, Limitation of Size, Ordinals, Cardinals, and Tarski Universes.
 - **Section 4: Metalogical Reflection (4.01–4.06):** Instantiation, Generalisation, Conecessitation, Uniqueness Binders, Meta-Class Comprehension.
-- **Section 5: Incompleteness (5.01–5.02):** Löb's Theorem (`ThmLoeb`) and Gödel's Second Incompleteness Theorem (`ThmSecondIncompleteness`).
+- **Section 5: Incompleteness (5.01–5.02):** Löb's Theorem (`thm_loeb`) and Gödel's Second Incompleteness Theorem (`thm_second_incompleteness`).

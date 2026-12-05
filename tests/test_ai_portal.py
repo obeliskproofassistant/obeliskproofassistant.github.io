@@ -8,7 +8,7 @@ Invariants (`obelisk_ai.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`):
     (`generated/mktd1_entries.html`, `generated/nbg_library.html`, `generated/theory_db.json`,
     `generated/nbg_library.json`) and contains zero hardcoded stale theorem/entry counts;
   - `obelisk_ai.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD2
-    (`program/dependent_typechecker.ML`, classical via `ax_dneg_elim` and `ax_peirce`) from
+    (`program/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
     the separate `.nbg` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`)
     and untrusted previews (`repl.html` / `js/obelisk_engine.js`).
 """
@@ -70,7 +70,7 @@ class TestAIPortal(unittest.TestCase):
 
     def test_ai_portal_reports_dunaev_and_kuratowski_distinction(self):
         content = self.contents[CANONICAL_PAGE]
-        self.assertIn("DefDunaevOrderedPair", content)
+        self.assertIn("def_dunaev_ordered_pair", content)
         self.assertIn("mark(A, 1)", content)
         self.assertIn("mark(B, 2)", content)
         self.assertIn("thm_3_77_dunaev_pr1_sub", content)
@@ -95,8 +95,8 @@ class TestAIPortal(unittest.TestCase):
         self.assertIn("dependent_typechecker.ML", content)
         self.assertIn("dependent_eval.ML", content)
         self.assertIn("verified_theorems.ML", content)
-        self.assertIn("ax_dneg_elim", content)
-        self.assertIn("ax_peirce", content)
+        self.assertIn("pst_dneg_elim", content)
+        self.assertIn("pst_peirce", content)
         self.assertIn("nbg_compiler.ML", content)
         self.assertIn("NBGCompiler.typeCheck", content)
         self.assertIn("variant_bridge.ML", content)

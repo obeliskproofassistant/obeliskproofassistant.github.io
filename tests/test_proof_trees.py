@@ -29,7 +29,7 @@ class TestProofTreesAndTools(unittest.TestCase):
     def test_dedukti_and_cakeml_certificate_export(self):
         db = json.loads((REPO_DIR / "generated" / "theory_db.json").read_text(encoding="utf-8"))
         entries_by_name = {e.get("name"): e for e in _extract_entries(db)}
-        for ename in ("ThmLoeb", "ThmSecondIncompleteness"):
+        for ename in ("thm_loeb", "thm_second_incompleteness"):
             entry = entries_by_name[ename]
             dk = render_dedukti_certificate(entry)
             sml = render_cakeml_certificate(entry)
@@ -53,10 +53,10 @@ class TestProofTreesAndTools(unittest.TestCase):
 
         db = json.loads((REPO_DIR / "generated" / "theory_db.json").read_text(encoding="utf-8"))
         entries_by_name = {e.get("name"): e for e in _extract_entries(db)}
-        r_sound = transpile_catalog_entry(entries_by_name["AxmLeftInSound"])
+        r_sound = transpile_catalog_entry(entries_by_name["axm_left_in_sound"])
         self.assertTrue(r_sound["is_predicative"])
-        r_cfunc = transpile_catalog_entry(entries_by_name["DefClassFunction"])
-        self.assertEqual(r_cfunc["number"], entries_by_name["DefClassFunction"]["num"])
+        r_cfunc = transpile_catalog_entry(entries_by_name["def_class_function"])
+        self.assertEqual(r_cfunc["number"], entries_by_name["def_class_function"]["num"])
 
 
 if __name__ == "__main__":

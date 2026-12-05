@@ -132,7 +132,7 @@ class TestProofRegression(unittest.TestCase):
         for md_rel in ("mktd1_entries.md", "proofs.md", "nbg_library.md"):
             md_path = os.path.join(SITE_DIR, "generated", md_rel)
             self.assertTrue(os.path.isfile(md_path), f"Missing ML-generated Markdown file: {md_path}")
-        thm_a03 = next(t for t in nbg_lib["theorems"] if t["name"] == "thm_A03")
+        thm_a03 = next(t for t in nbg_lib["theorems"] if t["name"] == "thm_a03")
         self.assertIn("(λ(A:Prop). (λ(B:Prop). (λ(p:(A × B)). fst(p)))) ≡ (λ(A:Prop). (λ(B:Prop). fst))", thm_a03["proof_unicode"])
         self.assertIn("Π(A:Prop), Π(B:Prop), ((A × B) → A)", thm_a03["statement_unicode"])
         self.assertNotIn("rel-in\">∈", self.gen_entries_html)
@@ -212,34 +212,34 @@ class TestProofRegression(unittest.TestCase):
             )
 
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        # RulClassComprehension must separate Judgements [(x:Variable), (𝛗:Fm)] from Side Condition ⊤
+        # rul_class_comprehension must separate Judgements [(x:Variable), (𝛗:Fm)] from Side Condition ⊤
         # (HARDEST_INVARIANTS_REMINDER.md: variables are typed (x:Variable))
-        eccr = by_name["RulClassComprehension"]
+        eccr = by_name["rul_class_comprehension"]
         self.assertEqual(eccr["judgements_unicode"], "[(x:Variable), (𝛗:Fm)]")
         self.assertEqual(eccr["side_condition_unicode"], "⊤")
         self.assertIn('<th class="field-name">Judgements (Unicode)</th>', self.gen_entries_html)
 
-        # RulExistsAbstraction conclusion must be ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧), never ∃(x:Class)(φ→ψ)
-        eea = by_name["RulExistsAbstraction"]
+        # rul_exists_abstraction conclusion must be ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧), never ∃(x:Class)(φ→ψ)
+        eea = by_name["rul_exists_abstraction"]
         self.assertEqual(eea["title"], "Exists Abstraction")
         # Plain-text rules separate premise and conclusion with the inference bar " ─── "
         # (html_generator.ML sInferBarSep), not the sequent turnstile.
         self.assertEqual(eea["formula_unicode"], "((⟦𝛂⟧—→⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧))")
         self.assertNotIn("∃(x : Class) (φ → ψ)", self.gen_entries_html)
 
-        # AxmPropNegElim is Negation Elimination; AxmPropNegIntro is Negation Introduction (Reductio Ad Absurdum)
-        eneg_elim = by_name["AxmPropNegElim"]
+        # axm_prop_neg_elim is Negation Elimination; axm_prop_neg_intro is Negation Introduction (Reductio Ad Absurdum)
+        eneg_elim = by_name["axm_prop_neg_elim"]
         self.assertEqual(eneg_elim["formula_unicode"], "((¬⟦𝛂⟧)—→(⟦𝛂⟧—→⊥))")
         self.assertIn("Negation Elimination", eneg_elim["comment"])
         self.assertNotIn("Negation Introduction", eneg_elim["comment"])
-        eneg_intro = by_name["AxmPropNegIntro"]
+        eneg_intro = by_name["axm_prop_neg_intro"]
         self.assertEqual(eneg_intro["formula_unicode"], "((⟦𝛂⟧—→⟦𝛃⟧)—→((⟦𝛂⟧—→¬⟦𝛃⟧)—→¬⟦𝛂⟧))")
         self.assertIn("Negation Introduction", eneg_intro["comment"])
 
-        # AxmRegularity must preserve the exact kernel formula and axiom footprint.
-        ereg = by_name["AxmRegularity"]
+        # axm_regularity must preserve the exact kernel formula and axiom footprint.
+        ereg = by_name["axm_regularity"]
         self.assertEqual(ereg["formula_unicode"], "(∀(X:Class)((𝒫(X)⊆X)—→(V⊆X)))")
-        self.assertEqual(ereg["axioms_used"], ["AxmRegularity"])
+        self.assertEqual(ereg["axioms_used"], ["axm_regularity"])
 
     def test_certificate_pages_exist_and_non_empty(self):
         """Every entry in generated/ and frozen/ must have a corresponding standalone certificate page."""
@@ -266,7 +266,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(self.gen_entries_html.count('<th class="field-name">Proof Term</th>'), 0)
         self.assertEqual(self.gen_entries_html.count('<th class="field-name">SML Kernel AST</th>'), 0)
         # Verify that personal pages DO have Proof Term
-        a01_page = os.path.join(SITE_DIR, "generated", "proofs", "AxmPropWeakening.html")
+        a01_page = os.path.join(SITE_DIR, "generated", "proofs", "axm_prop_weakening.html")
         with open(a01_page, "r", encoding="utf-8") as f:
             a01_content = f.read()
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
@@ -389,8 +389,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertNotIn("Bound or free Class", self.gen_entries_html)
         self.assertNotIn("Bound Class ", self.gen_entries_html)
         self.assertNotIn("Free Class ", self.gen_entries_html)
-        # In #DefEmptySet, x is a binder colored ansi-light-yellow with tooltip "Bound class variable x (binder)"
-        idx = self.gen_entries_html.find('id="DefEmptySet"')
+        # In #def_empty_set, x is a binder colored ansi-light-yellow with tooltip "Bound class variable x (binder)"
+        idx = self.gen_entries_html.find('id="def_empty_set"')
         self.assertGreaterEqual(idx, 0)
         def_empty_block = self.gen_entries_html[idx:idx + 3000]
         # The tooltip is either written on the link (title="...") or, for a repeated tooltip,
@@ -400,7 +400,7 @@ class TestProofRegression(unittest.TestCase):
             r'(?:title="([^"]*)"|data-tip="(\d+)")>x</a></span>',
             def_empty_block,
         )
-        self.assertIsNotNone(m, "DefEmptySet: the binder x is not a yellow symbol link")
+        self.assertIsNotNone(m, "def_empty_set: the binder x is not a yellow symbol link")
         if m.group(1) is not None:
             tip = m.group(1)
         else:
@@ -427,11 +427,11 @@ class TestProofRegression(unittest.TestCase):
         ):
             self.assertTrue(os.path.isfile(os.path.join(sym_dir, page)), f"Missing symbol page: {page}")
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        self.assertIn("¬Fm.IFV(v,𝛙)", by_name["DefClassConditional"]["formula_unicode"])
-        self.assertIn("¬Ctx.IFV(v,Γ)", by_name["AxmMetaGeneralisation"]["formula_unicode"])
+        self.assertIn("¬Fm.IFV(v,𝛙)", by_name["def_class_conditional"]["formula_unicode"])
+        self.assertIn("¬Ctx.IFV(v,Γ)", by_name["axm_meta_generalisation"]["formula_unicode"])
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
-        self.assertIn("Fm.FFI((k:Class.Expression),x,𝛗)", by_name["AxmMetaClassComprehension"]["formula_unicode"])
-        self.assertEqual(by_name["RulForallInstantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
+        self.assertIn("Fm.FFI((k:Class.Expression),x,𝛗)", by_name["axm_meta_class_comprehension"]["formula_unicode"])
+        self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
     def test_example_b_sml_kernel_ast_and_scheme_of_types(self):
         """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Scheme of Types holds the typed formula across 3 notations."""
@@ -439,14 +439,14 @@ class TestProofRegression(unittest.TestCase):
             self.gen_entries_html.count('<th class="field-name">Scheme of Types (Unicode)</th>'),
             len(self.gen_db["entries"]),
         )
-        idx = self.gen_entries_html.find('id="AxmPropWeakening"')
+        idx = self.gen_entries_html.find('id="axm_prop_weakening"')
         self.assertGreaterEqual(idx, 0)
         a01_block = self.gen_entries_html[idx:idx + 35000]
         # List pages (mktd1_entries.html) do not show Proof Term
         self.assertNotIn('<th class="field-name">Proof Term</th>', a01_block)
         self.assertNotIn('<th class="field-name">SML Kernel AST</th>', a01_block)
         # Standalone personal page DOES show Proof Term with full functional symbol and arguments
-        a01_page = os.path.join(SITE_DIR, "generated", "proofs", "AxmPropWeakening.html")
+        a01_page = os.path.join(SITE_DIR, "generated", "proofs", "axm_prop_weakening.html")
         with open(a01_page, "r", encoding="utf-8") as f:
             a01_content = f.read()
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
@@ -456,17 +456,17 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('<th class="field-name">Scheme of Types (LaTeX)</th>', a01_block)
         self.assertIn('<th class="field-name">Scheme of Types (ASCII)</th>', a01_block)
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        self.assertTrue(by_name["AxmPropWeakening"]["prf_constructor"].startswith("PA1_prf"))
+        self.assertTrue(by_name["axm_prop_weakening"]["prf_constructor"].startswith("PA1_prf"))
         self.assertEqual(
-            by_name["AxmPropWeakening"]["scheme_of_types_unicode"],
+            by_name["axm_prop_weakening"]["scheme_of_types_unicode"],
             "(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧))",
         )
 
     def test_thm_universal_class_is_universe_3_69_proven(self):
-        """3.69 #ThmUniversalClassIsUniverse ('The class of all sets is a universe') is proven and rendered with formal proof term on its personal page, not list."""
+        """3.69 #thm_universal_class_is_universe ('The class of all sets is a universe') is proven and rendered with formal proof term on its personal page, not list."""
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        self.assertIn("ThmUniversalClassIsUniverse", by_name)
-        e369 = by_name["ThmUniversalClassIsUniverse"]
+        self.assertIn("thm_universal_class_is_universe", by_name)
+        e369 = by_name["thm_universal_class_is_universe"]
         self.assertEqual(e369["num"], "3.69")
         self.assertEqual(e369["kind"], "Theorem")
         self.assertEqual(e369["formula_unicode"], "(V universe)")
@@ -475,19 +475,19 @@ class TestProofRegression(unittest.TestCase):
         self.assertRegex(e369["prf_constructor"], r"\bP[A-Za-z0-9]+_prf\b")
         self.assertNotIn("PVUniverseAx_prf", e369["prf_constructor"])
         self.assertEqual(e369["status"], "Verified")
-        self.assertNotIn("AxmUniversalClassIsUniverseBackup", e369["axioms_used"])
+        self.assertNotIn("axm_universal_class_is_universe_backup", e369["axioms_used"])
         self.assertIn("CardLessOrderAx", e369["axioms_used"])
         self.assertIn("PairSetAx", e369["axioms_used"])
 
         # In list (mktd1_entries.html), no proof steps or proof terms are shown
-        idx = self.gen_entries_html.find('id="ThmUniversalClassIsUniverse"')
+        idx = self.gen_entries_html.find('id="thm_universal_class_is_universe"')
         self.assertGreaterEqual(idx, 0)
         block_369 = self.gen_entries_html[idx:idx + 150000]
         self.assertNotIn('<th class="field-name">Formal Kernel Proof</th>', block_369)
         self.assertNotIn("Step 1 (ω ∈ V", block_369)
 
-        # On personal page proofs/ThmUniversalClassIsUniverse.html, Proof Term is displayed as a proof term, not prose steps
-        p369_path = os.path.join(SITE_DIR, "generated", "proofs", "ThmUniversalClassIsUniverse.html")
+        # On personal page proofs/thm_universal_class_is_universe.html, Proof Term is displayed as a proof term, not prose steps
+        p369_path = os.path.join(SITE_DIR, "generated", "proofs", "thm_universal_class_is_universe.html")
         with open(p369_path, "r", encoding="utf-8") as f:
             p369_content = f.read()
         self.assertIn('<th class="field-name">Proof Term</th>', p369_content)
@@ -495,14 +495,14 @@ class TestProofRegression(unittest.TestCase):
         # The row shows the summary of the real kernel witness (2026-11-28: the hand-typed tree
         # with "PUniverseDef_prf (V)" was removed; it did not match the kernel proof).
         self.assertIn('<th class="field-name">Kernel Prf Nodes</th>', p369_content)
-        self.assertIn('PKernelDef_prf (&quot;DefGrothendieckUniverse&quot;)', p369_content)
+        self.assertIn('PKernelDef_prf (&quot;def_grothendieck_universe&quot;)', p369_content)
         self.assertNotIn("Step 1 (", p369_content)
 
         # [WHY] Until 2026-11-28 this expected retired constructors such as "PUnivClassDef_prf (x)",
         # typed into a string table. A definition's proof is the kernel node PKernelDef_prf (name).
-        for kdef_name in ("DefUniversalClass", "DefTransitiveClass", "DefHereditaryClass",
-                          "DefPowerfulClass", "DefPairfulClass", "DefTightClass",
-                          "DefGrothendieckUniverse", "DefIsProperClass"):
+        for kdef_name in ("def_universal_class", "def_transitive_class", "def_hereditary_class",
+                          "def_powerful_class", "def_pairful_class", "def_tight_class",
+                          "def_grothendieck_universe", "def_is_proper_class"):
             self.assertTrue(
                 by_name[kdef_name]["prf_constructor"].startswith('PKernelDef_prf ("' + kdef_name + '")'),
                 by_name[kdef_name]["prf_constructor"])
@@ -528,7 +528,7 @@ class TestProofRegression(unittest.TestCase):
         with open(changelog_html, "r", encoding="utf-8") as f:
             c_html = f.read()
         self.assertIn("1.2.0", c_html)
-        self.assertIn("DefDunaevOrderedPair", c_html)
+        self.assertIn("def_dunaev_ordered_pair", c_html)
 
         # T6: Glossary artifact and page
         # The glossary source is set_theory_prover/docs/glossary.txt, built by
@@ -566,9 +566,9 @@ class TestProofRegression(unittest.TestCase):
         by_name = {e["name"]: e for e in db}
 
         # T1: Soundness of Full Theory F (3.72) is the kernel rule Credo.
-        # (until 2026-11-28 it was classified as an axiom, AxmSoundnessOfFullTheory)
-        self.assertIn("RulSoundnessOfFullTheory", by_name)
-        soundness_f = by_name["RulSoundnessOfFullTheory"]
+        # (until 2026-11-28 it was classified as an axiom, axm_soundness_of_full_theory)
+        self.assertIn("rul_soundness_of_full_theory", by_name)
+        soundness_f = by_name["rul_soundness_of_full_theory"]
         self.assertEqual(soundness_f["num"], "3.72")
         self.assertEqual(soundness_f["kind"], "Inference Rule")
         self.assertEqual(soundness_f["status"], "Primitive / Derived Rule (Kernel)")
@@ -577,16 +577,16 @@ class TestProofRegression(unittest.TestCase):
 
         # T2: 3.73 and 3.74 are metatheorems: they hold by the definition of F as the theory of
         # the intended model (FACTBOOK section 2); the kernel has no rule for them
-        self.assertIn("StmSemanticCompletenessOfFullTheory", by_name)
-        sem_comp_f = by_name["StmSemanticCompletenessOfFullTheory"]
+        self.assertIn("stm_semantic_completeness_of_full_theory", by_name)
+        sem_comp_f = by_name["stm_semantic_completeness_of_full_theory"]
         self.assertEqual(sem_comp_f["num"], "3.73")
         self.assertEqual(sem_comp_f["kind"], "Statement")
         self.assertEqual(sem_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
         self.assertIn("no proof term", sem_comp_f["prf_constructor"])
         self.assertIn("eval", sem_comp_f["formula_unicode"])
 
-        self.assertIn("StmNegationCompletenessOfFullTheory", by_name)
-        neg_comp_f = by_name["StmNegationCompletenessOfFullTheory"]
+        self.assertIn("stm_negation_completeness_of_full_theory", by_name)
+        neg_comp_f = by_name["stm_negation_completeness_of_full_theory"]
         self.assertEqual(neg_comp_f["num"], "3.74")
         self.assertEqual(neg_comp_f["kind"], "Statement")
         self.assertEqual(neg_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
@@ -597,9 +597,9 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(len(db), self.gen_db["entry_count"])
 
         # the three entries are present in mktd1_entries.html
-        self.assertIn('id="StmSemanticCompletenessOfFullTheory"', self.gen_entries_html)
-        self.assertIn('id="StmNegationCompletenessOfFullTheory"', self.gen_entries_html)
-        self.assertIn('id="RulSoundnessOfFullTheory"', self.gen_entries_html)
+        self.assertIn('id="stm_semantic_completeness_of_full_theory"', self.gen_entries_html)
+        self.assertIn('id="stm_negation_completeness_of_full_theory"', self.gen_entries_html)
+        self.assertIn('id="rul_soundness_of_full_theory"', self.gen_entries_html)
 
         # Verify changelog mentions v1.3.0 and tickets T1 & T2
         changelog_html = os.path.join(SITE_DIR, "generated", "changelog.html")
