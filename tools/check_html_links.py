@@ -46,6 +46,54 @@ class Page(HTMLParser):
     handle_startendtag = handle_starttag
 
 
+class OutlineNames(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.entries = []
+        self.current = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "ol-name" in attrs.get("class", "").split():
+            self.current = [tag, attrs.get("href", ""), ""]
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current[2] += data
+
+    def handle_endtag(self, tag):
+        if self.current is not None and tag == self.current[0]:
+            self.entries.append(tuple(self.current))
+            self.current = None
+
+
+def outline_errors(path):
+    parser = OutlineNames()
+    parser.feed(path.read_text(encoding="utf-8"))
+    parser.close()
+    plain = path.with_suffix(".txt")
+    if not plain.is_file():
+        return [(plain.name, "missing plain-text outline")]
+    rows = []
+    for line in plain.read_text(encoding="utf-8").splitlines():
+        if line.startswith(("NBG-", "P.", "L.")) or line[:1].isdigit():
+            num, _, name, *_ = line.split()
+            rows.append((num, name))
+    if not rows or len(rows) != len(parser.entries):
+        return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
+    errors = []
+    for (number, name), (tag, href, label) in zip(rows, parser.entries):
+        if path.stem == "outline_mktd1":
+            destination = f"proofs/{name}.html"
+        elif number.startswith("NBG-"):
+            destination = f"mktd2_record_{name}.html"
+        else:
+            destination = f"mktd2_context_{name}.html"
+        if tag != "a" or label != name or href != destination:
+            errors.append((name, f"expected a name link to {destination}"))
+    return errors
+
+
 def iter_html_files(root):
     out = []
     for directory, dirs, files in os.walk(root):
@@ -74,6 +122,8 @@ def run_verification(root=SITE_DIR):
     for path in map(Path, iter_html_files(root)):
         page = parse(path)
         relative = str(path.relative_to(root))
+        if relative in ("generated/outline_mktd1.html", "generated/outline_mktd2.html"):
+            errors.extend((relative, name, reason) for name, reason in outline_errors(path))
         for link in page.links:
             try:
                 url = urlsplit(link)

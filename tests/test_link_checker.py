@@ -24,6 +24,16 @@ class LinkCheckerTests(unittest.TestCase):
     def report(self):
         return checker.run_verification(self.root)
 
+    def test_outline_name_must_link_to_its_own_page(self):
+        outline = "generated/outline_mktd1"
+        self.write(outline + ".txt", "3.10   Thm thm_extensionality\n")
+        self.write("generated/proofs/thm_extensionality.html", "statement")
+        self.write(outline + ".html", '<span class="ol-name">thm_extensionality</span>')
+        self.assertFalse(self.report()["ok"])
+        self.write(outline + ".html", '<a class="ol-name" href="proofs/thm_extensionality.html">'
+                                     'thm_extensionality</a>')
+        self.assertTrue(self.report()["ok"])
+
     def test_single_double_unquoted_attributes_and_anchors(self):
         self.write("index.html", """<a href='other.html#yes'>one</a>
           <a href="other.html#old">two</a><a href=other.html#yes>three</a>
