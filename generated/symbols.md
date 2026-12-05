@@ -64,7 +64,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\exists!`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/exists-uniq-binder.html`
-- **Definition**: [Defined Binder] Formal Definition (DefExistsUniqueBinder (4.05)): Unique existence binder: (∃!(v:A)⟦𝛗⟧) ⟷ ((∃(v:A)⟦𝛗⟧) ∧ (!(v:A)⟦𝛗⟧)).
+- **Definition**: [Defined Binder] Formal Definition (def_exists_unique_binder (4.05)): Unique existence binder: (∃!(v:A)⟦𝛗⟧) ⟷ ((∃(v:A)⟦𝛗⟧) ∧ (!(v:A)⟦𝛗⟧)).
 
 ### 10. `𝘛` (Recursively Enumerable Base Class Theory T)
 - **ASCII**: `Tau`
@@ -106,7 +106,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathcal{P}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/power-op.html`
-- **Definition**: [Defined / Axiomatic Operator] Formal Specification (AxmExponent (3.13)): Powerclass / exponent operator: 𝒫(X) = {y | y ⊆ X}; by Axiom AxmExponent (3.13), if x is a set then 𝒫(x) is a set.
+- **Definition**: [Defined / Axiomatic Operator] Formal Specification (axm_exponent (3.13)): Powerclass / exponent operator: 𝒫(X) = {y | y ⊆ X}; by Axiom axm_exponent (3.13), if x is a set then 𝒫(x) is a set.
 
 ### 16. `𝛂` (Formula variable alpha (𝛂 : Fm))
 - **ASCII**: `alpha`
@@ -330,7 +330,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\rightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
-- **Definition**: [Primitive Connective] Natural-Language Definition: Material implication (“if 𝛂 then 𝛃”) and function type arrow, characterized by A01 (Weakening), A02 (Frege distribution), and Rule RulModusPonens (1.14) (Modus Ponens).
+- **Definition**: [Primitive Connective] Natural-Language Definition: Material implication (“if 𝛂 then 𝛃”) and function type arrow, characterized by A01 (Weakening), A02 (Frege distribution), and Rule rul_modus_ponens (1.14) (Modus Ponens).
 
 ### 48. `↤` (Leftward arrow (MKTD2-system: &lt;- / leftarrow))
 - **ASCII**: `<-`
@@ -365,35 +365,35 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\bot`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/bot-const.html`
-- **Definition**: [Primitive / Axiomatic] Natural-Language &amp; Axiomatic Definition: Falsum / logical absurdity (“the unconditionally false proposition / canonical false value in Bool”), characterized by Axiom A11 (AxmPropExFalso (1.11): ⊥ → 𝛂, Ex Falso Quodlibet).
+- **Definition**: [Primitive / Axiomatic] Natural-Language &amp; Axiomatic Definition: Falsum / logical absurdity (“the unconditionally false proposition / canonical false value in Bool”), characterized by Axiom A11 (axm_prop_ex_falso (1.11): ⊥ → 𝛂, Ex Falso Quodlibet).
 
 ### 53. `⊤` (Verum / logical truth constant)
 - **ASCII**: `T`
 - **LaTeX**: `\top`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/top-const.html`
-- **Definition**: [Primitive / Axiomatic] Natural-Language &amp; Axiomatic Definition: Verum / logical truth constant (“the unconditionally true proposition / canonical truth value in Bool”), postulated as a theorem by Axiom A13 (AxmPropVerum (1.13): ⊤).
+- **Definition**: [Primitive / Axiomatic] Natural-Language &amp; Axiomatic Definition: Verum / logical truth constant (“the unconditionally true proposition / canonical truth value in Bool”), postulated as a theorem by Axiom A13 (axm_prop_verum (1.13): ⊤).
 
 ### 54. `∀` (Universal quantifier binder)
 - **ASCII**: `forall`
 - **LaTeX**: `\forall`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/forall-binder.html`
-- **Definition**: [Primitive Binder &amp; Defined Bounded Macro] Definition: Universal quantifier (“for all x:A, 𝛗(x) holds”), governed by Rules RulForallInstantiation (2.02) (FI) and RulForallAbstraction (2.04) (FA). Bounded form is a defined macro: ∀(x∈Y),𝛗 ≡ ∀(x:Class),((x∈Y)→𝛗).
+- **Definition**: [Primitive Binder &amp; Defined Bounded Macro] Definition: Universal quantifier (“for all x:A, 𝛗(x) holds”), governed by Rules rul_forall_instantiation (2.02) (FI) and rul_forall_abstraction (2.04) (FA). Bounded form is a defined macro: ∀(x∈Y),𝛗 ≡ ∀(x:Class),((x∈Y)→𝛗).
 
 ### 55. `∃` (Existential quantifier binder)
 - **ASCII**: `exists`
 - **LaTeX**: `\exists`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/exists-binder.html`
-- **Definition**: [Primitive Binder &amp; Defined Bounded Macro] Definition: Existential quantifier (“there exists at least one x:A such that 𝛗(x) holds”), governed by Rules RulExistsInstantiation (2.03) (EI) and RulExistsAbstraction (2.05) (EA). Bounded form is a defined macro: ∃(x∈Y),𝛗 ≡ ∃(x:Class),((x∈Y)∧𝛗).
+- **Definition**: [Primitive Binder &amp; Defined Bounded Macro] Definition: Existential quantifier (“there exists at least one x:A such that 𝛗(x) holds”), governed by Rules rul_exists_instantiation (2.03) (EI) and rul_exists_abstraction (2.05) (EA). Bounded form is a defined macro: ∃(x∈Y),𝛗 ≡ ∃(x:Class),((x∈Y)∧𝛗).
 
 ### 56. `∈` (Class membership binary predicate symbol)
 - **ASCII**: `in`
 - **LaTeX**: `\in`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/in-pred.html`
-- **Definition**: [Primitive / Undefinable] Natural-Language Definition: Binary class-membership relation (“class x is an element/member of class Y”). Undefinable primitive at the root of the class-theoretic ontology; governed by Class Comprehension (RulClassComprehension (3.01) / AxmMetaClassComprehension (4.06)), Sethood (DefIsSet (3.02)), and Extensionality (ThmExtensionality (3.10)). Never used for typing (use :).
+- **Definition**: [Primitive / Undefinable] Natural-Language Definition: Binary class-membership relation (“class x is an element/member of class Y”). Undefinable primitive at the root of the class-theoretic ontology; governed by Class Comprehension (axm_class_comprehension (3.01) / axm_meta_class_comprehension (4.06)), Sethood (def_is_set (3.02)), and Extensionality (thm_extensionality (3.10)). Never used for typing (use :).
 
 ### 57. `∉` (Negated class membership binary predicate symbol)
 - **ASCII**: `notin`
@@ -407,42 +407,42 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\subseteq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/sub-pred.html`
-- **Definition**: [Defined Relation] Formal Definition (DefSubclass (3.06)): Subclass inclusion: ∀(X:Class)∀(Y:Class)((X ⊆ Y) ⟷ (∀(z:Class)((z∈X) → (z∈Y)))).
+- **Definition**: [Defined Relation] Formal Definition (def_subclass (3.06)): Subclass inclusion: ∀(X:Class)∀(Y:Class)((X ⊆ Y) ⟷ (∀(z:Class)((z∈X) → (z∈Y)))).
 
 ### 59. `∅` (Empty set / empty class constant)
 - **ASCII**: `EmptySet`
 - **LaTeX**: `\emptyset`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/emptyset-const.html`
-- **Definition**: [Defined Constant] Formal Definition (DefEmptySet (3.04)): Empty set/class: ∅ = {x | ⊥} — the unique class containing no elements.
+- **Definition**: [Defined Constant] Formal Definition (def_empty_set (3.04)): Empty set/class: ∅ = {x | ⊥} — the unique class containing no elements.
 
 ### 60. `⋃` (Unary union functional symbol)
 - **ASCII**: `Union`
 - **LaTeX**: `\bigcup`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/bigunion-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefUnaryUnion (3.19)): Unary union: ∀(X:Class)(⋃X = {z | ∃(y:Class)((z∈y) ∧ (y∈X))}).
+- **Definition**: [Defined Operator] Formal Definition (def_unary_union (3.19)): Unary union: ∀(X:Class)(⋃X = {z | ∃(y:Class)((z∈y) ∧ (y∈X))}).
 
 ### 61. `⋂` (Unary intersection functional symbol)
 - **ASCII**: `Inter`
 - **LaTeX**: `\bigcap`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/biginter-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefUnaryIntersection (3.20)): Unary intersection: ∀(X:Class)(⋂X = {z | ∀(y:Class)((y∈X) → (z∈y))}).
+- **Definition**: [Defined Operator] Formal Definition (def_unary_intersection (3.20)): Unary intersection: ∀(X:Class)(⋂X = {z | ∀(y:Class)((y∈X) → (z∈y))}).
 
 ### 62. `∪` (Binary union functional symbol)
 - **ASCII**: `u+`
 - **LaTeX**: `\cup`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/binunion-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefBinaryUnion (3.53)): Binary union: ∀(A:Class)∀(B:Class)((A ∪ B) = {x | (x∈A) ∨ (x∈B)}).
+- **Definition**: [Defined Operator] Formal Definition (def_binary_union (3.53)): Binary union: ∀(A:Class)∀(B:Class)((A ∪ B) = {x | (x∈A) ∨ (x∈B)}).
 
 ### 63. `∩` (Binary intersection functional symbol)
 - **ASCII**: `n+`
 - **LaTeX**: `\cap`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/bininter-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefBinaryIntersection (3.54)): Binary intersection: ∀(A:Class)∀(B:Class)((A ∩ B) = {x | (x∈A) ∧ (x∈B)}).
+- **Definition**: [Defined Operator] Formal Definition (def_binary_intersection (3.54)): Binary intersection: ∀(A:Class)∀(B:Class)((A ∩ B) = {x | (x∈A) ∧ (x∈B)}).
 
 ### 64. `⊢` (Formal derivability turnstile predicate symbol)
 - **ASCII**: `|-`
@@ -463,14 +463,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\preccurlyeq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-leq-pred.html`
-- **Definition**: [Defined Relation] Formal Definition (ThmPiPredicateModel (3.39)): Cardinality injection order: (A ≼ B) ⟷ ∃(f:Class)((f is injective) ∧ (A⊆Dom(f)) ∧ (f[A]⊆B)).
+- **Definition**: [Defined Relation] Formal Definition (thm_pi_predicate_model (3.39)): Cardinality injection order: (A ≼ B) ⟷ ∃(f:Class)((f is injective) ∧ (A⊆Dom(f)) ∧ (f[A]⊆B)).
 
 ### 67. `≺` (Strictly less in cardinality predicate symbol)
 - **ASCII**: `<`
 - **LaTeX**: `\prec`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-lt-pred.html`
-- **Definition**: [Defined Relation] Formal Definition (DefCardLess (3.42)): Strict cardinality order: (A ≺ B) ⟷ ¬(B ≼ A).
+- **Definition**: [Defined Relation] Formal Definition (def_card_less (3.42)): Strict cardinality order: (A ≺ B) ⟷ ¬(B ≼ A).
 
 ### 68. `≡` (Definitional / syntactic identity symbol)
 - **ASCII**: `===`
@@ -491,21 +491,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\Sigma`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/sigma-binder.html`
-- **Definition**: [Defined Binder / Type Constructor] Formal Definition (ThmSigmaModel (3.38)): Dependent sum over a family B: (x,y) ∈ Σ(B) ⟷ ((x∈Dom(B)) ∧ (y∈B(x))).
+- **Definition**: [Defined Binder / Type Constructor] Formal Definition (thm_sigma_model (3.38)): Dependent sum over a family B: (x,y) ∈ Σ(B) ⟷ ((x∈Dom(B)) ∧ (y∈B(x))).
 
 ### 71. `Π` (Dependent product binder / type constructor (Pi))
 - **ASCII**: `Pi`
 - **LaTeX**: `\Pi`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/pi-binder.html`
-- **Definition**: [Defined Binder / Type Constructor] Formal Definition (ThmSigmaModel (3.38)): Dependent product over a family B: (f : Π(B)) ⟷ ((f is a family) ∧ (Dom(f)=Dom(B)) ∧ ∀(x∈Dom(B))(f(x)∈B(x))).
+- **Definition**: [Defined Binder / Type Constructor] Formal Definition (thm_sigma_model (3.38)): Dependent product over a family B: (f : Π(B)) ⟷ ((f is a family) ∧ (Dom(f)=Dom(B)) ∧ ∀(x∈Dom(B))(f(x)∈B(x))).
 
 ### 72. `λ` (Lambda abstraction binder)
 - **ASCII**: `fn`
 - **LaTeX**: `\lambda`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/lambda-binder.html`
-- **Definition**: [Defined / Primitive Binder] Formal Definition (ThmSigmaModel (3.38)): Function / family abstraction (λ(x:A). t(x)); on classes, (λx. t) = {(x,s) | s sss t} satisfying (λx. t)(x) = t (ThmFamilyEvaluation (3.37)).
+- **Definition**: [Defined / Primitive Binder] Formal Definition (thm_sigma_model (3.38)): Function / family abstraction (λ(x:A). t(x)); on classes, (λx. t) = {(x,s) | s sss t} satisfying (λx. t)(x) = t (thm_family_evaluation (3.37)).
 
 ### 73. `ι` (Definite description binder)
 - **ASCII**: `iota`
@@ -533,7 +533,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\omega`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/omega-const.html`
-- **Definition**: [Defined Constant] Formal Definition (DefInductiveClass (3.55)): Smallest successor-inductive ordinal and ⊆-minimal successor-inductive class: ∀(x:Class)((x∈ω) ⟷ (∀(Q:Class)(Ind(Q) → (x∈Q)))).
+- **Definition**: [Defined Constant] Formal Definition (def_inductive_class (3.55)): Smallest successor-inductive ordinal and ⊆-minimal successor-inductive class: ∀(x:Class)((x∈ω) ⟷ (∀(Q:Class)(Ind(Q) → (x∈Q)))).
 
 ### 77. `¬` (Logical negation connective)
 - **ASCII**: `~`
@@ -617,7 +617,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `!`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/uniq-binder.html`
-- **Definition**: [Defined Binder] Formal Definition (DefAtMostOneBinder (4.04)): At-most-one binder: (!(v:A)⟦𝛗⟧) ⟷ ∀(v₁:A)∀(v₂:A)((𝛗[v₁/v] ∧ 𝛗[v₂/v]) → (v₁ = v₂)).
+- **Definition**: [Defined Binder] Formal Definition (def_at_most_one_binder (4.04)): At-most-one binder: (!(v:A)⟦𝛗⟧) ⟷ ∀(v₁:A)∀(v₂:A)((𝛗[v₁/v] ∧ 𝛗[v₂/v]) → (v₁ = v₂)).
 
 ### 89. `/` (Capture-avoiding substitution slash ([t/x]))
 - **ASCII**: `/`
@@ -666,14 +666,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `=`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/eq-pred.html`
-- **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (AxmLeftInSound (3.08), AxmRightInSound (3.09)), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (ThmExtensionality (3.10)), and Intensionality (ThmIntensionality (3.11)).
+- **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (axm_left_in_sound (3.08), axm_right_in_sound (3.09)), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (thm_extensionality (3.10)), and Intensionality (thm_intensionality (3.11)).
 
 ### 96. `valOf` (Evaluation of a function/family)
 - **ASCII**: `valOf`
 - **LaTeX**: `\mathsf{valOf}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/valof-op.html`
-- **Definition**: [Defined Operator] Formal Definition (ThmDependentConditional (3.24)): Value / fiber evaluation of a class relation at argument x: F(x) = ⋃{y | (x,y) ∈ F}.
+- **Definition**: [Defined Operator] Formal Definition (thm_dependent_conditional (3.24)): Value / fiber evaluation of a class relation at argument x: F(x) = ⋃{y | (x,y) ∈ F}.
 
 ### 97. `mu_A` (Explicit Typed Term Interpretation / Valuation (mu_A : A.Expression -> Class.Expression))
 - **ASCII**: `mu_A`
@@ -701,245 +701,245 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathsf{Set}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-pred.html`
-- **Definition**: [Defined Predicate / Restricted Domain] Formal Definition (DefIsSet (3.02)): Denotes sethood (X set) ⟷ ∃(Y:Class)(X ∈ Y); note that variables in binders always use the default type Class, never Set.
+- **Definition**: [Defined Predicate / Restricted Domain] Formal Definition (def_is_set (3.02)): Denotes sethood (X set) ⟷ ∃(Y:Class)(X ∈ Y); note that variables in binders always use the default type Class, never Set.
 
 ### 101. `set` (Is a set unary predicate symbol)
 - **ASCII**: `set`
 - **LaTeX**: `\mathsf{set}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefIsSet (3.02)): ∀(X:Class)((X set) ⟷ (∃(Y:Class)(X ∈ Y))) — a class is a set iff it is an element of some class.
+- **Definition**: [Defined Predicate] Formal Definition (def_is_set (3.02)): ∀(X:Class)((X set) ⟷ (∃(Y:Class)(X ∈ Y))) — a class is a set iff it is an element of some class.
 
 ### 102. `proper` (Is a proper class unary predicate symbol)
 - **ASCII**: `proper`
 - **LaTeX**: `\mathsf{proper}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/proper-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefIsProperClass (3.03)): ∀(K:Class)((K proper) ⟷ (¬(K set))) — a class is a proper class iff it is not a set.
+- **Definition**: [Defined Predicate] Formal Definition (def_is_proper_class (3.03)): ∀(K:Class)((K proper) ⟷ (¬(K set))) — a class is a proper class iff it is not a set.
 
 ### 103. `V` (Universal class V constant)
 - **ASCII**: `V`
 - **LaTeX**: `\mathbf{V}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/universal-class-const.html`
-- **Definition**: [Defined Constant] Formal Definition (DefUniversalClass (3.05)): Universal class of all sets: 𝒱 = {x | ⊤} — the proper class whose elements are all sets.
+- **Definition**: [Defined Constant] Formal Definition (def_universal_class (3.05)): Universal class of all sets: 𝒱 = {x | ⊤} — the proper class whose elements are all sets.
 
 ### 104. `Tr` (Transitivity unary predicate symbol)
 - **ASCII**: `Tr`
 - **LaTeX**: `\mathrm{Tr}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/trans-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefTransitiveClass (3.15)): Transitive class predicate: ∀(X:Class)(Tr(X) ⟷ (∀(y:Class)((y∈X) → (y ⊆ X)))).
+- **Definition**: [Defined Predicate] Formal Definition (def_transitive_class (3.15)): Transitive class predicate: ∀(X:Class)(Tr(X) ⟷ (∀(y:Class)((y∈X) → (y ⊆ X)))).
 
 ### 105. `Ord` (Ordinality unary predicate symbol)
 - **ASCII**: `Ord`
 - **LaTeX**: `\mathrm{Ord}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ord-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefOrdinalClass (3.16)): Ordinal class predicate: ∀(X:Class)(Ord(X) ⟷ (Tr(X) ∧ (∀(y:Class)((y∈X) → Tr(y))))).
+- **Definition**: [Defined Predicate] Formal Definition (def_ordinal_class (3.16)): Ordinal class predicate: ∀(X:Class)(Ord(X) ⟷ (Tr(X) ∧ (∀(y:Class)((y∈X) → Tr(y))))).
 
 ### 106. `On` (Class of all ordinal sets On constant)
 - **ASCII**: `On`
 - **LaTeX**: `\mathbf{On}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/on-const.html`
-- **Definition**: [Defined Constant] Formal Definition (DefClassOfOrdinals (3.17)): Class of all ordinal sets: On = {x | Ord(x)}.
+- **Definition**: [Defined Constant] Formal Definition (def_class_of_ordinals (3.17)): Class of all ordinal sets: On = {x | Ord(x)}.
 
 ### 107. `Dom` (Domain unary functional symbol)
 - **ASCII**: `Dom`
 - **LaTeX**: `\mathrm{Dom}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/dom-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefBigDomain (3.21)): Domain of a class relation: Dom(F) = {x | ∃(y:Class)((x,y) ∈ F)}.
+- **Definition**: [Defined Operator] Formal Definition (def_big_domain (3.21)): Domain of a class relation: Dom(F) = {x | ∃(y:Class)((x,y) ∈ F)}.
 
 ### 108. `IF` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `IF`
 - **LaTeX**: `\mathbf{IF}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (DefClassConditional (3.22)): Class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧ = {⦃v⦄ | (⟦𝛙⟧ ∧ (⦃v⦄∈A)) ∨ ((¬⟦𝛙⟧) ∧ (⦃v⦄∈B))} where ¬(Enc(⦃v⦄) ∈ FV(𝛙:Fm)).
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional (3.22)): Class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧ = {⦃v⦄ | (⟦𝛙⟧ ∧ (⦃v⦄∈A)) ∨ ((¬⟦𝛙⟧) ∧ (⦃v⦄∈B))} where ¬(Enc(⦃v⦄) ∈ FV(𝛙:Fm)).
 
 ### 109. `THEN` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `THEN`
 - **LaTeX**: `\mathbf{THEN}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (DefClassConditional (3.22)): Then-branch delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional (3.22)): Then-branch delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
 ### 110. `ELSE` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `ELSE`
 - **LaTeX**: `\mathbf{ELSE}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (DefClassConditional (3.22)): Else-branch delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional (3.22)): Else-branch delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
 ### 111. `FI` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `FI`
 - **LaTeX**: `\mathbf{FI}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (DefClassConditional (3.22)): Closing delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional (3.22)): Closing delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
 ### 112. `simple_if` (Polymorphic non-dependent conditional functional symbol (simple_if))
 - **ASCII**: `simple_if`
 - **LaTeX**: `\mathsf{simple\_if}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/simple-if.html`
-- **Definition**: [Defined Operator] Formal Definition (ThmSimpleConditional (3.23)): Polymorphic non-dependent conditional over Tₑ:Type: simple_if(Tₑ,⊤,t₁,t₂)=t₁ ∧ simple_if(Tₑ,⊥,t₁,t₂)=t₂.
+- **Definition**: [Defined Operator] Formal Definition (thm_simple_conditional (3.23)): Polymorphic non-dependent conditional over Tₑ:Type: simple_if(Tₑ,⊤,t₁,t₂)=t₁ ∧ simple_if(Tₑ,⊥,t₁,t₂)=t₂.
 
 ### 113. `if_dep` (Dependent conditional functional symbol (if_dep))
 - **ASCII**: `if_dep`
 - **LaTeX**: `\mathsf{if}_{\mathsf{dep}}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/conditionals-if-dep.html`
-- **Definition**: [Defined Operator] Formal Definition (ThmDependentConditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
+- **Definition**: [Defined Operator] Formal Definition (thm_dependent_conditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
 
 ### 114. `if_dep` (Dependent conditional functional symbol (if_dep))
 - **ASCII**: `if_dep`
 - **LaTeX**: `\mathsf{if}_{\mathsf{dep}}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/conditionals-if-dep.html`
-- **Definition**: [Defined Operator] Formal Definition (ThmDependentConditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
+- **Definition**: [Defined Operator] Formal Definition (thm_dependent_conditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
 
 ### 115. `singleton` (Has exactly one element unary predicate symbol)
 - **ASCII**: `singleton`
 - **LaTeX**: `\mathsf{singleton}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/singleton-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (DefIsSingleton (3.27)): ∀(s:Class)((s singleton) ⟷ ∃(y:Class)((y set) ∧ (s = {y}))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_is_singleton (3.27)): ∀(s:Class)((s singleton) ⟷ ∃(y:Class)((y set) ∧ (s = {y}))).
 
 ### 116. `set-valued` (Is set-valued unary predicate symbol)
 - **ASCII**: `set-valued`
 - **LaTeX**: `\mathsf{set\text{-}valued}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-valued-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (DefIsSetValued (3.28)): ∀(F:Class)((F set-valued) ⟷ ∀(x:Class)((x ∈ Dom(F)) —→ (F(x) set))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_is_set_valued (3.28)): ∀(F:Class)((F set-valued) ⟷ ∀(x:Class)((x ∈ Dom(F)) —→ (F(x) set))).
 
 ### 117. `concentrated set values` (Has concentrated set values unary multi-word predicate symbol)
 - **ASCII**: `concentrated set values`
 - **LaTeX**: `\mathsf{concentrated\ set\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/concentrated-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "concentrated set values")] Formal Definition (DefHasConcentratedValues (3.29)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) —→ ({y | (x,y) ∈ F} singleton))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "concentrated set values")] Formal Definition (def_has_concentrated_values (3.29)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) —→ ({y | (x,y) ∈ F} singleton))).
 
 ### 118. `flat proper values` (Has flat proper values unary multi-word predicate symbol)
 - **ASCII**: `flat proper values`
 - **LaTeX**: `\mathsf{flat\ proper\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/flat-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "flat proper values")] Formal Definition (DefFlatValues (3.30)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) —→ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "flat proper values")] Formal Definition (def_flat_values (3.30)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) —→ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
 
 ### 119. `family` (Is a family unary predicate symbol)
 - **ASCII**: `family`
 - **LaTeX**: `\mathsf{family}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (DefFamily (3.31)): Set-and-class-valued family defined via the two multi-word predicate symbols: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (def_family (3.31)): Set-and-class-valued family defined via the two multi-word predicate symbols: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
 ### 120. `Family` (Family predicate / sort)
 - **ASCII**: `Family`
 - **LaTeX**: `\mathsf{Family}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (DefFamily (3.31)): Set-and-class-valued family: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (def_family (3.31)): Set-and-class-valued family: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
 ### 121. `class-function` (Is a class-function unary predicate symbol)
 - **ASCII**: `class-function`
 - **LaTeX**: `\mathsf{class\text{-}function}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "class-function")] Formal Definition (DefClassFunction (3.32)): ∀(F:Class)((F class-function) ⟷ ((F family) ∧ (F set-valued))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "class-function")] Formal Definition (def_class_function (3.32)): ∀(F:Class)((F class-function) ⟷ ((F family) ∧ (F set-valued))).
 
 ### 122. `injective` (Is injective unary predicate symbol)
 - **ASCII**: `injective`
 - **LaTeX**: `\mathsf{injective}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/injective-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "injective")] Formal Definition (DefInjectiveClassFunction (3.33)): ∀(F:Class)((F injective) ⟷ ((F class-function) ∧ ∀(x:Class)∀(y:Class)(((x ∈ Dom(F)) ∧ ((y ∈ Dom(F)) ∧ (F(x) = F(y)))) —→ (x = y)))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "injective")] Formal Definition (def_injective_class_function (3.33)): ∀(F:Class)((F injective) ⟷ ((F class-function) ∧ ∀(x:Class)∀(y:Class)(((x ∈ Dom(F)) ∧ ((y ∈ Dom(F)) ∧ (F(x) = F(y)))) —→ (x = y)))).
 
 ### 123. `function` (Is a set-sized function unary predicate symbol)
 - **ASCII**: `function`
 - **LaTeX**: `\mathsf{function}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (DefSetFunction (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (def_set_function (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
 
 ### 124. `Func` (Function predicate / sort)
 - **ASCII**: `Func`
 - **LaTeX**: `\mathsf{Func}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (DefSetFunction (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (def_set_function (3.34)): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
 
 ### 125. `semi-singleton` (Has at most one element unary predicate symbol)
 - **ASCII**: `semi-singleton`
 - **LaTeX**: `\mathsf{semi\text{-}singleton}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/semi-singleton-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (DefSemiSingleton (3.35)): At-most-one-element class: ∀(s:Class)((s semi-singleton) ⟷ ∀(u:Class)∀(v:Class)(((u ∈ s) ∧ (v ∈ s)) —→ (u = v))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_semi_singleton (3.35)): At-most-one-element class: ∀(s:Class)((s semi-singleton) ⟷ ∀(u:Class)∀(v:Class)(((u ∈ s) ∧ (v ∈ s)) —→ (u = v))).
 
 ### 126. `sss` (Semi-singleton subset binary predicate symbol)
 - **ASCII**: `sss`
 - **LaTeX**: `\mathsf{sss}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/sss-pred.html`
-- **Definition**: [Defined Relation] Formal Definition (DefSemiSingletonSubclass (3.36)): Semi-singleton subclass relation: (s sss A) ⟷ ((s semi-singleton) ∧ (s ⊆ A)).
+- **Definition**: [Defined Relation] Formal Definition (def_semi_singleton_subclass (3.36)): Semi-singleton subclass relation: (s sss A) ⟷ ((s semi-singleton) ∧ (s ⊆ A)).
 
 ### 127. `Hereditary` (Is hereditary unary predicate symbol)
 - **ASCII**: `Hereditary`
 - **LaTeX**: `\mathsf{Hereditary}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/hereditary-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefHereditaryClass (3.44)): Subclass-closed class: Hereditary(U) ⟷ ∀(x∈U)((𝒫(x) ∩ 𝒱) ⊆ U).
+- **Definition**: [Defined Predicate] Formal Definition (def_hereditary_class (3.44)): Subclass-closed class: Hereditary(U) ⟷ ∀(x∈U)((𝒫(x) ∩ 𝒱) ⊆ U).
 
 ### 128. `Powerful` (Is powerful unary predicate symbol)
 - **ASCII**: `Powerful`
 - **LaTeX**: `\mathsf{Powerful}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/powerful-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefPowerfulClass (3.45)): Power-set-closed class: Powerful(U) ⟷ ∀(x∈U)(𝒫(x) ∈ U).
+- **Definition**: [Defined Predicate] Formal Definition (def_powerful_class (3.45)): Power-set-closed class: Powerful(U) ⟷ ∀(x∈U)(𝒫(x) ∈ U).
 
 ### 129. `Pairful` (Is pairful unary predicate symbol)
 - **ASCII**: `Pairful`
 - **LaTeX**: `\mathsf{Pairful}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pairful-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefPairfulClass (3.46)): Unordered-pair-closed class: Pairful(U) ⟷ ∀(x∈U)∀(y∈U)({x,y} ∈ U).
+- **Definition**: [Defined Predicate] Formal Definition (def_pairful_class (3.46)): Unordered-pair-closed class: Pairful(U) ⟷ ∀(x∈U)∀(y∈U)({x,y} ∈ U).
 
 ### 130. `Tight` (Is tight unary predicate symbol)
 - **ASCII**: `Tight`
 - **LaTeX**: `\mathsf{Tight}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/tight-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefTightClass (3.47)): Image/Replacement-closed class: Tight(U) ⟷ ∀(f:Class)((f is a class-function) → ∀(x∈U)((x⊆Dom(f)) → (f[x]∈U))).
+- **Definition**: [Defined Predicate] Formal Definition (def_tight_class (3.47)): Image/Replacement-closed class: Tight(U) ⟷ ∀(f:Class)((f is a class-function) → ∀(x∈U)((x⊆Dom(f)) → (f[x]∈U))).
 
 ### 131. `mark` (Dunaev class-list mark functional symbol (mark))
 - **ASCII**: `mark`
 - **LaTeX**: `\mathrm{mark}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/mark-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefNaturalNumberModels (3.50)): Dunaev class-list index tagging operator: mark(A,n) = ({{0,n}} ∪ {({{{a}},n}:Class) | a∈A}), enabling lists and ordered pairs of arbitrary proper classes.
+- **Definition**: [Defined Operator] Formal Definition (def_natural_number_models (3.50)): Dunaev class-list index tagging operator: mark(A,n) = ({{0,n}} ∪ {({{{a}},n}:Class) | a∈A}), enabling lists and ordered pairs of arbitrary proper classes.
 
-### 132. `opairK` (Set-restricted Kuratowski ordered pair functional symbol opairK(a, b) = {{a,a},{a,b}} (3.52 DefKuratowskiPair, distinct from Dunaev's class pair (A, B) in 3.76))
+### 132. `opairK` (Set-restricted Kuratowski ordered pair functional symbol opairK(a, b) = {{a,a},{a,b}} (3.52 def_kuratowski_pair, distinct from Dunaev's class pair (A, B) in 3.76))
 - **ASCII**: `opairK`
 - **LaTeX**: `\mathrm{opair}_K`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ordered-pair.html`
-- **Definition**: [Defined Binary Functional Symbol (Syntactic Type: Class.Expression × Class.Expression → Class.Expression)] Formal Definition (DefKuratowskiPair (3.52)): Kuratowski set-level ordered pair: ∀(a:Class)∀(b:Class)(opairK(a, b) = {{a, a}, {a, b}}).
+- **Definition**: [Defined Binary Functional Symbol (Syntactic Type: Class.Expression × Class.Expression → Class.Expression)] Formal Definition (def_kuratowski_pair (3.52)): Kuratowski set-level ordered pair: ∀(a:Class)∀(b:Class)(opairK(a, b) = {{a, a}, {a, b}}).
 
 ### 133. `pr1` (First projection functional symbol of Dunaev pair (pr1))
 - **ASCII**: `pr1`
 - **LaTeX**: `\mathrm{pr}_1`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pr1-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefDunaevOrderedPair (3.76)): First projection of a Dunaev class-pair: pr1(L) = {a | ({{{a}},1} ∈ L)}, satisfying pr1((A,B)) = A for all classes A,B:Class.
+- **Definition**: [Defined Operator] Formal Definition (def_dunaev_ordered_pair (3.76)): First projection of a Dunaev class-pair: pr1(L) = {a | ({{{a}},1} ∈ L)}, satisfying pr1((A,B)) = A for all classes A,B:Class.
 
 ### 134. `pr2` (Second projection functional symbol of Dunaev pair (pr2))
 - **ASCII**: `pr2`
 - **LaTeX**: `\mathrm{pr}_2`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pr2-op.html`
-- **Definition**: [Defined Operator] Formal Definition (ThmDunaevFirstProjection (3.77)): Second projection of a Dunaev class-pair: pr2(L) = {b | ({{{b}},2} ∈ L)}, satisfying pr2((A,B)) = B for all classes A,B:Class.
+- **Definition**: [Defined Operator] Formal Definition (thm_dunaev_first_projection (3.77)): Second projection of a Dunaev class-pair: pr2(L) = {b | ({{{b}},2} ∈ L)}, satisfying pr2((A,B)) = B for all classes A,B:Class.
 
 ### 135. `Sigma` (Dependent sum class Sigma(B))
 - **ASCII**: `Sigma`
@@ -988,21 +988,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathrm{Ind}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ind-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefInductiveClass (3.55)): Narrowest Peano successor-inductive class predicate: ∀(X:Class)(Ind(X) ⟷ ((∅∈X) ∧ (∀(a:Class)((a∈X) → ((a∪{a})∈X))))).
+- **Definition**: [Defined Predicate] Formal Definition (def_inductive_class (3.55)): Narrowest Peano successor-inductive class predicate: ∀(X:Class)(Ind(X) ⟷ ((∅∈X) ∧ (∀(a:Class)((a∈X) → ((a∪{a})∈X))))).
 
 ### 142. `Card` (Is a cardinal unary predicate symbol)
 - **ASCII**: `Card`
 - **LaTeX**: `\mathrm{Card}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/card-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (ThmOmegaInOrdinals (3.63)): Initial-ordinal cardinal predicate: Card(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈On) ∧ (C ≼ w)} (DefCardinality (3.41)).
+- **Definition**: [Defined Predicate] Formal Definition (thm_omega_in_ordinals (3.63)): Initial-ordinal cardinal predicate: Card(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈On) ∧ (C ≼ w)} (def_cardinality (3.41)).
 
 ### 143. `universe` (Is a Grothendieck/Tarski universe unary predicate symbol)
 - **ASCII**: `universe`
 - **LaTeX**: `\mathsf{universe}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/universe-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefGrothendieckUniverse (3.68)): Grothendieck-Tarski universe: (U is a universe) ⟷ (Tr(U) ∧ Hereditary(U) ∧ Powerful(U) ∧ Pairful(U) ∧ Tight(U)).
+- **Definition**: [Defined Predicate] Formal Definition (def_grothendieck_universe (3.68)): Grothendieck-Tarski universe: (U is a universe) ⟷ (Tr(U) ∧ Hereditary(U) ∧ Powerful(U) ∧ Pairful(U) ∧ Tight(U)).
 
 ### 144. `LimitOrd` (Is a nonzero limit ordinal unary predicate symbol)
 - **ASCII**: `LimitOrd`
@@ -1051,28 +1051,28 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathrm{Restrict}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/restrict-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefDomainRestriction (3.91)): Domain restriction of a class relation or function F to class A: Restrict(F, A) = {z : Class | (z ∈ F) ∧ (pr1(z) ∈ A)}.
+- **Definition**: [Defined Operator] Formal Definition (def_domain_restriction (3.91)): Domain restriction of a class relation or function F to class A: Restrict(F, A) = {z : Class | (z ∈ F) ∧ (pr1(z) ∈ A)}.
 
 ### 151. `TransfiniteApprox` (Transfinite recursion approximation binary predicate symbol TransfiniteApprox(G, g))
 - **ASCII**: `TransfiniteApprox`
 - **LaTeX**: `\mathrm{TransfiniteApprox}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/transfinite-approx-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (DefTransfiniteApproximation (3.92)): Transfinite recursion approximation predicate on ordinal domains: TransfiniteApprox(G, g) ⟷ ((g function) ∧ (Dom(g) ∈ On) ∧ ∀(B:Class)∀(X:Class)(((B ∈ Dom(g)) ∧ (X = Restrict(g, B))) → (g(B) = G(X)))).
+- **Definition**: [Defined Predicate] Formal Definition (def_transfinite_approximation (3.92)): Transfinite recursion approximation predicate on ordinal domains: TransfiniteApprox(G, g) ⟷ ((g function) ∧ (Dom(g) ∈ On) ∧ ∀(B:Class)∀(X:Class)(((B ∈ Dom(g)) ∧ (X = Restrict(g, B))) → (g(B) = G(X)))).
 
 ### 152. `TransfiniteRec` (Canonical transfinite recursion class-function graph operator TransfiniteRec(G))
 - **ASCII**: `TransfiniteRec`
 - **LaTeX**: `\mathrm{TransfiniteRec}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/transfinite-rec-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefTransfiniteRecursionGraph (3.93)): Canonical transfinite recursion class-function graph on On: TransfiniteRec(G) = ⋃{g : Class | TransfiniteApprox(G, g)}.
+- **Definition**: [Defined Operator] Formal Definition (def_transfinite_recursion_graph (3.93)): Canonical transfinite recursion class-function graph on On: TransfiniteRec(G) = ⋃{g : Class | TransfiniteApprox(G, g)}.
 
 ### 153. `VonNeumannStepG` (Von Neumann cumulative hierarchy transfinite step generator VonNeumannStepG(f))
 - **ASCII**: `VonNeumannStepG`
 - **LaTeX**: `\mathrm{VonNeumannStepG}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/von-neumann-step-g-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefVonNeumannStepGenerator (3.94)): Von Neumann cumulative hierarchy transfinite step generator: VonNeumannStepG(f) = ⋃{Y : Class | ∃(B:Class)((B ∈ Dom(f)) ∧ (Y = 𝒫(f(B))))}.
+- **Definition**: [Defined Operator] Formal Definition (def_von_neumann_step_generator (3.94)): Von Neumann cumulative hierarchy transfinite step generator: VonNeumannStepG(f) = ⋃{Y : Class | ∃(B:Class)((B ∈ Dom(f)) ∧ (Y = 𝒫(f(B))))}.
 
 ### 154. `SubstVar` (Reduced variable-substitution operator on classes SubstVar(t, x, v) = IF v = x THEN t ELSE v FI)
 - **ASCII**: `SubstVar`
@@ -1345,7 +1345,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathsf{Bool}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/bool-sort.html`
-- **Definition**: [Primitive Semantic Type] Natural-Language Definition: The 2-element semantic truth-value conglomerate inhabited by truth values (⊤/true, ⊥/false) and eliminated by simple_if (ThmSimpleConditional (3.23)) and if_dep (ThmDependentConditional (3.24)).
+- **Definition**: [Primitive Semantic Type] Natural-Language Definition: The 2-element semantic truth-value conglomerate inhabited by truth values (⊤/true, ⊥/false) and eliminated by simple_if (thm_simple_conditional (3.23)) and if_dep (thm_dependent_conditional (3.24)).
 
 ### 193. `true` (Boolean truth value (true : Bool, distinct from formula Verum T / top and Unit type))
 - **ASCII**: `true`
