@@ -9055,6 +9055,31 @@ struct
           asT (Trans Omega) (Lam ("B", TClass, Lam ("hB%", In (Var "B") Omega,
             Snd (Snd (asT (qTy (Var "B")) (App (App (asT (omegaTy (Var "B")) (Var "hB%"), q), indQ)))))))))
       end
+    (* [WHY] #8114: records 247/248 derive ax_dunaev_pr1/pr2 but cite the eliminable postulates
+       ax_empty_set / ax_empty_no_elements; a justification is checked without the eliminable
+       postulates, so those constants are replaced by their (closed) justification terms. *)
+    fun inlineConsts (binds : (string * Term) list) (t : Term) : Term =
+      let
+        val f = inlineConsts binds
+      in
+        case t of
+          Const c => (case List.find (fn (n, _) => n = c) binds of SOME (_, r) => r | NONE => t)
+        | Succ n => Succ (f n)
+        | Pi (x, a, b) => Pi (x, f a, f b)
+        | Sigma (x, a, b) => Sigma (x, f a, f b)
+        | Id (a, u, w) => Id (f a, f u, f w)
+        | Lam (x, a, b) => Lam (x, f a, f b)
+        | App (e1, e2) => App (f e1, f e2)
+        | Pair (e1, e2) => Pair (f e1, f e2)
+        | Fst e => Fst (f e)
+        | Snd e => Snd (f e)
+        | Transport (a, q, x, y, e, px) => Transport (f a, f q, f x, f y, f e, f px)
+        | Refl e => Refl (f e)
+        | Let (x, ty, e1, e2) => Let (x, f ty, f e1, f e2)
+        | _ => t
+      end
+    val inlineEmpty = inlineConsts [("ax_empty_set", emptySetProof),
+                                    ("ax_empty_no_elements", emptyNoElements)]
   in
     val eliminablePostulates : (string * Term) list = [
       ("ax_empty_no_elements", emptyNoElements),
@@ -9068,7 +9093,9 @@ struct
       ("ax_ord_succ_ord", ordSuccOrd),
       ("ax_cardof_never_v", cardOfNeverV),
       ("ax_omega_elements_trans", omegaElementsTrans),
-      ("ax_omega_trans_from_ind", omegaTransFromInd)
+      ("ax_omega_trans_from_ind", omegaTransFromInd),
+      ("ax_dunaev_pr1", inlineEmpty (#proofProgram thm_247_dunaev_pr1_derived)),
+      ("ax_dunaev_pr2", inlineEmpty (#proofProgram thm_248_dunaev_pr2_derived))
     ]
   end
 
@@ -9085,8 +9112,6 @@ struct
     ("ax_peirce", "logic", "Peirce's law"),
     ("ax_peano_zero_not_succ", "system", "0 is not a successor in the type Nat"),
     ("ax_peano_succ_inj", "system", "the successor of the type Nat is injective"),
-    ("ax_dunaev_pr1", "theorem", "MKTD1 3.77 ThmDunaevFirstProjection; derived from the MKTD2 definitions as record 247 thm_dunaev_pr1_derived (#8114)"),
-    ("ax_dunaev_pr2", "theorem", "MKTD1 3.78 ThmDunaevSecondProjection; derived from the MKTD2 definitions as record 248 thm_dunaev_pr2_derived (#8114)"),
     ("ax_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 DefCardinality; MKTD1 3.65 proves Card(omega) only with the extension CardLessOrderAx; in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
     ("ax_cardof_on", "theorem", "|On| = On under MKTD1 3.41 DefCardinality (no ordinal dominates On); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open")
   ]

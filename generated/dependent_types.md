@@ -135,8 +135,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.31 `DefFamily` — “Is a family” predicate (Definition)
 
 - **Identifier:** `DefFamily` (entry `3.31`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F family)←→((F concentrated set values)∧(F flat proper values))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] family)←→(([F@Class.Expression] concentrated set values)∧([F@Class.Expression] flat proper values))))`
+- **Formula (Unicode):** `(∀(F:Class)((F family)←→((F concentrated set values)∧((F flat proper values)∧PureGraph(F)))))`
+- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] family)←→(([F@Class.Expression] concentrated set values)∧(([F@Class.Expression] flat proper values)∧PureGraph([F@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("DefFamily")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `DefFamily (this entry)`
