@@ -518,6 +518,11 @@ fun htCompactSymTips (page : string) : string =
     - Universes:  Type i, Set, Class, Prop
 **)
 
+(* [WHY] Selected checking (tools/check_selected.sh, libs/check_selection.ML): the driver sets
+   this hook to CheckSelection.wants before loading verified_theorems.ML, which then checks only
+   the selected records and what they use. Every other loader leaves it NONE: full check. *)
+val mktd2CheckSelection : (string -> bool) option ref = ref NONE;
+
 structure DependentSyntax =
 struct
 
@@ -1774,6 +1779,31 @@ struct
       (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (3.76); before 2026-12-03 eval
          rewrote it silently. *)
       DefOperator ("Pair", 2, dp (v 1) (v 2)),
+      (* [WHY] #8114: the Dunaev pair of MKTD1 3.76, (A, B) = mark(A, 1) u mark(B, 2), with
+         mark(A, n) = {{0, n}} u {{{{{a}}}, n} | a in A} (3.51) and tags 1 = {0}, 2 = {0, {0}}.
+         Its members are the two headers and the tagged elements of A and of B. *)
+      DefMember ("DunaevPair", 2,
+        let
+          val e0 = Const "EmptySet"
+          fun sng t = App (Const "Singleton", t)
+          fun up a b = App (App (Const "UPair", a), b)
+          val tag1 = sng e0
+          val tag2 = up e0 (sng e0)
+          fun hdr n = Id (TClass, m, up e0 n)
+          fun tagged cls n = existsP ("a", TClass,
+            andP (inT (Var "a") cls, Id (TClass, m, up (sng (sng (sng (Var "a")))) n)))
+        in
+          andP (App (Const "Set", m),
+            orP (orP (hdr tag1, tagged (v 1) tag1), orP (hdr tag2, tagged (v 2) tag2)))
+        end),
+      (* [WHY] #8114: the projections of MKTD1 (DefFirstProjection, DefSecondProjection,
+         types/type_former_models.ML): pr_i(L) = {a | {{{{a}}}, i} in L}. *)
+      DefMember ("DunaevPr1", 1, andP (App (Const "Set", m),
+        inT (App (App (Const "UPair", App (Const "Singleton", App (Const "Singleton", App (Const "Singleton", m)))),
+                  App (Const "Singleton", Const "EmptySet"))) (v 1))),
+      DefMember ("DunaevPr2", 1, andP (App (Const "Set", m),
+        inT (App (App (Const "UPair", App (Const "Singleton", App (Const "Singleton", App (Const "Singleton", m)))),
+                  App (App (Const "UPair", Const "EmptySet"), App (Const "Singleton", Const "EmptySet")))) (v 1))),
       DefPred ("Set", 1, existsP ("Y", TClass, inT (v 1) (Var "Y"))),
       DefPred ("Proper", 1, impl (App (Const "Set", v 1), Const "False")),
       DefPred ("Subset", 2, Pi ("z", TClass, impl (inT (Var "z") (v 1), inT (Var "z") (v 2)))),
@@ -1788,10 +1818,19 @@ struct
       (* [WHY] #8114: the successor a u {a}, as in MKTD1 3.55 DefInductiveClass. *)
       DefOperator ("SuccOrd", 1, App (App (Const "BinUnion", v 1), App (Const "Singleton", v 1))),
       (* [WHY] #8114: |K| = On n Inter{a | a in On and K <= a}, as MKTD1 3.41 DefCardinality; the
-         order CardLessEq (MKTD1 3.40) is still an undefined constant in MKTD2. *)
+         order CardLessEq is MKTD1 3.40, defined below. *)
       DefOperator ("CardOf", 1, App (App (Const "BinInter", Const "On"),
         App (Const "Inter", App (Const "Kappa", Lam ("a", TClass,
           andP (inT (Var "a") (Const "On"), App (App (Const "CardLessEq", v 1), Var "a"))))))),
+      (* [WHY] #8114: the injection order A <= B of MKTD1 3.40: some class f is single-valued on
+         Dunaev pairs, sends every member of A to a member of B, and is one-to-one. *)
+      DefPred ("CardLessEq", 2, existsP ("f", TClass,
+        andP (App (Const "Func", Var "f"),
+          andP (Pi ("x", TClass, impl (inT (Var "x") (v 1),
+                  existsP ("y", TClass, andP (inT (Var "y") (v 2), inT (dp (Var "x") (Var "y")) (Var "f"))))),
+                Pi ("x", TClass, Pi ("x2", TClass, Pi ("y", TClass,
+                  impl (inT (dp (Var "x") (Var "y")) (Var "f"),
+                    impl (inT (dp (Var "x2") (Var "y")) (Var "f"), Id (TClass, Var "x", Var "x2")))))))))),
       DefPred ("Func", 1, Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass,
                  impl (andP (inT (dp (Var "x") (Var "y")) (v 1), inT (dp (Var "x") (Var "z")) (v 1)),
                        Id (TClass, Var "y", Var "z")))))),
@@ -1833,6 +1872,20 @@ struct
       DefMember ("PiModel", 1, andP (App (Const "Set", m), Pi ("u", TClass,
                    impl (inT (Var "u") (App (Const "Dom", v 1)),
                          inT (App (App (Const "ValOf", m), Var "u")) (App (App (Const "ValOf", v 1), Var "u")))))),
+      (* [WHY] #8157: PiModel above is the historical POINTWISE predicate (kept: record 232 uses
+         it); on an empty domain it admits every set. PiGraph is the function-graph product of
+         MKTD1 DefDependentProduct: a set graph whose members are all Dunaev pairs (x, y) with
+         x in Dom(B) and y in B(x), total on Dom(B) and single-valued. On an empty domain only
+         the empty graph is a member. *)
+      DefMember ("PiGraph", 1, andP (App (Const "Set", m),
+        andP (Pi ("p", TClass, impl (inT (Var "p") m,
+                existsP ("x", TClass, existsP ("y", TClass,
+                  andP (Id (TClass, Var "p", dp (Var "x") (Var "y")),
+                    andP (inT (Var "x") (App (Const "Dom", v 1)),
+                          inT (Var "y") (App (App (Const "ValOf", v 1), Var "x")))))))),
+          andP (Pi ("x", TClass, impl (inT (Var "x") (App (Const "Dom", v 1)),
+                  existsP ("y", TClass, inT (dp (Var "x") (Var "y")) m))),
+                App (Const "Func", m))))),
       (* class comprehension {x | phi} = Kappa (fn x => phi): members are the sets satisfying phi *)
       DefMemberTyped ("Kappa", [Pi ("_", TClass, TProp)], andP (App (Const "Set", m), App (v 1, m))),
       DefMember ("SubstVar", 3, orP (andP (Id (TClass, v 3, v 2), inT m (v 1)),
@@ -3800,6 +3853,7 @@ struct
        constant OPair stood here; it shared its name with the Kuratowski helper OPair. *)
     ("SigmaModel", Pi ("_", TClass, TClass)),
     ("PiModel", Pi ("_", TClass, TClass)),
+    ("PiGraph", Pi ("_", TClass, TClass)),  (* #8157: function-graph product, definitionTable *)
     ("Restrict", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("pr1", Pi ("_", TClass, TClass)),
     ("VonNeumannStepG", Pi ("_", TClass, TClass)),
@@ -7877,6 +7931,492 @@ struct
       end
   }
 
+  (* [WHY] #8157: Fst/Snd do not unfold a membership definition; a hypothesis
+     h : f in PiGraph(B) is first ascribed its unfolded type by a typed let (as record 24 does
+     for V), after which its four components can be projected. *)
+  fun piGraphUnfolded (b : Term) (f : Term) : Term =
+    let
+      fun dom t = App (Const "Dom", t)
+      fun valOf g x = App (App (Const "ValOf", g), x)
+      fun dp x y = App (App (Const "DunaevPair", x), y)
+      val pure = Forall "p" TClass (Impl (In (Var "p") f)
+        (Exists "x" TClass (Exists "y" TClass
+          (And (Id (TClass, Var "p", dp (Var "x") (Var "y")))
+               (And (In (Var "x") (dom b)) (In (Var "y") (valOf b (Var "x"))))))))
+      val total = Forall "x" TClass (Impl (In (Var "x") (dom b))
+        (Exists "y" TClass (In (dp (Var "x") (Var "y")) f)))
+    in
+      And (IsSet f) (And pure (And total (App (Const "Func", f))))
+    end
+  fun asPiGraph (b : Term) (f : Term) (h : Term) : Term =
+    Let ("_pg", piGraphUnfolded b f, h, Var "_pg")
+
+  (* 240. #8157 empty-domain regression for the function-graph product PiGraph:
+          forall B. (forall x. x in Dom(B) -> False) -> EmptySet in PiGraph(B).
+          (The pointwise PiModel admits every set on an empty domain; PiGraph admits the empty
+          graph, which is pure, total and single-valued vacuously.) *)
+  val thm_240_pigraph_empty_domain : TheoremRecord =
+    let
+      val b = Var "B"
+      fun dom t = App (Const "Dom", t)
+      fun valOf f x = App (App (Const "ValOf", f), x)
+      fun dp x y = App (App (Const "DunaevPair", x), y)
+      val noDom = Forall "x" TClass (Impl (In (Var "x") (dom b)) (Const "False"))
+      fun noElem z h = App (App (Const "ax_empty_no_elements", z), h)
+      fun exFalso prop h = App (App (Const "ax_false_elim", prop), h)
+      val pureGoal =
+        Exists "x" TClass (Exists "y" TClass
+          (And (Id (TClass, Var "p", dp (Var "x") (Var "y")))
+               (And (In (Var "x") (dom b)) (In (Var "y") (valOf b (Var "x"))))))
+      val totalGoal = Exists "y" TClass (In (dp (Var "x") (Var "y")) EmptySet)
+    in {
+      id = 240,
+      name = "thm_pigraph_empty_domain",
+      statement =
+        Forall "B" TClass (Impl noDom (In EmptySet (App (Const "PiGraph", b)))),
+      proofProgram =
+        Lam ("B", TClass,
+          Lam ("hNoDom", noDom,
+            Pair (Const "ax_empty_set",
+              Pair (Lam ("p", TClass, Lam ("hp", In (Var "p") EmptySet,
+                      exFalso pureGoal (noElem (Var "p") (Var "hp")))),
+                Pair (Lam ("x", TClass, Lam ("hx", In (Var "x") (dom b),
+                        exFalso totalGoal (App (App (Var "hNoDom", Var "x"), Var "hx")))),
+                  (* Func(EmptySet): forall x y z. ((x,y) in 0 /\ (x,z) in 0) -> y = z *)
+                  Lam ("x", TClass, Lam ("y", TClass, Lam ("z", TClass,
+                    Lam ("h", And (In (dp (Var "x") (Var "y")) EmptySet)
+                                  (In (dp (Var "x") (Var "z")) EmptySet),
+                      exFalso (Id (TClass, Var "y", Var "z"))
+                        (noElem (dp (Var "x") (Var "y")) (Fst (Var "h"))))))))))))
+    } end
+
+  (* 241. #8157 PiGraph elimination: a member of PiGraph(B) is a set and single-valued.
+          forall B f. f in PiGraph(B) -> (Set(f) /\ Func(f)) *)
+  val thm_241_pigraph_set_func : TheoremRecord =
+    let
+      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
+      val memb = In (Var "f") (App (Const "PiGraph", Var "B"))
+    in {
+      id = 241,
+      name = "thm_pigraph_set_func",
+      statement =
+        Forall "B" TClass (Forall "f" TClass
+          (Impl memb (And (IsSet (Var "f")) (App (Const "Func", Var "f"))))),
+      proofProgram =
+        Lam ("B", TClass, Lam ("f", TClass, Lam ("h", memb,
+          Pair (Fst hPG, Snd (Snd (Snd hPG))))))
+    } end
+
+  (* 242. #8157 PiGraph application (totality): every x in Dom(B) has a value in f.
+          forall B f x. f in PiGraph(B) -> x in Dom(B) -> exists y. (x, y)_D in f *)
+  val thm_242_pigraph_total : TheoremRecord =
+    let
+      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
+      val memb = In (Var "f") (App (Const "PiGraph", Var "B"))
+      val inDom = In (Var "x") (App (Const "Dom", Var "B"))
+      val hasVal = Exists "y" TClass
+        (In (App (App (Const "DunaevPair", Var "x"), Var "y")) (Var "f"))
+    in {
+      id = 242,
+      name = "thm_pigraph_total",
+      statement =
+        Forall "B" TClass (Forall "f" TClass (Forall "x" TClass
+          (Impl memb (Impl inDom hasVal)))),
+      proofProgram =
+        Lam ("B", TClass, Lam ("f", TClass, Lam ("x", TClass,
+          Lam ("h", memb, Lam ("hx", inDom,
+            App (App (Fst (Snd (Snd hPG)), Var "x"), Var "hx"))))))
+    } end
+
+  (* 243. #8157 PiGraph introduction: a set graph that is pure (all members Dunaev pairs (x, y)
+          with x in Dom(B), y in B(x)), total on Dom(B) and single-valued belongs to PiGraph(B). *)
+  val thm_243_pigraph_intro : TheoremRecord =
+    let
+      val b = Var "B"
+      val f = Var "f"
+      fun dom t = App (Const "Dom", t)
+      fun valOf g x = App (App (Const "ValOf", g), x)
+      fun dp x y = App (App (Const "DunaevPair", x), y)
+      val pure = Forall "p" TClass (Impl (In (Var "p") f)
+        (Exists "x" TClass (Exists "y" TClass
+          (And (Id (TClass, Var "p", dp (Var "x") (Var "y")))
+               (And (In (Var "x") (dom b)) (In (Var "y") (valOf b (Var "x"))))))))
+      val total = Forall "x" TClass (Impl (In (Var "x") (dom b))
+        (Exists "y" TClass (In (dp (Var "x") (Var "y")) f)))
+      val func = App (Const "Func", f)
+    in {
+      id = 243,
+      name = "thm_pigraph_intro",
+      statement =
+        Forall "B" TClass (Forall "f" TClass
+          (Impl (IsSet f) (Impl pure (Impl total (Impl func
+            (In f (App (Const "PiGraph", b)))))))),
+      proofProgram =
+        Lam ("B", TClass, Lam ("f", TClass,
+          Lam ("hs", IsSet f, Lam ("hp", pure, Lam ("ht", total, Lam ("hf", func,
+            Pair (Var "hs", Pair (Var "hp", Pair (Var "ht", Var "hf")))))))))
+    } end
+
+  (* 244. #8157 PiGraph value law: a pair (a, b)_D in a member f of PiGraph(B) has a in Dom(B)
+          and b in B(a).  Purity gives (a, b)_D = (x1, y1)_D with x1 in Dom(B), y1 in B(x1);
+          injectivity (record 64) and transport carry this back to a and b. *)
+  val thm_244_pigraph_value : TheoremRecord =
+    let
+      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
+      val bB = Var "B"
+      val f = Var "f"
+      val a = Var "a"
+      val b = Var "b"
+      fun dom t = App (Const "Dom", t)
+      fun valOf g x = App (App (Const "ValOf", g), x)
+      fun dp x y = App (App (Const "DunaevPair", x), y)
+      val memb = In f (App (Const "PiGraph", bB))
+      val goal = And (In a (dom bB)) (In b (valOf bB a))
+      fun body x1 y1 = And (Id (TClass, dp a b, dp x1 y1))
+                           (And (In x1 (dom bB)) (In y1 (valOf bB x1)))
+      val x1 = Var "x1"
+      val y1 = Var "y1"
+      val sym = equalityProof "ax_eq_sym"
+      val inj = App (App (App (App (App (#proofProgram thm_64_dunaev_pair_injectivity, a), b), x1), y1),
+                     Fst (Var "e2"))
+      val ax = App (App (App (sym, a), x1), Fst inj)      (* x1 = a *)
+      val by = App (App (App (sym, b), y1), Snd inj)      (* y1 = b *)
+      val aInDom =
+        Transport (TClass, Lam ("w", TClass, In (Var "w") (dom bB)), x1, a, ax, Fst (Snd (Var "e2")))
+      val bInVx1 =
+        Transport (TClass, Lam ("w", TClass, In (Var "w") (valOf bB x1)), y1, b, by, Snd (Snd (Var "e2")))
+      val bInVa =
+        Transport (TClass, Lam ("w", TClass, In b (valOf bB (Var "w"))), x1, a, ax, bInVx1)
+      val pureAt = App (App (Fst (Snd hPG), dp a b), Var "hab")
+    in {
+      id = 244,
+      name = "thm_pigraph_value",
+      statement =
+        Forall "B" TClass (Forall "f" TClass (Forall "a" TClass (Forall "b" TClass
+          (Impl memb (Impl (In (dp a b) f) goal))))),
+      proofProgram =
+        Lam ("B", TClass, Lam ("f", TClass, Lam ("a", TClass, Lam ("b", TClass,
+          Lam ("h", memb, Lam ("hab", In (dp a b) f,
+            App (App (pureAt, goal),
+              Lam ("x1", TClass, Lam ("e1", Exists "y" TClass (body x1 (Var "y")),
+                App (App (Var "e1", goal),
+                  Lam ("y1", TClass, Lam ("e2", body x1 y1,
+                    Pair (aInDom, bInVa)))))))))))))
+    } end
+
+  (* 245. #8157 bridge: the function-graph product lies in the pointwise product,
+          forall B f. f in PiGraph(B) -> f in PiModel(B).
+          For u in Dom(B), totality gives y with (u, y)_D in f; single-valuedness and
+          extensionality give ValOf(f, u) = y; record 244 gives y in B(u). (The converse fails:
+          on an empty domain PiModel admits every set, record 240's remark.) *)
+  val thm_245_pigraph_sub_pimodel : TheoremRecord =
+    let
+      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
+      val bB = Var "B"
+      val f = Var "f"
+      val u = Var "u"
+      val y = Var "y"
+      val z = Var "z"
+      fun dom t = App (Const "Dom", t)
+      fun valOf g x = App (App (Const "ValOf", g), x)
+      fun dp x1 y1 = App (App (Const "DunaevPair", x1), y1)
+      val sym = equalityProof "ax_eq_sym"
+      val memb = In f (App (Const "PiGraph", bB))
+      val gu = In (valOf f u) (valOf bB u)
+      val funcType = Forall "x" TClass (Forall "y" TClass (Forall "z" TClass
+        (Impl (And (In (dp (Var "x") (Var "y")) f) (In (dp (Var "x") (Var "z")) f))
+              (Id (TClass, Var "y", Var "z")))))
+      val func = Let ("_fn", funcType, Snd (Snd (Snd hPG)), Var "_fn")
+      (* the two disjuncts of z in ValOf(f, u) *)
+      val caseA = Exists "s" TClass (And (In (dp u (Var "s")) f) (In z (Var "s")))
+      val hasVal = Exists "s" TClass (In (dp u (Var "s")) f)
+      val caseB = Impl hasVal (Const "False")
+      val case1 =
+        Lam ("ex1", caseA,
+          App (App (Var "ex1", In z y),
+            Lam ("s", TClass, Lam ("hs", And (In (dp u (Var "s")) f) (In z (Var "s")),
+              Transport (TClass, Lam ("w", TClass, In z (Var "w")), Var "s", y,
+                App (App (App (App (func, u), Var "s"), y), Pair (Fst (Var "hs"), Var "hy")),
+                Snd (Var "hs"))))))
+      val exUY =
+        Let ("_e", hasVal,
+          Lam ("C", TProp, Lam ("k", Pi ("s", TClass, Pi ("_", In (dp u (Var "s")) f, Var "C")),
+            App (App (Var "k", y), Var "hy"))),
+          Var "_e")
+      val case2 =
+        Lam ("nex", caseB, App (App (Const "ax_false_elim", In z y), App (Var "nex", exUY)))
+      (* z in ValOf(f, u) ascribed its unfolded type (Set(z) and the two cases), as asPiGraph *)
+      val hzU = Let ("_hz", And (IsSet z) (Or caseA caseB), Var "hz", Var "_hz")
+      val dir1 = Lam ("hz", In z (valOf f u), App (App (App (Snd hzU, In z y), case1), case2))
+      val setZ =
+        Let ("_s", Exists "Y" TClass (In z (Var "Y")),
+          Lam ("C", TProp, Lam ("k", Pi ("Y", TClass, Pi ("_", In z (Var "Y"), Var "C")),
+            App (App (Var "k", y), Var "hzy"))),
+          Var "_s")
+      val exA =
+        Lam ("C2", TProp, Lam ("k", Pi ("s", TClass, Pi ("_", And (In (dp u (Var "s")) f) (In z (Var "s")), Var "C2")),
+          App (App (Var "k", y), Pair (Var "hy", Var "hzy"))))
+      val orLeft =
+        Lam ("C", TProp, Lam ("l", Pi ("_", caseA, Var "C"), Lam ("r", Pi ("_", caseB, Var "C"),
+          App (Var "l", exA))))
+      val dir2 = Lam ("hzy", In z y, Pair (setZ, orLeft))
+      val eqVY = App (App (App (Const "ax_extensionality", valOf f u), y),
+                      Lam ("z", TClass, Pair (dir1, dir2)))
+      val eqYV = App (App (App (sym, valOf f u), y), eqVY)
+      val valLaw = App (App (App (App (App (App (#proofProgram thm_244_pigraph_value, bB), f), u), y),
+                             Var "h"), Var "hy")
+      val mainY = Transport (TClass, Lam ("w", TClass, In (Var "w") (valOf bB u)), y, valOf f u,
+                             eqYV, Snd valLaw)
+      val tot = App (App (Fst (Snd (Snd hPG)), u), Var "hu")
+    in {
+      id = 245,
+      name = "thm_pigraph_sub_pimodel",
+      statement =
+        Forall "B" TClass (Forall "f" TClass (Impl memb (In f (App (Const "PiModel", bB))))),
+      proofProgram =
+        Lam ("B", TClass, Lam ("f", TClass, Lam ("h", memb,
+          Pair (Fst hPG,
+            Lam ("u", TClass, Lam ("hu", In u (dom bB),
+              App (App (tot, gu), Lam ("y", TClass, Lam ("hy", In (dp u y) f, mainY)))))))))
+    } end
+
+  (* 246. #8157 graph extensionality for PiGraph: two members with the same values on Dom(B)
+          are equal.
+          forall B f g. f in PiGraph(B) -> g in PiGraph(B) ->
+            (forall x. x in Dom(B) -> forall y y2. (x,y)_D in f -> (x,y2)_D in g -> y = y2) -> f = g
+          A member p of f is (x, y)_D by purity; totality of g gives (x, y2)_D in g; the
+          hypothesis gives y = y2, so p = (x, y2)_D is in g. The other direction is symmetric. *)
+  val thm_246_pigraph_ext : TheoremRecord =
+    let
+      val bB = Var "B"
+      fun dom t = App (Const "Dom", t)
+      fun valOf g x = App (App (Const "ValOf", g), x)
+      fun dp x1 y1 = App (App (Const "DunaevPair", x1), y1)
+      val sym = equalityProof "ax_eq_sym"
+      fun memb t = In t (App (Const "PiGraph", bB))
+      val hyp =
+        Forall "x" TClass (Impl (In (Var "x") (dom bB))
+          (Forall "y" TClass (Forall "y2" TClass
+            (Impl (In (dp (Var "x") (Var "y")) (Var "f"))
+              (Impl (In (dp (Var "x") (Var "y2")) (Var "g"))
+                (Eq (Var "y") (Var "y2")))))))
+      val p = Var "p"
+      val x = Var "x"
+      val y = Var "y"
+      val y2 = Var "y2"
+      fun body xx yy = And (Id (TClass, p, dp xx yy))
+                           (And (In xx (dom bB)) (In yy (valOf bB xx)))
+      (* p in src -> p in dst; hSrc, hDst: membership proofs of src, dst in PiGraph(B);
+         eqOf inSrc inDst: a proof of Eq y y2 from (x,y) in src and (x,y2) in dst *)
+      fun direction src dst hSrc hDst eqOf =
+        let
+          val pureAt = App (App (Fst (Snd (asPiGraph bB src (Var hSrc))), p), Var "hp")
+          val inSrc = Transport (TClass, Lam ("w", TClass, In (Var "w") src), p, dp x y,
+                                 Fst (Var "e2"), Var "hp")
+          val eqYY2 = eqOf inSrc (Var "hy2")
+          val pXY2 = Transport (TClass, Lam ("w", TClass, Id (TClass, p, dp x (Var "w"))), y, y2,
+                                eqYY2, Fst (Var "e2"))
+          val result = Transport (TClass, Lam ("w", TClass, In (Var "w") dst), dp x y2, p,
+                                  App (App (App (sym, p), dp x y2), pXY2), Var "hy2")
+          val tot = App (App (Fst (Snd (Snd (asPiGraph bB dst (Var hDst)))), x), Fst (Snd (Var "e2")))
+        in
+          Lam ("hp", In p src,
+            App (App (pureAt, In p dst),
+              Lam ("x", TClass, Lam ("e1", Exists "y" TClass (body x (Var "y")),
+                App (App (Var "e1", In p dst),
+                  Lam ("y", TClass, Lam ("e2", body x y,
+                    App (App (tot, In p dst),
+                      Lam ("y2", TClass, Lam ("hy2", In (dp x y2) dst, result))))))))))
+        end
+      fun hApp a b inF inG = App (App (App (App (App (App (Var "hH", x), Fst (Snd (Var "e2"))), a), b), inF), inG)
+      val d1 = direction (Var "f") (Var "g") "hf" "hg" (fn inF => fn inG => hApp y y2 inF inG)
+      val d2 = direction (Var "g") (Var "f") "hg" "hf"
+                 (fn inG => fn inF => App (App (App (sym, y2), y), hApp y2 y inF inG))
+    in {
+      id = 246,
+      name = "thm_pigraph_ext",
+      statement =
+        Forall "B" TClass (Forall "f" TClass (Forall "g" TClass
+          (Impl (memb (Var "f")) (Impl (memb (Var "g")) (Impl hyp (Eq (Var "f") (Var "g"))))))),
+      proofProgram =
+        Lam ("B", TClass, Lam ("f", TClass, Lam ("g", TClass,
+          Lam ("hf", memb (Var "f"), Lam ("hg", memb (Var "g"), Lam ("hH", hyp,
+            App (App (App (Const "ax_extensionality", Var "f"), Var "g"),
+              Lam ("p", TClass, Pair (d1, d2)))))))))
+    } end
+
+  (* ------------------------------------------------------------------------ *)
+  (* #8114: the Dunaev projections derived from the MKTD2 definitions of       *)
+  (* DunaevPair (MKTD1 3.76) and DunaevPr1/DunaevPr2 (dependent_eval.ML).      *)
+  (* z in pr_i((A, B)) is Set(z) /\ {{{{z}}}, tag_i} in (A, B); of the four     *)
+  (* kinds of member of (A, B) only the tagged elements of the i-th component   *)
+  (* fit, by the small facts f1-f8 below and injectivity of singletons.        *)
+  (* ------------------------------------------------------------------------ *)
+  local
+    val e0 = EmptySet
+    fun sng t = App (Const "Singleton", t)
+    fun sss t = sng (sng (sng t))
+    val tag1 = sng e0
+    val tag2 = UPair e0 (sng e0)
+    fun dpr a b = App (App (Const "DunaevPair", a), b)
+    fun mkTag t n = UPair (sss t) n
+    fun tagged cls n m = Exists "a" TClass (And (In (Var "a") cls) (Eq m (mkTag (Var "a") n)))
+    fun hdrEq m n = Eq m (UPair e0 n)
+    fun memDP a b m =
+      And (IsSet m) (Or (Or (hdrEq m tag1) (tagged a tag1 m)) (Or (hdrEq m tag2) (tagged b tag2 m)))
+    fun asT ty h = Let ("_as", ty, h, Var "_as")
+    fun sym x y e = App (App (App (equalityProof "ax_eq_sym", x), y), e)
+    fun exFalso goal f = App (App (Const "ax_false_elim", goal), f)
+    fun tr motive x y e px = Transport (TClass, motive, x, y, e, px)
+    fun inMotive y = Lam ("w", TClass, In y (Var "w"))
+    fun ext x y f = App (App (App (Const "ax_extensionality", x), y), f)
+    (* Set a -> Set {a}: {a} is a subclass of the set {a, a} (heredity) *)
+    fun setSng a h =
+      App (App (App (Const "ax_heredity", sng a), UPair a a),
+        Pair (App (App (#proofProgram thm_91_singleton_subset_upair_left, a), a),
+              App (App (App (Const "ax_pair_set", a), a), Pair (h, h))))
+    fun setSS z hz = setSng (sng z) (setSng z hz)
+    fun setSSS z hz = setSng (sng (sng z)) (setSS z hz)
+    val setE0 = Const "ax_empty_set"
+    val setTag1 = setSng e0 setE0
+    val setTag2 = App (App (App (Const "ax_pair_set", e0), tag1), Pair (setE0, setTag1))
+    (* a member of a class is a set *)
+    fun setOfMem x cls h =
+      Let ("_sm", Exists "Y" TClass (In x (Var "Y")),
+        Lam ("C", TProp, Lam ("k", Pi ("Y", TClass, Pi ("_", In x (Var "Y"), Var "C")),
+          App (App (Var "k", cls), h))),
+        Var "_sm")
+    fun selfIn a h = App (App (#proofProgram thm_71_singleton_self_in, a), h)          (* a in {a} *)
+    fun elemEq a z h = App (App (App (#proofProgram thm_90_singleton_elem_eq, a), z), h) (* z = a *)
+    fun upL a b h = App (App (App (#proofProgram thm_72_upair_left_in, a), b), h)
+    fun upR a b h = App (App (App (#proofProgram thm_73_upair_right_in, a), b), h)
+    (* w in {p, q} -> w = p \/ w = q *)
+    fun upCases p q w h = Snd (App (Fst (App (App (App (#proofProgram thm_61_upair_def, p), q), w)), h))
+    fun orElim ov goal (na, ta, fa) (nb, tb, fb) =
+      App (App (App (ov, goal), Lam (na, ta, fa)), Lam (nb, tb, fb))
+    fun orL a b pa = Lam ("C", TProp, Lam ("l", Impl a (Var "C"), Lam ("r", Impl b (Var "C"), App (Var "l", pa))))
+    fun orR a b pb = Lam ("C", TProp, Lam ("l", Impl a (Var "C"), Lam ("r", Impl b (Var "C"), App (Var "r", pb))))
+    (* y in x, x = 0 -> False *)
+    fun notEmpty y x hy e = App (App (Const "ax_empty_no_elements", y), tr (inMotive y) x e0 e hy)
+    (* {x} = {y} -> x = y, for a set x *)
+    fun sngInj x y hx e = elemEq y x (tr (inMotive x) (sng x) (sng y) e (selfIn x hx))
+    fun sssInj z a hz e =
+      sngInj z a hz (sngInj (sng z) (sng a) (setSng z hz)
+        (sngInj (sng (sng z)) (sng (sng a)) (setSS z hz) e))
+    fun f1 z hz e = notEmpty (sng (sng z)) (sss z) (selfIn (sng (sng z)) (setSS z hz)) e   (* {{{z}}} <> 0 *)
+    fun f2 z hz e =                                                                      (* {{{z}}} <> {0} *)
+      notEmpty (sng z) (sng (sng z)) (selfIn (sng z) (setSng z hz))
+        (elemEq e0 (sng (sng z)) (tr (inMotive (sng (sng z))) (sss z) tag1 e (selfIn (sng (sng z)) (setSS z hz))))
+    fun f3 e = notEmpty e0 tag1 (selfIn e0 setE0) e                                       (* {0} <> 0 *)
+    fun f4 e =                                                                           (* {0} <> {0, {0}} *)
+      f3 (elemEq e0 tag1 (tr (inMotive tag1) tag2 tag1 (sym tag1 tag2 e) (upR e0 tag1 setTag1)))
+    fun emptyNotInSss a ha h0 =                                                          (* 0 notin {{{a}}} *)
+      notEmpty (sng a) (sng (sng a)) (selfIn (sng a) (setSng a ha))
+        (sym e0 (sng (sng a)) (elemEq (sng (sng a)) e0 h0))
+    fun f5 a ha e = emptyNotInSss a ha (tr (inMotive e0) tag1 (sss a) e (selfIn e0 setE0))   (* {0} <> {{{a}}} *)
+    fun f6 a ha e = emptyNotInSss a ha (tr (inMotive e0) tag2 (sss a) e (upL e0 tag1 setE0)) (* tag2 <> {{{a}}} *)
+    fun f7 z hz e =                                                                      (* {{{z}}} <> tag2 *)
+      let
+        val inSss = tr (inMotive tag1) tag2 (sss z) (sym (sss z) tag2 e) (upR e0 tag1 setTag1)
+        val e0z = sngInj e0 (sng z) setE0 (elemEq (sng (sng z)) tag1 inSss)
+      in
+        notEmpty z (sng z) (selfIn z hz) (sym e0 (sng z) e0z)
+      end
+    fun f8 e = notEmpty e0 tag2 (upL e0 tag1 setE0) e                                    (* tag2 <> 0 *)
+
+    val vA = Var "A"
+    val vB = Var "B"
+    val z = Var "z"
+    val a = Var "a"
+    fun statementFor proj comp =
+      Forall "A" TClass (Forall "B" TClass (Eq (App (Const proj, dpr vA vB)) comp))
+
+    (* the common shape: i = 1 (own tag tag1, other tag2) or i = 2 *)
+    fun proofFor proj own other ownCls otherCls ownIsFirst =
+      let
+        val p = App (Const proj, dpr vA vB)
+        val tz = mkTag z own
+        val goal = In z ownCls
+        (* z in pr_i(...) -> z in own component *)
+        val hU = asT (And (IsSet z) (In tz (dpr vA vB))) (Var "hP")
+        val hz = Fst hU
+        val hT = asT (memDP vA vB tz) (Snd hU)
+        val inTz = upL (sss z) own (setSSS z hz)                       (* {{{z}}} in tz *)
+        val setOwn = if ownIsFirst then setTag1 else setTag2
+        val inTzTag = upR (sss z) own setOwn                            (* own tag in tz *)
+        (* tz equals a header (UPair 0 n): contradiction *)
+        fun hdrCase n e =
+          if (ownIsFirst andalso n = tag1) orelse (not ownIsFirst andalso n = tag2) then
+            (* {{{z}}} in {0, own}: {{{z}}} = 0 or {{{z}}} = own *)
+            orElim (upCases e0 own (sss z) (tr (inMotive (sss z)) tz (UPair e0 own) e inTz)) goal
+              ("c1", Eq (sss z) e0, exFalso goal (f1 z hz (Var "c1")))
+              ("c2", Eq (sss z) own,
+                 exFalso goal (if ownIsFirst then f2 z hz (Var "c2") else f7 z hz (Var "c2")))
+          else
+            (* own tag in {0, other}: own = 0 or own = other *)
+            orElim (upCases e0 other own (tr (inMotive own) tz (UPair e0 other) e inTzTag)) goal
+              ("c1", Eq own e0, exFalso goal (if ownIsFirst then f3 (Var "c1") else f8 (Var "c1")))
+              ("c2", Eq own other,
+                 exFalso goal (if ownIsFirst then f4 (Var "c2") else f4 (sym own other (Var "c2"))))
+        (* tz equals a tagged element of the own component: z = a *)
+        fun ownTagged ex =
+          App (App (ex, goal), Lam ("a", TClass, Lam ("ha", And (In a ownCls) (Eq tz (mkTag a own)),
+            orElim (upCases (sss a) own (sss z) (tr (inMotive (sss z)) tz (mkTag a own) (Snd (Var "ha")) inTz)) goal
+              ("c1", Eq (sss z) (sss a),
+                 tr (Lam ("w", TClass, In (Var "w") ownCls)) a z (sym z a (sssInj z a hz (Var "c1"))) (Fst (Var "ha")))
+              ("c2", Eq (sss z) own,
+                 exFalso goal (if ownIsFirst then f2 z hz (Var "c2") else f7 z hz (Var "c2"))))))
+        (* tz equals a tagged element of the other component: contradiction *)
+        fun otherTagged ex =
+          App (App (ex, goal), Lam ("a", TClass, Lam ("ha", And (In a otherCls) (Eq tz (mkTag a other)),
+            orElim (upCases (sss a) other own (tr (inMotive own) tz (mkTag a other) (Snd (Var "ha")) inTzTag)) goal
+              ("c1", Eq own (sss a),
+                 exFalso goal (if ownIsFirst then f5 a (setOfMem a otherCls (Fst (Var "ha"))) (Var "c1")
+                               else f6 a (setOfMem a otherCls (Fst (Var "ha"))) (Var "c1")))
+              ("c2", Eq own other,
+                 exFalso goal (if ownIsFirst then f4 (Var "c2") else f4 (sym own other (Var "c2")))))))
+        val firstCase =
+          ("h12", Or (hdrEq tz tag1) (tagged vA tag1 tz),
+            orElim (Var "h12") goal
+              ("e1", hdrEq tz tag1, hdrCase tag1 (Var "e1"))
+              ("x2", tagged vA tag1 tz, if ownIsFirst then ownTagged (Var "x2") else otherTagged (Var "x2")))
+        val secondCase =
+          ("h34", Or (hdrEq tz tag2) (tagged vB tag2 tz),
+            orElim (Var "h34") goal
+              ("e3", hdrEq tz tag2, hdrCase tag2 (Var "e3"))
+              ("x4", tagged vB tag2 tz, if ownIsFirst then otherTagged (Var "x4") else ownTagged (Var "x4")))
+        val dirF = Lam ("hP", In z p, orElim (Snd hT) goal firstCase secondCase)
+        (* z in own component -> z in pr_i(...) *)
+        val hzS = setOfMem z ownCls (Var "hzA")
+        val setTz = App (App (App (Const "ax_pair_set", sss z), own), Pair (setSSS z hzS, setOwn))
+        val exTz = Lam ("C", TProp, Lam ("k", Pi ("a", TClass, Pi ("_", And (In a ownCls) (Eq tz (mkTag a own)), Var "C")),
+                     App (App (Var "k", z), Pair (Var "hzA", Refl tz))))
+        val h1 = Or (hdrEq tz tag1) (tagged vA tag1 tz)
+        val h2 = Or (hdrEq tz tag2) (tagged vB tag2 tz)
+        val orIn =
+          if ownIsFirst then orL h1 h2 (orR (hdrEq tz tag1) (tagged vA tag1 tz) exTz)
+          else orR h1 h2 (orR (hdrEq tz tag2) (tagged vB tag2 tz) exTz)
+        val dirB = Lam ("hzA", In z ownCls, Pair (hzS, asT (memDP vA vB tz) (Pair (setTz, orIn))))
+      in
+        Lam ("A", TClass, Lam ("B", TClass, ext p ownCls (Lam ("z", TClass, Pair (dirF, dirB)))))
+      end
+  in
+    (* 247. #8114 MKTD1 3.77 in MKTD2: pr1((A, B)) = A, from the definitions (was ax_dunaev_pr1). *)
+    val thm_247_dunaev_pr1_derived : TheoremRecord = {
+      id = 247,
+      name = "thm_dunaev_pr1_derived",
+      statement = statementFor "DunaevPr1" vA,
+      proofProgram = proofFor "DunaevPr1" tag1 tag2 vA vB true
+    }
+    (* 248. #8114 MKTD1 3.78 in MKTD2: pr2((A, B)) = B, from the definitions (was ax_dunaev_pr2). *)
+    val thm_248_dunaev_pr2_derived : TheoremRecord = {
+      id = 248,
+      name = "thm_dunaev_pr2_derived",
+      statement = statementFor "DunaevPr2" vB,
+      proofProgram = proofFor "DunaevPr2" tag2 tag1 vB vA false
+    }
+  end
+
   (* Complete table of the theorem records (count: docs/MKTD2_AXIOM_FOOTPRINT.txt) *)
   val allTheorems : TheoremRecord list = [
     thm_01_A01,
@@ -8070,7 +8610,16 @@ struct
     thm_impl_trans_three,
     thm_and_right_impl,
     thm_impl_and_intro_then_rule,
-    thm_modus_ponens_and
+    thm_modus_ponens_and,
+    thm_240_pigraph_empty_domain,
+    thm_241_pigraph_set_func,
+    thm_242_pigraph_total,
+    thm_243_pigraph_intro,
+    thm_244_pigraph_value,
+    thm_245_pigraph_sub_pimodel,
+    thm_246_pigraph_ext,
+    thm_247_dunaev_pr1_derived,
+    thm_248_dunaev_pr2_derived
   ]
 
   (* Verification Result Datatype *)
@@ -8536,10 +9085,10 @@ struct
     ("ax_peirce", "logic", "Peirce's law"),
     ("ax_peano_zero_not_succ", "system", "0 is not a successor in the type Nat"),
     ("ax_peano_succ_inj", "system", "the successor of the type Nat is injective"),
-    ("ax_dunaev_pr1", "theorem", "MKTD1 3.77 ThmDunaevFirstProjection"),
-    ("ax_dunaev_pr2", "theorem", "MKTD1 3.78 ThmDunaevSecondProjection"),
-    ("ax_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 DefCardinality; MKTD1 3.65 proves Card(omega) only with the extension CardLessOrderAx; in MKTD2 CardOf is defined as in 3.41 but the order CardLessEq is still undefined"),
-    ("ax_cardof_on", "theorem", "|On| = On under MKTD1 3.41 DefCardinality (no ordinal dominates On); in MKTD2 CardOf is defined as in 3.41 but the order CardLessEq is still undefined")
+    ("ax_dunaev_pr1", "theorem", "MKTD1 3.77 ThmDunaevFirstProjection; derived from the MKTD2 definitions as record 247 thm_dunaev_pr1_derived (#8114)"),
+    ("ax_dunaev_pr2", "theorem", "MKTD1 3.78 ThmDunaevSecondProjection; derived from the MKTD2 definitions as record 248 thm_dunaev_pr2_derived (#8114)"),
+    ("ax_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 DefCardinality; MKTD1 3.65 proves Card(omega) only with the extension CardLessOrderAx; in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
+    ("ax_cardof_on", "theorem", "|On| = On under MKTD1 3.41 DefCardinality (no ordinal dominates On); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open")
   ]
 
   fun postulateClass (c : string) : string option =
@@ -8561,6 +9110,54 @@ struct
       SOME (_, ty) => check globalTheoremContext body ty
     | NONE => raise Fail ("Missing equality lemma type: " ^ name)) derivedEqualityProofs
 
+  (* ------------------------------------------------------------------------ *)
+  (* Selected checking (tools/check_selected.sh; hook in dependent_syntax.ML). *)
+  (* [WHY] Operator 2026-12-05: checking a list of records loads and checks    *)
+  (* only what the list uses: the selected records, the definitions whose     *)
+  (* heads occur in them (closed under definition bodies) and the eliminable   *)
+  (* postulates they mention. Conversion still sees the whole definitionTable, *)
+  (* so a selected proof is checked exactly as in the full load. With the hook *)
+  (* NONE (every other loader) everything below is checked as before.          *)
+  (* ------------------------------------------------------------------------ *)
+  val selectionActive : bool = Option.isSome (!mktd2CheckSelection)
+  fun selectedName (n : string) : bool =
+    case !mktd2CheckSelection of NONE => true | SOME w => w n
+  val selectedRecords : TheoremRecord list =
+    List.filter (fn (r : TheoremRecord) => selectedName (#name r)) allTheorems
+  val usedConstants : string list =
+    let
+      fun addU (x, acc) = if List.exists (fn y => y = x) acc then acc else x :: acc
+      val direct =
+        List.foldl (fn (r : TheoremRecord, acc) =>
+            List.foldl addU acc (DependentEval.constsOf (#statement r) @
+                                 DependentEval.constsOf (#proofProgram r)))
+          [] selectedRecords
+      fun bodyConsts c =
+        List.concat (List.map (fn d => if DependentEval.definitionHead d = c
+                                       then DependentEval.constsOf (DependentEval.definitionBody d)
+                                       else []) DependentEval.definitionTable)
+      fun close seen [] = seen
+        | close seen (c :: rest) =
+            if List.exists (fn y => y = c) seen then close seen rest
+            else close (c :: seen) (bodyConsts c @ rest)
+    in
+      close [] direct
+    end
+  fun usesConst (c : string) : bool =
+    not selectionActive orelse List.exists (fn y => y = c) usedConstants
+  val checkedDefinitions =
+    List.filter (fn d => usesConst (DependentEval.definitionHead d) orelse
+                         (selectionActive andalso selectedName (DependentEval.definitionName d)))
+      DependentEval.definitionTable
+  val checkedEliminable : (string * Term) list =
+    List.filter (fn (n, _) => usesConst n) eliminablePostulates
+  val _ =
+    if selectionActive then
+      print ("[check-selection] MKTD2: " ^ Int.toString (List.length selectedRecords) ^
+             " records, " ^ Int.toString (List.length checkedDefinitions) ^ " definitions, " ^
+             Int.toString (List.length checkedEliminable) ^ " eliminable postulates\n")
+    else ()
+
   val contextWithoutEliminable : Context =
     List.filter (fn (n, _) => not (List.exists (fn (m, _) => m = n) eliminablePostulates))
                 globalTheoremContext
@@ -8577,7 +9174,7 @@ struct
            handle TypeError msg =>
              raise Fail ("eliminablePostulates: justification of " ^ name ^ " failed: " ^ msg)
          end)
-      eliminablePostulates
+      checkedEliminable
 
   (* Irreducible postulates a theorem rests on: its axiom footprint minus the
      eliminable ones (whose justifications use only irreducible postulates). *)
@@ -8629,7 +9226,7 @@ struct
              case (sortOf ctx body handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m)) of
                TProp => ()
              | _ => raise Fail ("definition " ^ DependentEval.definitionName d ^ " is not a proposition"))
-      end) DependentEval.definitionTable
+      end) checkedDefinitions
 
   (* [WHY] M1 (operator 2026-12-03, ticket #8133): the definitions are declared constants with
      checked bodies.  Besides the typing above: each definition has its own name; a body uses no
@@ -8669,8 +9266,20 @@ struct
                         NONE => () | SOME reason => raise Fail reason)
       DependentEval.definitionTable
 
-  (* Mandatory load-time verification of all MKTD2-system theorems *)
+  (* Mandatory load-time verification of all MKTD2-system theorems; in selected checking one
+     PASS/FAIL line per selected record and no exception, so every selected record is reported. *)
   val _ =
+    if selectionActive then
+      (List.app (fn r =>
+         case verifyTheorem r of
+           Verified _ => print ("[check-selection] PASS record " ^ #name r ^ "\n")
+         | VerificationFailed e => print ("[check-selection] FAIL record " ^ #name r ^ ": " ^ #error e ^ "\n"))
+         selectedRecords;
+       List.app (fn d => if selectedName (DependentEval.definitionName d)
+                         then print ("[check-selection] PASS definition " ^ DependentEval.definitionName d ^ "\n")
+                         else ())
+         checkedDefinitions)
+    else
     case List.filter (fn (VerificationFailed _) => true | _ => false) (verifyAll ()) of
       [] => ()
     | failures =>
