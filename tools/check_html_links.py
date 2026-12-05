@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from functools import cache
 from html.parser import HTMLParser
 import os
 from pathlib import Path
@@ -81,7 +82,8 @@ def outline_errors(path):
             rows.append((num, name))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
-    errors = []
+    names = Counter(name for _, name in rows)
+    errors = [(name, "duplicate outline name") for name, count in names.items() if count > 1]
     for (number, name), (tag, href, label) in zip(rows, parser.entries):
         if path.stem == "outline_mktd1":
             destination = f"proofs/{name}.html"
@@ -115,7 +117,23 @@ def run_verification(root=SITE_DIR):
             pages[path] = page
         return pages[path]
 
+    @cache
+    def resolve_target(path):
+        target = path.resolve()
+        if target.is_dir():
+            target = (target / "index.html").resolve()
+        if not target.is_relative_to(root):
+            return target, "path escapes site root"
+        if not target.is_file():
+            return target, "missing file"
+        return target, None
+
     errors = []
+    for outline, database in (("outline_mktd1", "theory_db.json"), ("outline_mktd2", "nbg_library.json")):
+        base = root / "generated" / outline
+        if ((base.with_suffix(".txt").is_file() or (base.parent / database).is_file())
+                and not base.with_suffix(".html").is_file()):
+            errors.append((f"generated/{outline}.html", outline, "missing HTML outline"))
     scroll_errors = []
     checked_references = 0
     checked_anchors = 0
@@ -143,14 +161,9 @@ def run_verification(root=SITE_DIR):
                 target = root / decoded_path.lstrip("/")
             else:
                 target = path.parent / decoded_path
-            target = target.resolve()
-            if not target.is_relative_to(root):
-                errors.append((relative, link, "path escapes site root"))
-                continue
-            if target.is_dir():
-                target = target / "index.html"
-            if not target.is_file():
-                errors.append((relative, link, "missing file"))
+            target, error = resolve_target(target)
+            if error:
+                errors.append((relative, link, error))
                 continue
             # #:~:text=... is a browser directive, not an element ID. An ID can
             # precede the directive and still needs checking.

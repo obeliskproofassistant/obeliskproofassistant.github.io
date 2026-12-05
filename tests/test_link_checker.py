@@ -27,6 +27,7 @@ class LinkCheckerTests(unittest.TestCase):
     def test_outline_name_must_link_to_its_own_page(self):
         outline = "generated/outline_mktd1"
         self.write(outline + ".txt", "3.10   Thm thm_extensionality\n")
+        self.assertIn("missing HTML outline", [e[2] for e in self.report()["errors"]])
         self.write("generated/proofs/thm_extensionality.html", "statement")
         self.write(outline + ".html", '<span class="ol-name">thm_extensionality</span>')
         self.assertFalse(self.report()["ok"])
