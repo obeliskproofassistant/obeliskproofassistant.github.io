@@ -69,7 +69,8 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `AxmMetaInstantiation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Unchecked postulate. It requires that t is free for v in φ (Fm.FFI(t, v, φ)). One object-level instance is checked by the kernel (sequent_4_01_instantiation).
+- **Side Condition:** `Fm.FFI((t:A.Expression),v,𝛗)`
+- **Kernel Note:** Unchecked postulate (side condition: t is free for v in φ). One object-level instance is checked by the kernel (sequent_4_01_instantiation).
 - **Standalone Certificate:** [proofs/AxmMetaInstantiation.html](proofs/AxmMetaInstantiation.html)
 
 ### 4.02 `AxmMetaGeneralisation` — Generalisation (Axiom)

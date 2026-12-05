@@ -40,7 +40,7 @@ poly -q --use export_certificates_and_bundles.ML </dev/null
 
 - `index.html`: Master directory of all SML-generated HTML pages, proof certificates, and export bundles.
 - `mktd1_entries.html`: Complete unified reference for `MKTD1-system` and `MKTD2-system` with clickable Unicode, LaTeX, and ANSII formula rows.
-- `outline.html` & `outline.txt`: compact outline of every catalogue entry and checked library lemma (number, kind, name, statement, side condition).
+- `outline_mktd1.html` & `outline_mktd1.txt`: compact outline of every MKTD1 catalogue entry and checked library lemma (number, kind, name, statement, side condition); `outline_mktd2.html` & `.txt`: the same for MKTD2.
 - `symbols.html` & `symbols/*.html`: Complete clickable symbol registry and the personal symbol pages.
 - `nbg_propositions_as_types.html` & `proofpages/*.html`: Interactive step-by-step proof explorer for `MKTD1-system` and `MKTD2-system` theorems.
 - `certificates/nbg_propositions_as_types.lp`: Lambdapi / Dedukti proof certificate for the core `MKTD2-system` set-theoretic theorems.

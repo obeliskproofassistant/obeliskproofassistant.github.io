@@ -62,8 +62,8 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Scheme of Types (Unicode):** `((⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧) ─── (⟦[𝛃@Fm.Expression]⟧—→∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
-- **Side Condition:** `NFV(X,x,(𝛃:Fm))`
-- **Kernel Note:** Bernays' first quantifier rule, stated for theorems (empty context Γ = []). With a non-empty context the kernel rule also requires that x is not free in Γ (¬Ctx.IFV(x, Γ)).
+- **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,Γ))`
+- **Kernel Note:** Bernays' first quantifier rule, stated for theorems (empty context Γ = []); the second side condition is for the kernel rule with a context Γ.
 - **Standalone Certificate:** [proofs/RulForallAbstraction.html](proofs/RulForallAbstraction.html)
 
 ### 2.05 `RulExistsAbstraction` — Exists Abstraction (Inference Rule)
@@ -73,8 +73,8 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧) ─── ((∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧)—→⟦[𝛃@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PExisL_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
-- **Side Condition:** `NFV(X,x,(𝛃:Fm))`
-- **Kernel Note:** Bernays' second quantifier rule, stated for theorems (empty context Γ = []). With a non-empty context the kernel rule also requires that x is not free in Γ (¬Ctx.IFV(x, Γ)).
+- **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,Γ))`
+- **Kernel Note:** Bernays' second quantifier rule, stated for theorems (empty context Γ = []); the second side condition is for the kernel rule with a context Γ.
 - **Standalone Certificate:** [proofs/RulExistsAbstraction.html](proofs/RulExistsAbstraction.html)
 
 ### 2.06 `RulGeneralisation` — Generalisation (admissible rule) (Inference Rule)
@@ -644,13 +644,14 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Kernel rule EpsChoiceAx (PEpsChoiceAx_prf), a schema over object-level formulas φ: if some set satisfies φ, then εx.φ is such a set (a member of {x | φ} is a set satisfying φ, by 3.01). Nothing is said when no set satisfies φ. This is global choice for sets, as in Kelley's and Morse's systems; it gives a well-ordering of all sets. It is part of the core.
 - **Standalone Certificate:** [proofs/RulGlobalChoice.html](proofs/RulGlobalChoice.html)
 
-### 3.120 `RulInT` — InT: a derivation without reflection is a derivation in 𝘛 (Inference Rule)
+### 3.120 `RulInT` — InT: a derivation without reflection is a derivation in 𝘛 (WIP, quarantined: #8195) (Inference Rule)
 
-- **Identifier:** `RulInT` (entry `3.120`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `RulInT` (entry `3.120`, kind: `Inference Rule`, status: `Quarantined (WIP, #8195: the kernel refuses this rule)`)
 - **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── (𝘛,[]⊢𝛂))`
 - **Scheme of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── (𝘛,[]⊢[𝛂@Fm.Expression]))`
-- **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
-- **Kernel Note:** Kernel rule InT (PInT_prf): from (𝘍, Γ ⊢ φ), derived without Omnis (3.101), Credo (3.72) and without an unchecked general definition, derive (𝘛, Γ ⊢ φ). 𝘛 is the recursively axiomatised, incomplete theory; 𝘍 is its complete extension, the theory of the intended model. The axioms, definitions and logical rules belong to 𝘛; only Omnis and Credo are specific to 𝘍. The kernel checks the whole proof of the premise.
+- **Proof Term:** `(no kernel proof term linked yet)`
+- **Side Condition:** `premise derived without Omnis (3.101), Credo (3.72), an unchecked general definition`
+- **Kernel Note:** WIP, quarantined (#8195): the kernel refuses InT until its side condition is settled; it may also have to exclude rules other than Omnis and Credo. Kernel rule InT (PInT_prf): from (𝘍, Γ ⊢ φ), derived as the side condition says, derive (𝘛, Γ ⊢ φ). 𝘛 is the recursively axiomatised, incomplete theory; 𝘍 is its complete extension, the theory of the intended model. The axioms, definitions and logical rules belong to 𝘛; only Omnis and Credo are specific to 𝘍. The kernel checks the whole proof of the premise.
 - **Standalone Certificate:** [proofs/RulInT.html](proofs/RulInT.html)
 
 ### 3.121 `RulDescriptionBinder` — Definite description: ιx.φ is the unique class satisfying φ (Inference Rule)
