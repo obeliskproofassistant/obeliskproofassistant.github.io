@@ -331,6 +331,22 @@ class TestProofRegression(unittest.TestCase):
             self.assertRegex(html, f'href="../symbols/class-if-then-else.html"[^>]*>{word}</a>')
             self.assertIn(r"\href{../symbols/class-if-then-else.html}{\mathbf{" + word + "}}", html)
 
+    def test_symbol_summaries_identify_the_checked_system(self):
+        symbols = Path(SITE_DIR, "generated/symbols")
+        for slug, required in [
+            ("theory-eau", ("Earlier formulations", "unchecked postulates", "𝘍")),
+            ("conditionals-if-dep", ("Book notation", "MKTD1", "class membership")),
+        ]:
+            with self.subTest(slug=slug):
+                html = (symbols / (slug + ".html")).read_text(encoding="utf-8")
+                summary = re.search(r'<p class="section-desc">(.*?)</p>', html, re.S)
+                self.assertIsNotNone(summary)
+                for phrase in required:
+                    self.assertIn(phrase, summary[1])
+        conditional = (symbols / "conditionals-if-dep.html").read_text(encoding="utf-8")
+        for branch in ("true", "false"):
+            self.assertIn(f'href="../mktd2_record_thm_if_dep_{branch}_branch.html"', conditional)
+
     def test_retired_symbol_pages_absent(self):
         """One glyph, one meaning: page 03 (a second meaning of the antiquotation brackets) and the
         tau binder (no kernel constructor; duplicate of epsilon) are retired."""
