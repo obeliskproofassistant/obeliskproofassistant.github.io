@@ -82,8 +82,9 @@ def outline_errors(path):
             rows.append((num, name))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
-    names = Counter(name for _, name in rows)
-    errors = [(name, "duplicate outline name") for name, count in names.items() if count > 1]
+    # MKTD2 can use the same name for a context declaration and a checked record.
+    destinations = Counter(href for _, href, _ in parser.entries)
+    errors = [(href, "duplicate outline destination") for href, count in destinations.items() if count > 1]
     for (number, name), (tag, href, label) in zip(rows, parser.entries):
         if path.stem == "outline_mktd1":
             destination = f"proofs/{name}.html"

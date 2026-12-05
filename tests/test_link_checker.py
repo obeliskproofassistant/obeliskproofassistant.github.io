@@ -35,6 +35,20 @@ class LinkCheckerTests(unittest.TestCase):
                                      'thm_extensionality</a>')
         self.assertTrue(self.report()["ok"])
 
+    def test_mktd2_record_and_context_can_share_a_name(self):
+        outline = "generated/outline_mktd2"
+        name = "axm_extensionality"
+        self.write(outline + ".txt", f"NBG-001  Axm {name}\nP.1  Axm {name}\n")
+        tags = []
+        for namespace in ("record", "context"):
+            page = f"mktd2_{namespace}_{name}.html"
+            self.write("generated/" + page, name)
+            tags.append(f'<a class="ol-name" href="{page}">{name}</a>')
+        self.write(outline + ".html", "".join(tags))
+        self.assertTrue(self.report()["ok"])
+        self.write(outline + ".html", tags[0] * 2)
+        self.assertIn("duplicate outline destination", [e[2] for e in self.report()["errors"]])
+
     def test_single_double_unquoted_attributes_and_anchors(self):
         self.write("index.html", """<a href='other.html#yes'>one</a>
           <a href="other.html#old">two</a><a href=other.html#yes>three</a>
