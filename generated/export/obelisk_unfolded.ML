@@ -2237,6 +2237,17 @@ struct
 
   exception TypeError of string
 
+  (* [WHY] These Const names are polymorphic projection shorthands in checking
+     and reduction. Giving them an ordinary signature type (e.g. Nat -> Nat)
+     made an accepted application reduce to the ill-typed Fst/Snd of a numeral.
+     Local Var binders remain unrestricted; only signature declarations collide. *)
+  fun projectionName name = name = "fst" orelse name = "snd"
+  fun declarationName name =
+    if projectionName name then
+      raise TypeError ("Reserved projection constant: " ^ name)
+    else ()
+  fun projectionSignature ctx = List.app (fn (name, _) => declarationName name) ctx
+
   fun lookup (ctx: Context) (x: string) : Term =
     case List.find (fn (v, _) => v = x) ctx of
       SOME (_, ty) => ty
@@ -2637,9 +2648,9 @@ struct
   in
     (* A caller-supplied context is the signature for this invocation. Recursion
        below binders cannot promote local variables into constants. *)
-    fun infer ctx t = inferIn ctx ctx t
-    fun check ctx t expectedTy = checkIn ctx ctx t expectedTy
-    fun sortOf ctx a = sortOfIn ctx ctx a
+    fun infer ctx t = (projectionSignature ctx; inferIn ctx ctx t)
+    fun check ctx t expectedTy = (projectionSignature ctx; checkIn ctx ctx t expectedTy)
+    fun sortOf ctx a = (projectionSignature ctx; sortOfIn ctx ctx a)
   end
 
   (* Check declaration and return new context entry *)
@@ -2647,6 +2658,7 @@ struct
     case d of
       ValDecl (name, ty, expr) =>
         let
+          val _ = declarationName name
           val _ = sortOf ctx ty
           val _ = check ctx expr ty
         in
@@ -2655,6 +2667,7 @@ struct
 
     | FunDecl (name, params, retTy, body) =>
         let
+          val _ = declarationName name
           (* Construct dependent Pi type from parameters *)
           val fullTy = List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) retTy params
           val _ = sortOf ctx fullTy
@@ -2666,6 +2679,7 @@ struct
 
     | TypeDecl (name, params, body) =>
         let
+          val _ = declarationName name
           (* [WHY] #8079: the declared kind ends in the ACTUAL sort of `body`,
              not a hard-coded Universe 0 (which let a large type be declared
              small). *)
@@ -2701,7 +2715,7 @@ struct
                 then (name, "declared twice") :: acc
                 else acc
               val acc2 =
-                (ignore (sortOf (List.rev prev) ty); acc1)
+                (declarationName name; ignore (sortOf (List.rev prev) ty); acc1)
                 handle TypeError msg => (name, msg) :: acc1
             in
               go ((name, ty) :: prev, rest, acc2)
