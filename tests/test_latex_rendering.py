@@ -156,14 +156,20 @@ class TestLatexRendering(unittest.TestCase):
         entries_html = os.path.join(SITE_DIR, "generated", "mktd1_entries.html")
         with open(entries_html, "r", encoding="utf-8") as f:
             mtxt = f.read()
-        self.assertIn(r"\mathcal{E}", mtxt)
+        # The catalogue's incompleteness entries use F. E has its own symbol page.
+        with open(os.path.join(SITE_DIR, "generated", "symbols", "theory-eau.html"),
+                  encoding="utf-8") as page:
+            self.assertIn(r"\mathcal{E}", page.read())
         self.assertIn(r"\mathcal{F}", mtxt)
         # The typed interpretation notation mu_A is defined on the symbol pages; kernel entry notes
         # in mktd1_entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
         with open(os.path.join(SITE_DIR, "generated", "symbols.html"), "r", encoding="utf-8") as f:
             self.assertIn("μ_", f.read())
-        self.assertIn("Bezboruah", mtxt)
-        self.assertIn("CoNecessitation", mtxt)
+        for name in ("thm_loeb", "thm_second_incompleteness"):
+            with open(os.path.join(SITE_DIR, "generated", "proofs", name + ".html"),
+                      encoding="utf-8") as page:
+                self.assertIn("Postulated (Unchecked Kernel Schema, Not Derived)", page.read())
+        self.assertIn("axm_meta_conecessitation", mtxt)
 
         for dep_rel in [
             "embedding_anti.html",
