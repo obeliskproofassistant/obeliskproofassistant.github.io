@@ -42,29 +42,29 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/DefClassConditional.html](proofs/DefClassConditional.html)
 
-### 3.23 `DefSimpleConditional` — simple_if (polymorphic non-dependent conditional over Type) (Definition)
+### 3.23 `ThmSimpleConditional` — simple_if (polymorphic non-dependent conditional over Type) (Theorem)
 
-- **Identifier:** `DefSimpleConditional` (entry `3.23`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `∀(Tₑ:Type), ((simple_if(⟦Tₑ⟧):Bool→(⟦Tₑ⟧→(⟦Tₑ⟧→⟦Tₑ⟧)))∧∀(t₁:⟦Tₑ⟧)∀(t₂:⟦Tₑ⟧)((simple_if(⟦Tₑ⟧,true,t₁,t₂)=t₁)∧(simple_if(⟦Tₑ⟧,false,t₁,t₂)=t₂)))`
-- **Scheme of Types (Unicode):** `∀(Tₑ:Type), ((simple_if(⟦Tₑ⟧):Bool→(⟦Tₑ⟧→(⟦Tₑ⟧→⟦Tₑ⟧)))∧∀(t₁:⟦Tₑ⟧)∀(t₂:⟦Tₑ⟧)((simple_if(⟦Tₑ⟧,true,t₁,t₂)=t₁)∧(simple_if(⟦Tₑ⟧,false,t₁,t₂)=t₂)))`
-- **Proof Term:** `PKernelDef_prf ("DefSimpleConditional")  (1 kernel proof node)`
-- **Axioms Used:** `(none)`
-- **Definitions Used:** `DefSimpleConditional (this entry)`
-- **Kernel Prf Nodes:** `1`
-- **Kernel Note:** A polymorphic conditional on the elements of an arbitrary type T, given by its two computation rules. It belongs to the type-theoretic language (as in MKTD2); the conditional on classes in MKTD1 is 3.22, IF 𝛗 THEN A ELSE B FI.
-- **Standalone Certificate:** [proofs/DefSimpleConditional.html](proofs/DefSimpleConditional.html)
+- **Identifier:** `ThmSimpleConditional` (entry `3.23`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((⟦IF ⊤ THEN A ELSE B FI⟧=A)∧(⟦IF ⊥ THEN A ELSE B FI⟧=B)))`
+- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((⟦IF ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression])∧(⟦IF ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (658 kernel proof nodes)`
+- **Axioms Used:** `AxmPropVerum, RulClassComprehension, AxmPropNegElim, AxmPropExFalso, AxmPropDisjElim`
+- **Definitions Used:** `DefClassEq, DefIff, DefSubclass, DefIsSet`
+- **Kernel Prf Nodes:** `658`
+- **Kernel Note:** The polymorphic conditional simple_if(T, b, t1, t2) on the elements of a type T: in MKTD1 a type is a class and Bool is {⊤, ⊥}, so its two computation rules are those of the class conditional 3.22 with b = ⊤ and b = ⊥, derived from rule IfDef (#8183).
+- **Standalone Certificate:** [proofs/ThmSimpleConditional.html](proofs/ThmSimpleConditional.html)
 
-### 3.24 `DefDependentConditional` — if_dep (dependent conditional over (Bool → Type)) (Definition)
+### 3.24 `ThmDependentConditional` — if_dep (dependent conditional over (Bool → Type)) (Theorem)
 
-- **Identifier:** `DefDependentConditional` (entry `3.24`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `∀(Tₑ:Bool→Type), ((if_dep:Π(b:Bool),(⟦Tₑ(true)⟧→(⟦Tₑ(false)⟧→⟦Tₑ(b)⟧)))∧∀(b:Bool)∀(t₁:⟦Tₑ(true)⟧)∀(t₂:⟦Tₑ(false)⟧)((if_dep(b,t₁,t₂):⟦Tₑ(b)⟧)∧((if_dep(true,t₁,t₂)=t₁)∧(if_dep(false,t₁,t₂)=t₂))))`
-- **Scheme of Types (Unicode):** `∀(Tₑ:Bool→Type), ((if_dep:Π(b:Bool),(⟦Tₑ(true)⟧→(⟦Tₑ(false)⟧→⟦Tₑ(b)⟧)))∧∀(b:Bool)∀(t₁:⟦Tₑ(true)⟧)∀(t₂:⟦Tₑ(false)⟧)((if_dep(b,t₁,t₂):⟦Tₑ(b)⟧)∧((if_dep(true,t₁,t₂)=t₁)∧(if_dep(false,t₁,t₂)=t₂))))`
-- **Proof Term:** `PKernelDef_prf ("DefDependentConditional")  (1 kernel proof node)`
-- **Axioms Used:** `(none)`
-- **Definitions Used:** `DefDependentConditional (this entry)`
-- **Kernel Prf Nodes:** `1`
-- **Kernel Note:** The dependent version of 3.23: the type T(b) of the result depends on the Boolean b. The conditional on classes in MKTD1 is 3.22.
-- **Standalone Certificate:** [proofs/DefDependentConditional.html](proofs/DefDependentConditional.html)
+- **Identifier:** `ThmDependentConditional` (entry `3.24`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)(((x∈X)—→(⟦IF ⊤ THEN x ELSE y FI⟧∈⟦IF ⊤ THEN X ELSE Y FI⟧))∧((y∈Y)—→(⟦IF ⊥ THEN x ELSE y FI⟧∈⟦IF ⊥ THEN X ELSE Y FI⟧))))`
+- **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([x@Class.Expression]∈[X@Class.Expression])—→(⟦IF ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))∧(([y@Class.Expression]∈[Y@Class.Expression])—→(⟦IF ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))))`
+- **Proof Term:** `PForaR_prf (...)  (2959 kernel proof nodes)`
+- **Axioms Used:** `AxmPropVerum, RulClassComprehension, AxmPropNegElim, AxmPropExFalso, AxmPropDisjElim, AxmRightInSound, AxmLeftInSound`
+- **Definitions Used:** `DefClassEq, DefIff, DefSubclass, DefIsSet`
+- **Kernel Prf Nodes:** `2959`
+- **Kernel Note:** The dependent version of 3.23: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type IF b THEN X ELSE Y FI; derived from rule IfDef (#8183), as MKTD2 proves thm_85 and thm_86.
+- **Standalone Certificate:** [proofs/ThmDependentConditional.html](proofs/ThmDependentConditional.html)
 
 ### 3.25 `DefValueAtArg` — Evaluation of a [function|class-function|family] (Definition)
 

@@ -673,7 +673,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathsf{valOf}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/valof-op.html`
-- **Definition**: [Defined Operator] Formal Definition (DefDependentConditional (3.24)): Value / fiber evaluation of a class relation at argument x: F(x) = ⋃{y | (x,y) ∈ F}.
+- **Definition**: [Defined Operator] Formal Definition (ThmDependentConditional (3.24)): Value / fiber evaluation of a class relation at argument x: F(x) = ⋃{y | (x,y) ∈ F}.
 
 ### 97. `mu_A` (Explicit Typed Term Interpretation / Valuation (mu_A : A.Expression -> Class.Expression))
 - **ASCII**: `mu_A`
@@ -785,21 +785,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathsf{simple\_if}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/simple-if.html`
-- **Definition**: [Defined Operator] Formal Definition (DefSimpleConditional (3.23)): Polymorphic non-dependent conditional over Tₑ:Type: simple_if(Tₑ,⊤,t₁,t₂)=t₁ ∧ simple_if(Tₑ,⊥,t₁,t₂)=t₂.
+- **Definition**: [Defined Operator] Formal Definition (ThmSimpleConditional (3.23)): Polymorphic non-dependent conditional over Tₑ:Type: simple_if(Tₑ,⊤,t₁,t₂)=t₁ ∧ simple_if(Tₑ,⊥,t₁,t₂)=t₂.
 
 ### 113. `if_dep` (Dependent conditional functional symbol (if_dep))
 - **ASCII**: `if_dep`
 - **LaTeX**: `\mathsf{if}_{\mathsf{dep}}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/conditionals-if-dep.html`
-- **Definition**: [Defined Operator] Formal Definition (DefDependentConditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
+- **Definition**: [Defined Operator] Formal Definition (ThmDependentConditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
 
 ### 114. `if_dep` (Dependent conditional functional symbol (if_dep))
 - **ASCII**: `if_dep`
 - **LaTeX**: `\mathsf{if}_{\mathsf{dep}}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/conditionals-if-dep.html`
-- **Definition**: [Defined Operator] Formal Definition (DefDependentConditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
+- **Definition**: [Defined Operator] Formal Definition (ThmDependentConditional (3.24)): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
 
 ### 115. `singleton` (Has exactly one element unary predicate symbol)
 - **ASCII**: `singleton`
@@ -1345,7 +1345,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (235 registered tokens a
 - **LaTeX**: `\mathsf{Bool}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/bool-sort.html`
-- **Definition**: [Primitive Semantic Type] Natural-Language Definition: The 2-element semantic truth-value conglomerate inhabited by truth values (⊤/true, ⊥/false) and eliminated by simple_if (DefSimpleConditional (3.23)) and if_dep (DefDependentConditional (3.24)).
+- **Definition**: [Primitive Semantic Type] Natural-Language Definition: The 2-element semantic truth-value conglomerate inhabited by truth values (⊤/true, ⊥/false) and eliminated by simple_if (ThmSimpleConditional (3.23)) and if_dep (ThmDependentConditional (3.24)).
 
 ### 193. `true` (Boolean truth value (true : Bool, distinct from formula Verum T / top and Unit type))
 - **ASCII**: `true`

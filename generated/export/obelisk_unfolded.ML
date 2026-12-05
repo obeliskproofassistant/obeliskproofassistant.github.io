@@ -1868,6 +1868,56 @@ struct
     | definitionParams (DefClass _) = []
     | definitionParams (DefOperator (_, n, _)) = List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
 
+  (* [WHY] #8193 (from #8155, docs/models/mktd2_model.tex, "Constants and registered
+     definitions"): a membership rewrite  z in c(args) == body  is sound in the class model only
+     if body is false whenever z is a proper class, because a proper class belongs to no class.
+     properClassFalse m body is a syntactic sufficient condition: body is (a conjunction with)
+     Set(m) or m in X, a conjunction Set(a) and m = a, a disjunction of two such bodies, or an
+     existential over such a body (the impredicative encodings of andP, orP and existsP above).
+     omega is the one exception, false for proper m because V is inductive (Q := V); it is
+     listed in membershipGuardExceptions with that reason. *)
+  val membershipGuardExceptions : (string * string) list = [
+    ("omega", "forall Q (Ind Q -> m in Q) fails at Q = V, which is inductive")
+  ]
+
+  fun properClassFalse (m: string) (body: Term) : bool =
+    let
+      fun isM (Var x) = x = m
+        | isM _ = false
+      fun go t =
+        case t of
+          App (Const "Set", x) => isM x
+        | App (App (Const "In", x), _) => isM x
+        | Sigma (_, App (Const "Set", a), Id (TClass, x, a')) => isM x andalso a = a'
+        | Sigma (_, a, b) => go a orelse go b
+        (* orP: Pi C:Prop. (a -> C) -> (b -> C) -> C *)
+        | Pi (c, TProp, Pi (_, Pi (_, a, Var c1), Pi (_, Pi (_, b, Var c2), Var c3))) =>
+            c = c1 andalso c = c2 andalso c = c3 andalso go a andalso go b
+        (* existsP: Pi C:Prop. (Pi x:A. b -> C) -> C, with x not the member variable *)
+        | Pi (c, TProp, Pi (_, Pi (x, _, Pi (_, b, Var c1)), Var c2)) =>
+            c = c1 andalso c = c2 andalso x <> m andalso go b
+        | _ => false
+    in
+      go body
+    end
+
+  (* NONE when the definition passes the membership guard condition, SOME reason otherwise *)
+  fun membershipGuardViolation (d: Definition) : string option =
+    let
+      fun need ms body =
+        if List.all (fn m => properClassFalse m body) ms then NONE
+        else SOME ("membership definition " ^ definitionName d ^
+                   " is not false for a proper-class member (#8193)")
+    in
+      case d of
+        DefMember (c, _, body) =>
+          if List.exists (fn (e, _) => e = c) membershipGuardExceptions then NONE
+          else need ["%0"] body
+      | DefMemberTyped (_, _, body) => need ["%0"] body
+      | DefPairMember (_, _, body) => need ["%x", "%y"] body
+      | _ => NONE
+    end
+
   (* constants occurring in a term *)
   fun constsOf (t: Term) : string list =
     case t of
@@ -8611,6 +8661,13 @@ struct
     in
       List.app (visit []) heads
     end
+
+  (* #8193: every membership definition is false for a proper-class member (see
+     DependentEval.properClassFalse and the MKTD2 model article). *)
+  val _ =
+    List.app (fn d => case DependentEval.membershipGuardViolation d of
+                        NONE => () | SOME reason => raise Fail reason)
+      DependentEval.definitionTable
 
   (* Mandatory load-time verification of all MKTD2-system theorems *)
   val _ =

@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
 
-Agent-friendly Markdown edition of all 56 kernel theorems and inference rules in `MKTD1-system`.
+Agent-friendly Markdown edition of all 58 kernel theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
@@ -148,6 +148,30 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `555`
 - **Kernel Note:** Kernel proof term (thm_on_is_ordinal and thm_on_is_transitive : Thm); combined with thm_not_in_self, this directly yields the Burali-Forti properness theorem (thm_burali_forti_on_proper : Proper(On)).
 - **Standalone Certificate:** [proofs/ThmOrdinalsIsOrdinal.html](proofs/ThmOrdinalsIsOrdinal.html)
+
+### 3.23 `ThmSimpleConditional` — simple_if (polymorphic non-dependent conditional over Type) (Theorem)
+
+- **Identifier:** `ThmSimpleConditional` (entry `3.23`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((⟦IF ⊤ THEN A ELSE B FI⟧=A)∧(⟦IF ⊥ THEN A ELSE B FI⟧=B)))`
+- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((⟦IF ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression])∧(⟦IF ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (658 kernel proof nodes)`
+- **Axioms Used:** `AxmPropVerum, RulClassComprehension, AxmPropNegElim, AxmPropExFalso, AxmPropDisjElim`
+- **Definitions Used:** `DefClassEq, DefIff, DefSubclass, DefIsSet`
+- **Kernel Prf Nodes:** `658`
+- **Kernel Note:** The polymorphic conditional simple_if(T, b, t1, t2) on the elements of a type T: in MKTD1 a type is a class and Bool is {⊤, ⊥}, so its two computation rules are those of the class conditional 3.22 with b = ⊤ and b = ⊥, derived from rule IfDef (#8183).
+- **Standalone Certificate:** [proofs/ThmSimpleConditional.html](proofs/ThmSimpleConditional.html)
+
+### 3.24 `ThmDependentConditional` — if_dep (dependent conditional over (Bool → Type)) (Theorem)
+
+- **Identifier:** `ThmDependentConditional` (entry `3.24`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)(((x∈X)—→(⟦IF ⊤ THEN x ELSE y FI⟧∈⟦IF ⊤ THEN X ELSE Y FI⟧))∧((y∈Y)—→(⟦IF ⊥ THEN x ELSE y FI⟧∈⟦IF ⊥ THEN X ELSE Y FI⟧))))`
+- **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([x@Class.Expression]∈[X@Class.Expression])—→(⟦IF ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))∧(([y@Class.Expression]∈[Y@Class.Expression])—→(⟦IF ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))))`
+- **Proof Term:** `PForaR_prf (...)  (2959 kernel proof nodes)`
+- **Axioms Used:** `AxmPropVerum, RulClassComprehension, AxmPropNegElim, AxmPropExFalso, AxmPropDisjElim, AxmRightInSound, AxmLeftInSound`
+- **Definitions Used:** `DefClassEq, DefIff, DefSubclass, DefIsSet`
+- **Kernel Prf Nodes:** `2959`
+- **Kernel Note:** The dependent version of 3.23: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type IF b THEN X ELSE Y FI; derived from rule IfDef (#8183), as MKTD2 proves thm_85 and thm_86.
+- **Standalone Certificate:** [proofs/ThmDependentConditional.html](proofs/ThmDependentConditional.html)
 
 ### 3.37 `ThmFamilyEvaluation` — Evaluation of “Family Value” via semi-singleton subsets (Theorem)
 
