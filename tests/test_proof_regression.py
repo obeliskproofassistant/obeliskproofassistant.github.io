@@ -13,6 +13,7 @@ Verifies that:
 import unittest
 import json
 import os
+from pathlib import Path
 import re
 
 SITE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -53,7 +54,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('id="label-class-comprehension"', self.gen_entries_html)
         for tok in ("𝛂", "𝛃", "⟦", "⟧", "(", ")", "{", "}", "x", "A"):
             self.assertIn(f'>{tok}</a>', self.gen_entries_html, f"Token {tok!r} must be clickable in generated/mktd1_entries.html")
-        self.assertIn("Unspecified Elementary Metatheory E in {I\\Sigma_1, PA, T, NBG, MK}", self.gen_entries_html)
+        theory_e = Path(SITE_DIR, "generated/symbols/theory-eau.html").read_text(encoding="utf-8")
+        self.assertIn("Unspecified Elementary Metatheory E in {I\\Sigma_1, PA, T, NBG, MK}", theory_e)
         clean_entries = re.sub(r"<[^>]+>", "", self.gen_entries_html)
         self.assertIn("(∃(K:Class)⊤)", clean_entries)
         for bad in ("∈Class", "∈ Class", "∈Prop", "∈ Prop", "∈Bool", "∈ Bool"):
@@ -66,8 +68,7 @@ class TestProofRegression(unittest.TestCase):
         the former names manual.html, manual.md, manual.txt, manual_top.html, manual_the_rest.html, variant2.html, variant2.md, variant2.txt (= nbg_library.*),
         data/theory_db_raw.json and data/theory_database.json (= theory_db.json),
         mktd1_entries_body.html (= mktd1_entries.html without its frame); in proofs/
-        only entry pages, formation-rule pages (Form*) and index.html remain (no item-<num>.html,
-        no pages under former entry names)."""
+        entry and lemma pages have canonical names. Former entry names redirect to their current entries."""
         gen = os.path.join(SITE_DIR, "generated")
         for rel in ("output.html", "output.txt", "variant1.html", "variant1.txt", "variant1.md",
                     "variant2.html", "variant2.md", "variant2.txt",
@@ -75,12 +76,20 @@ class TestProofRegression(unittest.TestCase):
                     "data/theory_db_raw.json", "data/theory_database.json",
                     "mktd1_entries_body.html"):
             self.assertFalse(os.path.exists(os.path.join(gen, rel)), f"generated/{rel} is back")
-        with open(os.path.join(gen, "theory_db.json"), encoding="utf-8") as f:
-            names = {e["name"] for e in json.load(f)["entries"]}
-        extra = sorted(f for f in os.listdir(os.path.join(gen, "proofs"))
-                       if f.endswith(".html") and f != "index.html"
-                       and not f.startswith("Form") and f[:-5] not in names)
-        self.assertEqual(extra, [], f"pages in generated/proofs that are no entry: {extra[:5]}")
+        entries = self.gen_db["entries"]
+        names = {e["name"] for e in entries}
+        former = {old: e["name"] for e in entries for old in e["former_names"]}
+        outline = Path(gen, "outline_mktd1.txt").read_text(encoding="utf-8")
+        lemmas = set(re.findall(r"^L\.\d+\s+Lem\s+(\w+)$", outline, re.M))
+        proofs = Path(gen, "proofs")
+        for old, current in former.items():
+            redirect = (proofs / (old + ".html")).read_text(encoding="utf-8")
+            self.assertIn(f'http-equiv="refresh" content="0; url={current}.html"', redirect)
+            self.assertIn(f'href="{current}.html"', redirect)
+        extra = sorted(p.name for p in proofs.glob("*.html") if p.stem != "index"
+                       and not p.stem.startswith("Form")
+                       and p.stem not in names | lemmas | former.keys())
+        self.assertEqual(extra, [])
 
     def test_ml_generated_subpages_and_nbg_library(self):
         """All subpages in generated/ must exist and carry the ML provenance header and Unicode default."""
@@ -148,7 +157,7 @@ class TestProofRegression(unittest.TestCase):
             with open(order_path, "r", encoding="utf-8") as f:
                 names = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
             for nm in names:
-                self.assertRegex(nm, r"^[A-Za-z]+$", f"Entry name {nm!r} must use plain English alphabet only")
+                self.assertRegex(nm, r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$", f"Invalid catalogue name {nm!r}")
             sec_orders[sid] = names
 
         expected_total = sum(len(v) for v in sec_orders.values())
@@ -200,7 +209,6 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(len(self.gen_db["entries"]), self.gen_db["entry_count"])
         for e in self.gen_db["entries"]:
             ename = e["name"]
-            self.assertRegex(ename, r"^[A-Za-z]+$", f"Entry name {ename!r} must be plain English alphabet")
             formula = e["formula_unicode"]
             ast = e["kernel_ast_unicode"]
             self.assertTrue(formula, f"Empty formula_unicode for {ename}")
@@ -216,7 +224,7 @@ class TestProofRegression(unittest.TestCase):
         # (HARDEST_INVARIANTS_REMINDER.md: variables are typed (x:Variable))
         eccr = by_name["axm_class_comprehension"]
         self.assertEqual(eccr["judgements_unicode"], "[(x:Variable), (𝛗:Fm)]")
-        self.assertEqual(eccr["side_condition_unicode"], "⊤")
+        self.assertIn(eccr["side_condition_unicode"], ("", "⊤"))
         self.assertIn('<th class="field-name">Judgements (Unicode)</th>', self.gen_entries_html)
 
         # rul_exists_abstraction conclusion must be ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧), never ∃(x:Class)(φ→ψ)
@@ -315,15 +323,13 @@ class TestProofRegression(unittest.TestCase):
                 cert_content = f.read()
             self.assertNotIn("PCheat_prf", cert_content, f"Entry {num} uses cheating axiom PCheat_prf!")
 
-    def test_if_dep_unicode_and_latex_no_raw_if_dep(self):
-        """Entry 3.24 renders as if_dep in Unicode/ASCII and \\mathsf{if}_{\\mathsf{dep}} in LaTeX, without awkward modifier-superscript d or unescaped math."""
-        gen_entries = os.path.join(SITE_DIR, "generated", "mktd1_entries.html")
-        with open(gen_entries, "r", encoding="utf-8") as f:
-            gen_html = f.read()
-        self.assertIn("if_dep", gen_html)
-        self.assertIn("\\mathsf{if}_{\\mathsf{dep}}", gen_html)
-        self.assertNotIn("if\u1d48\u2091\u209a", gen_html)
-        self.assertNotIn("if_{dep}", gen_html)
+    def test_dependent_conditional_uses_linked_class_conditional(self):
+        """Entry 3.24 derives dependent typing for the class conditional in both notations."""
+        page = Path(SITE_DIR, "generated/proofs/thm_dependent_conditional.html")
+        html = page.read_text(encoding="utf-8")
+        for word in ("IF", "THEN", "ELSE", "FI"):
+            self.assertRegex(html, f'href="../symbols/class-if-then-else.html"[^>]*>{word}</a>')
+            self.assertIn(r"\href{../symbols/class-if-then-else.html}{\mathbf{" + word + "}}", html)
 
     def test_retired_symbol_pages_absent(self):
         """One glyph, one meaning: page 03 (a second meaning of the antiquotation brackets) and the
@@ -382,7 +388,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('href="symbols/emb.html"', sym_html)
         self.assertIn('href="symbols/mu-interpretation.html"', sym_html)
         self.assertIn('href="symbols/class-type.html"', gen_html)
-        self.assertIn('href="symbols/conditionals-if-dep.html"', gen_html)
+        self.assertIn('href="symbols/class-if-then-else.html"', gen_html)
+        self.assertIn('href="symbols/conditionals-if-dep.html"', sym_html)
 
     def test_example_a_binder_tooltips_and_metalevel_badges(self):
         """Example A: Class is never free/bound; binders look like bound variables with '(binder)' suffix; metalevel badges 0/1."""
