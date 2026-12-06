@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
 
-Agent-friendly Markdown edition of all 66 kernel theorems and inference rules in `MKTD1-system`.
+Agent-friendly Markdown edition of all 68 kernel theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
@@ -87,7 +87,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/rul_generalisation.html](proofs/rul_generalisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.132) (3.01-3.132)
+## 3. Set/Class-Theoretic Foundations (3.01-3.138) (3.01-3.138)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -756,6 +756,28 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_big_domain, def_iff, def_empty_set, def_subclass, def_class_eq, def_has_concentrated_values, def_flat_values, def_pure_graph, def_family, def_is_set_valued, def_class_function, def_inductive_class, def_omega, def_is_set, def_set_function, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_transfinite_approximation`
 - **Kernel Prf Nodes:** `3345`
 - **Standalone Certificate:** [proofs/thm_empty_recursion_approximation.html](proofs/thm_empty_recursion_approximation.html)
+
+### 3.137 `thm_m_root` — The root of an M-tree has an admissible label (Theorem)
+
+- **Identifier:** `thm_m_root` (entry `3.137`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)((t∈MType(B))—→(t(∅)∈Dom(B))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))—→([t@Class.Expression](∅)∈Dom([B@Class.Expression]))))`
+- **Proof Term:** `PForaR_prf (...)  (213 kernel proof nodes)`
+- **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
+- **Definitions Used:** `def_m_type, def_iff, def_m_invariant`
+- **Kernel Prf Nodes:** `213`
+- **Standalone Certificate:** [proofs/thm_m_root.html](proofs/thm_m_root.html)
+
+### 3.138 `thm_m_branch` — Every enabled branch of an M-tree is an M-tree (Theorem)
+
+- **Identifier:** `thm_m_branch` (entry `3.138`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)∀(b:Class)((t∈MType(B))—→((b∈B(t(∅)))—→(MTail(t,(t(∅),b))∈MType(B)))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))—→(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))—→(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈MType([B@Class.Expression])))))`
+- **Proof Term:** `PForaR_prf (...)  (505 kernel proof nodes)`
+- **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
+- **Definitions Used:** `def_m_type, def_iff, def_m_invariant, def_is_set`
+- **Kernel Prf Nodes:** `505`
+- **Standalone Certificate:** [proofs/thm_m_branch.html](proofs/thm_m_branch.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 

@@ -271,7 +271,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/rul_generalisation.html](proofs/rul_generalisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.132) (3.01-3.132)
+## 3. Set/Class-Theoretic Foundations (3.01-3.138) (3.01-3.138)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -1790,6 +1790,72 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_big_domain, def_iff, def_empty_set, def_subclass, def_class_eq, def_has_concentrated_values, def_flat_values, def_pure_graph, def_family, def_is_set_valued, def_class_function, def_inductive_class, def_omega, def_is_set, def_set_function, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_transfinite_approximation`
 - **Kernel Prf Nodes:** `3345`
 - **Standalone Certificate:** [proofs/thm_empty_recursion_approximation.html](proofs/thm_empty_recursion_approximation.html)
+
+### 3.133 `def_m_paths` — Finite address words built from nil and cons (Definition)
+
+- **Identifier:** `def_m_paths` (entry `3.133`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(MPaths={p|∀(X:Class)(((∅∈X)∧∀(c:Class)∀(q:Class)(((c set)∧(q∈X))—→((c,q)∈X)))—→(p∈X))})`
+- **Scheme of Types (Unicode):** `(MPaths={[p@Class.Expression]|∀([X@Variable]:[Class@Type])(((∅∈[X@Class.Expression])∧∀([c@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([c@Class.Expression] set)∧([q@Class.Expression]∈[X@Class.Expression]))—→(([c@Class.Expression],[q@Class.Expression])∈[X@Class.Expression])))—→([p@Class.Expression]∈[X@Class.Expression]))})`
+- **Proof Term:** `PKernelDef_prf ("def_m_paths")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_m_paths (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Standalone Certificate:** [proofs/def_m_paths.html](proofs/def_m_paths.html)
+
+### 3.134 `def_m_tail` — Restrict a tree to a first letter (Definition)
+
+- **Identifier:** `def_m_tail` (entry `3.134`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(t:Class)∀(c:Class)(MTail(t,c)={z|∃(q:Class)∃(a:Class)((z=(q,a))∧(((c,q),a)∈t))}))`
+- **Scheme of Types (Unicode):** `(∀([t@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(MTail([t@Class.Expression],[c@Class.Expression])={[z@Class.Expression]|∃([q@Variable]:[Class@Type])∃([a@Variable]:[Class@Type])(([z@Class.Expression]=([q@Class.Expression],[a@Class.Expression]))∧((([c@Class.Expression],[q@Class.Expression]),[a@Class.Expression])∈[t@Class.Expression]))}))`
+- **Proof Term:** `PKernelDef_prf ("def_m_tail")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_m_tail (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Standalone Certificate:** [proofs/def_m_tail.html](proofs/def_m_tail.html)
+
+### 3.135 `def_m_invariant` — Collections of valid polynomial trees closed under branch observation (Definition)
+
+- **Identifier:** `def_m_invariant` (entry `3.135`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)(MInvariant(B,X)←→(∀(t:Class)((t∈X)—→((t(∅)∈Dom(B))∧((∀(b:Class)((b∈B(t(∅)))—→(MTail(t,(t(∅),b))∈X)))∧((t function)∧(PureGraph(t)∧((∅∈Dom(t))∧∀(p:Class)((p∈Dom(t))—→((p∈MPaths)∧((p=∅)∨∃(i:Class)∃(q:Class)((i∈B(t(∅)))∧(p=((t(∅),i),q)))))))))))))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(MInvariant([B@Class.Expression],[X@Class.Expression])←→(∀([t@Variable]:[Class@Type])(([t@Class.Expression]∈[X@Class.Expression])—→(([t@Class.Expression](∅)∈Dom([B@Class.Expression]))∧((∀([b@Variable]:[Class@Type])(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))—→(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈[X@Class.Expression])))∧(([t@Class.Expression] function)∧(PureGraph([t@Class.Expression])∧((∅∈Dom([t@Class.Expression]))∧∀([p@Variable]:[Class@Type])(([p@Class.Expression]∈Dom([t@Class.Expression]))—→(([p@Class.Expression]∈MPaths)∧(([p@Class.Expression]=∅)∨∃([i@Variable]:[Class@Type])∃([q@Variable]:[Class@Type])(([i@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))∧([p@Class.Expression]=(([t@Class.Expression](∅),[i@Class.Expression]),[q@Class.Expression])))))))))))))))`
+- **Proof Term:** `PKernelDef_prf ("def_m_invariant")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_m_invariant (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Standalone Certificate:** [proofs/def_m_invariant.html](proofs/def_m_invariant.html)
+
+### 3.136 `def_m_type` — MType(B): coinductive polynomial trees (Definition)
+
+- **Identifier:** `def_m_type` (entry `3.136`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(B:Class)(MType(B)={t|∃(X:Class)((t∈X)∧MInvariant(B,X))}))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(MType([B@Class.Expression])={[t@Class.Expression]|∃([X@Variable]:[Class@Type])(([t@Class.Expression]∈[X@Class.Expression])∧MInvariant([B@Class.Expression],[X@Class.Expression]))}))`
+- **Proof Term:** `PKernelDef_prf ("def_m_type")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_m_type (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Standalone Certificate:** [proofs/def_m_type.html](proofs/def_m_type.html)
+
+### 3.137 `thm_m_root` — The root of an M-tree has an admissible label (Theorem)
+
+- **Identifier:** `thm_m_root` (entry `3.137`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)((t∈MType(B))—→(t(∅)∈Dom(B))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))—→([t@Class.Expression](∅)∈Dom([B@Class.Expression]))))`
+- **Proof Term:** `PForaR_prf (...)  (213 kernel proof nodes)`
+- **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
+- **Definitions Used:** `def_m_type, def_iff, def_m_invariant`
+- **Kernel Prf Nodes:** `213`
+- **Standalone Certificate:** [proofs/thm_m_root.html](proofs/thm_m_root.html)
+
+### 3.138 `thm_m_branch` — Every enabled branch of an M-tree is an M-tree (Theorem)
+
+- **Identifier:** `thm_m_branch` (entry `3.138`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)∀(b:Class)((t∈MType(B))—→((b∈B(t(∅)))—→(MTail(t,(t(∅),b))∈MType(B)))))`
+- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))—→(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))—→(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈MType([B@Class.Expression])))))`
+- **Proof Term:** `PForaR_prf (...)  (505 kernel proof nodes)`
+- **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
+- **Definitions Used:** `def_m_type, def_iff, def_m_invariant, def_is_set`
+- **Kernel Prf Nodes:** `505`
+- **Standalone Certificate:** [proofs/thm_m_branch.html](proofs/thm_m_branch.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
