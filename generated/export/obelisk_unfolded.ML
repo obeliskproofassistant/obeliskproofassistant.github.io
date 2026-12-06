@@ -4849,15 +4849,77 @@ struct
         ExIntro ("K", TClass, Eq (App (Const "CardOf", Var "K")) Omega) Omega (Const "pst_cardof_omega"))
   }
 
-  (* 53. On is Cardinal Class: Card(On) -- Derived by Argon from def_is_card + pst_cardof_on *)
-  val thm_53_on_card : TheoremRecord = {
-    id = 53,
-    name = "thm_on_card",
-    statement = App (Const "Card", Const "On"),
-    proofProgram =
-      App (Snd (App (#proofProgram def_51_is_card, Const "On")),
-        ExIntro ("K", TClass, Eq (App (Const "CardOf", Var "K")) (Const "On")) (Const "On") (Const "pst_cardof_on"))
-  }
+  (* 53. Use V as the witness for Card(On). If an injection f sent V into a
+     set a, separate from a the outputs of inputs that omit their own output.
+     This diagonal is a set. Its image under f gives a contradiction. *)
+  val thm_53_on_card : TheoremRecord =
+    let
+      val on = Const "On"
+      val bot = Const "False"
+      fun apps f args = List.foldl (fn (x, g) => App (g, x)) f args
+      fun asType ty body = Let ("typed%", ty, body, Var "typed%")
+      fun comprehension x body = App (Const "Kappa", Lam (x, TClass, body))
+      fun neg p = Impl p bot
+      fun memberSet x a h = ExIntro ("container%", TClass, In x (Var "container%")) a h
+      val a = Var "a%"
+      val f = Var "f%"
+      val z = Var "z%"
+      val s = Var "s%"
+      fun edge u v = In (apps (Const "DunaevPair") [u,v]) f
+      fun totalAt u v = And (In v a) (edge u v)
+      val total = Forall "u%" TClass (Impl (In (Var "u%") UnivV)
+                    (Exists "v%" TClass (totalAt (Var "u%") (Var "v%"))))
+      val injective = Forall "u%" TClass (Forall "v%" TClass (Forall "w%" TClass
+        (Impl (edge (Var "u%") (Var "w%")) (Impl (edge (Var "v%") (Var "w%"))
+          (Eq (Var "u%") (Var "v%"))))))
+      val graph = And (Func f) (And total injective)
+      val le = apps (Const "CardLessEq") [UnivV,a]
+      val eligible = comprehension "a%" (And (In a on) le)
+      fun omitted u v = And (edge u v) (neg (In v u))
+      fun diagonalBody v = And (In v a) (Exists "s%" TClass (omitted s v))
+      fun diagonalMember v = And (IsSet v) (diagonalBody v)
+      val diagonal = comprehension "z%" (diagonalBody z)
+      val diagonalSub = Lam ("z%", TClass, Lam ("hz%", In z diagonal,
+                          Fst (Snd (asType (diagonalMember z) (Var "hz%")))))
+      val diagonalSet = apps (Const "axm_heredity")
+                          [diagonal,a,Pair (diagonalSub, Var "setA%")]
+      val diagonalInV = asType (And (IsSet diagonal) (Const "True")) (Pair (diagonalSet, TrueIntro))
+      val output = Var "output%"
+      val zInA = Fst output
+      val edgeDZ = Snd output
+      val sourceEq = apps (Snd (Snd (Var "graph%"))) [diagonal,s,z,edgeDZ,Fst (Var "omits%")]
+      val zInS = Transport (TClass, Lam ("w%", TClass, In z (Var "w%")),
+                           diagonal, s, sourceEq, Var "inside%")
+      val outside = Lam ("inside%", In z diagonal,
+        ExElim (Snd (Snd (asType (diagonalMember z) (Var "inside%")))) bot
+          ("s%", TClass, omitted s z) "omits%" (App (Snd (Var "omits%"), zInS)))
+      val inside = asType (In z diagonal) (asType (diagonalMember z)
+        (Pair (memberSet z a zInA, Pair (zInA,
+          ExIntro ("s%", TClass, omitted s z) diagonal (Pair (edgeDZ, Var "outside%"))))))
+      val contradiction = ExElim (apps (Fst (Snd (Var "graph%"))) [diagonal,diagonalInV])
+        bot ("z%", TClass, totalAt diagonal z) "output%"
+        (Let ("outside%", neg (In z diagonal), outside, App (Var "outside%", inside)))
+      val memberEligible = And (IsSet a) (And (In a on) le)
+      val emptyFamily = Lam ("a%", TClass, Lam ("ha%", In a eligible,
+        Let ("elig%", memberEligible, Var "ha%",
+          Let ("setA%", IsSet a, Fst (Var "elig%"),
+            ExElim (asType (Exists "f%" TClass graph) (Snd (Snd (Var "elig%")))) bot
+              ("f%", TClass, graph) "graph%" contradiction))))
+      val cardV = App (Const "CardOf", UnivV)
+      val inter = App (Const "Inter", eligible)
+      val forward = Lam ("h%", In z cardV, Fst (asType (And (In z on) (In z inter)) (Var "h%")))
+      val allMembers = Lam ("a%", TClass, Lam ("ha%", In a eligible,
+        apps (Const "pst_false_elim") [In z a, apps (Var "emptyFamily%") [a,Var "ha%"]]))
+      val backward = Lam ("h%", In z on, asType (And (In z on) (In z inter))
+        (Pair (Var "h%", asType (And (IsSet z) (Forall "a%" TClass (Impl (In a eligible) (In z a))))
+          (Pair (memberSet z on (Var "h%"), allMembers)))))
+      val cardEq = Let ("emptyFamily%", Forall "a%" TClass (neg (In a eligible)), emptyFamily,
+        apps (Const "axm_extensionality") [cardV,on,Lam ("z%", TClass, Pair (forward,backward))])
+    in
+      {id = 53, name = "thm_on_card", statement = App (Const "Card", on),
+       proofProgram = App (Snd (App (#proofProgram def_51_is_card, on)),
+         ExIntro ("K", TClass, Eq (App (Const "CardOf", Var "K")) on) UnivV cardEq)}
+    end
 
   (* 54. Universal Class Not Cardinal: ~Card(V) -- Derived by Argon from def_is_card + pst_cardof_never_v *)
   val thm_54_v_not_card : TheoremRecord = {
@@ -9238,8 +9300,8 @@ struct
     ("pst_peirce", "logic", "Peirce's law"),
     ("pst_peano_zero_not_succ", "system", "0 is not a successor in the type Nat"),
     ("pst_peano_succ_inj", "system", "the successor of the type Nat is injective"),
-    ("pst_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 def_cardinality; MKTD1 3.65 proves Card(omega) only with the extension CardLessOrderAx; in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
-    ("pst_cardof_on", "theorem", "|On| = On under MKTD1 3.41 def_cardinality (no ordinal dominates On); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open")
+    ("pst_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 def_cardinality; the MKTD1 core proves this equality (lem_omega_card_eq); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
+    ("pst_cardof_on", "theorem", "|On| = On under MKTD1 3.41 def_cardinality (no ordinal dominates On); in MKTD2 the equality is open; theorem 53 proves Card(On) separately using V as its witness")
   ]
 
   fun postulateClass (c : string) : string option =

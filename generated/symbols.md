@@ -675,7 +675,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (232 registered tokens a
 - **Reference Page**: `symbols/model-const.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Inner set model constant (Model) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 97. `Class` (Default Type Class (universal conglomerate / constant-true predicate on classes))
+### 97. `Class` (Class in MKTD1 and MKTD2)
 - **ASCII**: `Class`
 - **LaTeX**: `\mathsf{Class}`
 - **Category**: Type / Predicate / Function / Variable
@@ -1116,7 +1116,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (232 registered tokens a
 - **Reference Page**: `symbols/let-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Scope keyword of the explicit let-binder &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 160. `Type` (Conglomerate / Type sort (predicates on the conglomerate of all classes))
+### 160. `Type` (MKTD1 type sort and MKTD2 universe levels)
 - **ASCII**: `Type`
 - **LaTeX**: `\mathsf{Type}`
 - **Category**: Type / Predicate / Function / Variable
