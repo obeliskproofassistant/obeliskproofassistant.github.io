@@ -1209,7 +1209,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_von_neumann_stage_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** VStageGraph is the intersection of all class functions V with VStageLaws(V). Requiring a class function (3.32) makes V(A) the unique y with (A, y) ∈ V (3.29, 3.25). 3.88-3.90 assume VStageLaws(VStageGraph) as a hypothesis; 3.91-3.98 construct the hierarchy by transfinite recursion.
+- **Kernel Note:** VStageGraph is the intersection of all class functions V with VStageLaws(V). For A in the domain, the class-function hypothesis (3.32) makes V(A) a set and ensures a unique y with (A, y) ∈ V (3.28-3.29). Evaluate V(A) by 3.25. 3.88-3.90 assume VStageLaws(VStageGraph) as a hypothesis; 3.91-3.98 construct the hierarchy by transfinite recursion.
 - **Standalone Certificate:** [proofs/def_von_neumann_stage_graph.html](proofs/def_von_neumann_stage_graph.html)
 
 ### 3.83 `def_set_rank_laws` — Mirimanoff-von Neumann set rank recursion laws (Definition)
@@ -1233,7 +1233,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_set_rank_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** SetRankGraph is the intersection of all class functions R with SetRankLaws(R, VStageGraph). As in 3.82, requiring a class function makes R(x) the unique y with (x, y) ∈ R. 3.89-3.90 assume SetRankLaws(R, V) as a hypothesis.
+- **Kernel Note:** SetRankGraph is the intersection of all class functions R with SetRankLaws(R, VStageGraph). For x in its domain, the class-function hypothesis makes R(x) a set and ensures a unique y with (x, y) ∈ R. 3.89-3.90 assume SetRankLaws(R, V) as a hypothesis.
 - **Standalone Certificate:** [proofs/def_set_rank_graph.html](proofs/def_set_rank_graph.html)
 
 ### 3.85 `thm_universe_inter_on_is_ordinal` — Step 0 of U = V_(U n On): the ordinal trace U n On of a universe is an ordinal (Theorem)
@@ -1650,14 +1650,14 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Kernel rule EpsChoiceAx (PEpsChoiceAx_prf), a schema over object-level formulas φ: if some set satisfies φ, then εx.φ is such a set (a member of {x | φ} is a set satisfying φ, by 3.01). Nothing is said when no set satisfies φ. This is global choice for sets, as in Kelley's and Morse's systems; it gives a well-ordering of all sets. It is part of the core.
 - **Standalone Certificate:** [proofs/axm_global_choice.html](proofs/axm_global_choice.html)
 
-### 3.120 `rul_in_t` — InT: a derivation without reflection is a derivation in 𝘛 (Inference Rule)
+### 3.120 `rul_in_t` — InT: transfer of a derivation from 𝘍 to 𝘛 (Inference Rule)
 
 - **Identifier:** `rul_in_t` (entry `3.120`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── (𝘛,[]⊢𝛂))`
-- **Scheme of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── (𝘛,[]⊢[𝛂@Fm.Expression]))`
+- **Formula (Unicode):** `((𝘍,Γ⊢𝛗) ─── (𝘛,Γ⊢𝛗))`
+- **Scheme of Types (Unicode):** `((𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]) ─── (𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]))`
 - **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
-- **Side Condition:** `premise derived without Omnis (3.101), Credo (3.72), an unchecked general definition`
-- **Kernel Note:** Kernel rule InT (PInT_prf): from (𝘍, Γ ⊢ φ), derived as the side condition says, derive (𝘛, Γ ⊢ φ). 𝘛 is the recursively axiomatised, incomplete theory; 𝘍 is its complete extension, the theory of the intended model. The axioms, definitions and logical rules belong to 𝘛; only Omnis and Credo are specific to 𝘍. The kernel checks the whole proof of the premise.
+- **Side Condition:** `The supplied proof uses neither Omnis (3.101) nor Credo (3.72) and cites no unchecked postulate at any step.`
+- **Kernel Note:** The kernel checks every branch of the supplied proof, including earlier results it uses. The transfer preserves the context and conclusion.
 - **Standalone Certificate:** [proofs/rul_in_t.html](proofs/rul_in_t.html)
 
 ### 3.121 `def_description_binder` — Definite description: ιx.φ is the unique class satisfying φ (Definition)

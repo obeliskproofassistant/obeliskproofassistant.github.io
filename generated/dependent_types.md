@@ -416,7 +416,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_von_neumann_stage_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** VStageGraph is the intersection of all class functions V with VStageLaws(V). Requiring a class function (3.32) makes V(A) the unique y with (A, y) ∈ V (3.29, 3.25). 3.88-3.90 assume VStageLaws(VStageGraph) as a hypothesis; 3.91-3.98 construct the hierarchy by transfinite recursion.
+- **Kernel Note:** VStageGraph is the intersection of all class functions V with VStageLaws(V). For A in the domain, the class-function hypothesis (3.32) makes V(A) a set and ensures a unique y with (A, y) ∈ V (3.28-3.29). Evaluate V(A) by 3.25. 3.88-3.90 assume VStageLaws(VStageGraph) as a hypothesis; 3.91-3.98 construct the hierarchy by transfinite recursion.
 - **Standalone Certificate:** [proofs/def_von_neumann_stage_graph.html](proofs/def_von_neumann_stage_graph.html)
 
 ### 3.83 `def_set_rank_laws` — Mirimanoff-von Neumann set rank recursion laws (Definition)
@@ -440,7 +440,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_set_rank_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** SetRankGraph is the intersection of all class functions R with SetRankLaws(R, VStageGraph). As in 3.82, requiring a class function makes R(x) the unique y with (x, y) ∈ R. 3.89-3.90 assume SetRankLaws(R, V) as a hypothesis.
+- **Kernel Note:** SetRankGraph is the intersection of all class functions R with SetRankLaws(R, VStageGraph). For x in its domain, the class-function hypothesis makes R(x) a set and ensures a unique y with (x, y) ∈ R. 3.89-3.90 assume SetRankLaws(R, V) as a hypothesis.
 - **Standalone Certificate:** [proofs/def_set_rank_graph.html](proofs/def_set_rank_graph.html)
 
 ### 3.85 `thm_universe_inter_on_is_ordinal` — Step 0 of U = V_(U n On): the ordinal trace U n On of a universe is an ordinal (Theorem)

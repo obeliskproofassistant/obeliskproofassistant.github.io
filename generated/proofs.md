@@ -625,14 +625,14 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Kernel proof thm_w_inversion. The class Q of elements of WType(B) that have the stated form is WClosed (by thm_w_type_introduction), so WType(B) ⊆ Q by thm_w_type_induction. Injectivity of the tree constructor (a, f) is injectivity of the Dunaev pair (3.77, 3.78).
 - **Standalone Certificate:** [proofs/thm_w_type_inversion.html](proofs/thm_w_type_inversion.html)
 
-### 3.120 `rul_in_t` — InT: a derivation without reflection is a derivation in 𝘛 (Inference Rule)
+### 3.120 `rul_in_t` — InT: transfer of a derivation from 𝘍 to 𝘛 (Inference Rule)
 
 - **Identifier:** `rul_in_t` (entry `3.120`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── (𝘛,[]⊢𝛂))`
-- **Scheme of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── (𝘛,[]⊢[𝛂@Fm.Expression]))`
+- **Formula (Unicode):** `((𝘍,Γ⊢𝛗) ─── (𝘛,Γ⊢𝛗))`
+- **Scheme of Types (Unicode):** `((𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]) ─── (𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]))`
 - **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
-- **Side Condition:** `premise derived without Omnis (3.101), Credo (3.72), an unchecked general definition`
-- **Kernel Note:** Kernel rule InT (PInT_prf): from (𝘍, Γ ⊢ φ), derived as the side condition says, derive (𝘛, Γ ⊢ φ). 𝘛 is the recursively axiomatised, incomplete theory; 𝘍 is its complete extension, the theory of the intended model. The axioms, definitions and logical rules belong to 𝘛; only Omnis and Credo are specific to 𝘍. The kernel checks the whole proof of the premise.
+- **Side Condition:** `The supplied proof uses neither Omnis (3.101) nor Credo (3.72) and cites no unchecked postulate at any step.`
+- **Kernel Note:** The kernel checks every branch of the supplied proof, including earlier results it uses. The transfer preserves the context and conclusion.
 - **Standalone Certificate:** [proofs/rul_in_t.html](proofs/rul_in_t.html)
 
 ### 3.122 `thm_unordered_set_pair` — Sethood and members of an unordered pair (Theorem)
