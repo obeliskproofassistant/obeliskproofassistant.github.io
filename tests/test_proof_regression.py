@@ -525,16 +525,20 @@ class TestProofRegression(unittest.TestCase):
             build = json.load(fh)
         self.assertTrue(build.get("commit"))
         self.assertTrue(build.get("datetime_iso"))
-        for source in ("05_rules.ML", "07_theorems.ML"):
-            self.assertIn("/blob/" + build["commit"] + "/program/newchecker/" + source,
-                          build["kernel_sources"][source])
-        for rel in ("MKTD1/mktd1_entries.html", "MKTD1/changelog.html",
-                    "MKTD1/proofs/rule_in_context.html", "MKTD2/outline_mktd2.html"):
-            with self.subTest(page=rel), open(os.path.join(SITE_DIR, "generated", rel), encoding="utf-8") as fh:
-                page = fh.read()
-                self.assertNotIn("<code>" + build["commit"] + "</code>", page)
-                self.assertNotIn("/blob/" + build["commit"] + "/", page)
-                self.assertNotIn(build["datetime_display"], page)
+        generated = Path(SITE_DIR, "generated")
+        fingerprint = json.loads((generated / "REPORT_FINGERPRINT.json").read_text())
+        revision = fingerprint["sources"]["commit"]
+        self.assertTrue(revision.startswith(build["commit"]))
+        for source in ("newchecker/05_rules.ML", "newchecker/07_theorems.ML", "types/typetheory.ML"):
+            self.assertTrue(build["kernel_sources"][Path(source).name].endswith(f"/blob/{revision}/program/{source}"))
+        constructor = (generated / "MKTD1/proofs/rule_PIdent_prf.html").read_text()
+        self.assertRegex(constructor, r'data-build-source="typetheory.ML" data-source-line="[1-9][0-9]*"')
+        self.assertIn("js/build_sources.js", constructor)
+        for page in generated.rglob("*.html"):
+            content = page.read_bytes()
+            for stamp in (revision, f"<code>{build['commit']}</code>", build["datetime_display"]):
+                if stamp.encode() in content:
+                    self.fail(f"{page.relative_to(generated)} embeds the build stamp {stamp}")
         self.assertIn("entries.ML:L", self.gen_entries_html)
         self.assertIn("https://github.com/georgydunaev/set_theory_prover/blob/main/program/types/entries.ML#L", self.gen_entries_html)
 

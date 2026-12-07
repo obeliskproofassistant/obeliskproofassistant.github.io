@@ -7,7 +7,10 @@ async function linkKernelSources() {
   const build = await response.json();
   for (const link of links) {
     const source = build.kernel_sources?.[link.dataset.buildSource];
-    if (source) link.href = source;
+    if (source) {
+      const line = link.dataset.sourceLine;
+      link.href = line ? source + '#L' + line : source;
+    }
   }
 }
 
