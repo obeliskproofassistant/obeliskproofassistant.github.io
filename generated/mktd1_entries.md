@@ -271,7 +271,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/rul_generalisation.html](MKTD1/rules/rul_generalisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.140) (3.01-3.140)
+## 3. Set/Class-Theoretic Foundations (3.01-3.141) (3.01-3.141)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -1879,6 +1879,17 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_domain_restriction, def_iff, def_is_set, def_subclass, def_transfinite_approximation, def_set_function, def_universal_class, def_class_eq, def_class_function, def_is_set_valued, def_empty_set, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_binary_union, def_power_class, def_singleton_set, def_inductive_class, def_big_domain, def_dunaev_ordered_pair, def_unordered_pair, def_pairful_class, def_unary_union, def_omega, def_universe, def_class_universe, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_card_less_eq, def_relational_image, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less, def_first_projection, def_second_projection`
 - **Kernel Prf Nodes:** `151485016`
 - **Standalone Certificate:** [proofs/thm_successor_recursion_approximation.html](MKTD1/theorems/thm_successor_recursion_approximation.html)
+
+### 3.141 `thm_limit_recursion_approximation` — Existence of a recursion approximation on a set limit ordinal (Theorem)
+
+- **Identifier:** `thm_limit_recursion_approximation` (entry `3.141`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(G:Class)∀(A:Class)((A∈On)—→(LimitOrd(A)—→((∀(dg3810:Class)((dg3810∈A)—→∃(dg3811:Class)(TransfiniteApprox(G,dg3811)∧(Dom(dg3811)=dg3810))))—→∃(h:Class)((TransfiniteApprox(G,h)∧(Dom(h)=A))∧∀(dg3810:Class)((dg3810∈A)—→∀(dg3811:Class)((TransfiniteApprox(G,dg3811)∧(Dom(dg3811)=dg3810))—→(Restrict(h,dg3810)=dg3811))))))))`
+- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([A@Class.Expression]∈On)—→(LimitOrd([A@Class.Expression])—→((∀([dg3810@Variable]:[Class@Type])(([dg3810@Class.Expression]∈[A@Class.Expression])—→∃([dg3811@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[dg3811@Class.Expression])∧(Dom([dg3811@Class.Expression])=[dg3810@Class.Expression]))))—→∃([h@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(Dom([h@Class.Expression])=[A@Class.Expression]))∧∀([dg3810@Variable]:[Class@Type])(([dg3810@Class.Expression]∈[A@Class.Expression])—→∀([dg3811@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[dg3811@Class.Expression])∧(Dom([dg3811@Class.Expression])=[dg3810@Class.Expression]))—→(Restrict([h@Class.Expression],[dg3810@Class.Expression])=[dg3811@Class.Expression]))))))))`
+- **Proof Term:** `PForaR_prf (...)  (230612260 kernel proof nodes)`
+- **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_global_choice, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, PairSetAx, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_size_limitation, axm_prop_excluded_middle`
+- **Definitions Used:** `def_is_set, def_iff, def_subclass, def_class_eq, def_singleton_set, def_binary_union, def_limit_ordinal, def_transfinite_approximation, def_set_function, def_class_function, def_is_set_valued, def_big_domain, def_dunaev_ordered_pair, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_unary_union, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_card_less_eq, def_relational_image, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less, def_domain_restriction, def_ordinal_class, def_class_of_ordinals, def_first_projection, def_second_projection`
+- **Kernel Prf Nodes:** `230612260`
+- **Standalone Certificate:** [proofs/thm_limit_recursion_approximation.html](MKTD1/theorems/thm_limit_recursion_approximation.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
