@@ -164,6 +164,7 @@
 
         .split-container {
             display: flex;
+            flex-direction: row-reverse;
             flex: 1 1 0%;
             min-height: 0;
             width: 100%;
@@ -279,7 +280,7 @@
                 flex-direction: column;
                 height: auto;
                 width: 100%;
-                /* Generous bottom buffer ensures left pane and header can scroll 100% away above viewport */
+                /* Leave room for the floating navigation below the last pane. */
                 padding-bottom: 120px;
             }
             .split-container .left {
@@ -325,6 +326,7 @@
                 user-select: none;
                 -webkit-tap-highlight-color: transparent;
             }
+            .mobile-jump-btn[hidden] { display: none; }
             .mobile-jump-btn:hover {
                 background: rgba(56, 189, 248, 0.2);
             }
@@ -439,9 +441,6 @@ window.addEventListener('message', function(event) {
     </script>
 
     <div class="split-container">
-        <div class="left" id="left-pane">
-            <iframe class="completeiframe" src="about.html"></iframe>
-        </div>
         <div class="right" id="right-pane">
             <div class="outline-switch" role="group" aria-label="Theory outline">
                 <button type="button" aria-controls="portal-outline" aria-pressed="true" data-theory="mktd1" data-outline="generated/MKTD1/outline_mktd1.html" data-text="generated/outline_mktd1.txt">MKTD1 outline</button>
@@ -450,15 +449,18 @@ window.addEventListener('message', function(event) {
             </div>
             <iframe class="completeiframe" id="portal-outline" name="portal-outline" title="MKTD1 outline" src="generated/MKTD1/outline_mktd1.html"></iframe>
         </div>
+        <div class="left" id="left-pane">
+            <iframe class="completeiframe" title="About and Intro" src="about.html"></iframe>
+        </div>
     </div>
 
     <!-- Floating Quick Navigation Pill for Mobile Viewport -->
     <div id="mobile-nav-bar" class="mobile-only-bar">
-        <button type="button" id="mobile-jump-theory-btn" class="mobile-jump-btn" onclick="scrollToTheoryOutline()" title="Scroll down to Theory Outline">
-            Theory Outline
-        </button>
-        <button type="button" id="mobile-jump-top-btn" class="mobile-jump-btn" style="display: none;" onclick="scrollToTop()" title="Scroll up to About and Intro">
+        <button type="button" id="mobile-jump-intro-btn" class="mobile-jump-btn" aria-controls="left-pane">
             About and Intro
+        </button>
+        <button type="button" id="mobile-jump-theory-btn" class="mobile-jump-btn" aria-controls="right-pane" hidden>
+            Theory Outline
         </button>
     </div>
 
@@ -495,47 +497,21 @@ window.addEventListener('message', function(event) {
     window.addEventListener('pageshow', showSelectedOutline);
     showSelectedOutline();
 
-    function getScrollPosition() {
-        return window.scrollY !== undefined ? window.scrollY : (window.pageYOffset || document.documentElement.scrollTop || 0);
-    }
-
-    function scrollToTheoryOutline() {
-        var rightPane = document.getElementById('right-pane');
-        if (rightPane) {
-            var targetY = rightPane.getBoundingClientRect().top + getScrollPosition();
-            window.scrollTo({
-                top: targetY,
-                behavior: 'smooth'
-            });
-        }
-    }
-
-    function scrollToTop() {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
-    }
+    const introPane = document.getElementById('left-pane');
+    const jumpIntro = document.getElementById('mobile-jump-intro-btn');
+    const jumpOutline = document.getElementById('mobile-jump-theory-btn');
+    jumpIntro.addEventListener('click', () => introPane.scrollIntoView({ block: 'start' }));
+    jumpOutline.addEventListener('click', () => window.scrollTo({ top: 0 }));
 
     function updateMobileNavState() {
-        var rightPane = document.getElementById('right-pane');
-        var jumpTheory = document.getElementById('mobile-jump-theory-btn');
-        var jumpTop = document.getElementById('mobile-jump-top-btn');
-        if (rightPane && jumpTheory && jumpTop) {
-            var currentY = getScrollPosition();
-            if (currentY >= (rightPane.offsetTop - 60)) {
-                jumpTheory.style.display = 'none';
-                jumpTop.style.display = 'inline-flex';
-            } else {
-                jumpTheory.style.display = 'inline-flex';
-                jumpTop.style.display = 'none';
-            }
-        }
+        const readingIntro = introPane.getBoundingClientRect().top < window.innerHeight / 2;
+        jumpIntro.hidden = readingIntro;
+        jumpOutline.hidden = !readingIntro;
     }
-
     window.addEventListener('scroll', updateMobileNavState, { passive: true });
     window.addEventListener('resize', updateMobileNavState);
-    document.addEventListener('DOMContentLoaded', updateMobileNavState);
+    window.addEventListener('pageshow', updateMobileNavState);
+    updateMobileNavState();
 
     function toggleMobileHeaderMenu() {
         var nav = document.getElementById('portal-nav-actions');

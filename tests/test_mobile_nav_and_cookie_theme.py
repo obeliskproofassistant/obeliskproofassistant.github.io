@@ -23,7 +23,7 @@ class TestMobileNavAndCookieTheme(unittest.TestCase):
 
         # Must contain normal mobile buttons
         self.assertIn('id="mobile-jump-theory-btn"', content)
-        self.assertIn('id="mobile-jump-top-btn"', content)
+        self.assertIn('id="mobile-jump-intro-btn"', content)
         self.assertIn("Theory Outline", content)
         self.assertIn("About and Intro", content)
 

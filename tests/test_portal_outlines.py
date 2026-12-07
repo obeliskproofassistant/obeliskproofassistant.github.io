@@ -21,6 +21,19 @@ class TestPortalOutlines(unittest.TestCase):
                 ) as page:
                     page.route("https://**", lambda route: route.abort())
                     page.goto(HOME)
+                    intro = page.locator("#left-pane").bounding_box()
+                    outline = page.locator("#right-pane").bounding_box()
+                    if width == 390:
+                        self.assertLess(outline["y"], 100)
+                        self.assertGreaterEqual(intro["y"], outline["y"] + outline["height"] - 1)
+                        page.locator("#stcm-banner .stcm-reject-all").click()
+                        page.get_by_role("button", name="About and Intro", exact=True).click()
+                        page.wait_for_function("document.getElementById('left-pane').getBoundingClientRect().top < 5")
+                        page.get_by_role("button", name="Theory Outline", exact=True).click()
+                        page.wait_for_function("window.scrollY < 2")
+                    else:
+                        self.assertLess(intro["x"], outline["x"])
+                        self.assertEqual(intro["y"], outline["y"])
                     frame = page.frame_locator("#portal-outline")
                     for selected in ("MKTD1", "MKTD2", "MKTD1", theory):
                         button = page.get_by_role("button", name=selected + " outline", exact=True)
