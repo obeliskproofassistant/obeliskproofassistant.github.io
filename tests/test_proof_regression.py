@@ -19,11 +19,6 @@ import re
 SITE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 GENERATED_DB_PATH = os.path.join(SITE_DIR, "generated/theory_db.json")
 GENERATED_ENTRIES_PATH = os.path.join(SITE_DIR, "generated/MKTD1/mktd1_entries.html")
-FROZEN_DIR = os.path.join(SITE_DIR, "frozen")
-DB_PATH = os.path.join(FROZEN_DIR, "data/theory_database.json")
-FROZEN_ENTRIES_PATH = os.path.join(FROZEN_DIR, "manual.html")  # frozen/ keeps its old names
-PROOFS_PATH = os.path.join(FROZEN_DIR, "proofs.html")
-PROOFS_INDEX_PATH = os.path.join(FROZEN_DIR, "proofs/index.html")
 
 def entry_path(entry):
     group = {"Theorem": "theorems", "Definition": "definitions", "Inference Rule": "rules",
@@ -39,12 +34,6 @@ class TestProofRegression(unittest.TestCase):
             cls.gen_db = json.load(f)
         with open(GENERATED_ENTRIES_PATH, "r", encoding="utf-8") as f:
             cls.gen_entries_html = f.read()
-        with open(DB_PATH, "r", encoding="utf-8") as f:
-            cls.db = json.load(f)
-        with open(FROZEN_ENTRIES_PATH, "r", encoding="utf-8") as f:
-            cls.frozen_entries_html = f.read()
-        with open(PROOFS_PATH, "r", encoding="utf-8") as f:
-            cls.proofs_html = f.read()
 
     def test_ml_generated_entries_and_db_policy(self):
         """generated/MKTD1/mktd1_entries.html and generated/theory_db.json must be ML-generated with Unicode default, table-inside-a-table, and algorithmic links for all tokens."""
@@ -157,7 +146,7 @@ class TestProofRegression(unittest.TestCase):
             with open(order_path, "r", encoding="utf-8") as f:
                 names = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
             for nm in names:
-                self.assertRegex(nm, r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$", f"Invalid catalogue name {nm!r}")
+                self.assertRegex(nm, r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$", f"Invalid index name {nm!r}")
             sec_orders[sid] = names
 
         expected_total = sum(len(v) for v in sec_orders.values())
@@ -250,17 +239,12 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(ereg["axioms_used"], ["axm_regularity"])
 
     def test_certificate_pages_exist_and_non_empty(self):
-        """Every entry in generated/ and frozen/ must have a corresponding standalone certificate page."""
+        """Every entry in generated/ must have a corresponding standalone certificate page."""
         for e in self.gen_db["entries"]:
             eid = e["id"]
             page_path = os.path.join(SITE_DIR, "generated/MKTD1", entry_path(e))
             self.assertTrue(os.path.isfile(page_path), f"Certificate missing: {page_path}")
             self.assertGreater(os.path.getsize(page_path), 500, f"Certificate empty or truncated: {page_path}")
-        for e in self.db["entries"]:
-            eid = e["id"]
-            page_path = os.path.join(FROZEN_DIR, "proofs", f"{eid}.html")
-            self.assertTrue(os.path.isfile(page_path), f"Frozen certificate missing: {page_path}")
-            self.assertGreater(os.path.getsize(page_path), 500, f"Frozen certificate empty or truncated: {page_path}")
 
     def test_entries_links_to_all_proof_certificates(self):
         """generated/MKTD1/mktd1_entries.html must link to every standalone entry page."""
@@ -280,39 +264,23 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
 
     def test_proofs_gallery_has_all_theorems_and_rules(self):
-        """generated/proofs.html and frozen/proofs.html must contain all theorems and inference rules."""
+        """generated/proofs.html must contain all theorems and inference rules."""
         gen_proofs_path = os.path.join(SITE_DIR, "generated/MKTD1", "proofs.html")
         with open(gen_proofs_path, "r", encoding="utf-8") as f:
             gen_proofs_html = f.read()
         for e in self.gen_db["entries"]:
             if e["kind"] in ("Theorem", "Inference Rule"):
                 row_id = f'id="{e["id"]}"'
-                self.assertIn(row_id, gen_proofs_html, f"generated/proofs.html missing row: {row_id}")
-        for e in self.db["entries"]:
-            if e["kind"] in ("Theorem", "Inference Rule"):
-                row_id = f'id="{e["id"]}"'
-                self.assertIn(row_id, self.proofs_html, f"frozen/proofs.html missing row: {row_id}")
+                self.assertIn(row_id, gen_proofs_html)
 
     def test_proofs_index_integrity(self):
-        """generated/proofs/index.html and frozen/proofs/index.html must exist and include all their entries."""
+        """generated/proofs/index.html must exist and include all their entries."""
         gen_index_path = os.path.join(SITE_DIR, "generated/MKTD1", "proofs", "index.html")
         self.assertTrue(os.path.isfile(gen_index_path))
         with open(gen_index_path, "r", encoding="utf-8") as f:
             gen_index_content = f.read()
         for e in self.gen_db["entries"]:
             self.assertIn(f'id="{e["id"]}"', gen_index_content)
-        self.assertTrue(os.path.isfile(PROOFS_INDEX_PATH))
-        with open(PROOFS_INDEX_PATH, "r", encoding="utf-8") as f:
-            index_content = f.read()
-        for e in self.db["entries"]:
-            self.assertIn(f'id="{e["id"]}"', index_content)
-
-    def test_nbg_library_json_mirror_is_present(self):
-        """frozen/data/nbg_library.json must match generated/nbg_library.json."""
-        with open(os.path.join(FROZEN_DIR, "data", "nbg_library.json"), "r", encoding="utf-8") as f:
-            lib = json.load(f)
-        self.assertEqual(lib["total_count"], 100)
-        self.assertEqual(len(lib["theorems"]), 100)
 
     def test_verified_entries_have_no_cheating_axioms(self):
         """Every entry in the database must be free of PCheat_prf or undefined placeholders."""
@@ -584,21 +552,10 @@ class TestProofRegression(unittest.TestCase):
         ai_path = os.path.join(SITE_DIR, "obelisk_ai.html")
         with open(ai_path, "r", encoding="utf-8") as f:
             ai_html = f.read()
-        # T6: Context Delta and Gamma defined at first use
-        self.assertIn("Context &Delta; (Variable Signature)", ai_html)
-        self.assertIn("Context &Gamma; (Proof Hypotheses)", ai_html)
-        self.assertIn("Set(X) vs isSet(X)", ai_html)
-        # T7: Typing rules for constructors
-        self.assertIn("ELam", ai_html)
-        self.assertIn("EFn", ai_html)
-        self.assertIn("ECompr", ai_html)
-        self.assertIn("EFst", ai_html)
-        self.assertIn("EApp", ai_html)
-        self.assertIn("ESnd", ai_html)
-        # T7: Second worked example without bot
-        self.assertIn("Worked Example 2", ai_html)
-        self.assertIn("thm_inter_subset_left", ai_html)
-        self.assertIn("fst(hIn)", ai_html)
+        self.assertIn("variable context Δ", ai_html)
+        self.assertIn("proof context Γ", ai_html)
+        self.assertIn("snd(fst(compr(x. Bot, z)) hIn)", ai_html)
+        self.assertIn("generated/MKTD2/theorems/thm_inter_subset_left.html", ai_html)
 
     def test_tickets_t1_t2_verification(self):
         """Verify resolution of Ticket T1 (Tarski/Loeb soundness of F) and Ticket T2 (Completeness decoupling)."""

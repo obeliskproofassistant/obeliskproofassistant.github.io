@@ -55,7 +55,7 @@ does not certify or implement their deliverables.
 ## Audit correction (2026-12-03)
 
 The removal inventory contains extension wildcards such as
-`docs/axioms_catalog.*`; the auditor previously matched these literally and
+`docs/axioms_index.*`; the auditor previously matched these literally and
 reported removed files as unresolved. Component-wise glob matching now respects
 these dispositions without matching extra directory components or similarly
 named files. Both fixture tests pass. The current audit still reports 128 of

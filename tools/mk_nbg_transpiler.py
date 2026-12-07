@@ -63,8 +63,8 @@ def classify_comprehension_formula(formula: str) -> Dict[str, Any]:
     }
 
 
-def transpile_catalog_entry(entry: Dict[str, Any]) -> Dict[str, Any]:
-    """Return dual NBG/MK classification and SML vs. NBG Model representations for a catalog entry."""
+def transpile_index_entry(entry: Dict[str, Any]) -> Dict[str, Any]:
+    """Return dual NBG/MK classification and SML vs. NBG Model representations for an index entry."""
     stmt = (
         entry.get("semantic")
         or entry.get("formula_unicode")
@@ -90,5 +90,5 @@ if __name__ == "__main__":
     data = json.loads(DB_PATH.read_text(encoding="utf-8"))
     for e in data.get("entries", []):
         if e.get("number") in ("3.08", "3.32"):
-            res = transpile_catalog_entry(e)
+            res = transpile_index_entry(e)
             print(f"[{res['number']}] {res['title']} -> {res['classification']}")

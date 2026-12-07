@@ -156,7 +156,7 @@ class TestLatexRendering(unittest.TestCase):
         entries_html = os.path.join(SITE_DIR, "generated/MKTD1", "mktd1_entries.html")
         with open(entries_html, "r", encoding="utf-8") as f:
             mtxt = f.read()
-        # The catalogue's incompleteness entries use F. E has its own symbol page.
+        # The index's incompleteness entries use F. E has its own symbol page.
         with open(os.path.join(SITE_DIR, "generated/MKTD1", "symbols", "theory-eau.html"),
                   encoding="utf-8") as page:
             self.assertIn(r"\mathcal{E}", page.read())
@@ -173,10 +173,6 @@ class TestLatexRendering(unittest.TestCase):
 
         for dep_rel in [
             "embedding_anti.html",
-            "archive/index.html",
-            "archive/manual_polyml_legacy.html",
-            "archive/ai_2026_10_30.html",
-            "archive/classic_portal.html",
         ]:
             dep_path = os.path.join(SITE_DIR, dep_rel)
             with open(dep_path, "r", encoding="utf-8") as f:

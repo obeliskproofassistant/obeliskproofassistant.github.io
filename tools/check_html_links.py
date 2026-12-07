@@ -83,11 +83,11 @@ def outline_errors(path):
             rows.append((num, kind, name))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
-    catalogue = path.parent / "symbols/index.html"
+    index = path.parent / "symbols/index.html"
     symbols = {}
-    if path.stem == "outline_mktd2" and catalogue.is_file():
+    if path.stem == "outline_mktd2" and index.is_file():
         links = OutlineNames("kernel-symbol")
-        links.feed(catalogue.read_text(encoding="utf-8"))
+        links.feed(index.read_text(encoding="utf-8"))
         symbols = {label: "symbols/" + href for tag, href, label in links.entries if tag == "a"}
     errors = []
     destinations = {}

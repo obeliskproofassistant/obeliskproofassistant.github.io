@@ -91,7 +91,7 @@ class ObeliskNBGCompiler {
       case 'COn': return 'On';
       case 'CSingleton': return `{${this.termToString(t.a)}}`;
       case 'CUPair': return `{${this.termToString(t.a)}, ${this.termToString(t.b)}}`;
-      case 'CDunaevPair': return `[${this.termToString(t.a)}, ${this.termToString(t.b)}]_D`;
+      case 'CDOPair': return `[${this.termToString(t.a)}, ${this.termToString(t.b)}]_D`;
       case 'CPr1': return `pr1(${this.termToString(t.a)})`;
       case 'CPr2': return `pr2(${this.termToString(t.a)})`;
       case 'CPower': return `P(${this.termToString(t.a)})`;
@@ -167,7 +167,7 @@ class ObeliskNBGCompiler {
         const b = parseTerm();
         expect('RBRACK');
         if (peek().type === 'WORD' && peek().val === '_D') next();
-        return { tag: 'CDunaevPair', a, b };
+        return { tag: 'CDOPair', a, b };
       }
       if (t.type === 'LBRACE') {
         next();
@@ -524,7 +524,7 @@ class ObeliskNBGCompiler {
         expect('COMMA');
         const b = parseTerm();
         expect('RPAREN');
-        const map = { ext: 'EAxExt', heredity: 'EAxHeredity', dunaev_proj: 'EAxDunaevPairProj' };
+        const map = { ext: 'EAxExt', heredity: 'EAxHeredity', dunaev_proj: 'EAxDOPairProj' };
         return { tag: map[kw], a, b };
       }
       if (t.type === 'LPAREN') {
@@ -587,7 +587,7 @@ class ObeliskNBGCompiler {
       case 'FVar': return target.name === x ? repl : target;
       case 'CSingleton': return { tag: 'CSingleton', a: this.substTermInTerm(x, repl, target.a) };
       case 'CUPair': return { tag: 'CUPair', a: this.substTermInTerm(x, repl, target.a), b: this.substTermInTerm(x, repl, target.b) };
-      case 'CDunaevPair': return { tag: 'CDunaevPair', a: this.substTermInTerm(x, repl, target.a), b: this.substTermInTerm(x, repl, target.b) };
+      case 'CDOPair': return { tag: 'CDOPair', a: this.substTermInTerm(x, repl, target.a), b: this.substTermInTerm(x, repl, target.b) };
       case 'CPr1': return { tag: 'CPr1', a: this.substTermInTerm(x, repl, target.a) };
       case 'CPr2': return { tag: 'CPr2', a: this.substTermInTerm(x, repl, target.a) };
       case 'CPower': return { tag: 'CPower', a: this.substTermInTerm(x, repl, target.a) };
@@ -640,7 +640,7 @@ class ObeliskNBGCompiler {
       case 'CUnion':
       case 'CSucc': return this.convTerm(t1.a, t2.a);
       case 'CUPair':
-      case 'CDunaevPair':
+      case 'CDOPair':
       case 'CBinUnion':
       case 'CBinInter': return this.convTerm(t1.a, t2.a) && this.convTerm(t1.b, t2.b);
       case 'CKappa': {
@@ -971,8 +971,8 @@ class ObeliskNBGCompiler {
           a: { tag: 'TSet', a: expr.b },
           b: { tag: 'TArrow', a: { tag: 'TIn', a: expr.a, b: expr.b }, b: { tag: 'TSet', a: expr.a } }
         };
-      case 'EAxDunaevPairProj': {
-        const pair = { tag: 'CDunaevPair', a: expr.a, b: expr.b };
+      case 'EAxDOPairProj': {
+        const pair = { tag: 'CDOPair', a: expr.a, b: expr.b };
         return {
           tag: 'TProd',
           a: { tag: 'TEq', a: { tag: 'CPr1', a: pair }, b: expr.a },
@@ -1002,7 +1002,7 @@ class ObeliskNBGCompiler {
       case 'CPr2':
         return this.freeTermVarsInTerm(bound, tm.a);
       case 'CUPair':
-      case 'CDunaevPair':
+      case 'CDOPair':
       case 'CBinUnion':
       case 'CBinInter':
         return [...this.freeTermVarsInTerm(bound, tm.a), ...this.freeTermVarsInTerm(bound, tm.b)];

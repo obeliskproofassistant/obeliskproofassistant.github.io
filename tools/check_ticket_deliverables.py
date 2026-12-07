@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def matches_removal(target, pattern):
     if pattern.endswith('/'):
         return target.startswith(pattern)
-    # [WHY] The removal inventory uses names such as docs/axioms_catalog.*.
+    # [WHY] The removal inventory uses names such as docs/axioms_index.*.
     # Match each component so a wildcard cannot consume directory separators.
     target_parts, pattern_parts = target.split('/'), pattern.split('/')
     return len(target_parts) == len(pattern_parts) and all(
@@ -22,8 +22,7 @@ def audit(root):
     inventory = (root / 'docs/REMOVED_DOCUMENTS.md').read_text()
     removed = re.findall(r'`([^`]+)`', inventory)
     results = []
-    # [WHY] #8120 moved closed ticket files to archive/tickets/; both folders are audited.
-    tickets = sorted((root / 'tickets').glob('*.md')) + sorted((root / 'archive/tickets').glob('*.md'))
+    tickets = sorted((root / 'tickets').glob('*.md'))
     for ticket in tickets:
         text = ticket.read_text()
         if not re.search(r'\*\*Status:\*\*\s*`?\[COMPLETED\]', text):

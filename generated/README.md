@@ -26,7 +26,7 @@ Across all generated specifications, proof certificates, and symbol pages, Obeli
 Run from `/botworkspace/set_theory_prover/program`:
 
 ```bash
-# 1. Generate MKTD1 reference pages and the symbol catalogues
+# 1. Generate MKTD1 reference pages and the symbol indexes
 poly -q --use html_generator.ML </dev/null
 
 # 2. Generate the MKTD2 reference pages and proof programs

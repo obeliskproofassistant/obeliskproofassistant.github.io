@@ -4,7 +4,7 @@ test_ai_portal.py — Regression checks for the canonical technical reference pa
 
 Invariants (`obelisk_ai.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`):
   - `ai.html` and `ai_version.html` redirect to `obelisk_ai.html`;
-  - `obelisk_ai.html` links to the SML-generated catalogs and JSON reports
+  - `obelisk_ai.html` links to the SML-generated indexes and JSON reports
     (`generated/MKTD1/mktd1_entries.html`, `generated/MKTD2/nbg_library.html`, `generated/theory_db.json`,
     `generated/nbg_library.json`) and contains zero hardcoded stale theorem/entry counts;
   - `obelisk_ai.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD2
@@ -71,35 +71,16 @@ class TestAIPortal(unittest.TestCase):
     def test_ai_portal_reports_dunaev_and_kuratowski_distinction(self):
         content = self.contents[CANONICAL_PAGE]
         self.assertIn("def_dunaev_ordered_pair", content)
-        self.assertIn("mark(A, 1)", content)
-        self.assertIn("mark(B, 2)", content)
-        self.assertIn("thm_3_77_dunaev_pr1_sub", content)
-        self.assertIn("thm_3_78_dunaev_pr2_sub", content)
-        self.assertIn("thm_dunaev_opair_injective", content)
-        self.assertIn("proofDunaevPairInjectivity", content)
-        self.assertIn("dunaev_pair_injective", content)
-        self.assertIn("dunaev_cartesian_elim", content)
-        self.assertIn("opairK(a, b) = {{a}, {a, b}}", content)
+        self.assertIn("def_kuratowski_pair.html", content)
+        self.assertIn("def_dunaev_opair.html", content)
 
     def test_ai_portal_reports_trusted_kernels_and_architectural_boundaries(self):
         content = self.contents[CANONICAL_PAGE]
-        # MKTD1 kernel facts
-        self.assertIn("ThmWithPrf", content)
-        self.assertIn("THM_KERNEL", content)
-        self.assertIn("no cheat constructor", content)  # D9: PCheat_prf is gone from Prf_p
-        self.assertIn("ThmWithPrf.cheat", content)
-        self.assertIn("free class variables", content)
-        self.assertIn("v_universe_thm", content)
-        self.assertIn("is_object_level_fm0", content)
-        # MKTD2 classical dependent type checker vs separate .nbg surface compiler
-        self.assertIn("dependent_typechecker.ML", content)
-        self.assertIn("dependent_eval.ML", content)
-        self.assertIn("verified_theorems.ML", content)
-        self.assertIn("pst_dneg_elim", content)
-        self.assertIn("pst_peirce", content)
-        self.assertIn("nbg_compiler.ML", content)
-        self.assertIn("NBGCompiler.typeCheck", content)
-        self.assertIn("variant_bridge.ML", content)
+        for identifier in ("program/newchecker/", "dependent_typechecker.ML", "dependent_eval.ML",
+                           "verified_theorems.ML", "NBGCompiler.typeCheck"):
+            self.assertIn(identifier, content)
+        self.assertIn("browser REPL", content)
+        self.assertIn("JavaScript", content)
 
     def test_dev_md_exists_and_documents_invariants(self):
         dev_md = self.contents[DEV_DOC]

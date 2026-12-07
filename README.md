@@ -13,7 +13,6 @@ Goals of the site, and how to tell whether each is reached: `GOALS.txt`, `GOALS_
 | `foundations.pdf` | the book, built from `/botworkspace/foundations/001_foundations.tex` | LaTeX build |
 | `docs/` | a few explanatory documents rendered from Markdown (`docs/*.md` to `docs/*.html`) | `python3 /botworkspace/tools/render_site_markdown.py` |
 | `js/`, `css/`, `assets/` | REPL, highlighter, styles | hand-maintained |
-| `frozen/` | old hand-made pages, kept unchanged and unlinked | nobody |
 | `tests/`, `tools/` | site tests and the link checker | hand-maintained |
 
 The in-browser REPL (`repl.html`, `js/obelisk_engine.js`) is a **preview** checker written in

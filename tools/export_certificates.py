@@ -46,7 +46,7 @@ def _extract_entries(data: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def render_dedukti_certificate(entry: Dict[str, Any]) -> str:
-    """Render a Dedukti (.dk) certificate for a catalog entry."""
+    """Render a Dedukti (.dk) certificate for an index entry."""
     item_id = entry.get("id", "item-unknown").replace("-", "_")
     num = entry.get("num") or entry.get("number") or "0.00"
     title = entry.get("title", "Untitled")
@@ -88,7 +88,7 @@ def render_cakeml_certificate(entry: Dict[str, Any]) -> str:
         f"(* SHA-256 Digest: {digest} *)",
         "",
         f"structure Cert_{item_id} = struct",
-        f'  val catalog_number : string = "{num}"',
+        f'  val index_number : string = "{num}"',
         f'  val title : string = "{title}"',
         f'  val statement_ascii : string = "{escaped_stmt}"',
         f'  val sha256_digest : string = "{digest}"',

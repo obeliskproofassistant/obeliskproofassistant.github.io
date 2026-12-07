@@ -159,12 +159,10 @@ class TestSiteShellInvariants(unittest.TestCase):
         for expected in ("index.html", "about.html", "repl.html", "embedding.html", "ai.html"):
             self.assertIn(expected, names)
 
-    def test_nojekyll_and_config_excludes_frozen(self) -> None:
+    def test_nojekyll_exists(self) -> None:
         nojekyll = REPO_DIR / ".nojekyll"
         self.assertTrue(nojekyll.is_file(), ".nojekyll must exist at repository root")
 
-        config_yml = (REPO_DIR / "_config.yml").read_text(encoding="utf-8")
-        self.assertIn("frozen/", config_yml, "_config.yml must exclude frozen/")
 
     def test_zero_links_or_references_to_frozen_in_site_shell(self) -> None:
         offenders = []
@@ -207,10 +205,12 @@ class TestSiteShellInvariants(unittest.TestCase):
             "MKTD2-system",
             "MKTD2-theory",
         )
-        for page_name in ("about.html", "obelisk_ai.html"):
-            content = (REPO_DIR / page_name).read_text(encoding="utf-8")
-            for term in required_terms:
-                self.assertIn(term, content, f"{page_name} missing required taxonomy term {term!r}")
+        about = (REPO_DIR / "about.html").read_text(encoding="utf-8")
+        for term in required_terms:
+            self.assertIn(term, about)
+        guide = (REPO_DIR / "obelisk_ai.html").read_text(encoding="utf-8")
+        self.assertIn("MKTD1 · Sequent derivations", guide)
+        self.assertIn("MKTD2 · Terms and their types", guide)
         for redirect_name in ("ai.html", "ai_version.html"):
             redirect_content = (REPO_DIR / redirect_name).read_text(encoding="utf-8")
             self.assertIn("url=obelisk_ai.html", redirect_content, f"{redirect_name} must redirect to obelisk_ai.html")

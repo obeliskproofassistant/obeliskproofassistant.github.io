@@ -10,7 +10,7 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parent.parent
 COLLAPSE_JS = REPO_DIR / "js" / "proof_tree_collapse.js"
 VIEWER_JS = REPO_DIR / "js" / "proof_tree_viewer.js"
-PROOFS_HTML = REPO_DIR / "frozen" / "proofs.html"
+PROOFS_HTML = REPO_DIR / "generated/MKTD1/proofs/lem_binary_intersection_membership.html"
 
 
 class TestProofTreeUI(unittest.TestCase):
@@ -36,7 +36,7 @@ class TestProofTreeUI(unittest.TestCase):
         self.assertIn("expandAll", self.collapse_js)
         self.assertIn("collapseAll", self.collapse_js)
 
-    def test_proofs_html_integrates_master_controls_and_script(self):
+    def test_proof_page_integrates_master_controls_and_script(self):
         self.assertIn("js/proof_tree_collapse.js", self.proofs_html)
         self.assertIn("Expand All", self.proofs_html)
         self.assertIn("Collapse All", self.proofs_html)

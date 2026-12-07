@@ -1,7 +1,7 @@
 /**
  * Obelisk WebREPL Workbench Controller
- * Connects the `.nbg` Source Editor, Catalog Sidebar, Inspector, and Command Bar to:
- * 1. SML-generated `generated/theory_db.json` (the MKTD1-system catalogue entries)
+ * Connects the `.nbg` Source Editor, Index Sidebar, Inspector, and Command Bar to:
+ * 1. SML-generated `generated/theory_db.json` (the MKTD1-system index entries)
  * 2. SML-generated `generated/nbg_library.json` (100 MKTD2-system Formulas-as-Types entries)
  * 3. Client-side `ObeliskNBGCompiler` PREVIEW type-checker (JavaScript, MKTD2-style). It is NOT the
  *    trusted kernel: the trusted checkers are the SML kernels in set_theory_prover (GitLab #8081).
@@ -57,7 +57,7 @@ class ObeliskREPL {
     this.theorems.set("nbg_singleton_choice", "Theorem nbg_singleton_choice: ∀(x : Class). isSet(x) → τ({x}) = x");
   }
 
-  async loadKernelCatalogs() {
+  async loadKernelIndexes() {
     if (typeof fetch !== 'function') return;
     try {
       const [r1, r2] = await Promise.allSettled([
@@ -83,7 +83,7 @@ class ObeliskREPL {
     } catch (_err) {
       // Static or offline environment without fetch
     }
-    this.renderCatalogSidebar();
+    this.renderIndexesidebar();
     this.updateStatusIndicator();
   }
 
@@ -108,27 +108,27 @@ class ObeliskREPL {
       });
     }
     this.updateStatusIndicator();
-    this.renderCatalogSidebar();
+    this.renderIndexesidebar();
   }
 
   setCategoryFilter(cat) {
     this.activeCategory = cat || 'all';
     if (typeof document !== 'undefined') {
-      document.querySelectorAll('[data-catalog-cat]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-catalog-cat') === this.activeCategory);
+      document.querySelectorAll('[data-index-cat]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-index-cat') === this.activeCategory);
       });
     }
-    this.renderCatalogSidebar();
+    this.renderIndexesidebar();
   }
 
   setSearchFilter(q) {
     this.searchQuery = String(q || '').trim().toLowerCase();
-    this.renderCatalogSidebar();
+    this.renderIndexesidebar();
   }
 
-  renderCatalogSidebar() {
+  renderIndexesidebar() {
     if (typeof document === 'undefined') return;
-    const listEl = document.getElementById('catalogDynamicList');
+    const listEl = document.getElementById('indexDynamicList');
     if (!listEl) return;
 
     const q = this.searchQuery;
@@ -163,7 +163,7 @@ class ObeliskREPL {
         for (const e of filtered1) {
           const badgeKind = (e.kind || 'entry').toUpperCase();
           itemsHtml.push(
-            `<button type="button" class="preset-btn catalog-entry-btn" data-lookup-id="${this.escapeHtml(e.id)}">` +
+            `<button type="button" class="preset-btn index-entry-btn" data-lookup-id="${this.escapeHtml(e.id)}">` +
             `<strong class="obk-preset-title">[${this.escapeHtml(e.code)}] ${this.escapeHtml(e.id)}</strong>` +
             `<small class="obk-preset-desc">${this.escapeHtml(badgeKind)} | ${this.escapeHtml(e.title)}</small>` +
             `</button>`
@@ -188,7 +188,7 @@ class ObeliskREPL {
         itemsHtml.push(`<div class="preset-group-title">MKTD2-system Library (${filtered2.length})</div>`);
         for (const e of filtered2) {
           itemsHtml.push(
-            `<button type="button" class="preset-btn catalog-entry-btn" data-lookup-id="${this.escapeHtml(e.id)}">` +
+            `<button type="button" class="preset-btn index-entry-btn" data-lookup-id="${this.escapeHtml(e.id)}">` +
             `<strong class="obk-preset-title">[${this.escapeHtml(e.id)}] ${this.escapeHtml(e.title)}</strong>` +
             `<small class="obk-preset-desc">MKTD2 | ${this.escapeHtml(e.category || 'Theorem')} (${e.proof_size || 1} AST nodes)</small>` +
             `</button>`
@@ -310,7 +310,7 @@ class ObeliskREPL {
   updateInspector(r) {
     if (!this.goalBoxEl) return;
     if (!r) {
-      this.goalBoxEl.innerHTML = `<span style="color:#94a3b8;">Click "Compile Proof (Ctrl+Enter)" or select a verified entry in the left catalog.</span>`;
+      this.goalBoxEl.innerHTML = `<span style="color:#94a3b8;">Click "Compile Proof (Ctrl+Enter)" or select a verified entry in the left index.</span>`;
       return;
     }
     const fCount = (r.defined_formulas || []).length;
@@ -338,7 +338,7 @@ class ObeliskREPL {
     }
   }
 
-  inspectCatalogEntry(entry, systemTag) {
+  inspectIndexEntry(entry, systemTag) {
     if (!this.goalBoxEl || !entry) return;
     if (systemTag === 'MKTD1-system') {
       const fHtml = entry.statement_html || `<code>${this.escapeHtml(entry.statement_unicode || '')}</code>`;
@@ -595,7 +595,7 @@ class ObeliskREPL {
       const target = cmd.slice(mode.length).trim();
       const found = this.findEntry(target);
       if (found) {
-        this.inspectCatalogEntry(found.entry, found.system);
+        this.inspectIndexEntry(found.entry, found.system);
         return this.formatEntryReport(found.system, found.entry, mode);
       }
       if (this.theorems.has(target)) {
@@ -625,7 +625,7 @@ class ObeliskREPL {
       if (found) {
         lines.push('');
         lines.push(this.formatEntryReport(found.system, found.entry, 'lookup'));
-        this.inspectCatalogEntry(found.entry, found.system);
+        this.inspectIndexEntry(found.entry, found.system);
       }
       return lines.join('\n');
     }
@@ -638,7 +638,7 @@ class ObeliskREPL {
       }
       const found = this.findEntry(thm);
       if (found) {
-        this.inspectCatalogEntry(found.entry, found.system);
+        this.inspectIndexEntry(found.entry, found.system);
         return `[RECORDED] Kernel entry '${thm}' (${found.system}) as published in generated/theory_db.json:\n  Statement: ${found.entry.statement_unicode}\n  Constructor: ${found.entry.prf_constructor || found.entry.id}\n  Status: checked by the SML kernel when the site was generated; not re-checked in your browser.`;
       }
       return (

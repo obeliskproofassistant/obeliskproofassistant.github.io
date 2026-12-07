@@ -10,7 +10,7 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_DIR / "tools"))
 
 from export_certificates import _extract_entries, render_cakeml_certificate, render_dedukti_certificate  # noqa: E402
-from mk_nbg_transpiler import classify_comprehension_formula, transpile_catalog_entry  # noqa: E402
+from mk_nbg_transpiler import classify_comprehension_formula, transpile_index_entry  # noqa: E402
 
 
 class TestProofTreesAndTools(unittest.TestCase):
@@ -23,7 +23,7 @@ class TestProofTreesAndTools(unittest.TestCase):
         self.assertIn("renderDependencyDAG", dag_text)
         self.assertIn("hasCycle", dag_text)
 
-        proofs_html = (REPO_DIR / "frozen" / "proofs.html").read_text(encoding="utf-8")
+        proofs_html = (REPO_DIR / "generated/MKTD1/proofs.html").read_text(encoding="utf-8")
         self.assertIn("MathJax", proofs_html)
 
     def test_dedukti_and_cakeml_certificate_export(self):
@@ -53,9 +53,9 @@ class TestProofTreesAndTools(unittest.TestCase):
 
         db = json.loads((REPO_DIR / "generated" / "theory_db.json").read_text(encoding="utf-8"))
         entries_by_name = {e.get("name"): e for e in _extract_entries(db)}
-        r_sound = transpile_catalog_entry(entries_by_name["axm_left_in_sound"])
+        r_sound = transpile_index_entry(entries_by_name["axm_left_in_sound"])
         self.assertTrue(r_sound["is_predicative"])
-        r_cfunc = transpile_catalog_entry(entries_by_name["def_class_function"])
+        r_cfunc = transpile_index_entry(entries_by_name["def_class_function"])
         self.assertEqual(r_cfunc["number"], entries_by_name["def_class_function"]["num"])
 
 

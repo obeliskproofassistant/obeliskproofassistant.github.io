@@ -1,6 +1,6 @@
 # Changelog — Obelisk Proof Assistant & Entity Database
 
-All notable changes to the formal kernel, entity database, proof compilers, and presentation catalogs of the Obelisk Proof Assistant (`MKTD1` and `MKTD2`) are documented in this file.
+All notable changes to the formal kernel, entity database, proof compilers, and presentation indexes of the Obelisk Proof Assistant (`MKTD1` and `MKTD2`) are documented in this file.
 
 ---
 

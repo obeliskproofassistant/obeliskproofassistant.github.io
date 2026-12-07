@@ -16,9 +16,11 @@ it only when the user names it or approves.
 
 ## Rules for this repository
 
-- Never edit `generated/` or `frozen/` by hand.
+- Never edit `generated/` by hand.
 - When reading formulas, prefer the text mirrors `generated/*.txt` over the multi-megabyte HTML
   pages.
 - Hand-written pages must not state counts or "verified" status; link to generated pages instead.
 - Commit generated output separately from hand-written changes, naming the `set_theory_prover`
   commit it was generated from.
+
+Use ordinary links for repeated navigation. Across the site, a destination page may have at most one navigation button, including a link styled as a button. Buttons that operate controls on the current page can be repeated.

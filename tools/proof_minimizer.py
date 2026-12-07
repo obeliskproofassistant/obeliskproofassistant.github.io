@@ -118,4 +118,4 @@ def analyze_database_proofs(db_path: Path = DB_PATH) -> Dict[str, Any]:
 
 if __name__ == "__main__":
     stats = analyze_database_proofs()
-    print(f"[PASS] Analyzed {stats['analyzed_entries']}/{stats['total_entries']} catalog proof scripts.")
+    print(f"[PASS] Analyzed {stats['analyzed_entries']}/{stats['total_entries']} index proof scripts.")

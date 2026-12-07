@@ -14,9 +14,9 @@ class Deliverables(unittest.TestCase):
             root = Path(tmp)
             (root / 'tickets').mkdir()
             (root / 'docs').mkdir()
-            (root / 'docs/REMOVED_DOCUMENTS.md').write_text('Removed `docs/axioms_catalog.*`.')
-            targets = ['docs/axioms_catalog.md', 'docs/axioms_catalog.html',
-                       'docs/axioms_catalog_extra.md', 'docs/axioms_catalog.old/page.md']
+            (root / 'docs/REMOVED_DOCUMENTS.md').write_text('Removed `docs/axioms_index.*`.')
+            targets = ['docs/axioms_index.md', 'docs/axioms_index.html',
+                       'docs/axioms_index_extra.md', 'docs/axioms_index.old/page.md']
             for i, target in enumerate(targets):
                 (root / f'tickets/{i}.md').write_text(
                     f'**Status:** `[COMPLETED]`\n**Target Deliverable:** `{target}`\n')
