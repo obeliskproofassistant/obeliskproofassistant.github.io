@@ -119,6 +119,9 @@ class TestProofRegression(unittest.TestCase):
             self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", html, f"Missing ML provenance header in {rel}")
             self.assertIn("mode-unicode", html, f"Unicode default missing in {rel}")
             self.assertIn("hide-ansii", html, f"Hide ASCII default missing in {rel}")
+            for asset, attr in (("css/formula_display.css", "href"), ("js/formula_display.js", "src")):
+                url = os.path.relpath(os.path.join(SITE_DIR, asset), os.path.dirname(path))
+                self.assertIn(f'{attr}="{url}"', html, rel)
             self.assertNotIn("mode-membership", html, f"Forbidden CSS hack mode-membership in {rel}")
             if rel not in pages_without_entity_table:
                 self.assertIn('class="internal-entity-table"', html, f"Vertical internal table missing in {rel}")
