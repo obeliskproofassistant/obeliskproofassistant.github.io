@@ -19,7 +19,7 @@ class ProverMathRendering(unittest.TestCase):
             source = root / "sample.md"
             source.write_text("# Math\n\n" + "\n\n".join(formulas) +
                               '\n\n`$$source_code$$`\n\n```text\n$$source_code$$\n```\n')
-            output = renderer.render(source, root, [], "test")
+            output = renderer.render(source, root, [], source.read_text())
         for formula in formulas:
             self.assertIn('<span class="math">' + formula + '</span>', output)
         self.assertNotIn('$<span', output)
