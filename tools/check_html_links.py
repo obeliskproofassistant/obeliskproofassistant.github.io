@@ -48,14 +48,15 @@ class Page(HTMLParser):
 
 
 class OutlineNames(HTMLParser):
-    def __init__(self):
+    def __init__(self, link_class="ol-name"):
         super().__init__()
+        self.link_class = link_class
         self.entries = []
         self.current = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if "ol-name" in attrs.get("class", "").split():
+        if self.link_class in attrs.get("class", "").split():
             self.current = [tag, attrs.get("href", ""), ""]
 
     def handle_data(self, data):
@@ -78,14 +79,22 @@ def outline_errors(path):
     rows = []
     for line in plain.read_text(encoding="utf-8").splitlines():
         if line.startswith(("NBG-", "P.", "L.")) or line[:1].isdigit():
-            num, _, name, *_ = line.split()
-            rows.append((num, name))
+            num, kind, name, *_ = line.split()
+            rows.append((num, kind, name))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
-    # MKTD2 can use the same name for a context declaration and a checked record.
-    destinations = Counter(href for _, href, _ in parser.entries)
-    errors = [(href, "duplicate outline destination") for href, count in destinations.items() if count > 1]
-    for (number, name), (tag, href, label) in zip(rows, parser.entries):
+    catalogue = path.parent / "symbols/index.html"
+    symbols = {}
+    if path.stem == "outline_mktd2" and catalogue.is_file():
+        links = OutlineNames("kernel-symbol")
+        links.feed(catalogue.read_text(encoding="utf-8"))
+        symbols = {label: "symbols/" + href for tag, href, label in links.entries if tag == "a"}
+    errors = []
+    destinations = {}
+    for (number, kind, name), (tag, href, label) in zip(rows, parser.entries):
+        if href in destinations and destinations[href] != name:
+            errors.append((href, "duplicate outline destination"))
+        destinations[href] = name
         if path.stem == "outline_mktd1":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
@@ -93,8 +102,11 @@ def outline_errors(path):
         elif number.startswith("NBG-"):
             group = {"thm": "theorems", "axm": "axioms", "def": "definitions"}[name.partition("_")[0]]
             destination = f"{group}/{name}.html"
+        elif kind == "Con":
+            destination = symbols.get(name)
         else:
-            destination = f"context/{name}.html"
+            group = "axioms" if kind == "Axm" else "postulates"
+            destination = f"{group}/{name}.html"
         if tag != "a" or label != name or href != destination:
             errors.append((name, f"expected a name link to {destination}"))
     return errors

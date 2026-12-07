@@ -39,15 +39,13 @@ class LinkCheckerTests(unittest.TestCase):
         outline = "generated/MKTD2/outline_mktd2"
         name = "axm_extensionality"
         self.write("generated/outline_mktd2.txt", f"NBG-001  Axm {name}\nP.1  Axm {name}\n")
-        tags = []
-        for namespace in ("axioms", "context"):
-            page = f"{namespace}/{name}.html"
-            self.write("generated/MKTD2/" + page, name)
-            tags.append(f'<a class="ol-name" href="{page}">{name}</a>')
-        self.write(outline + ".html", "".join(tags))
+        page = f"axioms/{name}.html"
+        self.write("generated/MKTD2/" + page, name)
+        tag = f'<a class="ol-name" href="{page}">{name}</a>'
+        self.write(outline + ".html", tag * 2)
         self.assertTrue(self.report()["ok"])
-        self.write(outline + ".html", tags[0] * 2)
-        self.assertIn("duplicate outline destination", [e[2] for e in self.report()["errors"]])
+        self.write(outline + ".html", tag + tag.replace("axioms/", "context/"))
+        self.assertFalse(self.report()["ok"])
 
     def test_single_double_unquoted_attributes_and_anchors(self):
         self.write("index.html", """<a href='other.html#yes'>one</a>
