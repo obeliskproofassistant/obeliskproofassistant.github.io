@@ -444,9 +444,9 @@ window.addEventListener('message', function(event) {
         </div>
         <div class="right" id="right-pane">
             <div class="outline-switch" role="group" aria-label="Theory outline">
-                <button type="button" aria-controls="portal-outline" aria-pressed="true" data-outline="generated/MKTD1/outline_mktd1.html" data-text="generated/outline_mktd1.txt">MKTD1 outline</button>
-                <button type="button" aria-controls="portal-outline" aria-pressed="false" data-outline="generated/MKTD2/outline_mktd2.html" data-text="generated/outline_mktd2.txt">MKTD2 outline</button>
-                <a id="outline-text" href="generated/outline_mktd1.txt">Plain text</a>
+                <button type="button" aria-controls="portal-outline" aria-pressed="true" data-theory="mktd1" data-outline="generated/MKTD1/outline_mktd1.html" data-text="generated/outline_mktd1.txt">MKTD1 outline</button>
+                <button type="button" aria-controls="portal-outline" aria-pressed="false" data-theory="mktd2" data-outline="generated/MKTD2/outline_mktd2.html" data-text="generated/outline_mktd2.txt">MKTD2 outline</button>
+                <a id="outline-text" href="generated/outline_mktd1.txt" download>Download .txt</a>
             </div>
             <iframe class="completeiframe" id="portal-outline" name="portal-outline" title="MKTD1 outline" src="generated/MKTD1/outline_mktd1.html"></iframe>
         </div>
@@ -463,19 +463,37 @@ window.addEventListener('message', function(event) {
     </div>
 
     <script>
-    const outlineFrame = document.getElementById('portal-outline');
-    const outlineButtons = document.querySelectorAll('button[data-outline]');
+    const outlineButtons = Array.from(document.querySelectorAll('button[data-outline]'));
+    let activeOutline;
+
+    function showSelectedOutline() {
+        const button = outlineButtons.find(choice => location.hash === '#outline-' + choice.dataset.theory)
+            || outlineButtons[0];
+        if (button === activeOutline) return;
+        activeOutline = button;
+        for (const choice of outlineButtons) {
+            choice.setAttribute('aria-pressed', String(choice === button));
+        }
+        document.getElementById('outline-text').href = button.dataset.text;
+        // A new frame has its own navigation history. Refresh and Back restore the
+        // parent URL without replaying a previous theory inside the child frame.
+        const oldFrame = document.getElementById('portal-outline');
+        const frame = oldFrame.cloneNode(false);
+        frame.title = button.textContent;
+        frame.src = button.dataset.outline;
+        oldFrame.replaceWith(frame);
+    }
+
     for (const button of outlineButtons) {
         button.addEventListener('click', () => {
-            if (button.getAttribute('aria-pressed') === 'true') return;
-            outlineFrame.contentWindow.location.replace(new URL(button.dataset.outline, document.baseURI).href);
-            outlineFrame.title = button.textContent;
-            document.getElementById('outline-text').href = button.dataset.text;
-            for (const choice of outlineButtons) {
-                choice.setAttribute('aria-pressed', String(choice === button));
-            }
+            if (button === activeOutline) return;
+            history.replaceState(history.state, '', '#outline-' + button.dataset.theory);
+            showSelectedOutline();
         });
     }
+    window.addEventListener('hashchange', showSelectedOutline);
+    window.addEventListener('pageshow', showSelectedOutline);
+    showSelectedOutline();
 
     function getScrollPosition() {
         return window.scrollY !== undefined ? window.scrollY : (window.pageYOffset || document.documentElement.scrollTop || 0);

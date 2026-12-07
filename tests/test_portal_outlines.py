@@ -28,11 +28,23 @@ class TestPortalOutlines(unittest.TestCase):
                         frame.locator(f'body[data-theory="{selected}"]').wait_for()
                         self.assertEqual(button.get_attribute("aria-pressed"), "true")
                         self.assertEqual(page.locator(".outline-switch [aria-pressed=true]").count(), 1)
-                        self.assertEqual(page.url, HOME)
+                        if selected == "MKTD2":
+                            colors = [frame.locator(f'a[href$="{token}"]').first.evaluate(
+                                "(el) => getComputedStyle(el).color")
+                                for token in ("pi-binder.html", "prop-sort.html", "in-pred.html")]
+                            self.assertEqual(len(set(colors)), len(colors))
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
                         self.assertTrue(page.locator("#outline-text").get_attribute("href").endswith(
                             "outline_" + selected.lower() + ".txt"))
+                    page.get_by_role("button", name="MKTD2 outline", exact=True).click()
+                    frame.locator('body[data-theory="MKTD2"]').wait_for()
+                    page.reload()
+                    frame.locator('body[data-theory="MKTD2"]').wait_for()
+                    self.assertEqual(page.get_by_role("button", name="MKTD2 outline").get_attribute("aria-pressed"), "true")
+                    self.assertTrue(page.url.endswith("#outline-mktd2"))
+                    page.get_by_role("button", name=theory + " outline", exact=True).click()
+                    frame.locator(f'body[data-theory="{theory}"]').wait_for()
                     self.assertEqual(frame.locator('a[href^="#"]').first.get_attribute("target"), "_self")
                     link = frame.locator("a.ol-name").first
                     destination = urljoin(page.frame(name="portal-outline").url, link.get_attribute("href"))
@@ -43,3 +55,6 @@ class TestPortalOutlines(unittest.TestCase):
                     link.click()
                     page.wait_for_url(destination)
                     self.assertEqual(len(page.frames), 1)
+                    page.go_back()
+                    page.frame_locator("#portal-outline").locator(f'body[data-theory="{theory}"]').wait_for()
+                    self.assertEqual(page.get_by_role("button", name=theory + " outline").get_attribute("aria-pressed"), "true")
