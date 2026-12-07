@@ -132,7 +132,7 @@ class TestLatexRendering(unittest.TestCase):
 
     def test_entries_html_has_zero_leaked_ansi_escape_codes(self):
         # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
-        entries_html = os.path.join(SITE_DIR, "generated", "mktd1_entries.html")
+        entries_html = os.path.join(SITE_DIR, "generated/MKTD1", "mktd1_entries.html")
         with open(entries_html, "r", encoding="utf-8") as f:
             txt = f.read()
         self.assertNotIn("\x1b[", txt)
@@ -140,7 +140,7 @@ class TestLatexRendering(unittest.TestCase):
         self.assertEqual(
             leaked,
             [],
-            f"generated/mktd1_entries.html contains leaked ANSI CSI color codes: {leaked[:10]}",
+            f"generated/MKTD1/mktd1_entries.html contains leaked ANSI CSI color codes: {leaked[:10]}",
         )
 
     def test_embedding_html_wires_mathjax_and_format_toggles(self):
@@ -153,20 +153,20 @@ class TestLatexRendering(unittest.TestCase):
         self.assertIn("typesetPromise", txt)
 
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
-        entries_html = os.path.join(SITE_DIR, "generated", "mktd1_entries.html")
+        entries_html = os.path.join(SITE_DIR, "generated/MKTD1", "mktd1_entries.html")
         with open(entries_html, "r", encoding="utf-8") as f:
             mtxt = f.read()
         # The catalogue's incompleteness entries use F. E has its own symbol page.
-        with open(os.path.join(SITE_DIR, "generated", "symbols", "theory-eau.html"),
+        with open(os.path.join(SITE_DIR, "generated/MKTD1", "symbols", "theory-eau.html"),
                   encoding="utf-8") as page:
             self.assertIn(r"\mathcal{E}", page.read())
         self.assertIn(r"\mathcal{F}", mtxt)
         # The typed interpretation notation mu_A is defined on the symbol pages; kernel entry notes
         # in mktd1_entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
-        with open(os.path.join(SITE_DIR, "generated", "symbols.html"), "r", encoding="utf-8") as f:
+        with open(os.path.join(SITE_DIR, "generated/MKTD1/symbols", "index.html"), "r", encoding="utf-8") as f:
             self.assertIn("μ_", f.read())
         for name in ("thm_loeb", "thm_second_incompleteness"):
-            with open(os.path.join(SITE_DIR, "generated", "proofs", name + ".html"),
+            with open(os.path.join(SITE_DIR, "generated/MKTD1", "theorems", name + ".html"),
                       encoding="utf-8") as page:
                 self.assertIn("Postulated (Unchecked Kernel Schema, Not Derived)", page.read())
         self.assertIn("axm_meta_conecessitation", mtxt)

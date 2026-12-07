@@ -72,7 +72,7 @@ def outline_errors(path):
     parser = OutlineNames()
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
-    plain = path.with_suffix(".txt")
+    plain = path.parent.parent / path.with_suffix(".txt").name
     if not plain.is_file():
         return [(plain.name, "missing plain-text outline")]
     rows = []
@@ -87,12 +87,14 @@ def outline_errors(path):
     errors = [(href, "duplicate outline destination") for href, count in destinations.items() if count > 1]
     for (number, name), (tag, href, label) in zip(rows, parser.entries):
         if path.stem == "outline_mktd1":
-            section = "theorems" if number.startswith("L.") else "proofs"
+            section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
+                       "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
             destination = f"{section}/{name}.html"
         elif number.startswith("NBG-"):
-            destination = f"mktd2_record_{name}.html"
+            group = {"thm": "theorems", "axm": "axioms", "def": "definitions"}[name.partition("_")[0]]
+            destination = f"{group}/{name}.html"
         else:
-            destination = f"mktd2_context_{name}.html"
+            destination = f"context/{name}.html"
         if tag != "a" or label != name or href != destination:
             errors.append((name, f"expected a name link to {destination}"))
     return errors
@@ -132,17 +134,19 @@ def run_verification(root=SITE_DIR):
 
     errors = []
     for outline, database in (("outline_mktd1", "theory_db.json"), ("outline_mktd2", "nbg_library.json")):
-        base = root / "generated" / outline
-        if ((base.with_suffix(".txt").is_file() or (base.parent / database).is_file())
+        base = root / "generated" / outline[-5:].upper() / outline
+        if (((base.parent.parent / (outline + ".txt")).is_file() or (base.parent.parent / database).is_file())
                 and not base.with_suffix(".html").is_file()):
-            errors.append((f"generated/{outline}.html", outline, "missing HTML outline"))
+            errors.append((str(base.with_suffix(".html").relative_to(root)), outline, "missing HTML outline"))
     scroll_errors = []
     checked_references = 0
     checked_anchors = 0
     for path in map(Path, iter_html_files(root)):
         page = parse(path)
         relative = str(path.relative_to(root))
-        if relative in ("generated/outline_mktd1.html", "generated/outline_mktd2.html"):
+        if relative.startswith("generated/") and relative.split("/")[1] not in {"MKTD1", "MKTD2"}:
+            errors.append((relative, relative, "HTML outside assistant trees"))
+        if relative in ("generated/MKTD1/outline_mktd1.html", "generated/MKTD2/outline_mktd2.html"):
             errors.extend((relative, name, reason) for name, reason in outline_errors(path))
         for link in page.links:
             try:
@@ -178,7 +182,7 @@ def run_verification(root=SITE_DIR):
             # embedding.html routes numbered buttons to generated section files.
             section = re.match(r"\s*([1-5])\s*[.)]", label)
             if section:
-                target = root / "generated/sections" / f"sec-{section[1]}.html"
+                target = root / "generated/MKTD1/sections" / f"sec-{section[1]}.html"
                 if not target.is_file():
                     scroll_errors.append((relative, label, "missing section"))
             else:

@@ -26,10 +26,10 @@ Across all generated specifications, proof certificates, and symbol pages, Obeli
 Run from `/botworkspace/set_theory_prover/program`:
 
 ```bash
-# 1. Generate mktd1_entries.html, symbols.html, index.html, and symbols/*.html
+# 1. Generate MKTD1 reference pages and the symbol catalogues
 poly -q --use html_generator.ML </dev/null
 
-# 2. Generate MKTD2-system proof showcase (nbg_propositions_as_types.html) and proofpages/*.html
+# 2. Generate the MKTD2 reference pages and proof programs
 poly -q --use nbg_html_generator.ML </dev/null
 
 # 3. Generate proof certificates, Lean 4 export, unfolded SML'97 bundle, and this README.md
@@ -38,11 +38,9 @@ poly -q --use export_certificates_and_bundles.ML </dev/null
 
 ## Directory Contents
 
-- `index.html`: Master directory of all SML-generated HTML pages, proof certificates, and export bundles.
-- `mktd1_entries.html`: Complete unified reference for `MKTD1-system` and `MKTD2-system` with clickable Unicode, LaTeX, and ANSII formula rows.
-- `outline_mktd1.html` & `outline_mktd1.txt`: compact outline of every MKTD1 catalogue entry and checked library lemma (number, kind, name, statement, side condition); `outline_mktd2.html` & `.txt`: the same for MKTD2.
-- `symbols.html` & `symbols/*.html`: Complete clickable symbol registry and the personal symbol pages.
-- `nbg_propositions_as_types.html` & `proofpages/*.html`: Interactive step-by-step proof explorer for `MKTD1-system` and `MKTD2-system` theorems.
+- [MKTD1 reference](MKTD1/index.html) and [MKTD2 reference](MKTD2/index.html) are the entry points for the two assistants.
+- Each assistant has its own `theorems/`, `proofs/`, `definitions/`, `axioms/`, and `symbols/` pages. Follow a theorem name from its outline, then follow the proof link for the checked derivation or proof program.
+- The HTML outlines are at `MKTD1/outline_mktd1.html` and `MKTD2/outline_mktd2.html`. The plain-text outlines and JSON reports are in the generated root.
 - `certificates/nbg_propositions_as_types.lp`: Lambdapi / Dedukti proof certificate for the core `MKTD2-system` set-theoretic theorems.
 - `certificates/recursion_theorem_zf.cert.json`: Arithmetic and induction check report with explicit helper assumptions (legacy filename; not a general ZF recursion proof).
 - `export/ObeliskTheorems.lean`: Lean 4 exported theorem library cross-checked against the Obelisk SML kernel.

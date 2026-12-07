@@ -1805,6 +1805,26 @@ struct
         inT (App (App (Const "UPair", App (Const "Singleton", App (Const "Singleton", App (Const "Singleton", m)))),
                   App (App (Const "UPair", Const "EmptySet"), App (Const "Singleton", Const "EmptySet")))) (v 1))),
       DefPred ("Set", 1, existsP ("Y", TClass, inT (v 1) (Var "Y"))),
+      DefPred ("Universe", 1, andP (App (Const "ClassUniverse", v 1), App (Const "Set", v 1))),
+      DefPred ("ClassUniverse", 1,
+        andP (App (Const "Trans", v 1), andP (App (Const "Hereditary", v 1),
+          andP (App (Const "Powerful", v 1), andP (App (Const "Pairful", v 1),
+            andP (App (Const "Tight", v 1), inT (Const "omega") (v 1))))))),
+      DefPred ("Hereditary", 1, Pi ("B", TClass, Pi ("X", TClass,
+        impl (andP (App (App (Const "Subset", Var "B"), Var "X"), inT (Var "X") (v 1)),
+              inT (Var "B") (v 1))))),
+      DefPred ("Powerful", 1, Pi ("B", TClass,
+        impl (inT (Var "B") (v 1), inT (App (Const "Power", Var "B")) (v 1)))),
+      DefPred ("Pairful", 1, Pi ("A", TClass, Pi ("B", TClass,
+        impl (andP (inT (Var "A") (v 1), inT (Var "B") (v 1)),
+              inT (App (App (Const "UPair", Var "A"), Var "B")) (v 1))))),
+      DefPred ("Tight", 1,
+        let val outside = impl (inT (Var "B") (v 1), Const "False")
+            val noLess = impl (App (App (Const "CardLess", Var "B"), v 1), Const "False")
+        in Pi ("B", TClass, impl (App (App (Const "Subset", Var "B"), v 1),
+             andP (impl (outside, noLess), impl (noLess, outside)))) end),
+      DefPred ("CardLess", 2, andP (App (App (Const "CardLessEq", v 1), v 2),
+        impl (App (App (Const "CardLessEq", v 2), v 1), Const "False"))),
       DefPred ("Proper", 1, impl (App (Const "Set", v 1), Const "False")),
       DefPred ("Subset", 2, Pi ("z", TClass, impl (inT (Var "z") (v 1), inT (Var "z") (v 2)))),
       DefPred ("Ord", 1, andP (App (Const "Trans", v 1),
@@ -3939,6 +3959,12 @@ struct
     ("Card", Pi ("_", TClass, TProp)),
     ("CardOf", Pi ("_", TClass, TClass)),
     ("CardLessEq", Pi ("_", TClass, Pi ("_", TClass, TProp))),
+    ("ClassUniverse", Pi ("_", TClass, TProp)),
+    ("Hereditary", Pi ("_", TClass, TProp)),
+    ("Powerful", Pi ("_", TClass, TProp)),
+    ("Pairful", Pi ("_", TClass, TProp)),
+    ("Tight", Pi ("_", TClass, TProp)),
+    ("CardLess", Pi ("_", TClass, Pi ("_", TClass, TProp))),
     ("Universe", Pi ("_", TClass, TProp)),
     ("BinUnion", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("BinInter", Pi ("_", TClass, Pi ("_", TClass, TClass))),
@@ -3984,7 +4010,7 @@ struct
     ("SubstVar", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TClass)))),
     ("axm_pair_set", Forall "A" TClass (Forall "B" TClass (Impl (And (IsSet (Var "A")) (IsSet (Var "B"))) (IsSet (UPair (Var "A") (Var "B")))))),
     ("axm_union_set", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (App (Const "Union", Var "x"))))),
-    ("axm_tarski_universes", Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (And (In (Var "X") (Var "U")) (IsSet (Var "U")))))))
+    ("axm_tarski_universes", Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (In (Var "X") (Var "U"))))))
   ]
 
   (* Structure of a Theorem with Statement and Proof Program *)
@@ -4936,11 +4962,11 @@ struct
         end)
   }
 
-  (* 55. Tarski Axiom of Universes: forall X. Set(X) -> exists U. Universe(U) /\ X in U /\ Set(U) *)
+  (* 55. Tarski Axiom of Universes: forall X. Set(X) -> exists U. Universe(U) /\ X in U *)
   val axm_55_tarski_universes : TheoremRecord = {
     id = 55,
     name = "axm_tarski_universes",
-    statement = Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (And (In (Var "X") (Var "U")) (IsSet (Var "U")))))),
+    statement = Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (In (Var "X") (Var "U"))))),
     proofProgram = Const "axm_tarski_universes"
   }
 
@@ -6028,7 +6054,7 @@ struct
                 Var "hValImg")))))
   }
 
-  (* 105. Indexed-Union Closure of Tight Grothendieck Universes (3.68 def_grothendieck_universe, 3.69 thm_universal_class_is_universe):
+  (* 105. Indexed-Union Closure of Tight Grothendieck Universes (3.68 def_class_universe, 3.69 thm_universal_class_is_class_universe):
           forall U I G.
             (forall A B. A in U -> Subset(B, U) -> Subset(Image(B, A), U) -> Union(Image(B, A)) in U) ->
             I in U ->
@@ -8603,6 +8629,22 @@ struct
     }
   end
 
+  local
+    val u = Var "U"
+    fun pred name = App (Const name, u)
+    fun definition id name lhs rhs : TheoremRecord = {
+      id = id, name = name,
+      statement = Forall "U" TClass (Iff lhs rhs),
+      proofProgram = Lam ("U", TClass, DefIff lhs rhs)
+    }
+  in
+    val def_class_universe = definition 290 "def_class_universe" (pred "ClassUniverse")
+      (And (pred "Trans") (And (pred "Hereditary") (And (pred "Powerful")
+        (And (pred "Pairful") (And (pred "Tight") (In Omega u))))))
+    val def_universe = definition 291 "def_universe" (pred "Universe")
+      (And (pred "ClassUniverse") (IsSet u))
+  end
+
   (* Complete table of the theorem records (count: docs/MKTD2_AXIOM_FOOTPRINT.txt) *)
   val allTheorems : TheoremRecord list = [
     thm_01_A01,
@@ -8805,7 +8847,9 @@ struct
     thm_245_pigraph_sub_pimodel,
     thm_246_pigraph_ext,
     thm_247_dunaev_pr1_derived,
-    thm_248_dunaev_pr2_derived
+    thm_248_dunaev_pr2_derived,
+    def_class_universe,
+    def_universe
   ]
 
   (* Verification Result Datatype *)
@@ -8825,6 +8869,8 @@ struct
   datatype ProofKind = Derived | Definitional | Axiomatic
 
   val definitionalTheoremNames : string list = [
+    "def_class_universe",
+    "def_universe",
     "def_is_set",
     "def_is_proper",
     "def_empty_set",
@@ -11359,7 +11405,8 @@ struct
     | TTight of Term                         (* Tight(U) <-> forall B:Class. (B c= U -> ((B notin U) <-> (|U| <= |B|))) *)
     | TCardLess of Term * Term               (* |A| < |B| *)
     | TCardLessEq of Term * Term             (* |A| <= |B| *)
-    | TUniverse of Term                      (* universe(U) <-> (Tr(U) /\ Hereditary(U) /\ Powerful(U) /\ Pairful(U) /\ Tight(U) /\ omega in U) *)
+    | TClassUniverse of Term                      (* class-universe(U) <-> (Tr(U) /\ Hereditary(U) /\ Powerful(U) /\ Pairful(U) /\ Tight(U) /\ omega in U) *)
+    | TUniverse of Term                      (* (U class-universe) /\ (U set) *)
     | TFunc of Term * Term * Term            (* Func(F, A, B) *)
     | TInjective of Term * Term * Term       (* Injective(F, A, B) *)
     | TArrow of Type * Type                  (* A -> B (Implication) *)
@@ -11479,6 +11526,7 @@ struct
     | TTight x => "Tight(" ^ termToString x ^ ")"
     | TCardLess (a, b) => "(|" ^ termToString a ^ "| < |" ^ termToString b ^ "|)"
     | TCardLessEq (a, b) => "(|" ^ termToString a ^ "| <= |" ^ termToString b ^ "|)"
+    | TClassUniverse x => "(" ^ termToString x ^ " class-universe)"
     | TUniverse x => "(" ^ termToString x ^ " universe)"
     | TFunc (f, a, b) => "Func(" ^ termToString f ^ ", " ^ termToString a ^ ", " ^ termToString b ^ ")"
     | TInjective (f, a, b) => "Injective(" ^ termToString f ^ ", " ^ termToString a ^ ", " ^ termToString b ^ ")"
@@ -11610,6 +11658,7 @@ struct
     | (StratLatex, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ "| \\le |" ^ termToStrategy st b ^ "|)"
     | (StratUnicode, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ ("| " ^ gLessThanOrEqualTo ^ " |") ^ termToStrategy st b ^ "|)"
     | (StratAscii, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ "| <= |" ^ termToStrategy st b ^ "|)"
+    | (_, TClassUniverse x) => "(" ^ termToStrategy st x ^ " class-universe)"
     | (_, TUniverse x) => "(" ^ termToStrategy st x ^ " universe)"
     | (_, TFunc (f, a, b)) => "Func(" ^ termToStrategy st f ^ ", " ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
     | (_, TInjective (f, a, b)) => "Injective(" ^ termToStrategy st f ^ ", " ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
@@ -11742,6 +11791,7 @@ struct
     | TTight a => freeVarsTerm a
     | TCardLess (a, b) => unionVars (freeVarsTerm a) (freeVarsTerm b)
     | TCardLessEq (a, b) => unionVars (freeVarsTerm a) (freeVarsTerm b)
+    | TClassUniverse a => freeVarsTerm a
     | TUniverse a => freeVarsTerm a
     | TFunc (f, a, b) => unionVars (freeVarsTerm f) (unionVars (freeVarsTerm a) (freeVarsTerm b))
     | TInjective (f, a, b) => unionVars (freeVarsTerm f) (unionVars (freeVarsTerm a) (freeVarsTerm b))
@@ -11862,6 +11912,7 @@ struct
         | TTight a => okTerm bound a
         | TCardLess (a, b) => okTerm bound a andalso okTerm bound b
         | TCardLessEq (a, b) => okTerm bound a andalso okTerm bound b
+        | TClassUniverse a => okTerm bound a
         | TUniverse a => okTerm bound a
         | TFunc (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
         | TInjective (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
@@ -11933,6 +11984,7 @@ struct
         | TTight a => okTerm bound a
         | TCardLess (a, b) => okTerm bound a andalso okTerm bound b
         | TCardLessEq (a, b) => okTerm bound a andalso okTerm bound b
+        | TClassUniverse a => okTerm bound a
         | TUniverse a => okTerm bound a
         | TFunc (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
         | TInjective (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
@@ -12012,6 +12064,7 @@ struct
     | TTight _ => false
     | TCardLess (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
     | TCardLessEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
+    | TClassUniverse _ => false
     | TUniverse _ => false
     | TFunc (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
     | TInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
@@ -12113,6 +12166,7 @@ struct
     | TTight a => TTight (substTermInTerm x rep a)
     | TCardLess (a, b) => TCardLess (substTermInTerm x rep a, substTermInTerm x rep b)
     | TCardLessEq (a, b) => TCardLessEq (substTermInTerm x rep a, substTermInTerm x rep b)
+    | TClassUniverse a => TClassUniverse (substTermInTerm x rep a)
     | TUniverse a => TUniverse (substTermInTerm x rep a)
     | TFunc (f, a, b) =>
         TFunc (substTermInTerm x rep f, substTermInTerm x rep a, substTermInTerm x rep b)
@@ -12282,7 +12336,8 @@ struct
         end
     | TCardLess (a, b) => TCardLess (unfoldTerm a, unfoldTerm b)
     | TCardLessEq (a, b) => unfoldType (TArrow (TCardLess (b, a), TBottom))
-    | TUniverse u =>
+    | TUniverse u => unfoldType (TProd (TClassUniverse u, TSet u))
+    | TClassUniverse u =>
         let val u' = unfoldTerm u
         in unfoldType (
              TProd (
@@ -12393,6 +12448,7 @@ struct
     | (TTight x1, TTight x2) => alphaEqTerm (x1, x2)
     | (TCardLess (a1, b1), TCardLess (a2, b2)) => alphaEqTerm (a1, a2) andalso alphaEqTerm (b1, b2)
     | (TCardLessEq (a1, b1), TCardLessEq (a2, b2)) => alphaEqTerm (a1, a2) andalso alphaEqTerm (b1, b2)
+    | (TClassUniverse x1, TClassUniverse x2) => alphaEqTerm (x1, x2)
     | (TUniverse x1, TUniverse x2) => alphaEqTerm (x1, x2)
     | (TFunc (f1, a1, b1), TFunc (f2, a2, b2)) =>
         alphaEqTerm (f1, f2) andalso alphaEqTerm (a1, a2) andalso alphaEqTerm (b1, b2)
@@ -12473,6 +12529,7 @@ struct
     | TTight _ => false
     | TCardLess (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
     | TCardLessEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
+    | TClassUniverse _ => false
     | TUniverse _ => false
     | TFunc (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
     | TInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
@@ -19350,6 +19407,9 @@ struct
         | skipBlockComment (_ :: cs) = skipBlockComment cs
 
       fun readIdent acc [] = (String.implode (List.rev acc), [])
+        | readIdent acc (#"-" :: c :: cs) =
+            if Char.isAlpha c then readIdent (c :: #"-" :: acc) cs
+            else (String.implode (List.rev acc), #"-" :: c :: cs)
         | readIdent acc (c :: cs) =
             if isAlphaNumOrUnder c then readIdent (c :: acc) cs
             else (String.implode (List.rev acc), c :: cs)
@@ -19495,6 +19555,7 @@ struct
     case toks of
       TokIdent s :: rest => (s, rest)
     | TokSetPred :: rest => ("Set", rest)
+    | TokUnion :: rest => ("U", rest)
     | t :: _ => raise ParseError ("Expected identifier, got '" ^ tokenToString t ^ "'")
     | [] => raise ParseError "Unexpected end of input, expected identifier"
 
@@ -19558,6 +19619,7 @@ struct
     | TTight a => CDunaevPair (Const "Q_Tight", encodeQuotedTerm a)
     | TCardLess (a, b) => CDunaevPair (Const "Q_CardLess", CDunaevPair (encodeQuotedTerm a, encodeQuotedTerm b))
     | TCardLessEq (a, b) => CDunaevPair (Const "Q_CardLessEq", CDunaevPair (encodeQuotedTerm a, encodeQuotedTerm b))
+    | TClassUniverse a => CDunaevPair (Const "Q_ClassUniverse", encodeQuotedTerm a)
     | TUniverse a => CDunaevPair (Const "Q_Universe", encodeQuotedTerm a)
     | TFunc (f, a, b) => CDunaevPair (Const "Q_Func", CDunaevPair (encodeQuotedTerm f, CDunaevPair (encodeQuotedTerm a, encodeQuotedTerm b)))
     | TInjective (f, a, b) => CDunaevPair (Const "Q_Injective", CDunaevPair (encodeQuotedTerm f, CDunaevPair (encodeQuotedTerm a, encodeQuotedTerm b)))
@@ -19633,6 +19695,7 @@ struct
         in
           (CUnion a, rest2)
         end
+    | TokUnion :: rest => (FVar "U", rest)
     | TokSucc :: TokLParen :: rest =>
         let
           val (a, rest1) = parseTerm rest
@@ -19816,6 +19879,12 @@ struct
         in
           (TProper t, rest2)
         end
+    | TokIdent "ClassUniverse" :: TokLParen :: rest =>
+        let val (u, tail) = parseTerm rest
+        in (TClassUniverse u, expect TokRParen tail) end
+    | TokIdent "Universe" :: TokLParen :: rest =>
+        let val (u, tail) = parseTerm rest
+        in (TUniverse u, expect TokRParen tail) end
     | TokIdent "ProofsOf" :: TokLParen :: rest =>
         let
           val (innerRest, hasEnc) =
@@ -20006,7 +20075,10 @@ struct
           val (t1, rest1) = parseTerm toks
         in
           case rest1 of
-            TokInRel :: rest2 =>
+            TokIdent "class-universe" :: rest2 => (TClassUniverse t1, rest2)
+          | TokIdent "universe" :: rest2 => (TUniverse t1, rest2)
+          | TokIdent "set" :: rest2 => (TSet t1, rest2)
+          | TokInRel :: rest2 =>
               let val (t2, rest3) = parseTerm rest2
               in (TIn (t1, t2), rest3) end
           | TokEq :: rest2 =>
@@ -20741,6 +20813,7 @@ struct
     | TTight a => "(tight_fm " ^ termToLP a ^ ")"
     | TCardLess (a, b) => "(card_lt_fm " ^ termToLP a ^ " " ^ termToLP b ^ ")"
     | TCardLessEq (a, b) => "(card_leq_fm " ^ termToLP a ^ " " ^ termToLP b ^ ")"
+    | TClassUniverse a => "(class_universe_fm " ^ termToLP a ^ ")"
     | TUniverse a => "(universe_fm " ^ termToLP a ^ ")"
     | TFunc (f, a, b) => "(func_fm " ^ termToLP f ^ " " ^ termToLP a ^ " " ^ termToLP b ^ ")"
     | TInjective (f, a, b) => "(inj_fm " ^ termToLP f ^ " " ^ termToLP a ^ " " ^ termToLP b ^ ")"
@@ -21189,6 +21262,7 @@ struct
     | V1FTight of V1ClassTerm                 (* Tight(U) *)
     | V1FCardLess of V1ClassTerm * V1ClassTerm(* (|A| < |B|) *)
     | V1FCardLessEq of V1ClassTerm * V1ClassTerm (* (|A| <= |B|) *)
+    | V1FClassUniverse of V1ClassTerm              (* (U class-universe) *)
     | V1FUniverse of V1ClassTerm              (* (U universe) *)
     | V1FFunc of V1ClassTerm * V1ClassTerm * V1ClassTerm
     | V1FInjective of V1ClassTerm * V1ClassTerm * V1ClassTerm
@@ -21280,6 +21354,7 @@ struct
     | V1FTight x => "Tight(" ^ v1ClassToString x ^ ")"
     | V1FCardLess (a, b) => "(|" ^ v1ClassToString a ^ "| < |" ^ v1ClassToString b ^ "|)"
     | V1FCardLessEq (a, b) => "(|" ^ v1ClassToString a ^ "| <= |" ^ v1ClassToString b ^ "|)"
+    | V1FClassUniverse x => "(" ^ v1ClassToString x ^ " class-universe)"
     | V1FUniverse x => "(" ^ v1ClassToString x ^ " universe)"
     | V1FFunc (f, a, b) => "Func(" ^ v1ClassToString f ^ ", " ^ v1ClassToString a ^ ", " ^ v1ClassToString b ^ ")"
     | V1FInjective (f, a, b) => "Injective(" ^ v1ClassToString f ^ ", " ^ v1ClassToString a ^ ", " ^ v1ClassToString b ^ ")"
@@ -21402,6 +21477,7 @@ struct
     | (V1Latex, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| \\le |" ^ v1ClassToStrategy st b ^ "|)"
     | (V1Unicode, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ ("| " ^ gLessThanOrEqualTo ^ " |") ^ v1ClassToStrategy st b ^ "|)"
     | (V1Ascii, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| <= |" ^ v1ClassToStrategy st b ^ "|)"
+    | (_, V1FClassUniverse x) => "(" ^ v1ClassToStrategy st x ^ " class-universe)"
     | (_, V1FUniverse x) => "(" ^ v1ClassToStrategy st x ^ " universe)"
     | (_, V1FFunc (f, a, b)) => "Func(" ^ v1ClassToStrategy st f ^ ", " ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ ")"
     | (_, V1FInjective (f, a, b)) => "Injective(" ^ v1ClassToStrategy st f ^ ", " ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ ")"
@@ -21490,6 +21566,7 @@ struct
     | V1FTight x => isPredicativeTerm x
     | V1FCardLess (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
     | V1FCardLessEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
+    | V1FClassUniverse x => isPredicativeTerm x
     | V1FUniverse x => isPredicativeTerm x
     | V1FFunc (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
     | V1FInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
@@ -21525,6 +21602,7 @@ struct
     | V1FTight x => isPredicativeTerm x
     | V1FCardLess (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
     | V1FCardLessEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
+    | V1FClassUniverse x => isPredicativeTerm x
     | V1FUniverse x => isPredicativeTerm x
     | V1FFunc (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
     | V1FInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
@@ -21857,6 +21935,7 @@ struct
     | TTight x => V1FTight (translateTermV2ToV1 x)
     | TCardLess (a, b) => V1FCardLess (translateTermV2ToV1 a, translateTermV2ToV1 b)
     | TCardLessEq (a, b) => V1FCardLessEq (translateTermV2ToV1 a, translateTermV2ToV1 b)
+    | TClassUniverse x => V1FClassUniverse (translateTermV2ToV1 x)
     | TUniverse x => V1FUniverse (translateTermV2ToV1 x)
     | TFunc (f, a, b) => V1FFunc (translateTermV2ToV1 f, translateTermV2ToV1 a, translateTermV2ToV1 b)
     | TInjective (f, a, b) => V1FInjective (translateTermV2ToV1 f, translateTermV2ToV1 a, translateTermV2ToV1 b)
@@ -22015,6 +22094,7 @@ struct
     | V1FTight x => TTight (translateTermV1ToV2 x)
     | V1FCardLess (a, b) => TCardLess (translateTermV1ToV2 a, translateTermV1ToV2 b)
     | V1FCardLessEq (a, b) => TCardLessEq (translateTermV1ToV2 a, translateTermV1ToV2 b)
+    | V1FClassUniverse x => TClassUniverse (translateTermV1ToV2 x)
     | V1FUniverse x => TUniverse (translateTermV1ToV2 x)
     | V1FFunc (f, a, b) => TFunc (translateTermV1ToV2 f, translateTermV1ToV2 a, translateTermV1ToV2 b)
     | V1FInjective (f, a, b) => TInjective (translateTermV1ToV2 f, translateTermV1ToV2 a, translateTermV1ToV2 b)
@@ -23067,10 +23147,10 @@ struct
               )
             )
           )
-      | ("def_grothendieck_universe", [u]) =>
+      | ("def_class_universe", [u]) =>
           V1FForall (u, V1TyClass,
             V1FIff (
-              V1FUniverse (V1CVar u),
+              V1FClassUniverse (V1CVar u),
               V1FAnd (
                 V1FTrans (V1CVar u),
                 V1FAnd (
@@ -23089,6 +23169,9 @@ struct
               )
             )
           )
+      | ("def_universe", [u]) =>
+          V1FForall (u, V1TyClass, V1FIff (V1FUniverse (V1CVar u),
+            V1FAnd (V1FClassUniverse (V1CVar u), V1FSet (V1CVar u))))
       | ("def_ord_succ", [a]) =>
           V1FForall (a, V1TyClass,
             V1FEq (
@@ -23517,9 +23600,9 @@ struct
       mkDefinitionalIffProof "U" lhs rhs
     end
 
-  val proofDefGrothendieckUniverse : Expr =
+  val proofDefClassUniverse : Expr =
     let
-      val lhs = TUniverse (FVar "U")
+      val lhs = TClassUniverse (FVar "U")
       val rhs =
         TProd (
           TTrans (FVar "U"),
@@ -23541,7 +23624,7 @@ struct
       mkDefinitionalIffProof "U" lhs rhs
     end
 
-  (* MKTD2-system proofs of the components of thm_universal_class_is_universe (3.69: V universe) *)
+  (* MKTD2-system proofs of the components of thm_universal_class_is_class_universe (3.69: V class-universe) *)
   val proofUnivIsTransitive : Expr =
     let
       val rawSub =
@@ -23609,8 +23692,8 @@ struct
   val _ = registerAxiom ("pst_univ_hereditary", THereditary CUniv)
   val _ = registerAxiom ("pst_univ_tight", TTight CUniv)
 
-  (* Theorem 3.69 (thm_universal_class_is_universe): (V universe) *)
-  val proofUniversalClassIsUniverse : Expr =
+  (* Theorem 3.69 (thm_universal_class_is_class_universe): (V class-universe) *)
+  val proofUniversalClassIsClassUniverse : Expr =
     let
       val sixConjuncts =
         EPair (
@@ -23630,7 +23713,7 @@ struct
           )
         )
     in
-      EFold (sixConjuncts, TUniverse CUniv)
+      EFold (sixConjuncts, TClassUniverse CUniv)
     end
 
   (* Translate an opaque PKernelDef_prf certificate into a MKTD1 7-Part Anatomy *)
@@ -23664,8 +23747,11 @@ struct
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_powerful_class", ["U", "B"])) (SOME proofDefPowerfulClass),
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_pairful_class", ["U", "A", "B"])) (SOME proofDefPairfulClass),
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_tight_class", ["U", "B"])) (SOME proofDefTightClass),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_grothendieck_universe", ["U"])) (SOME proofDefGrothendieckUniverse),
-      translateExprV2ToV1Anatomy "universal_class_is_universe" MK_Impredicative [] proofUniversalClassIsUniverse
+      translatePKernelDefToAnatomy (PKernelDef_prf ("def_class_universe", ["U"])) (SOME proofDefClassUniverse),
+      translatePKernelDefToAnatomy (PKernelDef_prf ("def_universe", ["U"]))
+        (SOME (mkDefinitionalIffProof "U" (TUniverse (FVar "U"))
+          (TProd (TClassUniverse (FVar "U"), TSet (FVar "U"))))),
+      translateExprV2ToV1Anatomy "universal_class_is_class_universe" MK_Impredicative [] proofUniversalClassIsClassUniverse
     ]
 
   fun verifyUniverseBridge () : (int * int * bool) =
@@ -24872,7 +24958,7 @@ end;
 (* HOLDefinitions :> HOL_DEFINITIONS                                          *)
 (*                                                                            *)
 (* Extends HOLDefinitions.standard_store with the 1-level-deep universe       *)
-(* definitions required by 3.68 def_grothendieck_universe:                      *)
+(* definitions required by 3.68 def_class_universe:                      *)
 (*   - Pow(K) = {x:Class | (x <= K)}                                          *)
 (*   - UPair(A, B) = {x:Class | (x = A) \/ (x = B)}                           *)
 (*   - Hereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A))) *)
@@ -24880,7 +24966,7 @@ end;
 (*   - Pairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\ (B in U)) -> (UPair(A, B) in U)) *)
 (*   - CardLess(B, U) <-> ((B <= U) /\ ~(U <= B))                             *)
 (*   - Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U))) *)
-(*   - universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
+(*   - class-universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
 (* ========================================================================== *)
 
 signature HOL_UNIVERSE_DEFINITIONS =
@@ -24894,7 +24980,8 @@ sig
   val def_pairful : HOLDefinitions.def_thm
   val def_card_less : HOLDefinitions.def_thm
   val def_tight : HOLDefinitions.def_thm
-  val def_grothendieck_universe : HOLDefinitions.def_thm
+  val def_universe : HOLDefinitions.def_thm
+  val def_class_universe : HOLDefinitions.def_thm
   val runUniverseSelfTests : unit -> bool
 end;
 
@@ -24991,11 +25078,11 @@ struct
       description = "3.47: Tight class predicate: Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U)))"
     }
 
-  (* 8. 3.68 def_grothendieck_universe:
-        universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
-  val (u_store_8, def_grothendieck_universe) =
+  (* 8. 3.68 def_class_universe:
+        class-universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
+  val (u_store_8, def_class_universe) =
     new_pred_definition u_store_7 {
-      name = "universe",
+      name = "class-universe",
       is_infix = false,
       params = ["U"],
       rhs = PFAnd (
@@ -25014,16 +25101,22 @@ struct
               ),
               mk_pred_formula u_store_7 "Pairful" [PVar "U"]
             ),
-      description = "3.68: Grothendieck Universe class predicate: universe(U) <-> (((omega in U) /\\ (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))))) /\\ Pairful(U))"
+      description = "3.68: Grothendieck Universe class predicate: class-universe(U) <-> (((omega in U) /\\ (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))))) /\\ Pairful(U))"
     }
 
-  val universe_store : theory_store = u_store_8
+  val (universe_store, def_universe) =
+    new_pred_definition u_store_8 {
+      name = "universe", is_infix = false, params = ["U"],
+      rhs = PFAnd (mk_pred_formula u_store_8 "class-universe" [PVar "U"],
+                   mk_pred_formula u_store_8 "set" [PVar "U"]),
+      description = "A universe is a class-universe that is a set."
+    }
   val universe_definitions : def_thm list = list_definitions universe_store
 
   fun runUniverseSelfTests () : bool =
     let
-      val ok_count = (def_count universe_store = 19)
-      val univ_V = mk_pred_formula universe_store "universe" [mk_const_term universe_store "V" []]
+      val ok_count = (def_count universe_store = 20)
+      val univ_V = mk_pred_formula universe_store "class-universe" [mk_const_term universe_store "V" []]
       val unfolded_univ_V = unfold_all_formula universe_store univ_V
       val ok_closed = (List.length (free_vars_formula unfolded_univ_V) = 0)
     in

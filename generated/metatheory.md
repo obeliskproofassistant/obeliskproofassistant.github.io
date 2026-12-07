@@ -16,7 +16,7 @@ Directly generated from `newchecker.ML` via `types/order_metatheory.txt`.
 - **MKTD2-system JSON Database:** [nbg_library.json](nbg_library.json)
 - **Plain-Text Specification:** [mktd1_entries.txt](mktd1_entries.txt)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.138) (3.01-3.138)
+## 3. Set/Class-Theoretic Foundations (3.01-3.139) (3.01-3.139)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -27,7 +27,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Scheme of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
 - **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. 3.72-3.74 and 4.03 are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) —→ φ).
-- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](proofs/rul_soundness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](MKTD1/rules/rul_soundness_of_full_theory.html)
 
 ### 3.73 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory 𝘍 (Statement)
 
@@ -36,7 +36,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** It holds because 𝘍 is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about 𝘍, not a rule of the kernel. Negation-completeness (3.74) mentions only ⊢ and ¬; together with soundness (3.72) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
-- **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](proofs/stm_semantic_completeness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
 
 ### 3.74 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory 𝘍 (Statement)
 
@@ -45,7 +45,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** 𝘍 decides every sentence: classically this is (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ). It mentions only ⊢ and ¬; 3.73 explains how it relates to semantic completeness.
-- **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](proofs/stm_negation_completeness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](MKTD1/statements/stm_negation_completeness_of_full_theory.html)
 
 ### 3.75 `stm_base_subtheory_of_full` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
 
@@ -54,7 +54,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])—→(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** Theory extension monotonicity (𝘛 ⊆ 𝘍): every theorem of the r.e. base theory 𝘛 is also a theorem of its non-r.e. theory of the intended model 𝘍.
-- **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](proofs/stm_base_subtheory_of_full.html)
+- **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](MKTD1/statements/stm_base_subtheory_of_full.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
@@ -71,7 +71,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Kernel Prf Nodes:** `1`
 - **Side Condition:** `Fm.FFI((t:A.Expression),v,𝛗)`
 - **Kernel Note:** Unchecked postulate (side condition: t is free for v in φ). One object-level instance is checked by the kernel (sequent_4_01_instantiation).
-- **Standalone Certificate:** [proofs/axm_meta_instantiation.html](proofs/axm_meta_instantiation.html)
+- **Standalone Certificate:** [proofs/axm_meta_instantiation.html](MKTD1/axioms/axm_meta_instantiation.html)
 
 ### 4.02 `axm_meta_generalisation` — Generalisation (Axiom)
 
@@ -83,7 +83,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Definitions Used:** `axm_meta_generalisation (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Unchecked postulate. v must not be free in Γ (¬Ctx.IFV(v, Γ)); the theory 𝘞 is assumed to have only closed axioms, so v is not free in 𝘞 either. One object-level instance is checked by the kernel (sequent_4_02_generalisation).
-- **Standalone Certificate:** [proofs/axm_meta_generalisation.html](proofs/axm_meta_generalisation.html)
+- **Standalone Certificate:** [proofs/axm_meta_generalisation.html](MKTD1/axioms/axm_meta_generalisation.html)
 
 ### 4.03 `axm_meta_conecessitation` — CoNecessitation (Axiom)
 
@@ -95,7 +95,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Definitions Used:** `axm_meta_conecessitation (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝘞. Only the internal axiom schema Pr_𝘛(‹𝛗›) —→ 𝛗 would make the r.e. base theory 𝘛 trivial, by Löb's theorem (5.01). For 𝘍 it is soundness (3.72) instantiated at 𝛙 := ⟨𝘍, Γ ⊢ 𝛗⟩.
-- **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](proofs/axm_meta_conecessitation.html)
+- **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](MKTD1/axioms/axm_meta_conecessitation.html)
 
 ### 4.04 `def_at_most_one_binder` — Quantifier “unique” (Definition)
 
@@ -107,7 +107,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Definitions Used:** `def_at_most_one_binder (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed.
-- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](proofs/def_at_most_one_binder.html)
+- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](MKTD1/definitions/def_at_most_one_binder.html)
 
 ### 4.05 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition)
 
@@ -119,7 +119,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Definitions Used:** `def_exists_unique_binder (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Kernel-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
-- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](proofs/def_exists_unique_binder.html)
+- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](MKTD1/definitions/def_exists_unique_binder.html)
 
 ### 4.06 `axm_meta_class_comprehension` — Class comprehension axiom schema (Axiom)
 
@@ -131,7 +131,7 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Definitions Used:** `axm_meta_class_comprehension (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Unchecked postulate. It requires that k is free for x in φ (Fm.FFI(k, x, φ)). One object-level instance is checked by the kernel (sequent_4_06_comprehension).
-- **Standalone Certificate:** [proofs/axm_meta_class_comprehension.html](proofs/axm_meta_class_comprehension.html)
+- **Standalone Certificate:** [proofs/axm_meta_class_comprehension.html](MKTD1/axioms/axm_meta_class_comprehension.html)
 
 ## 5. Incompleteness-Related Statements (5.01-5.02) (5.01-5.02)
 
@@ -147,7 +147,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Definitions Used:** `thm_loeb (this entry)`
 - **Kernel Prf Nodes:** `16`
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in 𝘍 (since 2026-12-05, #8194; before, in an unspecified elementary metatheory 𝘌): it says that Löb's theorem holds for the r.e. base theory 𝘛. It is not a derivation in 𝘛 itself: 𝘛 has no derivability conditions D1-D3 for Holds(𝘛, .), and without them the statement read in 𝘛 is false in some structure. In the model it is true because replacing every Holds(𝘛, .) by ⊤ maps 𝘛-derivations to 𝘛-derivations (docs/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_loeb.html](proofs/thm_loeb.html)
+- **Standalone Certificate:** [proofs/thm_loeb.html](MKTD1/theorems/thm_loeb.html)
 
 ### 5.02 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
@@ -159,5 +159,5 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Definitions Used:** `thm_second_incompleteness (this entry), thm_loeb`
 - **Kernel Prf Nodes:** `16`
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on 5.01. It is about the r.e. base theory 𝘛 and is stated in 𝘍, as 5.01 (#8194, 2026-12-05); it does not apply to 𝘍, which is not r.e. An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](proofs/thm_second_incompleteness.html)
+- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](MKTD1/theorems/thm_second_incompleteness.html)
 
