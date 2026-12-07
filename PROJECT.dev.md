@@ -8,6 +8,7 @@ it only when the user names it or approves.
 
 | Task | Command |
 |---|---|
+| Locate an entry or former name and see which prover revision produced the local reports | From the sibling prover checkout, `python3 tools/theorem_lookup.py --provenance thm_universal_class_is_class_universe`. Omit the name to inspect provenance alone. |
 | Regenerate `generated/` | in `set_theory_prover`: `cd program && poly -q --maxheap 3300 --use export_theory_db.ML </dev/null` (about 7 min, detached) |
 | Render the six current prover/bootstrap documentation pages to HTML | `python3 tools/render_prover_docs.py` (install `tools/requirements-docs.txt`; selected current contracts) |
 | Check local links | `python3 tools/check_html_links.py` |
