@@ -29,9 +29,17 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertEqual(button.get_attribute("aria-pressed"), "true")
                         self.assertEqual(page.locator(".outline-switch [aria-pressed=true]").count(), 1)
                         self.assertEqual(page.url, HOME)
+                        self.assertTrue(frame.locator(".outline-heading").is_hidden())
+                        self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
+                        self.assertTrue(page.locator("#outline-text").get_attribute("href").endswith(
+                            "outline_" + selected.lower() + ".txt"))
                     self.assertEqual(frame.locator('a[href^="#"]').first.get_attribute("target"), "_self")
                     link = frame.locator("a.ol-name").first
                     destination = urljoin(page.frame(name="portal-outline").url, link.get_attribute("href"))
+                    with browser.new_page(java_script_enabled=False) as standalone:
+                        standalone.goto(page.frame(name="portal-outline").url)
+                        self.assertTrue(standalone.get_by_role("heading", name=theory + " outline").is_visible())
+                        self.assertTrue(standalone.get_by_role("link", name="Plain text").is_visible())
                     link.click()
                     page.wait_for_url(destination)
                     self.assertEqual(len(page.frames), 1)

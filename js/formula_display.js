@@ -1,6 +1,7 @@
 // Both generated outlines use this script. Keep local formula anchors inside
 // the portal outline and open the linked reference pages in the full window.
 if (window.self !== window.top && window.name === 'portal-outline') {
+  document.documentElement.classList.add('embedded-outline');
   const base = document.createElement('base');
   base.target = '_top';
   document.head.append(base);
