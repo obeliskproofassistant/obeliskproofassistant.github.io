@@ -271,7 +271,7 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
 - **Standalone Certificate:** [proofs/rul_generalisation.html](MKTD1/rules/rul_generalisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.139) (3.01-3.139)
+## 3. Set/Class-Theoretic Foundations (3.01-3.140) (3.01-3.140)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -1868,6 +1868,17 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** A universe is a class-universe that is a set.
 - **Standalone Certificate:** [proofs/def_universe.html](MKTD1/definitions/def_universe.html)
+
+### 3.140 `thm_successor_recursion_approximation` — Successor extension of a recursion approximation (Theorem)
+
+- **Identifier:** `thm_successor_recursion_approximation` (entry `3.140`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)—→((Dom(G)=V)—→(TransfiniteApprox(G,g)—→((Dom(g)=A)—→∃(h:Class)(TransfiniteApprox(G,h)∧((Dom(h)=(A∪{A}))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))))`
+- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([G@Class.Expression] class-function)—→((Dom([G@Class.Expression])=V)—→(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])—→((Dom([g@Class.Expression])=[A@Class.Expression])—→∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧((Dom([h@Class.Expression])=([A@Class.Expression]∪{[A@Class.Expression]}))∧((Restrict([h@Class.Expression],[A@Class.Expression])=[g@Class.Expression])∧([h@Class.Expression]([A@Class.Expression])=[G@Class.Expression]([g@Class.Expression]))))))))))`
+- **Proof Term:** `PForaR_prf (...)  (151485016 kernel proof nodes)`
+- **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_heredity, axm_prop_verum, axm_right_in_sound, axm_prop_ex_falso, axm_omega_is_set, axm_exponent, PairSetAx, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_tarski_universes, axm_global_choice, axm_size_limitation, axm_prop_excluded_middle`
+- **Definitions Used:** `def_domain_restriction, def_iff, def_is_set, def_subclass, def_transfinite_approximation, def_set_function, def_universal_class, def_class_eq, def_class_function, def_is_set_valued, def_empty_set, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_binary_union, def_power_class, def_singleton_set, def_inductive_class, def_big_domain, def_dunaev_ordered_pair, def_unordered_pair, def_pairful_class, def_unary_union, def_omega, def_universe, def_class_universe, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_card_less_eq, def_relational_image, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less, def_first_projection, def_second_projection`
+- **Kernel Prf Nodes:** `151485016`
+- **Standalone Certificate:** [proofs/thm_successor_recursion_approximation.html](MKTD1/theorems/thm_successor_recursion_approximation.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
