@@ -58,8 +58,8 @@ class TestLatexRendering(unittest.TestCase):
             # 1. No double-escaped LaTeX commands like \\alpha or \\to in HTML body
             # [WHY] #8085: <pre>/<code> blocks show source code (e.g. the JS string
             # "\\unicode{x27E6}" in a code sample) and are not rendered by MathJax.
-            body_no_code_1 = re.sub(r"<(code|pre)\b[^>]*>.*?</\1>", "", body, flags=re.S | re.I)
-            dbl = DOUBLE_BACKSLASH_CMD_RE.findall(body_no_code_1)
+            body_no_code = re.sub(r"<(code|pre)\b[^>]*>.*?</\1>", "", body, flags=re.S | re.I)
+            dbl = DOUBLE_BACKSLASH_CMD_RE.findall(body_no_code)
             self.assertEqual(
                 dbl,
                 [],
@@ -89,20 +89,18 @@ class TestLatexRendering(unittest.TestCase):
                 for blk in blocks:
                     blk_unescaped = re.sub(r"\\[{}]", "", blk)
                     depth = 0
-                    for ch in blk_unescaped:
-                        if ch == "{":
+                    for brace in re.findall(r"[{}]", blk_unescaped):
+                        if brace == "{":
                             depth += 1
-                        elif ch == "}":
+                        else:
                             depth -= 1
-                        self.assertGreaterEqual(
-                            depth, 0, f"{rel} has unbalanced closing brace in math block: {blk}"
-                        )
+                            if depth < 0:
+                                self.fail(f"{rel} has unbalanced closing brace in math block: {blk}")
                     self.assertEqual(
                         depth, 0, f"{rel} has unbalanced braces in math block: {blk}"
                     )
 
             # 4. No stray TeX commands outside math blocks (excluding code/pre blocks)
-            body_no_code = re.sub(r"<(code|pre)\b[^>]*>.*?</\1>", "", body, flags=re.S | re.I)
             outside_math = MATH_BLOCK_RE.sub("", body_no_code)
             # [WHY] #8085: pages whose MathJax config enables $...$ inline math (e.g. pages rendered
             # rendered from Markdown) render $\in$ correctly; strip those spans as math too.
