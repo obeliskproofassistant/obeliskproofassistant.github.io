@@ -675,7 +675,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (233 registered tokens a
 - **Reference Page**: `symbols/model-const.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Inner set model constant (Model) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 97. `Class` (Class in MKTD1 and MKTD2)
+### 97. `Class` (Class)
 - **ASCII**: `Class`
 - **LaTeX**: `\mathsf{Class}`
 - **Category**: Type / Predicate / Function / Variable

@@ -63,7 +63,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_verum, axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_right_in_sound, axm_left_in_sound`
 - **Definitions Used:** `def_class_eq, def_iff, def_subclass, def_is_set`
 - **Kernel Prf Nodes:** `2959`
-- **Kernel Note:** The dependent version of 3.23: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type IF b THEN X ELSE Y FI; derived from rule IfDef (#8183), as MKTD2 proves thm_85 and thm_86.
+- **Kernel Note:** The dependent version of 3.23: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type IF b THEN X ELSE Y FI; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_dependent_conditional.html](proofs/thm_dependent_conditional.html)
 
 ### 3.25 `def_value_at_arg` — Evaluation of a [function|class-function|family] (Definition)
@@ -231,7 +231,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `25`
-- **Kernel Note:** In MKTD1 the predicate (f : Π(B)) is an abbreviation: f is a family with the same domain as B, and f(u) ∈ B(u) for every u ∈ Dom(B). Unfolding the abbreviation gives the displayed law. In MKTD2, Π is a primitive type former; the bridge theorem thm_232_pi_family_model_dependent_product_bridge relates the two. The rules of the Pi-type on a named class are def_dependent_product, thm_dependent_product_application, thm_dependent_product_lambda and thm_dependent_product_extensionality.
+- **Kernel Note:** In MKTD1 the predicate (f : Π(B)) is an abbreviation: f is a family with the same domain as B, and f(u) ∈ B(u) for every u ∈ Dom(B). Unfolding the abbreviation gives the displayed law. The rules of the Pi-type on a named class are def_dependent_product, thm_dependent_product_application, thm_dependent_product_lambda and thm_dependent_product_extensionality.
 - **Standalone Certificate:** [proofs/thm_pi_predicate_model.html](proofs/thm_pi_predicate_model.html)
 
 ### 3.40 `def_card_less_eq` — “Is not strictly larger than” binary relation (Definition)

@@ -335,7 +335,7 @@ class TestProofRegression(unittest.TestCase):
         symbols = Path(SITE_DIR, "generated/symbols")
         for slug, required in [
             ("theory-eau", ("Earlier formulations", "unchecked postulates", "𝘍")),
-            ("conditionals-if-dep", ("Book notation", "MKTD1", "class membership")),
+            ("mktd1-conditionals-if-dep", ("Book notation", "MKTD1", "class membership")),
         ]:
             with self.subTest(slug=slug):
                 html = (symbols / (slug + ".html")).read_text(encoding="utf-8")
@@ -343,7 +343,7 @@ class TestProofRegression(unittest.TestCase):
                 self.assertIsNotNone(summary)
                 for phrase in required:
                     self.assertIn(phrase, summary[1])
-        conditional = (symbols / "conditionals-if-dep.html").read_text(encoding="utf-8")
+        conditional = (symbols / "mktd2-conditionals-if-dep.html").read_text(encoding="utf-8")
         for branch in ("true", "false"):
             self.assertIn(f'href="../mktd2_record_thm_if_dep_{branch}_branch.html"', conditional)
 
@@ -395,7 +395,7 @@ class TestProofRegression(unittest.TestCase):
         gen_symbols = os.path.join(SITE_DIR, "generated", "symbols.html")
         with open(gen_symbols, "r", encoding="utf-8") as f:
             sym_html = f.read()
-        self.assertIn('href="symbols/parentheses.html"', gen_html)
+        self.assertIn('href="symbols/mktd1-opair-op.html"', gen_html)
         self.assertIn('href="symbols/stored-type-brackets.html"', gen_html)
         self.assertIn('href="symbols/quotation.html"', gen_html)
         self.assertIn('href="symbols/ifv-pred.html"', gen_html)
@@ -403,35 +403,49 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('href="symbols/dec.html"', sym_html)
         self.assertIn('href="symbols/emb.html"', sym_html)
         self.assertIn('href="symbols/mu-interpretation.html"', sym_html)
-        self.assertIn('href="symbols/class-type.html"', gen_html)
+        self.assertIn('href="symbols/mktd1-class-type.html"', gen_html)
         self.assertIn('href="symbols/class-if-then-else.html"', gen_html)
         self.assertIn('href="symbols/conditionals-if-dep.html"', sym_html)
+
+    def test_library_theorem_links_to_the_checked_proof(self):
+        gen = Path(SITE_DIR, "generated")
+        name = "lem_omega_pigeonhole"
+        outline = (gen / "outline_mktd1.html").read_text()
+        self.assertIn(f'href="theorems/{name}.html">{name}</a>', outline)
+        theorem = (gen / "theorems" / f"{name}.html").read_text()
+        self.assertIn('data-theory="MKTD1"', theorem)
+        self.assertIn("no injection", theorem)
+        self.assertIn(f'href="../proofs/{name}.html"', theorem)
+
+    def test_typing_colon_is_scoped_to_the_originating_theory(self):
+        gen = Path(SITE_DIR, "generated")
+        chooser = (gen / "symbols/typing-colon.html").read_text()
+        self.assertNotIn("TyVariable_id", chooser)
+        for theory, entry, own, other in [
+            ("MKTD1", "mktd1_entries.html", "TyVariable_id", "p : A"),
+            ("MKTD2", "mktd2_record_axm_exponent.html", "p : A", "TyVariable_id"),
+        ]:
+            with self.subTest(theory=theory):
+                name = theory.lower() + "-typing-colon.html"
+                self.assertIn(f'href="{name}">{theory}</a>', chooser)
+                page = (gen / "symbols" / name).read_text()
+                self.assertIn(f'data-theory="{theory}"', page)
+                self.assertIn(own, page)
+                self.assertNotIn(other, page)
+                html = (gen / entry).read_text()
+                self.assertIn(f'href="symbols/{name}"', html)
+                self.assertIn(r"\href{symbols/" + name + "}", html)
 
     def test_example_a_binder_tooltips_and_metalevel_badges(self):
         """Example A: Class is never free/bound; binders look like bound variables with '(binder)' suffix; metalevel badges 0/1."""
         self.assertNotIn("Bound or free Class", self.gen_entries_html)
         self.assertNotIn("Bound Class ", self.gen_entries_html)
         self.assertNotIn("Free Class ", self.gen_entries_html)
-        # In #def_empty_set, x is a binder colored ansi-light-yellow with tooltip "Bound class variable x (binder)"
-        idx = self.gen_entries_html.find('id="def_empty_set"')
-        self.assertGreaterEqual(idx, 0)
+        # The binder declaration owns an anchor for uses in its scope.
+        idx = self.gen_entries_html.index('id="def_empty_set"')
         def_empty_block = self.gen_entries_html[idx:idx + 3000]
-        # The tooltip is either written on the link (title="...") or, for a repeated tooltip,
-        # given once in the page's table of tooltips and referred to by data-tip="k" (#8184).
-        m = re.search(
-            r'<span class="ansi-light-yellow"><a href="symbols/variables\.html" class="sym-link" '
-            r'(?:title="([^"]*)"|data-tip="(\d+)")>x</a></span>',
-            def_empty_block,
-        )
-        self.assertIsNotNone(m, "def_empty_set: the binder x is not a yellow symbol link")
-        if m.group(1) is not None:
-            tip = m.group(1)
-        else:
-            table = re.search(r'<div class="sym-tips" hidden>(.*?)</div>', self.gen_entries_html, re.S)
-            self.assertIsNotNone(table, "data-tip used but the page has no table of tooltips")
-            tips = re.findall(r'<span title="([^"]*)"></span>', table.group(1))
-            tip = tips[int(m.group(2))]
-        self.assertEqual(tip, "Bound class variable x (binder)")
+        self.assertRegex(def_empty_block,
+                         r'<span class="ansi-light-yellow"><span id="binding-[0-9-]+">x</span>')
         self.assertIn('<span class="metalevel-badge"', def_empty_block)
         # Personal symbol pages for distinct symbols
         sym_dir = os.path.join(SITE_DIR, "generated", "symbols")

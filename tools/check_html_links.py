@@ -87,7 +87,8 @@ def outline_errors(path):
     errors = [(href, "duplicate outline destination") for href, count in destinations.items() if count > 1]
     for (number, name), (tag, href, label) in zip(rows, parser.entries):
         if path.stem == "outline_mktd1":
-            destination = f"proofs/{name}.html"
+            section = "theorems" if number.startswith("L.") else "proofs"
+            destination = f"{section}/{name}.html"
         elif number.startswith("NBG-"):
             destination = f"mktd2_record_{name}.html"
         else:
