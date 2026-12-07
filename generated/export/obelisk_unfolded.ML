@@ -20916,9 +20916,9 @@ struct
 
   val nbgCertificateHeader : string =
     "// =============================================================================\n" ^
-    "// OBELISK NBG PROPOSITIONS-AS-TYPES: DEDUKTI / LAMBDAPI PROOF CERTIFICATE\n" ^
+    "// OBELISK NBG PROPOSITIONS-AS-TYPES: EXPERIMENTAL LAMBDAPI EXPORT\n" ^
     "// Architected & Exported by Gemini 4 Argon (Ticket TKT-624)\n" ^
-    "// Verification Standard: de Bruijn Criterion (LF / Lambda-Pi Modulo)\n" ^
+    "// The generator checks the input proofs with the Obelisk front end. External checking of this file remains unverified.\n" ^
     "// =============================================================================\n\n" ^
     "symbol Class : TYPE;\n" ^
     "symbol SortTag : TYPE;\n" ^

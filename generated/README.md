@@ -41,7 +41,7 @@ poly -q --use export_certificates_and_bundles.ML </dev/null
 - [MKTD1 reference](MKTD1/index.html) and [MKTD2 reference](MKTD2/index.html) are the entry points for the two assistants.
 - Each assistant has its own `theorems/`, `proofs/`, `definitions/`, `axioms/`, and `symbols/` pages. Follow a theorem name from its outline, then follow the proof link for the checked derivation or proof program.
 - The HTML outlines are at `MKTD1/outline_mktd1.html` and `MKTD2/outline_mktd2.html`. The plain-text outlines and JSON reports are in the generated root.
-- `certificates/nbg_propositions_as_types.lp`: Lambdapi / Dedukti proof certificate for the core `MKTD2-system` set-theoretic theorems.
+- `certificates/nbg_propositions_as_types.lp`: Experimental Lambdapi-format output. External checking by Lambdapi or Dedukti remains unverified.
 - `certificates/recursion_theorem_zf.cert.json`: Arithmetic and induction check report with explicit helper assumptions (legacy filename; not a general ZF recursion proof).
-- `export/ObeliskTheorems.lean`: Lean 4 exported theorem library cross-checked against the Obelisk SML kernel.
-- `export/obelisk_unfolded.ML`: Dependency-ordered monolithic SML'97 kernel and prover bundle compatible with Poly/ML and CakeML.
+- `export/ObeliskTheorems.lean`: Standalone Lean examples emitted from fixed proof templates. Run `lean export/ObeliskTheorems.lean` from this directory to check those examples.
+- `export/obelisk_unfolded.ML`: Standalone MKTD2 SML bundle tested with Poly/ML. CakeML compatibility is checked by a source linter.
