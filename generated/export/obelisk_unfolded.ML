@@ -345,6 +345,9 @@ val htScriptClose = htClose "script";
 
 fun htSection body = htElem "section" body;
 fun htSectionA attrs body = htElemA "section" attrs body;
+(* Collapsible block (outlines): <details> with a <summary> line; htFlag "open" expands it. *)
+fun htDetailsA attrs body = htElemA "details" attrs body;
+fun htSummaryA attrs body = htElemA "summary" attrs body;
 val htSectionOpen = htOpen "section";
 fun htSectionOpenA attrs = htOpenA "section" attrs;
 val htSectionClose = htClose "section";
