@@ -9,6 +9,7 @@ except ImportError:
 
 
 HOME = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
+OUTLINES = (Path(__file__).resolve().parents[1] / "outlines.html").as_uri()
 
 
 @unittest.skipUnless(sync_playwright, "requires Playwright with Chromium")
@@ -34,13 +35,17 @@ class TestPortalOutlines(unittest.TestCase):
                     else:
                         self.assertLess(intro["x"], outline["x"])
                         self.assertEqual(intro["y"], outline["y"])
-                    frame = page.frame_locator("#portal-outline")
+                    # 2026-12-08: the viewer is outlines.html, framed by the portal as #outlines-pane.
+                    link_outlines = page.locator('#portal-nav-actions a[href="outlines.html"]')
+                    self.assertEqual(link_outlines.inner_text().strip(), "Outlines")
+                    viewer = page.frame_locator("#outlines-pane")
+                    frame = viewer.frame_locator("#portal-outline")
                     for selected in ("MKTD1", "MKTD2", "MKTD1", theory):
-                        button = page.get_by_role("button", name=selected + " outline", exact=True)
+                        button = viewer.get_by_role("button", name=selected + " outline", exact=True)
                         button.click()
                         frame.locator(f'body[data-theory="{selected}"]').wait_for()
                         self.assertEqual(button.get_attribute("aria-pressed"), "true")
-                        self.assertEqual(page.locator(".outline-switch [aria-pressed=true]").count(), 1)
+                        self.assertEqual(viewer.locator(".outline-switch [aria-pressed=true]").count(), 1)
                         if selected == "MKTD2":
                             colors = [frame.locator(f'a[href$="{token}"]').first.evaluate(
                                 "(el) => getComputedStyle(el).color")
@@ -48,15 +53,16 @@ class TestPortalOutlines(unittest.TestCase):
                             self.assertEqual(len(set(colors)), len(colors))
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
-                        self.assertTrue(page.locator("#outline-text").get_attribute("href").endswith(
+                        self.assertTrue(viewer.locator("#outline-text").get_attribute("href").endswith(
                             "outline_" + selected.lower() + ".txt"))
-                    page.get_by_role("button", name="MKTD2 outline", exact=True).click()
+                    viewer.get_by_role("button", name="MKTD2 outline", exact=True).click()
                     frame.locator('body[data-theory="MKTD2"]').wait_for()
+                    page.wait_for_function("location.hash === '#outline-mktd2'")
                     page.reload()
                     frame.locator('body[data-theory="MKTD2"]').wait_for()
-                    self.assertEqual(page.get_by_role("button", name="MKTD2 outline").get_attribute("aria-pressed"), "true")
+                    self.assertEqual(viewer.get_by_role("button", name="MKTD2 outline").get_attribute("aria-pressed"), "true")
                     self.assertTrue(page.url.endswith("#outline-mktd2"))
-                    page.get_by_role("button", name=theory + " outline", exact=True).click()
+                    viewer.get_by_role("button", name=theory + " outline", exact=True).click()
                     frame.locator(f'body[data-theory="{theory}"]').wait_for()
                     self.assertEqual(frame.locator('a[href^="#"]').first.get_attribute("target"), "_self")
                     link = frame.locator("a.ol-name").first
@@ -69,5 +75,20 @@ class TestPortalOutlines(unittest.TestCase):
                     page.wait_for_url(destination)
                     self.assertEqual(len(page.frames), 1)
                     page.go_back()
-                    page.frame_locator("#portal-outline").locator(f'body[data-theory="{theory}"]').wait_for()
-                    self.assertEqual(page.get_by_role("button", name=theory + " outline").get_attribute("aria-pressed"), "true")
+                    back = page.frame_locator("#outlines-pane")
+                    back.frame_locator("#portal-outline").locator(f'body[data-theory="{theory}"]').wait_for()
+                    self.assertEqual(back.get_by_role("button", name=theory + " outline").get_attribute("aria-pressed"), "true")
+
+    def test_outlines_page_standalone(self):
+        with sync_playwright() as pw, pw.chromium.launch() as browser, browser.new_page() as page:
+            page.route("https://**", lambda route: route.abort())
+            page.goto(OUTLINES)
+            self.assertTrue(page.get_by_role("link", name="Obelisk home").is_visible())
+            frame = page.frame_locator("#portal-outline")
+            frame.locator('body[data-theory="MKTD1"]').wait_for()
+            page.get_by_role("button", name="MKTD2 outline", exact=True).click()
+            frame.locator('body[data-theory="MKTD2"]').wait_for()
+            self.assertTrue(page.url.endswith("#outline-mktd2"))
+            page.reload()
+            frame.locator('body[data-theory="MKTD2"]').wait_for()
+            self.assertEqual(page.get_by_role("button", name="MKTD2 outline").get_attribute("aria-pressed"), "true")

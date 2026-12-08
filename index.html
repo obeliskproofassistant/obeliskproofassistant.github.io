@@ -183,37 +183,6 @@
             display: flex;
             flex-direction: column;
         }
-        .outline-switch {
-            display: flex;
-            gap: 6px;
-            padding: 8px 12px;
-            background: #0f172a;
-        }
-        .outline-switch { align-items: center; flex-wrap: wrap; }
-        .outline-switch a {
-            margin-inline-start: auto;
-            color: #bae6fd;
-            font-size: .9rem;
-            text-underline-offset: .18em;
-        }
-        .outline-switch button {
-            padding: 7px 12px;
-            border: 1px solid #64748b;
-            border-radius: 4px;
-            background: transparent;
-            color: #e2e8f0;
-            font: inherit;
-            cursor: pointer;
-        }
-        .outline-switch button[aria-pressed="true"] {
-            background: #e0f2fe;
-            color: #0c2538;
-            border-color: #e0f2fe;
-        }
-        #portal-outline {
-            flex: 1;
-            min-height: 0;
-        }
         .completeiframe {
             width: 100%;
             height: 100%;
@@ -363,6 +332,9 @@
             </button>
         </div>
         <div id="portal-nav-actions" class="top-nav-actions">
+            <a href="outlines.html" target="_top" class="switch-link">
+                Outlines
+            </a>
             <a href="generated/MKTD1/mktd1_entries.html" target="_top" class="switch-link">
                 MKTD1 Entries
             </a>
@@ -383,6 +355,9 @@
             </a>
             <a href="generated/theory_db.json" target="_top" class="switch-link">
                 Database
+            </a>
+            <a href="tutorials/index.html" target="_top" class="switch-link">
+                Tutorials
             </a>
             <a href="articles/index.html" target="_top" class="switch-link">
                 Models
@@ -436,18 +411,26 @@ window.addEventListener('message', function(event) {
         applyObeliskTheme(event.data.isDark ? 'dark' : 'light');
     } else if (event.data && event.data.type === 'CHANGE_TITLE') {
         document.title = event.data.title;
+    } else if (event.data && event.data.type === 'OUTLINE_SELECTED') {
+        // outlines.html reports the chosen theory; keep it in the portal URL (reload, Back).
+        var pane = document.getElementById('outlines-pane');
+        if (pane && event.source === pane.contentWindow && /^[a-z0-9]+$/.test(event.data.theory)) {
+            history.replaceState(history.state, '', '#outline-' + event.data.theory);
+        }
     }
 });
     </script>
 
     <div class="split-container">
         <div class="right" id="right-pane">
-            <div class="outline-switch" role="group" aria-label="Theory outline">
-                <button type="button" aria-controls="portal-outline" aria-pressed="true" data-theory="mktd1" data-outline="generated/MKTD1/outline_mktd1.html" data-text="generated/outline_mktd1.txt">MKTD1 outline</button>
-                <button type="button" aria-controls="portal-outline" aria-pressed="false" data-theory="mktd2" data-outline="generated/MKTD2/outline_mktd2.html" data-text="generated/outline_mktd2.txt">MKTD2 outline</button>
-                <a id="outline-text" href="generated/outline_mktd1.txt" download>Download .txt</a>
-            </div>
-            <iframe class="completeiframe" id="portal-outline" name="portal-outline" title="MKTD1 outline" src="generated/MKTD1/outline_mktd1.html"></iframe>
+            <!-- [WHY] Operator 2026-12-08: the outline viewer is the page outlines.html ("Outlines" in
+                 the header); this pane only frames it. Its src gets the portal's #outline-... hash. -->
+            <iframe class="completeiframe" id="outlines-pane" name="outlines-pane" title="Outlines"></iframe>
+            <script>
+            // The first navigation of the frame already carries the hash (no extra history entry).
+            document.getElementById('outlines-pane').src =
+                'outlines.html' + (/^#outline-[a-z0-9]+$/.test(location.hash) ? location.hash : '');
+            </script>
         </div>
         <div class="left" id="left-pane">
             <iframe class="completeiframe" title="About and Intro" src="about.html"></iframe>
@@ -465,38 +448,6 @@ window.addEventListener('message', function(event) {
     </div>
 
     <script>
-    const outlineButtons = Array.from(document.querySelectorAll('button[data-outline]'));
-    let activeOutline;
-
-    function showSelectedOutline() {
-        const button = outlineButtons.find(choice => location.hash === '#outline-' + choice.dataset.theory)
-            || outlineButtons[0];
-        if (button === activeOutline) return;
-        activeOutline = button;
-        for (const choice of outlineButtons) {
-            choice.setAttribute('aria-pressed', String(choice === button));
-        }
-        document.getElementById('outline-text').href = button.dataset.text;
-        // A new frame has its own navigation history. Refresh and Back restore the
-        // parent URL without replaying a previous theory inside the child frame.
-        const oldFrame = document.getElementById('portal-outline');
-        const frame = oldFrame.cloneNode(false);
-        frame.title = button.textContent;
-        frame.src = button.dataset.outline;
-        oldFrame.replaceWith(frame);
-    }
-
-    for (const button of outlineButtons) {
-        button.addEventListener('click', () => {
-            if (button === activeOutline) return;
-            history.replaceState(history.state, '', '#outline-' + button.dataset.theory);
-            showSelectedOutline();
-        });
-    }
-    window.addEventListener('hashchange', showSelectedOutline);
-    window.addEventListener('pageshow', showSelectedOutline);
-    showSelectedOutline();
-
     const introPane = document.getElementById('left-pane');
     const jumpIntro = document.getElementById('mobile-jump-intro-btn');
     const jumpOutline = document.getElementById('mobile-jump-theory-btn');
