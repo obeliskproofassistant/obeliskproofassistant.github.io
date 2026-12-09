@@ -518,7 +518,7 @@ fun htCompactSymTips (page : string) : string =
     - Pi types:   Pi (x : A) -> B(x)    (Dependent function type)
     - Sigma types: Sigma (x : A) * B(x)   (Dependent pair type)
     - Equality:   Id A x y              (Type depending on values x and y)
-    - Universes:  Type i, Set, Class, Prop
+    - Sorts:      LargeType i, Set, Class, Prop (FACTBOOK, "Four meanings of Type")
 **)
 
 (* [WHY] Selected checking (tools/check_selected.sh, libs/check_selection.ML): the driver sets
@@ -529,8 +529,13 @@ val mktd2CheckSelection : (string -> bool) option ref = ref NONE;
 structure DependentSyntax =
 struct
 
+  (* [WHY] The words for the type hierarchies are written once, here: the lexer reads them, the
+     printer writes them and libs/notation.ML names them (principle 7). "Type" alone is the sort of
+     all types (FACTBOOK, "Four meanings of Type"); it is not a sort of the calculus. *)
+  val largeTypeWord = "LargeType"
+
   datatype Term =
-      Universe of int                        (* Type 0, Type 1, ...; checker rejects negative indices *)
+      Universe of int                        (* large types LargeType 0, LargeType 1, ...; checker rejects negative indices *)
     | TProp                                  (* Universe of propositions *)
     | TSet                                   (* Sort of sets *)
     | TClass                                 (* Sort of classes *)
@@ -582,7 +587,7 @@ struct
   (* Pretty printer *)
   fun termToString (t: Term) : string =
     case t of
-      Universe i => "Type " ^ Int.toString i
+      Universe i => largeTypeWord ^ " " ^ Int.toString i
     | TProp => "Prop"
     | TSet => "Set"
     | TClass => "Class"
@@ -729,6 +734,7 @@ struct
                 end
               else if isAlpha c then
                 let val (id, rest) = lexIdent (c :: cs) in
+                  if id = DependentSyntax.largeTypeWord then loop rest (KW_Type :: acc) else
                   case id of
                     "val" => loop rest (KW_val :: acc)
                   | "fun" => loop rest (KW_fun :: acc)
@@ -745,7 +751,6 @@ struct
                   | "exists" => loop rest (KW_exists :: acc)
                   | "Id" => loop rest (KW_Id :: acc)
                   | "refl" => loop rest (KW_refl :: acc)
-                  | "Type" => loop rest (KW_Type :: acc)
                   | "Set" => loop rest (KW_Set :: acc)
                   | "Class" => loop rest (KW_Class :: acc)
                   | "Prop" => loop rest (KW_Prop :: acc)
@@ -10177,7 +10182,7 @@ struct
   val mktd2PostulateTable : (string * string * string) list = [
     ("pst_dneg_elim", "logic", "double negation elimination (MKTD1 A12, excluded middle)"),
     ("pst_peirce", "logic", "Peirce's law"),
-    ("pst_funext", "type theory", "function extensionality (Type_0); holds in the set model, where a function is its graph"),
+    ("pst_funext", "type theory", "function extensionality (" ^ DependentSyntax.largeTypeWord ^ "_0); holds in the set model, where a function is its graph"),
     ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
     ("pst_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 def_cardinality; the MKTD1 core proves this equality (lem_omega_card_eq); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
     ("pst_cardof_on", "theorem", "|On| = On under MKTD1 3.41 def_cardinality (no ordinal dominates On); in MKTD2 the equality is open; theorem 53 proves Card(On) separately using V as its witness")

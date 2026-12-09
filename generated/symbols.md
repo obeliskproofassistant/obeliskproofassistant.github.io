@@ -1149,7 +1149,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **LaTeX**: `\mathsf{Type}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/type-sort.html`
-- **Definition**: [Primitive Metasort] Natural-Language Definition: The universe of types / conglomerates (predicates on the conglomerate of all classes).
+- **Definition**: [Primitive Metasort] Natural-Language Definition: The sort of all types. It is not itself a type; an MKTD1 type annotation is a large type (a predicate on the classes).
 
 ### 165. `Ctx` (Typing & Hypothesis Context sort (Ctx))
 - **ASCII**: `Ctx`
