@@ -79,7 +79,7 @@ def outline_errors(path):
     rows = []
     for line in plain.read_text(encoding="utf-8").splitlines():
         line = line.lstrip()  # lemma rows are indented under their entry
-        if line.startswith(("NBG-", "P.", "L.")) or line[:1].isdigit():
+        if line.startswith(("NBG-", "P.", "K.", "L.")) or line[:1].isdigit():
             num, kind, name, *_ = line.split()
             rows.append((num, kind, name))
         elif line.startswith(("Typ ", "Con ")):  # unnumbered MKTD1 declarations
