@@ -39,7 +39,7 @@ class SourceLinks(Treeprocessor):
         for anchor in tree.iter("a"):
             href = anchor.get("href", "")
             url = urlsplit(href)
-            if url.scheme or url.netloc or not url.path.endswith(".md"):
+            if url.schema or url.netloc or not url.path.endswith(".md"):
                 continue
             target = (self.source.parent / url.path).resolve()
             try:

@@ -446,10 +446,10 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn("Fm.FFI((k:Class.Expression),x,𝛗)", by_name["axm_meta_class_comprehension"]["formula_unicode"])
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
-    def test_example_b_sml_kernel_ast_and_scheme_of_types(self):
-        """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Scheme of Types holds the typed formula across 3 notations."""
+    def test_example_b_sml_kernel_ast_and_schema_of_types(self):
+        """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula across 3 notations."""
         self.assertEqual(
-            self.gen_entries_html.count('<th class="field-name">Scheme of Types (Unicode)</th>'),
+            self.gen_entries_html.count('<th class="field-name">Schema of Types (Unicode)</th>'),
             len(self.gen_db["entries"]),
         )
         idx = self.gen_entries_html.find('id="axm_prop_weakening"')
@@ -465,13 +465,13 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
         # [WHY] the row prints the kernel proof value (types/entry_proofs.ML), not a typed-in string
         self.assertIn('PA1_prf', a01_content)
-        self.assertIn('<th class="field-name">Scheme of Types (Unicode)</th>', a01_block)
-        self.assertIn('<th class="field-name">Scheme of Types (LaTeX)</th>', a01_block)
-        self.assertIn('<th class="field-name">Scheme of Types (ASCII)</th>', a01_block)
+        self.assertIn('<th class="field-name">Schema of Types (Unicode)</th>', a01_block)
+        self.assertIn('<th class="field-name">Schema of Types (LaTeX)</th>', a01_block)
+        self.assertIn('<th class="field-name">Schema of Types (ASCII)</th>', a01_block)
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertTrue(by_name["axm_prop_weakening"]["prf_constructor"].startswith("PA1_prf"))
         self.assertEqual(
-            by_name["axm_prop_weakening"]["scheme_of_types_unicode"],
+            by_name["axm_prop_weakening"]["schema_of_types_unicode"],
             "(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧))",
         )
 

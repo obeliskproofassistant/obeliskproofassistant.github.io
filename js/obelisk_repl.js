@@ -351,7 +351,7 @@ class ObeliskREPL {
         `</div>` +
         `<div style="margin-bottom:6px;"><strong>ID:</strong> <code>${this.escapeHtml(entry.id)}</code> — ${this.escapeHtml(entry.title)}</div>` +
         `<div style="margin-bottom:6px;"><strong>SML Kernel Constructor (Prf):</strong> <code>${this.escapeHtml(entry.prf_constructor || entry.id)}</code></div>` +
-        `<div style="margin-bottom:6px;"><strong>Scheme of Types:</strong> <code>${this.escapeHtml(entry.scheme_of_types_unicode || '')}</code></div>` +
+        `<div style="margin-bottom:6px;"><strong>Schema of Types:</strong> <code>${this.escapeHtml(entry.schema_of_types_unicode || '')}</code></div>` +
         `<div style="margin-bottom:6px;padding:6px;background:#090d16;border:1px solid #1e293b;border-radius:4px;">` +
         `<div style="color:#94a3b8;font-size:0.7rem;text-transform:uppercase;margin-bottom:3px;">Formula / Statement (100% Clickable Tokens, Level 0)</div>` +
         `<div class="clickable-formula-box">${fHtml}</div>` +
@@ -424,7 +424,7 @@ class ObeliskREPL {
           `[MKTD1-system SML Kernel AST] ${e.id} (Code ${e.code}, ${String(e.kind || '').toUpperCase()})`,
           bar,
           `  SML Constructor (NewChecker.Prf): ${e.prf_constructor || e.id}`,
-          `  Scheme of Types:                  ${e.scheme_of_types_unicode || '(none)'}`,
+          `  Schema of Types:                  ${e.schema_of_types_unicode || '(none)'}`,
           `  Typing Judgements:                ${e.judgements_unicode || '(none)'}`,
           `  Decidable Side Condition:         ${(e.side_conditions || []).join('; ') || 'true'}`,
           `  Statement (Unicode):              ${e.statement_unicode || ''}`,
@@ -436,7 +436,7 @@ class ObeliskREPL {
         return [
           `[${e.code}] ${e.id} (${String(e.kind || '').toUpperCase()} — MKTD1-system)`,
           `  Statement : ${e.statement_unicode || ''}`,
-          `  Types     : ${e.scheme_of_types_unicode || ''}`,
+          `  Types     : ${e.schema_of_types_unicode || ''}`,
           `  Judgements: ${e.judgements_unicode || ''}`,
           `  Side Cond : ${(e.side_conditions || []).join('; ')}`,
           `  SML Prf   : ${e.prf_constructor || e.id}`
@@ -449,7 +449,7 @@ class ObeliskREPL {
         `  Kind:                     ${String(e.kind || '').toUpperCase()}`,
         `  Statement (Unicode):      ${e.statement_unicode || ''}`,
         `  Statement (LaTeX):        ${e.statement_latex || ''}`,
-        `  Scheme of Types:          ${e.scheme_of_types_unicode || ''}`,
+        `  Schema of Types:          ${e.schema_of_types_unicode || ''}`,
         `  Typing Judgements:        ${e.judgements_unicode || ''}`,
         `  Decidable Side Condition: ${(e.side_conditions || []).join('; ')}`,
         `  SML Kernel Constructor:   ${e.prf_constructor || e.id}`,
@@ -504,7 +504,7 @@ class ObeliskREPL {
         '  definitions                  - List verified class & relation definitions (MKTD1-system)',
         '  rules                        - List verified sequent & inference rules (MKTD1-system)',
         '  lookup <id|code>             - Inspect any verified entry (e.g. lookup DefDunaevOrderedPair, lookup NBG-017)',
-        '  ast <id|code>                - Display SML kernel AST constructor, Scheme of Types, and Side Conditions',
+        '  ast <id|code>                - Display SML kernel AST constructor, Schema of Types, and Side Conditions',
         '  ansii <id|code>              - Display compact terminal Unicode/ASCII summary of a kernel entry',
         '  bridge <id|code>             - Compare MKTD1-system (Sequent/Typed AST) & MKTD3-system (Formulas-as-Types)',
         '  check <id>                   - Look up a theorem in the published kernel registry (not re-checked in the browser)',

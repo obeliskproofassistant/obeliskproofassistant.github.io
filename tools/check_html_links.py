@@ -2,7 +2,7 @@
 """Check local HTML links, files, anchors, and embedding section buttons.
 
 Run from any directory: python3 path/to/tools/check_html_links.py [--max N].
-Archived pages under frozen/ and archive/ are not scanned. External URL schemes
+Archived pages under frozen/ and archive/ are not scanned. External URL schemata
 are skipped; file: URLs and paths escaping the site root are rejected. HTML
 fragments are checked against id and legacy named anchors. PDF fragments and
 browser text-fragment directives are not HTML element IDs.
@@ -173,10 +173,10 @@ def run_verification(root=SITE_DIR):
             except ValueError:
                 errors.append((relative, link, "malformed URL"))
                 continue
-            if url.scheme.lower() == "file":
+            if url.schema.lower() == "file":
                 errors.append((relative, link, "file URL is not a public site link"))
                 continue
-            if url.scheme or url.netloc:
+            if url.schema or url.netloc:
                 continue
             checked_references += 1
             decoded_path = unquote(url.path)
