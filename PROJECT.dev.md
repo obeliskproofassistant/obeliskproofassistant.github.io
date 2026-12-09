@@ -17,6 +17,8 @@ it only when the user names it or approves.
 
 ## Rules for this repository
 
+- Name each calculus explicitly as MKTD1 or MKTD2. Use “MKTD1 and MKTD2” when both apply.
+
 - Never edit `generated/` by hand.
 - When reading formulas, prefer the text mirrors `generated/*.txt` over the multi-megabyte HTML
   pages.

@@ -215,6 +215,19 @@ class TestSiteShellInvariants(unittest.TestCase):
             redirect_content = (REPO_DIR / redirect_name).read_text(encoding="utf-8")
             self.assertIn("url=reading-a-proof/index.html", redirect_content, f"{redirect_name} must redirect to reading-a-proof/index.html")
 
+    def test_publications_use_numbered_calculus_names(self) -> None:
+        publications = self.html_files + iter_site_shell_files({".txt", ".tex", ".md"})
+        publications.extend(
+            path for path in (REPO_DIR / "generated").rglob("*")
+            if path.suffix in {".html", ".md", ".txt", ".json"}
+        )
+        unnumbered = re.compile(rb"\bMKTD\b")
+        offenders = [
+            str(path.relative_to(REPO_DIR)) for path in publications
+            if unnumbered.search(path.read_bytes())
+        ]
+        self.assertEqual(offenders, [], "Use MKTD1 or MKTD2 in public text")
+
     def test_zero_emojis_in_site_shell_and_tests(self) -> None:
         offenders = []
         for path in self.html_files + self.js_files + self.css_files + self.test_files:
