@@ -7,9 +7,9 @@
      Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use nbg_html_generator.ML
 -->
 
-# MKTD2 library
+# MKTD3 library
 
-Agent-friendly Markdown edition generated directly from `set_theory_prover/program/verified_theorems.ML` via `nbg_html_generator.ML` for **MKTD2**.
+Agent-friendly Markdown edition generated directly from `set_theory_prover/program/verified_theorems.ML` via `nbg_html_generator.ML` for **MKTD3**.
 
 - **At generation time:** 224/224 Mechanically Type-Checked Records (199 Derived Theorems, 18 Conservative Definitions, 7 Irreducible MK/NBG Axioms).
 - **Machine-Readable JSON Database:** [nbg_library.json](nbg_library.json)

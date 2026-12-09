@@ -38,12 +38,12 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **Reference Page**: `symbols/typing-colon.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level AST constructor typing double-colon :: (Isabelle/Pure style, distinct from object-level typing : and class membership in) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 6. `⟾` (Meta-level functional AST constructor / higher-order binder arrow ==> (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication -->, MKTD2 type arrow ->, and set-function graph notation))
+### 6. `⟾` (Meta-level functional AST constructor / higher-order binder arrow ==> (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication -->, MKTD3 type arrow ->, and set-function graph notation))
 - **ASCII**: `==>`
 - **LaTeX**: `{\color{#c084fc}{\Longrightarrow}}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level functional AST constructor / higher-order binder arrow ==&gt; (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication --&gt;, MKTD2 type arrow -&gt;, and set-function graph notation) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level functional AST constructor / higher-order binder arrow ==&gt; (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication --&gt;, MKTD3 type arrow -&gt;, and set-function graph notation) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 7. `↦` (AST constructor display / surface notation projection |-> (dStr))
 - **ASCII**: `|->`
@@ -227,19 +227,19 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **Reference Page**: `symbols/emb.html`
 - **Definition**: [Primitive Metatheoretic Operator] Natural-Language Definition: Syntactic/semantic theory embedding arrow (Emb).
 
-### 33. `𝟙` (Unit / Top type in MKTD2-system (ASCII: Unit, LaTeX: 1 / top))
+### 33. `𝟙` (Unit / Top type in MKTD3-system (ASCII: Unit, LaTeX: 1 / top))
 - **ASCII**: `Unit`
 - **LaTeX**: `\mathbf{1}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/unit-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Top type in MKTD2-system (ASCII: Unit, LaTeX: 1 / top) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Top type in MKTD3-system (ASCII: Unit, LaTeX: 1 / top) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 34. `𝟘` (Void / Empty / Bottom type in MKTD2-system (ASCII: Void, LaTeX: 0 / bottom))
+### 34. `𝟘` (Void / Empty / Bottom type in MKTD3-system (ASCII: Void, LaTeX: 0 / bottom))
 - **ASCII**: `Void`
 - **LaTeX**: `\mathbf{0}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/void-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty / Bottom type in MKTD2-system (ASCII: Void, LaTeX: 0 / bottom) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty / Bottom type in MKTD3-system (ASCII: Void, LaTeX: 0 / bottom) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 35. `←→` (Logical bi-implication / equivalence connective on formulas (MKTD1-system: &lt;--&gt; / longleftrightarrow: leftarrow+rightarrow))
 - **ASCII**: `<-->`
@@ -318,33 +318,33 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / leftarrow-) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 46. `↔` (Type-level equivalence / bi-arrow (MKTD2-system: &lt;-&gt; / leftrightarrow))
+### 46. `↔` (Type-level equivalence / bi-arrow (MKTD3-system: &lt;-&gt; / leftrightarrow))
 - **ASCII**: `<->`
 - **LaTeX**: `\leftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/type-iff.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Type-level equivalence / bi-arrow (MKTD2-system: &amp;lt;-&amp;gt; / leftrightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Type-level equivalence / bi-arrow (MKTD3-system: &amp;lt;-&amp;gt; / leftrightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 47. `→` (Function space / type arrow (MKTD2-system: -&gt; / rightarrow))
+### 47. `→` (Function space / type arrow (MKTD3-system: -&gt; / rightarrow))
 - **ASCII**: `->`
 - **LaTeX**: `\rightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
 - **Definition**: [Primitive Connective] Natural-Language Definition: Material implication (“if 𝛂 then 𝛃”) and function type arrow, characterized by A01 (Weakening), A02 (Frege distribution), and Rule rul_modus_ponens (1.14) (Modus Ponens).
 
-### 48. `↤` (Leftward arrow (MKTD2-system: &lt;- / leftarrow))
+### 48. `↤` (Leftward arrow (MKTD3-system: &lt;- / leftarrow))
 - **ASCII**: `<-`
 - **LaTeX**: `\leftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Leftward arrow (MKTD2-system: &amp;lt;- / leftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Leftward arrow (MKTD3-system: &amp;lt;- / leftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 49. `×` (Binary Cartesian product type in MKTD2-system (ASCII: *, LaTeX: times))
+### 49. `×` (Binary Cartesian product type in MKTD3-system (ASCII: *, LaTeX: times))
 - **ASCII**: `*`
 - **LaTeX**: `\times`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/prod-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Binary Cartesian product type in MKTD2-system (ASCII: *, LaTeX: times) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Binary Cartesian product type in MKTD3-system (ASCII: *, LaTeX: times) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 50. `∧` (Logical conjunction connective)
 - **ASCII**: `/\`
@@ -1144,7 +1144,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **Reference Page**: `symbols/let-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Scope keyword of the explicit let-binder &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 164. `Type` (MKTD1 type sort and MKTD2 universe levels)
+### 164. `Type` (MKTD1 type sort and MKTD3 universe levels)
 - **ASCII**: `Type`
 - **LaTeX**: `\mathsf{Type}`
 - **Category**: Type / Predicate / Function / Variable
@@ -1186,12 +1186,12 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **Reference Page**: `symbols/stmt-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Metatheoretic Sequent / Statement sort (Stmt) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 170. `Theory` (Object & Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD2-theory in MKTD2-system))
+### 170. `Theory` (Object & Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD3-theory in MKTD3-system))
 - **ASCII**: `Theory`
 - **LaTeX**: `\mathsf{Theory}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/theory-sort.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Object &amp; Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD2-theory in MKTD2-system) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Object &amp; Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD3-theory in MKTD3-system) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 171. `Prf` (Formal Proof Certificate sort (Prf))
 - **ASCII**: `Prf`
@@ -1368,26 +1368,26 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **Reference Page**: `symbols/bool-false.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Boolean falsity value (false : Bool, distinct from formula Falsum F / bottom and Void type) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 196. `Unit` (Unit / Singleton Top type in MKTD2-system (Unit : Type)
+### 196. `Unit` (Unit / Singleton Top type in MKTD3-system (Unit : Type)
 - **ASCII**: `Unit`
 - **LaTeX**: `\mathsf{Unit}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/unit-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Singleton Top type in MKTD2-system (Unit : Type &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Singleton Top type in MKTD3-system (Unit : Type &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 197. `Void` (Void / Empty Bottom type in MKTD2-system (Void : Type)
+### 197. `Void` (Void / Empty Bottom type in MKTD3-system (Void : Type)
 - **ASCII**: `Void`
 - **LaTeX**: `\mathsf{Void}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/void-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty Bottom type in MKTD2-system (Void : Type &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty Bottom type in MKTD3-system (Void : Type &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 198. `Prop` (Curry-Howard Universe of Propositions (Prop))
 - **ASCII**: `Prop`
 - **LaTeX**: `\mathsf{Prop}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/prop-sort.html`
-- **Definition**: [Primitive Curry-Howard Universe] Natural-Language Definition: In MKTD2-system, the universe of propositions-as-types where each formula A:Prop is the type of its proof terms p:A.
+- **Definition**: [Primitive Curry-Howard Universe] Natural-Language Definition: In MKTD3-system, the universe of propositions-as-types where each formula A:Prop is the type of its proof terms p:A.
 
 ### 199. `A` (Class variable or type variable A)
 - **ASCII**: `A`

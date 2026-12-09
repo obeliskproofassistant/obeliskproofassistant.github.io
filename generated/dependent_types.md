@@ -12,8 +12,8 @@
 Directly generated from `newchecker.ML` via `types/order_dependent_types.txt`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
-- **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
-- **MKTD2-system JSON Database:** [nbg_library.json](nbg_library.json)
+- **MKTD3-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
+- **MKTD3-system JSON Database:** [nbg_library.json](nbg_library.json)
 - **Plain-Text Specification:** [mktd1_entries.txt](mktd1_entries.txt)
 
 ## 3. Set/Class-Theoretic Foundations (3.01-3.146) (3.01-3.146)

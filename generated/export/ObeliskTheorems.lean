@@ -4,11 +4,11 @@
 -- Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
 --
 -- Obelisk Proof Assistant — Lean 4 Exported Theorem Library
--- The generator emits the Lean proofs below from fixed templates. Its SML preflight separately checked 224 MKTD2 library records.
+-- The generator emits the Lean proofs below from fixed templates. Its SML preflight separately checked 224 MKTD3 library records.
 
 namespace Obelisk.Export
 
--- 1. Propositional & Quantifier Core (MKTD1-theory / MKTD2-theory)
+-- 1. Propositional & Quantifier Core (MKTD1-theory / MKTD3-theory)
 theorem thm_01_id (A : Prop) : A → A :=
   fun h => h
 
@@ -58,7 +58,7 @@ theorem thm_15_demorgan_or_not (A B : Prop) : (¬ A ∧ ¬ B) ↔ ¬ (A ∨ B) :
     (fun h hab => Or.elim hab (fun ha => h.left ha) (fun hb => h.right hb))
     (fun hnab => And.intro (fun ha => hnab (Or.inl ha)) (fun hb => hnab (Or.inr hb)))
 
--- 2. Dependent Quantifier Laws (MKTD2-system)
+-- 2. Dependent Quantifier Laws (MKTD3-system)
 theorem thm_16_forall_impl_dist {α : Type} (P Q : α → Prop) :
     (∀ x, P x → Q x) → (∀ x, P x) → (∀ x, Q x) :=
   fun hpq hp x => hpq x (hp x)
@@ -81,7 +81,7 @@ theorem thm_20_exists_forall {α β : Type} (R : α → β → Prop) :
     (∃ x, ∀ y, R x y) → (∀ y, ∃ x, R x y) :=
   fun ⟨x, h⟩ y => ⟨x, h y⟩
 
--- 3. Morse-Kelley / NBG Set & Class Algebra Interface (MKTD1-theory / MKTD2-theory)
+-- 3. Morse-Kelley / NBG Set & Class Algebra Interface (MKTD1-theory / MKTD3-theory)
 opaque Class : Type
 opaque Mem : Class → Class → Prop
 infix:50 " ∈ₖ " => Mem

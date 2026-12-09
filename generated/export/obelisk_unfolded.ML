@@ -178,6 +178,21 @@ val cEsc                               = #"\027";
 
 (*** END MODULE: libs/unicodedefs.ML ***)
 
+(*** BEGIN MODULE: libs/system_names.ML ***)
+(* libs/system_names.ML: the names of the three proof assistants, written once.
+
+   [WHY] Operator 2026-12-09 (#8229): the dependent-type system called MKTD2 until then became
+   MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
+   follows. SML strings join these names instead of spelling a system, so a renaming is one
+   change in this file (AGENTS.md principle 7). Loaded right after libs/unicodedefs.ML by every
+   loader. This file has no dependencies and may be loaded more than once. *)
+
+val nameMKTD1 = "MKTD1";  (* Morse-Kelley + Tarski + Dunaev, sequent calculus with reflection *)
+val nameMKTD2 = "MKTD2";  (* strict dependent types: every type a predicate on classes *)
+val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType i, Class -> Class *)
+
+(*** END MODULE: libs/system_names.ML ***)
+
 (*** BEGIN MODULE: htmltags.ML ***)
 (* program/htmltags.ML: the only SML file that spells HTML tags and attributes.
 
@@ -524,7 +539,7 @@ fun htCompactSymTips (page : string) : string =
 (* [WHY] Selected checking (tools/check_selected.sh, libs/check_selection.ML): the driver sets
    this hook to CheckSelection.wants before loading verified_theorems.ML, which then checks only
    the selected records and what they use. Every other loader leaves it NONE: full check. *)
-val mktd2CheckSelection : (string -> bool) option ref = ref NONE;
+val mktd3CheckSelection : (string -> bool) option ref = ref NONE;
 
 structure DependentSyntax =
 struct
@@ -1795,7 +1810,7 @@ struct
   fun alphaEq (t1: Term) (t2: Term) : bool =
     alphaEqEnv [] t1 t2
 
-  (* Structural conservative definition unfolding for MKTD2-system conversion *)
+  (* Structural conservative definition unfolding for MKTD3-system conversion *)
   (* [WHY] #8096 step 3: the existential of a formula is the impredicative
        exists x:A, B  :=  Pi (C : Prop), (Pi (x : A), B -> C) -> C,
      the same encoding as disjunction. It lives in TProp. A strong Sigma over a large carrier
@@ -2245,7 +2260,7 @@ struct
     | definitionParams (DefOperator (_, n, _)) = List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
     | definitionParams (DefType (_, tys, _)) = List.tabulate (List.length tys, fn i => "%" ^ Int.toString (i + 1))
 
-  (* [WHY] #8193 (from #8155, docs/models/mktd2_model.tex, "Constants and registered
+  (* [WHY] #8193 (from #8155, docs/models/mktd3_model.tex, "Constants and registered
      definitions"): a membership rewrite  z in c(args) == body  is sound in the class model only
      if body is false whenever z is a proper class, because a proper class belongs to no class.
      properClassFalse m body is a syntactic sufficient condition: body is (a conjunction with)
@@ -2358,7 +2373,7 @@ struct
     #2 (List.foldl (fn (a, (i, acc)) => (i + 1, acc @ [("%" ^ Int.toString i, a)])) (1, []) args)
 
   (* Names of the definitions unfolded since the last reset; read by the axiom footprint
-     report (tools/mktd2_axiom_footprint.ML). Bookkeeping only, it never changes a result. *)
+     report (tools/mktd3_axiom_footprint.ML). Bookkeeping only, it never changes a result. *)
   val definitionsUsed : string list ref = ref []
   fun noteDefinition (d: Definition) : unit =
     let val n = definitionName d in
@@ -3770,7 +3785,7 @@ struct
   (* ========================================================================= *)
   (* [WHY] The previous version used a symbol Sem applied both to propositions and to
      classes (no single type), and Refine (a TYPE) as if it were class comprehension
-     {x | p} (a class TERM); neither statement type-checked.  MKTD2 has no syntax layer,
+     {x | p} (a class TERM); neither statement type-checked.  MKTD3 has no syntax layer,
      so the conditionals are stated directly as typed constants (demoContext), and the
      class conditional is characterised by membership. *)
   fun App3 f x y z = App (App (App (f, x), y), z)
@@ -4204,21 +4219,21 @@ end;
 (**
   set_theory_prover/program/verified_theorems.ML
   Verified Mathematical Theorems and Proof Programs in Obelisk Dependent Language
-  (MKTD2-framework / MKTD2-system / MKTD2-prover / MKTD2-theory).
+  (MKTD3-framework / MKTD3-system / MKTD3-prover / MKTD3-theory).
 
-  FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD2-system Alignment):
+  FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD3-system Alignment):
     - Primary Mathematical Definitions (MKTD1-theory): program/types/foundations.ML (Georgy Dunaev, Jul 28 2026)
     - Sequent Calculus & Inference Rules (MKTD1-system): program/newchecker.ML (Georgy Dunaev, Mar 13 2026)
-    - Dependent Type Kernel (MKTD2-system): program/dependent_eval.ML, program/dependent_typechecker.ML
+    - Dependent Type Kernel (MKTD3-system): program/dependent_eval.ML, program/dependent_typechecker.ML
 
   INVARIANT:
     "Every theorem should have at least a mock (or a plan) of proof which your
      new ai-developed checker will verify. It is not okay to say that something
      is verified, unless you have a program with such type."
 
-    Every theorem in this MKTD2-theory index is paired with an explicit proof
+    Every theorem in this MKTD3-theory index is paired with an explicit proof
     program (term) that strictly type-checks against its theorem type using
-    DependentTypeChecker in MKTD2-system.
+    DependentTypeChecker in MKTD3-system.
 
     EPISTEMIC NOTE: a record whose whole proof is one postulate (`Const "pst_*"` or `Const "axm_*"`,
     `Const "def_*"`) is not a derivation. `proofKind` classifies it as either
@@ -4358,7 +4373,7 @@ struct
     (* [WHY] Prop is the sort of propositions, not a type of truth values: atoms are
        Prop-valued (In x y : Prop), and True / False are the only truth constants (top and
        bottom).  The lower-case true / false, used only to write atoms as Id(Prop, a, true),
-       were removed on 2026-11-24 (docs/models/mktd2_model.tex, M1). *)
+       were removed on 2026-11-24 (docs/models/mktd3_model.tex, M1). *)
     ("True", TProp),
     ("False", TProp),
     ("EmptySet", TClass),
@@ -6936,7 +6951,7 @@ struct
   (* sheaves, ...) and stated with uninterpreted constants. Nine specific set *)
   (* or equality facts keep their ids with accurate names; the rest became   *)
   (* the general lemmas 240-289 below (generated by abstracting atoms to      *)
-  (* proposition and predicate variables, each re-checked by the MKTD2       *)
+  (* proposition and predicate variables, each re-checked by the MKTD3       *)
   (* checker). Old names: docs/REMOVED_DOCUMENTS.md.                          *)
   (* ---------------------------------------------------------------------- *)
 
@@ -7742,7 +7757,7 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Var "p1"), App (Fst (Var "h"), Snd (Var "h")))))
   }
 
-  (* 221. Limit Ordinal Membership and Successor Closure Projection (MKTD2-theory mirror of Entry 3.79):
+  (* 221. Limit Ordinal Membership and Successor Closure Projection (MKTD3-theory mirror of Entry 3.79):
           forall kap b.
             ((Ord(kap) /\ (EmptySet in kap /\ (forall a. a in kap -> SuccOrd(a) in kap))) /\ b in kap) ->
             (Ord(kap) /\ (EmptySet in kap /\ SuccOrd(b) in kap)) *)
@@ -7806,7 +7821,7 @@ struct
           end))
   }
 
-  (* 223. Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (MKTD2-theory mirror of Entry 3.87):
+  (* 223. Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (MKTD3-theory mirror of Entry 3.87):
           forall U kap a.
             (((a in kap -> SuccOrd(a) in U) /\
               (SuccOrd(a) in U -> kap in kap)) /\
@@ -7845,7 +7860,7 @@ struct
             end)))
   }
 
-  (* 224. Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (MKTD2-theory mirror of Entry 3.88):
+  (* 224. Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (MKTD3-theory mirror of Entry 3.88):
           forall U Vstage kap a x.
             (((a in kap -> ValOf(Vstage, a) in U) /\
               (ValOf(Vstage, a) in U -> (x in ValOf(Vstage, a) -> x in U))) /\
@@ -7938,7 +7953,7 @@ struct
                 end)))))
   }
 
-  (* 226. Domain Restriction Membership Biconditional (MKTD2-theory mirror of Entry def_domain_restriction):
+  (* 226. Domain Restriction Membership Biconditional (MKTD3-theory mirror of Entry def_domain_restriction):
           forall F A z.
             (z in Restrict(F, A) -> (z in F /\ pr1(z) in A)) /\
             ((z in F /\ pr1(z) in A) -> z in Restrict(F, A))
@@ -7972,7 +7987,7 @@ struct
             end)))
   }
 
-  (* 227. Step 1 of Transfinite Recursion on On: Coherence of Approximations (MKTD2-theory mirror of Entry thm_transfinite_approx_coherence):
+  (* 227. Step 1 of Transfinite Recursion on On: Coherence of Approximations (MKTD3-theory mirror of Entry thm_transfinite_approx_coherence):
           forall G g h B.
             (((B in Dom(g) -> ValOf(g, B) = ValOf(G, Restrict(g, B))) /\
               ((B in Dom(h) /\ Restrict(g, B) = Restrict(h, B)) ->
@@ -8039,7 +8054,7 @@ struct
               end))))
   }
 
-  (* 228. Steps 2 and 3 of Transfinite Recursion on On: Global Recursion Equation (MKTD2-theory mirror of Entry thm_transfinite_recursion_equation):
+  (* 228. Steps 2 and 3 of Transfinite Recursion on On: Global Recursion Equation (MKTD3-theory mirror of Entry thm_transfinite_recursion_equation):
           forall G F g A.
             ((A in Dom(g) /\ Restrict(F, A) = Restrict(g, A)) ->
              ValOf(g, A) = ValOf(G, Restrict(F, A))) ->
@@ -8094,7 +8109,7 @@ struct
               end))))
   }
 
-  (* 229. Step 4 of Transfinite Recursion on On: Uniqueness (MKTD2-theory mirror of Entry thm_transfinite_recursion_uniqueness):
+  (* 229. Step 4 of Transfinite Recursion on On: Uniqueness (MKTD3-theory mirror of Entry thm_transfinite_recursion_uniqueness):
           forall G F H A.
             (((A in On -> ValOf(F, A) = ValOf(G, Restrict(F, A))) /\
               ((A in On /\ Restrict(F, A) = Restrict(H, A)) ->
@@ -8158,7 +8173,7 @@ struct
               end))))
   }
 
-  (* 230. Application of Transfinite Recursion on On to the Von Neumann Hierarchy (MKTD2-theory mirror of Entry thm_von_neumann_hierarchy_by_transfinite_recursion):
+  (* 230. Application of Transfinite Recursion on On to the Von Neumann Hierarchy (MKTD3-theory mirror of Entry thm_von_neumann_hierarchy_by_transfinite_recursion):
           forall V A Ufam.
             (ValOf(V, A) = App(VonNeumannStepG, Restrict(V, A)) /\
              App(VonNeumannStepG, Restrict(V, A)) = Ufam) ->
@@ -8205,7 +8220,7 @@ struct
              (Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(B)))
           [WHY] M4 (#8137): the strong Sigma is intended here; the statement is about the
           dependent pair itself and the proof projects both witnesses (Fst).
-          Constructs a dependent Sigma-type proof object in MKTD2-system directly from a
+          Constructs a dependent Sigma-type proof object in MKTD3-system directly from a
           class-membership proof OPair(x, y) in Sigma(B) (and vice versa) via definitional
           unfolding of thm_sigma_model. *)
   val thm_231_sigma_family_model_dependent_pair_bridge : TheoremRecord = {
@@ -8261,7 +8276,7 @@ struct
             (f in PiModel(B) /\ x in Dom(B)) ->
             exists (y:Class). (y = ValOf(f, x) /\ y in ValOf(B, x))
           [WHY] M4 (#8137): a proposition, so the weak existential; no proof projects y.
-          Constructs a dependent existence/fiber proof in MKTD2-system directly from the
+          Constructs a dependent existence/fiber proof in MKTD3-system directly from the
           class-membership proof f in PiModel(B) and x in Dom(B), interpreting f in PiModel(B)
           as sethood of f together with the dependent product section
           Pi (u:Class). (u in Dom(B) -> ValOf(f, u) in ValOf(B, u)). *)
@@ -8303,7 +8318,7 @@ struct
             end)))
   }
 
-  (* 233. Reduced Object-Level 3-Argument Variable Substitution Laws in MKTD2-theory (Mirror of Entry def_reduced_var_subst & thm_reduced_var_subst_laws):
+  (* 233. Reduced Object-Level 3-Argument Variable Substitution Laws in MKTD3-theory (Mirror of Entry def_reduced_var_subst & thm_reduced_var_subst_laws):
           forall t x v u.
             (((v = x /\ u in t) -> u in SubstVar(t, x, v)) /\
              (((v = x -> False) /\ u in v) -> u in SubstVar(t, x, v)))
@@ -8351,7 +8366,7 @@ struct
   (* 234. Unary Intersection is a Subclass of Binary Intersection of Any Two Members:
           forall K A B.
             (A in K /\ B in K) -> Subset(Inter(K), BinInter(A, B))
-          Proves constructively in MKTD2-system that the unary intersection Inter(K)
+          Proves constructively in MKTD3-system that the unary intersection Inter(K)
           is smaller (a subclass) than the binary intersection BinInter(A, B) whenever
           A and B belong to K. *)
   val thm_234_unary_inter_subset_bin_inter : TheoremRecord = {
@@ -8385,7 +8400,7 @@ struct
   (* 235. Diagonal Evaluation of Reduced Object-Level Variable Substitution:
           forall t x u.
             u in t -> u in SubstVar(t, x, x)
-          Proves constructively in MKTD2-system using Refl(x) that substituting t
+          Proves constructively in MKTD3-system using Refl(x) that substituting t
           instead of x in x itself evaluates directly to t. *)
   val thm_235_reduced_var_subst_diagonal_eval : TheoremRecord = {
     id = 235,
@@ -8416,7 +8431,7 @@ struct
           forall x v u.
             ((v = x \/ (v = x -> False)) /\ u in v) ->
             u in SubstVar(x, x, v)
-          Proves constructively in MKTD2-system that substituting x instead of x in v
+          Proves constructively in MKTD3-system that substituting x instead of x in v
           preserves membership u in v across both hit and miss branches. *)
   val thm_236_reduced_var_subst_idempotent_self : TheoremRecord = {
     id = 236,
@@ -8480,7 +8495,7 @@ struct
           forall x y.
             (x in {x} /\ (forall z. z in {x} -> z in {y}) /\ (forall z. z in {y} -> z = y)) ->
             x = y
-          Proves constructively in MKTD2-system that if x belongs to its singleton {x},
+          Proves constructively in MKTD3-system that if x belongs to its singleton {x},
           {x} is a subclass of {y}, and every element of {y} equals y, then x = y. *)
   val thm_237_intensionality_via_singleton_witness : TheoremRecord = {
     id = 237,
@@ -8520,7 +8535,7 @@ struct
   (* 238. Irreflexivity from Epsilon-Induction / Well-Foundedness Step:
           forall x.
             ((forall y. y in x -> (y in y -> False)) /\ x in x) -> False
-          Proves constructively in MKTD2-system that the inductive hypothesis of
+          Proves constructively in MKTD3-system that the inductive hypothesis of
           epsilon-induction at x immediately refutes self-membership x in x. *)
   val thm_238_irreflexivity_from_well_founded_step : TheoremRecord = {
     id = 238,
@@ -8550,7 +8565,7 @@ struct
 
   (* 239. Burali-Forti Proper Class Step for On:
           ((Set(On) -> On in On) /\ (On in On -> False)) -> (Set(On) -> False)
-          Proves constructively in MKTD2-system that since any set ordinal belongs to On
+          Proves constructively in MKTD3-system that since any set ordinal belongs to On
           and On is an ordinal while membership is irreflexive, On cannot be a set. *)
   val thm_239_burali_forti_ordinal_proper_class_step : TheoremRecord = {
     id = 239,
@@ -8889,7 +8904,7 @@ struct
     } end
 
   (* ------------------------------------------------------------------------ *)
-  (* #8114: the Dunaev projections derived from the MKTD2 definitions of       *)
+  (* #8114: the Dunaev projections derived from the MKTD3 definitions of       *)
   (* DOPair (MKTD1 3.76) and DunaevPr1/DunaevPr2 (dependent_eval.ML).      *)
   (* z in pr_i((A, B)) is Set(z) /\ {{{{z}}}, tag_i} in (A, B); of the four     *)
   (* kinds of member of (A, B) only the tagged elements of the i-th component   *)
@@ -9044,14 +9059,14 @@ struct
         Lam ("A", TClass, Lam ("B", TClass, ext p ownCls (Lam ("z", TClass, Pair (dirF, dirB)))))
       end
   in
-    (* 322. #8114 MKTD1 3.77 in MKTD2: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
+    (* 322. #8114 MKTD1 3.77 in MKTD3: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
     val thm_322_dunaev_pr1_derived : TheoremRecord = {
       id = 322,
       name = "thm_dunaev_pr1_derived",
       statement = statementFor "DunaevPr1" vA,
       proofProgram = proofFor "DunaevPr1" tag1 tag2 vA vB true
     }
-    (* 323. #8114 MKTD1 3.78 in MKTD2: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
+    (* 323. #8114 MKTD1 3.78 in MKTD3: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
     val thm_323_dunaev_pr2_derived : TheoremRecord = {
       id = 323,
       name = "thm_dunaev_pr2_derived",
@@ -9537,7 +9552,7 @@ struct
       (And (pred "ClassUniverse") (IsSet u))
   end
 
-  (* Complete table of the theorem records (count: docs/MKTD2_AXIOM_FOOTPRINT.txt) *)
+  (* Complete table of the theorem records (count: docs/MKTD3_AXIOM_FOOTPRINT.txt) *)
   val allTheorems : TheoremRecord list = [
     thm_01_A01,
     thm_02_A02,
@@ -9820,28 +9835,28 @@ struct
     "def_dunaev_opair_witness"
   ]
 
-  (* [WHY] #8114: the class-theory axioms postulated in MKTD2, written once. Each postulate has the
+  (* [WHY] #8114: the class-theory axioms postulated in MKTD3, written once. Each postulate has the
      name of the record that states it; the second column is the MKTD1 index entry with the
      same content; all belong to the core (MK with global choice and Tarski's axiom,
      docs/extensions.txt). The laws of logic (pst_false_elim, pst_dneg_elim, pst_peirce) and the
      facts about particular classes (pst_cardof_*, pst_on_*, pst_ind_*, ...) are not in this table;
-     they are classified by the footprint report (docs/MKTD2_AXIOM_FOOTPRINT.txt). *)
+     they are classified by the footprint report (docs/MKTD3_AXIOM_FOOTPRINT.txt). *)
   val mktdAxiomTable : (string * string * string) list = [
-    ("axm_extensionality", "thm_extensionality (3.10)", "MKTD1 proves it; MKTD2 postulates it"),
+    ("axm_extensionality", "thm_extensionality (3.10)", (nameMKTD1 ^ " proves it; " ^ nameMKTD3 ^ " postulates it")),
     ("axm_heredity", "axm_heredity (3.12)", "axiom in both"),
     ("axm_exponent", "axm_exponent (3.13)", "axiom in both"),
     ("axm_regularity", "axm_regularity (3.14)", "axiom in both"),
     ("axm_omega_set", "axm_omega_is_set (3.57)", "axiom in both"),
     ("axm_pair_set", "axm_pair_set (3.145)", "axiom in both"),
-    ("axm_union_set", "thm_union (3.100)", "axiom in both (kernel rule UnionSetAx); MKTD1 proves it from TarskiAx"),
+    ("axm_union_set", "thm_union (3.100)", ("axiom in both (kernel rule UnionSetAx); " ^ nameMKTD1 ^ " proves it from TarskiAx")),
     ("axm_tarski_universes", "axm_tarski_universes (3.70)", "axiom in both"),
-    ("axm_global_choice", "axm_global_choice (3.119)", "MKTD1 states it for the binder epsilon, MKTD2 for the constant choice")
+    ("axm_global_choice", "axm_global_choice (3.119)", (nameMKTD1 ^ " states it for the binder epsilon, " ^ nameMKTD3 ^ " for the constant choice"))
   ]
 
   val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
 
   (* [WHY] #8114: every primitive axiom rule of the MKTD1 kernel (a row of Thm.rule_extension in
-     newchecker/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD2 counterpart: an
+     newchecker/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD3 counterpart: an
      class-theory axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
      checked by tests/test_mktd_axiom_table.py (gate step 5e). *)
   val mktd1AxiomRules : (string * string) list = [
@@ -9854,11 +9869,11 @@ struct
     ("EpsChoiceAx", "axm_global_choice"),
     ("LeftInSoundAx", "logic: the identity type Id and its transport"),
     ("RightInSoundAx", "logic: the identity type Id and its transport"),
-    ("SizeLimAx", "none: MKTD2 does not postulate limitation of size; no MKTD2 theorem needs it"),
+    ("SizeLimAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
     ("PairSetAx", "axm_pair_set"),
     ("UnionSetAx", "axm_union_set"),
-    ("VUniverseAx", "none: backup only, MKTD1 proves it as 3.69"),
-    ("CardLessOrderAx", "none: extension 'Cardinal order axiom' (docs/extensions.txt 3.0; MKTD1 entry axm_card_less_order)"),
+    ("VUniverseAx", ("none: backup only, " ^ nameMKTD1 ^ " proves it as 3.69")),
+    ("CardLessOrderAx", ("none: extension 'Cardinal order axiom' (docs/extensions.txt 3.0; " ^ nameMKTD1 ^ " entry axm_card_less_order)")),
     ("IfTrueAx", "none: extension 'Conditionals'; kept unused, the library derives it from the definition IfDef (D12)"),
     ("IfFalseAx", "none: extension 'Conditionals'; kept unused, the library derives it from the definition IfDef (D12)"),
     ("SigmaAx", "none: extension 'Four let and substitution constructs'"),
@@ -10014,7 +10029,7 @@ struct
         error = msg
       }
 
-  (* Verify every MKTD2-theory theorem record against its declared type *)
+  (* Verify every MKTD3-theory theorem record against its declared type *)
   fun verifyAll () : VerificationResult list =
     List.map verifyTheorem allTheorems
 
@@ -10285,33 +10300,33 @@ struct
     ]
   end
 
-  (* [WHY] #8114: every other postulate of MKTD2, classified once. Kinds:
+  (* [WHY] #8114: every other postulate of MKTD3, classified once. Kinds:
        "logic"   - a law of classical logic (MKTD1: the propositional axioms A0-A13);
        "type theory" - a principle of the type theory that holds in its set model (#8226);
-       "theorem" - a theorem of MKTD1, assumed in MKTD2 until it is derived there; the note names
-                   the MKTD1 entry that proves it, or says why the MKTD2 form differs.
+       "theorem" - a theorem of MKTD1, assumed in MKTD3 until it is derived there; the note names
+                   the MKTD1 entry that proves it, or says why the MKTD3 form differs.
      Together with mktdAxiomTable and eliminablePostulates this covers every pst_ and axm_ postulate of
      globalTheoremContext; the load-time check below refuses an unclassified one. *)
-  val mktd2PostulateTable : (string * string * string) list = [
-    ("pst_dneg_elim", "logic", "double negation elimination (MKTD1 A12, excluded middle)"),
+  val mktd3PostulateTable : (string * string * string) list = [
+    ("pst_dneg_elim", "logic", ("double negation elimination (" ^ nameMKTD1 ^ " A12, excluded middle)")),
     ("pst_peirce", "logic", "Peirce's law"),
     ("pst_funext", "type theory", "function extensionality (" ^ DependentSyntax.largeTypeWord ^ "_0); holds in the set model, where a function is its graph"),
     ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
-    ("pst_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 def_cardinality; the MKTD1 core proves this equality (lem_omega_card_eq); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
-    ("pst_cardof_on", "theorem", "|On| = On under MKTD1 3.41 def_cardinality (no ordinal dominates On); in MKTD2 the equality is open; theorem 53 proves Card(On) separately using V as its witness")
+    ("pst_cardof_omega", "theorem", ("|omega| = omega under " ^ nameMKTD1 ^ " 3.41 def_cardinality; the " ^ nameMKTD1 ^ " core proves this equality (lem_omega_card_eq); in " ^ nameMKTD3 ^ " CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open")),
+    ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " 3.41 def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; theorem 53 proves Card(On) separately using V as its witness"))
   ]
 
   fun postulateClass (c : string) : string option =
     if nameIn axiomaticWitnessNames c then SOME "class-theory axiom"
     else if List.exists (fn (n, _) => n = c) eliminablePostulates then SOME "eliminable"
-    else case List.find (fn (n, _, _) => n = c) mktd2PostulateTable of
+    else case List.find (fn (n, _, _) => n = c) mktd3PostulateTable of
            SOME (_, k, _) => SOME k
          | NONE => NONE
 
   val _ =
     case List.filter (fn (n, _) => startsWithAx n andalso postulateClass n = NONE) globalTheoremContext of
       [] => ()
-    | bad => raise Fail ("Unclassified MKTD2 postulates (add them to mktdAxiomTable or mktd2PostulateTable): " ^
+    | bad => raise Fail (("Unclassified " ^ nameMKTD3 ^ " postulates (add them to mktdAxiomTable or mktd3PostulateTable): ") ^
                          String.concatWith ", " (List.map #1 bad))
 
   (* Equality lemmas are checked without declarations for their old axiom names. *)
@@ -10329,9 +10344,9 @@ struct
   (* so a selected proof is checked exactly as in the full load. With the hook *)
   (* NONE (every other loader) everything below is checked as before.          *)
   (* ------------------------------------------------------------------------ *)
-  val selectionActive : bool = Option.isSome (!mktd2CheckSelection)
+  val selectionActive : bool = Option.isSome (!mktd3CheckSelection)
   fun selectedName (n : string) : bool =
-    case !mktd2CheckSelection of NONE => true | SOME w => w n
+    case !mktd3CheckSelection of NONE => true | SOME w => w n
   val selectedRecords : TheoremRecord list =
     List.filter (fn (r : TheoremRecord) => selectedName (#name r)) allTheorems
   val usedConstants : string list =
@@ -10363,7 +10378,7 @@ struct
     List.filter (fn (n, _) => usesConst n) eliminablePostulates
   val _ =
     if selectionActive then
-      print ("[check-selection] MKTD2: " ^ Int.toString (List.length selectedRecords) ^
+      print (("[check-selection] " ^ nameMKTD3 ^ ": ") ^ Int.toString (List.length selectedRecords) ^
              " records, " ^ Int.toString (List.length checkedDefinitions) ^ " definitions, " ^
              Int.toString (List.length checkedEliminable) ^ " eliminable postulates\n")
     else ()
@@ -10475,13 +10490,13 @@ struct
     end
 
   (* #8193: every membership definition is false for a proper-class member (see
-     DependentEval.properClassFalse and the MKTD2 model article). *)
+     DependentEval.properClassFalse and the MKTD3 model article). *)
   val _ =
     List.app (fn d => case DependentEval.membershipGuardViolation d of
                         NONE => () | SOME reason => raise Fail reason)
       DependentEval.definitionTable
 
-  (* Mandatory load-time verification of all MKTD2-system theorems; in selected checking one
+  (* Mandatory load-time verification of all MKTD3-system theorems; in selected checking one
      PASS/FAIL line per selected record and no exception, so every selected record is reported. *)
   val _ =
     if selectionActive then
@@ -12277,46 +12292,46 @@ struct
   (*                                                                         *)
   (* Proof Assistant Suffixes (User Directives #15 & #19):                   *)
   (*   "1" = MKTD1-system / MKTD1-prover (MKTD1-framework: Sequent / Typed AST) *)
-  (*   "2" = MKTD2-system / MKTD2-prover (MKTD2-framework: Formulas-as-Types)   *)
-  (*   "*" = Reserved for content shared across MKTD1-system and MKTD2-system   *)
+  (*   "2" = MKTD3-system / MKTD3-prover (MKTD3-framework: Formulas-as-Types)   *)
+  (*   "*" = Reserved for content shared across MKTD1-system and MKTD3-system   *)
   (*                                                                         *)
   (* 12 Specific Variants:                                                   *)
   (*   MKTD1: "NBG1", "NBGT1", "NBGTD1", "MK1", "MKT1", "MKTD1"          *)
-  (*   MKTD2: "NBG2", "NBGT2", "NBGTD2", "MK2", "MKT2", "MKTD2"          *)
+  (*   MKTD3: "NBG2", "NBGT2", "NBGTD2", "MK2", "MKT2", "MKTD3"          *)
   (* 6 Reserved Shared Variants:                                             *)
   (*   Shared * : "NBG*", "NBGT*", "NBGTD*", "MK*", "MKT*", "MKTD*"          *)
   (*                                                                         *)
-  (* Active development concentrates on "MKTD1" and "MKTD2".                 *)
+  (* Active development concentrates on "MKTD1" and "MKTD3".                 *)
   (* ======================================================================= *)
   val canonicalTheoryVariants1 : string list =
-    ["NBG1", "NBGT1", "NBGTD1", "MK1", "MKT1", "MKTD1"]
+    ["NBG1", "NBGT1", "NBGTD1", "MK1", "MKT1", nameMKTD1]
   val canonicalTheoryVariants2 : string list =
-    ["NBG2", "NBGT2", "NBGTD2", "MK2", "MKT2", "MKTD2"]
+    ["NBG2", "NBGT2", "NBGTD2", "MK2", "MKT2", nameMKTD3]
   val canonicalTheoryVariantsShared : string list =
     ["NBG*", "NBGT*", "NBGTD*", "MK*", "MKT*", "MKTD*"]
-  val defaultTheoryVariant1 : string = "MKTD1"
-  val defaultTheoryVariant2 : string = "MKTD2"
+  val defaultTheoryVariant1 : string = nameMKTD1
+  val defaultTheoryVariant2 : string = nameMKTD3
 
   fun describeTheoryVariant (v: string) : string =
-    case v of
-      "MKTD1" => "Morse-Kelley + Tarski + Dunaev (MKTD1-system / MKTD1-prover: MKTD1-framework, MKTD1-theory)"
-    | "MKTD2" => "Morse-Kelley + Tarski + Dunaev (MKTD2-system / MKTD2-prover: MKTD2-framework, MKTD2-theory)"
-    | "MKTD*" => "Morse-Kelley + Tarski + Dunaev (Shared across MKTD1-system and MKTD2-system)"
-    | "MKT1"  => "Morse-Kelley + Tarski (MKTD1-system / MKTD1-framework)"
-    | "MKT2"  => "Morse-Kelley + Tarski (MKTD2-system / MKTD2-framework)"
-    | "MKT*"  => "Morse-Kelley + Tarski (Shared across MKTD1-system and MKTD2-system)"
-    | "MK1"   => "Morse-Kelley Class Theory (MKTD1-system / MKTD1-framework)"
-    | "MK2"   => "Morse-Kelley Class Theory (MKTD2-system / MKTD2-framework)"
-    | "MK*"   => "Morse-Kelley Class Theory (Shared across MKTD1-system and MKTD2-system)"
-    | "NBGTD1"=> "Von Neumann-Bernays-Goedel + Tarski + Dunaev (MKTD1-system / MKTD1-framework)"
-    | "NBGTD2"=> "Von Neumann-Bernays-Goedel + Tarski + Dunaev (MKTD2-system / MKTD2-framework)"
-    | "NBGTD*"=> "Von Neumann-Bernays-Goedel + Tarski + Dunaev (Shared across MKTD1-system and MKTD2-system)"
-    | "NBGT1" => "Von Neumann-Bernays-Goedel + Tarski (MKTD1-system / MKTD1-framework)"
-    | "NBGT2" => "Von Neumann-Bernays-Goedel + Tarski (MKTD2-system / MKTD2-framework)"
-    | "NBGT*" => "Von Neumann-Bernays-Goedel + Tarski (Shared across MKTD1-system and MKTD2-system)"
-    | "NBG1"  => "Von Neumann-Bernays-Goedel Class Theory (MKTD1-system / MKTD1-framework)"
-    | "NBG2"  => "Von Neumann-Bernays-Goedel Class Theory (MKTD2-system / MKTD2-framework)"
-    | "NBG*"  => "Von Neumann-Bernays-Goedel Class Theory (Shared across MKTD1-system and MKTD2-system)"
+    if v = nameMKTD1 then ("Morse-Kelley + Tarski + Dunaev (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-prover: " ^ nameMKTD1 ^ "-framework, " ^ nameMKTD1 ^ "-theory)")
+    else if v = nameMKTD3 then ("Morse-Kelley + Tarski + Dunaev (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-prover: " ^ nameMKTD3 ^ "-framework, " ^ nameMKTD3 ^ "-theory)")
+    else case v of
+      "MKTD*" => ("Morse-Kelley + Tarski + Dunaev (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
+    | "MKT1"  => ("Morse-Kelley + Tarski (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
+    | "MKT2"  => ("Morse-Kelley + Tarski (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
+    | "MKT*"  => ("Morse-Kelley + Tarski (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
+    | "MK1"   => ("Morse-Kelley Class Theory (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
+    | "MK2"   => ("Morse-Kelley Class Theory (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
+    | "MK*"   => ("Morse-Kelley Class Theory (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
+    | "NBGTD1"=> ("Von Neumann-Bernays-Goedel + Tarski + Dunaev (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
+    | "NBGTD2"=> ("Von Neumann-Bernays-Goedel + Tarski + Dunaev (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
+    | "NBGTD*"=> ("Von Neumann-Bernays-Goedel + Tarski + Dunaev (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
+    | "NBGT1" => ("Von Neumann-Bernays-Goedel + Tarski (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
+    | "NBGT2" => ("Von Neumann-Bernays-Goedel + Tarski (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
+    | "NBGT*" => ("Von Neumann-Bernays-Goedel + Tarski (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
+    | "NBG1"  => ("Von Neumann-Bernays-Goedel Class Theory (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
+    | "NBG2"  => ("Von Neumann-Bernays-Goedel Class Theory (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
+    | "NBG*"  => ("Von Neumann-Bernays-Goedel Class Theory (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
     | _       => "Obelisk Class Theory Variant (" ^ v ^ ")"
 
   datatype Sort =
@@ -12501,7 +12516,7 @@ struct
     | TSigma (x, s, body) => "(exists " ^ x ^ ":" ^ sortToString s ^ ". " ^ typeToString body ^ ")"
 
   (* ========================================================================= *)
-  (* 3-Strategy Notation Printers for MKTD2 ("for types"):                 *)
+  (* 3-Strategy Notation Printers for MKTD3 ("for types"):                 *)
   (*   2.1 LaTeX     : \mathbf{1} / \top, \mathbf{0} / \bot, \rightarrow,      *)
   (*                   \leftrightarrow, \times, +, \Pi, \Sigma                 *)
   (*   2.2 Unicode   : U+1D7D9, U+1D7D8, U+2192, U+2194, U+00D7, +, Pi, Sigma  *)
@@ -21411,6 +21426,7 @@ struct
               val (thName, rest1) = expectIdent rest
               val rest2 = expect TokSemi rest1
               val lvl =
+                if thName = nameMKTD1 orelse thName = nameMKTD3 then StageIII_MetaQuotation else
                 case thName of
                   "NBG_Predicative" => NBG_Predicative
                 | "NBG1" => NBG_Predicative
@@ -21436,11 +21452,9 @@ struct
                 | "MKT*" => MK_TarskiUniverses
                 | "MKT"  => MK_TarskiUniverses
                 | "StageIII_MetaQuotation" => StageIII_MetaQuotation
-                | "MKTD1" => StageIII_MetaQuotation
-                | "MKTD2" => StageIII_MetaQuotation
                 | "MKTD*" => StageIII_MetaQuotation
                 | "MKTD"  => StageIII_MetaQuotation
-                | _ => raise ParseError ("Unknown theory variant: " ^ thName ^ " (expected one of MKTD1, MKTD2, MKTD*, MKT1..2, MK1..2, NBGTD1..2, NBGT1..2, NBG1..2)")
+                | _ => raise ParseError ("Unknown theory variant: " ^ thName ^ (" (expected one of " ^ nameMKTD1 ^ ", " ^ nameMKTD3 ^ ", MKTD*, MKT1..2, MK1..2, NBGTD1..2, NBGT1..2, NBG1..2)"))
             in
               loop rest2 (TheoryDirective lvl :: acc)
             end
@@ -22060,7 +22074,7 @@ end;
   Dual Semantics of typetheory.ML, Decoupled Brackets (Enc / Dec / Emb vs <|...|> / [|...|]),
   and Bidirectional Translation Bridge between:
     - MKTD1: MKTD1-system / MKTD1-prover (MKTD1-framework, MKTD1-theory: Fm, Ctx, Theory, Stmt, Prf, ProofsOf, Theorems)
-    - MKTD2: MKTD2-system / MKTD2-prover (MKTD2-framework, MKTD2-theory: Formulas-as-Types / NBGCompiler Curry-Howard)
+    - MKTD3: MKTD3-system / MKTD3-prover (MKTD3-framework, MKTD3-theory: Formulas-as-Types / NBGCompiler Curry-Howard)
 
   PORTABILITY INVARIANT (User Directive #16):
     Written in strict portable Standard ML (SML'97) compatible with both
@@ -22086,21 +22100,21 @@ struct
       MK_ClassTheory          (* Default: Morse-Kelley impredicative class comprehension *)
     | NBG_ClassTheory         (* Optional: Von Neumann-Bernays-Godel predicative comprehension *)
 
-  (* Toggle 3: Presentation / Assistant Variant Mode (Strict MKTD1 / MKTD2 Nomenclature) *)
+  (* Toggle 3: Presentation / Assistant Variant Mode (Strict MKTD1 / MKTD3 Nomenclature) *)
   datatype AssistantVariantMode =
       Variant1_MKTD1          (* MKTD1-framework / MKTD1-system / MKTD1-prover / MKTD1-theory *)
-    | Variant2_MKTD2          (* MKTD2-framework / MKTD2-system / MKTD2-prover / MKTD2-theory *)
+    | Variant2_MKTD3          (* MKTD3-framework / MKTD3-system / MKTD3-prover / MKTD3-theory *)
 
   (* Backwards-compatible SML value aliases for existing scripts *)
   val Variant1_FirstOrder : AssistantVariantMode = Variant1_MKTD1
-  val Variant2_HigherOrder : AssistantVariantMode = Variant2_MKTD2
+  val Variant2_HigherOrder : AssistantVariantMode = Variant2_MKTD3
 
   fun describeVariantMode (m: AssistantVariantMode) : string =
     case m of
       Variant1_MKTD1 =>
-        "MKTD1-system / MKTD1-prover (MKTD1-framework, MKTD1-theory)"
-    | Variant2_MKTD2 =>
-        "MKTD2-system / MKTD2-prover (MKTD2-framework, MKTD2-theory)"
+        (nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-prover (" ^ nameMKTD1 ^ "-framework, " ^ nameMKTD1 ^ "-theory)")
+    | Variant2_MKTD3 =>
+        (nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-prover (" ^ nameMKTD3 ^ "-framework, " ^ nameMKTD3 ^ "-theory)")
 
   type GlobalDisplayConfig = {
     terminology: TerminologyMode,
@@ -22845,10 +22859,10 @@ struct
     end
 
   (* ========================================================================= *)
-  (* 6. BIDIRECTIONAL TRANSLATION FUNCTIONS (MKTD2 <-> MKTD1)          *)
+  (* 6. BIDIRECTIONAL TRANSLATION FUNCTIONS (MKTD3 <-> MKTD1)          *)
   (* ========================================================================= *)
 
-  (* 6.1 Translate MKTD2 Term (NBGCompiler.Term) -> MKTD1 ClassTerm *)
+  (* 6.1 Translate MKTD3 Term (NBGCompiler.Term) -> MKTD1 ClassTerm *)
   fun translateTermV2ToV1 (t: Term) : V1ClassTerm =
     case t of
       Const c => V1CConst c
@@ -22877,7 +22891,7 @@ struct
     | COmega => V1COmega
     | COn => V1COn
 
-  (* 6.2 Translate MKTD2 Type (Curry-Howard Formula) -> MKTD1 Formula (V1Fm) *)
+  (* 6.2 Translate MKTD3 Type (Curry-Howard Formula) -> MKTD1 Formula (V1Fm) *)
   and translateTypeV2ToV1Fm (ty: Type) : V1Fm =
     case ty of
       TProp => V1FTop
@@ -22911,7 +22925,7 @@ struct
     | TSigma (x, SetSort, body) => V1FExists (x, V1TySet, translateTypeV2ToV1Fm body)
     | TSigma (x, ClassSort, body) => V1FExists (x, V1TyClass, translateTypeV2ToV1Fm body)
 
-  (* 6.3 Translate MKTD1 ClassTerm -> MKTD2 Term *)
+  (* 6.3 Translate MKTD1 ClassTerm -> MKTD3 Term *)
   and translateTermV1ToV2 (c: V1ClassTerm) : Term =
     case c of
       V1CVar x => FVar x
@@ -23034,7 +23048,7 @@ struct
     | V1CProofsOfClass s => Fn ("ProofsOf", [translateTermV1ToV2 s])
     | V1CTheoremsClass => Const "Theorems"
 
-  (* 6.4 Translate MKTD1 Formula (V1Fm) -> MKTD2 Curry-Howard Type *)
+  (* 6.4 Translate MKTD1 Formula (V1Fm) -> MKTD3 Curry-Howard Type *)
   and translateFmV1ToV2Type (fm: V1Fm) : Type =
     case fm of
       V1FTop => TTop
@@ -23088,11 +23102,11 @@ struct
         end
     | _ => ([], fm)
 
-  (* Re-quantify explicit parameters when translating MKTD1 back to MKTD2 *)
+  (* Re-quantify explicit parameters when translating MKTD1 back to MKTD3 *)
   fun wrapExplicitParams (params: V1Param list) (body: V1Fm) : V1Fm =
     List.foldr (fn ((x, ty), acc) => V1FForall (x, ty, acc)) body params
 
-  (* 6.5 Translate a Verified MKTD2 Proof Program -> MKTD1 7-Part Anatomy *)
+  (* 6.5 Translate a Verified MKTD3 Proof Program -> MKTD1 7-Part Anatomy *)
   fun translateExprV2ToV1Anatomy
         (baseName: string)
         (lvl: TheoryLevel)
@@ -23127,7 +23141,7 @@ struct
       }
     end
 
-  (* 6.6 Translate a MKTD1 7-Part Anatomy -> MKTD2 Verified Theorem *)
+  (* 6.6 Translate a MKTD1 7-Part Anatomy -> MKTD3 Verified Theorem *)
   fun translateAnatomyV1ToV2 (a: V1TheoremAnatomy) : (string * Type * Expr option * bool) =
     let
       val fullV1Fm = wrapExplicitParams (#params a) (#fm a)
@@ -23621,7 +23635,7 @@ struct
                 end))
           end)))
 
-  (* Reflexive Identity for Canonical Ground-Set Check Names in MKTD2-theory (thm_115):
+  (* Reflexive Identity for Canonical Ground-Set Check Names in MKTD3-theory (thm_115):
      forall (P:Class) (x:Class) (p:Class),
        ([x, p]_D = [x, p]_D) /\
        ((p in P /\ x in V) -> ([x, p]_D = [x, p]_D /\ x in V)) *)
@@ -23901,7 +23915,7 @@ struct
                   EApp (ETApp (ESnd (EVar "h"), FVar "B"), ESnd (EFst (EVar "h")))))
             end))))
 
-  (* NBG/MK theorems bridged from MKTD2-system to MKTD1-system (records 115-220 removed 2026-11-26, #8096) *)
+  (* NBG/MK theorems bridged from MKTD3-system to MKTD1-system (records 115-220 removed 2026-11-26, #8096) *)
   val bridgedProofPrograms : (string * TheoryLevel * Expr) list = [
       ("russell_not_set_constructive", NBG_Predicative, proofRussellClassNotSet),
       ("russell_proper", NBG_Predicative, proofRussellProper),
@@ -23959,7 +23973,7 @@ struct
 
   (* ========================================================================= *)
   (* 7b. OPAQUE KERNEL DEFINITIONS (PKernelDef_prf) & GROTHENDIECK UNIVERSES   *)
-  (*     Bidirectional Bridge between MKTD1-theory and MKTD2-theory (GL-062)   *)
+  (*     Bidirectional Bridge between MKTD1-theory and MKTD3-theory (GL-062)   *)
   (* ========================================================================= *)
 
   datatype V1KernelDefCert =
@@ -24486,11 +24500,11 @@ struct
       | _ =>
           raise KernelDefBridgeError ("Unknown or arity-mismatched PKernelDef_prf: " ^ name)
 
-  (* Unfold an opaque PKernelDef_prf certificate directly into an MKTD2-theory Type *)
+  (* Unfold an opaque PKernelDef_prf certificate directly into an MKTD3-theory Type *)
   fun unfoldPKernelDefV2 (cert: V1KernelDefCert) : Type =
     translateFmV1ToV2Type (unfoldPKernelDefV1 cert)
 
-  (* MKTD2-system proof expressions for Grothendieck Universe definitions *)
+  (* MKTD3-system proof expressions for Grothendieck Universe definitions *)
   fun mkDefinitionalIffProof (paramVar: string) (lhsTy: Type) (rhsTy: Type) : Expr =
     ETLam (paramVar, ClassSort,
       EIffIntro (
@@ -24584,7 +24598,7 @@ struct
       mkDefinitionalIffProof "U" lhs rhs
     end
 
-  (* MKTD2-system proofs of the components of thm_universal_class_is_class_universe (3.69: V class-universe) *)
+  (* MKTD3-system proofs of the components of thm_universal_class_is_class_universe (3.69: V class-universe) *)
   val proofUnivIsTransitive : Expr =
     let
       val rawSub =
@@ -24890,7 +24904,7 @@ struct
     (* Hypothesis H3 (Strict Separation of \tau_NBG vs \tau_MK Comprehension):
        Impredicative class comprehension { x | \forall (Y:Class), (x \in Y) }
        is accepted by \tau_MK (MK_Impredicative) and rejected by \tau_NBG
-       (NBG_Predicative) in both MKTD1 and MKTD2. *)
+       (NBG_Predicative) in both MKTD1 and MKTD3. *)
     fun testH3_NBGvsMKComprehensionSeparation () : bool =
       let
         val v1ImpredBody = V1FForall ("Y", V1TyClass, V1FIn (V1CVar "x", V1CVar "Y"))
@@ -24912,10 +24926,10 @@ struct
         v2NBGRejected
       end
 
-    (* Hypothesis H4 (Bidirectional Isomorphism of MKTD1 & MKTD2):
-       Every proof term in MKTD2 translates to a 7-part Option B
+    (* Hypothesis H4 (Bidirectional Isomorphism of MKTD1 & MKTD3):
+       Every proof term in MKTD3 translates to a 7-part Option B
        anatomy in MKTD1 whose formula + parameter signature translates back to
-       an alpha-beta-convertible Type in MKTD2 verified by the kernel. *)
+       an alpha-beta-convertible Type in MKTD3 verified by the kernel. *)
     fun testH4_BidirectionalBridgeIsomorphism () : bool =
       let
         val anatomies = buildAllBridgedTheorems ()
@@ -26980,7 +26994,7 @@ structure ObeliskMonolithicMain = struct
       val (bridgePassed, bridgeTotal, bridgeOk) = VariantBridge.verifyAllBridgedTheorems ()
       val _ = if bridgeOk then () else raise Fail "VariantBridge verification failed"
     in
-      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString natCount ^ " NatProver theorems, " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " kernel theorems, " ^ Int.toString ordPassed ^ "/" ^ Int.toString ordTotal ^ " ordinal theorems, " ^ Int.toString nbgCertCount ^ " Dedukti exports (not checked by Dedukti), and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD1/MKTD2 bridged theorems.\n")
+      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString natCount ^ " NatProver theorems, " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " kernel theorems, " ^ Int.toString ordPassed ^ "/" ^ Int.toString ordTotal ^ " ordinal theorems, " ^ Int.toString nbgCertCount ^ " Dedukti exports (not checked by Dedukti), and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD1/MKTD3 bridged theorems.\n")
     end
 end;
 

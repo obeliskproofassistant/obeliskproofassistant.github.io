@@ -12,8 +12,8 @@
 Agent-friendly Markdown edition of all 73 kernel theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
-- **MKTD2-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
-- **MKTD2-system JSON Database:** [nbg_library.json](nbg_library.json)
+- **MKTD3-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
+- **MKTD3-system JSON Database:** [nbg_library.json](nbg_library.json)
 - **Plain-Text Specification:** [mktd1_entries.txt](mktd1_entries.txt)
 
 ## 1. Propositional Logic (1.01-1.15) (1.01-1.15)
@@ -100,7 +100,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass`
 - **Kernel Prf Nodes:** `95`
-- **Kernel Note:** Derived theorem in MKTD1 from def_subclass, def_empty_set, and axm_prop_ex_falso; checked in MKTD2 as thm_26_emptyset_is_subclass and thm_95_emptyset_subset_all.
+- **Kernel Note:** Derived theorem in MKTD1 from def_subclass, def_empty_set, and axm_prop_ex_falso; checked in MKTD3 as thm_26_emptyset_is_subclass and thm_95_emptyset_subset_all.
 - **Standalone Certificate:** [proofs/thm_empty_set_is_subclass.html](MKTD1/theorems/thm_empty_set_is_subclass.html)
 
 ### 3.10 `thm_extensionality` — “Extensionality” (Theorem)
