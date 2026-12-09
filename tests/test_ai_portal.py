@@ -4,9 +4,9 @@ test_ai_portal.py — Regression checks for the canonical technical reference pa
 
 Invariants (`reading-a-proof/index.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`):
   - `reading-a-proof/index.html` links to the SML-generated indexes and JSON reports
-    (`generated/MKTD1/mktd1_entries.html`, `generated/MKTD2/nbg_library.html`, `generated/theory_db.json`,
+    (`generated/MKTD1/mktd1_entries.html`, `generated/MKTD3/nbg_library.html`, `generated/theory_db.json`,
     `generated/nbg_library.json`) and contains zero hardcoded stale theorem/entry counts;
-  - `reading-a-proof/index.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD2
+  - `reading-a-proof/index.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD3
     (`program/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
     the separate `.nbg` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`)
     and untrusted previews (`repl.html` / `js/obelisk_engine.js`).
@@ -33,12 +33,12 @@ class TestAIPortal(unittest.TestCase):
         content = self.contents[CANONICAL_PAGE]
         for target in (
             "generated/MKTD1/mktd1_entries.html",
-            "generated/MKTD2/nbg_library.html",
+            "generated/MKTD3/nbg_library.html",
             "generated/theory_db.json",
             "generated/nbg_library.json",
             "generated/MKTD1/symbols/index.html",
             "../glossary/mktd1.html",
-            "../glossary/mktd2.html",
+            "../glossary/mktd3.html",
         ):
             self.assertIn(target, content)
 

@@ -10,7 +10,7 @@ except ImportError:
 
 SITE = Path(__file__).resolve().parents[1]
 CSS = SITE / "css/formula_display.css"
-PAGES = ("MKTD1/theorems/lem_omega_pigeonhole.html", "MKTD2/theorems/thm_a01.html")
+PAGES = ("MKTD1/theorems/lem_omega_pigeonhole.html", "MKTD3/theorems/thm_a01.html")
 
 
 @unittest.skipUnless(sync_playwright, "requires Playwright with Chromium")

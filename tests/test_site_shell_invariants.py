@@ -5,7 +5,7 @@ test_site_shell_invariants.py -- Automated Site-Shell Invariant Verification Sui
 Systematically verifies Mode 1 (Cosmetic / Organisational Site-Shell) invariants
 across non-generated, non-frozen site-shell files in obeliskproofassistant.github.io:
   1. Zero links or references into frozen/ from site-shell HTML/JS/CSS, and frozen/ excluded in _config.yml.
-  2. Zero informal first_order / 1st-Order terminology in site-shell HTML, and strict MKTD1 / MKTD2 taxonomy.
+  2. Zero informal first_order / 1st-Order terminology in site-shell HTML, and strict MKTD1 / MKTD3 taxonomy.
   3. Zero emojis across site-shell HTML/JS/CSS/tests, and zero directional arrows in <a>, <button>, <title>, <h1>..<h4>.
   4. Presence of .nojekyll and zero hardcoded private RFC1918 container IPs.
   5. Zero CSS/JS formula-token swapping hacks (e.g. mode-membership / mode-typing).
@@ -41,7 +41,7 @@ DIRECTIONAL_ARROW_PATTERN = re.compile(
 
 # [WHY] "first-order logic" is standard terminology and allowed. What is banned is using
 # "first-order" / "1st-order" as the NAME of an Obelisk system or variant; the systems are
-# called MKTD1 and MKTD2 (set_theory_prover/FACTBOOK.md section 1).
+# called MKTD1 and MKTD3 (set_theory_prover/FACTBOOK.md section 1).
 INFORMAL_FIRST_ORDER_PATTERN = re.compile(
     r"(?:first_order|1st[_ -]?order"
     r"|first[- ]order (?:proof assistant|prover|kernel|variant|system|nbg set theory))",
@@ -201,16 +201,16 @@ class TestSiteShellInvariants(unittest.TestCase):
             "MKTD1-framework",
             "MKTD1-system",
             "MKTD1-theory",
-            "MKTD2-framework",
-            "MKTD2-system",
-            "MKTD2-theory",
+            "MKTD3-framework",
+            "MKTD3-system",
+            "MKTD3-theory",
         )
         about = (REPO_DIR / "about.html").read_text(encoding="utf-8")
         for term in required_terms:
             self.assertIn(term, about)
         guide = (REPO_DIR / "reading-a-proof/index.html").read_text(encoding="utf-8")
         self.assertIn("MKTD1 · Sequent derivations", guide)
-        self.assertIn("MKTD2 · Terms and their types", guide)
+        self.assertIn("MKTD3 · Terms and their types", guide)
 
     def test_retired_publications_are_absent(self) -> None:
         retired = (
@@ -238,7 +238,7 @@ class TestSiteShellInvariants(unittest.TestCase):
             str(path.relative_to(REPO_DIR)) for path in publications
             if unnumbered.search(path.read_bytes())
         ]
-        self.assertEqual(offenders, [], "Use MKTD1 or MKTD2 in public text")
+        self.assertEqual(offenders, [], "Use MKTD1 or MKTD3 in public text")
 
     def test_zero_emojis_in_site_shell_and_tests(self) -> None:
         offenders = []
@@ -288,7 +288,7 @@ class TestSiteShellInvariants(unittest.TestCase):
                 if len(inner_text) > 70:
                     offenders.append(f"{rel}:{line} link text too verbose ({len(inner_text)} chars): {inner_text[:90]}")
                 if re.search(r"\bvariant\s+[12]\b", inner_text, re.IGNORECASE):
-                    offenders.append(f"{rel}:{line} link text uses Variant 1/2 instead of MKTD1/MKTD2: {inner_text}")
+                    offenders.append(f"{rel}:{line} link text uses Variant 1/2 instead of MKTD1/MKTD3: {inner_text}")
         self.assertEqual(offenders, [], f"Non-laconic link labels detected: {offenders}")
 
     def test_zero_hardcoded_private_container_ips(self) -> None:

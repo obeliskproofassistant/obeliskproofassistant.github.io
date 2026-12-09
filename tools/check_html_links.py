@@ -89,7 +89,7 @@ def outline_errors(path):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
     index = path.parent / "symbols/index.html"
     symbols = {}
-    if path.stem == "outline_mktd2" and index.is_file():
+    if path.stem == "outline_mktd3" and index.is_file():
         links = OutlineNames("kernel-symbol")
         links.feed(index.read_text(encoding="utf-8"))
         symbols = {label: "symbols/" + href for tag, href, label in links.entries if tag == "a"}
@@ -152,7 +152,7 @@ def run_verification(root=SITE_DIR):
         return target, None
 
     errors = []
-    for outline, database in (("outline_mktd1", "theory_db.json"), ("outline_mktd2", "nbg_library.json")):
+    for outline, database in (("outline_mktd1", "theory_db.json"), ("outline_mktd3", "nbg_library.json")):
         base = root / "generated" / outline[-5:].upper() / outline
         if (((base.parent.parent / (outline + ".txt")).is_file() or (base.parent.parent / database).is_file())
                 and not base.with_suffix(".html").is_file()):
@@ -163,9 +163,9 @@ def run_verification(root=SITE_DIR):
     for path in map(Path, iter_html_files(root)):
         page = parse(path)
         relative = str(path.relative_to(root))
-        if relative.startswith("generated/") and relative.split("/")[1] not in {"MKTD1", "MKTD2"}:
+        if relative.startswith("generated/") and relative.split("/")[1] not in {"MKTD1", "MKTD3"}:
             errors.append((relative, relative, "HTML outside assistant trees"))
-        if relative in ("generated/MKTD1/outline_mktd1.html", "generated/MKTD2/outline_mktd2.html"):
+        if relative in ("generated/MKTD1/outline_mktd1.html", "generated/MKTD3/outline_mktd3.html"):
             errors.extend((relative, name, reason) for name, reason in outline_errors(path))
         for link in page.links:
             try:

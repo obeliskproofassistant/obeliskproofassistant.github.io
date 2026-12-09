@@ -2,8 +2,8 @@
  * Obelisk WebREPL Workbench Controller
  * Connects the `.nbg` Source Editor, Index Sidebar, Inspector, and Command Bar to:
  * 1. SML-generated `generated/theory_db.json` (the MKTD1-system index entries)
- * 2. SML-generated `generated/nbg_library.json` (100 MKTD2-system Formulas-as-Types entries)
- * 3. Client-side `ObeliskNBGCompiler` PREVIEW type-checker (JavaScript, MKTD2-style). It is NOT the
+ * 2. SML-generated `generated/nbg_library.json` (100 MKTD3-system Formulas-as-Types entries)
+ * 3. Client-side `ObeliskNBGCompiler` PREVIEW type-checker (JavaScript, MKTD3-style). It is NOT the
  *    trusted kernel: the trusted checkers are the SML kernels in set_theory_prover (GitLab #8081).
  */
 
@@ -16,10 +16,10 @@ class ObeliskREPL {
     this.lastResult = null;
     this.theorems = new Map();
     this.mktd1Entries = [];
-    this.mktd2Entries = [];
+    this.mktd3Entries = [];
     this.mktd1Map = new Map();
-    this.mktd2Map = new Map();
-    this.systemMode = 'mktd2'; // 'mktd1' | 'mktd2' | 'bridge'
+    this.mktd3Map = new Map();
+    this.systemMode = 'mktd3'; // 'mktd1' | 'mktd3' | 'bridge'
     this.activeCategory = 'all';
     this.searchQuery = '';
     this.lastFocusedInput = editorEl || null;
@@ -74,10 +74,10 @@ class ObeliskREPL {
       }
       if (r2.status === 'fulfilled' && r2.value.ok) {
         const db2 = await r2.value.json();
-        this.mktd2Entries = Array.isArray(db2.entries) ? db2.entries : [];
-        for (const e of this.mktd2Entries) {
-          if (e.id) this.mktd2Map.set(e.id, e);
-          if (e.title) this.mktd2Map.set(e.title, e);
+        this.mktd3Entries = Array.isArray(db2.entries) ? db2.entries : [];
+        for (const e of this.mktd3Entries) {
+          if (e.id) this.mktd3Map.set(e.id, e);
+          if (e.title) this.mktd3Map.set(e.title, e);
         }
       }
     } catch (_err) {
@@ -91,16 +91,16 @@ class ObeliskREPL {
     const badgeEl = typeof document !== 'undefined' ? document.getElementById('kernelStatusBadge') : null;
     if (!badgeEl) return;
     const c1 = this.mktd1Entries.length;
-    const c2 = this.mktd2Entries.length;
+    const c2 = this.mktd3Entries.length;
     const modeLabel =
       this.systemMode === 'mktd1' ? 'MKTD1-system (Sequent / Typed AST)' :
-      this.systemMode === 'bridge' ? 'Dual Bridge (MKTD1 + MKTD2)' :
-      'MKTD2-system (Formulas-as-Types)';
-    badgeEl.textContent = `Active: ${modeLabel} | MKTD1: ${c1 || 106} | MKTD2: ${c2 || 100}`;
+      this.systemMode === 'bridge' ? 'Dual Bridge (MKTD1 + MKTD3)' :
+      'MKTD3-system (Formulas-as-Types)';
+    badgeEl.textContent = `Active: ${modeLabel} | MKTD1: ${c1 || 106} | MKTD3: ${c2 || 100}`;
   }
 
   setSystemMode(mode) {
-    if (mode !== 'mktd1' && mode !== 'mktd2' && mode !== 'bridge') return;
+    if (mode !== 'mktd1' && mode !== 'mktd3' && mode !== 'bridge') return;
     this.systemMode = mode;
     if (typeof document !== 'undefined') {
       document.querySelectorAll('[data-system-mode]').forEach(btn => {
@@ -138,10 +138,10 @@ class ObeliskREPL {
     const showMktd1 =
       (this.systemMode === 'mktd1' || this.systemMode === 'bridge' || cat === 'mktd1' ||
        cat === 'definition' || cat === 'axiom' || cat === 'rule' || cat === 'theorem') &&
-      cat !== 'presets' && cat !== 'mktd2';
+      cat !== 'presets' && cat !== 'mktd3';
 
-    const showMktd2 =
-      (this.systemMode === 'mktd2' || this.systemMode === 'bridge' || cat === 'mktd2') &&
+    const showMktd3 =
+      (this.systemMode === 'mktd3' || this.systemMode === 'bridge' || cat === 'mktd3') &&
       cat !== 'presets' && cat !== 'mktd1' && cat !== 'definition' && cat !== 'rule';
 
     if (showMktd1 && this.mktd1Entries.length > 0) {
@@ -172,8 +172,8 @@ class ObeliskREPL {
       }
     }
 
-    if (showMktd2 && this.mktd2Entries.length > 0) {
-      const filtered2 = this.mktd2Entries.filter(e => {
+    if (showMktd3 && this.mktd3Entries.length > 0) {
+      const filtered2 = this.mktd3Entries.filter(e => {
         if (cat === 'axiom' && !String(e.category || '').toLowerCase().includes('axiom')) return false;
         if (cat === 'theorem' && String(e.category || '').toLowerCase().includes('axiom')) return false;
         if (!q) return true;
@@ -185,12 +185,12 @@ class ObeliskREPL {
         );
       });
       if (filtered2.length > 0) {
-        itemsHtml.push(`<div class="preset-group-title">MKTD2-system Library (${filtered2.length})</div>`);
+        itemsHtml.push(`<div class="preset-group-title">MKTD3-system Library (${filtered2.length})</div>`);
         for (const e of filtered2) {
           itemsHtml.push(
             `<button type="button" class="preset-btn index-entry-btn" data-lookup-id="${this.escapeHtml(e.id)}">` +
             `<strong class="obk-preset-title">[${this.escapeHtml(e.id)}] ${this.escapeHtml(e.title)}</strong>` +
-            `<small class="obk-preset-desc">MKTD2 | ${this.escapeHtml(e.category || 'Theorem')} (${e.proof_size || 1} AST nodes)</small>` +
+            `<small class="obk-preset-desc">MKTD3 | ${this.escapeHtml(e.category || 'Theorem')} (${e.proof_size || 1} AST nodes)</small>` +
             `</button>`
           );
         }
@@ -262,7 +262,7 @@ class ObeliskREPL {
       lines.push(`Preset: ${presetTitle}`);
     }
     lines.push(`Engine: ${r.engine} (${r.elapsed_ms || 0} ms)`);
-    lines.push(`Active Theory Level: ${r.theory || 'NBG_Predicative'} (MKTD2-system Formulas-as-Types)`);
+    lines.push(`Active Theory Level: ${r.theory || 'NBG_Predicative'} (MKTD3-system Formulas-as-Types)`);
     lines.push(bar);
 
     if (r.defined_formulas && r.defined_formulas.length > 0) {
@@ -270,7 +270,7 @@ class ObeliskREPL {
       for (const f of r.defined_formulas) {
         lines.push(`  * formula ${f.name} : Fm`);
         lines.push(`      = ${f.formula}`);
-        lines.push(`      (Status: Valid MKTD2-theory Type definition. Defining a formula does NOT prove it.)`);
+        lines.push(`      (Status: Valid MKTD3-theory Type definition. Defining a formula does NOT prove it.)`);
       }
     } else {
       lines.push(`\n[1] DEFINED FORMULAS (TYPES): (none declared via 'formula')`);
@@ -290,14 +290,14 @@ class ObeliskREPL {
       if (/preview/i.test(r.engine || '')) {
         lines.push(`\n[OK] ACCEPTED by the in-browser preview checker (JavaScript re-implementation).`);
         lines.push(`     This is NOT a kernel verification. Authoritative checking is done by the SML kernels`);
-        lines.push(`     in set_theory_prover (MKTD1: program/newchecker/, MKTD2: program/dependent_typechecker.ML).`);
+        lines.push(`     in set_theory_prover (MKTD1: program/newchecker/, MKTD3: program/dependent_typechecker.ML).`);
       } else {
         lines.push(`\n[OK] COMPILATION SUCCEEDED: all proof terms type-checked by ${r.engine}.`);
       }
     } else {
       lines.push(`\n[2] KERNEL TYPE-CHECKER REJECTION (DETERMINISTIC REFUSAL):`);
       lines.push(`  [ERROR] ${r.error}`);
-      lines.push(`\n[REJECTED] COMPILATION REJECTED: The candidate term does not inhabit the claimed MKTD2-theory formula type.`);
+      lines.push(`\n[REJECTED] COMPILATION REJECTED: The candidate term does not inhabit the claimed MKTD3-theory formula type.`);
     }
 
     if (this.outputEl) {
@@ -323,7 +323,7 @@ class ObeliskREPL {
         .map(t => `<div style="margin-top:6px;padding:6px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:4px;"><div style="color:#10b981;font-weight:700;"><code>[OK] ${this.escapeHtml(t.name)}</code> <span style="color:#94a3b8;font-weight:400;">(${t.proof_size} AST nodes)</span></div><div style="color:#e2e8f0;font-size:0.76rem;margin-top:2px;">${this.escapeHtml(t.formula)}</div></div>`)
         .join('');
       this.goalBoxEl.innerHTML =
-        `<div style="color:#10b981;font-weight:700;margin-bottom:6px;">[COMPILED &amp; VERIFIED IN MKTD2-SYSTEM]</div>` +
+        `<div style="color:#10b981;font-weight:700;margin-bottom:6px;">[COMPILED &amp; VERIFIED IN MKTD3-SYSTEM]</div>` +
         `<div><strong>Engine:</strong> ${this.escapeHtml(r.engine)}</div>` +
         `<div><strong>Theory Level:</strong> <code>${this.escapeHtml(r.theory)}</code></div>` +
         `<div style="margin-top:8px;"><strong>Defined Formula Types (Fm_Expre):</strong> ${fCount}</div>` +
@@ -370,7 +370,7 @@ class ObeliskREPL {
       const pHtml = entry.proof_html || `<code>${this.escapeHtml(entry.proof_unicode || '')}</code>`;
       this.goalBoxEl.innerHTML =
         `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">` +
-        `<span style="color:#38bdf8;font-weight:700;">[MKTD2-SYSTEM FORMULAS-AS-TYPES RECORD]</span>` +
+        `<span style="color:#38bdf8;font-weight:700;">[MKTD3-SYSTEM FORMULAS-AS-TYPES RECORD]</span>` +
         `<span style="background:#1e293b;color:#a78bfa;padding:2px 6px;border-radius:4px;font-size:0.72rem;">${this.escapeHtml(entry.id)}</span>` +
         `</div>` +
         `<div style="margin-bottom:6px;"><strong>Title:</strong> <code>${this.escapeHtml(entry.title)}</code> (${this.escapeHtml(entry.category || '')})</div>` +
@@ -400,16 +400,16 @@ class ObeliskREPL {
     const q = String(query || '').trim();
     if (!q) return null;
     if (this.mktd1Map.has(q)) return { system: 'MKTD1-system', entry: this.mktd1Map.get(q) };
-    if (this.mktd2Map.has(q)) return { system: 'MKTD2-system', entry: this.mktd2Map.get(q) };
+    if (this.mktd3Map.has(q)) return { system: 'MKTD3-system', entry: this.mktd3Map.get(q) };
     const qLow = q.toLowerCase();
     for (const e of this.mktd1Entries) {
       if (String(e.id).toLowerCase() === qLow || String(e.code).toLowerCase() === qLow || String(e.title).toLowerCase() === qLow) {
         return { system: 'MKTD1-system', entry: e };
       }
     }
-    for (const e of this.mktd2Entries) {
+    for (const e of this.mktd3Entries) {
       if (String(e.id).toLowerCase() === qLow || String(e.title).toLowerCase() === qLow) {
-        return { system: 'MKTD2-system', entry: e };
+        return { system: 'MKTD3-system', entry: e };
       }
     }
     return null;
@@ -459,7 +459,7 @@ class ObeliskREPL {
       if (mode === 'ast') {
         return [
           bar,
-          `[MKTD2-system Formulas-as-Types AST] [${e.id}] ${e.title}`,
+          `[MKTD3-system Formulas-as-Types AST] [${e.id}] ${e.title}`,
           bar,
           `  Category:                 ${e.category || ''}`,
           `  Formula Type (Unicode):   ${e.statement_unicode || ''}`,
@@ -470,7 +470,7 @@ class ObeliskREPL {
       }
       return [
         bar,
-        `[MKTD2-system Verified Entry] [${e.id}] ${e.title} (${e.category || ''})`,
+        `[MKTD3-system Verified Entry] [${e.id}] ${e.title} (${e.category || ''})`,
         bar,
         `  Inhabited Formula Type:   ${e.statement_unicode || ''}`,
         `  Formula (LaTeX):          ${e.statement_latex || ''}`,
@@ -496,20 +496,20 @@ class ObeliskREPL {
 
     if (cmd === 'help') {
       return [
-        'Obelisk Kernel REPL Reference (MKTD1-system & MKTD2-system):',
+        'Obelisk Kernel REPL Reference (MKTD1-system & MKTD3-system):',
         '  compile                      - Compile & typecheck the .nbg source in the editor above',
         '  load <preset_key>            - Load a verified theorem or rejected preset into the editor',
-        '  theorems                     - List verified kernel theorems (MKTD1-system & MKTD2-system)',
-        '  axioms                       - List verified kernel axioms (MKTD1-system & MKTD2-system)',
+        '  theorems                     - List verified kernel theorems (MKTD1-system & MKTD3-system)',
+        '  axioms                       - List verified kernel axioms (MKTD1-system & MKTD3-system)',
         '  definitions                  - List verified class & relation definitions (MKTD1-system)',
         '  rules                        - List verified sequent & inference rules (MKTD1-system)',
         '  lookup <id|code>             - Inspect any verified entry (e.g. lookup DefDunaevOrderedPair, lookup NBG-017)',
         '  ast <id|code>                - Display SML kernel AST constructor, Scheme of Types, and Side Conditions',
         '  ansii <id|code>              - Display compact terminal Unicode/ASCII summary of a kernel entry',
-        '  bridge <id|code>             - Compare MKTD1-system (Sequent/Typed AST) & MKTD2-system (Formulas-as-Types)',
+        '  bridge <id|code>             - Compare MKTD1-system (Sequent/Typed AST) & MKTD3-system (Formulas-as-Types)',
         '  check <id>                   - Look up a theorem in the published kernel registry (not re-checked in the browser)',
         '  primitives                   - List all closed kernel proof-term constructors',
-        '  formula <Name> = <Formula>;  - Parse & check a well-formed MKTD2-theory formula definition (Type)',
+        '  formula <Name> = <Formula>;  - Parse & check a well-formed MKTD3-theory formula definition (Type)',
         '  theorem <Name> : <F> = <E>;  - Typecheck a proof term directly',
         '  clear                        - Clear terminal output'
       ].join('\n');
@@ -517,7 +517,7 @@ class ObeliskREPL {
 
     if (cmd === 'primitives') {
       return [
-        'Kernel Proof Constructors (MKTD2-system NBGCompiler.Expr & MKTD1-system NewChecker.Prf):',
+        'Kernel Proof Constructors (MKTD3-system NBGCompiler.Expr & MKTD1-system NewChecker.Prf):',
         '  compr(x. Phi, z)             : z in {x | Phi} <-> (Set(z) /\\ Phi[z/x])   (Predicative in NBG_Predicative, Impredicative in MK_Impredicative)',
         '  fn (h : A) => e              : A -> B                                    (Implication Introduction)',
         '  e1 e2                        : B                                         (Modus Ponens: e1 : A -> B, e2 : A)',
@@ -541,9 +541,9 @@ class ObeliskREPL {
 
     if (cmd === 'theorems') {
       const m1 = this.mktd1Entries.filter(e => e.kind === 'theorem');
-      const m2 = this.mktd2Entries;
+      const m2 = this.mktd3Entries;
       const lines = [
-        `Verified Kernel Theorems (MKTD1-system: ${m1.length}, MKTD2-system: ${m2.length}, Registry: ${this.theorems.size}):`,
+        `Verified Kernel Theorems (MKTD1-system: ${m1.length}, MKTD3-system: ${m2.length}, Registry: ${this.theorems.size}):`,
         '  [MKTD1-system Sequent / Typed AST Theorems]:'
       ];
       if (m1.length > 0) {
@@ -553,7 +553,7 @@ class ObeliskREPL {
       } else {
         lines.push('    (Use "check <id>" or load generated/theory_db.json in browser)');
       }
-      lines.push('  [MKTD2-system Formulas-as-Types Theorems (first 15 of ' + (m2.length || 100) + ')]:');
+      lines.push('  [MKTD3-system Formulas-as-Types Theorems (first 15 of ' + (m2.length || 100) + ')]:');
       for (const e of m2.slice(0, 15)) {
         lines.push(`    [${e.id}] ${e.title.padEnd(28)} : ${e.statement_unicode}`);
       }
@@ -601,7 +601,7 @@ class ObeliskREPL {
       if (this.theorems.has(target)) {
         return `[VERIFIED REGISTRY ENTRY] ${target}\n  ${this.theorems.get(target)}`;
       }
-      return `[ERROR] Entry '${target}' not found in MKTD1-system (theory_db.json) or MKTD2-system (nbg_library.json). Try "theorems", "axioms", "definitions", or "rules".`;
+      return `[ERROR] Entry '${target}' not found in MKTD1-system (theory_db.json) or MKTD3-system (nbg_library.json). Try "theorems", "axioms", "definitions", or "rules".`;
     }
 
     if (cmd.startsWith('bridge')) {
@@ -609,14 +609,14 @@ class ObeliskREPL {
       const found = target ? this.findEntry(target) : null;
       const lines = [
         '════════════════════════════════════════════════════════════════════════',
-        'OBELISK DUAL SYSTEM BRIDGE (MKTD1-system & MKTD2-system)',
+        'OBELISK DUAL SYSTEM BRIDGE (MKTD1-system & MKTD3-system)',
         '════════════════════════════════════════════════════════════════════════',
         '  1. MKTD1-framework / MKTD1-system / MKTD1-theory (Sequent Calculus / Typed AST):',
         '     - Kernel modules: program/newchecker.ML, program/types/typetheory.ML',
         '     - Core SML types: Class_Expre, Fm_Expre, Stmt, Ctx, Theory_Expre, Prf',
         '     - Every bound variable in class comprehension { (x : Class) | phi(x) } has sort Class.',
         '     - Ordered pairs use Dunaev Tagged Ordered Pairs [A, B]_D (never Kuratowski pairs for proper classes).',
-        '  2. MKTD2-framework / MKTD2-system / MKTD2-theory (Formulas-as-Types / Lambda):',
+        '  2. MKTD3-framework / MKTD3-system / MKTD3-theory (Formulas-as-Types / Lambda):',
         '     - Kernel: program/dependent_typechecker.ML, program/dependent_eval.ML; library: program/verified_theorems.ML',
         '     - The .nbg front end (program/nbg_compiler.ML) is not trusted: it elaborates proofs into terms the kernel checks.',
         '     - Formulas are types (implication as ->, universal quantifier as Pi-type Lam, existential as Sigma-type pack/unpack).',
@@ -646,7 +646,7 @@ class ObeliskREPL {
         Array.from(this.theorems.keys()).join(", ") +
         `\n\nTo verify a new theorem in the SML kernel:\n` +
         `  * MKTD1-system: poly -q --use program/newchecker.ML </dev/null\n` +
-        `  * MKTD2-system: poly -q --use program/nbg_surface_compiler.ML </dev/null`
+        `  * MKTD3-system: poly -q --use program/nbg_surface_compiler.ML </dev/null`
       );
     }
 
@@ -669,7 +669,7 @@ class ObeliskREPL {
     return (
       `[ERROR] Unrecognized REPL command: '${cmd}'.\n` +
       `Type 'help' to list kernel commands (theorems, axioms, definitions, rules, lookup <id>, ast <id>, check <id>, compile, load <preset>).\n` +
-      `To typecheck an inline MKTD2-system declaration, start with 'formula <Name> = ...;' or 'theorem <Name> : <Type> = <ProofTerm>;'.\n` +
+      `To typecheck an inline MKTD3-system declaration, start with 'formula <Name> = ...;' or 'theorem <Name> : <Type> = <ProofTerm>;'.\n` +
       `To verify new SML kernel proofs offline, run:\n` +
       `  poly -q --use /botworkspace/set_theory_prover/program/newchecker.ML </dev/null`
     );

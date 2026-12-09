@@ -72,7 +72,7 @@ class TestProofRegression(unittest.TestCase):
                     "mktd1_entries_body.html"):
             self.assertFalse(os.path.exists(os.path.join(gen, rel)), f"generated/{rel} is back")
         for page in Path(gen).rglob("*.html"):
-            self.assertIn(page.relative_to(gen).parts[0], {"MKTD1", "MKTD2"})
+            self.assertIn(page.relative_to(gen).parts[0], {"MKTD1", "MKTD3"})
         entry_ids = set(re.findall(r'\bid="([^"]+)"', Path(gen, "MKTD1/mktd1_entries.html").read_text()))
         # Operator 2026-12-09: the statement files are only the book's input, not part of the site.
         self.assertFalse(Path(gen, "latex").exists(), "generated/latex is back on the site")
@@ -90,7 +90,7 @@ class TestProofRegression(unittest.TestCase):
         expected_pages = [
             "MKTD1/mktd1_entries.html",
             "MKTD1/mktd1_entries_header.html",
-            "MKTD2/nbg_library.html",
+            "MKTD3/nbg_library.html",
             "MKTD1/proofs.html",
             "MKTD1/symbols/index.html",
             "MKTD1/dependent_types.html",
@@ -100,14 +100,14 @@ class TestProofRegression(unittest.TestCase):
             "MKTD1/sections/sec-3.html",
             "MKTD1/sections/sec-4.html",
             "MKTD1/sections/sec-5.html",
-            "MKTD2/sections/sec-1.html",
-            "MKTD2/sections/sec-2.html",
-            "MKTD2/sections/sec-3.html",
-            "MKTD2/sections/sec-4.html",
+            "MKTD3/sections/sec-1.html",
+            "MKTD3/sections/sec-2.html",
+            "MKTD3/sections/sec-3.html",
+            "MKTD3/sections/sec-4.html",
         ]
         # [WHY] #8086: mktd1_entries_header.html is the frame only, and nbg_library.html lists
-        # entry names with links; the entry tables of MKTD2 are on the mktd2_nbg-sec-*.html pages.
-        pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/mktd1_entries_header.html", "MKTD2/nbg_library.html")
+        # entry names with links; the entry tables of MKTD3 are on the mktd3_nbg-sec-*.html pages.
+        pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/mktd1_entries_header.html", "MKTD3/nbg_library.html")
         for rel in expected_pages:
             path = os.path.join(SITE_DIR, "generated", rel)
             self.assertTrue(os.path.isfile(path), f"Missing ML-generated page: {path}")
@@ -319,7 +319,7 @@ class TestProofRegression(unittest.TestCase):
                 self.assertIsNotNone(summary)
                 for phrase in required:
                     self.assertIn(phrase, summary[1])
-        conditional = (symbols.parents[1] / "MKTD2/symbols/conditionals-if-dep.html").read_text(encoding="utf-8")
+        conditional = (symbols.parents[1] / "MKTD3/symbols/conditionals-if-dep.html").read_text(encoding="utf-8")
         for branch in ("true", "false"):
             self.assertIn(f'href="../theorems/thm_if_dep_{branch}_branch.html"', conditional)
 
@@ -398,7 +398,7 @@ class TestProofRegression(unittest.TestCase):
         gen = Path(SITE_DIR, "generated")
         for theory, entry, own, other in [
             ("MKTD1", "mktd1_entries.html", "TyVariable_id", "p : A"),
-            ("MKTD2", "axioms/axm_exponent.html", "p : A", "TyVariable_id"),
+            ("MKTD3", "axioms/axm_exponent.html", "p : A", "TyVariable_id"),
         ]:
             with self.subTest(theory=theory):
                 colon = gen / theory / "symbols/typing-colon.html"
@@ -438,7 +438,7 @@ class TestProofRegression(unittest.TestCase):
             "definitional-eq.html",
         ):
             self.assertTrue(os.path.isfile(os.path.join(sym_dir, page)), f"Missing symbol page: {page}")
-        self.assertTrue(Path(SITE_DIR, "generated/MKTD2/symbols/prop-sort.html").is_file())
+        self.assertTrue(Path(SITE_DIR, "generated/MKTD3/symbols/prop-sort.html").is_file())
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertIn("¬Fm.IFV(v,𝛙)", by_name["def_class_conditional"]["formula_unicode"])
         self.assertIn("¬Ctx.IFV(v,Γ)", by_name["axm_meta_generalisation"]["formula_unicode"])
@@ -575,7 +575,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn("variable context Δ", ai_html)
         self.assertIn("proof context Γ", ai_html)
         self.assertIn("snd(fst(compr(x. Bot, z)) hIn)", ai_html)
-        self.assertIn("generated/MKTD2/theorems/thm_inter_subset_left.html", ai_html)
+        self.assertIn("generated/MKTD3/theorems/thm_inter_subset_left.html", ai_html)
 
     def test_tickets_t1_t2_verification(self):
         """Verify resolution of Ticket T1 (Tarski/Loeb soundness of F) and Ticket T2 (Completeness decoupling)."""
