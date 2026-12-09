@@ -4,7 +4,7 @@
 -- Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
 --
 -- Obelisk Proof Assistant — Lean 4 Exported Theorem Library
--- The generator emits the Lean proofs below from fixed templates. Its SML preflight separately checked 224 MKTD3 library records.
+-- The generator emits the Lean proofs below from fixed templates. Its SML preflight separately checked 227 MKTD3 library records.
 
 namespace Obelisk.Export
 
