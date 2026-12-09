@@ -356,10 +356,8 @@ class TestProofRegression(unittest.TestCase):
             "binders.html",
             "conditionals-if-dep.html",
             "formula-metavariables.html",
-            "delimiters-brackets.html",
-            "parentheses.html",
+            # punctuation pages (delimiters, parentheses, square brackets) retired 2026-12-09
             "stored-type-brackets.html",
-            "square-brackets.html",
             "variables.html",
         ]
         for page in expected_pages:
