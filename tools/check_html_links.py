@@ -78,9 +78,13 @@ def outline_errors(path):
         return [(plain.name, "missing plain-text outline")]
     rows = []
     for line in plain.read_text(encoding="utf-8").splitlines():
+        line = line.lstrip()  # lemma rows are indented under their entry
         if line.startswith(("NBG-", "P.", "L.")) or line[:1].isdigit():
             num, kind, name, *_ = line.split()
             rows.append((num, kind, name))
+        elif line.startswith(("Typ ", "Con ")):  # unnumbered MKTD1 declarations
+            kind, name, *_ = line.split()
+            rows.append(("", kind, name))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
     index = path.parent / "symbols/index.html"
@@ -95,14 +99,17 @@ def outline_errors(path):
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
-        if path.stem == "outline_mktd1":
+        if path.stem == "outline_mktd1" and kind in ("Typ", "Con"):
+            # MKTD1 symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
+            destination = href if href.startswith("symbols/") else "symbols/"
+        elif path.stem == "outline_mktd1":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
             destination = f"{section}/{name}.html"
         elif number.startswith("NBG-"):
             group = {"thm": "theorems", "axm": "axioms", "def": "definitions"}[name.partition("_")[0]]
             destination = f"{group}/{name}.html"
-        elif kind == "Con":
+        elif kind in ("Con", "Typ"):  # declarations link to their symbol pages
             destination = symbols.get(name)
         else:
             group = "axioms" if kind == "Axm" else "postulates"
