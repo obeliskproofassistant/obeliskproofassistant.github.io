@@ -219,6 +219,13 @@ class TestSiteShellInvariants(unittest.TestCase):
             "articles/mktd_categorical_semantics.pdf", "articles/mktd_categorical_semantics.tex",
         )
         self.assertEqual([url for url in retired if (REPO_DIR / url).exists()], [])
+        redirects = re.compile(rb"""<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh\b""", re.I)
+        pages = self.html_files + list((REPO_DIR / "generated").rglob("*.html"))
+        self.assertEqual(
+            [str(page.relative_to(REPO_DIR)) for page in pages if redirects.search(page.read_bytes())],
+            [],
+            "Retire the obsolete page and update its callers",
+        )
 
     def test_publications_use_numbered_calculus_names(self) -> None:
         publications = self.html_files + iter_site_shell_files({".txt", ".tex", ".md"})
