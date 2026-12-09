@@ -3799,7 +3799,7 @@ end;
     EPISTEMIC NOTE: a record whose whole proof is one postulate (`Const "pst_*"` or `Const "axm_*"`,
     `Const "def_*"`) is not a derivation. `proofKind` classifies it as either
     Definitional (conservative definitions of Set, Proper, EmptySet, V, Ord, union, ...)
-    or Axiomatic (the MKTD axioms of mktdAxiomTable: Extensionality, Heredity,
+    or Axiomatic (the class-theory axioms of mktdAxiomTable: Extensionality, Heredity,
     Power, Regularity, Infinity, Tarski universes, Global Choice).
     `countProofKinds()` reports the three counts separately, and the module refuses
     to load an unclassified one or any `plan_` postulate (#8114).
@@ -8855,7 +8855,7 @@ struct
   (*                                                                         *)
   (* Records whose whole proof is one postulate are NOT derived proofs. They *)
   (* are either conservative definitions of the language (e.g. Set, Ord,     *)
-  (* EmptySet, union, power) or MKTD axioms (mktdAxiomTable).                *)
+  (* EmptySet, union, power) or class-theory axioms (mktdAxiomTable).                *)
   (* Keeping them in the index as a single undifferentiated "verified"     *)
   (* count would overstate the kernel's actual derivations.                  *)
   (* ----------------------------------------------------------------------- *)
@@ -8886,7 +8886,7 @@ struct
     "def_dunaev_opair_witness"
   ]
 
-  (* [WHY] #8114: the MKTD axioms that MKTD2 postulates, written once. Each postulate has the
+  (* [WHY] #8114: the class-theory axioms postulated in MKTD2, written once. Each postulate has the
      name of the record that states it; the second column is the MKTD1 index entry with the
      same content; all belong to the core (MK with global choice and Tarski's axiom,
      docs/extensions.txt). The laws of logic (pst_false_elim, pst_dneg_elim, pst_peirce) and the
@@ -8908,7 +8908,7 @@ struct
 
   (* [WHY] #8114: every primitive axiom rule of the MKTD1 kernel (a row of Thm.rule_extension in
      newchecker/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD2 counterpart: an
-     MKTD axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
+     class-theory axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
      checked by tests/test_mktd_axiom_table.py (gate step 5e). *)
   val mktd1AxiomRules : (string * string) list = [
     ("ComprAx", "definition: In_Kappa of DependentEval.definitionTable (members of {x | phi} are the sets satisfying phi)"),
@@ -9032,7 +9032,7 @@ struct
                     String.concatWith ", "
                       (List.map (fn (n, c) => n ^ " (" ^ c ^ ")") missing))
 
-  (* [WHY] #8114 step 3: placeholder names hid which MKTD axiom a postulate is. *)
+  (* [WHY] #8114 step 3: placeholder names hid which class-theory axiom a postulate is. *)
   val _ =
     case List.filter (fn (n, _) => startsWithPlan n) globalTheoremContext of
       [] => ()
@@ -9329,7 +9329,7 @@ struct
   (* [WHY] #8114: every other postulate of MKTD2, classified once. Kinds:
        "logic"   - a law of classical logic (MKTD1: the propositional axioms A0-A13);
        "system"  - a law of the type Nat of MKTD2-system, not a statement about classes;
-       "theorem" - a theorem of MKTD, assumed in MKTD2 until it is derived there; the note names
+       "theorem" - a theorem of MKTD1, assumed in MKTD2 until it is derived there; the note names
                    the MKTD1 entry that proves it, or says why the MKTD2 form differs.
      Together with mktdAxiomTable and eliminablePostulates this covers every pst_ and axm_ postulate of
      globalTheoremContext; the load-time check below refuses an unclassified one. *)
@@ -9344,7 +9344,7 @@ struct
   ]
 
   fun postulateClass (c : string) : string option =
-    if nameIn axiomaticWitnessNames c then SOME "MKTD axiom"
+    if nameIn axiomaticWitnessNames c then SOME "class-theory axiom"
     else if List.exists (fn (n, _) => n = c) eliminablePostulates then SOME "eliminable"
     else case List.find (fn (n, _, _) => n = c) mktd2PostulateTable of
            SOME (_, k, _) => SOME k
