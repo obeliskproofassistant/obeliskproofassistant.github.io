@@ -155,8 +155,8 @@ class TestSiteShellInvariants(unittest.TestCase):
         cls.test_files = [p for p in (REPO_DIR / "tests").glob("*.py")]
 
     def test_site_shell_html_inventory_non_empty(self) -> None:
-        names = {p.name for p in self.html_files}
-        for expected in ("index.html", "about.html", "repl.html", "embedding.html", "ai.html"):
+        names = {p.relative_to(REPO_DIR).as_posix() for p in self.html_files}
+        for expected in ("index.html", "about.html", "repl.html", "embedding.html", "reading-a-proof/index.html"):
             self.assertIn(expected, names)
 
     def test_nojekyll_exists(self) -> None:
@@ -211,9 +211,14 @@ class TestSiteShellInvariants(unittest.TestCase):
         guide = (REPO_DIR / "reading-a-proof/index.html").read_text(encoding="utf-8")
         self.assertIn("MKTD1 · Sequent derivations", guide)
         self.assertIn("MKTD2 · Terms and their types", guide)
-        for redirect_name in ("ai.html", "ai_version.html"):
-            redirect_content = (REPO_DIR / redirect_name).read_text(encoding="utf-8")
-            self.assertIn("url=reading-a-proof/index.html", redirect_content, f"{redirect_name} must redirect to reading-a-proof/index.html")
+
+    def test_retired_publications_are_absent(self) -> None:
+        retired = (
+            "ai.html", "ai_version.html", "obelisk_ai.html", "outlines.html",
+            "points_of_view.html", "articles/index.html",
+            "articles/mktd_categorical_semantics.pdf", "articles/mktd_categorical_semantics.tex",
+        )
+        self.assertEqual([url for url in retired if (REPO_DIR / url).exists()], [])
 
     def test_publications_use_numbered_calculus_names(self) -> None:
         publications = self.html_files + iter_site_shell_files({".txt", ".tex", ".md"})

@@ -548,7 +548,7 @@ class ObeliskNBGCompiler {
         expect('SEMI');
         const validTheories = [
           'NBG_Predicative', 'MK_Impredicative', 'MK_TarskiUniverses',
-          'MKTD1', 'MKTD2', 'MKTD', 'NBG1', 'NBG2', 'MK1', 'MK2'
+          'MKTD1', 'MKTD2', 'NBG1', 'NBG2', 'MK1', 'MK2'
         ];
         if (!validTheories.includes(thName)) {
           throw new Error(`ParseError: Unknown theory level: ${thName}`);

@@ -17,6 +17,7 @@ it only when the user names it or approves.
 
 ## Rules for this repository
 
+- Use one URL per resource. When a path changes, update every caller and remove the old file, redirect, and sitemap entry. Add backward compatibility only when explicitly requested.
 - Name each calculus explicitly as MKTD1 or MKTD2. Use “MKTD1 and MKTD2” when both apply.
 
 - Never edit `generated/` by hand.

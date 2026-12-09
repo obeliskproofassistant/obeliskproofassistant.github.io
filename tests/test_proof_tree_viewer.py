@@ -17,7 +17,6 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parent.parent
 JS_FILE = REPO_DIR / "js" / "proof_tree_viewer.js"
 INDEX_HTML = REPO_DIR / "index.html"
-AI_HTML = REPO_DIR / "ai.html"
 
 
 class TestProofTreeViewer(unittest.TestCase):

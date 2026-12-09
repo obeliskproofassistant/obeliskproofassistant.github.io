@@ -63,7 +63,7 @@ class TestProofRegression(unittest.TestCase):
         the former names manual.html, manual.md, manual.txt, manual_top.html, manual_the_rest.html, variant2.html, variant2.md, variant2.txt (= nbg_library.*),
         data/theory_db_raw.json and data/theory_database.json (= theory_db.json),
         mktd1_entries_body.html (= mktd1_entries.html without its frame); in proofs/
-        entry and lemma pages have canonical names. Former entry names redirect to their current entries."""
+        entry and lemma pages have canonical names. Only current entry names are published."""
         gen = os.path.join(SITE_DIR, "generated")
         for rel in ("output.html", "output.txt", "variant1.html", "variant1.txt", "variant1.md",
                     "variant2.html", "variant2.md", "variant2.txt",
@@ -73,8 +73,13 @@ class TestProofRegression(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(gen, rel)), f"generated/{rel} is back")
         for page in Path(gen).rglob("*.html"):
             self.assertIn(page.relative_to(gen).parts[0], {"MKTD1", "MKTD2"})
+        entry_ids = set(re.findall(r'\bid="([^"]+)"', Path(gen, "MKTD1/mktd1_entries.html").read_text()))
         for entry in self.gen_db["entries"]:
+            self.assertIn(entry["name"], entry_ids)
+            self.assertTrue(Path(gen, "latex", entry["name"] + ".tex").is_file())
             for former in entry["former_names"]:
+                self.assertNotIn(former, entry_ids)
+                self.assertFalse(Path(gen, "latex", former + ".tex").exists())
                 self.assertFalse((Path(gen) / "MKTD1/proofs" / (former + ".html")).exists())
 
     def test_ml_generated_subpages_and_nbg_library(self):
