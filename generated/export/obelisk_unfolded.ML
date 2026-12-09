@@ -1811,6 +1811,174 @@ struct
     | DefOperator of string * int * Term            (* c %1 ... %n == body, a class term (M1) *)
     | DefType of string * Term list * Term          (* c %1 ... %n == body, a proposition;
                                                        parameters of the listed types *)
+    | DefTerm of string * Term * Term               (* c == body, a closed term of the given
+                                                       type (data types built from W, #8226) *)
+
+
+  (* [WHY] #8226: List A := W (Unit + A) arity, inl is nil (no child), inr a is cons a (one
+     child, the tail). Parameterised by A : Type 0 as closed functions on Type 0. *)
+  local
+    val unitT = Const "Unit"
+    val emptyT = Const "Empty"
+    val A = Var "w_A"
+    val labT = TSum (unitT, A)
+    fun ar a = App (Const "ListArity", a)
+    fun listT a = App (Const "ListW", a)
+    fun kTy lab cod = Pi ("w_y", App (ar A, lab), cod)
+    fun lamA body = Lam ("w_A", Universe 0, body)
+  in
+    val listDefinitions = [
+      DefTerm ("ListArity", Pi ("w_A", Universe 0, Pi ("w_b", TSum (unitT, Var "w_A"), Universe 0)),
+               lamA (Lam ("w_b", labT, SumRec (unitT, A, Lam ("w_b2", labT, Universe 0),
+                                               Lam ("w_l", unitT, emptyT), Lam ("w_r", A, unitT), Var "w_b")))),
+      DefTerm ("ListW", Pi ("w_A", Universe 0, Universe 0), lamA (TW (labT, ar A))),
+      DefTerm ("NilW", Pi ("w_A", Universe 0, listT (Var "w_A")),
+               lamA (Sup (labT, ar A, InL (unitT, A, Const "Tt"),
+                          Lam ("w_e", emptyT, App (App (Const "EmptyElim", listT A), Var "w_e"))))),
+      DefTerm ("ConsW", Pi ("w_A", Universe 0, Pi ("w_h", Var "w_A", Pi ("w_t", listT (Var "w_A"), listT (Var "w_A")))),
+               lamA (Lam ("w_h", A, Lam ("w_t", listT A,
+                 Sup (labT, ar A, InR (unitT, A, Var "w_h"), Lam ("w_u", unitT, Var "w_t")))))),
+      (* IsNilW A l, HeadOrW A d l (d for nil), TailW A l (nil for nil) compute by wrec *)
+      DefTerm ("IsNilW", Pi ("w_A", Universe 0, Pi ("w_l", listT (Var "w_A"), TProp)),
+               lamA (Lam ("w_l", listT A, WRec (labT, ar A, Lam ("w_m", listT A, TProp),
+                 Lam ("w_x", labT, Lam ("w_s", kTy (Var "w_x") (listT A), Lam ("w_k", kTy (Var "w_x") TProp,
+                   SumRec (unitT, A, Lam ("w_x2", labT, TProp), Lam ("w_l2", unitT, Const "True"),
+                           Lam ("w_r", A, Const "False"), Var "w_x")))), Var "w_l")))),
+      DefTerm ("HeadOrW", Pi ("w_A", Universe 0, Pi ("w_d", Var "w_A", Pi ("w_l", listT (Var "w_A"), Var "w_A"))),
+               lamA (Lam ("w_d", A, Lam ("w_l", listT A, WRec (labT, ar A, Lam ("w_m", listT A, A),
+                 Lam ("w_x", labT, Lam ("w_s", kTy (Var "w_x") (listT A), Lam ("w_k", kTy (Var "w_x") A,
+                   SumRec (unitT, A, Lam ("w_x2", labT, A), Lam ("w_l2", unitT, Var "w_d"),
+                           Lam ("w_r", A, Var "w_r"), Var "w_x")))), Var "w_l"))))),
+      DefTerm ("TailW", Pi ("w_A", Universe 0, Pi ("w_l", listT (Var "w_A"), listT (Var "w_A"))),
+               lamA (Lam ("w_l", listT A, WRec (labT, ar A, Lam ("w_m", listT A, listT A),
+                 Lam ("w_x", labT, Lam ("w_s", kTy (Var "w_x") (listT A), Lam ("w_k", kTy (Var "w_x") (listT A),
+                   App (SumRec (unitT, A, Lam ("w_x2", labT, Pi ("w_s2", kTy (Var "w_x2") (listT A), listT A)),
+                                Lam ("w_l2", unitT, Lam ("w_s3", kTy (InL (unitT, A, Var "w_l2")) (listT A), App (Const "NilW", A))),
+                                Lam ("w_r", A, Lam ("w_s4", kTy (InR (unitT, A, Var "w_r")) (listT A), App (Var "w_s4", Const "Tt"))),
+                                Var "w_x"), Var "w_s")))), Var "w_l"))))
+    ]
+  end
+
+  (* [WHY] #8226: Tree A := W (A + Unit) arity, inl a is leaf a (no child), inr is branch (two
+     children, indexed by Bool = Unit + Unit: inl the left, inr the right subtree). *)
+  local
+    val unitT = Const "Unit"
+    val emptyT = Const "Empty"
+    val boolT = Const "Bool"
+    val A = Var "w_A"
+    val labT = TSum (A, unitT)
+    fun ar a = App (Const "TreeArity", a)
+    fun treeT a = App (Const "TreeW", a)
+    fun kTy lab cod = Pi ("w_y", App (ar A, lab), cod)
+    fun lamA body = Lam ("w_A", Universe 0, body)
+    fun onLabel motive leafCase branchCase x = SumRec (A, unitT, Lam ("w_x2", labT, motive), leafCase, branchCase, x)
+    (* a function on trees by wrec whose result does not use the recursive values *)
+    fun byCasesBody cod leafCase branchCase =
+      Lam ("w_t", treeT A, WRec (labT, ar A, Lam ("w_m", treeT A, cod),
+        Lam ("w_x", labT, Lam ("w_s", kTy (Var "w_x") (treeT A), Lam ("w_k", kTy (Var "w_x") cod,
+          App (SumRec (A, unitT, Lam ("w_x2", labT, Pi ("w_s2", kTy (Var "w_x2") (treeT A), cod)),
+                       Lam ("w_a", A, Lam ("w_s3", kTy (InL (A, unitT, Var "w_a")) (treeT A), leafCase (Var "w_a"))),
+                       Lam ("w_r", unitT, Lam ("w_s4", kTy (InR (A, unitT, Var "w_r")) (treeT A), branchCase (Var "w_s4"))),
+                       Var "w_x"), Var "w_s")))), Var "w_t"))
+    fun byCases cod leafCase branchCase = lamA (byCasesBody cod leafCase branchCase)
+    val lft = InL (unitT, unitT, Const "Tt")
+    val rgt = InR (unitT, unitT, Const "Tt")
+  in
+    val treeDefinitions = [
+      DefTerm ("TreeArity", Pi ("w_A", Universe 0, Pi ("w_b", TSum (Var "w_A", unitT), Universe 0)),
+               lamA (Lam ("w_b", labT, onLabel (Universe 0) (Lam ("w_l", A, emptyT)) (Lam ("w_r", unitT, boolT)) (Var "w_b")))),
+      DefTerm ("TreeW", Pi ("w_A", Universe 0, Universe 0), lamA (TW (labT, ar A))),
+      DefTerm ("LeafW", Pi ("w_A", Universe 0, Pi ("w_a", Var "w_A", treeT (Var "w_A"))),
+               lamA (Lam ("w_a", A, Sup (labT, ar A, InL (A, unitT, Var "w_a"),
+                          Lam ("w_e", emptyT, App (App (Const "EmptyElim", treeT A), Var "w_e")))))),
+      DefTerm ("BranchW", Pi ("w_A", Universe 0, Pi ("w_l", treeT (Var "w_A"), Pi ("w_r", treeT (Var "w_A"), treeT (Var "w_A")))),
+               lamA (Lam ("w_l", treeT A, Lam ("w_r", treeT A,
+                 Sup (labT, ar A, InR (A, unitT, Const "Tt"),
+                      Lam ("w_b", boolT, SumRec (unitT, unitT, Lam ("w_b2", boolT, treeT A),
+                                                 Lam ("w_u", unitT, Var "w_l"), Lam ("w_u", unitT, Var "w_r"), Var "w_b"))))))),
+      DefTerm ("IsLeafW", Pi ("w_A", Universe 0, Pi ("w_t", treeT (Var "w_A"), TProp)),
+               byCases TProp (fn _ => Const "True") (fn _ => Const "False")),
+      DefTerm ("LabelOrW", Pi ("w_A", Universe 0, Pi ("w_d", Var "w_A", Pi ("w_t", treeT (Var "w_A"), Var "w_A"))),
+               lamA (Lam ("w_d", A, byCasesBody A (fn a => a) (fn _ => Var "w_d")))),
+      DefTerm ("LeftW", Pi ("w_A", Universe 0, Pi ("w_t", treeT (Var "w_A"), treeT (Var "w_A"))),
+               byCases (treeT A) (fn _ => Var "w_t") (fn sv => App (sv, lft))),
+      DefTerm ("RightW", Pi ("w_A", Universe 0, Pi ("w_t", treeT (Var "w_A"), treeT (Var "w_A"))),
+               byCases (treeT A) (fn _ => Var "w_t") (fn sv => App (sv, rgt)))
+    ]
+  end
+
+  (* [WHY] #8226: the primitive Nat and NatW are isomorphic (thm_nat_to_natw_round_trip,
+     thm_natw_to_nat_round_trip), the first step before the primitive former is retired. *)
+  val natBridge = [
+    DefTerm ("NatToW", Pi ("w_n", TNat, Const "NatW"),
+             Lam ("w_n", TNat, NatRec (Lam ("w_m", TNat, Const "NatW"), Const "ZeroW",
+                                       Lam ("w_k", TNat, Lam ("w_ih", Const "NatW", App (Const "SuccW", Var "w_ih"))),
+                                       Var "w_n"))),
+    DefTerm ("NatFromW", Pi ("w_n", Const "NatW", TNat),
+             Lam ("w_n", Const "NatW",
+               WRec (Const "Bool", Const "NatArity", Lam ("w_m", Const "NatW", TNat),
+                 Lam ("w_x", Const "Bool", Lam ("w_s", Pi ("w_y", App (Const "NatArity", Var "w_x"), Const "NatW"),
+                   Lam ("w_k", Pi ("w_y", App (Const "NatArity", Var "w_x"), TNat),
+                     App (SumRec (Const "Unit", Const "Unit",
+                                  Lam ("w_b", Const "Bool", Pi ("w_k2", Pi ("w_y", App (Const "NatArity", Var "w_b"), TNat), TNat)),
+                                  Lam ("w_l", Const "Unit", Lam ("w_k3", Pi ("w_y", App (Const "NatArity", InL (Const "Unit", Const "Unit", Var "w_l")), TNat), NatLit 0)),
+                                  Lam ("w_r", Const "Unit", Lam ("w_k4", Pi ("w_y", App (Const "NatArity", InR (Const "Unit", Const "Unit", Var "w_r")), TNat),
+                                    Succ (App (Var "w_k4", Const "Tt")))),
+                                  Var "w_x"), Var "w_k")))),
+                 Var "w_n")))
+  ]
+
+  (* [WHY] #8226 (operator 2026-12-09: "define some types via a W-type, which definitely has a
+     model"): data types defined from W, Sum and the propositions True and False. Unit lives in
+     Type 0 (Sum of two propositions); its only element is tt up to pst_proof_irrelevance. Empty
+     is W over Unit with one child per node, so it has no well-founded element, and wrec gives
+     ex falso into every type. Nat has the labels Bool = Unit + Unit: inl is zero (children
+     indexed by Empty), inr is succ (one child). Binder names are prefixed so that a term put
+     into a body (absurd's target) cannot be captured. *)
+  local
+    val unitT = Const "Unit"
+    val emptyT = Const "Empty"
+    val boolT = Const "Bool"
+    val natT = Const "NatW"
+    val arity = Const "NatArity"
+    val trueI = Lam ("w_P", TProp, Lam ("w_h", Var "w_P", Var "w_h"))
+    fun kTy lab cod = Pi ("w_y", App (arity, lab), cod)
+    fun absurd target e =
+      WRec (unitT, Lam ("w_u", unitT, unitT), Lam ("w_e", emptyT, target),
+            Lam ("w_ax", unitT, Lam ("w_as", Pi ("w_ay", unitT, emptyT),
+              Lam ("w_ak", Pi ("w_ay", unitT, target), App (Var "w_ak", Const "Tt")))), e)
+    fun natCase motive zeroBranch succBranch x =
+      SumRec (unitT, unitT, Lam ("w_b", boolT, motive), zeroBranch, succBranch, x)
+  in
+    val wDefinitions = [
+      DefTerm ("Unit", Universe 0, TSum (Const "True", Const "False")),
+      DefTerm ("Tt", unitT, InL (Const "True", Const "False", trueI)),
+      DefTerm ("Empty", Universe 0, TW (unitT, Lam ("w_u", unitT, unitT))),
+      DefTerm ("EmptyElim", Pi ("w_A", Universe 0, Pi ("w_e", emptyT, Var "w_A")),
+               Lam ("w_A", Universe 0, Lam ("w_e", emptyT, absurd (Var "w_A") (Var "w_e")))),
+      DefTerm ("Bool", Universe 0, TSum (unitT, unitT)),
+      DefTerm ("NatArity", Pi ("w_b", boolT, Universe 0),
+               Lam ("w_b", boolT, natCase (Universe 0) (Lam ("w_l", unitT, emptyT)) (Lam ("w_r", unitT, unitT)) (Var "w_b"))),
+      DefTerm ("NatW", Universe 0, TW (boolT, arity)),
+      DefTerm ("ZeroW", natT, Sup (boolT, arity, InL (unitT, unitT, Const "Tt"),
+                                   Lam ("w_e", emptyT, absurd natT (Var "w_e")))),
+      DefTerm ("SuccW", Pi ("w_n", natT, natT),
+               Lam ("w_n", natT, Sup (boolT, arity, InR (unitT, unitT, Const "Tt"), Lam ("w_u", unitT, Var "w_n")))),
+      DefTerm ("IsZeroW", Pi ("w_n", natT, TProp),
+               Lam ("w_n", natT, WRec (boolT, arity, Lam ("w_m", natT, TProp),
+                 Lam ("w_x", boolT, Lam ("w_s", kTy (Var "w_x") natT, Lam ("w_k", kTy (Var "w_x") TProp,
+                   natCase TProp (Lam ("w_l", unitT, Const "True")) (Lam ("w_r", unitT, Const "False")) (Var "w_x")))),
+                 Var "w_n"))),
+      DefTerm ("PredW", Pi ("w_n", natT, natT),
+               Lam ("w_n", natT, WRec (boolT, arity, Lam ("w_m", natT, natT),
+                 Lam ("w_x", boolT, Lam ("w_s", kTy (Var "w_x") natT, Lam ("w_k", kTy (Var "w_x") natT,
+                   App (SumRec (unitT, unitT, Lam ("w_x2", boolT, Pi ("w_s2", kTy (Var "w_x2") natT, natT)),
+                                Lam ("w_l", unitT, Lam ("w_s3", kTy (InL (unitT, unitT, Var "w_l")) natT, Const "ZeroW")),
+                                Lam ("w_r", unitT, Lam ("w_s4", kTy (InR (unitT, unitT, Var "w_r")) natT, App (Var "w_s4", Const "Tt"))),
+                                Var "w_x"), Var "w_s")))),
+                 Var "w_n")))
+    ] @ listDefinitions @ treeDefinitions @ natBridge
+  end
 
   local
     fun v i = Var ("%" ^ Int.toString i)
@@ -1966,7 +2134,7 @@ struct
       DefMemberTyped ("Kappa", [Pi ("_", TClass, TProp)], andP (App (Const "Set", m), App (v 1, m))),
       DefMember ("SubstVar", 3, orP (andP (Id (TClass, v 3, v 2), inT m (v 1)),
                                      andP (impl (Id (TClass, v 3, v 2), Const "False"), inT m (v 3))))
-    ]
+    ] @ wDefinitions
   end
 
   fun definitionName (DefPred (c, _, _)) = c
@@ -1974,6 +2142,7 @@ struct
     | definitionName (DefPairMember (c, _, _)) = "InPair_" ^ c
     | definitionName (DefMemberTyped (c, _, _)) = "In_" ^ c
     | definitionName (DefClass (c, _)) = c
+    | definitionName (DefTerm (c, _, _)) = c
     | definitionName (DefOperator (c, _, _)) = c
     | definitionName (DefType (c, _, _)) = c
 
@@ -1983,6 +2152,7 @@ struct
     | definitionHead (DefPairMember (c, _, _)) = c
     | definitionHead (DefMemberTyped (c, _, _)) = c
     | definitionHead (DefClass (c, _)) = c
+    | definitionHead (DefTerm (c, _, _)) = c
     | definitionHead (DefOperator (c, _, _)) = c
     | definitionHead (DefType (c, _, _)) = c
   fun definitionBody (DefPred (_, _, b)) = b
@@ -1990,6 +2160,7 @@ struct
     | definitionBody (DefPairMember (_, _, b)) = b
     | definitionBody (DefMemberTyped (_, _, b)) = b
     | definitionBody (DefClass (_, b)) = b
+    | definitionBody (DefTerm (_, _, b)) = b
     | definitionBody (DefOperator (_, _, b)) = b
     | definitionBody (DefType (_, _, b)) = b
   (* template parameter names a body may use free *)
@@ -1998,6 +2169,7 @@ struct
     | definitionParams (DefPairMember (_, n, _)) = ["%x", "%y"] @ List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
     | definitionParams (DefMemberTyped (_, tys, _)) = "%0" :: List.tabulate (List.length tys, fn i => "%" ^ Int.toString (i + 1))
     | definitionParams (DefClass _) = []
+    | definitionParams (DefTerm _) = []
     | definitionParams (DefOperator (_, n, _)) = List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
     | definitionParams (DefType (_, tys, _)) = List.tabulate (List.length tys, fn i => "%" ^ Int.toString (i + 1))
 
@@ -2136,6 +2308,7 @@ struct
                                   then SOME (instantiate body (("%0", z) :: paramBinds args)) else NONE
              | NONE => NONE)
         | (DefClass (c, body), Const c') => if c = c' then SOME body else NONE
+        | (DefTerm (c, _, body), Const c') => if c = c' then SOME body else NONE
         | (DefOperator (c, n, body), _) =>
             (case spine t of
                SOME (c', args) => if c' = c andalso List.length args = n then SOME (instantiate body (paramBinds args)) else NONE
@@ -4142,7 +4315,10 @@ struct
     ("axm_pair_set", Forall "A" TClass (Forall "B" TClass (Impl (And (IsSet (Var "A")) (IsSet (Var "B"))) (IsSet (UPair (Var "A") (Var "B")))))),
     ("axm_union_set", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (App (Const "Union", Var "x"))))),
     ("axm_tarski_universes", Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (In (Var "X") (Var "U"))))))
-  ]
+  ] @
+  (* the defined data constants (DefTerm, #8226) are declared with their types; their bodies are
+     checked against these types at load time *)
+  List.mapPartial (fn DependentEval.DefTerm (c, ty, _) => SOME (c, ty) | _ => NONE) DependentEval.definitionTable
 
   (* Structure of a Theorem with Statement and Proof Program *)
   type TheoremRecord = {
@@ -8267,11 +8443,11 @@ struct
   fun asPiGraph (b : Term) (f : Term) (h : Term) : Term =
     Let ("_pg", piGraphUnfolded b f, h, Var "_pg")
 
-  (* 240. #8157 empty-domain regression for the function-graph product PiGraph:
+  (* 315. #8157 empty-domain regression for the function-graph product PiGraph:
           forall B. (forall x. x in Dom(B) -> False) -> EmptySet in PiGraph(B).
           (The pointwise PiModel admits every set on an empty domain; PiGraph admits the empty
           graph, which is pure, total and single-valued vacuously.) *)
-  val thm_240_pigraph_empty_domain : TheoremRecord =
+  val thm_315_pigraph_empty_domain : TheoremRecord =
     let
       val b = Var "B"
       fun dom t = App (Const "Dom", t)
@@ -8286,7 +8462,7 @@ struct
                (And (In (Var "x") (dom b)) (In (Var "y") (valOf b (Var "x"))))))
       val totalGoal = Exists "y" TClass (In (dp (Var "x") (Var "y")) EmptySet)
     in {
-      id = 240,
+      id = 315,
       name = "thm_pigraph_empty_domain",
       statement =
         Forall "B" TClass (Impl noDom (In EmptySet (App (Const "PiGraph", b)))),
@@ -8306,14 +8482,14 @@ struct
                         (noElem (dp (Var "x") (Var "y")) (Fst (Var "h"))))))))))))
     } end
 
-  (* 241. #8157 PiGraph elimination: a member of PiGraph(B) is a set and single-valued.
+  (* 316. #8157 PiGraph elimination: a member of PiGraph(B) is a set and single-valued.
           forall B f. f in PiGraph(B) -> (Set(f) /\ Func(f)) *)
-  val thm_241_pigraph_set_func : TheoremRecord =
+  val thm_316_pigraph_set_func : TheoremRecord =
     let
       val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
       val memb = In (Var "f") (App (Const "PiGraph", Var "B"))
     in {
-      id = 241,
+      id = 316,
       name = "thm_pigraph_set_func",
       statement =
         Forall "B" TClass (Forall "f" TClass
@@ -8323,9 +8499,9 @@ struct
           Pair (Fst hPG, Snd (Snd (Snd hPG))))))
     } end
 
-  (* 242. #8157 PiGraph application (totality): every x in Dom(B) has a value in f.
+  (* 317. #8157 PiGraph application (totality): every x in Dom(B) has a value in f.
           forall B f x. f in PiGraph(B) -> x in Dom(B) -> exists y. (x, y)_D in f *)
-  val thm_242_pigraph_total : TheoremRecord =
+  val thm_317_pigraph_total : TheoremRecord =
     let
       val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
       val memb = In (Var "f") (App (Const "PiGraph", Var "B"))
@@ -8333,7 +8509,7 @@ struct
       val hasVal = Exists "y" TClass
         (In (App (App (Const "DOPair", Var "x"), Var "y")) (Var "f"))
     in {
-      id = 242,
+      id = 317,
       name = "thm_pigraph_total",
       statement =
         Forall "B" TClass (Forall "f" TClass (Forall "x" TClass
@@ -8344,9 +8520,9 @@ struct
             App (App (Fst (Snd (Snd hPG)), Var "x"), Var "hx"))))))
     } end
 
-  (* 243. #8157 PiGraph introduction: a set graph that is pure (all members Dunaev pairs (x, y)
+  (* 318. #8157 PiGraph introduction: a set graph that is pure (all members Dunaev pairs (x, y)
           with x in Dom(B), y in B(x)), total on Dom(B) and single-valued belongs to PiGraph(B). *)
-  val thm_243_pigraph_intro : TheoremRecord =
+  val thm_318_pigraph_intro : TheoremRecord =
     let
       val b = Var "B"
       val f = Var "f"
@@ -8361,7 +8537,7 @@ struct
         (Exists "y" TClass (In (dp (Var "x") (Var "y")) f)))
       val func = App (Const "Func", f)
     in {
-      id = 243,
+      id = 318,
       name = "thm_pigraph_intro",
       statement =
         Forall "B" TClass (Forall "f" TClass
@@ -8373,10 +8549,10 @@ struct
             Pair (Var "hs", Pair (Var "hp", Pair (Var "ht", Var "hf")))))))))
     } end
 
-  (* 244. #8157 PiGraph value law: a pair (a, b)_D in a member f of PiGraph(B) has a in Dom(B)
+  (* 319. #8157 PiGraph value law: a pair (a, b)_D in a member f of PiGraph(B) has a in Dom(B)
           and b in B(a).  Purity gives (a, b)_D = (x1, y1)_D with x1 in Dom(B), y1 in B(x1);
           injectivity (record 64) and transport carry this back to a and b. *)
-  val thm_244_pigraph_value : TheoremRecord =
+  val thm_319_pigraph_value : TheoremRecord =
     let
       val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
       val bB = Var "B"
@@ -8405,7 +8581,7 @@ struct
         Transport (TClass, Lam ("w", TClass, In b (valOf bB (Var "w"))), x1, a, ax, bInVx1)
       val pureAt = App (App (Fst (Snd hPG), dp a b), Var "hab")
     in {
-      id = 244,
+      id = 319,
       name = "thm_pigraph_value",
       statement =
         Forall "B" TClass (Forall "f" TClass (Forall "a" TClass (Forall "b" TClass
@@ -8420,12 +8596,12 @@ struct
                     Pair (aInDom, bInVa)))))))))))))
     } end
 
-  (* 245. #8157 bridge: the function-graph product lies in the pointwise product,
+  (* 320. #8157 bridge: the function-graph product lies in the pointwise product,
           forall B f. f in PiGraph(B) -> f in PiModel(B).
           For u in Dom(B), totality gives y with (u, y)_D in f; single-valuedness and
           extensionality give ValOf(f, u) = y; record 244 gives y in B(u). (The converse fails:
           on an empty domain PiModel admits every set, record 240's remark.) *)
-  val thm_245_pigraph_sub_pimodel : TheoremRecord =
+  val thm_320_pigraph_sub_pimodel : TheoremRecord =
     let
       val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
       val bB = Var "B"
@@ -8479,13 +8655,13 @@ struct
       val eqVY = App (App (App (Const "axm_extensionality", valOf f u), y),
                       Lam ("z", TClass, Pair (dir1, dir2)))
       val eqYV = App (App (App (sym, valOf f u), y), eqVY)
-      val valLaw = App (App (App (App (App (App (#proofProgram thm_244_pigraph_value, bB), f), u), y),
+      val valLaw = App (App (App (App (App (App (#proofProgram thm_319_pigraph_value, bB), f), u), y),
                              Var "h"), Var "hy")
       val mainY = Transport (TClass, Lam ("w", TClass, In (Var "w") (valOf bB u)), y, valOf f u,
                              eqYV, Snd valLaw)
       val tot = App (App (Fst (Snd (Snd hPG)), u), Var "hu")
     in {
-      id = 245,
+      id = 320,
       name = "thm_pigraph_sub_pimodel",
       statement =
         Forall "B" TClass (Forall "f" TClass (Impl memb (In f (App (Const "PiModel", bB))))),
@@ -8496,13 +8672,13 @@ struct
               App (App (tot, gu), Lam ("y", TClass, Lam ("hy", In (dp u y) f, mainY)))))))))
     } end
 
-  (* 246. #8157 graph extensionality for PiGraph: two members with the same values on Dom(B)
+  (* 321. #8157 graph extensionality for PiGraph: two members with the same values on Dom(B)
           are equal.
           forall B f g. f in PiGraph(B) -> g in PiGraph(B) ->
             (forall x. x in Dom(B) -> forall y y2. (x,y)_D in f -> (x,y2)_D in g -> y = y2) -> f = g
           A member p of f is (x, y)_D by purity; totality of g gives (x, y2)_D in g; the
           hypothesis gives y = y2, so p = (x, y2)_D is in g. The other direction is symmetric. *)
-  val thm_246_pigraph_ext : TheoremRecord =
+  val thm_321_pigraph_ext : TheoremRecord =
     let
       val bB = Var "B"
       fun dom t = App (Const "Dom", t)
@@ -8549,7 +8725,7 @@ struct
       val d2 = direction (Var "g") (Var "f") "hg" "hf"
                  (fn inG => fn inF => App (App (App (sym, y2), y), hApp y2 y inF inG))
     in {
-      id = 246,
+      id = 321,
       name = "thm_pigraph_ext",
       statement =
         Forall "B" TClass (Forall "f" TClass (Forall "g" TClass
@@ -8717,19 +8893,386 @@ struct
         Lam ("A", TClass, Lam ("B", TClass, ext p ownCls (Lam ("z", TClass, Pair (dirF, dirB)))))
       end
   in
-    (* 247. #8114 MKTD1 3.77 in MKTD2: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
-    val thm_247_dunaev_pr1_derived : TheoremRecord = {
-      id = 247,
+    (* 322. #8114 MKTD1 3.77 in MKTD2: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
+    val thm_322_dunaev_pr1_derived : TheoremRecord = {
+      id = 322,
       name = "thm_dunaev_pr1_derived",
       statement = statementFor "DunaevPr1" vA,
       proofProgram = proofFor "DunaevPr1" tag1 tag2 vA vB true
     }
-    (* 248. #8114 MKTD1 3.78 in MKTD2: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
-    val thm_248_dunaev_pr2_derived : TheoremRecord = {
-      id = 248,
+    (* 323. #8114 MKTD1 3.78 in MKTD2: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
+    val thm_323_dunaev_pr2_derived : TheoremRecord = {
+      id = 323,
       name = "thm_dunaev_pr2_derived",
       statement = statementFor "DunaevPr2" vB,
       proofProgram = proofFor "DunaevPr2" tag2 tag1 vB vA false
+    }
+  end
+
+  (* [WHY] #8226: the Peano laws and induction for the W-encoded natural numbers NatW
+     (DependentEval.wDefinitions). zero <> succ and succ injective use no postulate: IsZeroW and
+     PredW compute. Induction needs pst_funext (a node is sup(x, s) for every family s) and
+     pst_proof_irrelevance (the label tt is the only element of Unit); this is the known gap
+     between W-types and inductive types in intensional type theory (Dybjer 1997). *)
+  local
+    val unitT = Const "Unit"
+    val boolT = Const "Bool"
+    val emptyT = Const "Empty"
+    val natT = Const "NatW"
+    val arity = Const "NatArity"
+    val tt = Const "Tt"
+    val zero = Const "ZeroW"
+    fun succ n = App (Const "SuccW", n)
+    fun apps f xs = List.foldl (fn (x, acc) => App (acc, x)) f xs
+    val trueT = Pi ("w_P", TProp, Pi ("_", Var "w_P", Var "w_P"))
+    val falseT = Pi ("w_P", TProp, Var "w_P")
+    val trueI = Lam ("w_P", TProp, Lam ("w_h", Var "w_P", Var "w_h"))
+    fun kTy lab cod = Pi ("w_y", App (arity, lab), cod)
+    val n = Var "n"
+    val m = Var "m"
+    val unitEtaTy = Pi ("u", unitT, Id (unitT, tt, Var "u"))
+    val unitEta =
+      Lam ("u", unitT, SumRec (Const "True", Const "False", Lam ("w_u2", unitT, Id (unitT, tt, Var "w_u2")),
+        Lam ("w_p", Const "True",
+          Transport (Const "True", Lam ("w_p2", Const "True", Id (unitT, tt, InL (Const "True", Const "False", Var "w_p2"))),
+                     trueI, Var "w_p", apps (Const "pst_proof_irrelevance") [Const "True", trueI, Var "w_p"], Refl tt)),
+        Lam ("w_q", falseT, App (Var "w_q", Id (unitT, tt, InR (Const "True", Const "False", Var "w_q")))),
+        Var "u"))
+    fun eta u = App (unitEta, u)
+    fun funext (a, f, g, h) = apps (Const "pst_funext") [a, Lam ("w_fx", a, natT), f, g, h]
+    val P = Var "P"
+    fun Pof t = App (P, t)
+    val sucTy = Pi ("n", natT, Pi ("_", Pof n, Pof (succ n)))
+    fun node lab s = Sup (boolT, arity, lab, s)
+    fun inl u = InL (unitT, unitT, u)
+    fun inr u = InR (unitT, unitT, u)
+    fun kOf lab = Pi ("w_y", App (arity, lab), Pof (App (Var "s", Var "w_y")))
+    fun motiveFor x2 = Pi ("s", kTy x2 natT, Pi ("k", kOf x2, Pof (node x2 (Var "s"))))
+    val z0 = Lam ("w_e", emptyT, apps (Const "EmptyElim") [natT, Var "w_e"])
+    val zeroCase =
+      Lam ("u", unitT, Lam ("s", kTy (inl (Var "u")) natT, Lam ("k", kOf (inl (Var "u")),
+        let
+          (* ex falso into a proposition: EmptyElim targets Type 0, and Prop is not in Type 0 *)
+          val goal = Id (natT, App (z0, Var "w_e"), App (Var "s", Var "w_e"))
+          val pointwise = Lam ("w_e", emptyT,
+                            WRec (unitT, Lam ("w_u", unitT, unitT), Lam ("w_e2", emptyT, goal),
+                                  Lam ("w_ax", unitT, Lam ("w_as", Pi ("w_ay", unitT, emptyT),
+                                    Lam ("w_ak", Pi ("w_ay", unitT, goal), App (Var "w_ak", tt)))), Var "w_e"))
+          val toS = Transport (Pi ("_", emptyT, natT),
+                      Lam ("w_f", Pi ("_", emptyT, natT), Id (natT, zero, node (inl tt) (Var "w_f"))),
+                      z0, Var "s", funext (emptyT, z0, Var "s", pointwise), Refl zero)
+          val toU = Transport (unitT, Lam ("w_u3", unitT, Id (natT, zero, node (inl (Var "w_u3")) (Var "s"))),
+                      tt, Var "u", eta (Var "u"), toS)
+        in Transport (natT, P, zero, node (inl (Var "u")) (Var "s"), toU, Var "pz") end)))
+    val succCase =
+      Lam ("u", unitT, Lam ("s", kTy (inr (Var "u")) natT, Lam ("k", kOf (inr (Var "u")),
+        let
+          val st = App (Var "s", tt)
+          val const = Lam ("w_y", unitT, st)
+          val pointwise = Lam ("w_y", unitT,
+                            Transport (unitT, Lam ("w_y2", unitT, Id (natT, st, App (Var "s", Var "w_y2"))),
+                                       tt, Var "w_y", eta (Var "w_y"), Refl st))
+          val toS = Transport (Pi ("_", unitT, natT),
+                      Lam ("w_f", Pi ("_", unitT, natT), Id (natT, succ st, node (inr tt) (Var "w_f"))),
+                      const, Var "s", funext (unitT, const, Var "s", pointwise), Refl (succ st))
+          val toU = Transport (unitT, Lam ("w_u3", unitT, Id (natT, succ st, node (inr (Var "w_u3")) (Var "s"))),
+                      tt, Var "u", eta (Var "u"), toS)
+        in Transport (natT, P, succ st, node (inr (Var "u")) (Var "s"), toU, apps (Var "ps") [st, App (Var "k", tt)]) end)))
+  in
+    (* 300. every element of Unit is tt *)
+    val thm_300_unit_eta : TheoremRecord = {
+      id = 300, name = "thm_unit_eta", statement = unitEtaTy, proofProgram = unitEta
+    }
+    (* 301. Peano: 0 is not a successor, for NatW; IsZeroW computes, no postulate *)
+    val thm_301_natw_zero_not_succ : TheoremRecord = {
+      id = 301, name = "thm_natw_zero_not_succ",
+      statement = Pi ("n", natT, Pi ("h", Id (natT, succ n, zero), Const "False")),
+      proofProgram =
+        Lam ("n", natT, Lam ("h", Id (natT, succ n, zero),
+          App (Transport (natT, Lam ("w_q", natT, Pi ("_", App (Const "IsZeroW", Var "w_q"), App (Const "IsZeroW", succ n))),
+                          succ n, zero, Var "h", Lam ("w_z", App (Const "IsZeroW", succ n), Var "w_z")),
+               trueI)))
+    }
+    (* 302. Peano: the successor of NatW is injective; PredW computes, no postulate *)
+    val thm_302_natw_succ_inj : TheoremRecord = {
+      id = 302, name = "thm_natw_succ_inj",
+      statement = Pi ("n", natT, Pi ("m", natT, Pi ("h", Id (natT, succ n, succ m), Id (natT, n, m)))),
+      proofProgram =
+        Lam ("n", natT, Lam ("m", natT, Lam ("h", Id (natT, succ n, succ m),
+          Transport (natT, Lam ("w_q", natT, Id (natT, n, App (Const "PredW", Var "w_q"))), succ n, succ m, Var "h", Refl n))))
+    }
+    (* 303. induction on NatW into Prop, from wrec, pst_funext and pst_proof_irrelevance *)
+    val thm_303_natw_induction : TheoremRecord = {
+      id = 303, name = "thm_natw_induction",
+      statement = Pi ("P", Pi ("_", natT, TProp), Pi ("pz", Pof zero, Pi ("ps", sucTy, Pi ("n", natT, Pof n)))),
+      proofProgram =
+        Lam ("P", Pi ("_", natT, TProp), Lam ("pz", Pof zero, Lam ("ps", sucTy, Lam ("n", natT,
+          WRec (boolT, arity, P,
+            Lam ("x", boolT, Lam ("s", kTy (Var "x") natT, Lam ("k", kOf (Var "x"),
+              apps (SumRec (unitT, unitT, Lam ("w_x2", boolT, motiveFor (Var "w_x2")), zeroCase, succCase, Var "x"))
+                   [Var "s", Var "k"]))),
+            n)))))
+    }
+  end
+
+  (* [WHY] #8226: Nat and NatW are isomorphic. Both round trips compute on constructors, so each
+     is an induction whose step is congruence (transport). *)
+  local
+    val natW = Const "NatW"
+    fun toW t = App (Const "NatToW", t)
+    fun fromW t = App (Const "NatFromW", t)
+  in
+    val thm_313_nat_to_natw_round_trip : TheoremRecord = {
+      id = 313, name = "thm_nat_to_natw_round_trip",
+      statement = Pi ("n", TNat, Id (TNat, fromW (toW (Var "n")), Var "n")),
+      proofProgram =
+        Lam ("n", TNat, NatRec (Lam ("w_m", TNat, Id (TNat, fromW (toW (Var "w_m")), Var "w_m")), Refl (NatLit 0),
+          Lam ("w_k", TNat, Lam ("w_ih", Id (TNat, fromW (toW (Var "w_k")), Var "w_k"),
+            Transport (TNat, Lam ("w_q", TNat, Id (TNat, Succ (fromW (toW (Var "w_k"))), Succ (Var "w_q"))),
+                       fromW (toW (Var "w_k")), Var "w_k", Var "w_ih", Refl (Succ (fromW (toW (Var "w_k"))))))),
+          Var "n"))
+    }
+    val thm_314_natw_to_nat_round_trip : TheoremRecord =
+      let
+        val motive = Lam ("w_m", natW, Id (natW, toW (fromW (Var "w_m")), Var "w_m"))
+        val step =
+          Lam ("w_k", natW, Lam ("w_ih", Id (natW, toW (fromW (Var "w_k")), Var "w_k"),
+            Transport (natW, Lam ("w_q", natW, Id (natW, App (Const "SuccW", toW (fromW (Var "w_k"))), App (Const "SuccW", Var "w_q"))),
+                       toW (fromW (Var "w_k")), Var "w_k", Var "w_ih", Refl (App (Const "SuccW", toW (fromW (Var "w_k")))))))
+      in {
+        id = 314, name = "thm_natw_to_nat_round_trip",
+        statement = Pi ("n", natW, Id (natW, toW (fromW (Var "n")), Var "n")),
+        proofProgram =
+          Lam ("n", natW, App (App (App (App (#proofProgram thm_303_natw_induction, motive), Refl (Const "ZeroW")), step), Var "n"))
+      } end
+  end
+
+  (* [WHY] #8226: constructor laws of the W-encoded lists ListW (DependentEval.listDefinitions);
+     IsNilW, HeadOrW and TailW compute, so no postulate is used. *)
+  local
+    val A = Var "A"
+    val listT = App (Const "ListW", A)
+    val nilA = App (Const "NilW", A)
+    fun cons h t = App (App (App (Const "ConsW", A), h), t)
+    val trueI = Lam ("w_P", TProp, Lam ("w_h", Var "w_P", Var "w_h"))
+    fun forallA body = Pi ("A", Universe 0, body)
+    fun lamA body = Lam ("A", Universe 0, body)
+    val (a, b, l, k) = (Var "a", Var "b", Var "l", Var "k")
+    val eqTy = Id (listT, cons a l, cons b k)
+    fun binders body = Pi ("a", A, Pi ("l", listT, Pi ("b", A, Pi ("k", listT, Pi ("h", eqTy, body)))))
+    fun lams body = Lam ("a", A, Lam ("l", listT, Lam ("b", A, Lam ("k", listT, Lam ("h", eqTy, body)))))
+    fun along motive start = Transport (listT, Lam ("w_q", listT, motive (Var "w_q")), cons a l, cons b k, Var "h", start)
+  in
+    (* 304. a cons is not nil *)
+    val thm_304_listw_cons_not_nil : TheoremRecord = {
+      id = 304, name = "thm_listw_cons_not_nil",
+      statement = forallA (Pi ("a", A, Pi ("l", listT, Pi ("h", Id (listT, cons a l, nilA), Const "False")))),
+      proofProgram =
+        lamA (Lam ("a", A, Lam ("l", listT, Lam ("h", Id (listT, cons a l, nilA),
+          App (Transport (listT,
+                 Lam ("w_q", listT, Pi ("_", App (App (Const "IsNilW", A), Var "w_q"), App (App (Const "IsNilW", A), cons a l))),
+                 cons a l, nilA, Var "h", Lam ("w_z", App (App (Const "IsNilW", A), cons a l), Var "w_z")),
+               trueI)))))
+    }
+    (* 305. equal conses have equal heads *)
+    val thm_305_listw_cons_inj_head : TheoremRecord = {
+      id = 305, name = "thm_listw_cons_inj_head",
+      statement = forallA (binders (Id (A, a, b))),
+      proofProgram = lamA (lams (along (fn q => Id (A, a, App (App (App (Const "HeadOrW", A), a), q))) (Refl a)))
+    }
+    (* 307. induction on ListW A into Prop, from wrec, pst_funext and pst_proof_irrelevance *)
+    val thm_307_listw_induction : TheoremRecord =
+      let
+        val unitT = Const "Unit"
+        val emptyT = Const "Empty"
+        val tt = Const "Tt"
+        val labT = TSum (unitT, A)
+        val ar = App (Const "ListArity", A)
+        fun node lab sv = Sup (labT, ar, lab, sv)
+        fun kTy lab cod = Pi ("w_y", App (ar, lab), cod)
+        fun apps f xs = List.foldl (fn (x, acc) => App (acc, x)) f xs
+        val P = Var "P"
+        fun Pof t = App (P, t)
+        fun kOf lab = Pi ("w_y", App (ar, lab), Pof (App (Var "s", Var "w_y")))
+        fun motiveFor x2 = Pi ("s", kTy x2 listT, Pi ("k", kOf x2, Pof (node x2 (Var "s"))))
+        val trueC = Const "True"
+        val falseT = Pi ("w_P", TProp, Var "w_P")
+        val unitEta =   (* as thm_unit_eta *)
+          Lam ("u", unitT, SumRec (trueC, Const "False", Lam ("w_u2", unitT, Id (unitT, tt, Var "w_u2")),
+            Lam ("w_p", trueC,
+              Transport (trueC, Lam ("w_p2", trueC, Id (unitT, tt, InL (trueC, Const "False", Var "w_p2"))),
+                         trueI, Var "w_p", apps (Const "pst_proof_irrelevance") [trueC, trueI, Var "w_p"], Refl tt)),
+            Lam ("w_q", falseT, App (Var "w_q", Id (unitT, tt, InR (trueC, Const "False", Var "w_q")))),
+            Var "u"))
+        fun funext (dom, f, g, h) = apps (Const "pst_funext") [dom, Lam ("w_fx", dom, listT), f, g, h]
+        val z0 = Lam ("w_e", emptyT, apps (Const "EmptyElim") [listT, Var "w_e"])
+        val nilCase =
+          Lam ("u", unitT, Lam ("s", kTy (InL (unitT, A, Var "u")) listT, Lam ("k", kOf (InL (unitT, A, Var "u")),
+            let
+              val goal = Id (listT, App (z0, Var "w_e"), App (Var "s", Var "w_e"))
+              val pointwise = Lam ("w_e", emptyT,
+                                WRec (unitT, Lam ("w_u", unitT, unitT), Lam ("w_e2", emptyT, goal),
+                                      Lam ("w_ax", unitT, Lam ("w_as", Pi ("w_ay", unitT, emptyT),
+                                        Lam ("w_ak", Pi ("w_ay", unitT, goal), App (Var "w_ak", tt)))), Var "w_e"))
+              val toS = Transport (Pi ("_", emptyT, listT),
+                          Lam ("w_f", Pi ("_", emptyT, listT), Id (listT, nilA, node (InL (unitT, A, tt)) (Var "w_f"))),
+                          z0, Var "s", funext (emptyT, z0, Var "s", pointwise), Refl nilA)
+              val toU = Transport (unitT, Lam ("w_u3", unitT, Id (listT, nilA, node (InL (unitT, A, Var "w_u3")) (Var "s"))),
+                          tt, Var "u", App (unitEta, Var "u"), toS)
+            in Transport (listT, P, nilA, node (InL (unitT, A, Var "u")) (Var "s"), toU, Var "pn") end)))
+        val consCase =
+          Lam ("h", A, Lam ("s", kTy (InR (unitT, A, Var "h")) listT, Lam ("k", kOf (InR (unitT, A, Var "h")),
+            let
+              val st = App (Var "s", tt)
+              val const = Lam ("w_y", unitT, st)
+              val pointwise = Lam ("w_y", unitT,
+                                Transport (unitT, Lam ("w_y2", unitT, Id (listT, st, App (Var "s", Var "w_y2"))),
+                                           tt, Var "w_y", App (unitEta, Var "w_y"), Refl st))
+              val toS = Transport (Pi ("_", unitT, listT),
+                          Lam ("w_f", Pi ("_", unitT, listT), Id (listT, cons (Var "h") st, node (InR (unitT, A, Var "h")) (Var "w_f"))),
+                          const, Var "s", funext (unitT, const, Var "s", pointwise), Refl (cons (Var "h") st))
+            in Transport (listT, P, cons (Var "h") st, node (InR (unitT, A, Var "h")) (Var "s"), toS,
+                          apps (Var "pc") [Var "h", st, App (Var "k", tt)]) end)))
+        val consTy = Pi ("h", A, Pi ("t", listT, Pi ("_", Pof (Var "t"), Pof (cons (Var "h") (Var "t")))))
+      in {
+        id = 307, name = "thm_listw_induction",
+        statement = forallA (Pi ("P", Pi ("_", listT, TProp), Pi ("pn", Pof nilA, Pi ("pc", consTy, Pi ("l", listT, Pof l))))),
+        proofProgram =
+          lamA (Lam ("P", Pi ("_", listT, TProp), Lam ("pn", Pof nilA, Lam ("pc", consTy, Lam ("l", listT,
+            WRec (labT, ar, P,
+              Lam ("x", labT, Lam ("s", kTy (Var "x") listT, Lam ("k", kOf (Var "x"),
+                apps (SumRec (unitT, A, Lam ("w_x2", labT, motiveFor (Var "w_x2")), nilCase, consCase, Var "x"))
+                     [Var "s", Var "k"]))),
+              l))))))
+      } end
+    (* 306. equal conses have equal tails *)
+    val thm_306_listw_cons_inj_tail : TheoremRecord = {
+      id = 306, name = "thm_listw_cons_inj_tail",
+      statement = forallA (binders (Id (listT, l, k))),
+      proofProgram = lamA (lams (along (fn q => Id (listT, l, App (App (Const "TailW", A), q))) (Refl l)))
+    }
+  end
+
+  (* [WHY] #8226: constructor laws of the W-encoded binary trees TreeW
+     (DependentEval.treeDefinitions); IsLeafW, LabelOrW, LeftW and RightW compute, no postulate. *)
+  local
+    val A = Var "A"
+    val treeT = App (Const "TreeW", A)
+    fun leaf a = App (App (Const "LeafW", A), a)
+    fun branch l r = App (App (App (Const "BranchW", A), l), r)
+    fun op1 c t = App (App (Const c, A), t)
+    val trueI = Lam ("w_P", TProp, Lam ("w_h", Var "w_P", Var "w_h"))
+    fun forallA body = Pi ("A", Universe 0, body)
+    fun lamA body = Lam ("A", Universe 0, body)
+    val (a, b, l, r, l2, r2) = (Var "a", Var "b", Var "l", Var "r", Var "l2", Var "r2")
+    fun along ty x y motive start = Transport (ty, Lam ("w_q", ty, motive (Var "w_q")), x, y, Var "h", start)
+    val brEq = Id (treeT, branch l r, branch l2 r2)
+    fun brBinders body = Pi ("l", treeT, Pi ("r", treeT, Pi ("l2", treeT, Pi ("r2", treeT, Pi ("h", brEq, body)))))
+    fun brLams body = Lam ("l", treeT, Lam ("r", treeT, Lam ("l2", treeT, Lam ("r2", treeT, Lam ("h", brEq, body)))))
+  in
+    (* 308. a leaf is not a branch *)
+    val thm_308_treew_leaf_not_branch : TheoremRecord = {
+      id = 308, name = "thm_treew_leaf_not_branch",
+      statement = forallA (Pi ("a", A, Pi ("l", treeT, Pi ("r", treeT, Pi ("h", Id (treeT, branch l r, leaf a), Const "False"))))),
+      proofProgram =
+        lamA (Lam ("a", A, Lam ("l", treeT, Lam ("r", treeT, Lam ("h", Id (treeT, branch l r, leaf a),
+          App (along treeT (branch l r) (leaf a)
+                 (fn q => Pi ("_", op1 "IsLeafW" q, op1 "IsLeafW" (branch l r)))
+                 (Lam ("w_z", op1 "IsLeafW" (branch l r), Var "w_z")),
+               trueI))))))
+    }
+    (* 309. leaves with equal trees have equal labels *)
+    val thm_309_treew_leaf_inj : TheoremRecord = {
+      id = 309, name = "thm_treew_leaf_inj",
+      statement = forallA (Pi ("a", A, Pi ("b", A, Pi ("h", Id (treeT, leaf a, leaf b), Id (A, a, b))))),
+      proofProgram =
+        lamA (Lam ("a", A, Lam ("b", A, Lam ("h", Id (treeT, leaf a, leaf b),
+          along treeT (leaf a) (leaf b) (fn q => Id (A, a, App (App (App (Const "LabelOrW", A), a), q))) (Refl a)))))
+    }
+    (* 312. induction on TreeW A into Prop, from wrec, pst_funext and pst_proof_irrelevance *)
+    val thm_312_treew_induction : TheoremRecord =
+      let
+        val unitT = Const "Unit"
+        val emptyT = Const "Empty"
+        val boolT = Const "Bool"
+        val tt = Const "Tt"
+        val labT = TSum (A, unitT)
+        val ar = App (Const "TreeArity", A)
+        fun node lab sv = Sup (labT, ar, lab, sv)
+        fun kTy lab cod = Pi ("w_y", App (ar, lab), cod)
+        fun apps f xs = List.foldl (fn (x, acc) => App (acc, x)) f xs
+        val P = Var "P"
+        fun Pof t = App (P, t)
+        fun kOf lab = Pi ("w_y", App (ar, lab), Pof (App (Var "s", Var "w_y")))
+        fun motiveFor x2 = Pi ("s", kTy x2 treeT, Pi ("k", kOf x2, Pof (node x2 (Var "s"))))
+        val trueC = Const "True"
+        val falseT = Pi ("w_P", TProp, Var "w_P")
+        val unitEta =   (* as thm_unit_eta *)
+          Lam ("u", unitT, SumRec (trueC, Const "False", Lam ("w_u2", unitT, Id (unitT, tt, Var "w_u2")),
+            Lam ("w_p", trueC,
+              Transport (trueC, Lam ("w_p2", trueC, Id (unitT, tt, InL (trueC, Const "False", Var "w_p2"))),
+                         trueI, Var "w_p", apps (Const "pst_proof_irrelevance") [trueC, trueI, Var "w_p"], Refl tt)),
+            Lam ("w_q", falseT, App (Var "w_q", Id (unitT, tt, InR (trueC, Const "False", Var "w_q")))),
+            Var "u"))
+        fun funext (dom, f, g, h) = apps (Const "pst_funext") [dom, Lam ("w_fx", dom, treeT), f, g, h]
+        val z0 = Lam ("w_e", emptyT, apps (Const "EmptyElim") [treeT, Var "w_e"])
+        val leafCase =
+          Lam ("a", A, Lam ("s", kTy (InL (A, unitT, Var "a")) treeT, Lam ("k", kOf (InL (A, unitT, Var "a")),
+            let
+              val goal = Id (treeT, App (z0, Var "w_e"), App (Var "s", Var "w_e"))
+              val pointwise = Lam ("w_e", emptyT,
+                                WRec (unitT, Lam ("w_u", unitT, unitT), Lam ("w_e2", emptyT, goal),
+                                      Lam ("w_ax", unitT, Lam ("w_as", Pi ("w_ay", unitT, emptyT),
+                                        Lam ("w_ak", Pi ("w_ay", unitT, goal), App (Var "w_ak", tt)))), Var "w_e"))
+              val toS = Transport (Pi ("_", emptyT, treeT),
+                          Lam ("w_f", Pi ("_", emptyT, treeT), Id (treeT, leaf (Var "a"), node (InL (A, unitT, Var "a")) (Var "w_f"))),
+                          z0, Var "s", funext (emptyT, z0, Var "s", pointwise), Refl (leaf (Var "a")))
+            in Transport (treeT, P, leaf (Var "a"), node (InL (A, unitT, Var "a")) (Var "s"), toS, App (Var "pl", Var "a")) end)))
+        val branchCase =
+          Lam ("u", unitT, Lam ("s", kTy (InR (A, unitT, Var "u")) treeT, Lam ("k", kOf (InR (A, unitT, Var "u")),
+            let
+              val inlB = InL (unitT, unitT, tt)
+              val inrB = InR (unitT, unitT, tt)
+              val sl = App (Var "s", inlB)
+              val sr = App (Var "s", inrB)
+              val pick = Lam ("w_b", boolT, SumRec (unitT, unitT, Lam ("w_b2", boolT, treeT),
+                                                    Lam ("w_u", unitT, sl), Lam ("w_u", unitT, sr), Var "w_b"))
+              fun side inj sx = Lam ("w_v", unitT,
+                Transport (unitT, Lam ("w_v2", unitT, Id (treeT, sx, App (Var "s", inj (Var "w_v2")))),
+                           tt, Var "w_v", App (unitEta, Var "w_v"), Refl sx))
+              val pointwise = Lam ("w_b", boolT,
+                SumRec (unitT, unitT, Lam ("w_b3", boolT, Id (treeT, App (pick, Var "w_b3"), App (Var "s", Var "w_b3"))),
+                        side (fn v => InL (unitT, unitT, v)) sl, side (fn v => InR (unitT, unitT, v)) sr, Var "w_b"))
+              val toS = Transport (Pi ("_", boolT, treeT),
+                          Lam ("w_f", Pi ("_", boolT, treeT), Id (treeT, branch sl sr, node (InR (A, unitT, tt)) (Var "w_f"))),
+                          pick, Var "s", funext (boolT, pick, Var "s", pointwise), Refl (branch sl sr))
+              val toU = Transport (unitT, Lam ("w_u3", unitT, Id (treeT, branch sl sr, node (InR (A, unitT, Var "w_u3")) (Var "s"))),
+                          tt, Var "u", App (unitEta, Var "u"), toS)
+            in Transport (treeT, P, branch sl sr, node (InR (A, unitT, Var "u")) (Var "s"), toU,
+                          apps (Var "pb") [sl, sr, App (Var "k", inlB), App (Var "k", inrB)]) end)))
+        val leafTy = Pi ("a", A, Pof (leaf (Var "a")))
+        val branchTy = Pi ("l", treeT, Pi ("r", treeT, Pi ("_", Pof l, Pi ("_", Pof r, Pof (branch l r)))))
+      in {
+        id = 312, name = "thm_treew_induction",
+        statement = forallA (Pi ("P", Pi ("_", treeT, TProp), Pi ("pl", leafTy, Pi ("pb", branchTy, Pi ("t", treeT, Pof (Var "t")))))),
+        proofProgram =
+          lamA (Lam ("P", Pi ("_", treeT, TProp), Lam ("pl", leafTy, Lam ("pb", branchTy, Lam ("t", treeT,
+            WRec (labT, ar, P,
+              Lam ("x", labT, Lam ("s", kTy (Var "x") treeT, Lam ("k", kOf (Var "x"),
+                apps (SumRec (A, unitT, Lam ("w_x2", labT, motiveFor (Var "w_x2")), leafCase, branchCase, Var "x"))
+                     [Var "s", Var "k"]))),
+              Var "t"))))))
+      } end
+    (* 310, 311. equal branches have equal left and equal right subtrees *)
+    val thm_310_treew_branch_inj_left : TheoremRecord = {
+      id = 310, name = "thm_treew_branch_inj_left",
+      statement = forallA (brBinders (Id (treeT, l, l2))),
+      proofProgram = lamA (brLams (along treeT (branch l r) (branch l2 r2) (fn q => Id (treeT, l, op1 "LeftW" q)) (Refl l)))
+    }
+    val thm_311_treew_branch_inj_right : TheoremRecord = {
+      id = 311, name = "thm_treew_branch_inj_right",
+      statement = forallA (brBinders (Id (treeT, r, r2))),
+      proofProgram = lamA (brLams (along treeT (branch l r) (branch l2 r2) (fn q => Id (treeT, r, op1 "RightW" q)) (Refl r)))
     }
   end
 
@@ -8943,18 +9486,47 @@ struct
     thm_and_right_impl,
     thm_impl_and_intro_then_rule,
     thm_modus_ponens_and,
-    thm_240_pigraph_empty_domain,
-    thm_241_pigraph_set_func,
-    thm_242_pigraph_total,
-    thm_243_pigraph_intro,
-    thm_244_pigraph_value,
-    thm_245_pigraph_sub_pimodel,
-    thm_246_pigraph_ext,
-    thm_247_dunaev_pr1_derived,
-    thm_248_dunaev_pr2_derived,
+    thm_315_pigraph_empty_domain,
+    thm_316_pigraph_set_func,
+    thm_317_pigraph_total,
+    thm_318_pigraph_intro,
+    thm_319_pigraph_value,
+    thm_320_pigraph_sub_pimodel,
+    thm_321_pigraph_ext,
+    thm_322_dunaev_pr1_derived,
+    thm_323_dunaev_pr2_derived,
+    thm_300_unit_eta,
+    thm_301_natw_zero_not_succ,
+    thm_302_natw_succ_inj,
+    thm_303_natw_induction,
+    thm_304_listw_cons_not_nil,
+    thm_305_listw_cons_inj_head,
+    thm_306_listw_cons_inj_tail,
+    thm_307_listw_induction,
+    thm_308_treew_leaf_not_branch,
+    thm_309_treew_leaf_inj,
+    thm_310_treew_branch_inj_left,
+    thm_311_treew_branch_inj_right,
+    thm_312_treew_induction,
+    thm_313_nat_to_natw_round_trip,
+    thm_314_natw_to_nat_round_trip,
     def_class_universe,
     def_universe
   ]
+
+  (* #8213: a record number names one record (links like #NBG-240 must not be ambiguous) *)
+  val _ =
+    let
+      fun dup [] = NONE
+        | dup ((th : TheoremRecord) :: r) =
+            (case List.find (fn (o' : TheoremRecord) => #id o' = #id th) r of
+               SOME o' => SOME (#id th, #name th, #name o')
+             | NONE => dup r)
+    in
+      case dup allTheorems of
+        NONE => ()
+      | SOME (i, a, b) => raise Fail ("record number " ^ Int.toString i ^ " is used by " ^ a ^ " and " ^ b)
+    end
 
   (* Verification Result Datatype *)
   datatype VerificationResult =
@@ -9009,7 +9581,7 @@ struct
     ("axm_exponent", "axm_exponent (3.13)", "axiom in both"),
     ("axm_regularity", "axm_regularity (3.14)", "axiom in both"),
     ("axm_omega_set", "axm_omega_is_set (3.57)", "axiom in both"),
-    ("axm_pair_set", "kernel rule PairSetAx (no index entry)", "axiom in both"),
+    ("axm_pair_set", "axm_pair_set (3.145)", "axiom in both"),
     ("axm_union_set", "thm_union (3.100)", "axiom in both (kernel rule UnionSetAx); MKTD1 proves it from TarskiAx"),
     ("axm_tarski_universes", "axm_tarski_universes (3.70)", "axiom in both"),
     ("axm_global_choice", "axm_global_choice (3.119)", "MKTD1 states it for the binder epsilon, MKTD2 for the constant choice")
@@ -9424,12 +9996,27 @@ struct
   in
     (* [WHY] ex falso is eliminable and its justification uses no postulate, so the other
        justifications may cite it: it is replaced by its proof before they are checked *)
+    (* [WHY] #8226: NatRec eliminates into Type, so IsZero and Pred are definable on the primitive
+       Nat and the two Peano laws hold by computation (as for NatW). *)
+    fun isZeroNat t = NatRec (Lam ("w_m", TNat, TProp), Const "True", Lam ("w_n", TNat, Lam ("w_ih", TProp, Const "False")), t)
+    fun predNat t = NatRec (Lam ("w_m", TNat, TNat), NatLit 0, Lam ("w_n", TNat, Lam ("w_ih", TNat, Var "w_n")), t)
+    val peanoZeroNotSucc =
+      Lam ("n", TNat, Lam ("h", Id (TNat, Succ (Var "n"), NatLit 0),
+        App (Transport (TNat, Lam ("w_q", TNat, Pi ("_", isZeroNat (Var "w_q"), isZeroNat (Succ (Var "n")))),
+                        Succ (Var "n"), NatLit 0, Var "h", Lam ("w_z", isZeroNat (Succ (Var "n")), Var "w_z")),
+             Lam ("w_P", TProp, Lam ("w_h", Var "w_P", Var "w_h")))))
+    val peanoSuccInj =
+      Lam ("n", TNat, Lam ("m", TNat, Lam ("h", Id (TNat, Succ (Var "n"), Succ (Var "m")),
+        Transport (TNat, Lam ("w_q", TNat, Id (TNat, Var "n", predNat (Var "w_q"))),
+                   Succ (Var "n"), Succ (Var "m"), Var "h", Refl (Var "n")))))
     val inlineFalseElim =
       inlineConsts [("pst_false_elim", Lam ("P", TProp, Lam ("h", Pi ("Q", TProp, Var "Q"), App (Var "h", Var "P"))))]
     val eliminablePostulates : (string * Term) list = [
       (* h is annotated with the definiens of False: application does not unfold definitions,
          conversion against the declared type does *)
       ("pst_false_elim", Lam ("P", TProp, Lam ("h", Pi ("Q", TProp, Var "Q"), App (Var "h", Var "P")))),
+      ("pst_peano_zero_not_succ", peanoZeroNotSucc),
+      ("pst_peano_succ_inj", peanoSuccInj),
       ("pst_empty_no_elements", emptyNoElements),
       ("pst_empty_set", emptySetProof),
       ("pst_empty_ord", Pair (transEmpty, fromEmpty Trans)),
@@ -9442,14 +10029,13 @@ struct
       ("pst_cardof_never_v", cardOfNeverV),
       ("pst_omega_elements_trans", omegaElementsTrans),
       ("pst_omega_trans_from_ind", omegaTransFromInd),
-      ("pst_dunaev_pr1", inlineEmpty (#proofProgram thm_247_dunaev_pr1_derived)),
-      ("pst_dunaev_pr2", inlineEmpty (#proofProgram thm_248_dunaev_pr2_derived))
+      ("pst_dunaev_pr1", inlineEmpty (#proofProgram thm_322_dunaev_pr1_derived)),
+      ("pst_dunaev_pr2", inlineEmpty (#proofProgram thm_323_dunaev_pr2_derived))
     ]
   end
 
   (* [WHY] #8114: every other postulate of MKTD2, classified once. Kinds:
        "logic"   - a law of classical logic (MKTD1: the propositional axioms A0-A13);
-       "system"  - a law of the type Nat of MKTD2-system, not a statement about classes;
        "type theory" - a principle of the type theory that holds in its set model (#8226);
        "theorem" - a theorem of MKTD1, assumed in MKTD2 until it is derived there; the note names
                    the MKTD1 entry that proves it, or says why the MKTD2 form differs.
@@ -9460,8 +10046,6 @@ struct
     ("pst_peirce", "logic", "Peirce's law"),
     ("pst_funext", "type theory", "function extensionality (Type_0); holds in the set model, where a function is its graph"),
     ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
-    ("pst_peano_zero_not_succ", "system", "0 is not a successor in the type Nat"),
-    ("pst_peano_succ_inj", "system", "the successor of the type Nat is injective"),
     ("pst_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 def_cardinality; the MKTD1 core proves this equality (lem_omega_card_eq); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
     ("pst_cardof_on", "theorem", "|On| = On under MKTD1 3.41 def_cardinality (no ordinal dominates On); in MKTD2 the equality is open; theorem 53 proves Card(On) separately using V as its witness")
   ]
@@ -9592,11 +10176,14 @@ struct
           | DependentEval.DefClass (_, b) => (b, [])
           | DependentEval.DefOperator (_, n, b) => (b, classes (params n))
           | DependentEval.DefType (_, tys, b) => (b, ListPair.zip (params (List.length tys), tys))
+          | DependentEval.DefTerm (_, _, b) => (b, [])
         val ctx = pctx @ globalTheoremContext
       in
         (case d of
            DependentEval.DefClass (_, b) =>
              (check ctx b TClass handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
+         | DependentEval.DefTerm (_, ty, b) =>
+             (check ctx b ty handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
          | DependentEval.DefOperator (_, _, b) =>
              (check ctx b TClass handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
          | _ =>
