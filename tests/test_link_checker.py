@@ -61,6 +61,22 @@ class LinkCheckerTests(unittest.TestCase):
         self.write("MKTD2/entries.html", "stored under its short name")
         self.assertIn("top page stored under its short name", [e[2] for e in self.report()["errors"]])
 
+    def test_symbol_rows_with_notation_and_comments(self):
+        """Symb rows count; their Notation lines and '#' comments are not rows (2026-12-09)."""
+        self.write("generated/MKTD1_outline.txt",
+                   "       Symb In : Class \u00d7 Class \u2192 Fm\n"
+                   "       Notation In   x \u2208 y\n"
+                   "         # membership: the only primitive predicate\n"
+                   "3.10   Thm thm_extensionality\n")
+        self.write("MKTD1/theorems/thm_extensionality.html", "statement")
+        self.write("MKTD1/symbols/in-pred.html", "membership")
+        symbol = '<a class="ol-name" href="symbols/in-pred.html">In</a>'
+        theorem = '<a class="ol-name" href="theorems/thm_extensionality.html">thm_extensionality</a>'
+        self.outline("MKTD1", symbol + "Notation In" + theorem)
+        self.assertTrue(self.report()["ok"], self.report())
+        self.outline("MKTD1", theorem)  # the symbol row has no name link
+        self.assertFalse(self.report()["ok"])
+
     def test_single_double_unquoted_attributes_and_anchors(self):
         self.write("index.html", """<a href='other.html#yes'>one</a>
           <a href="other.html#old">two</a><a href=other.html#yes>three</a>
