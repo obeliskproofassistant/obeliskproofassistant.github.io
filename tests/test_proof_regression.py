@@ -74,12 +74,15 @@ class TestProofRegression(unittest.TestCase):
         for page in Path(gen).rglob("*.html"):
             self.assertIn(page.relative_to(gen).parts[0], {"MKTD1", "MKTD2"})
         entry_ids = set(re.findall(r'\bid="([^"]+)"', Path(gen, "MKTD1/mktd1_entries.html").read_text()))
+        # Operator 2026-12-09: the statement files are only the book's input, not part of the site.
+        self.assertFalse(Path(gen, "latex").exists(), "generated/latex is back on the site")
+        latex = Path(SITE_DIR).parent / "foundations" / "generated" / "latex"
         for entry in self.gen_db["entries"]:
             self.assertIn(entry["name"], entry_ids)
-            self.assertTrue(Path(gen, "latex", entry["name"] + ".tex").is_file())
+            self.assertTrue((latex / (entry["name"] + ".tex")).is_file())
             for former in entry["former_names"]:
                 self.assertNotIn(former, entry_ids)
-                self.assertFalse(Path(gen, "latex", former + ".tex").exists())
+                self.assertFalse((latex / (former + ".tex")).exists())
                 self.assertFalse((Path(gen) / "MKTD1/proofs" / (former + ".html")).exists())
 
     def test_ml_generated_subpages_and_nbg_library(self):

@@ -39,3 +39,4 @@ drifted from them. The `.html` pages are now rendered straight from the sources 
 | `tickets/` | local ticket files. The three open ones are GitLab issues #8214-#8216 (project 6); the other five were resolved or were a dated audit report |
 | `catmodels/*.tex` | sources moved to `set_theory_prover/docs/models/`; `set_theory_prover/tools/build_models.sh --publish` copies the PDFs to `catmodels/` |
 | `tests/__pycache__/*.pyc` | a compiled cache that was committed before `.gitignore` excluded it |
+| `generated/latex/` (175 files) | the plain LaTeX statement files are only the book's input; the generator writes them to `foundations/generated/latex/` alone (set_theory_prover `program/ast_linked_printer.ML`) |
