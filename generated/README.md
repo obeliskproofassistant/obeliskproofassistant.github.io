@@ -26,21 +26,18 @@ Across all generated specifications, proof certificates, and symbol pages, Obeli
 Run from `/botworkspace/set_theory_prover/program`:
 
 ```bash
-# 1. Generate MKTD1 reference pages and the symbol indexes
-poly -q --use html_generator.ML </dev/null
+# 1. Generate the MKTD1, MKTD3 and MKTD2 pages (one export per system) with the report certificate
+bash ../tools/export_site.sh
 
-# 2. Generate the MKTD3 reference pages and proof programs
-poly -q --use nbg_html_generator.ML </dev/null
-
-# 3. Generate proof certificates, Lean 4 export, unfolded SML'97 bundle, and this README.md
+# 2. Generate proof certificates, Lean 4 export, unfolded SML'97 bundle, and this README.md
 poly -q --use export_certificates_and_bundles.ML </dev/null
 ```
 
 ## Directory Contents
 
-- [MKTD1 reference](MKTD1/index.html) and [MKTD3 reference](MKTD3/index.html) are the entry points for the two assistants.
+- [MKTD1 reference](../MKTD1/index.html), [MKTD2 reference](../MKTD2/index.html) and [MKTD3 reference](../MKTD3/index.html) are the entry points of the three systems; their pages are at the site root, this directory holds the data files.
 - Each assistant has its own `theorems/`, `proofs/`, `definitions/`, `axioms/`, and `symbols/` pages. Follow a theorem name from its outline, then follow the proof link for the checked derivation or proof program.
-- The HTML outlines are at `MKTD1/outline_mktd1.html` and `MKTD3/outline_mktd3.html`. The plain-text outlines and JSON reports are in the generated root.
+- The HTML outlines are `../MKTD1/outline.html`, `../MKTD2/outline.html` and `../MKTD3/outline.html` (each a short name for the stored page `MKTD1_outline.html` and so on). The plain-text outlines (`MKTD1_outline.txt`, ...) and the JSON reports (`theory_db.json`, `MKTD3_library.json`, `MKTD2_library.json`) are here.
 - `certificates/nbg_propositions_as_types.lp`: Experimental Lambdapi-format output. External checking by Lambdapi or Dedukti remains unverified.
 - `certificates/recursion_theorem_zf.cert.json`: Arithmetic and induction check report with explicit helper assumptions (legacy filename; not a general ZF recursion proof).
 - `export/ObeliskTheorems.lean`: Standalone Lean examples emitted from fixed proof templates. Run `lean export/ObeliskTheorems.lean` from this directory to check those examples.

@@ -3,8 +3,8 @@
                    set_theory_prover/program/types/typetheory.ML,
                    set_theory_prover/program/types/foundations.ML,
                    set_theory_prover/program/types/entries.ML
-     Generator:    set_theory_prover/program/html_generator.ML
-     Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use export_theory_db.ML
+     Generator:    set_theory_prover/program/MKTD1_html_generator.ML
+     Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use export_MKTD1.ML
 -->
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
@@ -12,9 +12,9 @@
 Agent-friendly Markdown edition of all 73 kernel theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
-- **MKTD3-system Formulas-as-Types Markdown:** [nbg_library.md](nbg_library.md)
-- **MKTD3-system JSON Database:** [nbg_library.json](nbg_library.json)
-- **Plain-Text Specification:** [mktd1_entries.txt](mktd1_entries.txt)
+- **MKTD3-system Formulas-as-Types Markdown:** [MKTD3_library.md](MKTD3_library.md)
+- **MKTD3-system JSON Database:** [MKTD3_library.json](MKTD3_library.json)
+- **Plain-Text Specification:** [MKTD1_entries.txt](MKTD1_entries.txt)
 
 ## 1. Propositional Logic (1.01-1.15) (1.01-1.15)
 
