@@ -4,7 +4,7 @@ test_ai_portal.py — Regression checks for the canonical technical reference pa
 
 Invariants (`reading-a-proof/index.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`):
   - `reading-a-proof/index.html` links to the SML-generated indexes and JSON reports
-    (`generated/MKTD1/mktd1_entries.html`, `generated/MKTD3/nbg_library.html`, `generated/theory_db.json`,
+    (`MKTD1/entries.html`, `MKTD3/nbg_library.html`, `generated/theory_db.json`,
     `generated/nbg_library.json`) and contains zero hardcoded stale theorem/entry counts;
   - `reading-a-proof/index.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD3
     (`program/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
@@ -32,11 +32,11 @@ class TestAIPortal(unittest.TestCase):
     def test_canonical_portal_links_generated_reports_without_hardcoded_counts(self):
         content = self.contents[CANONICAL_PAGE]
         for target in (
-            "generated/MKTD1/mktd1_entries.html",
-            "generated/MKTD3/nbg_library.html",
+            "MKTD1/entries.html",
+            "MKTD3/nbg_library.html",
             "generated/theory_db.json",
             "generated/nbg_library.json",
-            "generated/MKTD1/symbols/index.html",
+            "MKTD1/symbols/index.html",
             "../glossary/mktd1.html",
             "../glossary/mktd3.html",
         ):

@@ -23,7 +23,7 @@ class TestProofTreesAndTools(unittest.TestCase):
         self.assertIn("renderDependencyDAG", dag_text)
         self.assertIn("hasCycle", dag_text)
 
-        proofs_html = (REPO_DIR / "generated/MKTD1/proofs.html").read_text(encoding="utf-8")
+        proofs_html = (REPO_DIR / "MKTD1/proofs.html").read_text(encoding="utf-8")
         self.assertIn("MathJax", proofs_html)
 
     def test_dedukti_and_cakeml_certificate_export(self):

@@ -25,10 +25,10 @@ class LinkCheckerTests(unittest.TestCase):
         return checker.run_verification(self.root)
 
     def test_outline_name_must_link_to_its_own_page(self):
-        outline = "generated/MKTD1/outline_mktd1"
+        outline = "MKTD1/outline_mktd1"
         self.write("generated/outline_mktd1.txt", "3.10   Thm thm_extensionality\n")
         self.assertIn("missing HTML outline", [e[2] for e in self.report()["errors"]])
-        self.write("generated/MKTD1/theorems/thm_extensionality.html", "statement")
+        self.write("MKTD1/theorems/thm_extensionality.html", "statement")
         self.write(outline + ".html", '<span class="ol-name">thm_extensionality</span>')
         self.assertFalse(self.report()["ok"])
         self.write(outline + ".html", '<a class="ol-name" href="theorems/thm_extensionality.html">'
@@ -36,11 +36,11 @@ class LinkCheckerTests(unittest.TestCase):
         self.assertTrue(self.report()["ok"])
 
     def test_mktd3_record_and_context_can_share_a_name(self):
-        outline = "generated/MKTD3/outline_mktd3"
+        outline = "MKTD3/outline_mktd3"
         name = "axm_extensionality"
         self.write("generated/outline_mktd3.txt", f"NBG-001  Axm {name}\nP.1  Axm {name}\n")
         page = f"axioms/{name}.html"
-        self.write("generated/MKTD3/" + page, name)
+        self.write("MKTD3/" + page, name)
         tag = f'<a class="ol-name" href="{page}">{name}</a>'
         self.write(outline + ".html", tag * 2)
         self.assertTrue(self.report()["ok"])
@@ -96,7 +96,7 @@ class LinkCheckerTests(unittest.TestCase):
     def test_section_button_requires_generated_section(self):
         self.write("embedding.html", '<button onclick="scrollToText(\'1. Logic\')">go</button>')
         self.assertEqual(len(self.report()["scroll_to_text_errors"]), 1)
-        self.write("generated/MKTD1/sections/sec-1.html", '<h1>Logic</h1>')
+        self.write("MKTD1/sections/sec-1.html", '<h1>Logic</h1>')
         self.assertTrue(self.report()["ok"])
 
     def test_unknown_dynamic_text_target_is_not_silently_certified(self):

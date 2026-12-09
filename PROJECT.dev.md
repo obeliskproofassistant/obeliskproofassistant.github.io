@@ -9,7 +9,7 @@ it only when the user names it or approves.
 | Task | Command |
 |---|---|
 | Locate an entry or former name and see which prover revision produced the local reports | From the sibling prover checkout, `python3 tools/theorem_lookup.py --provenance thm_universal_class_is_class_universe`. Omit the name to inspect provenance alone. |
-| Regenerate `generated/` | in `set_theory_prover`: `cd program && poly -q --maxheap 3300 --use export_theory_db.ML </dev/null` (about 7 min, detached) |
+| Regenerate `MKTD1/`, `MKTD2/`, `MKTD3/` and `generated/` | in `set_theory_prover`: `cd program && poly -q --maxheap 3300 --use export_theory_db.ML </dev/null` (about 7 min, detached) |
 | Render the six current prover/bootstrap documentation pages to HTML | `python3 tools/render_prover_docs.py` (install `tools/requirements-docs.txt`; selected current contracts) |
 | Check local links | `python3 tools/check_html_links.py` |
 | Run the site tests | `python3 -B -m unittest discover -s tests`. Install `tools/requirements-docs.txt` for the renderer tests. The formula-display test uses Playwright, Chromium and system fonts. |
@@ -18,9 +18,9 @@ it only when the user names it or approves.
 ## Rules for this repository
 
 - Use one URL per resource. When a path changes, update every caller and remove the old file, redirect, and sitemap entry. Add backward compatibility only when explicitly requested.
-- Name each calculus explicitly as MKTD1, MKTD2 or MKTD3, and name all that apply. Every page that offers a choice of system (outlines, entries, models, catmodels, decisions, glossary, tutorials, database, references) lists all three; MKTD2 pages are under `generated/MKTD2/` (the MKTD3 generator writes them, `tools/publish_pages.py` places them).
+- Name each calculus explicitly as MKTD1, MKTD2, MKTD3, and name all that apply. Every page that offers a choice of system (outlines, entries, models, catmodels, decisions, glossary, tutorials, database, references) lists all three; MKTD2 pages are under `MKTD2/` (the MKTD3 generator writes them, `tools/publish_pages.py` places them).
 
-- Never edit `generated/` by hand.
+- Never edit `MKTD1/`, `MKTD2/`, `MKTD3/` or `generated/` by hand.
 - When reading formulas, prefer the text mirrors `generated/*.txt` over the multi-megabyte HTML
   pages.
 - Hand-written pages must not state counts or "verified" status; link to generated pages instead.

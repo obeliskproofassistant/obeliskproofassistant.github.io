@@ -165,7 +165,7 @@ def run_verification(root=SITE_DIR):
         relative = str(path.relative_to(root))
         if relative.startswith("generated/") and relative.split("/")[1] not in {"MKTD1", "MKTD3"}:
             errors.append((relative, relative, "HTML outside assistant trees"))
-        if relative in ("generated/MKTD1/outline_mktd1.html", "generated/MKTD3/outline_mktd3.html"):
+        if relative in ("MKTD1/outline.html", "MKTD3/outline.html"):
             errors.extend((relative, name, reason) for name, reason in outline_errors(path))
         for link in page.links:
             try:
@@ -201,7 +201,7 @@ def run_verification(root=SITE_DIR):
             # embedding.html routes numbered buttons to generated section files.
             section = re.match(r"\s*([1-5])\s*[.)]", label)
             if section:
-                target = root / "generated/MKTD1/sections" / f"sec-{section[1]}.html"
+                target = root / "MKTD1/sections" / f"sec-{section[1]}.html"
                 if not target.is_file():
                     scroll_errors.append((relative, label, "missing section"))
             else:
