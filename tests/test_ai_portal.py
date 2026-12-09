@@ -47,7 +47,8 @@ class TestAIPortal(unittest.TestCase):
             "generated/theory_db.json",
             "generated/nbg_library.json",
             "generated/MKTD1/symbols/index.html",
-            "generated/MKTD1/glossary.html",
+            "../MKTD1/glossary.html",
+            "../MKTD2/glossary.html",
         ):
             self.assertIn(target, content)
 
