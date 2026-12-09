@@ -17,7 +17,7 @@ Goals of the site, and how to tell whether each is reached: `GOALS.txt`, `GOALS_
 
 The in-browser REPL (`repl.html`, `js/obelisk_engine.js`) is a **preview** checker written in
 JavaScript. It is not the Obelisk kernel. What the kernels verified is recorded in
-`generated/theory_db.json` and `generated/nbg_library.json`.
+`generated/theory_db.json` and `generated/MKTD3_library.json`.
 
 Definitions: `set_theory_prover/FACTBOOK.md`. Display rules:
 `set_theory_prover/docs/PRESENTATION_RULES.md`. Removed files: `docs/REMOVED_DOCUMENTS.md`.

@@ -71,9 +71,9 @@ class TestProofRegression(unittest.TestCase):
                     "data/theory_db_raw.json", "data/theory_database.json",
                     "mktd1_entries_body.html"):
             self.assertFalse(os.path.exists(os.path.join(gen, rel)), f"generated/{rel} is back")
-        for page in Path(gen).rglob("*.html"):
-            self.assertIn(page.relative_to(gen).parts[0], {"MKTD1", "MKTD3"})
-        entry_ids = set(re.findall(r'\bid="([^"]+)"', Path(gen, "MKTD1/mktd1_entries.html").read_text()))
+        # Operator 2026-12-09: the system pages are at the site root (MKTD1/, MKTD2/, MKTD3/).
+        self.assertEqual(list(Path(gen).rglob("*.html")), [])
+        entry_ids = set(re.findall(r'\bid="([^"]+)"', Path(SITE_DIR, "MKTD1/entries.html").read_text()))
         # Operator 2026-12-09: the statement files are only the book's input, not part of the site.
         self.assertFalse(Path(gen, "latex").exists(), "generated/latex is back on the site")
         latex = Path(SITE_DIR).parent / "foundations" / "generated" / "latex"
@@ -83,14 +83,15 @@ class TestProofRegression(unittest.TestCase):
             for former in entry["former_names"]:
                 self.assertNotIn(former, entry_ids)
                 self.assertFalse((latex / (former + ".tex")).exists())
-                self.assertFalse((Path(gen) / "MKTD1/proofs" / (former + ".html")).exists())
+                self.assertFalse((Path(SITE_DIR) / "MKTD1/proofs" / (former + ".html")).exists())
 
     def test_ml_generated_subpages_and_nbg_library(self):
         """All subpages in generated/ must exist and carry the ML provenance header and Unicode default."""
         expected_pages = [
-            "MKTD1/mktd1_entries.html",
-            "MKTD1/mktd1_entries_header.html",
-            "MKTD3/nbg_library.html",
+            "MKTD1/entries.html",
+            "MKTD1/entries_header.html",
+            "MKTD3/library.html",
+            "MKTD2/outline.html",
             "MKTD1/proofs.html",
             "MKTD1/symbols/index.html",
             "MKTD1/dependent_types.html",
@@ -105,9 +106,9 @@ class TestProofRegression(unittest.TestCase):
             "MKTD3/sections/sec-3.html",
             "MKTD3/sections/sec-4.html",
         ]
-        # [WHY] #8086: mktd1_entries_header.html is the frame only, and nbg_library.html lists
+        # [WHY] #8086: MKTD1/entries_header.html is the frame only, and MKTD3/library.html lists
         # entry names with links; the entry tables of MKTD3 are on the mktd3_nbg-sec-*.html pages.
-        pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/mktd1_entries_header.html", "MKTD3/nbg_library.html")
+        pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/entries_header.html", "MKTD3/library.html", "MKTD2/outline.html")
         for rel in expected_pages:
             path = os.path.join(SITE_DIR, "generated", rel)
             self.assertTrue(os.path.isfile(path), f"Missing ML-generated page: {path}")
@@ -122,7 +123,7 @@ class TestProofRegression(unittest.TestCase):
             self.assertNotIn("mode-membership", html, f"Forbidden CSS hack mode-membership in {rel}")
             if rel not in pages_without_entity_table:
                 self.assertIn('class="internal-entity-table"', html, f"Vertical internal table missing in {rel}")
-        nbg_json_path = os.path.join(SITE_DIR, "generated", "nbg_library.json")
+        nbg_json_path = os.path.join(SITE_DIR, "generated", "MKTD3_library.json")
         self.assertTrue(os.path.isfile(nbg_json_path))
         with open(nbg_json_path, "r", encoding="utf-8") as f:
             nbg_lib = json.load(f)
@@ -135,7 +136,7 @@ class TestProofRegression(unittest.TestCase):
         )
         self.assertEqual(nbg_lib["definitional_count"], 18)
         self.assertEqual(nbg_lib["axiomatic_count"], 7)
-        for md_rel in ("mktd1_entries.md", "proofs.md", "nbg_library.md"):
+        for md_rel in ("MKTD1_entries.md", "proofs.md", "MKTD3_library.md"):
             md_path = os.path.join(SITE_DIR, "generated", md_rel)
             self.assertTrue(os.path.isfile(md_path), f"Missing ML-generated Markdown file: {md_path}")
         thm_a03 = next(t for t in nbg_lib["theorems"] if t["name"] == "thm_a03")
@@ -384,7 +385,7 @@ class TestProofRegression(unittest.TestCase):
     def test_library_theorem_links_to_the_checked_proof(self):
         gen = Path(SITE_DIR, "MKTD1")
         name = "lem_omega_pigeonhole"
-        outline = (gen / "outline_mktd1.html").read_text()
+        outline = (gen / "outline.html").read_text()
         self.assertIn(f'href="theorems/{name}.html">{name}</a>', outline)
         for theorem_name, number in [(name, "L.3"), ("thm_extensionality", "3.10")]:
             theorem = (gen / "theorems" / f"{theorem_name}.html").read_text()
@@ -395,9 +396,9 @@ class TestProofRegression(unittest.TestCase):
                 self.assertIn(f"Formula ({view})", theorem)
 
     def test_typing_colon_is_scoped_to_the_originating_theory(self):
-        gen = Path(SITE_DIR, "generated")
+        gen = Path(SITE_DIR)
         for theory, entry, own, other in [
-            ("MKTD1", "mktd1_entries.html", "TyVariable_id", "p : A"),
+            ("MKTD1", "entries.html", "TyVariable_id", "p : A"),
             ("MKTD3", "axioms/axm_exponent.html", "p : A", "TyVariable_id"),
         ]:
             with self.subTest(theory=theory):

@@ -50,7 +50,7 @@ class TestWebLinksAndAnchors(unittest.TestCase):
 
     def test_entries_html_section_and_item_anchors_exist(self):
         # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
-        entries_html = (REPO_DIR / "generated" / "MKTD1" / "mktd1_entries.html").read_text(encoding="utf-8")
+        entries_html = (REPO_DIR / "MKTD1" / "entries.html").read_text(encoding="utf-8")
         self.assertIn('id="axm_prop_weakening"', entries_html)
         self.assertIn('id="axm_class_comprehension"', entries_html)
         embedding_html = (REPO_DIR / "embedding.html").read_text(encoding="utf-8")
@@ -65,12 +65,12 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         self.assertNotIn("nav.main-nav {\n        display: none;", ai_html)
 
     def test_class_comprehension_and_symbol_pages_and_ml_labels(self):
-        comp_page = (REPO_DIR / "generated" / "MKTD1" / "symbols" / "class-comprehension.html").read_text(encoding="utf-8")
+        comp_page = (REPO_DIR / "MKTD1" / "symbols" / "class-comprehension.html").read_text(encoding="utf-8")
         self.assertIn("CpKappa", comp_page)
         self.assertIn("Binder", comp_page)
         self.assertIn("#axm_class_comprehension", comp_page)
         self.assertIn('id="symbol-defining-axioms"', comp_page)
-        entries_html = (REPO_DIR / "generated" / "MKTD1" / "mktd1_entries.html").read_text(encoding="utf-8")
+        entries_html = (REPO_DIR / "MKTD1" / "entries.html").read_text(encoding="utf-8")
         self.assertIn('id="axm_class_comprehension"', entries_html)
         self.assertIn('id="axm_prop_verum"', entries_html)
         for token in ("{", "|", "}"):

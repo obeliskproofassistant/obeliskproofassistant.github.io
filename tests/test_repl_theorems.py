@@ -11,13 +11,13 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parent.parent
 REPL_JS = REPO_DIR / "js" / "obelisk_repl.js"
 REPL_HTML = REPO_DIR / "repl.html"
-ENTRIES_HTML = REPO_DIR / "generated" / "MKTD1" / "mktd1_entries.html"
+ENTRIES_HTML = REPO_DIR / "MKTD1" / "entries.html"
 
 class TestReplEngineIntegrity(unittest.TestCase):
     def setUp(self):
         self.assertTrue(REPL_JS.exists(), "js/obelisk_repl.js must exist")
         self.assertTrue(REPL_HTML.exists(), "repl.html must exist")
-        self.assertTrue(ENTRIES_HTML.exists(), "mktd1_entries.html must exist")
+        self.assertTrue(ENTRIES_HTML.exists(), "MKTD1/entries.html must exist")
         with open(REPL_JS, "r", encoding="utf-8") as f:
             self.repl_js_content = f.read()
         with open(REPL_HTML, "r", encoding="utf-8") as f:

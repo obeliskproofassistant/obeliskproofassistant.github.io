@@ -2,10 +2,15 @@
 """Check local HTML links, files, anchors, and embedding section buttons.
 
 Run from any directory: python3 path/to/tools/check_html_links.py [--max N].
-Archived pages under frozen/ and archive/ are not scanned. External URL schemata
+Archived pages under frozen/ and archive/ are not scanned. External URL schemes
 are skipped; file: URLs and paths escaping the site root are rejected. HTML
 fragments are checked against id and legacy named anchors. PDF fragments and
 browser text-fragment directives are not HTML element IDs.
+
+The system trees MKTD1/, MKTD2/, MKTD3/ store each top page under its full name
+(MKTD1/MKTD1_outline.html) and publish it under a short name that is a symlink in the
+same directory (MKTD1/outline.html; set_theory_prover/tools/publish_pages.py). Each stored
+page is scanned once; every symlink must point to a stored page next to it.
 """
 from __future__ import annotations
 
@@ -21,6 +26,9 @@ from urllib.parse import unquote, urlsplit
 
 SITE_DIR = str(Path(__file__).resolve().parent.parent)
 SKIP_DIRS = {".git", "frozen", "archive", "node_modules", "__pycache__"}
+SYSTEMS = ("MKTD1", "MKTD2", "MKTD3")
+# The machine-readable report of each system, next to its plain-text outline in generated/.
+DATABASES = {"MKTD1": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3": "MKTD3_library.json"}
 SCROLL_RE = re.compile(r"\bscrollToText\(\s*(['\"])(.*?)\1\s*\)")
 
 
@@ -70,39 +78,48 @@ class OutlineNames(HTMLParser):
 
 
 def outline_errors(path):
+    """Compare the HTML outline MKTDn/outline.html with generated/MKTDn_outline.txt."""
+    system = path.parent.name
     parser = OutlineNames()
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
-    plain = path.parent.parent / path.with_suffix(".txt").name
+    plain = path.parent.parent / "generated" / f"{system}_outline.txt"
     if not plain.is_file():
         return [(plain.name, "missing plain-text outline")]
     rows = []
     for line in plain.read_text(encoding="utf-8").splitlines():
         line = line.lstrip()  # lemma rows are indented under their entry
         if line.startswith(("NBG-", "P.", "K.", "L.")) or line[:1].isdigit():
-            num, kind, name, *_ = line.split()
+            num, kind, name, *rest = line.split()
+            if name == "Schema" and rest:  # "Thm Schema thm_x": the kind has two words
+                kind, name = f"{kind} {name}", rest[0]
             rows.append((num, kind, name))
-        elif line.startswith(("Typ ", "Con ")):  # unnumbered MKTD1 declarations
-            kind, name, *_ = line.split()
+        elif line.startswith(("Typ ", "Con ", "Sort ")):  # unnumbered MKTD1 declarations
+            kind, name, *rest = line.split()
+            if name == "Schema" and rest:  # "Sort Schema Expression"
+                kind, name = f"{kind} {name}", rest[0]
             rows.append(("", kind, name))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
     index = path.parent / "symbols/index.html"
     symbols = {}
-    if path.stem == "outline_mktd3" and index.is_file():
+    if system == "MKTD2":  # MKTD2 shares MKTD3's kernel signature and symbol pages
+        index = path.parent.parent / "MKTD3/symbols/index.html"
+    if system in ("MKTD2", "MKTD3") and index.is_file():
         links = OutlineNames("kernel-symbol")
         links.feed(index.read_text(encoding="utf-8"))
-        symbols = {label: "symbols/" + href for tag, href, label in links.entries if tag == "a"}
+        prefix = "symbols/" if system == "MKTD3" else "../MKTD3/symbols/"
+        symbols = {label: prefix + href for tag, href, label in links.entries if tag == "a"}
     errors = []
     destinations = {}
     for (number, kind, name), (tag, href, label) in zip(rows, parser.entries):
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
-        if path.stem == "outline_mktd1" and kind in ("Typ", "Con"):
+        if system == "MKTD1" and kind in ("Typ", "Con", "Sort", "Sort Schema"):
             # MKTD1 symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
             destination = href if href.startswith("symbols/") else "symbols/"
-        elif path.stem == "outline_mktd1":
+        elif system == "MKTD1":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
             destination = f"{section}/{name}.html"
@@ -124,8 +141,26 @@ def iter_html_files(root):
     for directory, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
         out.extend(os.path.join(directory, name) for name in sorted(files)
-                   if name.endswith(".html"))
+                   if name.endswith(".html") and not os.path.islink(os.path.join(directory, name)))
     return out
+
+
+def short_name_errors(root):
+    """Each symlink in a system tree names a stored page MKTDn_x.html in its own directory."""
+    errors = []
+    for system in SYSTEMS:
+        tree = root / system
+        if not tree.is_dir():
+            continue
+        for path in sorted(tree.rglob("*.html")):
+            relative = str(path.relative_to(root))
+            if path.is_symlink():
+                target = os.readlink(path)
+                if "/" in target or not target.startswith(system + "_") or not (path.parent / target).is_file():
+                    errors.append((relative, target, "short name must link to a stored page next to it"))
+            elif path.parent == tree and not path.name.startswith(system + "_"):
+                errors.append((relative, path.name, "top page stored under its short name"))
+    return errors
 
 
 def run_verification(root=SITE_DIR):
@@ -151,32 +186,32 @@ def run_verification(root=SITE_DIR):
             return target, "missing file"
         return target, None
 
-    errors = []
-    for outline, database in (("outline_mktd1", "theory_db.json"), ("outline_mktd3", "nbg_library.json")):
-        base = root / "generated" / outline[-5:].upper() / outline
-        if (((base.parent.parent / (outline + ".txt")).is_file() or (base.parent.parent / database).is_file())
-                and not base.with_suffix(".html").is_file()):
-            errors.append((str(base.with_suffix(".html").relative_to(root)), outline, "missing HTML outline"))
+    errors = short_name_errors(root)
+    for system, database in DATABASES.items():
+        data = root / "generated"
+        outline = root / system / "outline.html"
+        if ((data / f"{system}_outline.txt").is_file() or (data / database).is_file()) and not outline.is_file():
+            errors.append((str(outline.relative_to(root)), system, "missing HTML outline"))
+        elif outline.is_file():
+            errors.extend((str(outline.relative_to(root)), name, reason) for name, reason in outline_errors(outline))
     scroll_errors = []
     checked_references = 0
     checked_anchors = 0
     for path in map(Path, iter_html_files(root)):
         page = parse(path)
         relative = str(path.relative_to(root))
-        if relative.startswith("generated/") and relative.split("/")[1] not in {"MKTD1", "MKTD3"}:
-            errors.append((relative, relative, "HTML outside assistant trees"))
-        if relative in ("MKTD1/outline.html", "MKTD3/outline.html"):
-            errors.extend((relative, name, reason) for name, reason in outline_errors(path))
+        if relative.startswith("generated/"):
+            errors.append((relative, relative, "HTML outside the system trees"))
         for link in page.links:
             try:
                 url = urlsplit(link)
             except ValueError:
                 errors.append((relative, link, "malformed URL"))
                 continue
-            if url.schema.lower() == "file":
+            if url.scheme.lower() == "file":
                 errors.append((relative, link, "file URL is not a public site link"))
                 continue
-            if url.schema or url.netloc:
+            if url.scheme or url.netloc:
                 continue
             checked_references += 1
             decoded_path = unquote(url.path)

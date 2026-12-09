@@ -24,28 +24,42 @@ class LinkCheckerTests(unittest.TestCase):
     def report(self):
         return checker.run_verification(self.root)
 
+    def outline(self, system, html):
+        """Store MKTDn/MKTDn_outline.html and publish it as the symlink MKTDn/outline.html."""
+        self.write(f"{system}/{system}_outline.html", html)
+        link = self.root / system / "outline.html"
+        if not link.is_symlink():
+            link.symlink_to(f"{system}_outline.html")
+
     def test_outline_name_must_link_to_its_own_page(self):
-        outline = "MKTD1/outline_mktd1"
-        self.write("generated/outline_mktd1.txt", "3.10   Thm thm_extensionality\n")
+        self.write("generated/MKTD1_outline.txt", "3.10   Thm thm_extensionality\n")
         self.assertIn("missing HTML outline", [e[2] for e in self.report()["errors"]])
         self.write("MKTD1/theorems/thm_extensionality.html", "statement")
-        self.write(outline + ".html", '<span class="ol-name">thm_extensionality</span>')
+        self.outline("MKTD1", '<span class="ol-name">thm_extensionality</span>')
         self.assertFalse(self.report()["ok"])
-        self.write(outline + ".html", '<a class="ol-name" href="theorems/thm_extensionality.html">'
-                                     'thm_extensionality</a>')
-        self.assertTrue(self.report()["ok"])
+        self.outline("MKTD1", '<a class="ol-name" href="theorems/thm_extensionality.html">'
+                              'thm_extensionality</a>')
+        self.assertTrue(self.report()["ok"], self.report())
 
     def test_mktd3_record_and_context_can_share_a_name(self):
-        outline = "MKTD3/outline_mktd3"
         name = "axm_extensionality"
-        self.write("generated/outline_mktd3.txt", f"NBG-001  Axm {name}\nP.1  Axm {name}\n")
+        self.write("generated/MKTD3_outline.txt", f"NBG-001  Axm {name}\nP.1  Axm {name}\n")
         page = f"axioms/{name}.html"
         self.write("MKTD3/" + page, name)
         tag = f'<a class="ol-name" href="{page}">{name}</a>'
-        self.write(outline + ".html", tag * 2)
-        self.assertTrue(self.report()["ok"])
-        self.write(outline + ".html", tag + tag.replace("axioms/", "context/"))
+        self.outline("MKTD3", tag * 2)
+        self.assertTrue(self.report()["ok"], self.report())
+        self.outline("MKTD3", tag + tag.replace("axioms/", "context/"))
         self.assertFalse(self.report()["ok"])
+
+    def test_schema_rows_and_short_names(self):
+        name = "thm_forall_inst"
+        self.write("generated/MKTD2_outline.txt", f"NBG-002  Thm Schema {name}\n")
+        self.write(f"MKTD2/theorems/{name}.html", name)
+        self.outline("MKTD2", f'<a class="ol-name" href="theorems/{name}.html">{name}</a>')
+        self.assertTrue(self.report()["ok"], self.report())
+        self.write("MKTD2/entries.html", "stored under its short name")
+        self.assertIn("top page stored under its short name", [e[2] for e in self.report()["errors"]])
 
     def test_single_double_unquoted_attributes_and_anchors(self):
         self.write("index.html", """<a href='other.html#yes'>one</a>

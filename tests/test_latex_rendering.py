@@ -130,7 +130,7 @@ class TestLatexRendering(unittest.TestCase):
 
     def test_entries_html_has_zero_leaked_ansi_escape_codes(self):
         # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
-        entries_html = os.path.join(SITE_DIR, "MKTD1", "mktd1_entries.html")
+        entries_html = os.path.join(SITE_DIR, "MKTD1", "entries.html")
         with open(entries_html, "r", encoding="utf-8") as f:
             txt = f.read()
         self.assertNotIn("\x1b[", txt)
@@ -151,7 +151,7 @@ class TestLatexRendering(unittest.TestCase):
         self.assertIn("typesetPromise", txt)
 
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
-        entries_html = os.path.join(SITE_DIR, "MKTD1", "mktd1_entries.html")
+        entries_html = os.path.join(SITE_DIR, "MKTD1", "entries.html")
         with open(entries_html, "r", encoding="utf-8") as f:
             mtxt = f.read()
         # The index's incompleteness entries use F. E has its own symbol page.

@@ -9,7 +9,7 @@ it only when the user names it or approves.
 | Task | Command |
 |---|---|
 | Locate an entry or former name and see which prover revision produced the local reports | From the sibling prover checkout, `python3 tools/theorem_lookup.py --provenance thm_universal_class_is_class_universe`. Omit the name to inspect provenance alone. |
-| Regenerate `MKTD1/`, `MKTD2/`, `MKTD3/` and `generated/` | in `set_theory_prover`: `cd program && poly -q --maxheap 3300 --use export_theory_db.ML </dev/null` (about 7 min, detached) |
+| Regenerate `MKTD1/`, `MKTD2/`, `MKTD3/` and `generated/` | in `set_theory_prover`: `bash tools/export_site.sh` (runs `program/export_MKTD1.ML`, `export_MKTD3.ML`, `export_MKTD2.ML`; about 16 min, detached) |
 | Render the six current prover/bootstrap documentation pages to HTML | `python3 tools/render_prover_docs.py` (install `tools/requirements-docs.txt`; selected current contracts) |
 | Check local links | `python3 tools/check_html_links.py` |
 | Run the site tests | `python3 -B -m unittest discover -s tests`. Install `tools/requirements-docs.txt` for the renderer tests. The formula-display test uses Playwright, Chromium and system fonts. |

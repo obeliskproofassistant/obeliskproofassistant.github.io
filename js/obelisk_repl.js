@@ -2,7 +2,7 @@
  * Obelisk WebREPL Workbench Controller
  * Connects the `.nbg` Source Editor, Index Sidebar, Inspector, and Command Bar to:
  * 1. SML-generated `generated/theory_db.json` (the MKTD1-system index entries)
- * 2. SML-generated `generated/nbg_library.json` (100 MKTD3-system Formulas-as-Types entries)
+ * 2. SML-generated `generated/MKTD3_library.json` (100 MKTD3-system Formulas-as-Types entries)
  * 3. Client-side `ObeliskNBGCompiler` PREVIEW type-checker (JavaScript, MKTD3-style). It is NOT the
  *    trusted kernel: the trusted checkers are the SML kernels in set_theory_prover (GitLab #8081).
  */
@@ -62,7 +62,7 @@ class ObeliskREPL {
     try {
       const [r1, r2] = await Promise.allSettled([
         fetch('generated/theory_db.json'),
-        fetch('generated/nbg_library.json')
+        fetch('generated/MKTD3_library.json')
       ]);
       if (r1.status === 'fulfilled' && r1.value.ok) {
         const db1 = await r1.value.json();
@@ -601,7 +601,7 @@ class ObeliskREPL {
       if (this.theorems.has(target)) {
         return `[VERIFIED REGISTRY ENTRY] ${target}\n  ${this.theorems.get(target)}`;
       }
-      return `[ERROR] Entry '${target}' not found in MKTD1-system (theory_db.json) or MKTD3-system (nbg_library.json). Try "theorems", "axioms", "definitions", or "rules".`;
+      return `[ERROR] Entry '${target}' not found in MKTD1-system (theory_db.json) or MKTD3-system (MKTD3_library.json). Try "theorems", "axioms", "definitions", or "rules".`;
     }
 
     if (cmd.startsWith('bridge')) {
