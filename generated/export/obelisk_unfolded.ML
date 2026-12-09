@@ -543,6 +543,11 @@ struct
     | Branch of Term * Term * Term
     | TreeRec of Term * Term * Term * Term * Term
       (* tree_rec A P leafCase branchCase tree; branch case receives l,r,IHl,IHr *)
+    (* W-types (operator 2026-12-09, #8226; foundations, rules of W-types): W A B with the
+       family B : A -> Type given as a term; sup A B a s; wrec A B P e t *)
+    | TW of Term * Term
+    | Sup of Term * Term * Term * Term
+    | WRec of Term * Term * Term * Term * Term
     | TList of Term
     | Nil of Term
     | Cons of Term * Term * Term
@@ -589,6 +594,9 @@ struct
     | TTree a => "(Tree " ^ termToString a ^ ")"
     | Leaf (a, x) => "(leaf " ^ termToString a ^ " " ^ termToString x ^ ")"
     | Branch (a, l, r) => "(branch " ^ String.concatWith " " (List.map termToString [a, l, r]) ^ ")"
+    | TW (a, b) => "(W " ^ termToString a ^ " " ^ termToString b ^ ")"
+    | Sup (a, b, x, s) => "(sup " ^ String.concatWith " " (List.map termToString [a, b, x, s]) ^ ")"
+    | WRec (a, b, p, e, t) => "(wrec " ^ String.concatWith " " (List.map termToString [a, b, p, e, t]) ^ ")"
     | TreeRec (a, p, l, b, t) => "(tree_rec " ^ String.concatWith " " (List.map termToString [a, p, l, b, t]) ^ ")"
     | TList a => "(List " ^ termToString a ^ ")"
     | Nil a => "(nil " ^ termToString a ^ ")"
@@ -1200,6 +1208,9 @@ struct
     | InL (a, b, x) => List.concat (List.map freeVars [a, b, x])
     | InR (a, b, x) => List.concat (List.map freeVars [a, b, x])
     | SumRec (a, b, p, l, r, v) => List.concat (List.map freeVars [a, b, p, l, r, v])
+    | TW (a, b) => List.concat (List.map freeVars [a, b])
+    | Sup (a, b, x, s) => List.concat (List.map freeVars [a, b, x, s])
+    | WRec (a, b, p, e, t) => List.concat (List.map freeVars [a, b, p, e, t])
     | TTree a => List.concat (List.map freeVars [a])
     | Leaf (a, x) => List.concat (List.map freeVars [a, x])
     | Branch (a, l, r) => List.concat (List.map freeVars [a, l, r])
@@ -1315,6 +1326,9 @@ struct
     | InL (a, b, u) => InL ((subst x replacement a), (subst x replacement b), (subst x replacement u))
     | InR (a, b, u) => InR ((subst x replacement a), (subst x replacement b), (subst x replacement u))
     | SumRec (a, b, p, l, r, v) => SumRec ((subst x replacement a), (subst x replacement b), (subst x replacement p), (subst x replacement l), (subst x replacement r), (subst x replacement v))
+    | TW (a, b) => TW (subst x replacement a, subst x replacement b)
+    | Sup (a, b, u, s) => Sup (subst x replacement a, subst x replacement b, subst x replacement u, subst x replacement s)
+    | WRec (a, b, p, e, t) => WRec (subst x replacement a, subst x replacement b, subst x replacement p, subst x replacement e, subst x replacement t)
     | TTree a => TTree (subst x replacement a)
     | Leaf (a, u) => Leaf ((subst x replacement a), (subst x replacement u))
     | Branch (a, l, r) => Branch ((subst x replacement a), (subst x replacement l), (subst x replacement r))
@@ -1369,6 +1383,10 @@ struct
         SOME (App (App (App (s, x), xs), ListRec (a, p, b, s, xs)))
     | SumRec (_, _, _, l, _, InL (_, _, x)) => SOME (App (l, x))
     | SumRec (_, _, _, _, r, InR (_, _, x)) => SOME (App (r, x))
+    (* W-comp: wrec(sup(x, s)) = e x s (fn y => wrec(s y)) (foundations, rules of W-types) *)
+    | WRec (a, b, p, e, Sup (_, _, x, s)) =>
+        let val y = fresh "child" (List.concat (List.map freeVars [a, b, p, e, x, s]))
+        in SOME (App (App (App (e, x), s), Lam (y, App (b, x), WRec (a, b, p, e, App (s, Var y))))) end
     | TreeRec (_, _, l, _, Leaf (_, x)) => SOME (App (l, x))
     | TreeRec (a, p, l, b, Branch (_, x, y)) =>
         SOME (App (App (App (App (b, x), y),
@@ -1441,6 +1459,15 @@ struct
             | TSum (a, b) => TSum ((step a), (step b))
             | InL (a, b, x) => InL ((step a), (step b), (step x))
             | InR (a, b, x) => InR ((step a), (step b), (step x))
+            | TW (a, b) => TW (step a, step b)
+            | Sup (a, b, x, s) => Sup (step a, step b, step x, step s)
+            | WRec (a, b, p, e, t) =>
+                let val target' = step t
+                    val reduced = WRec (a, b, p, e, target')
+                in case iotaStep reduced of
+                     SOME result => step result
+                   | NONE => WRec (step a, step b, step p, step e, target')
+                end
             | TTree a => TTree (step a)
             | Leaf (a, x) => Leaf ((step a), (step x))
             | Branch (a, l, r) => Branch ((step a), (step l), (step r))
@@ -1531,6 +1558,9 @@ struct
         | SumRec (a, b, p, l, r, v) =>
             let val reduced = SumRec (a, b, p, l, r, h v)
             in case iotaStep reduced of SOME result => h result | NONE => reduced end
+        | WRec (a, b, p, e, t) =>
+            let val reduced = WRec (a, b, p, e, h t)
+            in case iotaStep reduced of SOME result => h result | NONE => reduced end
         | TreeRec (a, p, l, b, t) =>
             let val reduced = TreeRec (a, p, l, b, h t)
             in case iotaStep reduced of SOME result => h result | NONE => reduced end
@@ -1589,6 +1619,15 @@ struct
           | TSum (a, b) => TSum ((n a), (n b))
           | InL (a, b, x) => InL ((n a), (n b), (n x))
           | InR (a, b, x) => InR ((n a), (n b), (n x))
+          | TW (a, b) => TW (n a, n b)
+          | Sup (a, b, x, s) => Sup (n a, n b, n x, n s)
+          | WRec (a, b, p, e, t) =>
+              let val target' = n t
+                  val reduced = WRec (a, b, p, e, target')
+              in case iotaStep reduced of
+                   SOME result => n result
+                 | NONE => WRec (n a, n b, n p, n e, target')
+              end
           | TTree a => TTree (n a)
           | Leaf (a, x) => Leaf ((n a), (n x))
           | Branch (a, l, r) => Branch ((n a), (n l), (n r))
@@ -1663,6 +1702,9 @@ struct
     | (InR (a, b, x), InR (a2, b2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x], [a2, b2, x2])
     | (SumRec (a, b, p, l, r, v), SumRec (a2, b2, p2, l2, r2, v2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, p, l, r, v], [a2, b2, p2, l2, r2, v2])
     | (TTree a, TTree a2) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a], [a2])
+    | (TW (a, b), TW (a2, b2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b], [a2, b2])
+    | (Sup (a, b, x, s), Sup (a2, b2, x2, s2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x, s], [a2, b2, x2, s2])
+    | (WRec (a, b, p, e, t), WRec (a2, b2, p2, e2, t2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, p, e, t], [a2, b2, p2, e2, t2])
     | (Leaf (a, x), Leaf (a2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, x], [a2, x2])
     | (Branch (a, l, r), Branch (a2, l2, r2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, l, r], [a2, l2, r2])
     | (TreeRec (a, p, l, b, t), TreeRec (a2, p2, l2, b2, t2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, p, l, b, t], [a2, p2, l2, b2, t2])
@@ -1866,6 +1908,10 @@ struct
                        Id (TClass, Var "y", Var "z")))))),
       DefPred ("Card", 1, existsP ("K", TClass, Id (TClass, App (Const "CardOf", Var "K"), v 1))),
       DefPred ("True", 0, Pi ("P", TProp, Pi ("_", Var "P", Var "P"))),
+      (* [WHY] Operator 2026-12-09 ("define some types"): False is the proposition that implies
+         every proposition, as True is defined above; ex falso (pst_false_elim) is then the
+         eliminable postulate fn P h => h P. *)
+      DefPred ("False", 0, Pi ("P", TProp, Var "P")),
       (* [WHY] The empty class and the universal class are the comprehensions {x | False} and
          {x | True} (as in NBGCompiler), so membership in them is the Kappa definition. *)
       DefClass ("EmptySet", App (Const "Kappa", Lam ("x", TClass, Const "False"))),
@@ -2023,6 +2069,9 @@ struct
     | InL (a, b, x) => List.concat (List.map constsOf [a, b, x])
     | InR (a, b, x) => List.concat (List.map constsOf [a, b, x])
     | SumRec (a, b, p, l, r, v) => List.concat (List.map constsOf [a, b, p, l, r, v])
+    | TW (a, b) => List.concat (List.map constsOf [a, b])
+    | Sup (a, b, x, s) => List.concat (List.map constsOf [a, b, x, s])
+    | WRec (a, b, p, e, t) => List.concat (List.map constsOf [a, b, p, e, t])
     | TTree a => List.concat (List.map constsOf [a])
     | Leaf (a, x) => List.concat (List.map constsOf [a, x])
     | Branch (a, l, r) => List.concat (List.map constsOf [a, l, r])
@@ -2144,6 +2193,9 @@ struct
     | InL (a, b, x) => InL ((unfoldDefs a), (unfoldDefs b), (unfoldDefs x))
     | InR (a, b, x) => InR ((unfoldDefs a), (unfoldDefs b), (unfoldDefs x))
     | SumRec (a, b, p, l, r, v) => SumRec ((unfoldDefs a), (unfoldDefs b), (unfoldDefs p), (unfoldDefs l), (unfoldDefs r), (unfoldDefs v))
+    | TW (a, b) => TW (unfoldDefs a, unfoldDefs b)
+    | Sup (a, b, x, s) => Sup (unfoldDefs a, unfoldDefs b, unfoldDefs x, unfoldDefs s)
+    | WRec (a, b, p, e, t) => WRec (unfoldDefs a, unfoldDefs b, unfoldDefs p, unfoldDefs e, unfoldDefs t)
     | TTree a => TTree (unfoldDefs a)
     | Leaf (a, x) => Leaf ((unfoldDefs a), (unfoldDefs x))
     | Branch (a, l, r) => Branch ((unfoldDefs a), (unfoldDefs l), (unfoldDefs r))
@@ -2180,6 +2232,7 @@ struct
           case t of
             App (f, x) => App (expose f, expose x)
           | SumRec (a, b, p, l, r, v) => SumRec (a, b, p, l, r, expose v)
+          | WRec (a, b, p, e, t) => WRec (a, b, p, e, expose t)
           | TreeRec (a, p, l, b, t) => TreeRec (a, p, l, b, expose t)
           | ListRec (a, p, b, s, t) => ListRec (a, p, b, s, expose t)
           | Fst x => Fst (expose x)
@@ -2207,6 +2260,9 @@ struct
             | (InR (a, b, x), InR (a2, b2, x2)) => both [a, b, x] [a2, b2, x2]
             | (SumRec (a, b, p, l, r, v), SumRec (a2, b2, p2, l2, r2, v2)) => both [a, b, p, l, r, v] [a2, b2, p2, l2, r2, v2]
             | (TTree a, TTree a2) => both [a] [a2]
+            | (TW (a, b), TW (a2, b2)) => both [a, b] [a2, b2]
+            | (Sup (a, b, x, s), Sup (a2, b2, x2, s2)) => both [a, b, x, s] [a2, b2, x2, s2]
+            | (WRec (a, b, p, e, t), WRec (a2, b2, p2, e2, t2)) => both [a, b, p, e, t] [a2, b2, p2, e2, t2]
             | (Leaf (a, x), Leaf (a2, x2)) => both [a, x] [a2, x2]
             | (Branch (a, l, r), Branch (a2, l2, r2)) => both [a, l, r] [a2, l2, r2]
             | (TreeRec (a, p, l, b, t), TreeRec (a2, p2, l2, b2, t2)) => both [a, p, l, b, t] [a2, p2, l2, b2, t2]
@@ -2448,6 +2504,50 @@ struct
         end
 
     (* Fixed positive sums and trees live in Type, including Prop carriers. *)
+    (* [WHY] W-types (operator 2026-12-09, #8226): the rules of foundations
+       (130_classes_as_types.tex, "Rules of W-types and M-types"). The family B : A -> Type
+       is a term, so W binds nothing. Model: the least class closed under sup (MKTD1
+       def_w_type, thm_w_type_introduction / induction / inversion); for a set signature it is
+       the union of the stages W_n. *)
+    | TW (a, b) =>
+        let
+          fun level t = case t of TProp => 0 | Universe n => n
+                                | _ => raise TypeError "W: labels are not a type"
+          val la = level (sortOfIn signatureCtx ctx a)
+          val lb =
+            case eval [] (inferIn signatureCtx ctx b) of
+              Pi (_, dom, cod) =>
+                if not (conv [] dom a) then raise TypeError "W: the arity family has the wrong domain"
+                else (case cod of TProp => 0 | Universe n => n
+                                | _ => raise TypeError "W: the arity family must land in Type or Prop")
+            | _ => raise TypeError "W expects an arity family over its labels"
+        in Universe (Int.max (la, lb)) end
+    | Sup (a, b, x, s) =>
+        let
+          val wTy = TW (a, b)
+          val _ = sortOfIn signatureCtx ctx wTy
+          val _ = checkIn signatureCtx ctx x a
+          val y = fresh "branch" (freeVars a @ freeVars b @ freeVars x)
+          val _ = checkIn signatureCtx ctx s (Pi (y, App (b, x), wTy))
+        in wTy end
+    | WRec (a, b, p, e, target) =>
+        let
+          val wTy = TW (a, b)
+          val _ = sortOfIn signatureCtx ctx wTy
+          val _ = checkIn signatureCtx ctx target wTy
+          val _ = checkRecursorMotive signatureCtx ctx "WRec" "tree" wTy p
+          val used = freeVars a @ freeVars b @ freeVars p
+          val x = fresh "label" used
+          val sv = fresh "subtrees" (x :: used)
+          val y = fresh "branch" (sv :: x :: used)
+          val k = fresh "values" (y :: sv :: x :: used)
+          (* e : Pi (x : A) (s : B x -> W) (k : Pi (y : B x), P (s y)), P (sup x s) *)
+          val stepTy =
+            Pi (x, a, Pi (sv, Pi (y, App (b, Var x), wTy),
+              Pi (k, Pi (y, App (b, Var x), App (p, App (Var sv, Var y))),
+                App (p, Sup (a, b, Var x, Var sv)))))
+          val _ = checkIn signatureCtx ctx e stepTy
+        in eval [] (App (p, target)) end
     | TSum (a, b) =>
         let fun level t = case sortOfIn signatureCtx ctx t of
                   TProp => 0 | Universe n => n
@@ -3962,6 +4062,17 @@ struct
     ("pst_false_elim", Pi ("P", TProp, Pi ("_", Const "False", Var "P"))),
     ("pst_dneg_elim", Pi ("P", TProp, Pi ("_", Impl (Impl (Var "P") (Const "False")) (Const "False"), Var "P"))),
     ("pst_peirce", Pi ("P", TProp, Pi ("Q", TProp, Pi ("_", Impl (Impl (Var "P") (Var "Q")) (Var "P"), Var "P")))),
+    (* [WHY] #8226 (operator 2026-12-09): with W-types, Nat, List and Tree are definitions; their
+       induction principles need function extensionality (a node is sup(a, s) for every family
+       s) and the uniqueness of the proof of True (the unit label). Both hold in the set model:
+       Pi types are sets of functions (graphs), and Prop = {false, true}. *)
+    ("pst_funext",
+      Pi ("A", Universe 0, Pi ("B", Pi ("_", Var "A", Universe 0),
+        Pi ("f", Pi ("x", Var "A", App (Var "B", Var "x")), Pi ("g", Pi ("x", Var "A", App (Var "B", Var "x")),
+          Pi ("_", Pi ("x", Var "A", Id (App (Var "B", Var "x"), App (Var "f", Var "x"), App (Var "g", Var "x"))),
+            Id (Pi ("x", Var "A", App (Var "B", Var "x")), Var "f", Var "g"))))))),
+    ("pst_proof_irrelevance",
+      Pi ("P", TProp, Pi ("p", Var "P", Pi ("q", Var "P", Id (Var "P", Var "p", Var "q"))))),
     ("pst_empty_no_elements", Pi ("z", TClass, Pi ("_", In (Var "z") EmptySet, Const "False"))),
     ("axm_heredity", Forall "A" TClass (Forall "B" TClass (Impl (And (Subset (Var "A") (Var "B")) (IsSet (Var "B"))) (IsSet (Var "A"))))),
     ("axm_exponent", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (Power (Var "x"))))),
@@ -8972,6 +9083,9 @@ struct
       | InL (a, b, x) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, x]
       | InR (a, b, x) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, x]
       | SumRec (a, b, p, l, r, v) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, p, l, r, v]
+      | TW (a, b) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b]
+      | Sup (a, b, x, s) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, x, s]
+      | WRec (a, b, p, e, t) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, b, p, e, t]
       | TTree a => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a]
       | Leaf (a, x) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, x]
       | Branch (a, l, r) => List.foldl (fn (u, used) => axiomsUsedInTerm u used) acc [a, l, r]
@@ -9308,7 +9422,14 @@ struct
     val inlineEmpty = inlineConsts [("pst_empty_set", emptySetProof),
                                     ("pst_empty_no_elements", emptyNoElements)]
   in
+    (* [WHY] ex falso is eliminable and its justification uses no postulate, so the other
+       justifications may cite it: it is replaced by its proof before they are checked *)
+    val inlineFalseElim =
+      inlineConsts [("pst_false_elim", Lam ("P", TProp, Lam ("h", Pi ("Q", TProp, Var "Q"), App (Var "h", Var "P"))))]
     val eliminablePostulates : (string * Term) list = [
+      (* h is annotated with the definiens of False: application does not unfold definitions,
+         conversion against the declared type does *)
+      ("pst_false_elim", Lam ("P", TProp, Lam ("h", Pi ("Q", TProp, Var "Q"), App (Var "h", Var "P")))),
       ("pst_empty_no_elements", emptyNoElements),
       ("pst_empty_set", emptySetProof),
       ("pst_empty_ord", Pair (transEmpty, fromEmpty Trans)),
@@ -9329,14 +9450,16 @@ struct
   (* [WHY] #8114: every other postulate of MKTD2, classified once. Kinds:
        "logic"   - a law of classical logic (MKTD1: the propositional axioms A0-A13);
        "system"  - a law of the type Nat of MKTD2-system, not a statement about classes;
+       "type theory" - a principle of the type theory that holds in its set model (#8226);
        "theorem" - a theorem of MKTD1, assumed in MKTD2 until it is derived there; the note names
                    the MKTD1 entry that proves it, or says why the MKTD2 form differs.
      Together with mktdAxiomTable and eliminablePostulates this covers every pst_ and axm_ postulate of
      globalTheoremContext; the load-time check below refuses an unclassified one. *)
   val mktd2PostulateTable : (string * string * string) list = [
-    ("pst_false_elim", "logic", "ex falso quodlibet"),
     ("pst_dneg_elim", "logic", "double negation elimination (MKTD1 A12, excluded middle)"),
     ("pst_peirce", "logic", "Peirce's law"),
+    ("pst_funext", "type theory", "function extensionality (Type_0); holds in the set model, where a function is its graph"),
+    ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
     ("pst_peano_zero_not_succ", "system", "0 is not a successor in the type Nat"),
     ("pst_peano_succ_inj", "system", "the successor of the type Nat is injective"),
     ("pst_cardof_omega", "theorem", "|omega| = omega under MKTD1 3.41 def_cardinality; the MKTD1 core proves this equality (lem_omega_card_eq); in MKTD2 CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open"),
@@ -9422,7 +9545,7 @@ struct
                       SOME (_, t) => t
                     | NONE => raise Fail ("eliminablePostulates: unknown postulate " ^ name)
          in
-           check contextWithoutEliminable prf ty
+           check contextWithoutEliminable (inlineFalseElim prf) ty
            handle TypeError msg =>
              raise Fail ("eliminablePostulates: justification of " ^ name ^ " failed: " ^ msg)
          end)
@@ -10002,6 +10125,9 @@ struct
     | InL _ => raise Fail "Dedukti export: sums and trees are not supported"
     | InR _ => raise Fail "Dedukti export: sums and trees are not supported"
     | SumRec _ => raise Fail "Dedukti export: sums and trees are not supported"
+    | TW _ => raise Fail "Dedukti export: W-types are not supported"
+    | Sup _ => raise Fail "Dedukti export: W-types are not supported"
+    | WRec _ => raise Fail "Dedukti export: W-types are not supported"
     | TTree _ => raise Fail "Dedukti export: sums and trees are not supported"
     | Leaf _ => raise Fail "Dedukti export: sums and trees are not supported"
     | Branch _ => raise Fail "Dedukti export: sums and trees are not supported"
