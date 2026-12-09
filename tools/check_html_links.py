@@ -94,7 +94,7 @@ def outline_errors(path):
             if name == "Schema" and rest:  # "Thm Schema thm_x": the kind has two words
                 kind, name = f"{kind} {name}", rest[0]
             rows.append((num, kind, name))
-        elif line.startswith(("Typ ", "Con ", "Sort ")):  # unnumbered MKTD1 declarations
+        elif line.startswith(("Typ ", "Symb ", "Sort ")):  # unnumbered MKTD1 declarations; "Notation" and "#" lines are not rows
             kind, name, *rest = line.split()
             if name == "Schema" and rest:  # "Sort Schema Expression"
                 kind, name = f"{kind} {name}", rest[0]
@@ -116,7 +116,7 @@ def outline_errors(path):
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
-        if system == "MKTD1" and kind in ("Typ", "Con", "Sort", "Sort Schema"):
+        if system == "MKTD1" and kind in ("Typ", "Symb", "Sort", "Sort Schema"):
             # MKTD1 symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
             destination = href if href.startswith("symbols/") else "symbols/"
         elif system == "MKTD1":
@@ -126,7 +126,7 @@ def outline_errors(path):
         elif number.startswith("NBG-"):
             group = {"thm": "theorems", "axm": "axioms", "def": "definitions"}[name.partition("_")[0]]
             destination = f"{group}/{name}.html"
-        elif kind in ("Con", "Typ"):  # declarations link to their symbol pages
+        elif kind in ("Symb", "Typ"):  # declarations link to their symbol pages
             destination = symbols.get(name)
         else:
             group = "axioms" if kind == "Axm" else "postulates"
