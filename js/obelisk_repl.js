@@ -254,6 +254,11 @@ class ObeliskREPL {
     return finalReport;
   }
 
+  theoryLevelLabel(level) {
+    // Older programs used a shared level name. The browser checks MKTD2 proof terms.
+    return level === 'MKTD' ? 'MKTD2 (legacy theory declaration)' : level || 'NBG_Predicative';
+  }
+
   renderReport(r, presetTitle = null) {
     const lines = [];
     const bar = '════════════════════════════════════════════════════════════════════════';
@@ -262,7 +267,7 @@ class ObeliskREPL {
       lines.push(`Preset: ${presetTitle}`);
     }
     lines.push(`Engine: ${r.engine} (${r.elapsed_ms || 0} ms)`);
-    lines.push(`Active Theory Level: ${r.theory || 'NBG_Predicative'} (MKTD2-system Formulas-as-Types)`);
+    lines.push(`Active Theory Level: ${this.theoryLevelLabel(r.theory)} (MKTD2-system Formulas-as-Types)`);
     lines.push(bar);
 
     if (r.defined_formulas && r.defined_formulas.length > 0) {
@@ -325,7 +330,7 @@ class ObeliskREPL {
       this.goalBoxEl.innerHTML =
         `<div style="color:#10b981;font-weight:700;margin-bottom:6px;">[COMPILED &amp; VERIFIED IN MKTD2-SYSTEM]</div>` +
         `<div><strong>Engine:</strong> ${this.escapeHtml(r.engine)}</div>` +
-        `<div><strong>Theory Level:</strong> <code>${this.escapeHtml(r.theory)}</code></div>` +
+        `<div><strong>Theory Level:</strong> <code>${this.escapeHtml(this.theoryLevelLabel(r.theory))}</code></div>` +
         `<div style="margin-top:8px;"><strong>Defined Formula Types (Fm_Expre):</strong> ${fCount}</div>` +
         fList +
         `<div style="margin-top:8px;"><strong>Verified Proof Terms (Prf):</strong> ${tCount}</div>` +
