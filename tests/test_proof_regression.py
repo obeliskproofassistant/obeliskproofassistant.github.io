@@ -562,8 +562,8 @@ class TestProofRegression(unittest.TestCase):
         for anchor in ('id="dunaev-pair"', 'id="class-list"', 'id="context"', 'id="mktd1"', 'id="status"'):
             self.assertIn(anchor, g_html)
 
-        # T6 & T7: obelisk_ai.html definitions, typing rules, and 2nd worked example without bot (moved from index.html per user request)
-        ai_path = os.path.join(SITE_DIR, "obelisk_ai.html")
+        # T6 & T7: reading-a-proof/index.html definitions, typing rules, and 2nd worked example without bot (moved from index.html per user request)
+        ai_path = os.path.join(SITE_DIR, "reading-a-proof/index.html")
         with open(ai_path, "r", encoding="utf-8") as f:
             ai_html = f.read()
         self.assertIn("variable context Δ", ai_html)

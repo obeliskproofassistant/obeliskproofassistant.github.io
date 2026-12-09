@@ -9,7 +9,7 @@ except ImportError:
 
 
 HOME = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
-OUTLINES = (Path(__file__).resolve().parents[1] / "outlines.html").as_uri()
+OUTLINES = (Path(__file__).resolve().parents[1] / "outlines/index.html").as_uri()
 
 
 @unittest.skipUnless(sync_playwright, "requires Playwright with Chromium")
@@ -35,8 +35,8 @@ class TestPortalOutlines(unittest.TestCase):
                     else:
                         self.assertLess(intro["x"], outline["x"])
                         self.assertEqual(intro["y"], outline["y"])
-                    # 2026-12-08: the viewer is outlines.html, framed by the portal as #outlines-pane.
-                    link_outlines = page.locator('#portal-nav-actions a[href="outlines.html"]')
+                    # 2026-12-08: the viewer is outlines/index.html, framed by the portal as #outlines-pane.
+                    link_outlines = page.locator('#portal-nav-actions a[href="outlines/index.html"]')
                     self.assertEqual(link_outlines.inner_text().strip(), "Outlines")
                     viewer = page.frame_locator("#outlines-pane")
                     frame = viewer.frame_locator("#portal-outline")

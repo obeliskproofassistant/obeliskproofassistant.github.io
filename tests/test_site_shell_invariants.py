@@ -208,12 +208,12 @@ class TestSiteShellInvariants(unittest.TestCase):
         about = (REPO_DIR / "about.html").read_text(encoding="utf-8")
         for term in required_terms:
             self.assertIn(term, about)
-        guide = (REPO_DIR / "obelisk_ai.html").read_text(encoding="utf-8")
+        guide = (REPO_DIR / "reading-a-proof/index.html").read_text(encoding="utf-8")
         self.assertIn("MKTD1 · Sequent derivations", guide)
         self.assertIn("MKTD2 · Terms and their types", guide)
         for redirect_name in ("ai.html", "ai_version.html"):
             redirect_content = (REPO_DIR / redirect_name).read_text(encoding="utf-8")
-            self.assertIn("url=obelisk_ai.html", redirect_content, f"{redirect_name} must redirect to obelisk_ai.html")
+            self.assertIn("url=reading-a-proof/index.html", redirect_content, f"{redirect_name} must redirect to reading-a-proof/index.html")
 
     def test_zero_emojis_in_site_shell_and_tests(self) -> None:
         offenders = []

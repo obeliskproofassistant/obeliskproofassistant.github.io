@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-test_ai_portal.py — Regression checks for the canonical technical reference page (`obelisk_ai.html`).
+test_ai_portal.py — Regression checks for the canonical technical reference page (`reading-a-proof/index.html`).
 
-Invariants (`obelisk_ai.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`):
-  - `ai.html` and `ai_version.html` redirect to `obelisk_ai.html`;
-  - `obelisk_ai.html` links to the SML-generated indexes and JSON reports
+Invariants (`reading-a-proof/index.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`):
+  - `ai.html` and `ai_version.html` redirect to `reading-a-proof/index.html`;
+  - `reading-a-proof/index.html` links to the SML-generated indexes and JSON reports
     (`generated/MKTD1/mktd1_entries.html`, `generated/MKTD2/nbg_library.html`, `generated/theory_db.json`,
     `generated/nbg_library.json`) and contains zero hardcoded stale theorem/entry counts;
-  - `obelisk_ai.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD2
+  - `reading-a-proof/index.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD2
     (`program/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
     the separate `.nbg` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`)
     and untrusted previews (`repl.html` / `js/obelisk_engine.js`).
@@ -18,8 +18,8 @@ import re
 import unittest
 
 REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-CANONICAL_PAGE = "obelisk_ai.html"
-DEV_DOC = "obelisk_ai.html.dev.md"
+CANONICAL_PAGE = "reading-a-proof/index.html"
+DEV_DOC = "reading-a-proof/index.html.dev.md"
 REDIRECT_PAGES = ["ai.html", "ai_version.html"]
 
 
@@ -35,8 +35,8 @@ class TestAIPortal(unittest.TestCase):
         for alias in REDIRECT_PAGES:
             content = self.contents[alias]
             self.assertIn('http-equiv="refresh"', content)
-            self.assertIn("url=obelisk_ai.html", content)
-            self.assertIn('href="obelisk_ai.html"', content)
+            self.assertIn("url=reading-a-proof/index.html", content)
+            self.assertIn('href="reading-a-proof/index.html"', content)
             self.assertLess(len(content), 1500, f"{alias} must be a lightweight redirect")
 
     def test_canonical_portal_links_generated_reports_without_hardcoded_counts(self):
@@ -65,7 +65,7 @@ class TestAIPortal(unittest.TestCase):
         for pat in forbidden_stale_counts:
             self.assertIsNone(
                 re.search(pat, content, re.IGNORECASE),
-                f"obelisk_ai.html must not contain hardcoded count matching {pat!r}",
+                f"reading-a-proof/index.html must not contain hardcoded count matching {pat!r}",
             )
 
     def test_ai_portal_reports_dunaev_and_kuratowski_distinction(self):

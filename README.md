@@ -8,7 +8,7 @@ Goals of the site, and how to tell whether each is reached: `GOALS.txt`, `GOALS_
 
 | Path | Contents | Who writes it |
 |---|---|---|
-| `index.html`, `about.html`, `obelisk_ai.html`, `points_of_view.html`, `repl.html`, `embedding.html`, `classic.html`, `yoneda_ai.html`, `mymap.html` | hand-maintained site pages | people and agents (see `<page>.dev.md` where present) |
+| `index.html`, `about.html`, `reading-a-proof/index.html`, `principles/index.html`, `repl.html`, `embedding.html`, `classic.html`, `yoneda_ai.html`, `mymap.html` | hand-maintained site pages | people and agents (see `<page>.dev.md` where present) |
 | `generated/` | the entity database, entry pages, symbol pages, JSON and text mirrors | **only** the SML generators in `set_theory_prover/program/` |
 | `foundations.pdf` | the book, built from `/botworkspace/foundations/001_foundations.tex` | LaTeX build |
 | `docs/` | a few explanatory documents rendered from Markdown (`docs/*.md` to `docs/*.html`) | `python3 /botworkspace/tools/render_site_markdown.py` |
