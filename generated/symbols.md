@@ -778,21 +778,21 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **LaTeX**: `\mathsf{set\text{-}valued}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-valued-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_is_set_valued (3.28)): ∀(F:Class)((F set-valued) ⟷ ∀(x:Class)((x ∈ Dom(F)) —→ (F(x) set))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_is_set_valued (3.28)): ∀(F:Class)((F set-valued) ⟷ ∀(x:Class)((x ∈ Dom(F)) ⟶ (F(x) set))).
 
 ### 112. `concentrated set values` (Has concentrated set values unary multi-word predicate symbol)
 - **ASCII**: `concentrated set values`
 - **LaTeX**: `\mathsf{concentrated\ set\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/concentrated-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "concentrated set values")] Formal Definition (def_has_concentrated_values (3.29)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) —→ ({y | (x,y) ∈ F} singleton))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "concentrated set values")] Formal Definition (def_has_concentrated_values (3.29)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) ⟶ ({y | (x,y) ∈ F} singleton))).
 
 ### 113. `flat proper values` (Has flat proper values unary multi-word predicate symbol)
 - **ASCII**: `flat proper values`
 - **LaTeX**: `\mathsf{flat\ proper\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/flat-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "flat proper values")] Formal Definition (def_flat_values (3.30)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) —→ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "flat proper values")] Formal Definition (def_flat_values (3.30)): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) ⟶ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
 
 ### 114. `family` (Is a family unary predicate symbol)
 - **ASCII**: `family`
@@ -820,7 +820,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **LaTeX**: `\mathsf{injective}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/injective-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "injective")] Formal Definition (def_injective_class_function (3.33)): ∀(F:Class)((F injective) ⟷ ((F class-function) ∧ ∀(x:Class)∀(y:Class)(((x ∈ Dom(F)) ∧ ((y ∈ Dom(F)) ∧ (F(x) = F(y)))) —→ (x = y)))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "injective")] Formal Definition (def_injective_class_function (3.33)): ∀(F:Class)((F injective) ⟷ ((F class-function) ∧ ∀(x:Class)∀(y:Class)(((x ∈ Dom(F)) ∧ ((y ∈ Dom(F)) ∧ (F(x) = F(y)))) ⟶ (x = y)))).
 
 ### 118. `function` (Is a set-sized function unary predicate symbol)
 - **ASCII**: `function`
@@ -841,7 +841,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (236 registered tokens a
 - **LaTeX**: `\mathsf{semi\text{-}singleton}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/semi-singleton-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_semi_singleton (3.35)): At-most-one-element class: ∀(s:Class)((s semi-singleton) ⟷ ∀(u:Class)∀(v:Class)(((u ∈ s) ∧ (v ∈ s)) —→ (u = v))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_semi_singleton (3.35)): At-most-one-element class: ∀(s:Class)((s semi-singleton) ⟷ ∀(u:Class)∀(v:Class)(((u ∈ s) ∧ (v ∈ s)) ⟶ (u = v))).
 
 ### 121. `sss` (Semi-singleton subset binary predicate symbol)
 - **ASCII**: `sss`

@@ -23,183 +23,183 @@ Classical propositional calculus axiom schemas (A01-A13) and Modus Ponens.
 ### 1.01 `axm_prop_weakening` — A01 (Axiom)
 
 - **Identifier:** `axm_prop_weakening` (entry `1.01`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(⟦𝛂⟧—→(⟦𝛃⟧—→⟦𝛂⟧))`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧))`
+- **Formula (Unicode):** `(⟦𝛂⟧⟶(⟦𝛃⟧⟶⟦𝛂⟧))`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧⟶(⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `PA1_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_weakening (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_weakening.html](MKTD1/axioms/axm_prop_weakening.html)
+- **Standalone Certificate:** [proofs/axm_prop_weakening.html](../MKTD1/axioms/axm_prop_weakening.html)
 
 ### 1.02 `axm_prop_frege` — A02 (Axiom)
 
 - **Identifier:** `axm_prop_frege` (entry `1.02`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `((⟦𝛂⟧—→(⟦𝛃⟧—→⟦𝛄⟧))—→((⟦𝛂⟧—→⟦𝛃⟧)—→(⟦𝛂⟧—→⟦𝛄⟧)))`
-- **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛄@Fm.Expression]⟧))—→((⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧)—→(⟦[𝛂@Fm.Expression]⟧—→⟦[𝛄@Fm.Expression]⟧)))`
+- **Formula (Unicode):** `((⟦𝛂⟧⟶(⟦𝛃⟧⟶⟦𝛄⟧))⟶((⟦𝛂⟧⟶⟦𝛃⟧)⟶(⟦𝛂⟧⟶⟦𝛄⟧)))`
+- **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟶(⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛄@Fm.Expression]⟧))⟶((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧)⟶(⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛄@Fm.Expression]⟧)))`
 - **Proof Term:** `PA2_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_frege (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm), (𝛄:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_frege.html](MKTD1/axioms/axm_prop_frege.html)
+- **Standalone Certificate:** [proofs/axm_prop_frege.html](../MKTD1/axioms/axm_prop_frege.html)
 
 ### 1.03 `axm_prop_conj_left` — A03 (Axiom)
 
 - **Identifier:** `axm_prop_conj_left` (entry `1.03`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `((⟦𝛂⟧∧⟦𝛃⟧)—→⟦𝛂⟧)`
-- **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧∧⟦[𝛃@Fm.Expression]⟧)—→⟦[𝛂@Fm.Expression]⟧)`
+- **Formula (Unicode):** `((⟦𝛂⟧∧⟦𝛃⟧)⟶⟦𝛂⟧)`
+- **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧∧⟦[𝛃@Fm.Expression]⟧)⟶⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `PA3_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_conj_left (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_conj_left.html](MKTD1/axioms/axm_prop_conj_left.html)
+- **Standalone Certificate:** [proofs/axm_prop_conj_left.html](../MKTD1/axioms/axm_prop_conj_left.html)
 
 ### 1.04 `axm_prop_conj_right` — A04 (Axiom)
 
 - **Identifier:** `axm_prop_conj_right` (entry `1.04`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `((⟦𝛂⟧∧⟦𝛃⟧)—→⟦𝛃⟧)`
-- **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧∧⟦[𝛃@Fm.Expression]⟧)—→⟦[𝛃@Fm.Expression]⟧)`
+- **Formula (Unicode):** `((⟦𝛂⟧∧⟦𝛃⟧)⟶⟦𝛃⟧)`
+- **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧∧⟦[𝛃@Fm.Expression]⟧)⟶⟦[𝛃@Fm.Expression]⟧)`
 - **Proof Term:** `PA4_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_conj_right (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_conj_right.html](MKTD1/axioms/axm_prop_conj_right.html)
+- **Standalone Certificate:** [proofs/axm_prop_conj_right.html](../MKTD1/axioms/axm_prop_conj_right.html)
 
 ### 1.05 `axm_prop_conj_intro` — A05 (Axiom)
 
 - **Identifier:** `axm_prop_conj_intro` (entry `1.05`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(⟦𝛂⟧—→(⟦𝛃⟧—→(⟦𝛂⟧∧⟦𝛃⟧)))`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→(⟦[𝛂@Fm.Expression]⟧∧⟦[𝛃@Fm.Expression]⟧)))`
+- **Formula (Unicode):** `(⟦𝛂⟧⟶(⟦𝛃⟧⟶(⟦𝛂⟧∧⟦𝛃⟧)))`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧⟶(⟦[𝛃@Fm.Expression]⟧⟶(⟦[𝛂@Fm.Expression]⟧∧⟦[𝛃@Fm.Expression]⟧)))`
 - **Proof Term:** `PA5_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_conj_intro (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Kernel Note:** Conjunction Introduction (⟦𝛂⟧ —→ (⟦𝛃⟧ —→ (⟦𝛂⟧ ∧ ⟦𝛃⟧))). Paired in the kernel with the biconditional equivalence definition def_iff (PIffDef_prf in 05_rules.ML: (((𝛂 —→ 𝛃) ∧ (𝛃 —→ 𝛂)) —→ (𝛂 ⟷ 𝛃)) ∧ ((𝛂 ⟷ 𝛃) —→ ((𝛂 —→ 𝛃) ∧ (𝛃 —→ 𝛂)))).
-- **Standalone Certificate:** [proofs/axm_prop_conj_intro.html](MKTD1/axioms/axm_prop_conj_intro.html)
+- **Kernel Note:** Conjunction Introduction (⟦𝛂⟧ ⟶ (⟦𝛃⟧ ⟶ (⟦𝛂⟧ ∧ ⟦𝛃⟧))). Paired in the kernel with the biconditional equivalence definition def_iff (PIffDef_prf in 05_rules.ML: (((𝛂 ⟶ 𝛃) ∧ (𝛃 ⟶ 𝛂)) ⟶ (𝛂 ⟷ 𝛃)) ∧ ((𝛂 ⟷ 𝛃) ⟶ ((𝛂 ⟶ 𝛃) ∧ (𝛃 ⟶ 𝛂)))).
+- **Standalone Certificate:** [proofs/axm_prop_conj_intro.html](../MKTD1/axioms/axm_prop_conj_intro.html)
 
 ### 1.06 `axm_prop_disj_left` — A06 (Axiom)
 
 - **Identifier:** `axm_prop_disj_left` (entry `1.06`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(⟦𝛂⟧—→(⟦𝛂⟧∨⟦𝛃⟧))`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛂@Fm.Expression]⟧∨⟦[𝛃@Fm.Expression]⟧))`
+- **Formula (Unicode):** `(⟦𝛂⟧⟶(⟦𝛂⟧∨⟦𝛃⟧))`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧⟶(⟦[𝛂@Fm.Expression]⟧∨⟦[𝛃@Fm.Expression]⟧))`
 - **Proof Term:** `PA6_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_disj_left (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_disj_left.html](MKTD1/axioms/axm_prop_disj_left.html)
+- **Standalone Certificate:** [proofs/axm_prop_disj_left.html](../MKTD1/axioms/axm_prop_disj_left.html)
 
 ### 1.07 `axm_prop_disj_right` — A07 (Axiom)
 
 - **Identifier:** `axm_prop_disj_right` (entry `1.07`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(⟦𝛃⟧—→(⟦𝛂⟧∨⟦𝛃⟧))`
-- **Scheme of Types (Unicode):** `(⟦[𝛃@Fm.Expression]⟧—→(⟦[𝛂@Fm.Expression]⟧∨⟦[𝛃@Fm.Expression]⟧))`
+- **Formula (Unicode):** `(⟦𝛃⟧⟶(⟦𝛂⟧∨⟦𝛃⟧))`
+- **Schema of Types (Unicode):** `(⟦[𝛃@Fm.Expression]⟧⟶(⟦[𝛂@Fm.Expression]⟧∨⟦[𝛃@Fm.Expression]⟧))`
 - **Proof Term:** `PA7_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_disj_right (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_disj_right.html](MKTD1/axioms/axm_prop_disj_right.html)
+- **Standalone Certificate:** [proofs/axm_prop_disj_right.html](../MKTD1/axioms/axm_prop_disj_right.html)
 
 ### 1.08 `axm_prop_disj_elim` — A08 (Axiom)
 
 - **Identifier:** `axm_prop_disj_elim` (entry `1.08`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `((⟦𝛂⟧—→⟦𝛄⟧)—→((⟦𝛃⟧—→⟦𝛄⟧)—→((⟦𝛂⟧∨⟦𝛃⟧)—→⟦𝛄⟧)))`
-- **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧—→⟦[𝛄@Fm.Expression]⟧)—→((⟦[𝛃@Fm.Expression]⟧—→⟦[𝛄@Fm.Expression]⟧)—→((⟦[𝛂@Fm.Expression]⟧∨⟦[𝛃@Fm.Expression]⟧)—→⟦[𝛄@Fm.Expression]⟧)))`
+- **Formula (Unicode):** `((⟦𝛂⟧⟶⟦𝛄⟧)⟶((⟦𝛃⟧⟶⟦𝛄⟧)⟶((⟦𝛂⟧∨⟦𝛃⟧)⟶⟦𝛄⟧)))`
+- **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛄@Fm.Expression]⟧)⟶((⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛄@Fm.Expression]⟧)⟶((⟦[𝛂@Fm.Expression]⟧∨⟦[𝛃@Fm.Expression]⟧)⟶⟦[𝛄@Fm.Expression]⟧)))`
 - **Proof Term:** `PA8_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_disj_elim (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm), (𝛄:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_disj_elim.html](MKTD1/axioms/axm_prop_disj_elim.html)
+- **Standalone Certificate:** [proofs/axm_prop_disj_elim.html](../MKTD1/axioms/axm_prop_disj_elim.html)
 
 ### 1.09 `axm_prop_neg_elim` — A09 (Axiom)
 
 - **Identifier:** `axm_prop_neg_elim` (entry `1.09`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `((¬⟦𝛂⟧)—→(⟦𝛂⟧—→⊥))`
-- **Scheme of Types (Unicode):** `((¬⟦[𝛂@Fm.Expression]⟧)—→(⟦[𝛂@Fm.Expression]⟧—→⊥))`
+- **Formula (Unicode):** `((¬⟦𝛂⟧)⟶(⟦𝛂⟧⟶⊥))`
+- **Schema of Types (Unicode):** `((¬⟦[𝛂@Fm.Expression]⟧)⟶(⟦[𝛂@Fm.Expression]⟧⟶⊥))`
 - **Proof Term:** `PA9_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_neg_elim (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm)]`
-- **Kernel Note:** Negation Elimination (Contradiction to Bottom): (¬⟦𝛂⟧) —→ (⟦𝛂⟧ —→ ⊥).
-- **Standalone Certificate:** [proofs/axm_prop_neg_elim.html](MKTD1/axioms/axm_prop_neg_elim.html)
+- **Kernel Note:** Negation Elimination (Contradiction to Bottom): (¬⟦𝛂⟧) ⟶ (⟦𝛂⟧ ⟶ ⊥).
+- **Standalone Certificate:** [proofs/axm_prop_neg_elim.html](../MKTD1/axioms/axm_prop_neg_elim.html)
 
 ### 1.10 `axm_prop_neg_intro` — A10 (Axiom)
 
 - **Identifier:** `axm_prop_neg_intro` (entry `1.10`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `((⟦𝛂⟧—→⟦𝛃⟧)—→((⟦𝛂⟧—→¬⟦𝛃⟧)—→¬⟦𝛂⟧))`
-- **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧)—→((⟦[𝛂@Fm.Expression]⟧—→¬⟦[𝛃@Fm.Expression]⟧)—→¬⟦[𝛂@Fm.Expression]⟧))`
+- **Formula (Unicode):** `((⟦𝛂⟧⟶⟦𝛃⟧)⟶((⟦𝛂⟧⟶¬⟦𝛃⟧)⟶¬⟦𝛂⟧))`
+- **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧)⟶((⟦[𝛂@Fm.Expression]⟧⟶¬⟦[𝛃@Fm.Expression]⟧)⟶¬⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `PA10_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_neg_intro (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Kernel Note:** Negation Introduction (Reductio Ad Absurdum): (⟦𝛂⟧ —→ ⟦𝛃⟧) —→ ((⟦𝛂⟧ —→ ¬⟦𝛃⟧) —→ ¬⟦𝛂⟧).
-- **Standalone Certificate:** [proofs/axm_prop_neg_intro.html](MKTD1/axioms/axm_prop_neg_intro.html)
+- **Kernel Note:** Negation Introduction (Reductio Ad Absurdum): (⟦𝛂⟧ ⟶ ⟦𝛃⟧) ⟶ ((⟦𝛂⟧ ⟶ ¬⟦𝛃⟧) ⟶ ¬⟦𝛂⟧).
+- **Standalone Certificate:** [proofs/axm_prop_neg_intro.html](../MKTD1/axioms/axm_prop_neg_intro.html)
 
 ### 1.11 `axm_prop_ex_falso` — A11 (Axiom)
 
 - **Identifier:** `axm_prop_ex_falso` (entry `1.11`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(⊥—→⟦𝛂⟧)`
-- **Scheme of Types (Unicode):** `(⊥—→⟦[𝛂@Fm.Expression]⟧)`
+- **Formula (Unicode):** `(⊥⟶⟦𝛂⟧)`
+- **Schema of Types (Unicode):** `(⊥⟶⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `PA11_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_ex_falso (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_ex_falso.html](MKTD1/axioms/axm_prop_ex_falso.html)
+- **Standalone Certificate:** [proofs/axm_prop_ex_falso.html](../MKTD1/axioms/axm_prop_ex_falso.html)
 
 ### 1.12 `axm_prop_excluded_middle` — A12 (Axiom)
 
 - **Identifier:** `axm_prop_excluded_middle` (entry `1.12`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
 - **Formula (Unicode):** `(⟦𝛂⟧∨¬⟦𝛂⟧)`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧∨¬⟦[𝛂@Fm.Expression]⟧)`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧∨¬⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `PA12_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_excluded_middle (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Judgements:** `[(𝛂:Fm)]`
-- **Standalone Certificate:** [proofs/axm_prop_excluded_middle.html](MKTD1/axioms/axm_prop_excluded_middle.html)
+- **Standalone Certificate:** [proofs/axm_prop_excluded_middle.html](../MKTD1/axioms/axm_prop_excluded_middle.html)
 
 ### 1.13 `axm_prop_verum` — A13 (Axiom)
 
 - **Identifier:** `axm_prop_verum` (entry `1.13`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
 - **Formula (Unicode):** `⊤`
-- **Scheme of Types (Unicode):** `⊤`
+- **Schema of Types (Unicode):** `⊤`
 - **Proof Term:** `PA13_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_prop_verum (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Verum / Truth Introduction Axiom (⊢ ⊤).
-- **Standalone Certificate:** [proofs/axm_prop_verum.html](MKTD1/axioms/axm_prop_verum.html)
+- **Standalone Certificate:** [proofs/axm_prop_verum.html](../MKTD1/axioms/axm_prop_verum.html)
 
 ### 1.14 `rul_modus_ponens` — Modus Ponens (Inference Rule)
 
 - **Identifier:** `rul_modus_ponens` (entry `1.14`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `(⟦𝛂⟧, (⟦𝛂⟧—→⟦𝛃⟧) ─── ⟦𝛃⟧)`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧, (⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧) ─── ⟦[𝛃@Fm.Expression]⟧)`
+- **Formula (Unicode):** `(⟦𝛂⟧, (⟦𝛂⟧⟶⟦𝛃⟧) ─── ⟦𝛃⟧)`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧, (⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ⟦[𝛃@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; kernel proof node: PMP_prf (..., ...)`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Standalone Certificate:** [proofs/rul_modus_ponens.html](MKTD1/rules/rul_modus_ponens.html)
+- **Standalone Certificate:** [proofs/rul_modus_ponens.html](../MKTD1/rules/rul_modus_ponens.html)
 
 ### 1.15 `def_iff` — Logical bi-implication (equivalence) connective (Definition)
 
 - **Identifier:** `def_iff` (entry `1.15`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `((⟦𝛂⟧←→⟦𝛃⟧)←→((⟦𝛂⟧—→⟦𝛃⟧)∧(⟦𝛃⟧—→⟦𝛂⟧)))`
-- **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧←→⟦[𝛃@Fm.Expression]⟧)←→((⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧)∧(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧)))`
+- **Formula (Unicode):** `((⟦𝛂⟧⟷⟦𝛃⟧)⟷((⟦𝛂⟧⟶⟦𝛃⟧)∧(⟦𝛃⟧⟶⟦𝛂⟧)))`
+- **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟷⟦[𝛃@Fm.Expression]⟧)⟷((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧)∧(⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧)))`
 - **Proof Term:** `PMP_prf (..., ...)  (20 kernel proof nodes)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_iff (this entry)`
 - **Kernel Prf Nodes:** `20`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Kernel Note:** Conservative propositional definition (def_iff, PIffDef_prf in 05_rules.ML): defines logical bi-implication (⟦𝛂⟧ ⟷ ⟦𝛃⟧) as the conjunction of mutual implications ((⟦𝛂⟧ —→ ⟦𝛃⟧) ∧ (⟦𝛃⟧ —→ ⟦𝛂⟧)).
-- **Standalone Certificate:** [proofs/def_iff.html](MKTD1/definitions/def_iff.html)
+- **Kernel Note:** Conservative propositional definition (def_iff, PIffDef_prf in 05_rules.ML): defines logical bi-implication (⟦𝛂⟧ ⟷ ⟦𝛃⟧) as the conjunction of mutual implications ((⟦𝛂⟧ ⟶ ⟦𝛃⟧) ∧ (⟦𝛃⟧ ⟶ ⟦𝛂⟧)).
+- **Standalone Certificate:** [proofs/def_iff.html](../MKTD1/definitions/def_iff.html)
 
 ## 2. Predicate Logic (2.01-2.06) (2.01-2.06)
 
@@ -209,67 +209,67 @@ Quantifier instantiation, variable-binding abstraction rules, and non-empty disc
 
 - **Identifier:** `axm_discourse_non_empty` (entry `2.01`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
 - **Formula (Unicode):** `(∃(K:Class)⊤)`
-- **Scheme of Types (Unicode):** `(∃([K@Variable]:[Class@Type])⊤)`
+- **Schema of Types (Unicode):** `(∃([K@Variable]:[Class@Type])⊤)`
 - **Proof Term:** `PA0_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_discourse_non_empty (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Admissible axiom: retained as an axiom for structural clarity, though derivable in the kernel from 1.13 axm_prop_verum (⊤) and 2.03 rul_exists_instantiation (Exists Introduction) using a free class variable K : Class (or constant ∅ : Class) as witness.
-- **Standalone Certificate:** [proofs/axm_discourse_non_empty.html](MKTD1/axioms/axm_discourse_non_empty.html)
+- **Standalone Certificate:** [proofs/axm_discourse_non_empty.html](../MKTD1/axioms/axm_discourse_non_empty.html)
 
 ### 2.02 `rul_forall_instantiation` — Forall Instantiation (Inference Rule)
 
 - **Identifier:** `rul_forall_instantiation` (entry `2.02`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `((⟦𝛗[t/x]⟧—→⟦𝛃⟧) ─── ((∀(⦃x⦄:⟦X⟧)⟦𝛗⟧)—→⟦𝛃⟧))`
-- **Scheme of Types (Unicode):** `((⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧—→⟦[𝛃@Fm.Expression]⟧) ─── ((∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)—→⟦[𝛃@Fm.Expression]⟧))`
+- **Formula (Unicode):** `((⟦𝛗[t/x]⟧⟶⟦𝛃⟧) ─── ((∀(⦃x⦄:⟦X⟧)⟦𝛗⟧)⟶⟦𝛃⟧))`
+- **Schema of Types (Unicode):** `((⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ((∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)⟶⟦[𝛃@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PForaL_prf (...)`
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
-- **Kernel Note:** Kernel rule ForaL (the sequent left rule), shown for theorems: from a derivation of 𝛗[t/x] —→ 𝛃 derive (∀(x:X)𝛗) —→ 𝛃. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Universal Instantiation ((∀(x:X)𝛗) —→ 𝛗[t/x], i.e., ((forall (x:X) phi) -> phi[t/x])) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗).
-- **Standalone Certificate:** [proofs/rul_forall_instantiation.html](MKTD1/rules/rul_forall_instantiation.html)
+- **Kernel Note:** Kernel rule ForaL (the sequent left rule), shown for theorems: from a derivation of 𝛗[t/x] ⟶ 𝛃 derive (∀(x:X)𝛗) ⟶ 𝛃. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Universal Instantiation ((∀(x:X)𝛗) ⟶ 𝛗[t/x], i.e., ((forall (x:X) phi) -> phi[t/x])) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗).
+- **Standalone Certificate:** [proofs/rul_forall_instantiation.html](../MKTD1/rules/rul_forall_instantiation.html)
 
 ### 2.03 `rul_exists_instantiation` — Exists Introduction (Inference Rule)
 
 - **Identifier:** `rul_exists_instantiation` (entry `2.03`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `(⟦𝛗[t/x]⟧ ─── (∃(⦃x⦄:⟦X⟧)⟦𝛗⟧))`
-- **Scheme of Types (Unicode):** `(⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧ ─── (∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧))`
+- **Schema of Types (Unicode):** `(⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧ ─── (∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PExisR_prf (...)`
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
-- **Kernel Note:** Kernel rule ExisR (the sequent right rule): from a derivation of 𝛗[t/x] derive ∃(x:X)𝛗. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Existential Introduction (𝛗[t/x] —→ (∃(x:X)𝛗), i.e., (phi[t/x] -> (exists (x:X) phi))) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗). Dual to Universal Instantiation.
-- **Standalone Certificate:** [proofs/rul_exists_instantiation.html](MKTD1/rules/rul_exists_instantiation.html)
+- **Kernel Note:** Kernel rule ExisR (the sequent right rule): from a derivation of 𝛗[t/x] derive ∃(x:X)𝛗. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Existential Introduction (𝛗[t/x] ⟶ (∃(x:X)𝛗), i.e., (phi[t/x] -> (exists (x:X) phi))) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗). Dual to Universal Instantiation.
+- **Standalone Certificate:** [proofs/rul_exists_instantiation.html](../MKTD1/rules/rul_exists_instantiation.html)
 
 ### 2.04 `rul_forall_abstraction` — Forall Abstraction (Inference Rule)
 
 - **Identifier:** `rul_forall_abstraction` (entry `2.04`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `((⟦𝛃⟧—→⟦𝛂⟧) ─── (⟦𝛃⟧—→∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
-- **Scheme of Types (Unicode):** `((⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧) ─── (⟦[𝛃@Fm.Expression]⟧—→∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
+- **Formula (Unicode):** `((⟦𝛃⟧⟶⟦𝛂⟧) ─── (⟦𝛃⟧⟶∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
+- **Schema of Types (Unicode):** `((⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧) ─── (⟦[𝛃@Fm.Expression]⟧⟶∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,Γ))`
 - **Kernel Note:** Bernays' first quantifier rule, stated for theorems (empty context Γ = []); the second side condition is for the kernel rule with a context Γ.
-- **Standalone Certificate:** [proofs/rul_forall_abstraction.html](MKTD1/rules/rul_forall_abstraction.html)
+- **Standalone Certificate:** [proofs/rul_forall_abstraction.html](../MKTD1/rules/rul_forall_abstraction.html)
 
 ### 2.05 `rul_exists_abstraction` — Exists Abstraction (Inference Rule)
 
 - **Identifier:** `rul_exists_abstraction` (entry `2.05`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `((⟦𝛂⟧—→⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧))`
-- **Scheme of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧—→⟦[𝛃@Fm.Expression]⟧) ─── ((∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧)—→⟦[𝛃@Fm.Expression]⟧))`
+- **Formula (Unicode):** `((⟦𝛂⟧⟶⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)⟶⟦𝛃⟧))`
+- **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ((∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧)⟶⟦[𝛃@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PExisL_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,Γ))`
 - **Kernel Note:** Bernays' second quantifier rule, stated for theorems (empty context Γ = []); the second side condition is for the kernel rule with a context Γ.
-- **Standalone Certificate:** [proofs/rul_exists_abstraction.html](MKTD1/rules/rul_exists_abstraction.html)
+- **Standalone Certificate:** [proofs/rul_exists_abstraction.html](../MKTD1/rules/rul_exists_abstraction.html)
 
 ### 2.06 `rul_generalisation` — Generalisation (admissible rule) (Inference Rule)
 
 - **Identifier:** `rul_generalisation` (entry `2.06`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `(⟦𝛂⟧ ─── (∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(x:Variable), (X:Type), (𝛂:Fm)]`
 - **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from 1.13 and 2.04 with 𝛃 := ⊤. For a non-empty context Γ see 4.02, which requires ¬Ctx.IFV(v, Γ).
-- **Standalone Certificate:** [proofs/rul_generalisation.html](MKTD1/rules/rul_generalisation.html)
+- **Standalone Certificate:** [proofs/rul_generalisation.html](../MKTD1/rules/rul_generalisation.html)
 
 ## 3. Set/Class-Theoretic Foundations (3.01-3.146) (3.01-3.146)
 
@@ -278,1669 +278,1669 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.01 `axm_class_comprehension` — Class comprehension (Axiom)
 
 - **Identifier:** `axm_class_comprehension` (entry `3.01`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
-- **Formula (Unicode):** `((⦃x⦄∈{⦃x⦄|⟦𝛗⟧})←→((⦃x⦄ set)∧⟦𝛗⟧))`
-- **Scheme of Types (Unicode):** `(([⦃[x@Variable.Expression]⦄@Class.Expression]∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})←→(([⦃[x@Variable.Expression]⦄@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))`
+- **Formula (Unicode):** `((⦃x⦄∈{⦃x⦄|⟦𝛗⟧})⟷((⦃x⦄ set)∧⟦𝛗⟧))`
+- **Schema of Types (Unicode):** `(([⦃[x@Variable.Expression]⦄@Class.Expression]∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})⟷(([⦃[x@Variable.Expression]⦄@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PComprAx_prf`
 - **Judgements:** `[(x:Variable), (𝛗:Fm)]`
 - **Kernel Note:** Impredicative (Morse-Kelley): 𝛗 may quantify over classes. Inside {x | 𝛗} the binder x binds the x of 𝛗; the x on the left of ∈ and in (x set) is free. For a class term k that is free for x in 𝛗, 4.06 gives the instance (k ∈ {x | 𝛗}) ⟷ ((k set) ∧ (let x = k in 𝛗)).
-- **Standalone Certificate:** [proofs/axm_class_comprehension.html](MKTD1/axioms/axm_class_comprehension.html)
+- **Standalone Certificate:** [proofs/axm_class_comprehension.html](../MKTD1/axioms/axm_class_comprehension.html)
 
 ### 3.02 `def_is_set` — “Is a set” predicate (Definition)
 
 - **Identifier:** `def_is_set` (entry `3.02`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(X:Class)((X set)←→(∃(Y:Class)(X∈Y))))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)←→(∃([Y@Variable]:[Class@Type])([X@Class.Expression]∈[Y@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(X:Class)((X set)⟷(∃(Y:Class)(X∈Y))))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟷(∃([Y@Variable]:[Class@Type])([X@Class.Expression]∈[Y@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_is_set")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_is_set (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** A conservative definition: the new predicate is introduced by an equivalence whose right-hand side has no other free variables.
-- **Standalone Certificate:** [proofs/def_is_set.html](MKTD1/definitions/def_is_set.html)
+- **Standalone Certificate:** [proofs/def_is_set.html](../MKTD1/definitions/def_is_set.html)
 
 ### 3.03 `def_is_proper_class` — “Is a proper class” predicate (Definition)
 
 - **Identifier:** `def_is_proper_class` (entry `3.03`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(K:Class)((K proper)←→(¬(K set))))`
-- **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(([K@Class.Expression] proper)←→(¬([K@Class.Expression] set))))`
+- **Formula (Unicode):** `(∀(K:Class)((K proper)⟷(¬(K set))))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(([K@Class.Expression] proper)⟷(¬([K@Class.Expression] set))))`
 - **Proof Term:** `PKernelDef_prf ("def_is_proper_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_is_proper_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_is_proper_class.html](MKTD1/definitions/def_is_proper_class.html)
+- **Standalone Certificate:** [proofs/def_is_proper_class.html](../MKTD1/definitions/def_is_proper_class.html)
 
 ### 3.04 `def_empty_set` — Empty set (Definition)
 
 - **Identifier:** `def_empty_set` (entry `3.04`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∅={x|⊥})`
-- **Scheme of Types (Unicode):** `(∅={[x@Class.Expression]|⊥})`
+- **Schema of Types (Unicode):** `(∅={[x@Class.Expression]|⊥})`
 - **Proof Term:** `PKernelDef_prf ("def_empty_set")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_empty_set (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_empty_set.html](MKTD1/definitions/def_empty_set.html)
+- **Standalone Certificate:** [proofs/def_empty_set.html](../MKTD1/definitions/def_empty_set.html)
 
 ### 3.05 `def_universal_class` — Universal class (Definition)
 
 - **Identifier:** `def_universal_class` (entry `3.05`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(V={x|⊤})`
-- **Scheme of Types (Unicode):** `(V={[x@Class.Expression]|⊤})`
+- **Schema of Types (Unicode):** `(V={[x@Class.Expression]|⊤})`
 - **Proof Term:** `PKernelDef_prf ("def_universal_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_universal_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_universal_class.html](MKTD1/definitions/def_universal_class.html)
+- **Standalone Certificate:** [proofs/def_universal_class.html](../MKTD1/definitions/def_universal_class.html)
 
 ### 3.06 `def_subclass` — Subclass relation (Definition)
 
 - **Identifier:** `def_subclass` (entry `3.06`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X⊆Y)←→(∀(a:Class)((a∈X)—→(a∈Y)))))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]⊆[Y@Class.Expression])←→(∀([a@Variable]:[Class@Type])(([a@Class.Expression]∈[X@Class.Expression])—→([a@Class.Expression]∈[Y@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X⊆Y)⟷(∀(a:Class)((a∈X)⟶(a∈Y)))))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]⊆[Y@Class.Expression])⟷(∀([a@Variable]:[Class@Type])(([a@Class.Expression]∈[X@Class.Expression])⟶([a@Class.Expression]∈[Y@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_subclass")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_subclass (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_subclass.html](MKTD1/definitions/def_subclass.html)
+- **Standalone Certificate:** [proofs/def_subclass.html](../MKTD1/definitions/def_subclass.html)
 
 ### 3.07 `thm_empty_set_is_subclass` — Example: “The empty class is a subclass of any class” statement (Theorem)
 
 - **Identifier:** `thm_empty_set_is_subclass` (entry `3.07`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(∅⊆X))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(∅⊆[X@Class.Expression]))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(∅⊆[X@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (95 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass`
 - **Kernel Prf Nodes:** `95`
 - **Kernel Note:** Derived theorem in MKTD1 from def_subclass, def_empty_set, and axm_prop_ex_falso; checked in MKTD3 as thm_26_emptyset_is_subclass and thm_95_emptyset_subset_all.
-- **Standalone Certificate:** [proofs/thm_empty_set_is_subclass.html](MKTD1/theorems/thm_empty_set_is_subclass.html)
+- **Standalone Certificate:** [proofs/thm_empty_set_is_subclass.html](../MKTD1/theorems/thm_empty_set_is_subclass.html)
 
 ### 3.08 `axm_left_in_sound` — “Membership respects equality in right argument (container class)” (admissible) (Axiom)
 
 - **Identifier:** `axm_left_in_sound` (entry `3.08`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X=Y)—→∀(z:Class)((z∈X)←→(z∈Y))))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]=[Y@Class.Expression])—→∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])←→([z@Class.Expression]∈[Y@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X=Y)⟶∀(z:Class)((z∈X)⟷(z∈Y))))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]=[Y@Class.Expression])⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])⟷([z@Class.Expression]∈[Y@Class.Expression]))))`
 - **Proof Term:** `PLeftInSoundAx_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_left_in_sound (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** A primitive axiom of the kernel, although it can be derived from the definition of class equality (X = Y ⟷ ((X ⊆ Y) ∧ (Y ⊆ X))) and 3.06. Its name refers to X = Y on the left of —→, not to the side of ∈ on which X and Y stand.
-- **Standalone Certificate:** [proofs/axm_left_in_sound.html](MKTD1/axioms/axm_left_in_sound.html)
+- **Kernel Note:** A primitive axiom of the kernel, although it can be derived from the definition of class equality (X = Y ⟷ ((X ⊆ Y) ∧ (Y ⊆ X))) and 3.06. Its name refers to X = Y on the left of ⟶, not to the side of ∈ on which X and Y stand.
+- **Standalone Certificate:** [proofs/axm_left_in_sound.html](../MKTD1/axioms/axm_left_in_sound.html)
 
 ### 3.09 `axm_right_in_sound` — “Membership respects equality in left argument (element)” (Axiom)
 
 - **Identifier:** `axm_right_in_sound` (entry `3.09`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X=Y)—→∀(W:Class)((X∈W)←→(Y∈W))))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]=[Y@Class.Expression])—→∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])←→([Y@Class.Expression]∈[W@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X=Y)⟶∀(W:Class)((X∈W)⟷(Y∈W))))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]=[Y@Class.Expression])⟶∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])⟷([Y@Class.Expression]∈[W@Class.Expression]))))`
 - **Proof Term:** `PRightInSoundAx_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_right_in_sound (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Equal classes belong to the same classes. The names of 3.08 and 3.09 (LeftIn, RightIn) do not refer to the side of ∈ on which X and Y stand.
-- **Standalone Certificate:** [proofs/axm_right_in_sound.html](MKTD1/axioms/axm_right_in_sound.html)
+- **Standalone Certificate:** [proofs/axm_right_in_sound.html](../MKTD1/axioms/axm_right_in_sound.html)
 
 ### 3.10 `thm_extensionality` — “Extensionality” (Theorem)
 
 - **Identifier:** `thm_extensionality` (entry `3.10`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((∀(z:Class)((z∈X)←→(z∈Y)))—→(X=Y)))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])←→([z@Class.Expression]∈[Y@Class.Expression])))—→([X@Class.Expression]=[Y@Class.Expression])))`
+- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((∀(z:Class)((z∈X)⟷(z∈Y)))⟶(X=Y)))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])⟷([z@Class.Expression]∈[Y@Class.Expression])))⟶([X@Class.Expression]=[Y@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (132 kernel proof nodes)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_iff, def_subclass, def_class_eq`
 - **Kernel Prf Nodes:** `132`
 - **Kernel Note:** Derived from the definition of class equality, (A = B) ⟷ ((A ⊆ B) ∧ (B ⊆ A)), and 3.06. Its converse is 3.08.
-- **Standalone Certificate:** [proofs/thm_extensionality.html](MKTD1/theorems/thm_extensionality.html)
+- **Standalone Certificate:** [proofs/thm_extensionality.html](../MKTD1/theorems/thm_extensionality.html)
 
 ### 3.11 `thm_intensionality` — “Intensionality”(admissible) (Theorem)
 
 - **Identifier:** `thm_intensionality` (entry `3.11`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)(((X set)∧(Y set))—→((∀(W:Class)((X∈W)←→(Y∈W)))—→(X=Y))))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))—→((∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])←→([Y@Class.Expression]∈[W@Class.Expression])))—→([X@Class.Expression]=[Y@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)(((X set)∧(Y set))⟶((∀(W:Class)((X∈W)⟷(Y∈W)))⟶(X=Y))))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))⟶((∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])⟷([Y@Class.Expression]∈[W@Class.Expression])))⟶([X@Class.Expression]=[Y@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (277 kernel proof nodes)`
 - **Axioms Used:** `axm_class_comprehension`
 - **Definitions Used:** `def_subclass, def_iff, def_class_eq`
 - **Kernel Prf Nodes:** `277`
 - **Kernel Note:** Take W := {u | u = X}. X is a set, so X ∈ W; hence Y ∈ W, that is Y = X.
-- **Standalone Certificate:** [proofs/thm_intensionality.html](MKTD1/theorems/thm_intensionality.html)
+- **Standalone Certificate:** [proofs/thm_intensionality.html](../MKTD1/theorems/thm_intensionality.html)
 
 ### 3.12 `axm_heredity` — “Heredity”(a subclass of a set is also a set) (Axiom)
 
 - **Identifier:** `axm_heredity` (entry `3.12`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(((A⊆B)∧(B set))—→(A set)))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression]⊆[B@Class.Expression])∧([B@Class.Expression] set))—→([A@Class.Expression] set)))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(((A⊆B)∧(B set))⟶(A set)))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression]⊆[B@Class.Expression])∧([B@Class.Expression] set))⟶([A@Class.Expression] set)))`
 - **Proof Term:** `PHeredityAx_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_heredity (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/axm_heredity.html](MKTD1/axioms/axm_heredity.html)
+- **Standalone Certificate:** [proofs/axm_heredity.html](../MKTD1/axioms/axm_heredity.html)
 
 ### 3.13 `axm_exponent` — “Exponent”(powerclass of a set is also a set) (Axiom)
 
 - **Identifier:** `axm_exponent` (entry `3.13`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(∀(X:Class)((X set)—→(𝒫(X) set)))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)—→(𝒫([X@Class.Expression]) set)))`
+- **Formula (Unicode):** `(∀(X:Class)((X set)⟶(𝒫(X) set)))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(𝒫([X@Class.Expression]) set)))`
 - **Proof Term:** `PForaR_prf (...)  (2 kernel proof nodes)`
 - **Axioms Used:** `axm_exponent (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `2`
 - **Kernel Note:** The power class 𝒫(A) is defined in 3.99.
-- **Standalone Certificate:** [proofs/axm_exponent.html](MKTD1/axioms/axm_exponent.html)
+- **Standalone Certificate:** [proofs/axm_exponent.html](../MKTD1/axioms/axm_exponent.html)
 
 ### 3.14 `axm_regularity` — “∈-induction” (Obelisk's form of regularity: any class containing its powerclass contains all sets) (Axiom)
 
 - **Identifier:** `axm_regularity` (entry `3.14`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(∀(X:Class)((𝒫(X)⊆X)—→(V⊆X)))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])((𝒫([X@Class.Expression])⊆[X@Class.Expression])—→(V⊆[X@Class.Expression])))`
+- **Formula (Unicode):** `(∀(X:Class)((𝒫(X)⊆X)⟶(V⊆X)))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])((𝒫([X@Class.Expression])⊆[X@Class.Expression])⟶(V⊆[X@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (2 kernel proof nodes)`
 - **Axioms Used:** `axm_regularity (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `2`
 - **Kernel Note:** Induction over the cumulative hierarchy. Classically equivalent (take X = V \ A) to the usual form of regularity: every non-empty class A has an element x with x ∩ A = ∅. It follows that V is the only class X with 𝒫(X) ⊆ X.
-- **Standalone Certificate:** [proofs/axm_regularity.html](MKTD1/axioms/axm_regularity.html)
+- **Standalone Certificate:** [proofs/axm_regularity.html](../MKTD1/axioms/axm_regularity.html)
 
 ### 3.15 `def_transitive_class` — Transitivity predicate (Definition)
 
 - **Identifier:** `def_transitive_class` (entry `3.15`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)(Tr(A)←→(∀(B:Class)((B∈A)—→(B⊆A)))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Tr([A@Class.Expression])←→(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→([B@Class.Expression]⊆[A@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(A:Class)(Tr(A)⟷(∀(B:Class)((B∈A)⟶(B⊆A)))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Tr([A@Class.Expression])⟷(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])⟶([B@Class.Expression]⊆[A@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_transitive_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_transitive_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_transitive_class.html](MKTD1/definitions/def_transitive_class.html)
+- **Standalone Certificate:** [proofs/def_transitive_class.html](../MKTD1/definitions/def_transitive_class.html)
 
 ### 3.16 `def_ordinal_class` — Ordinality predicate (Definition)
 
 - **Identifier:** `def_ordinal_class` (entry `3.16`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)(Ord(A)←→(Tr(A)∧∀(B:Class)((B∈A)—→Tr(B)))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])←→(Tr([A@Class.Expression])∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→Tr([B@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(A:Class)(Ord(A)⟷(Tr(A)∧∀(B:Class)((B∈A)⟶Tr(B)))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])⟷(Tr([A@Class.Expression])∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])⟶Tr([B@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_ordinal_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_ordinal_class.html](MKTD1/definitions/def_ordinal_class.html)
+- **Standalone Certificate:** [proofs/def_ordinal_class.html](../MKTD1/definitions/def_ordinal_class.html)
 
 ### 3.17 `def_class_of_ordinals` — Class of all ordinal sets(ordinal numbers) (Definition)
 
 - **Identifier:** `def_class_of_ordinals` (entry `3.17`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(On={w|Ord(w)})`
-- **Scheme of Types (Unicode):** `(On={[w@Class.Expression]|Ord([w@Class.Expression])})`
+- **Schema of Types (Unicode):** `(On={[w@Class.Expression]|Ord([w@Class.Expression])})`
 - **Proof Term:** `PKernelDef_prf ("def_class_of_ordinals")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_class_of_ordinals (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_class_of_ordinals.html](MKTD1/definitions/def_class_of_ordinals.html)
+- **Standalone Certificate:** [proofs/def_class_of_ordinals.html](../MKTD1/definitions/def_class_of_ordinals.html)
 
 ### 3.18 `thm_ordinals_is_ordinal` — The class of all ordinals is an ordinal class (Theorem)
 
 - **Identifier:** `thm_ordinals_is_ordinal` (entry `3.18`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ord(On)`
-- **Scheme of Types (Unicode):** `Ord(On)`
+- **Schema of Types (Unicode):** `Ord(On)`
 - **Proof Term:** `PMP_prf (..., ...)  (555 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
 - **Definitions Used:** `def_is_set, def_iff, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_subclass`
 - **Kernel Prf Nodes:** `555`
 - **Kernel Note:** Kernel proof term (thm_on_is_ordinal and thm_on_is_transitive : Thm); combined with thm_not_in_self, this directly yields the Burali-Forti properness theorem (thm_burali_forti_on_proper : Proper(On)).
-- **Standalone Certificate:** [proofs/thm_ordinals_is_ordinal.html](MKTD1/theorems/thm_ordinals_is_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_ordinals_is_ordinal.html](../MKTD1/theorems/thm_ordinals_is_ordinal.html)
 
 ### 3.19 `def_unary_union` — Union of the elements of a class (Definition)
 
 - **Identifier:** `def_unary_union` (entry `3.19`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(K:Class)(⋃K={x|∃(y:Class)((y∈K)∧(x∈y))}))`
-- **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(⋃[K@Class.Expression]={[x@Class.Expression]|∃([y@Variable]:[Class@Type])(([y@Class.Expression]∈[K@Class.Expression])∧([x@Class.Expression]∈[y@Class.Expression]))}))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(⋃[K@Class.Expression]={[x@Class.Expression]|∃([y@Variable]:[Class@Type])(([y@Class.Expression]∈[K@Class.Expression])∧([x@Class.Expression]∈[y@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_unary_union")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_unary_union (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_unary_union.html](MKTD1/definitions/def_unary_union.html)
+- **Standalone Certificate:** [proofs/def_unary_union.html](../MKTD1/definitions/def_unary_union.html)
 
 ### 3.20 `def_unary_intersection` — Intersection of the elements of a class (Definition)
 
 - **Identifier:** `def_unary_intersection` (entry `3.20`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(K:Class)(⋂K={x|∀(y:Class)((y∈K)—→(x∈y))}))`
-- **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(⋂[K@Class.Expression]={[x@Class.Expression]|∀([y@Variable]:[Class@Type])(([y@Class.Expression]∈[K@Class.Expression])—→([x@Class.Expression]∈[y@Class.Expression]))}))`
+- **Formula (Unicode):** `(∀(K:Class)(⋂K={x|∀(y:Class)((y∈K)⟶(x∈y))}))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(⋂[K@Class.Expression]={[x@Class.Expression]|∀([y@Variable]:[Class@Type])(([y@Class.Expression]∈[K@Class.Expression])⟶([x@Class.Expression]∈[y@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_unary_intersection")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_unary_intersection (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_unary_intersection.html](MKTD1/definitions/def_unary_intersection.html)
+- **Standalone Certificate:** [proofs/def_unary_intersection.html](../MKTD1/definitions/def_unary_intersection.html)
 
 ### 3.21 `def_big_domain` — Domain (includes arguments with proper class values) (Definition)
 
 - **Identifier:** `def_big_domain` (entry `3.21`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(F:Class)(Dom(F)={x|∃(b:Class)((x,b)∈F)}))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(Dom([F@Class.Expression])={[x@Class.Expression]|∃([b@Variable]:[Class@Type])(([x@Class.Expression],[b@Class.Expression])∈[F@Class.Expression])}))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(Dom([F@Class.Expression])={[x@Class.Expression]|∃([b@Variable]:[Class@Type])(([x@Class.Expression],[b@Class.Expression])∈[F@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("def_big_domain")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_big_domain (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_big_domain.html](MKTD1/definitions/def_big_domain.html)
+- **Standalone Certificate:** [proofs/def_big_domain.html](../MKTD1/definitions/def_big_domain.html)
 
 ### 3.22 `def_class_conditional` — IF-THEN-ELSE-FI (Class conditional with NFV side condition and context turnstile) (Definition)
 
 - **Identifier:** `def_class_conditional` (entry `3.22`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(Γ:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))—→(𝘞,Γ⊢‹⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
-- **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))—→(𝘞,[Γ@Ctx.Expression]⊢‹⟦IF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
+- **Formula (Unicode):** `(∀(Γ:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))⟶(𝘞,Γ⊢‹⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
+- **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))⟶(𝘞,[Γ@Ctx.Expression]⊢‹⟦IF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
 - **Proof Term:** `PKernelDef_prf ("def_class_conditional")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_class_conditional (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_class_conditional.html](MKTD1/definitions/def_class_conditional.html)
+- **Standalone Certificate:** [proofs/def_class_conditional.html](../MKTD1/definitions/def_class_conditional.html)
 
 ### 3.23 `thm_simple_conditional` — simple_if (polymorphic non-dependent conditional over Type) (Theorem)
 
 - **Identifier:** `thm_simple_conditional` (entry `3.23`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((⟦IF ⊤ THEN A ELSE B FI⟧=A)∧(⟦IF ⊥ THEN A ELSE B FI⟧=B)))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((⟦IF ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression])∧(⟦IF ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression])))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((⟦IF ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression])∧(⟦IF ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (658 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_verum, axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_iff, def_subclass, def_is_set`
 - **Kernel Prf Nodes:** `658`
 - **Kernel Note:** The polymorphic conditional simple_if(T, b, t1, t2) on the elements of a type T: in MKTD1 a type is a class and Bool is {⊤, ⊥}, so its two computation rules are those of the class conditional 3.22 with b = ⊤ and b = ⊥, derived from rule IfDef (#8183).
-- **Standalone Certificate:** [proofs/thm_simple_conditional.html](MKTD1/theorems/thm_simple_conditional.html)
+- **Standalone Certificate:** [proofs/thm_simple_conditional.html](../MKTD1/theorems/thm_simple_conditional.html)
 
 ### 3.24 `thm_dependent_conditional` — if_dep (dependent conditional over (Bool → Type)) (Theorem)
 
 - **Identifier:** `thm_dependent_conditional` (entry `3.24`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)(((x∈X)—→(⟦IF ⊤ THEN x ELSE y FI⟧∈⟦IF ⊤ THEN X ELSE Y FI⟧))∧((y∈Y)—→(⟦IF ⊥ THEN x ELSE y FI⟧∈⟦IF ⊥ THEN X ELSE Y FI⟧))))`
-- **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([x@Class.Expression]∈[X@Class.Expression])—→(⟦IF ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))∧(([y@Class.Expression]∈[Y@Class.Expression])—→(⟦IF ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))))`
+- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)(((x∈X)⟶(⟦IF ⊤ THEN x ELSE y FI⟧∈⟦IF ⊤ THEN X ELSE Y FI⟧))∧((y∈Y)⟶(⟦IF ⊥ THEN x ELSE y FI⟧∈⟦IF ⊥ THEN X ELSE Y FI⟧))))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([x@Class.Expression]∈[X@Class.Expression])⟶(⟦IF ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))∧(([y@Class.Expression]∈[Y@Class.Expression])⟶(⟦IF ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧))))`
 - **Proof Term:** `PForaR_prf (...)  (2959 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_verum, axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_right_in_sound, axm_left_in_sound`
 - **Definitions Used:** `def_class_eq, def_iff, def_subclass, def_is_set`
 - **Kernel Prf Nodes:** `2959`
 - **Kernel Note:** The dependent version of 3.23: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type IF b THEN X ELSE Y FI; derived from rule IfDef (#8183).
-- **Standalone Certificate:** [proofs/thm_dependent_conditional.html](MKTD1/theorems/thm_dependent_conditional.html)
+- **Standalone Certificate:** [proofs/thm_dependent_conditional.html](../MKTD1/theorems/thm_dependent_conditional.html)
 
 ### 3.25 `def_value_at_arg` — Evaluation of a [function|class-function|family] (Definition)
 
 - **Identifier:** `def_value_at_arg` (entry `3.25`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(F:Class)∀(a:Class)(F(a)=⟦IF (∃(s:Class)((a,s)∈F)) THEN ⋃{s|(a,s)∈F} ELSE V FI⟧))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])([F@Class.Expression]([a@Class.Expression])=⟦IF (∃([s@Variable]:[Class@Type])(([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression])) THEN ⋃{[s@Class.Expression]|([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]} ELSE V FI⟧))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])([F@Class.Expression]([a@Class.Expression])=⟦IF (∃([s@Variable]:[Class@Type])(([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression])) THEN ⋃{[s@Class.Expression]|([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]} ELSE V FI⟧))`
 - **Proof Term:** `PKernelDef_prf ("def_value_at_arg")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_value_at_arg (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_value_at_arg.html](MKTD1/definitions/def_value_at_arg.html)
+- **Standalone Certificate:** [proofs/def_value_at_arg.html](../MKTD1/definitions/def_value_at_arg.html)
 
 ### 3.26 `def_relational_image` — Image class (Definition)
 
 - **Identifier:** `def_relational_image` (entry `3.26`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(f:Class)∀(A:Class)(f[A]={b|∃(a:Class)((a∈A)∧(f(a)=b))}))`
-- **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])([f@Class.Expression][[A@Class.Expression]]={[b@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[A@Class.Expression])∧([f@Class.Expression]([a@Class.Expression])=[b@Class.Expression]))}))`
+- **Schema of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])([f@Class.Expression][[A@Class.Expression]]={[b@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[A@Class.Expression])∧([f@Class.Expression]([a@Class.Expression])=[b@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_relational_image")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_relational_image (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_relational_image.html](MKTD1/definitions/def_relational_image.html)
+- **Standalone Certificate:** [proofs/def_relational_image.html](../MKTD1/definitions/def_relational_image.html)
 
 ### 3.27 `def_is_singleton` — “Has exactly one element” predicate (Definition)
 
 - **Identifier:** `def_is_singleton` (entry `3.27`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(s:Class)((s singleton)←→(∃!(x:Class)(x∈s))))`
-- **Scheme of Types (Unicode):** `(∀([s@Variable]:[Class@Type])(([s@Class.Expression] singleton)←→(∃!([x@Variable]:[Class@Type])([x@Class.Expression]∈[s@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(s:Class)((s singleton)⟷(∃!(x:Class)(x∈s))))`
+- **Schema of Types (Unicode):** `(∀([s@Variable]:[Class@Type])(([s@Class.Expression] singleton)⟷(∃!([x@Variable]:[Class@Type])([x@Class.Expression]∈[s@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_is_singleton")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_is_singleton (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_is_singleton.html](MKTD1/definitions/def_is_singleton.html)
+- **Standalone Certificate:** [proofs/def_is_singleton.html](../MKTD1/definitions/def_is_singleton.html)
 
 ### 3.28 `def_is_set_valued` — “Is set-valued” predicate (Definition)
 
 - **Identifier:** `def_is_set_valued` (entry `3.28`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F set-valued)←→(∀(x:Class)((x∈Dom(F))—→(F(x) set)))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] set-valued)←→(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))—→([F@Class.Expression]([x@Class.Expression]) set)))))`
+- **Formula (Unicode):** `(∀(F:Class)((F set-valued)⟷(∀(x:Class)((x∈Dom(F))⟶(F(x) set)))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] set-valued)⟷(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))⟶([F@Class.Expression]([x@Class.Expression]) set)))))`
 - **Proof Term:** `PKernelDef_prf ("def_is_set_valued")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_is_set_valued (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_is_set_valued.html](MKTD1/definitions/def_is_set_valued.html)
+- **Standalone Certificate:** [proofs/def_is_set_valued.html](../MKTD1/definitions/def_is_set_valued.html)
 
 ### 3.29 `def_has_concentrated_values` — “Has concentrated set values” predicate (Definition)
 
 - **Identifier:** `def_has_concentrated_values` (entry `3.29`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F concentrated set values)←→(∀(x:Class)((x∈Dom(F))—→((F(x) set)—→∃!(y:Class)((x,y)∈F))))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] concentrated set values)←→(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))—→(([F@Class.Expression]([x@Class.Expression]) set)—→∃!([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[F@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(F:Class)((F concentrated set values)⟷(∀(x:Class)((x∈Dom(F))⟶((F(x) set)⟶∃!(y:Class)((x,y)∈F))))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] concentrated set values)⟷(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))⟶(([F@Class.Expression]([x@Class.Expression]) set)⟶∃!([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[F@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_has_concentrated_values")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_has_concentrated_values (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_has_concentrated_values.html](MKTD1/definitions/def_has_concentrated_values.html)
+- **Standalone Certificate:** [proofs/def_has_concentrated_values.html](../MKTD1/definitions/def_has_concentrated_values.html)
 
 ### 3.30 `def_flat_values` — “Has flat proper values” predicate (Definition)
 
 - **Identifier:** `def_flat_values` (entry `3.30`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F flat proper values)←→(∀(x:Class)((x∈Dom(F))—→((F(x) proper)—→∀(b:Class)(((x,b)∈F)—→(b singleton)))))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] flat proper values)←→(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))—→(([F@Class.Expression]([x@Class.Expression]) proper)—→∀([b@Variable]:[Class@Type])((([x@Class.Expression],[b@Class.Expression])∈[F@Class.Expression])—→([b@Class.Expression] singleton)))))))`
+- **Formula (Unicode):** `(∀(F:Class)((F flat proper values)⟷(∀(x:Class)((x∈Dom(F))⟶((F(x) proper)⟶∀(b:Class)(((x,b)∈F)⟶(b singleton)))))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] flat proper values)⟷(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([F@Class.Expression]))⟶(([F@Class.Expression]([x@Class.Expression]) proper)⟶∀([b@Variable]:[Class@Type])((([x@Class.Expression],[b@Class.Expression])∈[F@Class.Expression])⟶([b@Class.Expression] singleton)))))))`
 - **Proof Term:** `PKernelDef_prf ("def_flat_values")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_flat_values (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_flat_values.html](MKTD1/definitions/def_flat_values.html)
+- **Standalone Certificate:** [proofs/def_flat_values.html](../MKTD1/definitions/def_flat_values.html)
 
 ### 3.31 `def_family` — “Is a family” predicate (Definition)
 
 - **Identifier:** `def_family` (entry `3.31`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F family)←→((F concentrated set values)∧((F flat proper values)∧PureGraph(F)))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] family)←→(([F@Class.Expression] concentrated set values)∧(([F@Class.Expression] flat proper values)∧PureGraph([F@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(F:Class)((F family)⟷((F concentrated set values)∧((F flat proper values)∧PureGraph(F)))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] family)⟷(([F@Class.Expression] concentrated set values)∧(([F@Class.Expression] flat proper values)∧PureGraph([F@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_family")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_family (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_family.html](MKTD1/definitions/def_family.html)
+- **Standalone Certificate:** [proofs/def_family.html](../MKTD1/definitions/def_family.html)
 
 ### 3.32 `def_class_function` — “Is a class-function” predicate (Definition)
 
 - **Identifier:** `def_class_function` (entry `3.32`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F class-function)←→((F family)∧(F set-valued))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] class-function)←→(([F@Class.Expression] family)∧([F@Class.Expression] set-valued))))`
+- **Formula (Unicode):** `(∀(F:Class)((F class-function)⟷((F family)∧(F set-valued))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] class-function)⟷(([F@Class.Expression] family)∧([F@Class.Expression] set-valued))))`
 - **Proof Term:** `PKernelDef_prf ("def_class_function")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_class_function (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_class_function.html](MKTD1/definitions/def_class_function.html)
+- **Standalone Certificate:** [proofs/def_class_function.html](../MKTD1/definitions/def_class_function.html)
 
 ### 3.33 `def_injective_class_function` — “Is an injective class-function” predicate (Definition)
 
 - **Identifier:** `def_injective_class_function` (entry `3.33`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F injective)←→((F class-function)∧∀(x:Class)∀(y:Class)((((x∈Dom(F))∧(y∈Dom(F)))∧(F(x)=F(y)))—→(x=y)))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] injective)←→(([F@Class.Expression] class-function)∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression]∈Dom([F@Class.Expression]))∧([y@Class.Expression]∈Dom([F@Class.Expression])))∧([F@Class.Expression]([x@Class.Expression])=[F@Class.Expression]([y@Class.Expression])))—→([x@Class.Expression]=[y@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(F:Class)((F injective)⟷((F class-function)∧∀(x:Class)∀(y:Class)((((x∈Dom(F))∧(y∈Dom(F)))∧(F(x)=F(y)))⟶(x=y)))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] injective)⟷(([F@Class.Expression] class-function)∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression]∈Dom([F@Class.Expression]))∧([y@Class.Expression]∈Dom([F@Class.Expression])))∧([F@Class.Expression]([x@Class.Expression])=[F@Class.Expression]([y@Class.Expression])))⟶([x@Class.Expression]=[y@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_injective_class_function")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_injective_class_function (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_injective_class_function.html](MKTD1/definitions/def_injective_class_function.html)
+- **Standalone Certificate:** [proofs/def_injective_class_function.html](../MKTD1/definitions/def_injective_class_function.html)
 
 ### 3.34 `def_set_function` — “Is a function” predicate (Definition)
 
 - **Identifier:** `def_set_function` (entry `3.34`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(f:Class)((f function)←→((f class-function)∧(f set))))`
-- **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])(([f@Class.Expression] function)←→(([f@Class.Expression] class-function)∧([f@Class.Expression] set))))`
+- **Formula (Unicode):** `(∀(f:Class)((f function)⟷((f class-function)∧(f set))))`
+- **Schema of Types (Unicode):** `(∀([f@Variable]:[Class@Type])(([f@Class.Expression] function)⟷(([f@Class.Expression] class-function)∧([f@Class.Expression] set))))`
 - **Proof Term:** `PKernelDef_prf ("def_set_function")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_set_function (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_set_function.html](MKTD1/definitions/def_set_function.html)
+- **Standalone Certificate:** [proofs/def_set_function.html](../MKTD1/definitions/def_set_function.html)
 
 ### 3.35 `def_semi_singleton` — “Semi-singleton” predicate (Definition)
 
 - **Identifier:** `def_semi_singleton` (entry `3.35`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(s:Class)((s semi-singleton)←→(∀(x:Class)∀(y:Class)(((x∈s)∧(y∈s))—→(x=y)))))`
-- **Scheme of Types (Unicode):** `(∀([s@Variable]:[Class@Type])(([s@Class.Expression] semi-singleton)←→(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈[s@Class.Expression])∧([y@Class.Expression]∈[s@Class.Expression]))—→([x@Class.Expression]=[y@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(s:Class)((s semi-singleton)⟷(∀(x:Class)∀(y:Class)(((x∈s)∧(y∈s))⟶(x=y)))))`
+- **Schema of Types (Unicode):** `(∀([s@Variable]:[Class@Type])(([s@Class.Expression] semi-singleton)⟷(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈[s@Class.Expression])∧([y@Class.Expression]∈[s@Class.Expression]))⟶([x@Class.Expression]=[y@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_semi_singleton")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_semi_singleton (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_semi_singleton.html](MKTD1/definitions/def_semi_singleton.html)
+- **Standalone Certificate:** [proofs/def_semi_singleton.html](../MKTD1/definitions/def_semi_singleton.html)
 
 ### 3.36 `def_semi_singleton_subclass` — “Semi-singleton subset” relation (Definition)
 
 - **Identifier:** `def_semi_singleton_subclass` (entry `3.36`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(s:Class)∀(A:Class)((s sss A)←→((s semi-singleton)∧(s⊆A))))`
-- **Scheme of Types (Unicode):** `(∀([s@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([s@Class.Expression] sss [A@Class.Expression])←→(([s@Class.Expression] semi-singleton)∧([s@Class.Expression]⊆[A@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(s:Class)∀(A:Class)((s sss A)⟷((s semi-singleton)∧(s⊆A))))`
+- **Schema of Types (Unicode):** `(∀([s@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([s@Class.Expression] sss [A@Class.Expression])⟷(([s@Class.Expression] semi-singleton)∧([s@Class.Expression]⊆[A@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_semi_singleton_subclass")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_semi_singleton_subclass (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_semi_singleton_subclass.html](MKTD1/definitions/def_semi_singleton_subclass.html)
+- **Standalone Certificate:** [proofs/def_semi_singleton_subclass.html](../MKTD1/definitions/def_semi_singleton_subclass.html)
 
 ### 3.37 `thm_family_evaluation` — Evaluation of “Family Value” via semi-singleton subsets (Theorem)
 
 - **Identifier:** `thm_family_evaluation` (entry `3.37`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(F:Class)∀(x:Class)(((F family)∧(x∈Dom(F)))—→(F(x)=⋃{s|(x,s)∈F})))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([F@Class.Expression] family)∧([x@Class.Expression]∈Dom([F@Class.Expression])))—→([F@Class.Expression]([x@Class.Expression])=⋃{[s@Class.Expression]|([x@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]})))`
+- **Formula (Unicode):** `(∀(F:Class)∀(x:Class)(((F family)∧(x∈Dom(F)))⟶(F(x)=⋃{s|(x,s)∈F})))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([F@Class.Expression] family)∧([x@Class.Expression]∈Dom([F@Class.Expression])))⟶([F@Class.Expression]([x@Class.Expression])=⋃{[s@Class.Expression]|([x@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]})))`
 - **Proof Term:** `PForaR_prf (...)  (678 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_value_at_arg, def_big_domain, def_iff, def_class_eq, def_subclass, def_is_set`
 - **Kernel Prf Nodes:** `678`
 - **Kernel Note:** Kernel proof thm_3_37_family_eval_when_defined: x ∈ Dom(F) gives ∃s((x, s) ∈ F) by 3.21 def_big_domain, so the conditional of 3.25 def_value_at_arg takes its THEN branch (conditional law, derived from IfDef): F(x) = ⋃{ s : Class | (x, s) ∈ F }. The family hypothesis is not used.
-- **Standalone Certificate:** [proofs/thm_family_evaluation.html](MKTD1/theorems/thm_family_evaluation.html)
+- **Standalone Certificate:** [proofs/thm_family_evaluation.html](../MKTD1/theorems/thm_family_evaluation.html)
 
 ### 3.38 `thm_sigma_model` — “Dependent Sum (Sigma-Type)” model over a family (Theorem)
 
 - **Identifier:** `thm_sigma_model` (entry `3.38`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)((B family)—→(((x∈Dom(B))∧(y∈B(x)))←→((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(B))∧(b∈B(a))))}))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([B@Class.Expression] family)—→((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))←→(([x@Class.Expression],[y@Class.Expression])∈{[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)((B family)⟶(((x∈Dom(B))∧(y∈B(x)))⟷((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(B))∧(b∈B(a))))}))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([B@Class.Expression] family)⟶((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))⟷(([x@Class.Expression],[y@Class.Expression])∈{[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))))`
 - **Proof Term:** `PForaR_prf (...)  (1005689 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_heredity, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_set, def_iff, def_binary_union, def_subclass, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_universal_class, def_pairful_class, def_value_at_arg`
 - **Kernel Prf Nodes:** `1005689 (expanded: 1252228)`
 - **Kernel Note:** (→) x and y are sets, so (x, y) is a set and lies in the comprehension class with a := x, b := y. (←) Comprehension gives (x, y) = (a, b), and injectivity of the Dunaev pair (3.77, 3.78) gives x = a and y = b.
-- **Standalone Certificate:** [proofs/thm_sigma_model.html](MKTD1/theorems/thm_sigma_model.html)
+- **Standalone Certificate:** [proofs/thm_sigma_model.html](../MKTD1/theorems/thm_sigma_model.html)
 
 ### 3.39 `thm_pi_predicate_model` — “Dependent Product (Pi-Type)” predicate and section model (Theorem)
 
 - **Identifier:** `thm_pi_predicate_model` (entry `3.39`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)(((B family)∧((f family)∧((Dom(f)=Dom(B))∧∀(u:Class)((u∈Dom(B))—→(f(u)∈B(u))))))—→∀(x:Class)((x∈Dom(B))—→(f(x)∈B(x)))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([B@Class.Expression] family)∧(([f@Class.Expression] family)∧((Dom([f@Class.Expression])=Dom([B@Class.Expression]))∧∀([u@Variable]:[Class@Type])(([u@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([u@Class.Expression])∈[B@Class.Expression]([u@Class.Expression]))))))—→∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)(((B family)∧((f family)∧((Dom(f)=Dom(B))∧∀(u:Class)((u∈Dom(B))⟶(f(u)∈B(u))))))⟶∀(x:Class)((x∈Dom(B))⟶(f(x)∈B(x)))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([B@Class.Expression] family)∧(([f@Class.Expression] family)∧((Dom([f@Class.Expression])=Dom([B@Class.Expression]))∧∀([u@Variable]:[Class@Type])(([u@Class.Expression]∈Dom([B@Class.Expression]))⟶([f@Class.Expression]([u@Class.Expression])∈[B@Class.Expression]([u@Class.Expression]))))))⟶∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (25 kernel proof nodes)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `25`
 - **Kernel Note:** In MKTD1 the predicate (f : Π(B)) is an abbreviation: f is a family with the same domain as B, and f(u) ∈ B(u) for every u ∈ Dom(B). Unfolding the abbreviation gives the displayed law. The rules of the Pi-type on a named class are def_dependent_product, thm_dependent_product_application, thm_dependent_product_lambda and thm_dependent_product_extensionality.
-- **Standalone Certificate:** [proofs/thm_pi_predicate_model.html](MKTD1/theorems/thm_pi_predicate_model.html)
+- **Standalone Certificate:** [proofs/thm_pi_predicate_model.html](../MKTD1/theorems/thm_pi_predicate_model.html)
 
 ### 3.40 `def_card_less_eq` — “Is not strictly larger than” binary relation (Definition)
 
 - **Identifier:** `def_card_less_eq` (entry `3.40`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A≼B)←→(∃(f:Class)((((f class-function)∧(A⊆Dom(f)))∧(f[A]⊆B))∧(f injective)))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]≼[B@Class.Expression])←→(∃([f@Variable]:[Class@Type])(((([f@Class.Expression] class-function)∧([A@Class.Expression]⊆Dom([f@Class.Expression])))∧([f@Class.Expression][[A@Class.Expression]]⊆[B@Class.Expression]))∧([f@Class.Expression] injective)))))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A≼B)⟷(∃(f:Class)((((f class-function)∧(A⊆Dom(f)))∧(f[A]⊆B))∧(f injective)))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]≼[B@Class.Expression])⟷(∃([f@Variable]:[Class@Type])(((([f@Class.Expression] class-function)∧([A@Class.Expression]⊆Dom([f@Class.Expression])))∧([f@Class.Expression][[A@Class.Expression]]⊆[B@Class.Expression]))∧([f@Class.Expression] injective)))))`
 - **Proof Term:** `PKernelDef_prf ("def_card_less_eq")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_card_less_eq (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_card_less_eq.html](MKTD1/definitions/def_card_less_eq.html)
+- **Standalone Certificate:** [proofs/def_card_less_eq.html](../MKTD1/definitions/def_card_less_eq.html)
 
 ### 3.41 `def_cardinality` — Class cardinality (Definition)
 
 - **Identifier:** `def_cardinality` (entry `3.41`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(K:Class)(|K|=(On∩⋂{a|(a∈On)∧(K≼a)})))`
-- **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(|[K@Class.Expression]|=(On∩⋂{[a@Class.Expression]|([a@Class.Expression]∈On)∧([K@Class.Expression]≼[a@Class.Expression])})))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(|[K@Class.Expression]|=(On∩⋂{[a@Class.Expression]|([a@Class.Expression]∈On)∧([K@Class.Expression]≼[a@Class.Expression])})))`
 - **Proof Term:** `PKernelDef_prf ("def_cardinality")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_cardinality (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** |K| is the least ordinal a with K ≼ a when such an ordinal exists (K a well-orderable set). When there is none (K a proper class), the intersection is taken over the empty class and |K| = On ∩ V = On. The kernel rule CardLessOrderAx relates the two orders: (|A| ≺ |B|) ⟷ (A ≺ B).
-- **Standalone Certificate:** [proofs/def_cardinality.html](MKTD1/definitions/def_cardinality.html)
+- **Standalone Certificate:** [proofs/def_cardinality.html](../MKTD1/definitions/def_cardinality.html)
 
 ### 3.42 `def_card_less` — “Is strictly smaller than” binary relation (Definition)
 
 - **Identifier:** `def_card_less` (entry `3.42`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A≺B)←→(¬(B≼A))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]≺[B@Class.Expression])←→(¬([B@Class.Expression]≼[A@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A≺B)⟷(¬(B≼A))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]≺[B@Class.Expression])⟷(¬([B@Class.Expression]≼[A@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_card_less")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_card_less (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** The kernel rule CardLessOrderAx, (|A| ≺ |B|) ⟷ (A ≺ B), connects this order with cardinalities (3.41) and is used with size limitation (3.43); it reflects global choice.
-- **Standalone Certificate:** [proofs/def_card_less.html](MKTD1/definitions/def_card_less.html)
+- **Standalone Certificate:** [proofs/def_card_less.html](../MKTD1/definitions/def_card_less.html)
 
 ### 3.43 `axm_size_limitation` — Size limitation axiom related statement (Axiom)
 
 - **Identifier:** `axm_size_limitation` (entry `3.43`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(∀(X:Class)((X∈V)←→(|X|≺|V|)))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression]∈V)←→(|[X@Class.Expression]|≺|V|)))`
+- **Formula (Unicode):** `(∀(X:Class)((X∈V)⟷(|X|≺|V|)))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression]∈V)⟷(|[X@Class.Expression]|≺|V|)))`
 - **Proof Term:** `PSizeLimAx_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_size_limitation (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Here |V| = On (3.66). With the kernel rule CardLessOrderAx, (|A| ≺ |B|) ⟷ (A ≺ B), it gives (X ∈ V) ⟷ (X ≺ V), which 3.69 uses to show that V is tight.
-- **Standalone Certificate:** [proofs/axm_size_limitation.html](MKTD1/axioms/axm_size_limitation.html)
+- **Standalone Certificate:** [proofs/axm_size_limitation.html](../MKTD1/axioms/axm_size_limitation.html)
 
 ### 3.44 `def_hereditary_class` — “Is hereditary” predicate (Definition)
 
 - **Identifier:** `def_hereditary_class` (entry `3.44`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)(Hereditary(A)←→(∀(B:Class)((B∈A)—→∀(X:Class)((X⊆B)—→(X∈A))))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Hereditary([A@Class.Expression])←→(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→∀([X@Variable]:[Class@Type])(([X@Class.Expression]⊆[B@Class.Expression])—→([X@Class.Expression]∈[A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(A:Class)(Hereditary(A)⟷(∀(B:Class)((B∈A)⟶∀(X:Class)((X⊆B)⟶(X∈A))))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Hereditary([A@Class.Expression])⟷(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])⟶∀([X@Variable]:[Class@Type])(([X@Class.Expression]⊆[B@Class.Expression])⟶([X@Class.Expression]∈[A@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_hereditary_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_hereditary_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_hereditary_class.html](MKTD1/definitions/def_hereditary_class.html)
+- **Standalone Certificate:** [proofs/def_hereditary_class.html](../MKTD1/definitions/def_hereditary_class.html)
 
 ### 3.45 `def_powerful_class` — “Is powerful” predicate (Definition)
 
 - **Identifier:** `def_powerful_class` (entry `3.45`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(Powerful(U)←→(∀(B:Class)((B∈U)—→(𝒫(B)∈U)))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Powerful([U@Class.Expression])←→(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[U@Class.Expression])—→(𝒫([B@Class.Expression])∈[U@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(U:Class)(Powerful(U)⟷(∀(B:Class)((B∈U)⟶(𝒫(B)∈U)))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Powerful([U@Class.Expression])⟷(∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[U@Class.Expression])⟶(𝒫([B@Class.Expression])∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_powerful_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_powerful_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_powerful_class.html](MKTD1/definitions/def_powerful_class.html)
+- **Standalone Certificate:** [proofs/def_powerful_class.html](../MKTD1/definitions/def_powerful_class.html)
 
 ### 3.46 `def_pairful_class` — “Is pairful” predicate (Definition)
 
 - **Identifier:** `def_pairful_class` (entry `3.46`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(Pairful(U)←→(∀(A:Class)∀(B:Class)(((A∈U)∧(B∈U))—→({A,B}∈U)))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Pairful([U@Class.Expression])←→(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression]∈[U@Class.Expression])∧([B@Class.Expression]∈[U@Class.Expression]))—→({[A@Class.Expression],[B@Class.Expression]}∈[U@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(U:Class)(Pairful(U)⟷(∀(A:Class)∀(B:Class)(((A∈U)∧(B∈U))⟶({A,B}∈U)))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Pairful([U@Class.Expression])⟷(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression]∈[U@Class.Expression])∧([B@Class.Expression]∈[U@Class.Expression]))⟶({[A@Class.Expression],[B@Class.Expression]}∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_pairful_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_pairful_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_pairful_class.html](MKTD1/definitions/def_pairful_class.html)
+- **Standalone Certificate:** [proofs/def_pairful_class.html](../MKTD1/definitions/def_pairful_class.html)
 
 ### 3.47 `def_tight_class` — “Is tight” predicate (Definition)
 
 - **Identifier:** `def_tight_class` (entry `3.47`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(Tight(U)←→(∀(B:Class)((B⊆U)—→((B≺U)←→(B∈U))))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Tight([U@Class.Expression])←→(∀([B@Variable]:[Class@Type])(([B@Class.Expression]⊆[U@Class.Expression])—→(([B@Class.Expression]≺[U@Class.Expression])←→([B@Class.Expression]∈[U@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(U:Class)(Tight(U)⟷(∀(B:Class)((B⊆U)⟶((B≺U)⟷(B∈U))))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Tight([U@Class.Expression])⟷(∀([B@Variable]:[Class@Type])(([B@Class.Expression]⊆[U@Class.Expression])⟶(([B@Class.Expression]≺[U@Class.Expression])⟷([B@Class.Expression]∈[U@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_tight_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_tight_class (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_tight_class.html](MKTD1/definitions/def_tight_class.html)
+- **Standalone Certificate:** [proofs/def_tight_class.html](../MKTD1/definitions/def_tight_class.html)
 
 ### 3.48 `def_singleton_set` — Singleton set (Definition)
 
 - **Identifier:** `def_singleton_set` (entry `3.48`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)({a}={x|x=a}))`
-- **Scheme of Types (Unicode):** `(∀([a@Variable]:[Class@Type])({[a@Class.Expression]}={[x@Class.Expression]|[x@Class.Expression]=[a@Class.Expression]}))`
+- **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])({[a@Class.Expression]}={[x@Class.Expression]|[x@Class.Expression]=[a@Class.Expression]}))`
 - **Proof Term:** `PKernelDef_prf ("def_singleton_set")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_singleton_set (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_singleton_set.html](MKTD1/definitions/def_singleton_set.html)
+- **Standalone Certificate:** [proofs/def_singleton_set.html](../MKTD1/definitions/def_singleton_set.html)
 
 ### 3.49 `def_unordered_pair` — Unordered pair (Definition)
 
 - **Identifier:** `def_unordered_pair` (entry `3.49`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)({a,b}={x|(x=a)∨(x=b)}))`
-- **Scheme of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])({[a@Class.Expression],[b@Class.Expression]}={[x@Class.Expression]|([x@Class.Expression]=[a@Class.Expression])∨([x@Class.Expression]=[b@Class.Expression])}))`
+- **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])({[a@Class.Expression],[b@Class.Expression]}={[x@Class.Expression]|([x@Class.Expression]=[a@Class.Expression])∨([x@Class.Expression]=[b@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("def_unordered_pair")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_unordered_pair (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Defines the unordered pair class {a, b} = { x : Class | (x = a) ∨ (x = b) }. Paired in the kernel with the unordered-pair sethood axiom rule PairSetAx (PPairSetAx_prf in 06_definitions.ML: ∀(A:Class)∀(B:Class)(((A set) ∧ (B set)) —→ ({A, B} set))).
-- **Standalone Certificate:** [proofs/def_unordered_pair.html](MKTD1/definitions/def_unordered_pair.html)
+- **Kernel Note:** Defines the unordered pair class {a, b} = { x : Class | (x = a) ∨ (x = b) }. Paired in the kernel with the unordered-pair sethood axiom rule PairSetAx (PPairSetAx_prf in 06_definitions.ML: ∀(A:Class)∀(B:Class)(((A set) ∧ (B set)) ⟶ ({A, B} set))).
+- **Standalone Certificate:** [proofs/def_unordered_pair.html](../MKTD1/definitions/def_unordered_pair.html)
 
 ### 3.50 `def_natural_number_models` — Set-theoretic models of natural numbers (Definition)
 
 - **Identifier:** `def_natural_number_models` (entry `3.50`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(M:Class)(NatModel(M)←→((∅∈M)∧∀(n:Class)((n∈M)—→((n∪{n})∈M)))))`
-- **Scheme of Types (Unicode):** `(∀([M@Variable]:[Class@Type])(NatModel([M@Class.Expression])←→((∅∈[M@Class.Expression])∧∀([n@Variable]:[Class@Type])(([n@Class.Expression]∈[M@Class.Expression])—→(([n@Class.Expression]∪{[n@Class.Expression]})∈[M@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(M:Class)(NatModel(M)⟷((∅∈M)∧∀(n:Class)((n∈M)⟶((n∪{n})∈M)))))`
+- **Schema of Types (Unicode):** `(∀([M@Variable]:[Class@Type])(NatModel([M@Class.Expression])⟷((∅∈[M@Class.Expression])∧∀([n@Variable]:[Class@Type])(([n@Class.Expression]∈[M@Class.Expression])⟶(([n@Class.Expression]∪{[n@Class.Expression]})∈[M@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_natural_number_models")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_natural_number_models (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** NatModel(M): M contains ∅ and is closed under the successor n ↦ n ∪ {n}. It says the same as (M Ind) of 3.55, up to renaming of bound variables; NatModel is kept as a separate prefix symbol for statements about models.
-- **Standalone Certificate:** [proofs/def_natural_number_models.html](MKTD1/definitions/def_natural_number_models.html)
+- **Standalone Certificate:** [proofs/def_natural_number_models.html](../MKTD1/definitions/def_natural_number_models.html)
 
 ### 3.51 `def_class_lists` — Lists of classes (also of proper classes) (Definition)
 
 - **Identifier:** `def_class_lists` (entry `3.51`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(A:Class)∀(n:Class)(mark(A,n)=({{∅,n}}∪{x|∃(a:Class)((a∈A)∧(x={{{{a}}},n}))})))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([n@Variable]:[Class@Type])(mark([A@Class.Expression],[n@Class.Expression])=({{∅,[n@Class.Expression]}}∪{[x@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[A@Class.Expression])∧([x@Class.Expression]={{{{[a@Class.Expression]}}},[n@Class.Expression]}))})))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([n@Variable]:[Class@Type])(mark([A@Class.Expression],[n@Class.Expression])=({{∅,[n@Class.Expression]}}∪{[x@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[A@Class.Expression])∧([x@Class.Expression]={{{{[a@Class.Expression]}}},[n@Class.Expression]}))})))`
 - **Proof Term:** `PKernelDef_prf ("def_class_lists")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_class_lists (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Dunaev pair: mark(A, n) tags each element a ∈ A with the index n as {{{{a}}}, n} and also contains {0, n}; (A, B) = mark(A, 1) ∪ mark(B, 2). Unlike the Kuratowski pair of sets (3.52, a different symbol), it works for proper classes. 3.76 expands the same definition into primitive constructors.
-- **Standalone Certificate:** [proofs/def_class_lists.html](MKTD1/definitions/def_class_lists.html)
+- **Standalone Certificate:** [proofs/def_class_lists.html](../MKTD1/definitions/def_class_lists.html)
 
 ### 3.52 `def_kuratowski_pair` — Ordered pair (Kuratowski's) (Definition)
 
 - **Identifier:** `def_kuratowski_pair` (entry `3.52`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(opairK(a,b)={{a,a},{a,b}}))`
-- **Scheme of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(opairK([a@Class.Expression],[b@Class.Expression])={{[a@Class.Expression],[a@Class.Expression]},{[a@Class.Expression],[b@Class.Expression]}}))`
+- **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(opairK([a@Class.Expression],[b@Class.Expression])={{[a@Class.Expression],[a@Class.Expression]},{[a@Class.Expression],[b@Class.Expression]}}))`
 - **Proof Term:** `PKernelDef_prf ("def_kuratowski_pair")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_kuratowski_pair (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** The Kuratowski pair of sets. It is a separate symbol, opairK, so that it is never confused with the Dunaev pair (A, B) of 3.51 and 3.76, which also works for proper classes.
-- **Standalone Certificate:** [proofs/def_kuratowski_pair.html](MKTD1/definitions/def_kuratowski_pair.html)
+- **Standalone Certificate:** [proofs/def_kuratowski_pair.html](../MKTD1/definitions/def_kuratowski_pair.html)
 
 ### 3.53 `def_binary_union` — Binary union (Definition)
 
 - **Identifier:** `def_binary_union` (entry `3.53`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A∪B)={x|(x∈A)∨(x∈B)}))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]∪[B@Class.Expression])={[x@Class.Expression]|([x@Class.Expression]∈[A@Class.Expression])∨([x@Class.Expression]∈[B@Class.Expression])}))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]∪[B@Class.Expression])={[x@Class.Expression]|([x@Class.Expression]∈[A@Class.Expression])∨([x@Class.Expression]∈[B@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("def_binary_union")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_binary_union (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Special Def.: (x ∪ y) = ⋃{x,y} (set-restricted); General Def.: (A ∪ B) = {z | (z ∈ A) ∨ (z ∈ B)} (general class definition).
-- **Standalone Certificate:** [proofs/def_binary_union.html](MKTD1/definitions/def_binary_union.html)
+- **Standalone Certificate:** [proofs/def_binary_union.html](../MKTD1/definitions/def_binary_union.html)
 
 ### 3.54 `def_binary_intersection` — Binary intersection (Definition)
 
 - **Identifier:** `def_binary_intersection` (entry `3.54`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A∩B)={x|(x∈A)∧(x∈B)}))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]∩[B@Class.Expression])={[x@Class.Expression]|([x@Class.Expression]∈[A@Class.Expression])∧([x@Class.Expression]∈[B@Class.Expression])}))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]∩[B@Class.Expression])={[x@Class.Expression]|([x@Class.Expression]∈[A@Class.Expression])∧([x@Class.Expression]∈[B@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("def_binary_intersection")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_binary_intersection (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_binary_intersection.html](MKTD1/definitions/def_binary_intersection.html)
+- **Standalone Certificate:** [proofs/def_binary_intersection.html](../MKTD1/definitions/def_binary_intersection.html)
 
 ### 3.55 `def_inductive_class` — “Is successor-inductive (Peano-inductive)” predicate (Definition)
 
 - **Identifier:** `def_inductive_class` (entry `3.55`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(X:Class)(Ind(X)←→((∅∈X)∧∀(a:Class)((a∈X)—→((a∪{a})∈X)))))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(Ind([X@Class.Expression])←→((∅∈[X@Class.Expression])∧∀([a@Variable]:[Class@Type])(([a@Class.Expression]∈[X@Class.Expression])—→(([a@Class.Expression]∪{[a@Class.Expression]})∈[X@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(X:Class)(Ind(X)⟷((∅∈X)∧∀(a:Class)((a∈X)⟶((a∪{a})∈X)))))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(Ind([X@Class.Expression])⟷((∅∈[X@Class.Expression])∧∀([a@Variable]:[Class@Type])(([a@Class.Expression]∈[X@Class.Expression])⟶(([a@Class.Expression]∪{[a@Class.Expression]})∈[X@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_inductive_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_inductive_class (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Closed under 0 = ∅ and the successor a ↦ a ∪ {a}. Not to be confused with ∈-induction (3.71) or 𝒫-induction (3.14).
-- **Standalone Certificate:** [proofs/def_inductive_class.html](MKTD1/definitions/def_inductive_class.html)
+- **Standalone Certificate:** [proofs/def_inductive_class.html](../MKTD1/definitions/def_inductive_class.html)
 
 ### 3.56 `def_omega` — The intersection class of all successor-inductive (Peano-inductive) classes is called omega (⊆-minimal successor-inductive class and smallest successor-inductive ordinal) (Definition)
 
 - **Identifier:** `def_omega` (entry `3.56`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(x:Class)((x∈ω)←→(∀(Q:Class)(Ind(Q)—→(x∈Q)))))`
-- **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈ω)←→(∀([Q@Variable]:[Class@Type])(Ind([Q@Class.Expression])—→([x@Class.Expression]∈[Q@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(x:Class)((x∈ω)⟷(∀(Q:Class)(Ind(Q)⟶(x∈Q)))))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈ω)⟷(∀([Q@Variable]:[Class@Type])(Ind([Q@Class.Expression])⟶([x@Class.Expression]∈[Q@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_omega")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_omega (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** ω is the ⊆-least successor-inductive class: Ind(ω) and ω ⊆ Q for every inductive class Q, which is induction up to ω. The right-hand side has no (x set) guard; it agrees with the guarded form ((x set) ∧ …) as soon as some inductive class exists (for example On, 3.60), because an element of a class is a set (3.02). Restricting the intersection to inductive sets, ω = ⋂{q | Ind(q)}, gives the same class once an inductive set exists (3.57). | Special Def.: ω = ⋂{q | Ind(q)} (set-restricted intersection over inductive sets, equivalent to the general form once an inductive set exists by 3.57 axm_omega_is_set); General Def.: ∀(x:Class), (x ∈ ω) ⟷ (∀(Q:Class), Ind(Q) —→ (x ∈ Q)).
-- **Standalone Certificate:** [proofs/def_omega.html](MKTD1/definitions/def_omega.html)
+- **Kernel Note:** ω is the ⊆-least successor-inductive class: Ind(ω) and ω ⊆ Q for every inductive class Q, which is induction up to ω. The right-hand side has no (x set) guard; it agrees with the guarded form ((x set) ∧ …) as soon as some inductive class exists (for example On, 3.60), because an element of a class is a set (3.02). Restricting the intersection to inductive sets, ω = ⋂{q | Ind(q)}, gives the same class once an inductive set exists (3.57). | Special Def.: ω = ⋂{q | Ind(q)} (set-restricted intersection over inductive sets, equivalent to the general form once an inductive set exists by 3.57 axm_omega_is_set); General Def.: ∀(x:Class), (x ∈ ω) ⟷ (∀(Q:Class), Ind(Q) ⟶ (x ∈ Q)).
+- **Standalone Certificate:** [proofs/def_omega.html](../MKTD1/definitions/def_omega.html)
 
 ### 3.57 `axm_omega_is_set` — “Infinity”(ω is a set) (Axiom)
 
 - **Identifier:** `axm_omega_is_set` (entry `3.57`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
 - **Formula (Unicode):** `(ω set)`
-- **Scheme of Types (Unicode):** `(ω set)`
+- **Schema of Types (Unicode):** `(ω set)`
 - **Proof Term:** `POmegaSetAx_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_omega_is_set (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Asserts that the ⊆-minimal successor-inductive (Peano-inductive) class ω is a set.
-- **Standalone Certificate:** [proofs/axm_omega_is_set.html](MKTD1/axioms/axm_omega_is_set.html)
+- **Standalone Certificate:** [proofs/axm_omega_is_set.html](../MKTD1/axioms/axm_omega_is_set.html)
 
 ### 3.58 `thm_universal_class_inductive` — Class of all sets is successor-inductive (Peano-inductive) (Theorem)
 
 - **Identifier:** `thm_universal_class_inductive` (entry `3.58`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ind(V)`
-- **Scheme of Types (Unicode):** `Ind(V)`
+- **Schema of Types (Unicode):** `Ind(V)`
 - **Proof Term:** `PMP_prf (..., ...)  (3417 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_verum, axm_pair_set, axm_tarski_universes, axm_right_in_sound`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass, def_universal_class, def_unordered_pair, def_pairful_class, def_unary_union, def_universe, def_class_universe, def_transitive_class, def_singleton_set, def_class_eq, def_is_set, def_binary_union, def_inductive_class`
 - **Kernel Prf Nodes:** `3417 (expanded: 4048)`
 - **Kernel Note:** Kernel proof thm_3_58_v_inductive: ∅ ∈ V (3.57 axm_omega_is_set, 3.12 axm_heredity); for a ∈ V, V is pairful (PairSetAx) and closed under ⋃ (3.100 thm_union), so a ∪ {a} = ⋃{a, {a}} ∈ V; folded with 3.55 def_inductive_class.
-- **Standalone Certificate:** [proofs/thm_universal_class_inductive.html](MKTD1/theorems/thm_universal_class_inductive.html)
+- **Standalone Certificate:** [proofs/thm_universal_class_inductive.html](../MKTD1/theorems/thm_universal_class_inductive.html)
 
 ### 3.59 `thm_omega_inductive` — Intersection of all successor-inductive (Peano-inductive) classes is a successor-inductive class itself (ω is the ⊆-least successor-inductive class) (Theorem)
 
 - **Identifier:** `thm_omega_inductive` (entry `3.59`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ind(ω)`
-- **Scheme of Types (Unicode):** `Ind(ω)`
+- **Schema of Types (Unicode):** `Ind(ω)`
 - **Proof Term:** `PMP_prf (..., ...)  (160 kernel proof nodes)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_inductive_class, def_iff, def_omega`
 - **Kernel Prf Nodes:** `160`
 - **Kernel Note:** Ind(ω) follows from 3.56 and 3.55 alone: 3.56 has no (x set) guard, so ∅ ∈ ω and closure under successor hold directly. Together with 3.56, ω is the ⊆-least inductive class.
-- **Standalone Certificate:** [proofs/thm_omega_inductive.html](MKTD1/theorems/thm_omega_inductive.html)
+- **Standalone Certificate:** [proofs/thm_omega_inductive.html](../MKTD1/theorems/thm_omega_inductive.html)
 
 ### 3.60 `thm_ordinals_inductive` — Class of all ordinal numbers is successor-inductive (Peano-inductive) (Theorem)
 
 - **Identifier:** `thm_ordinals_inductive` (entry `3.60`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ind(On)`
-- **Scheme of Types (Unicode):** `Ind(On)`
+- **Schema of Types (Unicode):** `Ind(On)`
 - **Proof Term:** `PMP_prf (..., ...)  (2611 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_exponent`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_binary_union, def_is_set, def_power_class, def_singleton_set, def_class_eq, def_inductive_class`
 - **Kernel Prf Nodes:** `2611 (expanded: 2705)`
 - **Kernel Note:** No union axiom is needed: for a transitive set a, a ∪ {a} ⊆ 𝒫(a), so a ∪ {a} is a set by 3.13 and 3.12, and it is an ordinal.
-- **Standalone Certificate:** [proofs/thm_ordinals_inductive.html](MKTD1/theorems/thm_ordinals_inductive.html)
+- **Standalone Certificate:** [proofs/thm_ordinals_inductive.html](../MKTD1/theorems/thm_ordinals_inductive.html)
 
 ### 3.61 `thm_omega_transitive` — ω is transitive (Theorem)
 
 - **Identifier:** `thm_omega_transitive` (entry `3.61`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Tr(ω)`
-- **Scheme of Types (Unicode):** `Tr(ω)`
+- **Schema of Types (Unicode):** `Tr(ω)`
 - **Proof Term:** `PMP_prf (..., ...)  (2508 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_right_in_sound`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_is_set, def_binary_union, def_singleton_set, def_class_eq`
 - **Kernel Prf Nodes:** `2508 (expanded: 2696)`
 - **Kernel Note:** Kernel proof term (thm_3_61_omega_transitive : Thm): proved by Peano induction on the inductive class { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } via def_omega.
-- **Standalone Certificate:** [proofs/thm_omega_transitive.html](MKTD1/theorems/thm_omega_transitive.html)
+- **Standalone Certificate:** [proofs/thm_omega_transitive.html](../MKTD1/theorems/thm_omega_transitive.html)
 
 ### 3.62 `thm_omega_ordinal` — ω is ordinal (Theorem)
 
 - **Identifier:** `thm_omega_ordinal` (entry `3.62`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Ord(ω)`
-- **Scheme of Types (Unicode):** `Ord(ω)`
+- **Schema of Types (Unicode):** `Ord(ω)`
 - **Proof Term:** `PMP_prf (..., ...)  (5043 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_right_in_sound`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_is_set, def_binary_union, def_singleton_set, def_class_eq`
 - **Kernel Prf Nodes:** `5043 (expanded: 5419)`
 - **Kernel Note:** Kernel proof term (thm_3_62_omega_ordinal : Thm): proved by Peano induction on { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } showing both Tr(ω) and that every element of ω is a transitive ordinal.
-- **Standalone Certificate:** [proofs/thm_omega_ordinal.html](MKTD1/theorems/thm_omega_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_omega_ordinal.html](../MKTD1/theorems/thm_omega_ordinal.html)
 
 ### 3.63 `thm_omega_in_ordinals` — ω is in the class of all ordinal numbers (sets) (Theorem)
 
 - **Identifier:** `thm_omega_in_ordinals` (entry `3.63`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(ω∈On)`
-- **Scheme of Types (Unicode):** `(ω∈On)`
+- **Schema of Types (Unicode):** `(ω∈On)`
 - **Proof Term:** `PMP_prf (..., ...)  (5103 kernel proof nodes)`
 - **Axioms Used:** `axm_omega_is_set, axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_heredity, axm_right_in_sound`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_is_set, def_binary_union, def_singleton_set, def_class_eq, def_class_of_ordinals`
 - **Kernel Prf Nodes:** `5103 (expanded: 5479)`
 - **Kernel Note:** Kernel proof term (thm_3_63_omega_in_on : Thm): combines axm_omega_is_set (POmegaSetAx_prf) with Ord(ω) (thm_3_62_omega_ordinal) via def_class_of_ordinals.
-- **Standalone Certificate:** [proofs/thm_omega_in_ordinals.html](MKTD1/theorems/thm_omega_in_ordinals.html)
+- **Standalone Certificate:** [proofs/thm_omega_in_ordinals.html](../MKTD1/theorems/thm_omega_in_ordinals.html)
 
 ### 3.64 `def_is_cardinal` — “Is cardinal” predicate (Definition)
 
 - **Identifier:** `def_is_cardinal` (entry `3.64`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(C:Class)(Card(C)←→(∃(K:Class)(|K|=C))))`
-- **Scheme of Types (Unicode):** `(∀([C@Variable]:[Class@Type])(Card([C@Class.Expression])←→(∃([K@Variable]:[Class@Type])(|[K@Class.Expression]|=[C@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(C:Class)(Card(C)⟷(∃(K:Class)(|K|=C))))`
+- **Schema of Types (Unicode):** `(∀([C@Variable]:[Class@Type])(Card([C@Class.Expression])⟷(∃([K@Variable]:[Class@Type])(|[K@Class.Expression]|=[C@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_is_cardinal")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_is_cardinal (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative predicate definition (def_is_cardinal, def_is_cardinal_cert, PKernelDef_prf): a class C is a cardinal class iff C = |K| for some class K.
-- **Standalone Certificate:** [proofs/def_is_cardinal.html](MKTD1/definitions/def_is_cardinal.html)
+- **Standalone Certificate:** [proofs/def_is_cardinal.html](../MKTD1/definitions/def_is_cardinal.html)
 
 ### 3.65 `thm_omega_cardinal` — ω is cardinal (Theorem)
 
 - **Identifier:** `thm_omega_cardinal` (entry `3.65`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Card(ω)`
-- **Scheme of Types (Unicode):** `Card(ω)`
+- **Schema of Types (Unicode):** `Card(ω)`
 - **Proof Term:** `PMP_prf (..., ...)  (22 kernel proof nodes)`
 - **Axioms Used:** `axm_omega_is_set, axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_heredity, axm_right_in_sound, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_exponent, axm_prop_excluded_middle`
 - **Definitions Used:** `def_empty_set, def_iff, def_subclass, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_is_set, def_binary_union, def_singleton_set, def_class_eq, def_class_of_ordinals, def_big_domain, def_dunaev_ordered_pair, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_unary_union, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_is_set_valued, def_class_function, def_relational_image, def_injective_class_function, def_card_less_eq, def_cardinality, def_binary_intersection, def_unary_intersection, def_is_cardinal`
 - **Kernel Prf Nodes:** `22 (expanded: 60356744)`
 - **Kernel Note:** By 3.64 with K := ω it suffices that |ω| = ω (3.41). |ω| ⊆ ω because the identity on ω witnesses ω ≼ ω. ω ⊆ |ω| uses two inductions: every ordinal a satisfies n ∈ a or a ⊆ n for each n ∈ ω (EpsIndAx), and the finite pigeonhole principle ¬(ω ≼ n) for n ∈ ω.
-- **Standalone Certificate:** [proofs/thm_omega_cardinal.html](MKTD1/theorems/thm_omega_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_omega_cardinal.html](../MKTD1/theorems/thm_omega_cardinal.html)
 
 ### 3.66 `thm_ordinals_cardinal` — On is a cardinal class (Theorem)
 
 - **Identifier:** `thm_ordinals_cardinal` (entry `3.66`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Card(On)`
-- **Scheme of Types (Unicode):** `Card(On)`
+- **Schema of Types (Unicode):** `Card(On)`
 - **Proof Term:** `PMP_prf (..., ...)  (1141 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_verum, axm_size_limitation, axm_card_less_order, axm_prop_neg_elim, axm_prop_ex_falso`
 - **Definitions Used:** `def_cardinality, def_binary_intersection, def_iff, def_is_set, def_subclass, def_universal_class, def_card_less, def_unary_intersection, def_class_eq, def_is_cardinal`
 - **Kernel Prf Nodes:** `1141`
 - **Kernel Note:** Witness K := V in 3.64. No ordinal a satisfies V ≼ a: such an a is a set, hence a ∈ V, and size limitation (3.43) with CardLessOrderAx gives a ≺ V, a contradiction. So the intersection in 3.41 is taken over the empty class, and |V| = On.
-- **Standalone Certificate:** [proofs/thm_ordinals_cardinal.html](MKTD1/theorems/thm_ordinals_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_ordinals_cardinal.html](../MKTD1/theorems/thm_ordinals_cardinal.html)
 
 ### 3.67 `thm_universal_class_not_cardinal` — Class of all sets is not a cardinal class (Theorem)
 
 - **Identifier:** `thm_universal_class_not_cardinal` (entry `3.67`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(¬Card(V))`
-- **Scheme of Types (Unicode):** `(¬Card(V))`
+- **Schema of Types (Unicode):** `(¬Card(V))`
 - **Proof Term:** `PNegR_prf (...)  (5723 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_prop_verum, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_right_in_sound, axm_prop_neg_elim`
 - **Definitions Used:** `def_is_cardinal, def_iff, def_universal_class, def_unordered_pair, def_pairful_class, def_empty_set, def_subclass, def_singleton_set, def_class_eq, def_cardinality, def_binary_intersection, def_is_set, def_class_of_ordinals, def_ordinal_class, def_transitive_class`
 - **Kernel Prf Nodes:** `5723 (expanded: 6099)`
 - **Kernel Note:** Kernel proof term (thm_3_67_v_not_cardinal : Thm): proved from first principles by constructing {{emptyset}} in V, showing {{emptyset}} is not transitive and hence not in On, whereas |K| c= On for every class K.
-- **Standalone Certificate:** [proofs/thm_universal_class_not_cardinal.html](MKTD1/theorems/thm_universal_class_not_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_universal_class_not_cardinal.html](../MKTD1/theorems/thm_universal_class_not_cardinal.html)
 
 ### 3.68 `def_class_universe` — “Is a class-universe” predicate (Definition)
 
 - **Identifier:** `def_class_universe` (entry `3.68`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)((U class-universe)←→(((ω∈U)∧((Tr(U)∧Hereditary(U))∧(Powerful(U)∧Tight(U))))∧Pairful(U))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)←→(((ω∈[U@Class.Expression])∧((Tr([U@Class.Expression])∧Hereditary([U@Class.Expression]))∧(Powerful([U@Class.Expression])∧Tight([U@Class.Expression]))))∧Pairful([U@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟷(((ω∈U)∧((Tr(U)∧Hereditary(U))∧(Powerful(U)∧Tight(U))))∧Pairful(U))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟷(((ω∈[U@Class.Expression])∧((Tr([U@Class.Expression])∧Hereditary([U@Class.Expression]))∧(Powerful([U@Class.Expression])∧Tight([U@Class.Expression]))))∧Pairful([U@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_class_universe")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_class_universe (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_class_universe.html](MKTD1/definitions/def_class_universe.html)
+- **Standalone Certificate:** [proofs/def_class_universe.html](../MKTD1/definitions/def_class_universe.html)
 
 ### 3.69 `thm_universal_class_is_class_universe` — The class of all sets is a class-universe (Theorem)
 
 - **Identifier:** `thm_universal_class_is_class_universe` (entry `3.69`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(V class-universe)`
-- **Scheme of Types (Unicode):** `(V class-universe)`
+- **Schema of Types (Unicode):** `(V class-universe)`
 - **Proof Term:** `PMP_prf (..., ...)  (910 kernel proof nodes)`
 - **Axioms Used:** `axm_omega_is_set, axm_prop_verum, axm_class_comprehension, axm_left_in_sound, axm_heredity, axm_exponent, axm_card_less_order, axm_size_limitation, axm_pair_set`
 - **Definitions Used:** `def_iff, def_universal_class, def_is_set, def_subclass, def_transitive_class, def_hereditary_class, def_powerful_class, def_card_less, def_tight_class, def_unordered_pair, def_pairful_class, def_class_universe`
 - **Kernel Prf Nodes:** `910`
 - **Kernel Note:** The proof unfolds 3.68 into six parts and proves each: ω ∈ V (3.57); V is transitive; hereditary (3.12); powerful (3.13); tight (3.43 with CardLessOrderAx, which reflects global choice V ≈ On); pairful (pair sets, 3.49).
-- **Standalone Certificate:** [proofs/thm_universal_class_is_class_universe.html](MKTD1/theorems/thm_universal_class_is_class_universe.html)
+- **Standalone Certificate:** [proofs/thm_universal_class_is_class_universe.html](../MKTD1/theorems/thm_universal_class_is_class_universe.html)
 
 ### 3.70 `axm_tarski_universes` — “Tarski's axiom” (Axiom)
 
 - **Identifier:** `axm_tarski_universes` (entry `3.70`, kind: `Axiom`, status: `Postulated (Kernel Axiom)`)
-- **Formula (Unicode):** `(∀(x:Class)((x set)—→∃(u:Class)((u universe)∧(x∈u))))`
-- **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→∃([u@Variable]:[Class@Type])(([u@Class.Expression] universe)∧([x@Class.Expression]∈[u@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(x:Class)((x set)⟶∃(u:Class)((u universe)∧(x∈u))))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶∃([u@Variable]:[Class@Type])(([u@Class.Expression] universe)∧([x@Class.Expression]∈[u@Class.Expression]))))`
 - **Proof Term:** `PTarskiAx_prf  (1 kernel proof node)`
 - **Axioms Used:** `axm_tarski_universes (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/axm_tarski_universes.html](MKTD1/axioms/axm_tarski_universes.html)
+- **Standalone Certificate:** [proofs/axm_tarski_universes.html](../MKTD1/axioms/axm_tarski_universes.html)
 
 ### 3.71 `thm_transitive_class_induction` — General form of the transfinite ∈-induction principle on a transitive class (Theorem)
 
 - **Identifier:** `thm_transitive_class_induction` (entry `3.71`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(K:Class)∀(A:Class)((Tr(K)∧((K∩𝒫(A))⊆A))—→(K⊆A)))`
-- **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((Tr([K@Class.Expression])∧(([K@Class.Expression]∩𝒫([A@Class.Expression]))⊆[A@Class.Expression]))—→([K@Class.Expression]⊆[A@Class.Expression])))`
+- **Formula (Unicode):** `(∀(K:Class)∀(A:Class)((Tr(K)∧((K∩𝒫(A))⊆A))⟶(K⊆A)))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((Tr([K@Class.Expression])∧(([K@Class.Expression]∩𝒫([A@Class.Expression]))⊆[A@Class.Expression]))⟶([K@Class.Expression]⊆[A@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (1224 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_verum, axm_class_comprehension, axm_left_in_sound, axm_regularity`
 - **Definitions Used:** `def_is_set, def_iff, def_universal_class, def_power_class, def_transitive_class, def_subclass, def_binary_intersection`
 - **Kernel Prf Nodes:** `1224`
-- **Kernel Note:** Proved from 3.14 applied to W = {x | (x ∈ K) —→ (x ∈ A)}. This is ∈-induction, not the successor induction of 3.55.
-- **Standalone Certificate:** [proofs/thm_transitive_class_induction.html](MKTD1/theorems/thm_transitive_class_induction.html)
+- **Kernel Note:** Proved from 3.14 applied to W = {x | (x ∈ K) ⟶ (x ∈ A)}. This is ∈-induction, not the successor induction of 3.55.
+- **Standalone Certificate:** [proofs/thm_transitive_class_induction.html](../MKTD1/theorems/thm_transitive_class_induction.html)
 
 ### 3.72 `rul_soundness_of_full_theory` — Soundness of the theory 𝘍 (Inference Rule)
 
 - **Identifier:** `rul_soundness_of_full_theory` (entry `3.72`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── ⟦𝛂⟧)`
-- **Scheme of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
+- **Schema of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
-- **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. 3.72-3.74 and 4.03 are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) —→ φ).
-- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](MKTD1/rules/rul_soundness_of_full_theory.html)
+- **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. 3.72-3.74 and 4.03 are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) ⟶ φ).
+- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
 
 ### 3.73 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory 𝘍 (Statement)
 
 - **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.73`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)—→(𝘍,[]⊢𝛗)))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)⟶(𝘍,[]⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** It holds because 𝘍 is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about 𝘍, not a rule of the kernel. Negation-completeness (3.74) mentions only ⊢ and ¬; together with soundness (3.72) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
-- **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](../MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
 
 ### 3.74 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory 𝘍 (Statement)
 
 - **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.74`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)((¬(𝘍,[]⊢‹¬⟦𝛗⟧›))—→(𝘍,[]⊢𝛗)))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))—→(𝘍,[]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)((¬(𝘍,[]⊢‹¬⟦𝛗⟧›))⟶(𝘍,[]⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** 𝘍 decides every sentence: classically this is (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ). It mentions only ⊢ and ¬; 3.73 explains how it relates to semantic completeness.
-- **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](MKTD1/statements/stm_negation_completeness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](../MKTD1/statements/stm_negation_completeness_of_full_theory.html)
 
 ### 3.75 `stm_base_subtheory_of_full` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
 
 - **Identifier:** `stm_base_subtheory_of_full` (entry `3.75`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
-- **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘛,Γ⊢𝛗)—→(𝘍,Γ⊢𝛗)))`
-- **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])—→(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘛,Γ⊢𝛗)⟶(𝘍,Γ⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** Theory extension monotonicity (𝘛 ⊆ 𝘍): every theorem of the r.e. base theory 𝘛 is also a theorem of its non-r.e. theory of the intended model 𝘍.
-- **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](MKTD1/statements/stm_base_subtheory_of_full.html)
+- **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](../MKTD1/statements/stm_base_subtheory_of_full.html)
 
 ### 3.76 `def_dunaev_ordered_pair` — Ordered pair(Dunaev's tagged class pair) (Definition)
 
 - **Identifier:** `def_dunaev_ordered_pair` (entry `3.76`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A,B)=(({{∅,{∅}}}∪{x|∃(a:Class)((a∈A)∧(x={{{{a}}},{∅}}))})∪({{∅,{∅,{∅}}}}∪{x|∃(a:Class)((a∈B)∧(x={{{{a}}},{∅,{∅}}}))}))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression],[B@Class.Expression])=(({{∅,{∅}}}∪{[x@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[A@Class.Expression])∧([x@Class.Expression]={{{{[a@Class.Expression]}}},{∅}}))})∪({{∅,{∅,{∅}}}}∪{[x@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[B@Class.Expression])∧([x@Class.Expression]={{{{[a@Class.Expression]}}},{∅,{∅}}}))}))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression],[B@Class.Expression])=(({{∅,{∅}}}∪{[x@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[A@Class.Expression])∧([x@Class.Expression]={{{{[a@Class.Expression]}}},{∅}}))})∪({{∅,{∅,{∅}}}}∪{[x@Class.Expression]|∃([a@Variable]:[Class@Type])(([a@Class.Expression]∈[B@Class.Expression])∧([x@Class.Expression]={{{{[a@Class.Expression]}}},{∅,{∅}}}))}))))`
 - **Proof Term:** `PKernelDef_prf ("def_dunaev_ordered_pair")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_dunaev_ordered_pair (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** 3.51 written out in primitive constructors, with 0 = ∅, 1 = {∅}, 2 = {∅, {∅}}. This is the ordered pair (A, B) used in all definitions on classes (3.38, 3.77, 3.78, 3.91).
-- **Standalone Certificate:** [proofs/def_dunaev_ordered_pair.html](MKTD1/definitions/def_dunaev_ordered_pair.html)
+- **Standalone Certificate:** [proofs/def_dunaev_ordered_pair.html](../MKTD1/definitions/def_dunaev_ordered_pair.html)
 
 ### 3.77 `thm_dunaev_first_projection` — First projection of Dunaev's tagged ordered pair (Theorem)
 
 - **Identifier:** `thm_dunaev_first_projection` (entry `3.77`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)({a|{{{{a}}},{∅}}∈(A,B)}=A))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])({[a@Class.Expression]|{{{{[a@Class.Expression]}}},{∅}}∈([A@Class.Expression],[B@Class.Expression])}=[A@Class.Expression]))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])({[a@Class.Expression]|{{{{[a@Class.Expression]}}},{∅}}∈([A@Class.Expression],[B@Class.Expression])}=[A@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (40487 kernel proof nodes)`
 - **Axioms Used:** `axm_class_comprehension, axm_left_in_sound, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_iff, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class`
 - **Kernel Prf Nodes:** `40487 (expanded: 41145)`
-- **Kernel Note:** The first component is recovered by the tag 1 = {∅}, also when A and B are proper classes. With 3.78 this gives injectivity of the pair: (A, B) = (C, D) —→ ((A = C) ∧ (B = D)).
-- **Standalone Certificate:** [proofs/thm_dunaev_first_projection.html](MKTD1/theorems/thm_dunaev_first_projection.html)
+- **Kernel Note:** The first component is recovered by the tag 1 = {∅}, also when A and B are proper classes. With 3.78 this gives injectivity of the pair: (A, B) = (C, D) ⟶ ((A = C) ∧ (B = D)).
+- **Standalone Certificate:** [proofs/thm_dunaev_first_projection.html](../MKTD1/theorems/thm_dunaev_first_projection.html)
 
 ### 3.78 `thm_dunaev_second_projection` — Second projection of Dunaev's tagged ordered pair (Theorem)
 
 - **Identifier:** `thm_dunaev_second_projection` (entry `3.78`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)({b|{{{{b}}},{∅,{∅}}}∈(A,B)}=B))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])({[b@Class.Expression]|{{{{[b@Class.Expression]}}},{∅,{∅}}}∈([A@Class.Expression],[B@Class.Expression])}=[B@Class.Expression]))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])({[b@Class.Expression]|{{{{[b@Class.Expression]}}},{∅,{∅}}}∈([A@Class.Expression],[B@Class.Expression])}=[B@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (37819 kernel proof nodes)`
 - **Axioms Used:** `axm_class_comprehension, axm_left_in_sound, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_iff, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class`
 - **Kernel Prf Nodes:** `37819 (expanded: 38665)`
 - **Kernel Note:** The second component is recovered by the tag 2 = {∅, {∅}}, also when A and B are proper classes. With 3.77 this gives injectivity of the pair.
-- **Standalone Certificate:** [proofs/thm_dunaev_second_projection.html](MKTD1/theorems/thm_dunaev_second_projection.html)
+- **Standalone Certificate:** [proofs/thm_dunaev_second_projection.html](../MKTD1/theorems/thm_dunaev_second_projection.html)
 
 ### 3.79 `def_limit_ordinal` — Nonzero limit ordinal predicate (Definition)
 
 - **Identifier:** `def_limit_ordinal` (entry `3.79`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)(LimitOrd(A)←→(Ord(A)∧((¬(A=∅))∧∀(B:Class)((B∈A)—→((B∪{B})∈A))))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(LimitOrd([A@Class.Expression])←→(Ord([A@Class.Expression])∧((¬([A@Class.Expression]=∅))∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→(([B@Class.Expression]∪{[B@Class.Expression]})∈[A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(A:Class)(LimitOrd(A)⟷(Ord(A)∧((¬(A=∅))∧∀(B:Class)((B∈A)⟶((B∪{B})∈A))))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(LimitOrd([A@Class.Expression])⟷(Ord([A@Class.Expression])∧((¬([A@Class.Expression]=∅))∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])⟶(([B@Class.Expression]∪{[B@Class.Expression]})∈[A@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_limit_ordinal")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_limit_ordinal (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_limit_ord, PKernelDef_prf): a class A is a nonzero limit ordinal (LimitOrd(A)) iff A is an ordinal, A is non-empty, and for every B in A, the von Neumann successor B u {B} also belongs to A.
-- **Standalone Certificate:** [proofs/def_limit_ordinal.html](MKTD1/definitions/def_limit_ordinal.html)
+- **Standalone Certificate:** [proofs/def_limit_ordinal.html](../MKTD1/definitions/def_limit_ordinal.html)
 
 ### 3.80 `def_indexed_union_closed` — Indexed-union closure predicate (Definition)
 
 - **Identifier:** `def_indexed_union_closed` (entry `3.80`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(IndexedUnionClosed(U)←→(∀(I:Class)∀(f:Class)(((I∈U)∧((f class-function)∧((I⊆Dom(f))∧(f[I]⊆U))))—→(⋃f[I]∈U)))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(IndexedUnionClosed([U@Class.Expression])←→(∀([I@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([I@Class.Expression]∈[U@Class.Expression])∧(([f@Class.Expression] class-function)∧(([I@Class.Expression]⊆Dom([f@Class.Expression]))∧([f@Class.Expression][[I@Class.Expression]]⊆[U@Class.Expression]))))—→(⋃[f@Class.Expression][[I@Class.Expression]]∈[U@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(U:Class)(IndexedUnionClosed(U)⟷(∀(I:Class)∀(f:Class)(((I∈U)∧((f class-function)∧((I⊆Dom(f))∧(f[I]⊆U))))⟶(⋃f[I]∈U)))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(IndexedUnionClosed([U@Class.Expression])⟷(∀([I@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([I@Class.Expression]∈[U@Class.Expression])∧(([f@Class.Expression] class-function)∧(([I@Class.Expression]⊆Dom([f@Class.Expression]))∧([f@Class.Expression][[I@Class.Expression]]⊆[U@Class.Expression]))))⟶(⋃[f@Class.Expression][[I@Class.Expression]]∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_indexed_union_closed")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_indexed_union_closed (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** The index class I is an element of U, hence a set.
-- **Standalone Certificate:** [proofs/def_indexed_union_closed.html](MKTD1/definitions/def_indexed_union_closed.html)
+- **Standalone Certificate:** [proofs/def_indexed_union_closed.html](../MKTD1/definitions/def_indexed_union_closed.html)
 
 ### 3.81 `def_von_neumann_stage_laws` — Von Neumann cumulative hierarchy recursion laws (Definition)
 
 - **Identifier:** `def_von_neumann_stage_laws` (entry `3.81`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(V:Class)(VStageLaws(V)←→((V(∅)=∅)∧((∀(A:Class)(Ord(A)—→(V((A∪{A}))=𝒫(V(A)))))∧((∀(A:Class)(LimitOrd(A)—→(V(A)=⋃{Y|∃(B:Class)((B∈A)∧(Y=V(B)))})))∧∀(A:Class)(Ord(A)—→((A=∅)∨((∃(B:Class)((B∈A)∧(A=(B∪{B}))))∨LimitOrd(A)))))))))`
-- **Scheme of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(VStageLaws([V@Class.Expression])←→(([V@Class.Expression](∅)=∅)∧((∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])—→([V@Class.Expression](([A@Class.Expression]∪{[A@Class.Expression]}))=𝒫([V@Class.Expression]([A@Class.Expression])))))∧((∀([A@Variable]:[Class@Type])(LimitOrd([A@Class.Expression])—→([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=[V@Class.Expression]([B@Class.Expression])))})))∧∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])—→(([A@Class.Expression]=∅)∨((∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([A@Class.Expression]=([B@Class.Expression]∪{[B@Class.Expression]}))))∨LimitOrd([A@Class.Expression])))))))))`
+- **Formula (Unicode):** `(∀(V:Class)(VStageLaws(V)⟷((V(∅)=∅)∧((∀(A:Class)(Ord(A)⟶(V((A∪{A}))=𝒫(V(A)))))∧((∀(A:Class)(LimitOrd(A)⟶(V(A)=⋃{Y|∃(B:Class)((B∈A)∧(Y=V(B)))})))∧∀(A:Class)(Ord(A)⟶((A=∅)∨((∃(B:Class)((B∈A)∧(A=(B∪{B}))))∨LimitOrd(A)))))))))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(VStageLaws([V@Class.Expression])⟷(([V@Class.Expression](∅)=∅)∧((∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])⟶([V@Class.Expression](([A@Class.Expression]∪{[A@Class.Expression]}))=𝒫([V@Class.Expression]([A@Class.Expression])))))∧((∀([A@Variable]:[Class@Type])(LimitOrd([A@Class.Expression])⟶([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=[V@Class.Expression]([B@Class.Expression])))})))∧∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])⟶(([A@Class.Expression]=∅)∨((∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([A@Class.Expression]=([B@Class.Expression]∪{[B@Class.Expression]}))))∨LimitOrd([A@Class.Expression])))))))))`
 - **Proof Term:** `PKernelDef_prf ("def_von_neumann_stage_laws")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_von_neumann_stage_laws (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** VStageLaws(V) states the recursion equations of the cumulative hierarchy (the stage at 0, at a successor A ∪ {A}, and at a limit ordinal) together with the classification of ordinals into zero, successor and limit. Here and in 3.82, 3.83, 3.88, 3.89, 3.98 the bound class variable V is a candidate stage operator, applied as V(A); it is not the universal class V of 3.05.
-- **Standalone Certificate:** [proofs/def_von_neumann_stage_laws.html](MKTD1/definitions/def_von_neumann_stage_laws.html)
+- **Standalone Certificate:** [proofs/def_von_neumann_stage_laws.html](../MKTD1/definitions/def_von_neumann_stage_laws.html)
 
 ### 3.82 `def_von_neumann_stage_graph` — Canonical von Neumann cumulative hierarchy graph (Definition)
 
 - **Identifier:** `def_von_neumann_stage_graph` (entry `3.82`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(VStageGraph={z|∀(V:Class)(((V class-function)∧VStageLaws(V))—→(z∈V))})`
-- **Scheme of Types (Unicode):** `(VStageGraph={[z@Class.Expression]|∀([V@Variable]:[Class@Type])((([V@Class.Expression] class-function)∧VStageLaws([V@Class.Expression]))—→([z@Class.Expression]∈[V@Class.Expression]))})`
+- **Formula (Unicode):** `(VStageGraph={z|∀(V:Class)(((V class-function)∧VStageLaws(V))⟶(z∈V))})`
+- **Schema of Types (Unicode):** `(VStageGraph={[z@Class.Expression]|∀([V@Variable]:[Class@Type])((([V@Class.Expression] class-function)∧VStageLaws([V@Class.Expression]))⟶([z@Class.Expression]∈[V@Class.Expression]))})`
 - **Proof Term:** `PKernelDef_prf ("def_von_neumann_stage_graph")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_von_neumann_stage_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** VStageGraph is the intersection of all class functions V with VStageLaws(V). For A in the domain, the class-function hypothesis (3.32) makes V(A) a set and ensures a unique y with (A, y) ∈ V (3.28-3.29). Evaluate V(A) by 3.25. 3.88-3.90 assume VStageLaws(VStageGraph) as a hypothesis; 3.91-3.98 construct the hierarchy by transfinite recursion.
-- **Standalone Certificate:** [proofs/def_von_neumann_stage_graph.html](MKTD1/definitions/def_von_neumann_stage_graph.html)
+- **Standalone Certificate:** [proofs/def_von_neumann_stage_graph.html](../MKTD1/definitions/def_von_neumann_stage_graph.html)
 
 ### 3.83 `def_set_rank_laws` — Mirimanoff-von Neumann set rank recursion laws (Definition)
 
 - **Identifier:** `def_set_rank_laws` (entry `3.83`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(R:Class)∀(V:Class)(SetRankLaws(R,V)←→((∀(x:Class)((x set)—→Ord(R(x))))∧((∀(x:Class)((x set)—→(R(x)=⋃{z|∃(y:Class)((y∈x)∧(z=(R(y)∪{R(y)})))})))∧∀(x:Class)((x set)—→(x∈V((R(x)∪{R(x)}))))))))`
-- **Scheme of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])(SetRankLaws([R@Class.Expression],[V@Class.Expression])←→((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→Ord([R@Class.Expression]([x@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→([R@Class.Expression]([x@Class.Expression])=⋃{[z@Class.Expression]|∃([y@Variable]:[Class@Type])(([y@Class.Expression]∈[x@Class.Expression])∧([z@Class.Expression]=([R@Class.Expression]([y@Class.Expression])∪{[R@Class.Expression]([y@Class.Expression])})))})))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→([x@Class.Expression]∈[V@Class.Expression](([R@Class.Expression]([x@Class.Expression])∪{[R@Class.Expression]([x@Class.Expression])}))))))))`
+- **Formula (Unicode):** `(∀(R:Class)∀(V:Class)(SetRankLaws(R,V)⟷((∀(x:Class)((x set)⟶Ord(R(x))))∧((∀(x:Class)((x set)⟶(R(x)=⋃{z|∃(y:Class)((y∈x)∧(z=(R(y)∪{R(y)})))})))∧∀(x:Class)((x set)⟶(x∈V((R(x)∪{R(x)}))))))))`
+- **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])(SetRankLaws([R@Class.Expression],[V@Class.Expression])⟷((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶Ord([R@Class.Expression]([x@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶([R@Class.Expression]([x@Class.Expression])=⋃{[z@Class.Expression]|∃([y@Variable]:[Class@Type])(([y@Class.Expression]∈[x@Class.Expression])∧([z@Class.Expression]=([R@Class.Expression]([y@Class.Expression])∪{[R@Class.Expression]([y@Class.Expression])})))})))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶([x@Class.Expression]∈[V@Class.Expression](([R@Class.Expression]([x@Class.Expression])∪{[R@Class.Expression]([x@Class.Expression])}))))))))`
 - **Proof Term:** `PKernelDef_prf ("def_set_rank_laws")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_set_rank_laws (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_set_rank_laws, PKernelDef_prf): SetRankLaws(R, V) characterizes the set rank operator valOf(R, x) and its cumulative-stage bounding law x in valOf(V, valOf(R, x) u {valOf(R, x)}) for every set x.
-- **Standalone Certificate:** [proofs/def_set_rank_laws.html](MKTD1/definitions/def_set_rank_laws.html)
+- **Standalone Certificate:** [proofs/def_set_rank_laws.html](../MKTD1/definitions/def_set_rank_laws.html)
 
 ### 3.84 `def_set_rank_graph` — Canonical Mirimanoff-von Neumann set rank graph (Definition)
 
 - **Identifier:** `def_set_rank_graph` (entry `3.84`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(SetRankGraph={z|∀(R:Class)(((R class-function)∧SetRankLaws(R,VStageGraph))—→(z∈R))})`
-- **Scheme of Types (Unicode):** `(SetRankGraph={[z@Class.Expression]|∀([R@Variable]:[Class@Type])((([R@Class.Expression] class-function)∧SetRankLaws([R@Class.Expression],VStageGraph))—→([z@Class.Expression]∈[R@Class.Expression]))})`
+- **Formula (Unicode):** `(SetRankGraph={z|∀(R:Class)(((R class-function)∧SetRankLaws(R,VStageGraph))⟶(z∈R))})`
+- **Schema of Types (Unicode):** `(SetRankGraph={[z@Class.Expression]|∀([R@Variable]:[Class@Type])((([R@Class.Expression] class-function)∧SetRankLaws([R@Class.Expression],VStageGraph))⟶([z@Class.Expression]∈[R@Class.Expression]))})`
 - **Proof Term:** `PKernelDef_prf ("def_set_rank_graph")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_set_rank_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** SetRankGraph is the intersection of all class functions R with SetRankLaws(R, VStageGraph). For x in its domain, the class-function hypothesis makes R(x) a set and ensures a unique y with (x, y) ∈ R. 3.89-3.90 assume SetRankLaws(R, V) as a hypothesis.
-- **Standalone Certificate:** [proofs/def_set_rank_graph.html](MKTD1/definitions/def_set_rank_graph.html)
+- **Standalone Certificate:** [proofs/def_set_rank_graph.html](../MKTD1/definitions/def_set_rank_graph.html)
 
 ### 3.85 `thm_universe_inter_on_is_ordinal` — Step 0 of U = V_(U n On): the ordinal trace U n On of a class-universe is an ordinal (Theorem)
 
 - **Identifier:** `thm_universe_inter_on_is_ordinal` (entry `3.85`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)((U class-universe)—→Ord((U∩On))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)—→Ord(([U@Class.Expression]∩On))))`
+- **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶Ord((U∩On))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶Ord(([U@Class.Expression]∩On))))`
 - **Proof Term:** `PForaR_prf (...)  (1693 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
 - **Definitions Used:** `def_class_universe, def_iff, def_is_set, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_subclass, def_binary_intersection`
 - **Kernel Prf Nodes:** `1693`
 - **Kernel Note:** A class-universe U is transitive and On is an ordinal, so U ∩ On is a transitive class of ordinals, hence an ordinal. A companion lemma gives ∅ ∈ U ∩ On, so U ∩ On is not empty.
-- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_ordinal.html](MKTD1/theorems/thm_universe_inter_on_is_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_ordinal.html](../MKTD1/theorems/thm_universe_inter_on_is_ordinal.html)
 
 ### 3.86 `thm_universe_union_closed_from_indexed_union` — Step 1a of U = V_(U n On): a transitive class closed under indexed unions is closed under unary union (Theorem)
 
 - **Identifier:** `thm_universe_union_closed_from_indexed_union` (entry `3.86`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)∀(f:Class)(((Tr(U)∧IndexedUnionClosed(U))∧((f class-function)∧((V⊆Dom(f))∧∀(a:Class)(f(a)=a))))—→∀(x:Class)((x∈U)—→(⋃x∈U))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])(((Tr([U@Class.Expression])∧IndexedUnionClosed([U@Class.Expression]))∧(([f@Class.Expression] class-function)∧((V⊆Dom([f@Class.Expression]))∧∀([a@Variable]:[Class@Type])([f@Class.Expression]([a@Class.Expression])=[a@Class.Expression]))))—→∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(⋃[x@Class.Expression]∈[U@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(U:Class)∀(f:Class)(((Tr(U)∧IndexedUnionClosed(U))∧((f class-function)∧((V⊆Dom(f))∧∀(a:Class)(f(a)=a))))⟶∀(x:Class)((x∈U)⟶(⋃x∈U))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])(((Tr([U@Class.Expression])∧IndexedUnionClosed([U@Class.Expression]))∧(([f@Class.Expression] class-function)∧((V⊆Dom([f@Class.Expression]))∧∀([a@Variable]:[Class@Type])([f@Class.Expression]([a@Class.Expression])=[a@Class.Expression]))))⟶∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])⟶(⋃[x@Class.Expression]∈[U@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (3757 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_verum, axm_class_comprehension, axm_left_in_sound, axm_right_in_sound`
 - **Definitions Used:** `def_is_set, def_iff, def_universal_class, def_subclass, def_relational_image, def_class_eq, def_transitive_class, def_indexed_union_closed, def_unary_union`
 - **Kernel Prf Nodes:** `3757`
 - **Kernel Note:** Kernel proof term (thm_step1a_union_closed_from_indexed_union : Thm): instantiating IndexedUnionClosed(U) with I = x in U and an identity class-function witness f on V yields f[x] = x c U and hence U(x) in U.
-- **Standalone Certificate:** [proofs/thm_universe_union_closed_from_indexed_union.html](MKTD1/theorems/thm_universe_union_closed_from_indexed_union.html)
+- **Standalone Certificate:** [proofs/thm_universe_union_closed_from_indexed_union.html](../MKTD1/theorems/thm_universe_union_closed_from_indexed_union.html)
 
 ### 3.87 `thm_universe_inter_on_is_limit_ordinal` — Step 1c of U = V_(U n On): the ordinal trace U n On of a union-closed class-universe is a nonzero limit ordinal (Theorem)
 
 - **Identifier:** `thm_universe_inter_on_is_limit_ordinal` (entry `3.87`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)(((U class-universe)∧∀(x:Class)((x∈U)—→(⋃x∈U)))—→LimitOrd((U∩On))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((([U@Class.Expression] class-universe)∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(⋃[x@Class.Expression]∈[U@Class.Expression])))—→LimitOrd(([U@Class.Expression]∩On))))`
+- **Formula (Unicode):** `(∀(U:Class)(((U class-universe)∧∀(x:Class)((x∈U)⟶(⋃x∈U)))⟶LimitOrd((U∩On))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((([U@Class.Expression] class-universe)∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])⟶(⋃[x@Class.Expression]∈[U@Class.Expression])))⟶LimitOrd(([U@Class.Expression]∩On))))`
 - **Proof Term:** `PForaR_prf (...)  (12286 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_right_in_sound, axm_pair_set`
 - **Definitions Used:** `def_class_universe, def_iff, def_is_set, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_subclass, def_binary_intersection, def_empty_set, def_hereditary_class, def_pairful_class, def_unordered_pair, def_singleton_set, def_class_eq, def_binary_union, def_unary_union, def_limit_ordinal`
 - **Kernel Prf Nodes:** `12286`
 - **Kernel Note:** U ∩ On is an ordinal (3.85) that contains 0, and it is closed under the successor B ↦ B ∪ {B} = ⋃{B, {B}} by pairing and union closure; hence it is a limit ordinal.
-- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_limit_ordinal.html](MKTD1/theorems/thm_universe_inter_on_is_limit_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_limit_ordinal.html](../MKTD1/theorems/thm_universe_inter_on_is_limit_ordinal.html)
 
 ### 3.88 `thm_von_neumann_stage_sub_universe` — Step 2 of U = V_(U n On): limit-stage inclusion V_(U n On) c= U from stage closure below U n On (Theorem)
 
 - **Identifier:** `thm_von_neumann_stage_sub_universe` (entry `3.88`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(V:Class)∀(U:Class)((VStageLaws(V)∧(Tr(U)∧(LimitOrd((U∩On))∧∀(B:Class)((B∈(U∩On))—→(V(B)∈U)))))—→(V((U∩On))⊆U)))`
-- **Scheme of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(Tr([U@Class.Expression])∧(LimitOrd(([U@Class.Expression]∩On))∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))—→([V@Class.Expression]([B@Class.Expression])∈[U@Class.Expression])))))—→([V@Class.Expression](([U@Class.Expression]∩On))⊆[U@Class.Expression])))`
+- **Formula (Unicode):** `(∀(V:Class)∀(U:Class)((VStageLaws(V)∧(Tr(U)∧(LimitOrd((U∩On))∧∀(B:Class)((B∈(U∩On))⟶(V(B)∈U)))))⟶(V((U∩On))⊆U)))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(Tr([U@Class.Expression])∧(LimitOrd(([U@Class.Expression]∩On))∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))⟶([V@Class.Expression]([B@Class.Expression])∈[U@Class.Expression])))))⟶([V@Class.Expression](([U@Class.Expression]∩On))⊆[U@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (655 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_right_in_sound`
 - **Definitions Used:** `def_von_neumann_stage_laws, def_iff, def_unary_union, def_class_eq, def_subclass, def_transitive_class`
 - **Kernel Prf Nodes:** `655`
 - **Kernel Note:** The limit clause gives V(U ∩ On) = ⋃{V(B) | B ∈ U ∩ On}. Each V(B) is in U, and U is transitive, so V(U ∩ On) ⊆ U.
-- **Standalone Certificate:** [proofs/thm_von_neumann_stage_sub_universe.html](MKTD1/theorems/thm_von_neumann_stage_sub_universe.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_stage_sub_universe.html](../MKTD1/theorems/thm_von_neumann_stage_sub_universe.html)
 
 ### 3.89 `thm_universe_sub_von_neumann_stage` — Step 3 of U = V_(U n On): rank-bounded inclusion U c= V_(U n On) from stage and rank closure (Theorem)
 
 - **Identifier:** `thm_universe_sub_von_neumann_stage` (entry `3.89`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(V:Class)∀(R:Class)∀(U:Class)((VStageLaws(V)∧(SetRankLaws(R,V)∧(LimitOrd((U∩On))∧((∀(B:Class)((B∈(U∩On))—→(V(B)∈U)))∧∀(x:Class)((x∈U)—→(R(x)∈U))))))—→(U⊆V((U∩On)))))`
-- **Scheme of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(SetRankLaws([R@Class.Expression],[V@Class.Expression])∧(LimitOrd(([U@Class.Expression]∩On))∧((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))—→([V@Class.Expression]([B@Class.Expression])∈[U@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→([R@Class.Expression]([x@Class.Expression])∈[U@Class.Expression]))))))—→([U@Class.Expression]⊆[V@Class.Expression](([U@Class.Expression]∩On)))))`
+- **Formula (Unicode):** `(∀(V:Class)∀(R:Class)∀(U:Class)((VStageLaws(V)∧(SetRankLaws(R,V)∧(LimitOrd((U∩On))∧((∀(B:Class)((B∈(U∩On))⟶(V(B)∈U)))∧∀(x:Class)((x∈U)⟶(R(x)∈U))))))⟶(U⊆V((U∩On)))))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(SetRankLaws([R@Class.Expression],[V@Class.Expression])∧(LimitOrd(([U@Class.Expression]∩On))∧((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))⟶([V@Class.Expression]([B@Class.Expression])∈[U@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])⟶([R@Class.Expression]([x@Class.Expression])∈[U@Class.Expression]))))))⟶([U@Class.Expression]⊆[V@Class.Expression](([U@Class.Expression]∩On)))))`
 - **Proof Term:** `PForaR_prf (...)  (1626 kernel proof nodes)`
 - **Axioms Used:** `axm_class_comprehension, axm_left_in_sound`
 - **Definitions Used:** `def_is_set, def_iff, def_set_rank_laws, def_class_of_ordinals, def_binary_intersection, def_limit_ordinal, def_subclass, def_class_eq, def_unary_union, def_von_neumann_stage_laws`
 - **Kernel Prf Nodes:** `1626`
 - **Kernel Note:** Every a ∈ U has its rank R(a) in U ∩ On, so R(a) ∪ {R(a)} ∈ U ∩ On (a limit ordinal), and a ∈ V(R(a) ∪ {R(a)}) ⊆ V(U ∩ On). Hence U ⊆ V(U ∩ On).
-- **Standalone Certificate:** [proofs/thm_universe_sub_von_neumann_stage.html](MKTD1/theorems/thm_universe_sub_von_neumann_stage.html)
+- **Standalone Certificate:** [proofs/thm_universe_sub_von_neumann_stage.html](../MKTD1/theorems/thm_universe_sub_von_neumann_stage.html)
 
 ### 3.90 `thm_universe_eq_von_neumann_stage_inter_on` — Conclusion of U = V_(U n On): combining Step 1c, Step 2, and Step 3 under stage, rank, and union closure (Theorem)
 
 - **Identifier:** `thm_universe_eq_von_neumann_stage_inter_on` (entry `3.90`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧(((U class-universe)∧∀(x:Class)((x∈U)—→(⋃x∈U)))∧((∀(B:Class)((B∈(U∩On))—→(VStageGraph(B)∈U)))∧∀(x:Class)((x∈U)—→(SetRankGraph(x)∈U))))))—→(LimitOrd((U∩On))∧(U=VStageGraph((U∩On))))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧((([U@Class.Expression] class-universe)∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(⋃[x@Class.Expression]∈[U@Class.Expression])))∧((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))—→(VStageGraph([B@Class.Expression])∈[U@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])—→(SetRankGraph([x@Class.Expression])∈[U@Class.Expression]))))))—→(LimitOrd(([U@Class.Expression]∩On))∧([U@Class.Expression]=VStageGraph(([U@Class.Expression]∩On))))))`
+- **Formula (Unicode):** `(∀(U:Class)((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧(((U class-universe)∧∀(x:Class)((x∈U)⟶(⋃x∈U)))∧((∀(B:Class)((B∈(U∩On))⟶(VStageGraph(B)∈U)))∧∀(x:Class)((x∈U)⟶(SetRankGraph(x)∈U))))))⟶(LimitOrd((U∩On))∧(U=VStageGraph((U∩On))))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧((([U@Class.Expression] class-universe)∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])⟶(⋃[x@Class.Expression]∈[U@Class.Expression])))∧((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈([U@Class.Expression]∩On))⟶(VStageGraph([B@Class.Expression])∈[U@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[U@Class.Expression])⟶(SetRankGraph([x@Class.Expression])∈[U@Class.Expression]))))))⟶(LimitOrd(([U@Class.Expression]∩On))∧([U@Class.Expression]=VStageGraph(([U@Class.Expression]∩On))))))`
 - **Proof Term:** `PMP_prf (..., ...)  (2589 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_right_in_sound, axm_pair_set`
 - **Definitions Used:** `def_class_universe, def_iff, def_is_set, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_subclass, def_binary_intersection, def_empty_set, def_hereditary_class, def_pairful_class, def_unordered_pair, def_singleton_set, def_class_eq, def_binary_union, def_unary_union, def_limit_ordinal, def_set_rank_laws, def_von_neumann_stage_laws`
 - **Kernel Prf Nodes:** `2589 (expanded: 39444)`
 - **Kernel Note:** Combines Step 1c (U ∩ On is a limit ordinal), Step 2 (V(U ∩ On) ⊆ U) and Step 3 (U ⊆ V(U ∩ On)) by antisymmetry of ⊆. Hypotheses: the stage and rank laws, U a class-universe closed under unary union, V(B) ∈ U for B ∈ U ∩ On, and R(x) ∈ U for x ∈ U.
-- **Standalone Certificate:** [proofs/thm_universe_eq_von_neumann_stage_inter_on.html](MKTD1/theorems/thm_universe_eq_von_neumann_stage_inter_on.html)
+- **Standalone Certificate:** [proofs/thm_universe_eq_von_neumann_stage_inter_on.html](../MKTD1/theorems/thm_universe_eq_von_neumann_stage_inter_on.html)
 
 ### 3.91 `def_domain_restriction` — Restriction of a class relation or function to a domain class (Definition)
 
 - **Identifier:** `def_domain_restriction` (entry `3.91`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(F:Class)∀(A:Class)(Restrict(F,A)={z|(z∈F)∧(pr1(z)∈A)}))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(Restrict([F@Class.Expression],[A@Class.Expression])={[z@Class.Expression]|([z@Class.Expression]∈[F@Class.Expression])∧(pr1([z@Class.Expression])∈[A@Class.Expression])}))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(Restrict([F@Class.Expression],[A@Class.Expression])={[z@Class.Expression]|([z@Class.Expression]∈[F@Class.Expression])∧(pr1([z@Class.Expression])∈[A@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("def_domain_restriction")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_domain_restriction (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_domain_restriction, PKernelDef_prf): Restrict(F, A) = { z : Class | (z in F) /\ (pr1(z) in A) } restricts a class relation or function F to arguments whose first Dunaev projection belongs to A.
-- **Standalone Certificate:** [proofs/def_domain_restriction.html](MKTD1/definitions/def_domain_restriction.html)
+- **Standalone Certificate:** [proofs/def_domain_restriction.html](../MKTD1/definitions/def_domain_restriction.html)
 
 ### 3.92 `def_transfinite_approximation` — Transfinite recursion approximation predicate on ordinal domains (Definition)
 
 - **Identifier:** `def_transfinite_approximation` (entry `3.92`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)(TransfiniteApprox(G,g)←→((g function)∧((Dom(g)∈On)∧∀(B:Class)∀(X:Class)(((B∈Dom(g))∧(X=Restrict(g,B)))—→(g(B)=G(X)))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])←→(([g@Class.Expression] function)∧((Dom([g@Class.Expression])∈On)∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈Dom([g@Class.Expression]))∧([X@Class.Expression]=Restrict([g@Class.Expression],[B@Class.Expression])))—→([g@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression])))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)(TransfiniteApprox(G,g)⟷((g function)∧((Dom(g)∈On)∧∀(B:Class)∀(X:Class)(((B∈Dom(g))∧(X=Restrict(g,B)))⟶(g(B)=G(X)))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟷(([g@Class.Expression] function)∧((Dom([g@Class.Expression])∈On)∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈Dom([g@Class.Expression]))∧([X@Class.Expression]=Restrict([g@Class.Expression],[B@Class.Expression])))⟶([g@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression])))))))`
 - **Proof Term:** `PKernelDef_prf ("def_transfinite_approximation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_transfinite_approximation (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_transfinite_approximation, PKernelDef_prf): TransfiniteApprox(G, g) holds iff g is a set-sized function whose domain Dom(g) belongs to On and for all B in Dom(g) and X = Restrict(g, B), valOf(g, B) = valOf(G, X).
-- **Standalone Certificate:** [proofs/def_transfinite_approximation.html](MKTD1/definitions/def_transfinite_approximation.html)
+- **Standalone Certificate:** [proofs/def_transfinite_approximation.html](../MKTD1/definitions/def_transfinite_approximation.html)
 
 ### 3.93 `def_transfinite_recursion_graph` — Canonical transfinite recursion class-function graph on On (Definition)
 
 - **Identifier:** `def_transfinite_recursion_graph` (entry `3.93`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(G:Class)(TransfiniteRec(G)=⋃{g|TransfiniteApprox(G,g)}))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])(TransfiniteRec([G@Class.Expression])=⋃{[g@Class.Expression]|TransfiniteApprox([G@Class.Expression],[g@Class.Expression])}))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])(TransfiniteRec([G@Class.Expression])=⋃{[g@Class.Expression]|TransfiniteApprox([G@Class.Expression],[g@Class.Expression])}))`
 - **Proof Term:** `PKernelDef_prf ("def_transfinite_recursion_graph")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_transfinite_recursion_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_transfinite_recursion_graph, PKernelDef_prf): TransfiniteRec(G) = U { g : Class | TransfiniteApprox(G, g) } is the union of the class A(G) of all set-sized transfinite approximations for generator G.
-- **Standalone Certificate:** [proofs/def_transfinite_recursion_graph.html](MKTD1/definitions/def_transfinite_recursion_graph.html)
+- **Standalone Certificate:** [proofs/def_transfinite_recursion_graph.html](../MKTD1/definitions/def_transfinite_recursion_graph.html)
 
 ### 3.94 `def_von_neumann_step_generator` — Von Neumann cumulative hierarchy transfinite step generator (Definition)
 
 - **Identifier:** `def_von_neumann_step_generator` (entry `3.94`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(f:Class)(VonNeumannStepG(f)=⋃{Y|∃(B:Class)((B∈Dom(f))∧(Y=𝒫(f(B))))}))`
-- **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])(VonNeumannStepG([f@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈Dom([f@Class.Expression]))∧([Y@Class.Expression]=𝒫([f@Class.Expression]([B@Class.Expression]))))}))`
+- **Schema of Types (Unicode):** `(∀([f@Variable]:[Class@Type])(VonNeumannStepG([f@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈Dom([f@Class.Expression]))∧([Y@Class.Expression]=𝒫([f@Class.Expression]([B@Class.Expression]))))}))`
 - **Proof Term:** `PKernelDef_prf ("def_von_neumann_step_generator")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_von_neumann_step_generator (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** The union of the power classes of the values of f. Applied to an approximation of the hierarchy it gives the next stage (3.98).
-- **Standalone Certificate:** [proofs/def_von_neumann_step_generator.html](MKTD1/definitions/def_von_neumann_step_generator.html)
+- **Standalone Certificate:** [proofs/def_von_neumann_step_generator.html](../MKTD1/definitions/def_von_neumann_step_generator.html)
 
 ### 3.95 `thm_transfinite_approx_coherence` — Step 1 of Transfinite Recursion on On: coherence of approximations on common ordinal domains (Theorem)
 
 - **Identifier:** `thm_transfinite_approx_coherence` (entry `3.95`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)((TransfiniteApprox(G,g)∧(TransfiniteApprox(G,h)∧((∀(z:Class)((g(pr1(z))=h(pr1(z)))—→((z∈g)←→(z∈h))))∧(A∈(Dom(g)∩Dom(h))))))—→((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])∧(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧((∀([z@Variable]:[Class@Type])(([g@Class.Expression](pr1([z@Class.Expression]))=[h@Class.Expression](pr1([z@Class.Expression])))—→(([z@Class.Expression]∈[g@Class.Expression])←→([z@Class.Expression]∈[h@Class.Expression]))))∧([A@Class.Expression]∈(Dom([g@Class.Expression])∩Dom([h@Class.Expression]))))))—→((Restrict([g@Class.Expression],[A@Class.Expression])=Restrict([h@Class.Expression],[A@Class.Expression]))∧(([g@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([g@Class.Expression],[A@Class.Expression])))∧([g@Class.Expression]([A@Class.Expression])=[h@Class.Expression]([A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)((TransfiniteApprox(G,g)∧(TransfiniteApprox(G,h)∧((∀(z:Class)((g(pr1(z))=h(pr1(z)))⟶((z∈g)⟷(z∈h))))∧(A∈(Dom(g)∩Dom(h))))))⟶((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])∧(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧((∀([z@Variable]:[Class@Type])(([g@Class.Expression](pr1([z@Class.Expression]))=[h@Class.Expression](pr1([z@Class.Expression])))⟶(([z@Class.Expression]∈[g@Class.Expression])⟷([z@Class.Expression]∈[h@Class.Expression]))))∧([A@Class.Expression]∈(Dom([g@Class.Expression])∩Dom([h@Class.Expression]))))))⟶((Restrict([g@Class.Expression],[A@Class.Expression])=Restrict([h@Class.Expression],[A@Class.Expression]))∧(([g@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([g@Class.Expression],[A@Class.Expression])))∧([g@Class.Expression]([A@Class.Expression])=[h@Class.Expression]([A@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (18311 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_transfinite_approximation, def_iff, def_class_of_ordinals, def_ordinal_class, def_binary_intersection, def_is_set, def_transitive_class, def_subclass, def_universal_class, def_power_class, def_domain_restriction, def_class_eq`
 - **Kernel Prf Nodes:** `18311`
 - **Kernel Note:** Proved by ∈-induction (EpsIndAx) on the ordinals B ∈ Dom(g) ∩ Dom(h) at which g and h agree. Dom(g) ∩ Dom(h) is transitive, so agreement below A gives Restrict(g, A) = Restrict(h, A), and hence g(A) = G(Restrict(g, A)) = h(A).
-- **Standalone Certificate:** [proofs/thm_transfinite_approx_coherence.html](MKTD1/theorems/thm_transfinite_approx_coherence.html)
+- **Standalone Certificate:** [proofs/thm_transfinite_approx_coherence.html](../MKTD1/theorems/thm_transfinite_approx_coherence.html)
 
 ### 3.96 `thm_transfinite_recursion_equation` — Steps 2 and 3 of Transfinite Recursion on On: approximation sethood, union inclusion, and global recursion equation F(A) = G(Restrict(F, A)) from witnessing approximations (Theorem)
 
 - **Identifier:** `thm_transfinite_recursion_equation` (entry `3.96`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(F:Class)∀(A:Class)((TransfiniteApprox(G,g)—→((g set)∧(g⊆TransfiniteRec(G))))∧(((∀(B:Class)((B∈On)—→∃(h:Class)(TransfiniteApprox(G,h)∧((B∈Dom(h))∧((F(B)=h(B))∧(Restrict(F,B)=Restrict(h,B)))))))∧(A∈On))—→(F(A)=G(Restrict(F,A))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])—→(([g@Class.Expression] set)∧([g@Class.Expression]⊆TransfiniteRec([G@Class.Expression]))))∧(((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈On)—→∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(([B@Class.Expression]∈Dom([h@Class.Expression]))∧(([F@Class.Expression]([B@Class.Expression])=[h@Class.Expression]([B@Class.Expression]))∧(Restrict([F@Class.Expression],[B@Class.Expression])=Restrict([h@Class.Expression],[B@Class.Expression])))))))∧([A@Class.Expression]∈On))—→([F@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([F@Class.Expression],[A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(F:Class)∀(A:Class)((TransfiniteApprox(G,g)⟶((g set)∧(g⊆TransfiniteRec(G))))∧(((∀(B:Class)((B∈On)⟶∃(h:Class)(TransfiniteApprox(G,h)∧((B∈Dom(h))∧((F(B)=h(B))∧(Restrict(F,B)=Restrict(h,B)))))))∧(A∈On))⟶(F(A)=G(Restrict(F,A))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟶(([g@Class.Expression] set)∧([g@Class.Expression]⊆TransfiniteRec([G@Class.Expression]))))∧(((∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈On)⟶∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(([B@Class.Expression]∈Dom([h@Class.Expression]))∧(([F@Class.Expression]([B@Class.Expression])=[h@Class.Expression]([B@Class.Expression]))∧(Restrict([F@Class.Expression],[B@Class.Expression])=Restrict([h@Class.Expression],[B@Class.Expression])))))))∧([A@Class.Expression]∈On))⟶([F@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([F@Class.Expression],[A@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (789 kernel proof nodes)`
 - **Axioms Used:** `axm_class_comprehension, axm_left_in_sound`
 - **Definitions Used:** `def_transfinite_approximation, def_iff, def_set_function, def_is_set, def_unary_union, def_transfinite_recursion_graph, def_subclass, def_class_eq`
 - **Kernel Prf Nodes:** `789`
 - **Kernel Note:** (1) Every G-approximation g is a set and a subclass of TransfiniteRec(G) = ⋃{g | TransfiniteApprox(G, g)}. (2) If every ordinal B has an approximation h with B ∈ Dom(h) that agrees with F at B and below B, then F(A) = G(Restrict(F, A)) for every A ∈ On.
-- **Standalone Certificate:** [proofs/thm_transfinite_recursion_equation.html](MKTD1/theorems/thm_transfinite_recursion_equation.html)
+- **Standalone Certificate:** [proofs/thm_transfinite_recursion_equation.html](../MKTD1/theorems/thm_transfinite_recursion_equation.html)
 
 ### 3.97 `thm_transfinite_recursion_uniqueness` — Step 4 of Transfinite Recursion on On: uniqueness of the transfinite recursion class-function (Theorem)
 
 - **Identifier:** `thm_transfinite_recursion_uniqueness` (entry `3.97`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)∀(A:Class)((((∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(F,B)))—→(F(B)=G(X))))∧∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(H,B)))—→(H(B)=G(X))))∧((∀(z:Class)((F(pr1(z))=H(pr1(z)))—→((z∈F)←→(z∈H))))∧(A∈On)))—→((Restrict(F,A)=Restrict(H,A))∧(F(A)=H(A)))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((((∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([F@Class.Expression],[B@Class.Expression])))—→([F@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([H@Class.Expression],[B@Class.Expression])))—→([H@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧((∀([z@Variable]:[Class@Type])(([F@Class.Expression](pr1([z@Class.Expression]))=[H@Class.Expression](pr1([z@Class.Expression])))—→(([z@Class.Expression]∈[F@Class.Expression])←→([z@Class.Expression]∈[H@Class.Expression]))))∧([A@Class.Expression]∈On)))—→((Restrict([F@Class.Expression],[A@Class.Expression])=Restrict([H@Class.Expression],[A@Class.Expression]))∧([F@Class.Expression]([A@Class.Expression])=[H@Class.Expression]([A@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)∀(A:Class)((((∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(F,B)))⟶(F(B)=G(X))))∧∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(H,B)))⟶(H(B)=G(X))))∧((∀(z:Class)((F(pr1(z))=H(pr1(z)))⟶((z∈F)⟷(z∈H))))∧(A∈On)))⟶((Restrict(F,A)=Restrict(H,A))∧(F(A)=H(A)))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((((∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([F@Class.Expression],[B@Class.Expression])))⟶([F@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([H@Class.Expression],[B@Class.Expression])))⟶([H@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧((∀([z@Variable]:[Class@Type])(([F@Class.Expression](pr1([z@Class.Expression]))=[H@Class.Expression](pr1([z@Class.Expression])))⟶(([z@Class.Expression]∈[F@Class.Expression])⟷([z@Class.Expression]∈[H@Class.Expression]))))∧([A@Class.Expression]∈On)))⟶((Restrict([F@Class.Expression],[A@Class.Expression])=Restrict([H@Class.Expression],[A@Class.Expression]))∧([F@Class.Expression]([A@Class.Expression])=[H@Class.Expression]([A@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (12773 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_is_set, def_iff, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_subclass, def_universal_class, def_power_class, def_domain_restriction, def_class_eq`
 - **Kernel Prf Nodes:** `12773`
 - **Kernel Note:** Proved by ∈-induction (EpsIndAx) on the ordinals at which F and H agree: On is transitive, so agreement below A gives Restrict(F, A) = Restrict(H, A), and then F(A) = H(A).
-- **Standalone Certificate:** [proofs/thm_transfinite_recursion_uniqueness.html](MKTD1/theorems/thm_transfinite_recursion_uniqueness.html)
+- **Standalone Certificate:** [proofs/thm_transfinite_recursion_uniqueness.html](../MKTD1/theorems/thm_transfinite_recursion_uniqueness.html)
 
 ### 3.98 `thm_von_neumann_hierarchy_by_transfinite_recursion` — Application of Transfinite Recursion on On: base-stage law and unfolding of VonNeumannStepG(f) = U_(B in A) P(V_B) (Theorem)
 
 - **Identifier:** `thm_von_neumann_hierarchy_by_transfinite_recursion` (entry `3.98`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(f:Class)∀(V:Class)∀(A:Class)(((∀(B:Class)¬(B∈Dom(f)))—→(VonNeumannStepG(f)=∅))∧(((V(A)=VonNeumannStepG(f))∧((Dom(f)=A)∧∀(B:Class)((B∈A)—→(f(B)=V(B)))))—→((VonNeumannStepG(f)=⋃{Y|∃(B:Class)((B∈A)∧(Y=𝒫(V(B))))})∧(V(A)=⋃{Y|∃(B:Class)((B∈A)∧(Y=𝒫(V(B))))})))))`
-- **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(((∀([B@Variable]:[Class@Type])¬([B@Class.Expression]∈Dom([f@Class.Expression])))—→(VonNeumannStepG([f@Class.Expression])=∅))∧((([V@Class.Expression]([A@Class.Expression])=VonNeumannStepG([f@Class.Expression]))∧((Dom([f@Class.Expression])=[A@Class.Expression])∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])—→([f@Class.Expression]([B@Class.Expression])=[V@Class.Expression]([B@Class.Expression])))))—→((VonNeumannStepG([f@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=𝒫([V@Class.Expression]([B@Class.Expression]))))})∧([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=𝒫([V@Class.Expression]([B@Class.Expression]))))})))))`
+- **Formula (Unicode):** `(∀(f:Class)∀(V:Class)∀(A:Class)(((∀(B:Class)¬(B∈Dom(f)))⟶(VonNeumannStepG(f)=∅))∧(((V(A)=VonNeumannStepG(f))∧((Dom(f)=A)∧∀(B:Class)((B∈A)⟶(f(B)=V(B)))))⟶((VonNeumannStepG(f)=⋃{Y|∃(B:Class)((B∈A)∧(Y=𝒫(V(B))))})∧(V(A)=⋃{Y|∃(B:Class)((B∈A)∧(Y=𝒫(V(B))))})))))`
+- **Schema of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(((∀([B@Variable]:[Class@Type])¬([B@Class.Expression]∈Dom([f@Class.Expression])))⟶(VonNeumannStepG([f@Class.Expression])=∅))∧((([V@Class.Expression]([A@Class.Expression])=VonNeumannStepG([f@Class.Expression]))∧((Dom([f@Class.Expression])=[A@Class.Expression])∧∀([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])⟶([f@Class.Expression]([B@Class.Expression])=[V@Class.Expression]([B@Class.Expression])))))⟶((VonNeumannStepG([f@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=𝒫([V@Class.Expression]([B@Class.Expression]))))})∧([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃([B@Variable]:[Class@Type])(([B@Class.Expression]∈[A@Class.Expression])∧([Y@Class.Expression]=𝒫([V@Class.Expression]([B@Class.Expression]))))})))))`
 - **Proof Term:** `PForaR_prf (...)  (10507 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso`
 - **Definitions Used:** `def_von_neumann_step_generator, def_iff, def_unary_union, def_subclass, def_empty_set, def_class_eq, def_power_class`
 - **Kernel Prf Nodes:** `10507`
-- **Kernel Note:** (1) VonNeumannStepG(f) = ∅ when Dom(f) is empty. (2) If Dom(f) = A, f agrees with V on A, and V(A) = VonNeumannStepG(f), then V(A) = ⋃{𝒫(V(B)) | B ∈ A}. The proof unfolds def_von_neumann_step_generator and uses P = Q —→ 𝒫(P) = 𝒫(Q).
-- **Standalone Certificate:** [proofs/thm_von_neumann_hierarchy_by_transfinite_recursion.html](MKTD1/theorems/thm_von_neumann_hierarchy_by_transfinite_recursion.html)
+- **Kernel Note:** (1) VonNeumannStepG(f) = ∅ when Dom(f) is empty. (2) If Dom(f) = A, f agrees with V on A, and V(A) = VonNeumannStepG(f), then V(A) = ⋃{𝒫(V(B)) | B ∈ A}. The proof unfolds def_von_neumann_step_generator and uses P = Q ⟶ 𝒫(P) = 𝒫(Q).
+- **Standalone Certificate:** [proofs/thm_von_neumann_hierarchy_by_transfinite_recursion.html](../MKTD1/theorems/thm_von_neumann_hierarchy_by_transfinite_recursion.html)
 
 ### 3.99 `def_power_class` — Powerclass operator (Definition)
 
 - **Identifier:** `def_power_class` (entry `3.99`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(K:Class)(𝒫(K)={x|x⊆K}))`
-- **Scheme of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(𝒫([K@Class.Expression])={[x@Class.Expression]|[x@Class.Expression]⊆[K@Class.Expression]}))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(𝒫([K@Class.Expression])={[x@Class.Expression]|[x@Class.Expression]⊆[K@Class.Expression]}))`
 - **Proof Term:** `PKernelDef_prf ("def_power_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_power_class (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** 𝒫(K) consists of the sets x ⊆ K (a comprehension class has only sets as elements). For a set K it is a set by 3.13.
-- **Standalone Certificate:** [proofs/def_power_class.html](MKTD1/definitions/def_power_class.html)
+- **Standalone Certificate:** [proofs/def_power_class.html](../MKTD1/definitions/def_power_class.html)
 
 ### 3.100 `thm_union` — The union of a set is a set (Theorem)
 
 - **Identifier:** `thm_union` (entry `3.100`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(x:Class)((x set)—→(⋃x set)))`
-- **Scheme of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)—→(⋃[x@Class.Expression] set)))`
+- **Formula (Unicode):** `(∀(x:Class)((x set)⟶(⋃x set)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶(⋃[x@Class.Expression] set)))`
 - **Proof Term:** `PForaR_prf (...)  (538 kernel proof nodes)`
 - **Axioms Used:** `axm_tarski_universes, axm_left_in_sound, axm_class_comprehension, axm_heredity`
 - **Definitions Used:** `def_unary_union, def_iff, def_universe, def_class_universe, def_transitive_class, def_subclass`
 - **Kernel Prf Nodes:** `538`
 - **Kernel Note:** Proved from Tarski's axiom (3.70): a set x lies in a universe u; u is transitive, so the union of x is a subclass of u, and a subclass of a set is a set (3.12 axm_heredity). The kernel rule UnionSetAx remains only as an unused primitive. Azriel Levy derives the same statement without Tarski's axiom, from limitation of size, powerset, heredity and pairing (foundations/080_azriel_levi_union_thm.tex).
-- **Standalone Certificate:** [proofs/thm_union.html](MKTD1/theorems/thm_union.html)
+- **Standalone Certificate:** [proofs/thm_union.html](../MKTD1/theorems/thm_union.html)
 
 ### 3.101 `rul_omnis` — Omnis: 𝘍 records every derivation (Inference Rule)
 
 - **Identifier:** `rul_omnis` (entry `3.101`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `(⟦𝛂⟧ ─── (𝘍,[]⊢𝛂))`
-- **Scheme of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (𝘍,[]⊢[𝛂@Fm.Expression]))`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (𝘍,[]⊢[𝛂@Fm.Expression]))`
 - **Proof Term:** `inference rule; kernel proof node: POmnis_prf (...)`
 - **Kernel Note:** Kernel rule Omnis (POmnis_prf): from a derivation of (T, Γ ⊢ φ) in any theory T, derive (𝘍, [] ⊢ Holds(T, Γ ⊢ φ)). Shown for T = 𝘍 and Γ = []. It is the converse of Credo (3.72); both are rules, not implications inside 𝘍.
-- **Standalone Certificate:** [proofs/rul_omnis.html](MKTD1/rules/rul_omnis.html)
+- **Standalone Certificate:** [proofs/rul_omnis.html](../MKTD1/rules/rul_omnis.html)
 
 ### 3.102 `def_first_projection` — First projection pr1 of a Dunaev pair (Definition)
 
 - **Identifier:** `def_first_projection` (entry `3.102`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(L:Class)(pr1(L)={a|{{{{a}}},{∅}}∈L}))`
-- **Scheme of Types (Unicode):** `(∀([L@Variable]:[Class@Type])(pr1([L@Class.Expression])={[a@Class.Expression]|{{{{[a@Class.Expression]}}},{∅}}∈[L@Class.Expression]}))`
+- **Schema of Types (Unicode):** `(∀([L@Variable]:[Class@Type])(pr1([L@Class.Expression])={[a@Class.Expression]|{{{{[a@Class.Expression]}}},{∅}}∈[L@Class.Expression]}))`
 - **Proof Term:** `PKernelDef_prf ("def_first_projection")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_first_projection (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_first_projection, types/type_former_models.ML). pr1(L) collects every a whose first-coordinate tag {{{{a}}}, {∅}} lies in L, the same class as in 3.77. Before this definition the symbol pr1 was used (3.91 def_domain_restriction) but had no kernel meaning.
-- **Standalone Certificate:** [proofs/def_first_projection.html](MKTD1/definitions/def_first_projection.html)
+- **Standalone Certificate:** [proofs/def_first_projection.html](../MKTD1/definitions/def_first_projection.html)
 
 ### 3.103 `def_second_projection` — Second projection pr2 of a Dunaev pair (Definition)
 
 - **Identifier:** `def_second_projection` (entry `3.103`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(L:Class)(pr2(L)={b|{{{{b}}},{∅,{∅}}}∈L}))`
-- **Scheme of Types (Unicode):** `(∀([L@Variable]:[Class@Type])(pr2([L@Class.Expression])={[b@Class.Expression]|{{{{[b@Class.Expression]}}},{∅,{∅}}}∈[L@Class.Expression]}))`
+- **Schema of Types (Unicode):** `(∀([L@Variable]:[Class@Type])(pr2([L@Class.Expression])={[b@Class.Expression]|{{{{[b@Class.Expression]}}},{∅,{∅}}}∈[L@Class.Expression]}))`
 - **Proof Term:** `PKernelDef_prf ("def_second_projection")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_second_projection (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_second_projection, types/type_former_models.ML). pr2(L) collects every b whose second-coordinate tag {{{{b}}}, {∅, {∅}}} lies in L, the same class as in 3.78.
-- **Standalone Certificate:** [proofs/def_second_projection.html](MKTD1/definitions/def_second_projection.html)
+- **Standalone Certificate:** [proofs/def_second_projection.html](../MKTD1/definitions/def_second_projection.html)
 
 ### 3.104 `thm_projections_of_pair` — Projections of a Dunaev pair: pr1((A, B)) = A and pr2((A, B)) = B (Theorem)
 
 - **Identifier:** `thm_projections_of_pair` (entry `3.104`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((pr1((A,B))=A)∧(pr2((A,B))=B)))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((pr1(([A@Class.Expression],[B@Class.Expression]))=[A@Class.Expression])∧(pr2(([A@Class.Expression],[B@Class.Expression]))=[B@Class.Expression])))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((pr1(([A@Class.Expression],[B@Class.Expression]))=[A@Class.Expression])∧(pr2(([A@Class.Expression],[B@Class.Expression]))=[B@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (601 kernel proof nodes)`
 - **Axioms Used:** `axm_class_comprehension, axm_left_in_sound, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_first_projection, def_iff, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class, def_second_projection`
 - **Kernel Prf Nodes:** `601 (expanded: 80409)`
 - **Kernel Note:** Kernel proof thm_projections_of_pair (types/type_former_models.ML): unfold def_first_projection and def_second_projection, then apply 3.77 and 3.78. Holds for arbitrary classes A and B.
-- **Standalone Certificate:** [proofs/thm_projections_of_pair.html](MKTD1/theorems/thm_projections_of_pair.html)
+- **Standalone Certificate:** [proofs/thm_projections_of_pair.html](../MKTD1/theorems/thm_projections_of_pair.html)
 
 ### 3.105 `def_dependent_sum` — Dependent sum Sigma(B): the class model of the Sigma-type (Definition)
 
 - **Identifier:** `def_dependent_sum` (entry `3.105`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(B:Class)(Sigma(B)={s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(B))∧(b∈B(a))))}))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(Sigma([B@Class.Expression])={[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(Sigma([B@Class.Expression])={[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]))))}))`
 - **Proof Term:** `PKernelDef_prf ("def_dependent_sum")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_dependent_sum (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_dependent_sum, types/type_former_models.ML). Sigma(B) is the class of pairs (a, b) with a in Dom(B) and b in B(a); it names the class of 3.38. B is an arbitrary class; for a family B it reads as the sum of the classes B(a) over a in Dom(B).
-- **Standalone Certificate:** [proofs/def_dependent_sum.html](MKTD1/definitions/def_dependent_sum.html)
+- **Standalone Certificate:** [proofs/def_dependent_sum.html](../MKTD1/definitions/def_dependent_sum.html)
 
 ### 3.106 `thm_dependent_sum_pairs` — Pairs in Sigma(B): introduction of the Sigma-type and its converse (Theorem)
 
 - **Identifier:** `thm_dependent_sum_pairs` (entry `3.106`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)(((x∈Dom(B))∧(y∈B(x)))←→((x,y)∈Sigma(B))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))←→(([x@Class.Expression],[y@Class.Expression])∈Sigma([B@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(x:Class)∀(y:Class)(((x∈Dom(B))∧(y∈B(x)))⟷((x,y)∈Sigma(B))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈Dom([B@Class.Expression]))∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))⟷(([x@Class.Expression],[y@Class.Expression])∈Sigma([B@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (1006114 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_heredity, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_set, def_iff, def_binary_union, def_subclass, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_dependent_sum, def_universal_class, def_pairful_class, def_value_at_arg`
 - **Kernel Prf Nodes:** `1006114 (expanded: 1252653)`
 - **Kernel Note:** Kernel proof thm_sigma_pair. (->) x and y are sets, so (x, y) is a set and lies in Sigma(B) with a := x, b := y. (
-- **Standalone Certificate:** [proofs/thm_dependent_sum_pairs.html](MKTD1/theorems/thm_dependent_sum_pairs.html)
+- **Standalone Certificate:** [proofs/thm_dependent_sum_pairs.html](../MKTD1/theorems/thm_dependent_sum_pairs.html)
 
 ### 3.107 `thm_dependent_sum_projections` — Projections out of Sigma(B): elimination and eta of the Sigma-type (Theorem)
 
 - **Identifier:** `thm_dependent_sum_projections` (entry `3.107`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(p:Class)((p∈Sigma(B))—→(((pr1(p)∈Dom(B))∧(pr2(p)∈B(pr1(p))))∧(p=(pr1(p),pr2(p))))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])(([p@Class.Expression]∈Sigma([B@Class.Expression]))—→(((pr1([p@Class.Expression])∈Dom([B@Class.Expression]))∧(pr2([p@Class.Expression])∈[B@Class.Expression](pr1([p@Class.Expression]))))∧([p@Class.Expression]=(pr1([p@Class.Expression]),pr2([p@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(p:Class)((p∈Sigma(B))⟶(((pr1(p)∈Dom(B))∧(pr2(p)∈B(pr1(p))))∧(p=(pr1(p),pr2(p))))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])(([p@Class.Expression]∈Sigma([B@Class.Expression]))⟶(((pr1([p@Class.Expression])∈Dom([B@Class.Expression]))∧(pr2([p@Class.Expression])∈[B@Class.Expression](pr1([p@Class.Expression]))))∧([p@Class.Expression]=(pr1([p@Class.Expression]),pr2([p@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (122043 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_prop_disj_elim`
 - **Definitions Used:** `def_dependent_sum, def_iff, def_subclass, def_class_eq, def_first_projection, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class, def_second_projection, def_value_at_arg, def_unary_union`
 - **Kernel Prf Nodes:** `122043 (expanded: 926123)`
 - **Kernel Note:** Kernel proof thm_sigma_proj. An element p of Sigma(B) is a pair (a, b); by thm_projections_of_pair pr1(p) = a and pr2(p) = b, so pr1(p) is in Dom(B), pr2(p) is in B(pr1(p)), and p = (pr1(p), pr2(p)). Beta of the Sigma-type is thm_projections_of_pair.
-- **Standalone Certificate:** [proofs/thm_dependent_sum_projections.html](MKTD1/theorems/thm_dependent_sum_projections.html)
+- **Standalone Certificate:** [proofs/thm_dependent_sum_projections.html](../MKTD1/theorems/thm_dependent_sum_projections.html)
 
 ### 3.108 `thm_evaluation_at_unique_pair` — Value f(x) when (x, y) is the only pair in f with first coordinate x (Theorem)
 
 - **Identifier:** `thm_evaluation_at_unique_pair` (entry `3.108`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)—→(z=y))))—→(f(x)=y)))`
-- **Scheme of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([y@Class.Expression] set)∧∀([z@Variable]:[Class@Type])((([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression])—→([z@Class.Expression]=[y@Class.Expression]))))—→([f@Class.Expression]([x@Class.Expression])=[y@Class.Expression])))`
+- **Formula (Unicode):** `(∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)⟶(z=y))))⟶(f(x)=y)))`
+- **Schema of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([y@Class.Expression] set)∧∀([z@Variable]:[Class@Type])((([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression])⟶([z@Class.Expression]=[y@Class.Expression]))))⟶([f@Class.Expression]([x@Class.Expression])=[y@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (1778 kernel proof nodes)`
 - **Axioms Used:** `axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_left_in_sound`
 - **Definitions Used:** `def_value_at_arg, def_class_eq, def_iff, def_subclass, def_is_set, def_unary_union`
 - **Kernel Prf Nodes:** `1778`
 - **Kernel Note:** Kernel proof thm_eval_unique_pair. The condition of 3.25 def_value_at_arg holds with witness y (conditional law, derived from IfDef), so f(x) is the union of { s | (x, s) in f } = {y}, which is y. y must be a set: a proper class is not a member of { s | ... }.
-- **Standalone Certificate:** [proofs/thm_evaluation_at_unique_pair.html](MKTD1/theorems/thm_evaluation_at_unique_pair.html)
+- **Standalone Certificate:** [proofs/thm_evaluation_at_unique_pair.html](../MKTD1/theorems/thm_evaluation_at_unique_pair.html)
 
 ### 3.109 `def_dependent_product` — Dependent product Pi(B): the class model of the Pi-type (Definition)
 
 - **Identifier:** `def_dependent_product` (entry `3.109`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(B:Class)(Pi(B)={f|(f⊆Sigma(B))∧((∀(x:Class)((x∈Dom(B))—→∃(y:Class)((x,y)∈f)))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈f)∧((x,z)∈f))—→(y=z)))}))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(Pi([B@Class.Expression])={[f@Class.Expression]|([f@Class.Expression]⊆Sigma([B@Class.Expression]))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→∃([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([z@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression]))—→([y@Class.Expression]=[z@Class.Expression])))}))`
+- **Formula (Unicode):** `(∀(B:Class)(Pi(B)={f|(f⊆Sigma(B))∧((∀(x:Class)((x∈Dom(B))⟶∃(y:Class)((x,y)∈f)))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈f)∧((x,z)∈f))⟶(y=z)))}))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(Pi([B@Class.Expression])={[f@Class.Expression]|([f@Class.Expression]⊆Sigma([B@Class.Expression]))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶∃([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([z@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression]))⟶([y@Class.Expression]=[z@Class.Expression])))}))`
 - **Proof Term:** `PKernelDef_prf ("def_dependent_product")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_dependent_product (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_dependent_product, types/type_former_models.ML). Pi(B) is the class of sets f contained in Sigma(B) that give every x in Dom(B) exactly one value. Every element of Pi(B) is a set; for a proper class Dom(B) the predicate reading of 3.39 remains the model.
-- **Standalone Certificate:** [proofs/def_dependent_product.html](MKTD1/definitions/def_dependent_product.html)
+- **Standalone Certificate:** [proofs/def_dependent_product.html](../MKTD1/definitions/def_dependent_product.html)
 
 ### 3.110 `thm_dependent_product_application` — Application of an element of Pi(B): elimination of the Pi-type (Theorem)
 
 - **Identifier:** `thm_dependent_product_application` (entry `3.110`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(x:Class)(((f∈Pi(B))∧(x∈Dom(B)))—→(((x,f(x))∈f)∧(f(x)∈B(x)))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([x@Class.Expression]∈Dom([B@Class.Expression])))—→((([x@Class.Expression],[f@Class.Expression]([x@Class.Expression]))∈[f@Class.Expression])∧([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(x:Class)(((f∈Pi(B))∧(x∈Dom(B)))⟶(((x,f(x))∈f)∧(f(x)∈B(x)))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([x@Class.Expression]∈Dom([B@Class.Expression])))⟶((([x@Class.Expression],[f@Class.Expression]([x@Class.Expression]))∈[f@Class.Expression])∧([f@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (14250 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_heredity, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_dependent_product, def_iff, def_subclass, def_is_set, def_binary_union, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_dependent_sum, def_universal_class, def_pairful_class, def_value_at_arg`
 - **Kernel Prf Nodes:** `14250 (expanded: 6284618)`
 - **Kernel Note:** Kernel proof thm_pi_app. For x in Dom(B), totality gives a pair (x, y) in f; f ⊆ Sigma(B) gives y in B(x); single-valuedness and thm_evaluation_at_unique_pair give f(x) = y.
-- **Standalone Certificate:** [proofs/thm_dependent_product_application.html](MKTD1/theorems/thm_dependent_product_application.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_application.html](../MKTD1/theorems/thm_dependent_product_application.html)
 
 ### 3.111 `thm_dependent_product_lambda` — Lambda abstraction into Pi(B) and beta: introduction and computation of the Pi-type (Theorem)
 
 - **Identifier:** `thm_dependent_product_lambda` (entry `3.111`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)(((t set)∧((∀(x:Class)((x∈Dom(B))—→∃(y:Class)(((x,y)∈t)∧(y∈B(x)))))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈t)∧((x,z)∈t))—→(y=z))))—→(((t∩Sigma(B))∈Pi(B))∧∀(x:Class)((x∈Dom(B))—→((t∩Sigma(B))(x)=t(x))))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([t@Class.Expression] set)∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→∃([y@Variable]:[Class@Type])((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([z@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧(([x@Class.Expression],[z@Class.Expression])∈[t@Class.Expression]))—→([y@Class.Expression]=[z@Class.Expression]))))—→((([t@Class.Expression]∩Sigma([B@Class.Expression]))∈Pi([B@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→(([t@Class.Expression]∩Sigma([B@Class.Expression]))([x@Class.Expression])=[t@Class.Expression]([x@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)(((t set)∧((∀(x:Class)((x∈Dom(B))⟶∃(y:Class)(((x,y)∈t)∧(y∈B(x)))))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈t)∧((x,z)∈t))⟶(y=z))))⟶(((t∩Sigma(B))∈Pi(B))∧∀(x:Class)((x∈Dom(B))⟶((t∩Sigma(B))(x)=t(x))))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([t@Class.Expression] set)∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶∃([y@Variable]:[Class@Type])((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧([y@Class.Expression]∈[B@Class.Expression]([x@Class.Expression])))))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([z@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[t@Class.Expression])∧(([x@Class.Expression],[z@Class.Expression])∈[t@Class.Expression]))⟶([y@Class.Expression]=[z@Class.Expression]))))⟶((([t@Class.Expression]∩Sigma([B@Class.Expression]))∈Pi([B@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶(([t@Class.Expression]∩Sigma([B@Class.Expression]))([x@Class.Expression])=[t@Class.Expression]([x@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (3172 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_heredity, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_binary_intersection, def_iff, def_subclass, def_is_set, def_binary_union, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_dependent_sum, def_universal_class, def_pairful_class, def_value_at_arg, def_dependent_product`
 - **Kernel Prf Nodes:** `3172 (expanded: 3764682)`
 - **Kernel Note:** Kernel proof thm_pi_lambda. The abstraction of a set graph t is t ∩ Sigma(B): it is a set (3.12 axm_heredity, as a subclass of t), it lies in Sigma(B), and it keeps exactly one value for each x in Dom(B). Beta: both (t ∩ Sigma(B))(x) and t(x) equal the unique y (thm_evaluation_at_unique_pair). Here the graph t is given as a set. Entry 3.131 constructs an abstraction directly from a typed operation on a set of indices.
-- **Standalone Certificate:** [proofs/thm_dependent_product_lambda.html](MKTD1/theorems/thm_dependent_product_lambda.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_lambda.html](../MKTD1/theorems/thm_dependent_product_lambda.html)
 
 ### 3.112 `thm_dependent_product_extensionality` — Extensionality of Pi(B): eta of the Pi-type (Theorem)
 
 - **Identifier:** `thm_dependent_product_extensionality` (entry `3.112`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(g:Class)((((f∈Pi(B))∧(g∈Pi(B)))∧∀(x:Class)((x∈Dom(B))—→(f(x)=g(x))))—→(f=g)))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([g@Class.Expression]∈Pi([B@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])=[g@Class.Expression]([x@Class.Expression]))))—→([f@Class.Expression]=[g@Class.Expression])))`
+- **Formula (Unicode):** `(∀(B:Class)∀(f:Class)∀(g:Class)((((f∈Pi(B))∧(g∈Pi(B)))∧∀(x:Class)((x∈Dom(B))⟶(f(x)=g(x))))⟶(f=g)))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(((([f@Class.Expression]∈Pi([B@Class.Expression]))∧([g@Class.Expression]∈Pi([B@Class.Expression])))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶([f@Class.Expression]([x@Class.Expression])=[g@Class.Expression]([x@Class.Expression]))))⟶([f@Class.Expression]=[g@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (27677 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_heredity, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_dependent_product, def_iff, def_subclass, def_dependent_sum, def_is_set, def_binary_union, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_universal_class, def_pairful_class, def_value_at_arg`
 - **Kernel Prf Nodes:** `27677 (expanded: 12604019)`
 - **Kernel Note:** Kernel proof thm_pi_ext. Every element of f in Pi(B) is a pair (a, b) with b = f(a) = g(a), and (a, g(a)) is in g (thm_dependent_product_application), so f ⊆ g; symmetrically g ⊆ f. With thm_dependent_product_lambda this gives eta: f equals the abstraction of its own values.
-- **Standalone Certificate:** [proofs/thm_dependent_product_extensionality.html](MKTD1/theorems/thm_dependent_product_extensionality.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_extensionality.html](../MKTD1/theorems/thm_dependent_product_extensionality.html)
 
 ### 3.113 `def_function_space` — Function space Arrow(A, X): set functions from A to X (Definition)
 
 - **Identifier:** `def_function_space` (entry `3.113`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)∀(X:Class)(Arrow(A,X)={f|(∀(z:Class)((z∈f)—→∃(u:Class)∃(v:Class)((z=(u,v))∧((u∈A)∧(v∈X)))))∧((∀(x:Class)((x∈A)—→∃(y:Class)((x,y)∈f)))∧∀(x:Class)∀(y:Class)∀(w:Class)((((x,y)∈f)∧((x,w)∈f))—→(y=w)))}))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(Arrow([A@Class.Expression],[X@Class.Expression])={[f@Class.Expression]|(∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[f@Class.Expression])—→∃([u@Variable]:[Class@Type])∃([v@Variable]:[Class@Type])(([z@Class.Expression]=([u@Class.Expression],[v@Class.Expression]))∧(([u@Class.Expression]∈[A@Class.Expression])∧([v@Class.Expression]∈[X@Class.Expression])))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[A@Class.Expression])—→∃([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([x@Class.Expression],[w@Class.Expression])∈[f@Class.Expression]))—→([y@Class.Expression]=[w@Class.Expression])))}))`
+- **Formula (Unicode):** `(∀(A:Class)∀(X:Class)(Arrow(A,X)={f|(∀(z:Class)((z∈f)⟶∃(u:Class)∃(v:Class)((z=(u,v))∧((u∈A)∧(v∈X)))))∧((∀(x:Class)((x∈A)⟶∃(y:Class)((x,y)∈f)))∧∀(x:Class)∀(y:Class)∀(w:Class)((((x,y)∈f)∧((x,w)∈f))⟶(y=w)))}))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(Arrow([A@Class.Expression],[X@Class.Expression])={[f@Class.Expression]|(∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[f@Class.Expression])⟶∃([u@Variable]:[Class@Type])∃([v@Variable]:[Class@Type])(([z@Class.Expression]=([u@Class.Expression],[v@Class.Expression]))∧(([u@Class.Expression]∈[A@Class.Expression])∧([v@Class.Expression]∈[X@Class.Expression])))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[A@Class.Expression])⟶∃([y@Variable]:[Class@Type])(([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])))∧∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([x@Class.Expression],[w@Class.Expression])∈[f@Class.Expression]))⟶([y@Class.Expression]=[w@Class.Expression])))}))`
 - **Proof Term:** `PKernelDef_prf ("def_function_space")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_function_space (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_function_space, types/type_former_models.ML). The non-dependent case of Pi: sets of pairs (u, v) with u in A and v in X, giving every element of A exactly one value. Used for the subtrees of a W-type node.
-- **Standalone Certificate:** [proofs/def_function_space.html](MKTD1/definitions/def_function_space.html)
+- **Standalone Certificate:** [proofs/def_function_space.html](../MKTD1/definitions/def_function_space.html)
 
 ### 3.114 `def_w_closed` — WClosed(B, X): X is closed under forming trees (r, s) (Definition)
 
 - **Identifier:** `def_w_closed` (entry `3.114`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)(WClosed(B,X)←→(∀(r:Class)∀(s:Class)(((r∈Dom(B))∧(s∈Arrow(B(r),X)))—→((r,s)∈X)))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(WClosed([B@Class.Expression],[X@Class.Expression])←→(∀([r@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])((([r@Class.Expression]∈Dom([B@Class.Expression]))∧([s@Class.Expression]∈Arrow([B@Class.Expression]([r@Class.Expression]),[X@Class.Expression])))—→(([r@Class.Expression],[s@Class.Expression])∈[X@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)(WClosed(B,X)⟷(∀(r:Class)∀(s:Class)(((r∈Dom(B))∧(s∈Arrow(B(r),X)))⟶((r,s)∈X)))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(WClosed([B@Class.Expression],[X@Class.Expression])⟷(∀([r@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])((([r@Class.Expression]∈Dom([B@Class.Expression]))∧([s@Class.Expression]∈Arrow([B@Class.Expression]([r@Class.Expression]),[X@Class.Expression])))⟶(([r@Class.Expression],[s@Class.Expression])∈[X@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_w_closed")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_w_closed (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_w_closed, types/type_former_models.ML). For every label r in Dom(B) and every set function s from the branch class B(r) into X, the tree (r, s) is in X.
-- **Standalone Certificate:** [proofs/def_w_closed.html](MKTD1/definitions/def_w_closed.html)
+- **Standalone Certificate:** [proofs/def_w_closed.html](../MKTD1/definitions/def_w_closed.html)
 
 ### 3.115 `def_w_type` — W-type WType(B): the class model of well-founded trees (Definition)
 
 - **Identifier:** `def_w_type` (entry `3.115`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(B:Class)(WType(B)={w|∀(X:Class)(WClosed(B,X)—→(w∈X))}))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(WType([B@Class.Expression])={[w@Class.Expression]|∀([X@Variable]:[Class@Type])(WClosed([B@Class.Expression],[X@Class.Expression])—→([w@Class.Expression]∈[X@Class.Expression]))}))`
+- **Formula (Unicode):** `(∀(B:Class)(WType(B)={w|∀(X:Class)(WClosed(B,X)⟶(w∈X))}))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(WType([B@Class.Expression])={[w@Class.Expression]|∀([X@Variable]:[Class@Type])(WClosed([B@Class.Expression],[X@Class.Expression])⟶([w@Class.Expression]∈[X@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_w_type")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_w_type (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Conservative definition (def_w_type, types/type_former_models.ML). WType(B) is the intersection of all WClosed classes, defined like 3.56 omega with a quantifier over classes (Morse-Kelley comprehension). A label a has branches B(a); a tree is (a, f) with f giving a subtree for every branch. Only set-sized branch classes contribute trees, since f must be a set.
-- **Standalone Certificate:** [proofs/def_w_type.html](MKTD1/definitions/def_w_type.html)
+- **Standalone Certificate:** [proofs/def_w_type.html](../MKTD1/definitions/def_w_type.html)
 
 ### 3.116 `thm_w_type_introduction` — Trees (a, f) are in WType(B): introduction of the W-type (sup) (Theorem)
 
 - **Identifier:** `thm_w_type_introduction` (entry `3.116`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(a:Class)∀(f:Class)(((a∈Dom(B))∧(f∈Arrow(B(a),WType(B))))—→((a,f)∈WType(B))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([a@Class.Expression]∈Dom([B@Class.Expression]))∧([f@Class.Expression]∈Arrow([B@Class.Expression]([a@Class.Expression]),WType([B@Class.Expression]))))—→(([a@Class.Expression],[f@Class.Expression])∈WType([B@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(a:Class)∀(f:Class)(((a∈Dom(B))∧(f∈Arrow(B(a),WType(B))))⟶((a,f)∈WType(B))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([a@Class.Expression]∈Dom([B@Class.Expression]))∧([f@Class.Expression]∈Arrow([B@Class.Expression]([a@Class.Expression]),WType([B@Class.Expression]))))⟶(([a@Class.Expression],[f@Class.Expression])∈WType([B@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (1311 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_heredity, axm_exponent`
 - **Definitions Used:** `def_is_set, def_iff, def_binary_union, def_subclass, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_function_space, def_w_type, def_w_closed`
 - **Kernel Prf Nodes:** `1311 (expanded: 229802)`
 - **Kernel Note:** Kernel proof thm_w_intro. (a, f) is a set (Dunaev pair of sets). For any WClosed class X, WType(B) ⊆ X, so f is also a set function from B(a) into X, and closure of X gives (a, f) in X. Hence WType(B) itself is WClosed.
-- **Standalone Certificate:** [proofs/thm_w_type_introduction.html](MKTD1/theorems/thm_w_type_introduction.html)
+- **Standalone Certificate:** [proofs/thm_w_type_introduction.html](../MKTD1/theorems/thm_w_type_introduction.html)
 
 ### 3.117 `thm_w_type_induction` — Induction over WType(B): elimination of the W-type into propositions (Theorem)
 
 - **Identifier:** `thm_w_type_induction` (entry `3.117`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(P:Class)(WClosed(B,P)—→(WType(B)⊆P)))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([P@Variable]:[Class@Type])(WClosed([B@Class.Expression],[P@Class.Expression])—→(WType([B@Class.Expression])⊆[P@Class.Expression])))`
+- **Formula (Unicode):** `(∀(B:Class)∀(P:Class)(WClosed(B,P)⟶(WType(B)⊆P)))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([P@Variable]:[Class@Type])(WClosed([B@Class.Expression],[P@Class.Expression])⟶(WType([B@Class.Expression])⊆[P@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (196 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
 - **Definitions Used:** `def_w_type, def_iff, def_subclass`
 - **Kernel Prf Nodes:** `196`
 - **Kernel Note:** Kernel proof thm_w_induction: unfold def_w_type. A property P that holds of (a, f) whenever f maps the branches of a into P holds of every element of WType(B). The recursion rule with its computation equation is not yet formalised (it needs founded class recursion beyond On).
-- **Standalone Certificate:** [proofs/thm_w_type_induction.html](MKTD1/theorems/thm_w_type_induction.html)
+- **Standalone Certificate:** [proofs/thm_w_type_induction.html](../MKTD1/theorems/thm_w_type_induction.html)
 
 ### 3.118 `thm_w_type_inversion` — Every element of WType(B) is a tree (a, f): inversion of the W-type (Theorem)
 
 - **Identifier:** `thm_w_type_inversion` (entry `3.118`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(w:Class)((w∈WType(B))—→∃(a:Class)∃(f:Class)((w=(a,f))∧((a∈Dom(B))∧(f∈Arrow(B(a),WType(B)))))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])(([w@Class.Expression]∈WType([B@Class.Expression]))—→∃([a@Variable]:[Class@Type])∃([f@Variable]:[Class@Type])(([w@Class.Expression]=([a@Class.Expression],[f@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([f@Class.Expression]∈Arrow([B@Class.Expression]([a@Class.Expression]),WType([B@Class.Expression])))))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(w:Class)((w∈WType(B))⟶∃(a:Class)∃(f:Class)((w=(a,f))∧((a∈Dom(B))∧(f∈Arrow(B(a),WType(B)))))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])(([w@Class.Expression]∈WType([B@Class.Expression]))⟶∃([a@Variable]:[Class@Type])∃([f@Variable]:[Class@Type])(([w@Class.Expression]=([a@Class.Expression],[f@Class.Expression]))∧(([a@Class.Expression]∈Dom([B@Class.Expression]))∧([f@Class.Expression]∈Arrow([B@Class.Expression]([a@Class.Expression]),WType([B@Class.Expression])))))))`
 - **Proof Term:** `PForaR_prf (...)  (3045 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_heredity, axm_exponent`
 - **Definitions Used:** `def_function_space, def_iff, def_subclass, def_is_set, def_binary_union, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_w_type, def_w_closed`
 - **Kernel Prf Nodes:** `3045 (expanded: 462647)`
 - **Kernel Note:** Kernel proof thm_w_inversion. The class Q of elements of WType(B) that have the stated form is WClosed (by thm_w_type_introduction), so WType(B) ⊆ Q by thm_w_type_induction. Injectivity of the tree constructor (a, f) is injectivity of the Dunaev pair (3.77, 3.78).
-- **Standalone Certificate:** [proofs/thm_w_type_inversion.html](MKTD1/theorems/thm_w_type_inversion.html)
+- **Standalone Certificate:** [proofs/thm_w_type_inversion.html](../MKTD1/theorems/thm_w_type_inversion.html)
 
 ### 3.119 `axm_global_choice` — Global choice: ε chooses a set (Axiom)
 
 - **Identifier:** `axm_global_choice` (entry `3.119`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
-- **Formula (Unicode):** `((∃(x:Class)((x set)∧⟦𝛗⟧))—→(εx.⟦𝛗⟧∈{x|⟦𝛗⟧}))`
-- **Scheme of Types (Unicode):** `((∃([x@Variable]:[Class@Type])(([x@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))—→(ε[x@Class.Expression].⟦[𝛗@Fm.Expression]⟧∈{[x@Class.Expression]|⟦[𝛗@Fm.Expression]⟧}))`
+- **Formula (Unicode):** `((∃(x:Class)((x set)∧⟦𝛗⟧))⟶(εx.⟦𝛗⟧∈{x|⟦𝛗⟧}))`
+- **Schema of Types (Unicode):** `((∃([x@Variable]:[Class@Type])(([x@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))⟶(ε[x@Class.Expression].⟦[𝛗@Fm.Expression]⟧∈{[x@Class.Expression]|⟦[𝛗@Fm.Expression]⟧}))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEpsChoiceAx_prf`
 - **Kernel Note:** Kernel rule EpsChoiceAx (PEpsChoiceAx_prf), a schema over object-level formulas φ: if some set satisfies φ, then εx.φ is such a set (a member of {x | φ} is a set satisfying φ, by 3.01). Nothing is said when no set satisfies φ. This is global choice for sets, as in Kelley's and Morse's systems; it gives a well-ordering of all sets. It is part of the core.
-- **Standalone Certificate:** [proofs/axm_global_choice.html](MKTD1/axioms/axm_global_choice.html)
+- **Standalone Certificate:** [proofs/axm_global_choice.html](../MKTD1/axioms/axm_global_choice.html)
 
 ### 3.120 `rul_in_t` — InT: transfer of a derivation from 𝘍 to 𝘛 (Inference Rule)
 
 - **Identifier:** `rul_in_t` (entry `3.120`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((𝘍,Γ⊢𝛗) ─── (𝘛,Γ⊢𝛗))`
-- **Scheme of Types (Unicode):** `((𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]) ─── (𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]))`
+- **Schema of Types (Unicode):** `((𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]) ─── (𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]))`
 - **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
 - **Side Condition:** `The supplied proof uses neither Omnis (3.101) nor Credo (3.72) and cites no unchecked postulate at any step.`
 - **Kernel Note:** The kernel checks every branch of the supplied proof, including earlier results it uses. The transfer preserves the context and conclusion.
-- **Standalone Certificate:** [proofs/rul_in_t.html](MKTD1/rules/rul_in_t.html)
+- **Standalone Certificate:** [proofs/rul_in_t.html](../MKTD1/rules/rul_in_t.html)
 
 ### 3.121 `def_description_binder` — Definite description: ιx.φ is the unique class satisfying φ (Definition)
 
 - **Identifier:** `def_description_binder` (entry `3.121`, kind: `Definition`, status: `Definition Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(ιx.P={z|(∃!(x:Class)P)∧∃(x:Class)(P∧(z∈x))})`
-- **Scheme of Types (Unicode):** `(ι[x@Class.Expression].[P@Fm]={[z@Class.Expression]|(∃!([x@Variable]:[Class@Type])[P@Fm])∧∃([x@Variable]:[Class@Type])([P@Fm]∧([z@Class.Expression]∈[x@Class.Expression]))})`
+- **Schema of Types (Unicode):** `(ι[x@Class.Expression].[P@Fm]={[z@Class.Expression]|(∃!([x@Variable]:[Class@Type])[P@Fm])∧∃([x@Variable]:[Class@Type])([P@Fm]∧([z@Class.Expression]∈[x@Class.Expression]))})`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PBinderDef_prf`
 - **Kernel Note:** The binder definition def_description of the binder symbol Description, used through the kernel rule BinderDef (PBinderDef_prf) for any object-level body φ (Quine's definition). P stands for the body. If exactly one class satisfies φ, then ιx.φ is that class, also when it is a proper class; otherwise it is the empty class. It does not use choice.
-- **Standalone Certificate:** [proofs/def_description_binder.html](MKTD1/definitions/def_description_binder.html)
+- **Standalone Certificate:** [proofs/def_description_binder.html](../MKTD1/definitions/def_description_binder.html)
 
 ### 3.122 `thm_unordered_set_pair` — Sethood and members of an unordered pair (Theorem)
 
 - **Identifier:** `thm_unordered_set_pair` (entry `3.122`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a set)∧(b set))—→(({a,b} set)∧∀(z:Class)((z∈{a,b})←→((z=a)∨(z=b))))))`
-- **Scheme of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression] set)∧([b@Class.Expression] set))—→(({[a@Class.Expression],[b@Class.Expression]} set)∧∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈{[a@Class.Expression],[b@Class.Expression]})←→(([z@Class.Expression]=[a@Class.Expression])∨([z@Class.Expression]=[b@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶(({a,b} set)∧∀(z:Class)((z∈{a,b})⟷((z=a)∨(z=b))))))`
+- **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression] set)∧([b@Class.Expression] set))⟶(({[a@Class.Expression],[b@Class.Expression]} set)∧∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈{[a@Class.Expression],[b@Class.Expression]})⟷(([z@Class.Expression]=[a@Class.Expression])∨([z@Class.Expression]=[b@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (1288 kernel proof nodes)`
 - **Axioms Used:** `axm_pair_set, axm_left_in_sound, axm_class_comprehension, axm_right_in_sound, axm_prop_disj_elim`
 - **Definitions Used:** `def_unordered_pair, def_iff, def_is_set, def_class_eq`
 - **Kernel Prf Nodes:** `1288`
 - **Kernel Note:** PairSetAx gives sethood. The definition of the unordered pair gives its members.
-- **Standalone Certificate:** [proofs/thm_unordered_set_pair.html](MKTD1/theorems/thm_unordered_set_pair.html)
+- **Standalone Certificate:** [proofs/thm_unordered_set_pair.html](../MKTD1/theorems/thm_unordered_set_pair.html)
 
 ### 3.123 `thm_class_function_agreement` — Membership agreement of class functions (Theorem)
 
 - **Identifier:** `thm_class_function_agreement` (entry `3.123`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(g:Class)∀(h:Class)((g class-function)—→((h class-function)—→∀(z:Class)((g(pr1(z))=h(pr1(z)))—→((z∈g)←→(z∈h))))))`
-- **Scheme of Types (Unicode):** `(∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])(([g@Class.Expression] class-function)—→(([h@Class.Expression] class-function)—→∀([z@Variable]:[Class@Type])(([g@Class.Expression](pr1([z@Class.Expression]))=[h@Class.Expression](pr1([z@Class.Expression])))—→(([z@Class.Expression]∈[g@Class.Expression])←→([z@Class.Expression]∈[h@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(g:Class)∀(h:Class)((g class-function)⟶((h class-function)⟶∀(z:Class)((g(pr1(z))=h(pr1(z)))⟶((z∈g)⟷(z∈h))))))`
+- **Schema of Types (Unicode):** `(∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])(([g@Class.Expression] class-function)⟶(([h@Class.Expression] class-function)⟶∀([z@Variable]:[Class@Type])(([g@Class.Expression](pr1([z@Class.Expression]))=[h@Class.Expression](pr1([z@Class.Expression])))⟶(([z@Class.Expression]∈[g@Class.Expression])⟷([z@Class.Expression]∈[h@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (4804152 kernel proof nodes)`
 - **Axioms Used:** `axm_right_in_sound, axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_function, def_iff, def_family, def_pure_graph, def_big_domain, def_is_set_valued, def_is_set, def_subclass, def_class_eq, def_first_projection, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_value_at_arg, def_unary_union, def_is_proper_class, def_has_concentrated_values, def_exists_unique, def_at_most_one`
 - **Kernel Prf Nodes:** `4804152 (expanded: 13848128)`
-- **Standalone Certificate:** [proofs/thm_class_function_agreement.html](MKTD1/theorems/thm_class_function_agreement.html)
+- **Standalone Certificate:** [proofs/thm_class_function_agreement.html](../MKTD1/theorems/thm_class_function_agreement.html)
 
 ### 3.124 `thm_approx_coherence_on_overlap` — Coherence of ordinal approximations on their common domain (Theorem)
 
 - **Identifier:** `thm_approx_coherence_on_overlap` (entry `3.124`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)(TransfiniteApprox(G,g)—→(TransfiniteApprox(G,h)—→((A∈(Dom(g)∩Dom(h)))—→((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])—→(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])—→(([A@Class.Expression]∈(Dom([g@Class.Expression])∩Dom([h@Class.Expression])))—→((Restrict([g@Class.Expression],[A@Class.Expression])=Restrict([h@Class.Expression],[A@Class.Expression]))∧(([g@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([g@Class.Expression],[A@Class.Expression])))∧([g@Class.Expression]([A@Class.Expression])=[h@Class.Expression]([A@Class.Expression]))))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)(TransfiniteApprox(G,g)⟶(TransfiniteApprox(G,h)⟶((A∈(Dom(g)∩Dom(h)))⟶((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟶(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])⟶(([A@Class.Expression]∈(Dom([g@Class.Expression])∩Dom([h@Class.Expression])))⟶((Restrict([g@Class.Expression],[A@Class.Expression])=Restrict([h@Class.Expression],[A@Class.Expression]))∧(([g@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([g@Class.Expression],[A@Class.Expression])))∧([g@Class.Expression]([A@Class.Expression])=[h@Class.Expression]([A@Class.Expression]))))))))`
 - **Proof Term:** `PForaR_prf (...)  (179 kernel proof nodes)`
 - **Axioms Used:** `axm_right_in_sound, axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_prop_disj_elim`
 - **Definitions Used:** `def_transfinite_approximation, def_iff, def_set_function, def_class_function, def_family, def_pure_graph, def_big_domain, def_is_set_valued, def_is_set, def_subclass, def_class_eq, def_first_projection, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_value_at_arg, def_unary_union, def_is_proper_class, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_class_of_ordinals, def_ordinal_class, def_binary_intersection, def_transitive_class, def_domain_restriction`
 - **Kernel Prf Nodes:** `179 (expanded: 13866616)`
-- **Standalone Certificate:** [proofs/thm_approx_coherence_on_overlap.html](MKTD1/theorems/thm_approx_coherence_on_overlap.html)
+- **Standalone Certificate:** [proofs/thm_approx_coherence_on_overlap.html](../MKTD1/theorems/thm_approx_coherence_on_overlap.html)
 
 ### 3.125 `thm_recursion_graph_unique` — Uniqueness of a class recursion graph on the ordinals (Theorem)
 
 - **Identifier:** `thm_recursion_graph_unique` (entry `3.125`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)((F class-function)—→((H class-function)—→((Dom(F)=On)—→((Dom(H)=On)—→(((∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(F,B)))—→(F(B)=G(X))))∧∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(H,B)))—→(H(B)=G(X))))—→(F=H)))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])(([F@Class.Expression] class-function)—→(([H@Class.Expression] class-function)—→((Dom([F@Class.Expression])=On)—→((Dom([H@Class.Expression])=On)—→(((∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([F@Class.Expression],[B@Class.Expression])))—→([F@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([H@Class.Expression],[B@Class.Expression])))—→([H@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))—→([F@Class.Expression]=[H@Class.Expression])))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)((F class-function)⟶((H class-function)⟶((Dom(F)=On)⟶((Dom(H)=On)⟶(((∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(F,B)))⟶(F(B)=G(X))))∧∀(B:Class)∀(X:Class)(((B∈On)∧(X=Restrict(H,B)))⟶(H(B)=G(X))))⟶(F=H)))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])(([F@Class.Expression] class-function)⟶(([H@Class.Expression] class-function)⟶((Dom([F@Class.Expression])=On)⟶((Dom([H@Class.Expression])=On)⟶(((∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([F@Class.Expression],[B@Class.Expression])))⟶([F@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))∧∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])((([B@Class.Expression]∈On)∧([X@Class.Expression]=Restrict([H@Class.Expression],[B@Class.Expression])))⟶([H@Class.Expression]([B@Class.Expression])=[G@Class.Expression]([X@Class.Expression]))))⟶([F@Class.Expression]=[H@Class.Expression])))))))`
 - **Proof Term:** `PForaR_prf (...)  (622 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_right_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_prop_disj_elim`
 - **Definitions Used:** `def_iff, def_class_function, def_family, def_pure_graph, def_big_domain, def_is_set_valued, def_is_set, def_subclass, def_class_eq, def_first_projection, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_value_at_arg, def_unary_union, def_is_proper_class, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_domain_restriction, def_flat_values, def_is_singleton`
 - **Kernel Prf Nodes:** `622 (expanded: 38575257)`
-- **Standalone Certificate:** [proofs/thm_recursion_graph_unique.html](MKTD1/theorems/thm_recursion_graph_unique.html)
+- **Standalone Certificate:** [proofs/thm_recursion_graph_unique.html](../MKTD1/theorems/thm_recursion_graph_unique.html)
 
 ### 3.126 `thm_set_by_ordinal_injection_bounds` — Sethood from ordinal injection bounds (Theorem)
 
 - **Identifier:** `thm_set_by_ordinal_injection_bounds` (entry `3.126`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(X:Class)∀(I:Class)((I set)—→((∀(a:Class)((a∈On)—→((I≼a)—→(X≼a))))—→(X set))))`
-- **Scheme of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([I@Variable]:[Class@Type])(([I@Class.Expression] set)—→((∀([a@Variable]:[Class@Type])(([a@Class.Expression]∈On)—→(([I@Class.Expression]≼[a@Class.Expression])—→([X@Class.Expression]≼[a@Class.Expression]))))—→([X@Class.Expression] set))))`
+- **Formula (Unicode):** `(∀(X:Class)∀(I:Class)((I set)⟶((∀(a:Class)((a∈On)⟶((I≼a)⟶(X≼a))))⟶(X set))))`
+- **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([I@Variable]:[Class@Type])(([I@Class.Expression] set)⟶((∀([a@Variable]:[Class@Type])(([a@Class.Expression]∈On)⟶(([I@Class.Expression]≼[a@Class.Expression])⟶([X@Class.Expression]≼[a@Class.Expression]))))⟶([X@Class.Expression] set))))`
 - **Proof Term:** `PForaR_prf (...)  (2294 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_verum, axm_size_limitation, axm_prop_neg_elim`
 - **Definitions Used:** `def_card_less_eq, def_iff, def_subclass, def_cardinality, def_binary_intersection, def_is_set, def_unary_intersection, def_class_eq, def_universal_class, def_card_less`
 - **Kernel Prf Nodes:** `2294`
-- **Standalone Certificate:** [proofs/thm_set_by_ordinal_injection_bounds.html](MKTD1/theorems/thm_set_by_ordinal_injection_bounds.html)
+- **Standalone Certificate:** [proofs/thm_set_by_ordinal_injection_bounds.html](../MKTD1/theorems/thm_set_by_ordinal_injection_bounds.html)
 
 ### 3.127 `thm_set_image` — Set images under class evaluation (Theorem)
 
 - **Identifier:** `thm_set_image` (entry `3.127`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(F:Class)∀(I:Class)((I set)—→(F[I] set)))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([I@Variable]:[Class@Type])(([I@Class.Expression] set)—→([F@Class.Expression][[I@Class.Expression]] set)))`
+- **Formula (Unicode):** `(∀(F:Class)∀(I:Class)((I set)⟶(F[I] set)))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([I@Variable]:[Class@Type])(([I@Class.Expression] set)⟶([F@Class.Expression][[I@Class.Expression]] set)))`
 - **Proof Term:** `PForaR_prf (...)  (42132280 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_size_limitation`
 - **Definitions Used:** `def_card_less_eq, def_iff, def_big_domain, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class, def_relational_image, def_class_function, def_is_set_valued, def_unary_union, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less`
 - **Kernel Prf Nodes:** `42132280 (expanded: 46840918)`
-- **Standalone Certificate:** [proofs/thm_set_image.html](MKTD1/theorems/thm_set_image.html)
+- **Standalone Certificate:** [proofs/thm_set_image.html](../MKTD1/theorems/thm_set_image.html)
 
 ### 3.128 `thm_set_restriction` — Restricting a class function to a set (Theorem)
 
 - **Identifier:** `thm_set_restriction` (entry `3.128`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(F:Class)∀(I:Class)((F class-function)—→((I set)—→(Restrict(F,I) set))))`
-- **Scheme of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([I@Variable]:[Class@Type])(([F@Class.Expression] class-function)—→(([I@Class.Expression] set)—→(Restrict([F@Class.Expression],[I@Class.Expression]) set))))`
+- **Formula (Unicode):** `(∀(F:Class)∀(I:Class)((F class-function)⟶((I set)⟶(Restrict(F,I) set))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([I@Variable]:[Class@Type])(([F@Class.Expression] class-function)⟶(([I@Class.Expression] set)⟶(Restrict([F@Class.Expression],[I@Class.Expression]) set))))`
 - **Proof Term:** `PForaR_prf (...)  (65339904 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_prop_excluded_middle, axm_global_choice, axm_tarski_universes, axm_exponent, axm_size_limitation`
 - **Definitions Used:** `def_card_less_eq, def_iff, def_big_domain, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class, def_domain_restriction, def_class_function, def_family, def_pure_graph, def_is_set_valued, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_value_at_arg, def_unary_union, def_first_projection, def_second_projection, def_relational_image, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_is_proper_class, def_flat_values, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less`
 - **Kernel Prf Nodes:** `65339904 (expanded: 97324740)`
-- **Standalone Certificate:** [proofs/thm_set_restriction.html](MKTD1/theorems/thm_set_restriction.html)
+- **Standalone Certificate:** [proofs/thm_set_restriction.html](../MKTD1/theorems/thm_set_restriction.html)
 
 ### 3.129 `thm_set_domain` — Domain of a set of graph entries (Theorem)
 
 - **Identifier:** `thm_set_domain` (entry `3.129`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(I:Class)((I set)—→(Dom(I) set)))`
-- **Scheme of Types (Unicode):** `(∀([I@Variable]:[Class@Type])(([I@Class.Expression] set)—→(Dom([I@Class.Expression]) set)))`
+- **Formula (Unicode):** `(∀(I:Class)((I set)⟶(Dom(I) set)))`
+- **Schema of Types (Unicode):** `(∀([I@Variable]:[Class@Type])(([I@Class.Expression] set)⟶(Dom([I@Class.Expression]) set)))`
 - **Proof Term:** `PForaR_prf (...)  (42134437 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_size_limitation`
 - **Definitions Used:** `def_card_less_eq, def_iff, def_big_domain, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class, def_first_projection, def_second_projection, def_class_function, def_is_set_valued, def_relational_image, def_unary_union, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less`
 - **Kernel Prf Nodes:** `42134437 (expanded: 53516939)`
-- **Standalone Certificate:** [proofs/thm_set_domain.html](MKTD1/theorems/thm_set_domain.html)
+- **Standalone Certificate:** [proofs/thm_set_domain.html](../MKTD1/theorems/thm_set_domain.html)
 
 ### 3.130 `thm_dependent_type_sizes` — Sethood of dependent sums and products (Theorem)
 
 - **Identifier:** `thm_dependent_type_sizes` (entry `3.130`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)((Dom(B) set)—→((∀(x:Class)((x∈Dom(B))—→(B(x) set)))—→((Sigma(B) set)∧(Pi(B) set)))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])((Dom([B@Class.Expression]) set)—→((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([B@Class.Expression]([x@Class.Expression]) set)))—→((Sigma([B@Class.Expression]) set)∧(Pi([B@Class.Expression]) set)))))`
+- **Formula (Unicode):** `(∀(B:Class)((Dom(B) set)⟶((∀(x:Class)((x∈Dom(B))⟶(B(x) set)))⟶((Sigma(B) set)∧(Pi(B) set)))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])((Dom([B@Class.Expression]) set)⟶((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶([B@Class.Expression]([x@Class.Expression]) set)))⟶((Sigma([B@Class.Expression]) set)∧(Pi([B@Class.Expression]) set)))))`
 - **Proof Term:** `PForaR_prf (...)  (168485385 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_size_limitation`
 - **Definitions Used:** `def_dependent_sum, def_iff, def_is_set, def_card_less_eq, def_big_domain, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_power_class, def_class_function, def_is_set_valued, def_relational_image, def_unary_union, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less, def_dependent_product`
 - **Kernel Prf Nodes:** `168485385 (expanded: 187321011)`
-- **Standalone Certificate:** [proofs/thm_dependent_type_sizes.html](MKTD1/theorems/thm_dependent_type_sizes.html)
+- **Standalone Certificate:** [proofs/thm_dependent_type_sizes.html](../MKTD1/theorems/thm_dependent_type_sizes.html)
 
 ### 3.131 `thm_operation_lambda` — Abstraction of a typed operation on a set domain (Theorem)
 
 - **Identifier:** `thm_operation_lambda` (entry `3.131`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(T:Class)((Dom(B) set)—→((∀(x:Class)((x∈Dom(B))—→(T(x)∈B(x))))—→∃(f:Class)((f∈Pi(B))∧∀(x:Class)((x∈Dom(B))—→(f(x)=T(x)))))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([T@Variable]:[Class@Type])((Dom([B@Class.Expression]) set)—→((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([T@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression]))))—→∃([f@Variable]:[Class@Type])(([f@Class.Expression]∈Pi([B@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))—→([f@Class.Expression]([x@Class.Expression])=[T@Class.Expression]([x@Class.Expression])))))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(T:Class)((Dom(B) set)⟶((∀(x:Class)((x∈Dom(B))⟶(T(x)∈B(x))))⟶∃(f:Class)((f∈Pi(B))∧∀(x:Class)((x∈Dom(B))⟶(f(x)=T(x)))))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([T@Variable]:[Class@Type])((Dom([B@Class.Expression]) set)⟶((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶([T@Class.Expression]([x@Class.Expression])∈[B@Class.Expression]([x@Class.Expression]))))⟶∃([f@Variable]:[Class@Type])(([f@Class.Expression]∈Pi([B@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈Dom([B@Class.Expression]))⟶([f@Class.Expression]([x@Class.Expression])=[T@Class.Expression]([x@Class.Expression])))))))`
 - **Proof Term:** `PForaR_prf (...)  (45310199 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_size_limitation, axm_prop_excluded_middle`
 - **Definitions Used:** `def_card_less_eq, def_iff, def_big_domain, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_is_set, def_power_class, def_class_function, def_is_set_valued, def_relational_image, def_unary_union, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less, def_dependent_sum, def_dependent_product`
 - **Kernel Prf Nodes:** `45310199 (expanded: 52018899)`
-- **Standalone Certificate:** [proofs/thm_operation_lambda.html](MKTD1/theorems/thm_operation_lambda.html)
+- **Standalone Certificate:** [proofs/thm_operation_lambda.html](../MKTD1/theorems/thm_operation_lambda.html)
 
 ### 3.132 `thm_empty_recursion_approximation` — The empty recursion approximation (Theorem)
 
 - **Identifier:** `thm_empty_recursion_approximation` (entry `3.132`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)((Dom(∅)=∅)∧TransfiniteApprox(G,∅)))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])((Dom(∅)=∅)∧TransfiniteApprox([G@Class.Expression],∅)))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])((Dom(∅)=∅)∧TransfiniteApprox([G@Class.Expression],∅)))`
 - **Proof Term:** `PForaR_prf (...)  (2745 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso, axm_right_in_sound`
 - **Definitions Used:** `def_big_domain, def_iff, def_empty_set, def_subclass, def_class_eq, def_has_concentrated_values, def_flat_values, def_pure_graph, def_family, def_is_set_valued, def_class_function, def_inductive_class, def_omega, def_is_set, def_set_function, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_transfinite_approximation`
 - **Kernel Prf Nodes:** `2745 (expanded: 3345)`
-- **Standalone Certificate:** [proofs/thm_empty_recursion_approximation.html](MKTD1/theorems/thm_empty_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_empty_recursion_approximation.html](../MKTD1/theorems/thm_empty_recursion_approximation.html)
 
 ### 3.133 `def_m_paths` — Finite address words built from nil and cons (Definition)
 
 - **Identifier:** `def_m_paths` (entry `3.133`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(MPaths={p|∀(X:Class)(((∅∈X)∧∀(c:Class)∀(q:Class)(((c set)∧(q∈X))—→((c,q)∈X)))—→(p∈X))})`
-- **Scheme of Types (Unicode):** `(MPaths={[p@Class.Expression]|∀([X@Variable]:[Class@Type])(((∅∈[X@Class.Expression])∧∀([c@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([c@Class.Expression] set)∧([q@Class.Expression]∈[X@Class.Expression]))—→(([c@Class.Expression],[q@Class.Expression])∈[X@Class.Expression])))—→([p@Class.Expression]∈[X@Class.Expression]))})`
+- **Formula (Unicode):** `(MPaths={p|∀(X:Class)(((∅∈X)∧∀(c:Class)∀(q:Class)(((c set)∧(q∈X))⟶((c,q)∈X)))⟶(p∈X))})`
+- **Schema of Types (Unicode):** `(MPaths={[p@Class.Expression]|∀([X@Variable]:[Class@Type])(((∅∈[X@Class.Expression])∧∀([c@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([c@Class.Expression] set)∧([q@Class.Expression]∈[X@Class.Expression]))⟶(([c@Class.Expression],[q@Class.Expression])∈[X@Class.Expression])))⟶([p@Class.Expression]∈[X@Class.Expression]))})`
 - **Proof Term:** `PKernelDef_prf ("def_m_paths")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_m_paths (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_m_paths.html](MKTD1/definitions/def_m_paths.html)
+- **Standalone Certificate:** [proofs/def_m_paths.html](../MKTD1/definitions/def_m_paths.html)
 
 ### 3.134 `def_m_tail` — Restrict a tree to a first letter (Definition)
 
 - **Identifier:** `def_m_tail` (entry `3.134`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(t:Class)∀(c:Class)(MTail(t,c)={z|∃(q:Class)∃(a:Class)((z=(q,a))∧(((c,q),a)∈t))}))`
-- **Scheme of Types (Unicode):** `(∀([t@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(MTail([t@Class.Expression],[c@Class.Expression])={[z@Class.Expression]|∃([q@Variable]:[Class@Type])∃([a@Variable]:[Class@Type])(([z@Class.Expression]=([q@Class.Expression],[a@Class.Expression]))∧((([c@Class.Expression],[q@Class.Expression]),[a@Class.Expression])∈[t@Class.Expression]))}))`
+- **Schema of Types (Unicode):** `(∀([t@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(MTail([t@Class.Expression],[c@Class.Expression])={[z@Class.Expression]|∃([q@Variable]:[Class@Type])∃([a@Variable]:[Class@Type])(([z@Class.Expression]=([q@Class.Expression],[a@Class.Expression]))∧((([c@Class.Expression],[q@Class.Expression]),[a@Class.Expression])∈[t@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_m_tail")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_m_tail (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_m_tail.html](MKTD1/definitions/def_m_tail.html)
+- **Standalone Certificate:** [proofs/def_m_tail.html](../MKTD1/definitions/def_m_tail.html)
 
 ### 3.135 `def_m_invariant` — Collections of valid polynomial trees closed under branch observation (Definition)
 
 - **Identifier:** `def_m_invariant` (entry `3.135`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)(MInvariant(B,X)←→(∀(t:Class)((t∈X)—→((t(∅)∈Dom(B))∧((∀(b:Class)((b∈B(t(∅)))—→(MTail(t,(t(∅),b))∈X)))∧((t function)∧(PureGraph(t)∧((∅∈Dom(t))∧∀(p:Class)((p∈Dom(t))—→((p∈MPaths)∧((p=∅)∨∃(i:Class)∃(q:Class)((i∈B(t(∅)))∧(p=((t(∅),i),q)))))))))))))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(MInvariant([B@Class.Expression],[X@Class.Expression])←→(∀([t@Variable]:[Class@Type])(([t@Class.Expression]∈[X@Class.Expression])—→(([t@Class.Expression](∅)∈Dom([B@Class.Expression]))∧((∀([b@Variable]:[Class@Type])(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))—→(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈[X@Class.Expression])))∧(([t@Class.Expression] function)∧(PureGraph([t@Class.Expression])∧((∅∈Dom([t@Class.Expression]))∧∀([p@Variable]:[Class@Type])(([p@Class.Expression]∈Dom([t@Class.Expression]))—→(([p@Class.Expression]∈MPaths)∧(([p@Class.Expression]=∅)∨∃([i@Variable]:[Class@Type])∃([q@Variable]:[Class@Type])(([i@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))∧([p@Class.Expression]=(([t@Class.Expression](∅),[i@Class.Expression]),[q@Class.Expression])))))))))))))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)(MInvariant(B,X)⟷(∀(t:Class)((t∈X)⟶((t(∅)∈Dom(B))∧((∀(b:Class)((b∈B(t(∅)))⟶(MTail(t,(t(∅),b))∈X)))∧((t function)∧(PureGraph(t)∧((∅∈Dom(t))∧∀(p:Class)((p∈Dom(t))⟶((p∈MPaths)∧((p=∅)∨∃(i:Class)∃(q:Class)((i∈B(t(∅)))∧(p=((t(∅),i),q)))))))))))))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])(MInvariant([B@Class.Expression],[X@Class.Expression])⟷(∀([t@Variable]:[Class@Type])(([t@Class.Expression]∈[X@Class.Expression])⟶(([t@Class.Expression](∅)∈Dom([B@Class.Expression]))∧((∀([b@Variable]:[Class@Type])(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))⟶(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈[X@Class.Expression])))∧(([t@Class.Expression] function)∧(PureGraph([t@Class.Expression])∧((∅∈Dom([t@Class.Expression]))∧∀([p@Variable]:[Class@Type])(([p@Class.Expression]∈Dom([t@Class.Expression]))⟶(([p@Class.Expression]∈MPaths)∧(([p@Class.Expression]=∅)∨∃([i@Variable]:[Class@Type])∃([q@Variable]:[Class@Type])(([i@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))∧([p@Class.Expression]=(([t@Class.Expression](∅),[i@Class.Expression]),[q@Class.Expression])))))))))))))))`
 - **Proof Term:** `PKernelDef_prf ("def_m_invariant")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_m_invariant (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_m_invariant.html](MKTD1/definitions/def_m_invariant.html)
+- **Standalone Certificate:** [proofs/def_m_invariant.html](../MKTD1/definitions/def_m_invariant.html)
 
 ### 3.136 `def_m_type` — MType(B): coinductive polynomial trees (Definition)
 
 - **Identifier:** `def_m_type` (entry `3.136`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(B:Class)(MType(B)={t|∃(X:Class)((t∈X)∧MInvariant(B,X))}))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(MType([B@Class.Expression])={[t@Class.Expression]|∃([X@Variable]:[Class@Type])(([t@Class.Expression]∈[X@Class.Expression])∧MInvariant([B@Class.Expression],[X@Class.Expression]))}))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])(MType([B@Class.Expression])={[t@Class.Expression]|∃([X@Variable]:[Class@Type])(([t@Class.Expression]∈[X@Class.Expression])∧MInvariant([B@Class.Expression],[X@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_m_type")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_m_type (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/def_m_type.html](MKTD1/definitions/def_m_type.html)
+- **Standalone Certificate:** [proofs/def_m_type.html](../MKTD1/definitions/def_m_type.html)
 
 ### 3.137 `thm_m_root` — The root of an M-tree has an admissible label (Theorem)
 
 - **Identifier:** `thm_m_root` (entry `3.137`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)((t∈MType(B))—→(t(∅)∈Dom(B))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))—→([t@Class.Expression](∅)∈Dom([B@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)((t∈MType(B))⟶(t(∅)∈Dom(B))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))⟶([t@Class.Expression](∅)∈Dom([B@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (213 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
 - **Definitions Used:** `def_m_type, def_iff, def_m_invariant`
 - **Kernel Prf Nodes:** `213`
-- **Standalone Certificate:** [proofs/thm_m_root.html](MKTD1/theorems/thm_m_root.html)
+- **Standalone Certificate:** [proofs/thm_m_root.html](../MKTD1/theorems/thm_m_root.html)
 
 ### 3.138 `thm_m_branch` — Every enabled branch of an M-tree is an M-tree (Theorem)
 
 - **Identifier:** `thm_m_branch` (entry `3.138`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)∀(b:Class)((t∈MType(B))—→((b∈B(t(∅)))—→(MTail(t,(t(∅),b))∈MType(B)))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))—→(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))—→(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈MType([B@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(t:Class)∀(b:Class)((t∈MType(B))⟶((b∈B(t(∅)))⟶(MTail(t,(t(∅),b))∈MType(B)))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(([t@Class.Expression]∈MType([B@Class.Expression]))⟶(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))⟶(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈MType([B@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (505 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension`
 - **Definitions Used:** `def_m_type, def_iff, def_m_invariant, def_is_set`
 - **Kernel Prf Nodes:** `505`
-- **Standalone Certificate:** [proofs/thm_m_branch.html](MKTD1/theorems/thm_m_branch.html)
+- **Standalone Certificate:** [proofs/thm_m_branch.html](../MKTD1/theorems/thm_m_branch.html)
 
 ### 3.139 `def_universe` — Universe predicate (Definition)
 
 - **Identifier:** `def_universe` (entry `3.139`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)((U universe)←→((U class-universe)∧(U set))))`
-- **Scheme of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] universe)←→(([U@Class.Expression] class-universe)∧([U@Class.Expression] set))))`
+- **Formula (Unicode):** `(∀(U:Class)((U universe)⟷((U class-universe)∧(U set))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] universe)⟷(([U@Class.Expression] class-universe)∧([U@Class.Expression] set))))`
 - **Proof Term:** `PKernelDef_prf ("def_universe")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_universe (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** A universe is a class-universe that is a set.
-- **Standalone Certificate:** [proofs/def_universe.html](MKTD1/definitions/def_universe.html)
+- **Standalone Certificate:** [proofs/def_universe.html](../MKTD1/definitions/def_universe.html)
 
 ### 3.140 `thm_successor_recursion_approximation` — Successor extension of a recursion approximation (Theorem)
 
 - **Identifier:** `thm_successor_recursion_approximation` (entry `3.140`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)—→((Dom(G)=V)—→(TransfiniteApprox(G,g)—→((Dom(g)=A)—→∃(h:Class)(TransfiniteApprox(G,h)∧((Dom(h)=(A∪{A}))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([G@Class.Expression] class-function)—→((Dom([G@Class.Expression])=V)—→(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])—→((Dom([g@Class.Expression])=[A@Class.Expression])—→∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧((Dom([h@Class.Expression])=([A@Class.Expression]∪{[A@Class.Expression]}))∧((Restrict([h@Class.Expression],[A@Class.Expression])=[g@Class.Expression])∧([h@Class.Expression]([A@Class.Expression])=[G@Class.Expression]([g@Class.Expression]))))))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)⟶((Dom(G)=V)⟶(TransfiniteApprox(G,g)⟶((Dom(g)=A)⟶∃(h:Class)(TransfiniteApprox(G,h)∧((Dom(h)=(A∪{A}))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([G@Class.Expression] class-function)⟶((Dom([G@Class.Expression])=V)⟶(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟶((Dom([g@Class.Expression])=[A@Class.Expression])⟶∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧((Dom([h@Class.Expression])=([A@Class.Expression]∪{[A@Class.Expression]}))∧((Restrict([h@Class.Expression],[A@Class.Expression])=[g@Class.Expression])∧([h@Class.Expression]([A@Class.Expression])=[G@Class.Expression]([g@Class.Expression]))))))))))`
 - **Proof Term:** `PForaR_prf (...)  (57897926 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_heredity, axm_prop_verum, axm_right_in_sound, axm_prop_ex_falso, axm_omega_is_set, axm_exponent, axm_pair_set, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_tarski_universes, axm_global_choice, axm_size_limitation, axm_prop_excluded_middle`
 - **Definitions Used:** `def_domain_restriction, def_iff, def_is_set, def_subclass, def_transfinite_approximation, def_set_function, def_universal_class, def_class_eq, def_class_function, def_is_set_valued, def_empty_set, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_binary_union, def_power_class, def_singleton_set, def_inductive_class, def_big_domain, def_dunaev_ordered_pair, def_unordered_pair, def_pairful_class, def_unary_union, def_omega, def_universe, def_class_universe, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_card_less_eq, def_relational_image, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less, def_first_projection, def_second_projection`
 - **Kernel Prf Nodes:** `57897926 (expanded: 151485016)`
-- **Standalone Certificate:** [proofs/thm_successor_recursion_approximation.html](MKTD1/theorems/thm_successor_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_successor_recursion_approximation.html](../MKTD1/theorems/thm_successor_recursion_approximation.html)
 
 ### 3.141 `thm_limit_recursion_approximation` — Existence of a recursion approximation on a set limit ordinal (Theorem)
 
 - **Identifier:** `thm_limit_recursion_approximation` (entry `3.141`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(A:Class)((A∈On)—→(LimitOrd(A)—→((∀(x:Class)((x∈A)—→∃(f:Class)(TransfiniteApprox(G,f)∧(Dom(f)=x))))—→∃(h:Class)((TransfiniteApprox(G,h)∧(Dom(h)=A))∧∀(x:Class)((x∈A)—→∀(f:Class)((TransfiniteApprox(G,f)∧(Dom(f)=x))—→(Restrict(h,x)=f))))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([A@Class.Expression]∈On)—→(LimitOrd([A@Class.Expression])—→((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[A@Class.Expression])—→∃([f@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[f@Class.Expression])∧(Dom([f@Class.Expression])=[x@Class.Expression]))))—→∃([h@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(Dom([h@Class.Expression])=[A@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[A@Class.Expression])—→∀([f@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[f@Class.Expression])∧(Dom([f@Class.Expression])=[x@Class.Expression]))—→(Restrict([h@Class.Expression],[x@Class.Expression])=[f@Class.Expression]))))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(A:Class)((A∈On)⟶(LimitOrd(A)⟶((∀(x:Class)((x∈A)⟶∃(f:Class)(TransfiniteApprox(G,f)∧(Dom(f)=x))))⟶∃(h:Class)((TransfiniteApprox(G,h)∧(Dom(h)=A))∧∀(x:Class)((x∈A)⟶∀(f:Class)((TransfiniteApprox(G,f)∧(Dom(f)=x))⟶(Restrict(h,x)=f))))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([A@Class.Expression]∈On)⟶(LimitOrd([A@Class.Expression])⟶((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[A@Class.Expression])⟶∃([f@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[f@Class.Expression])∧(Dom([f@Class.Expression])=[x@Class.Expression]))))⟶∃([h@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(Dom([h@Class.Expression])=[A@Class.Expression]))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[A@Class.Expression])⟶∀([f@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[f@Class.Expression])∧(Dom([f@Class.Expression])=[x@Class.Expression]))⟶(Restrict([h@Class.Expression],[x@Class.Expression])=[f@Class.Expression]))))))))`
 - **Proof Term:** `PForaR_prf (...)  (75 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_global_choice, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_right_in_sound, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_size_limitation, axm_prop_excluded_middle`
 - **Definitions Used:** `def_limit_ordinal, def_iff, def_is_set, def_subclass, def_class_eq, def_singleton_set, def_binary_union, def_transfinite_approximation, def_set_function, def_class_function, def_is_set_valued, def_big_domain, def_dunaev_ordered_pair, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_unary_union, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_card_less_eq, def_relational_image, def_injective_class_function, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less, def_domain_restriction, def_class_of_ordinals, def_ordinal_class, def_first_projection, def_second_projection`
 - **Kernel Prf Nodes:** `75 (expanded: 230611861)`
-- **Standalone Certificate:** [proofs/thm_limit_recursion_approximation.html](MKTD1/theorems/thm_limit_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_limit_recursion_approximation.html](../MKTD1/theorems/thm_limit_recursion_approximation.html)
 
 ### 3.142 `thm_ordinal_recursion_approximation` — Recursion approximation existence on every set ordinal (Theorem)
 
 - **Identifier:** `thm_ordinal_recursion_approximation` (entry `3.142`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)((G class-function)—→((Dom(G)=V)—→∀(A:Class)((A∈On)—→∃(f:Class)(TransfiniteApprox(G,f)∧(Dom(f)=A))))))`
-- **Scheme of Types (Unicode):** `(∀([G@Variable]:[Class@Type])(([G@Class.Expression] class-function)—→((Dom([G@Class.Expression])=V)—→∀([A@Variable]:[Class@Type])(([A@Class.Expression]∈On)—→∃([f@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[f@Class.Expression])∧(Dom([f@Class.Expression])=[A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(G:Class)((G class-function)⟶((Dom(G)=V)⟶∀(A:Class)((A∈On)⟶∃(f:Class)(TransfiniteApprox(G,f)∧(Dom(f)=A))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])(([G@Class.Expression] class-function)⟶((Dom([G@Class.Expression])=V)⟶∀([A@Variable]:[Class@Type])(([A@Class.Expression]∈On)⟶∃([f@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[f@Class.Expression])∧(Dom([f@Class.Expression])=[A@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (1481 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_heredity, axm_prop_verum, axm_right_in_sound, axm_prop_ex_falso, axm_omega_is_set, axm_exponent, axm_pair_set, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_tarski_universes, axm_global_choice, axm_size_limitation, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_set, def_iff, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_subclass, def_binary_intersection, def_power_class, def_domain_restriction, def_transfinite_approximation, def_set_function, def_universal_class, def_class_eq, def_class_function, def_is_set_valued, def_empty_set, def_binary_union, def_singleton_set, def_inductive_class, def_big_domain, def_dunaev_ordered_pair, def_unordered_pair, def_pairful_class, def_unary_union, def_omega, def_universe, def_class_universe, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_value_at_arg, def_is_proper_class, def_flat_values, def_pure_graph, def_family, def_card_less_eq, def_relational_image, def_injective_class_function, def_cardinality, def_unary_intersection, def_card_less, def_first_projection, def_second_projection`
 - **Kernel Prf Nodes:** `1481 (expanded: 382099505)`
-- **Standalone Certificate:** [proofs/thm_ordinal_recursion_approximation.html](MKTD1/theorems/thm_ordinal_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_recursion_approximation.html](../MKTD1/theorems/thm_ordinal_recursion_approximation.html)
 
 ### 3.143 `thm_m_bisimulation` — Coinduction: a bisimulation on an M-type relates only equal trees (Theorem)
 
 - **Identifier:** `thm_m_bisimulation` (entry `3.143`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(R:Class)((∀(t:Class)∀(u:Class)(((t,u)∈R)—→((t∈MType(B))∧((u∈MType(B))∧((t(∅)=u(∅))∧∀(b:Class)((b∈B(t(∅)))—→((MTail(t,(t(∅),b)),MTail(u,(u(∅),b)))∈R)))))))—→∀(t:Class)∀(u:Class)(((t,u)∈R)—→(t=u))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])((∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])—→(([t@Class.Expression]∈MType([B@Class.Expression]))∧(([u@Class.Expression]∈MType([B@Class.Expression]))∧(([t@Class.Expression](∅)=[u@Class.Expression](∅))∧∀([b@Variable]:[Class@Type])(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))—→((MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression])),MTail([u@Class.Expression],([u@Class.Expression](∅),[b@Class.Expression])))∈[R@Class.Expression])))))))—→∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])—→([t@Class.Expression]=[u@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(R:Class)((∀(t:Class)∀(u:Class)(((t,u)∈R)⟶((t∈MType(B))∧((u∈MType(B))∧((t(∅)=u(∅))∧∀(b:Class)((b∈B(t(∅)))⟶((MTail(t,(t(∅),b)),MTail(u,(u(∅),b)))∈R)))))))⟶∀(t:Class)∀(u:Class)(((t,u)∈R)⟶(t=u))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])((∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])⟶(([t@Class.Expression]∈MType([B@Class.Expression]))∧(([u@Class.Expression]∈MType([B@Class.Expression]))∧(([t@Class.Expression](∅)=[u@Class.Expression](∅))∧∀([b@Variable]:[Class@Type])(([b@Class.Expression]∈[B@Class.Expression]([t@Class.Expression](∅)))⟶((MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression])),MTail([u@Class.Expression],([u@Class.Expression](∅),[b@Class.Expression])))∈[R@Class.Expression])))))))⟶∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])⟶([t@Class.Expression]=[u@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (19630877 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_right_in_sound, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_disj_elim, axm_tarski_universes, axm_exponent, axm_prop_excluded_middle`
 - **Definitions Used:** `def_m_type, def_iff, def_m_invariant, def_pure_graph, def_is_set, def_big_domain, def_dunaev_ordered_pair, def_binary_union, def_empty_set, def_subclass, def_class_eq, def_unordered_pair, def_singleton_set, def_universal_class, def_pairful_class, def_power_class, def_set_function, def_class_function, def_is_set_valued, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_universe, def_class_universe, def_transitive_class, def_m_tail, def_m_paths`
 - **Kernel Prf Nodes:** `19630877 (expanded: 20934233)`
-- **Standalone Certificate:** [proofs/thm_m_bisimulation.html](MKTD1/theorems/thm_m_bisimulation.html)
+- **Standalone Certificate:** [proofs/thm_m_bisimulation.html](../MKTD1/theorems/thm_m_bisimulation.html)
 
 ### 3.144 `thm_m_corecursion_unique` — Uniqueness of corecursion into an M-type (Theorem)
 
 - **Identifier:** `thm_m_corecursion_unique` (entry `3.144`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)∀(a:Class)∀(s:Class)∀(h:Class)∀(k:Class)((∀(x:Class)((x∈X)—→((h(x)∈MType(B))∧((k(x)∈MType(B))∧((h(x)(∅)=a(x))∧((k(x)(∅)=a(x))∧∀(b:Class)((b∈B(a(x)))—→((s(x)(b)∈X)∧((MTail(h(x),(a(x),b))=h(s(x)(b)))∧(MTail(k(x),(a(x),b))=k(s(x)(b))))))))))))—→∀(x:Class)((x∈X)—→(h(x)=k(x)))))`
-- **Scheme of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([k@Variable]:[Class@Type])((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])—→(([h@Class.Expression]([x@Class.Expression])∈MType([B@Class.Expression]))∧(([k@Class.Expression]([x@Class.Expression])∈MType([B@Class.Expression]))∧(([h@Class.Expression]([x@Class.Expression])(∅)=[a@Class.Expression]([x@Class.Expression]))∧(([k@Class.Expression]([x@Class.Expression])(∅)=[a@Class.Expression]([x@Class.Expression]))∧∀([b@Variable]:[Class@Type])(([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]([x@Class.Expression])))—→(([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])∈[X@Class.Expression])∧((MTail([h@Class.Expression]([x@Class.Expression]),([a@Class.Expression]([x@Class.Expression]),[b@Class.Expression]))=[h@Class.Expression]([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])))∧(MTail([k@Class.Expression]([x@Class.Expression]),([a@Class.Expression]([x@Class.Expression]),[b@Class.Expression]))=[k@Class.Expression]([s@Class.Expression]([x@Class.Expression])([b@Class.Expression]))))))))))))—→∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])—→([h@Class.Expression]([x@Class.Expression])=[k@Class.Expression]([x@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(B:Class)∀(X:Class)∀(a:Class)∀(s:Class)∀(h:Class)∀(k:Class)((∀(x:Class)((x∈X)⟶((h(x)∈MType(B))∧((k(x)∈MType(B))∧((h(x)(∅)=a(x))∧((k(x)(∅)=a(x))∧∀(b:Class)((b∈B(a(x)))⟶((s(x)(b)∈X)∧((MTail(h(x),(a(x),b))=h(s(x)(b)))∧(MTail(k(x),(a(x),b))=k(s(x)(b))))))))))))⟶∀(x:Class)((x∈X)⟶(h(x)=k(x)))))`
+- **Schema of Types (Unicode):** `(∀([B@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([k@Variable]:[Class@Type])((∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])⟶(([h@Class.Expression]([x@Class.Expression])∈MType([B@Class.Expression]))∧(([k@Class.Expression]([x@Class.Expression])∈MType([B@Class.Expression]))∧(([h@Class.Expression]([x@Class.Expression])(∅)=[a@Class.Expression]([x@Class.Expression]))∧(([k@Class.Expression]([x@Class.Expression])(∅)=[a@Class.Expression]([x@Class.Expression]))∧∀([b@Variable]:[Class@Type])(([b@Class.Expression]∈[B@Class.Expression]([a@Class.Expression]([x@Class.Expression])))⟶(([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])∈[X@Class.Expression])∧((MTail([h@Class.Expression]([x@Class.Expression]),([a@Class.Expression]([x@Class.Expression]),[b@Class.Expression]))=[h@Class.Expression]([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])))∧(MTail([k@Class.Expression]([x@Class.Expression]),([a@Class.Expression]([x@Class.Expression]),[b@Class.Expression]))=[k@Class.Expression]([s@Class.Expression]([x@Class.Expression])([b@Class.Expression]))))))))))))⟶∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])⟶([h@Class.Expression]([x@Class.Expression])=[k@Class.Expression]([x@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (9345691 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_pair_set, axm_right_in_sound, axm_prop_ex_falso, axm_prop_disj_elim, axm_tarski_universes, axm_heredity, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_set, def_iff, def_binary_union, def_subclass, def_class_eq, def_unordered_pair, def_unary_union, def_singleton_set, def_power_class, def_inductive_class, def_omega, def_empty_set, def_universe, def_class_universe, def_transitive_class, def_dunaev_ordered_pair, def_universal_class, def_pairful_class, def_value_at_arg, def_m_tail, def_m_type, def_m_invariant, def_pure_graph, def_big_domain, def_set_function, def_class_function, def_is_set_valued, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_m_paths`
 - **Kernel Prf Nodes:** `9345691 (expanded: 30881289)`
-- **Standalone Certificate:** [proofs/thm_m_corecursion_unique.html](MKTD1/theorems/thm_m_corecursion_unique.html)
+- **Standalone Certificate:** [proofs/thm_m_corecursion_unique.html](../MKTD1/theorems/thm_m_corecursion_unique.html)
 
 ### 3.145 `axm_pair_set` — “Pairing”(the unordered pair of two sets is a set) (Axiom)
 
 - **Identifier:** `axm_pair_set` (entry `3.145`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(((A set)∧(B set))—→({A,B} set)))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression] set)∧([B@Class.Expression] set))—→({[A@Class.Expression],[B@Class.Expression]} set)))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(((A set)∧(B set))⟶({A,B} set)))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression] set)∧([B@Class.Expression] set))⟶({[A@Class.Expression],[B@Class.Expression]} set)))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PPairSetAx_prf`
 - **Kernel Note:** The kernel rule PairSetAx. The members of {A, B} are given by the definition of the unordered pair; this axiom gives its sethood.
-- **Standalone Certificate:** [proofs/axm_pair_set.html](MKTD1/axioms/axm_pair_set.html)
+- **Standalone Certificate:** [proofs/axm_pair_set.html](../MKTD1/axioms/axm_pair_set.html)
 
 ### 3.146 `axm_card_less_order` — “Cardinal order”(|A| (Axiom)
 
 - **Identifier:** `axm_card_less_order` (entry `3.146`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((|A|≺|B|)←→(A≺B)))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((|[A@Class.Expression]|≺|[B@Class.Expression]|)←→([A@Class.Expression]≺[B@Class.Expression])))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((|A|≺|B|)⟷(A≺B)))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((|[A@Class.Expression]|≺|[B@Class.Expression]|)⟷([A@Class.Expression]≺[B@Class.Expression])))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PCardLessOrderAx_prf`
 - **Kernel Note:** The kernel rule CardLessOrderAx. A theorem of MK with global choice, assumed as a kernel primitive until it is derived; proofs that use it are reported as using the extension 'Cardinal order axiom' (docs/extensions.txt 3.0).
-- **Standalone Certificate:** [proofs/axm_card_less_order.html](MKTD1/axioms/axm_card_less_order.html)
+- **Standalone Certificate:** [proofs/axm_card_less_order.html](../MKTD1/axioms/axm_card_less_order.html)
 
 ## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
 
@@ -1949,99 +1949,99 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 ### 4.01 `axm_meta_instantiation` — Instantiation (Axiom)
 
 - **Identifier:** `axm_meta_instantiation` (entry `4.01`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(A:Type)∀(G:Ctx.Expression)∀(𝛗:Fm)∀(t:eval(A).Expression)∀(v:Variable)(𝘞,⟦G⟧⊢‹(∀(⦃v⦄:⟦A⟧)⟦𝛗⟧)—→⟦𝛗⟧⦇⟦t⟧/⦃v⦄⦈›))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([G@Variable]:[Ctx.Expression@Type])∀([𝛗@Variable]:[Fm@Type])∀([t@Variable]:[eval([A@Type.Expression.Expression]).Expression@Type])∀([v@Variable]:[Variable@Type])(𝘞,⟦[G@Ctx.Expression.Expression]⟧⊢‹(∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)—→⟦[𝛗@Fm.Expression]⟧⦇⟦[t@Class.Expression.Expression]⟧/⦃[v@Variable.Expression]⦄⦈›))`
+- **Formula (Unicode):** `(∀(A:Type)∀(G:Ctx.Expression)∀(𝛗:Fm)∀(t:eval(A).Expression)∀(v:Variable)(𝘞,⟦G⟧⊢‹(∀(⦃v⦄:⟦A⟧)⟦𝛗⟧)⟶⟦𝛗⟧⦇⟦t⟧/⦃v⦄⦈›))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([G@Variable]:[Ctx.Expression@Type])∀([𝛗@Variable]:[Fm@Type])∀([t@Variable]:[eval([A@Type.Expression.Expression]).Expression@Type])∀([v@Variable]:[Variable@Type])(𝘞,⟦[G@Ctx.Expression.Expression]⟧⊢‹(∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)⟶⟦[𝛗@Fm.Expression]⟧⦇⟦[t@Class.Expression.Expression]⟧/⦃[v@Variable.Expression]⦄⦈›))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_instantiation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_instantiation (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Side Condition:** `Fm.FFI((t:A.Expression),v,𝛗)`
 - **Kernel Note:** Unchecked postulate (side condition: t is free for v in φ). One object-level instance is checked by the kernel (sequent_4_01_instantiation).
-- **Standalone Certificate:** [proofs/axm_meta_instantiation.html](MKTD1/axioms/axm_meta_instantiation.html)
+- **Standalone Certificate:** [proofs/axm_meta_instantiation.html](../MKTD1/axioms/axm_meta_instantiation.html)
 
 ### 4.02 `axm_meta_generalisation` — Generalisation (Axiom)
 
 - **Identifier:** `axm_meta_generalisation` (entry `4.02`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(A:Type)∀(Γ:Ctx)∀(𝛗:Fm)∀(v:Variable)((¬Ctx.IFV(v,Γ))—→((𝘞,Γ⊢𝛗)—→(𝘞,Γ⊢‹∀(⦃v⦄:⟦A⟧)⟦𝛗⟧›))))`
-- **Scheme of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])((¬Ctx.IFV([v@Variable.Expression],[Γ@Ctx.Expression]))—→((𝘞,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])—→(𝘞,[Γ@Ctx.Expression]⊢‹∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧›))))`
+- **Formula (Unicode):** `(∀(A:Type)∀(Γ:Ctx)∀(𝛗:Fm)∀(v:Variable)((¬Ctx.IFV(v,Γ))⟶((𝘞,Γ⊢𝛗)⟶(𝘞,Γ⊢‹∀(⦃v⦄:⟦A⟧)⟦𝛗⟧›))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])((¬Ctx.IFV([v@Variable.Expression],[Γ@Ctx.Expression]))⟶((𝘞,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝘞,[Γ@Ctx.Expression]⊢‹∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧›))))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_generalisation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_generalisation (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Unchecked postulate. v must not be free in Γ (¬Ctx.IFV(v, Γ)); the theory 𝘞 is assumed to have only closed axioms, so v is not free in 𝘞 either. One object-level instance is checked by the kernel (sequent_4_02_generalisation).
-- **Standalone Certificate:** [proofs/axm_meta_generalisation.html](MKTD1/axioms/axm_meta_generalisation.html)
+- **Standalone Certificate:** [proofs/axm_meta_generalisation.html](../MKTD1/axioms/axm_meta_generalisation.html)
 
 ### 4.03 `axm_meta_conecessitation` — CoNecessitation (Axiom)
 
 - **Identifier:** `axm_meta_conecessitation` (entry `4.03`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘍,[]⊢‹𝘍,Γ⊢𝛗›)—→(𝘍,Γ⊢𝛗)))`
-- **Scheme of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘍,[]⊢‹𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]›)—→(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘍,[]⊢‹𝘍,Γ⊢𝛗›)⟶(𝘍,Γ⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘍,[]⊢‹𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]›)⟶(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_conecessitation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_conecessitation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝘞. Only the internal axiom schema Pr_𝘛(‹𝛗›) —→ 𝛗 would make the r.e. base theory 𝘛 trivial, by Löb's theorem (5.01). For 𝘍 it is soundness (3.72) instantiated at 𝛙 := ⟨𝘍, Γ ⊢ 𝛗⟩.
-- **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](MKTD1/axioms/axm_meta_conecessitation.html)
+- **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝘞. Only the internal axiom schema Pr_𝘛(‹𝛗›) ⟶ 𝛗 would make the r.e. base theory 𝘛 trivial, by Löb's theorem (5.01). For 𝘍 it is soundness (3.72) instantiated at 𝛙 := ⟨𝘍, Γ ⊢ 𝛗⟩.
+- **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](../MKTD1/axioms/axm_meta_conecessitation.html)
 
 ### 4.04 `def_at_most_one_binder` — Quantifier “unique” (Definition)
 
 - **Identifier:** `def_at_most_one_binder` (entry `4.04`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))—→((∃≤1(z:Class)⟦𝛗⟧)←→(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)—→(⦃v⦄=⦃w⦄))))))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))—→((∃≤1([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)←→(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)—→([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))⟶((∃≤1(z:Class)⟦𝛗⟧)⟷(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)⟶(⦃v⦄=⦃w⦄))))))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))⟶((∃≤1([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)⟶([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_at_most_one_binder")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_at_most_one_binder (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed.
-- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](MKTD1/definitions/def_at_most_one_binder.html)
+- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](../MKTD1/definitions/def_at_most_one_binder.html)
 
 ### 4.05 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition)
 
 - **Identifier:** `def_exists_unique_binder` (entry `4.05`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘛,[]⊢‹(∃!(x:Class)⟦𝛗⟧)←→((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧)›))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘛,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)←→((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘛,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧)›))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘛,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
 - **Proof Term:** `PKernelDef_prf ("def_exists_unique_binder")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_exists_unique_binder (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Kernel-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
-- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](MKTD1/definitions/def_exists_unique_binder.html)
+- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
 
 ### 4.06 `axm_meta_class_comprehension` — Class comprehension axiom schema (Axiom)
 
 - **Identifier:** `axm_meta_class_comprehension` (entry `4.06`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)∀(x:Variable)∀(k:Class.Expression)(Fm.FFI((k:Class.Expression),x,𝛗)—→(𝘛,[]⊢‹(⟦k⟧∈{⦃x⦄|⟦𝛗⟧})←→((⟦k⟧ set)∧⟦𝛗⟧⦇⟦k⟧/⦃x⦄⦈)›)))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([x@Variable]:[Variable@Type])∀([k@Variable]:[Class.Expression@Type])(Fm.FFI(([k@Class.Expression.Expression]:Class.Expression),[x@Variable.Expression],[𝛗@Fm.Expression])—→(𝘛,[]⊢‹(⟦[k@Class.Expression.Expression]⟧∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})←→((⟦[k@Class.Expression.Expression]⟧ set)∧⟦[𝛗@Fm.Expression]⟧⦇⟦[k@Class.Expression.Expression]⟧/⦃[x@Variable.Expression]⦄⦈)›)))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)∀(x:Variable)∀(k:Class.Expression)(Fm.FFI((k:Class.Expression),x,𝛗)⟶(𝘛,[]⊢‹(⟦k⟧∈{⦃x⦄|⟦𝛗⟧})⟷((⟦k⟧ set)∧⟦𝛗⟧⦇⟦k⟧/⦃x⦄⦈)›)))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([x@Variable]:[Variable@Type])∀([k@Variable]:[Class.Expression@Type])(Fm.FFI(([k@Class.Expression.Expression]:Class.Expression),[x@Variable.Expression],[𝛗@Fm.Expression])⟶(𝘛,[]⊢‹(⟦[k@Class.Expression.Expression]⟧∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})⟷((⟦[k@Class.Expression.Expression]⟧ set)∧⟦[𝛗@Fm.Expression]⟧⦇⟦[k@Class.Expression.Expression]⟧/⦃[x@Variable.Expression]⦄⦈)›)))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_class_comprehension")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_class_comprehension (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** Unchecked postulate. It requires that k is free for x in φ (Fm.FFI(k, x, φ)). One object-level instance is checked by the kernel (sequent_4_06_comprehension).
-- **Standalone Certificate:** [proofs/axm_meta_class_comprehension.html](MKTD1/axioms/axm_meta_class_comprehension.html)
+- **Standalone Certificate:** [proofs/axm_meta_class_comprehension.html](../MKTD1/axioms/axm_meta_class_comprehension.html)
 
 ### 4.07 `def_reduced_var_subst` — Reduced variable-substitution operator on classes SubstVar(t, x, v) (Definition)
 
 - **Identifier:** `def_reduced_var_subst` (entry `4.07`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(t:Class)∀(x:Class)∀(v:Class)(SubstVar(t,x,v)={u|((v=x)∧(u∈t))∨((¬(v=x))∧(u∈v))}))`
-- **Scheme of Types (Unicode):** `(∀([t@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])={[u@Class.Expression]|(([v@Class.Expression]=[x@Class.Expression])∧([u@Class.Expression]∈[t@Class.Expression]))∨((¬([v@Class.Expression]=[x@Class.Expression]))∧([u@Class.Expression]∈[v@Class.Expression]))}))`
+- **Schema of Types (Unicode):** `(∀([t@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])={[u@Class.Expression]|(([v@Class.Expression]=[x@Class.Expression])∧([u@Class.Expression]∈[t@Class.Expression]))∨((¬([v@Class.Expression]=[x@Class.Expression]))∧([u@Class.Expression]∈[v@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_reduced_var_subst")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_reduced_var_subst (this entry)`
 - **Kernel Prf Nodes:** `1`
 - **Kernel Note:** The class conditional IF v = x THEN t ELSE v FI on arbitrary classes, with the arguments in the order of substitution (t for x in v). It is meant as the atomic case of substitution on codes of variables, but that link through Enc is not formalised: SubstVar is an operation on classes, not syntactic substitution (FACTBOOK section 4).
-- **Standalone Certificate:** [proofs/def_reduced_var_subst.html](MKTD1/definitions/def_reduced_var_subst.html)
+- **Standalone Certificate:** [proofs/def_reduced_var_subst.html](../MKTD1/definitions/def_reduced_var_subst.html)
 
 ### 4.08 `thm_reduced_var_subst_laws` — Hit, miss, self and diagonal laws of SubstVar(t, x, v) (Theorem)
 
 - **Identifier:** `thm_reduced_var_subst_laws` (entry `4.08`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `((∀(t:Class)∀(x:Class)∀(v:Class)(((v=x)—→(SubstVar(t,x,v)=t))∧((¬(v=x))—→(SubstVar(t,x,v)=v))))∧((∀(x:Class)∀(v:Class)(SubstVar(x,x,v)=v))∧∀(a:Class)∀(x:Class)(SubstVar(a,x,x)=a)))`
-- **Scheme of Types (Unicode):** `((∀([t@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([v@Class.Expression]=[x@Class.Expression])—→(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[t@Class.Expression]))∧((¬([v@Class.Expression]=[x@Class.Expression]))—→(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])(SubstVar([x@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))∧∀([a@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])(SubstVar([a@Class.Expression],[x@Class.Expression],[x@Class.Expression])=[a@Class.Expression])))`
+- **Formula (Unicode):** `((∀(t:Class)∀(x:Class)∀(v:Class)(((v=x)⟶(SubstVar(t,x,v)=t))∧((¬(v=x))⟶(SubstVar(t,x,v)=v))))∧((∀(x:Class)∀(v:Class)(SubstVar(x,x,v)=v))∧∀(a:Class)∀(x:Class)(SubstVar(a,x,x)=a)))`
+- **Schema of Types (Unicode):** `((∀([t@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([v@Class.Expression]=[x@Class.Expression])⟶(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[t@Class.Expression]))∧((¬([v@Class.Expression]=[x@Class.Expression]))⟶(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])(SubstVar([x@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))∧∀([a@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])(SubstVar([a@Class.Expression],[x@Class.Expression],[x@Class.Expression])=[a@Class.Expression])))`
 - **Proof Term:** `PAndR_prf (..., ...)  (2069 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_class_comprehension, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_excluded_middle`
 - **Definitions Used:** `def_reduced_var_subst, def_iff, def_subclass, def_is_set, def_class_eq`
 - **Kernel Prf Nodes:** `2069`
 - **Kernel Note:** Kernel theorem thm_reduced_var_subst_laws, for arbitrary classes: the hit law (v = x) -> (SubstVar(t, x, v) = t), the miss law (~(v = x)) -> (SubstVar(t, x, v) = v), SubstVar(x, x, v) = v and SubstVar(a, x, x) = a.
-- **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](MKTD1/theorems/thm_reduced_var_subst_laws.html)
+- **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](../MKTD1/theorems/thm_reduced_var_subst_laws.html)
 
 ## 5. Incompleteness-Related Statements (5.01-5.02) (5.01-5.02)
 
@@ -2050,24 +2050,24 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 ### 5.01 `thm_loeb` — Löb's theorem (Theorem)
 
 - **Identifier:** `thm_loeb` (entry `5.01`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘍,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢‹⟦𝛗⟧›)—→⟦𝛗⟧›)—→(𝘛,[]⊢‹⟦𝛗⟧›)›))`
-- **Scheme of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘍,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)—→⟦[𝛗@Fm.Expression]⟧›)—→(𝘛,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)›))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘍,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢‹⟦𝛗⟧›)⟶⟦𝛗⟧›)⟶(𝘛,[]⊢‹⟦𝛗⟧›)›))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘍,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝘛,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)›))`
 - **Proof Term:** `PMP_prf (..., ...)  (16 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_frege, axm_prop_weakening, axm_prop_verum`
 - **Definitions Used:** `(none); unchecked postulates: thm_loeb (this entry)`
 - **Kernel Prf Nodes:** `16`
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in 𝘍 (since 2026-12-05, #8194; before, in an unspecified elementary metatheory 𝘌): it says that Löb's theorem holds for the r.e. base theory 𝘛. It is not a derivation in 𝘛 itself: 𝘛 has no derivability conditions D1-D3 for Holds(𝘛, .), and without them the statement read in 𝘛 is false in some structure. In the model it is true because replacing every Holds(𝘛, .) by ⊤ maps 𝘛-derivations to 𝘛-derivations (docs/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_loeb.html](MKTD1/theorems/thm_loeb.html)
+- **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
 ### 5.02 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
 - **Identifier:** `thm_second_incompleteness` (entry `5.02`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived) (Depends on Unchecked: thm_loeb)`)
-- **Formula (Unicode):** `(𝘍,[]⊢‹(¬(𝘛,[]⊢‹⊥›))—→¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
-- **Scheme of Types (Unicode):** `(𝘍,[]⊢‹(¬(𝘛,[]⊢‹⊥›))—→¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
+- **Formula (Unicode):** `(𝘍,[]⊢‹(¬(𝘛,[]⊢‹⊥›))⟶¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
+- **Schema of Types (Unicode):** `(𝘍,[]⊢‹(¬(𝘛,[]⊢‹⊥›))⟶¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
 - **Proof Term:** `PMP_prf (..., ...)  (16 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_neg_elim, axm_prop_neg_intro, axm_prop_weakening, axm_prop_frege`
 - **Definitions Used:** `(none); unchecked postulates: thm_second_incompleteness (this entry), thm_loeb`
 - **Kernel Prf Nodes:** `16`
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on 5.01. It is about the r.e. base theory 𝘛 and is stated in 𝘍, as 5.01 (#8194, 2026-12-05); it does not apply to 𝘍, which is not r.e. An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](MKTD1/theorems/thm_second_incompleteness.html)
+- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](../MKTD1/theorems/thm_second_incompleteness.html)
 

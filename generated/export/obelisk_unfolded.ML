@@ -15,166 +15,167 @@
 (* libs/unicodedefs.ML: every non-ASCII or control character the SML sources use, by name.
 
    [WHY] This is the only SML file that writes characters as \ddd codes. Every other file
-   joins these names into its strings, e.g. "text " ^ gRightTack ^ " more", so a string
+   joins these names into its strings, e.g. "text " ^ g_right_tack ^ " more", so a string
    never contains a raw character or a code (tests/test_unicode_in_source.py).
-   Names follow the Unicode name of the character (glyph layer). What a symbol MEANS (for
-   example sDerives = gRightTack) is defined once in libs/notation.ML (role layer): to use a
+   Names follow the Unicode name of the character in snake_case with prefix g_ (glyph layer;
+   operator 2026-12-09: no camelCase, which reads like a case-sensitive LaTeX command). What a symbol MEANS (for
+   example s_derives = g_right_tack) is defined once in libs/notation.ML (role layer): to use a
    different symbol for a role, change that one line there.
    This file has no dependencies and may be loaded more than once. *)
 
-val gEsc                               = "\027"; (* U+001B control character *)
-val gCopyrightSign                     = "\194\169"; (* U+00A9 COPYRIGHT SIGN *)
-val gLeftPointingDoubleAngleQuotationMark = "\194\171"; (* U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK *)
-val gNotSign                           = "\194\172"; (* U+00AC NOT SIGN *)
-val gMiddleDot                         = "\194\183"; (* U+00B7 MIDDLE DOT *)
-val gRightPointingDoubleAngleQuotationMark = "\194\187"; (* U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK *)
-val gMultiplicationSign                = "\195\151"; (* U+00D7 MULTIPLICATION SIGN *)
-val gLatinSmallAWithAcute              = "\195\161"; (* U+00E1 LATIN SMALL LETTER A WITH ACUTE *)
-val gLatinSmallOWithDiaeresis          = "\195\182"; (* U+00F6 LATIN SMALL LETTER O WITH DIAERESIS *)
-val gLatinSmallOpenE                   = "\201\155"; (* U+025B LATIN SMALL LETTER OPEN E *)
-val gGreekCapGamma                     = "\206\147"; (* U+0393 GREEK CAPITAL LETTER GAMMA *)
-val gGreekCapLamda                     = "\206\155"; (* U+039B GREEK CAPITAL LETTER LAMDA *)
-val gGreekCapPi                        = "\206\160"; (* U+03A0 GREEK CAPITAL LETTER PI *)
-val gGreekCapSigma                     = "\206\163"; (* U+03A3 GREEK CAPITAL LETTER SIGMA *)
-val gGreekSmallAlpha                   = "\206\177"; (* U+03B1 GREEK SMALL LETTER ALPHA *)
-val gGreekSmallBeta                    = "\206\178"; (* U+03B2 GREEK SMALL LETTER BETA *)
-val gGreekSmallGamma                   = "\206\179"; (* U+03B3 GREEK SMALL LETTER GAMMA *)
-val gGreekSmallEpsilon                 = "\206\181"; (* U+03B5 GREEK SMALL LETTER EPSILON *)
-val gGreekSmallEta                     = "\206\183"; (* U+03B7 GREEK SMALL LETTER ETA *)
-val gGreekSmallIota                    = "\206\185"; (* U+03B9 GREEK SMALL LETTER IOTA *)
-val gGreekSmallKappa                   = "\206\186"; (* U+03BA GREEK SMALL LETTER KAPPA *)
-val gGreekSmallLamda                   = "\206\187"; (* U+03BB GREEK SMALL LETTER LAMDA *)
-val gGreekSmallMu                      = "\206\188"; (* U+03BC GREEK SMALL LETTER MU *)
-val gGreekSmallRho                     = "\207\129"; (* U+03C1 GREEK SMALL LETTER RHO *)
-val gGreekSmallSigma                   = "\207\131"; (* U+03C3 GREEK SMALL LETTER SIGMA *)
-val gGreekSmallTau                     = "\207\132"; (* U+03C4 GREEK SMALL LETTER TAU *)
-val gGreekSmallPhi                     = "\207\134"; (* U+03C6 GREEK SMALL LETTER PHI *)
-val gGreekSmallChi                     = "\207\135"; (* U+03C7 GREEK SMALL LETTER CHI *)
-val gGreekSmallPsi                     = "\207\136"; (* U+03C8 GREEK SMALL LETTER PSI *)
-val gGreekSmallOmega                   = "\207\137"; (* U+03C9 GREEK SMALL LETTER OMEGA *)
-val gGreekKaiSymbol                    = "\207\151"; (* U+03D7 GREEK KAI SYMBOL *)
-val gModifierSmallD                    = "\225\181\136"; (* U+1D48 MODIFIER LETTER SMALL D *)
-val gModifierSmallE                    = "\225\181\137"; (* U+1D49 MODIFIER LETTER SMALL E *)
-val gModifierSmallO                    = "\225\181\146"; (* U+1D52 MODIFIER LETTER SMALL O *)
-val gModifierSmallC                    = "\225\182\156"; (* U+1D9C MODIFIER LETTER SMALL C *)
-val gEnQuad                            = "\226\128\128"; (* U+2000 EN QUAD *)
-val gEmQuad                            = "\226\128\129"; (* U+2001 EM QUAD *)
-val gEnSpace                           = "\226\128\130"; (* U+2002 EN SPACE *)
-val gEmSpace                           = "\226\128\131"; (* U+2003 EM SPACE *)
-val gEmDash                            = "\226\128\148"; (* U+2014 EM DASH *)
-val gLeftSingleQuotationMark           = "\226\128\152"; (* U+2018 LEFT SINGLE QUOTATION MARK *)
-val gRightSingleQuotationMark          = "\226\128\153"; (* U+2019 RIGHT SINGLE QUOTATION MARK *)
-val gLeftDoubleQuotationMark           = "\226\128\156"; (* U+201C LEFT DOUBLE QUOTATION MARK *)
-val gRightDoubleQuotationMark          = "\226\128\157"; (* U+201D RIGHT DOUBLE QUOTATION MARK *)
-val gHorizontalEllipsis                = "\226\128\166"; (* U+2026 HORIZONTAL ELLIPSIS *)
-val gSingleLeftPointingAngleQuotationMark = "\226\128\185"; (* U+2039 SINGLE LEFT-POINTING ANGLE QUOTATION MARK *)
-val gSingleRightPointingAngleQuotationMark = "\226\128\186"; (* U+203A SINGLE RIGHT-POINTING ANGLE QUOTATION MARK *)
-val gSubscriptZero                     = "\226\130\128"; (* U+2080 SUBSCRIPT ZERO *)
-val gSubscriptOne                      = "\226\130\129"; (* U+2081 SUBSCRIPT ONE *)
-val gSubscriptTwo                      = "\226\130\130"; (* U+2082 SUBSCRIPT TWO *)
-val gSubscriptThree                    = "\226\130\131"; (* U+2083 SUBSCRIPT THREE *)
-val gSubscriptFour                     = "\226\130\132"; (* U+2084 SUBSCRIPT FOUR *)
-val gSubscriptFive                     = "\226\130\133"; (* U+2085 SUBSCRIPT FIVE *)
-val gSubscriptSix                      = "\226\130\134"; (* U+2086 SUBSCRIPT SIX *)
-val gSubscriptSeven                    = "\226\130\135"; (* U+2087 SUBSCRIPT SEVEN *)
-val gSubscriptEight                    = "\226\130\136"; (* U+2088 SUBSCRIPT EIGHT *)
-val gSubscriptNine                     = "\226\130\137"; (* U+2089 SUBSCRIPT NINE *)
-val gLatinSubscriptSmallA              = "\226\130\144"; (* U+2090 LATIN SUBSCRIPT SMALL LETTER A *)
-val gLatinSubscriptSmallE              = "\226\130\145"; (* U+2091 LATIN SUBSCRIPT SMALL LETTER E *)
-val gLatinSubscriptSmallK              = "\226\130\150"; (* U+2096 LATIN SUBSCRIPT SMALL LETTER K *)
-val gLatinSubscriptSmallP              = "\226\130\154"; (* U+209A LATIN SUBSCRIPT SMALL LETTER P *)
-val gScriptCapE                        = "\226\132\176"; (* U+2130 SCRIPT CAPITAL E *)
-val gScriptCapF                        = "\226\132\177"; (* U+2131 SCRIPT CAPITAL F *)
-val gLeftwardsArrow                    = "\226\134\144"; (* U+2190 LEFTWARDS ARROW *)
-val gRightwardsArrow                   = "\226\134\146"; (* U+2192 RIGHTWARDS ARROW *)
-val gDownwardsArrow                    = "\226\134\147"; (* U+2193 DOWNWARDS ARROW *)
-val gLeftRightArrow                    = "\226\134\148"; (* U+2194 LEFT RIGHT ARROW *)
-val gLeftwardsArrowFromBar             = "\226\134\164"; (* U+21A4 LEFTWARDS ARROW FROM BAR *)
-val gRightwardsArrowFromBar            = "\226\134\166"; (* U+21A6 RIGHTWARDS ARROW FROM BAR *)
-val gRightwardsArrowWithHook           = "\226\134\170"; (* U+21AA RIGHTWARDS ARROW WITH HOOK *)
-val gUpwardsHarpoonWithBarbRightwards  = "\226\134\190"; (* U+21BE UPWARDS HARPOON WITH BARB RIGHTWARDS *)
-val gLeftwardsDoubleArrow              = "\226\135\144"; (* U+21D0 LEFTWARDS DOUBLE ARROW *)
-val gRightwardsDoubleArrow             = "\226\135\146"; (* U+21D2 RIGHTWARDS DOUBLE ARROW *)
-val gLeftRightDoubleArrow              = "\226\135\148"; (* U+21D4 LEFT RIGHT DOUBLE ARROW *)
-val gLeftwardsSquiggleArrow            = "\226\135\156"; (* U+21DC LEFTWARDS SQUIGGLE ARROW *)
-val gRightwardsSquiggleArrow           = "\226\135\157"; (* U+21DD RIGHTWARDS SQUIGGLE ARROW *)
-val gForAll                            = "\226\136\128"; (* U+2200 FOR ALL *)
-val gThereExists                       = "\226\136\131"; (* U+2203 THERE EXISTS *)
-val gEmptySet                          = "\226\136\133"; (* U+2205 EMPTY SET *)
-val gElementOf                         = "\226\136\136"; (* U+2208 ELEMENT OF *)
-val gNotAnElementOf                    = "\226\136\137"; (* U+2209 NOT AN ELEMENT OF *)
-val gNAryProduct                       = "\226\136\143"; (* U+220F N-ARY PRODUCT *)
-val gNAryCoproduct                     = "\226\136\144"; (* U+2210 N-ARY COPRODUCT *)
-val gNArySummation                     = "\226\136\145"; (* U+2211 N-ARY SUMMATION *)
-val gRingOperator                      = "\226\136\152"; (* U+2218 RING OPERATOR *)
-val gLogicalAnd                        = "\226\136\167"; (* U+2227 LOGICAL AND *)
-val gLogicalOr                         = "\226\136\168"; (* U+2228 LOGICAL OR *)
-val gIntersection                      = "\226\136\169"; (* U+2229 INTERSECTION *)
-val gUnion                             = "\226\136\170"; (* U+222A UNION *)
-val gProportion                        = "\226\136\183"; (* U+2237 PROPORTION *)
-val gAlmostEqualTo                     = "\226\137\136"; (* U+2248 ALMOST EQUAL TO *)
-val gColonEquals                       = "\226\137\148"; (* U+2254 COLON EQUALS *)
-val gNotEqualTo                        = "\226\137\160"; (* U+2260 NOT EQUAL TO *)
-val gIdenticalTo                       = "\226\137\161"; (* U+2261 IDENTICAL TO *)
-val gLessThanOrEqualTo                 = "\226\137\164"; (* U+2264 LESS-THAN OR EQUAL TO *)
-val gGreaterThanOrEqualTo              = "\226\137\165"; (* U+2265 GREATER-THAN OR EQUAL TO *)
-val gPrecedes                          = "\226\137\186"; (* U+227A PRECEDES *)
-val gPrecedesOrEqualTo                 = "\226\137\188"; (* U+227C PRECEDES OR EQUAL TO *)
-val gSubsetOfOrEqualTo                 = "\226\138\134"; (* U+2286 SUBSET OF OR EQUAL TO *)
-val gRightTack                         = "\226\138\162"; (* U+22A2 RIGHT TACK *)
-val gDownTack                          = "\226\138\164"; (* U+22A4 DOWN TACK *)
-val gUpTack                            = "\226\138\165"; (* U+22A5 UP TACK *)
-val gAssertion                         = "\226\138\166"; (* U+22A6 ASSERTION *)
-val gNAryIntersection                  = "\226\139\130"; (* U+22C2 N-ARY INTERSECTION *)
-val gNAryUnion                         = "\226\139\131"; (* U+22C3 N-ARY UNION *)
-val gTopLeftCorner                     = "\226\140\156"; (* U+231C TOP LEFT CORNER *)
-val gTopRightCorner                    = "\226\140\157"; (* U+231D TOP RIGHT CORNER *)
-val gBoxDrawingsLightHorizontal        = "\226\148\128"; (* U+2500 BOX DRAWINGS LIGHT HORIZONTAL *)
-val gWhiteRightPointingTriangle        = "\226\150\183"; (* U+25B7 WHITE RIGHT-POINTING TRIANGLE *)
-val gWhiteLeftPointingTriangle         = "\226\151\129"; (* U+25C1 WHITE LEFT-POINTING TRIANGLE *)
-val gBlackStar                         = "\226\152\133"; (* U+2605 BLACK STAR *)
-val gMathLeftWhiteSquareBracket        = "\226\159\166"; (* U+27E6 MATHEMATICAL LEFT WHITE SQUARE BRACKET *)
-val gMathRightWhiteSquareBracket       = "\226\159\167"; (* U+27E7 MATHEMATICAL RIGHT WHITE SQUARE BRACKET *)
-val gMathLeftAngleBracket              = "\226\159\168"; (* U+27E8 MATHEMATICAL LEFT ANGLE BRACKET *)
-val gMathRightAngleBracket             = "\226\159\169"; (* U+27E9 MATHEMATICAL RIGHT ANGLE BRACKET *)
-val gMathLeftDoubleAngleBracket        = "\226\159\170"; (* U+27EA MATHEMATICAL LEFT DOUBLE ANGLE BRACKET *)
-val gMathRightDoubleAngleBracket       = "\226\159\171"; (* U+27EB MATHEMATICAL RIGHT DOUBLE ANGLE BRACKET *)
-val gLongRightwardsArrow               = "\226\159\182"; (* U+27F6 LONG RIGHTWARDS ARROW *)
-val gLongLeftRightArrow                = "\226\159\183"; (* U+27F7 LONG LEFT RIGHT ARROW *)
-val gLongLeftwardsDoubleArrow          = "\226\159\184"; (* U+27F8 LONG LEFTWARDS DOUBLE ARROW *)
-val gLongRightwardsDoubleArrow         = "\226\159\185"; (* U+27F9 LONG RIGHTWARDS DOUBLE ARROW *)
-val gLongRightwardsDoubleArrowFromBar  = "\226\159\190"; (* U+27FE LONG RIGHTWARDS DOUBLE ARROW FROM BAR *)
-val gLeftWhiteCurlyBracket             = "\226\166\131"; (* U+2983 LEFT WHITE CURLY BRACKET *)
-val gRightWhiteCurlyBracket            = "\226\166\132"; (* U+2984 RIGHT WHITE CURLY BRACKET *)
-val gZNotationLeftImageBracket         = "\226\166\135"; (* U+2987 Z NOTATION LEFT IMAGE BRACKET *)
-val gZNotationRightImageBracket        = "\226\166\136"; (* U+2988 Z NOTATION RIGHT IMAGE BRACKET *)
-val gPrecedesAboveSingleLineEqualsSign = "\226\170\175"; (* U+2AAF PRECEDES ABOVE SINGLE-LINE EQUALS SIGN *)
-val gMathScriptCapA                    = "\240\157\146\156"; (* U+1D49C MATHEMATICAL SCRIPT CAPITAL A *)
-val gMathScriptCapC                    = "\240\157\146\158"; (* U+1D49E MATHEMATICAL SCRIPT CAPITAL C *)
-val gMathScriptCapP                    = "\240\157\146\171"; (* U+1D4AB MATHEMATICAL SCRIPT CAPITAL P *)
-val gMathScriptCapT                    = "\240\157\146\175"; (* U+1D4AF MATHEMATICAL SCRIPT CAPITAL T *)
-val gMathScriptCapV                    = "\240\157\146\177"; (* U+1D4B1 MATHEMATICAL SCRIPT CAPITAL V *)
-val gMathScriptCapW                    = "\240\157\146\178"; (* U+1D4B2 MATHEMATICAL SCRIPT CAPITAL W *)
-val gMathSansSerifItalicCapE           = "\240\157\152\140"; (* U+1D60C MATHEMATICAL SANS-SERIF ITALIC CAPITAL E *)
-val gMathSansSerifItalicCapF           = "\240\157\152\141"; (* U+1D60D MATHEMATICAL SANS-SERIF ITALIC CAPITAL F *)
-val gMathSansSerifItalicCapQ           = "\240\157\152\152"; (* U+1D618 MATHEMATICAL SANS-SERIF ITALIC CAPITAL Q *)
-val gMathSansSerifItalicCapT           = "\240\157\152\155"; (* U+1D61B MATHEMATICAL SANS-SERIF ITALIC CAPITAL T *)
-val gMathSansSerifItalicCapW           = "\240\157\152\158"; (* U+1D61E MATHEMATICAL SANS-SERIF ITALIC CAPITAL W *)
-val gMathSansSerifItalicSmallJ         = "\240\157\152\171"; (* U+1D62B MATHEMATICAL SANS-SERIF ITALIC SMALL J *)
-val gMathBoldSmallAlpha                = "\240\157\155\130"; (* U+1D6C2 MATHEMATICAL BOLD SMALL ALPHA *)
-val gMathBoldSmallBeta                 = "\240\157\155\131"; (* U+1D6C3 MATHEMATICAL BOLD SMALL BETA *)
-val gMathBoldSmallGamma                = "\240\157\155\132"; (* U+1D6C4 MATHEMATICAL BOLD SMALL GAMMA *)
-val gMathBoldSmallDelta                = "\240\157\155\133"; (* U+1D6C5 MATHEMATICAL BOLD SMALL DELTA *)
-val gMathBoldSmallFinalSigma           = "\240\157\155\147"; (* U+1D6D3 MATHEMATICAL BOLD SMALL FINAL SIGMA *)
-val gMathBoldSmallSigma                = "\240\157\155\148"; (* U+1D6D4 MATHEMATICAL BOLD SMALL SIGMA *)
-val gMathBoldSmallPhi                  = "\240\157\155\151"; (* U+1D6D7 MATHEMATICAL BOLD SMALL PHI *)
-val gMathBoldSmallChi                  = "\240\157\155\152"; (* U+1D6D8 MATHEMATICAL BOLD SMALL CHI *)
-val gMathBoldSmallPsi                  = "\240\157\155\153"; (* U+1D6D9 MATHEMATICAL BOLD SMALL PSI *)
-val gMathDoubleStruckDigitZero         = "\240\157\159\152"; (* U+1D7D8 MATHEMATICAL DOUBLE-STRUCK DIGIT ZERO *)
-val gMathDoubleStruckDigitOne          = "\240\157\159\153"; (* U+1D7D9 MATHEMATICAL DOUBLE-STRUCK DIGIT ONE *)
+val g_esc                                        = "\027"; (* U+001B control character *)
+val g_copyright_sign                             = "\194\169"; (* U+00A9 COPYRIGHT SIGN *)
+val g_left_pointing_double_angle_quotation_mark  = "\194\171"; (* U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK *)
+val g_not_sign                                   = "\194\172"; (* U+00AC NOT SIGN *)
+val g_middle_dot                                 = "\194\183"; (* U+00B7 MIDDLE DOT *)
+val g_right_pointing_double_angle_quotation_mark = "\194\187"; (* U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK *)
+val g_multiplication_sign                        = "\195\151"; (* U+00D7 MULTIPLICATION SIGN *)
+val g_latin_small_a_with_acute                   = "\195\161"; (* U+00E1 LATIN SMALL LETTER A WITH ACUTE *)
+val g_latin_small_o_with_diaeresis               = "\195\182"; (* U+00F6 LATIN SMALL LETTER O WITH DIAERESIS *)
+val g_latin_small_open_e                         = "\201\155"; (* U+025B LATIN SMALL LETTER OPEN E *)
+val g_greek_cap_gamma                            = "\206\147"; (* U+0393 GREEK CAPITAL LETTER GAMMA *)
+val g_greek_cap_lamda                            = "\206\155"; (* U+039B GREEK CAPITAL LETTER LAMDA *)
+val g_greek_cap_pi                               = "\206\160"; (* U+03A0 GREEK CAPITAL LETTER PI *)
+val g_greek_cap_sigma                            = "\206\163"; (* U+03A3 GREEK CAPITAL LETTER SIGMA *)
+val g_greek_small_alpha                          = "\206\177"; (* U+03B1 GREEK SMALL LETTER ALPHA *)
+val g_greek_small_beta                           = "\206\178"; (* U+03B2 GREEK SMALL LETTER BETA *)
+val g_greek_small_gamma                          = "\206\179"; (* U+03B3 GREEK SMALL LETTER GAMMA *)
+val g_greek_small_epsilon                        = "\206\181"; (* U+03B5 GREEK SMALL LETTER EPSILON *)
+val g_greek_small_eta                            = "\206\183"; (* U+03B7 GREEK SMALL LETTER ETA *)
+val g_greek_small_iota                           = "\206\185"; (* U+03B9 GREEK SMALL LETTER IOTA *)
+val g_greek_small_kappa                          = "\206\186"; (* U+03BA GREEK SMALL LETTER KAPPA *)
+val g_greek_small_lamda                          = "\206\187"; (* U+03BB GREEK SMALL LETTER LAMDA *)
+val g_greek_small_mu                             = "\206\188"; (* U+03BC GREEK SMALL LETTER MU *)
+val g_greek_small_rho                            = "\207\129"; (* U+03C1 GREEK SMALL LETTER RHO *)
+val g_greek_small_sigma                          = "\207\131"; (* U+03C3 GREEK SMALL LETTER SIGMA *)
+val g_greek_small_tau                            = "\207\132"; (* U+03C4 GREEK SMALL LETTER TAU *)
+val g_greek_small_phi                            = "\207\134"; (* U+03C6 GREEK SMALL LETTER PHI *)
+val g_greek_small_chi                            = "\207\135"; (* U+03C7 GREEK SMALL LETTER CHI *)
+val g_greek_small_psi                            = "\207\136"; (* U+03C8 GREEK SMALL LETTER PSI *)
+val g_greek_small_omega                          = "\207\137"; (* U+03C9 GREEK SMALL LETTER OMEGA *)
+val g_greek_kai_symbol                           = "\207\151"; (* U+03D7 GREEK KAI SYMBOL *)
+val g_modifier_small_d                           = "\225\181\136"; (* U+1D48 MODIFIER LETTER SMALL D *)
+val g_modifier_small_e                           = "\225\181\137"; (* U+1D49 MODIFIER LETTER SMALL E *)
+val g_modifier_small_o                           = "\225\181\146"; (* U+1D52 MODIFIER LETTER SMALL O *)
+val g_modifier_small_c                           = "\225\182\156"; (* U+1D9C MODIFIER LETTER SMALL C *)
+val g_en_quad                                    = "\226\128\128"; (* U+2000 EN QUAD *)
+val g_em_quad                                    = "\226\128\129"; (* U+2001 EM QUAD *)
+val g_en_space                                   = "\226\128\130"; (* U+2002 EN SPACE *)
+val g_em_space                                   = "\226\128\131"; (* U+2003 EM SPACE *)
+val g_em_dash                                    = "\226\128\148"; (* U+2014 EM DASH *)
+val g_left_single_quotation_mark                 = "\226\128\152"; (* U+2018 LEFT SINGLE QUOTATION MARK *)
+val g_right_single_quotation_mark                = "\226\128\153"; (* U+2019 RIGHT SINGLE QUOTATION MARK *)
+val g_left_double_quotation_mark                 = "\226\128\156"; (* U+201C LEFT DOUBLE QUOTATION MARK *)
+val g_right_double_quotation_mark                = "\226\128\157"; (* U+201D RIGHT DOUBLE QUOTATION MARK *)
+val g_horizontal_ellipsis                        = "\226\128\166"; (* U+2026 HORIZONTAL ELLIPSIS *)
+val g_single_left_pointing_angle_quotation_mark  = "\226\128\185"; (* U+2039 SINGLE LEFT-POINTING ANGLE QUOTATION MARK *)
+val g_single_right_pointing_angle_quotation_mark = "\226\128\186"; (* U+203A SINGLE RIGHT-POINTING ANGLE QUOTATION MARK *)
+val g_subscript_zero                             = "\226\130\128"; (* U+2080 SUBSCRIPT ZERO *)
+val g_subscript_one                              = "\226\130\129"; (* U+2081 SUBSCRIPT ONE *)
+val g_subscript_two                              = "\226\130\130"; (* U+2082 SUBSCRIPT TWO *)
+val g_subscript_three                            = "\226\130\131"; (* U+2083 SUBSCRIPT THREE *)
+val g_subscript_four                             = "\226\130\132"; (* U+2084 SUBSCRIPT FOUR *)
+val g_subscript_five                             = "\226\130\133"; (* U+2085 SUBSCRIPT FIVE *)
+val g_subscript_six                              = "\226\130\134"; (* U+2086 SUBSCRIPT SIX *)
+val g_subscript_seven                            = "\226\130\135"; (* U+2087 SUBSCRIPT SEVEN *)
+val g_subscript_eight                            = "\226\130\136"; (* U+2088 SUBSCRIPT EIGHT *)
+val g_subscript_nine                             = "\226\130\137"; (* U+2089 SUBSCRIPT NINE *)
+val g_latin_subscript_small_a                    = "\226\130\144"; (* U+2090 LATIN SUBSCRIPT SMALL LETTER A *)
+val g_latin_subscript_small_e                    = "\226\130\145"; (* U+2091 LATIN SUBSCRIPT SMALL LETTER E *)
+val g_latin_subscript_small_k                    = "\226\130\150"; (* U+2096 LATIN SUBSCRIPT SMALL LETTER K *)
+val g_latin_subscript_small_p                    = "\226\130\154"; (* U+209A LATIN SUBSCRIPT SMALL LETTER P *)
+val g_script_cap_e                               = "\226\132\176"; (* U+2130 SCRIPT CAPITAL E *)
+val g_script_cap_f                               = "\226\132\177"; (* U+2131 SCRIPT CAPITAL F *)
+val g_leftwards_arrow                            = "\226\134\144"; (* U+2190 LEFTWARDS ARROW *)
+val g_rightwards_arrow                           = "\226\134\146"; (* U+2192 RIGHTWARDS ARROW *)
+val g_downwards_arrow                            = "\226\134\147"; (* U+2193 DOWNWARDS ARROW *)
+val g_left_right_arrow                           = "\226\134\148"; (* U+2194 LEFT RIGHT ARROW *)
+val g_leftwards_arrow_from_bar                   = "\226\134\164"; (* U+21A4 LEFTWARDS ARROW FROM BAR *)
+val g_rightwards_arrow_from_bar                  = "\226\134\166"; (* U+21A6 RIGHTWARDS ARROW FROM BAR *)
+val g_rightwards_arrow_with_hook                 = "\226\134\170"; (* U+21AA RIGHTWARDS ARROW WITH HOOK *)
+val g_upwards_harpoon_with_barb_rightwards       = "\226\134\190"; (* U+21BE UPWARDS HARPOON WITH BARB RIGHTWARDS *)
+val g_leftwards_double_arrow                     = "\226\135\144"; (* U+21D0 LEFTWARDS DOUBLE ARROW *)
+val g_rightwards_double_arrow                    = "\226\135\146"; (* U+21D2 RIGHTWARDS DOUBLE ARROW *)
+val g_left_right_double_arrow                    = "\226\135\148"; (* U+21D4 LEFT RIGHT DOUBLE ARROW *)
+val g_leftwards_squiggle_arrow                   = "\226\135\156"; (* U+21DC LEFTWARDS SQUIGGLE ARROW *)
+val g_rightwards_squiggle_arrow                  = "\226\135\157"; (* U+21DD RIGHTWARDS SQUIGGLE ARROW *)
+val g_for_all                                    = "\226\136\128"; (* U+2200 FOR ALL *)
+val g_there_exists                               = "\226\136\131"; (* U+2203 THERE EXISTS *)
+val g_empty_set                                  = "\226\136\133"; (* U+2205 EMPTY SET *)
+val g_element_of                                 = "\226\136\136"; (* U+2208 ELEMENT OF *)
+val g_not_an_element_of                          = "\226\136\137"; (* U+2209 NOT AN ELEMENT OF *)
+val g_n_ary_product                              = "\226\136\143"; (* U+220F N-ARY PRODUCT *)
+val g_n_ary_coproduct                            = "\226\136\144"; (* U+2210 N-ARY COPRODUCT *)
+val g_n_ary_summation                            = "\226\136\145"; (* U+2211 N-ARY SUMMATION *)
+val g_ring_operator                              = "\226\136\152"; (* U+2218 RING OPERATOR *)
+val g_logical_and                                = "\226\136\167"; (* U+2227 LOGICAL AND *)
+val g_logical_or                                 = "\226\136\168"; (* U+2228 LOGICAL OR *)
+val g_intersection                               = "\226\136\169"; (* U+2229 INTERSECTION *)
+val g_union                                      = "\226\136\170"; (* U+222A UNION *)
+val g_proportion                                 = "\226\136\183"; (* U+2237 PROPORTION *)
+val g_almost_equal_to                            = "\226\137\136"; (* U+2248 ALMOST EQUAL TO *)
+val g_colon_equals                               = "\226\137\148"; (* U+2254 COLON EQUALS *)
+val g_not_equal_to                               = "\226\137\160"; (* U+2260 NOT EQUAL TO *)
+val g_identical_to                               = "\226\137\161"; (* U+2261 IDENTICAL TO *)
+val g_less_than_or_equal_to                      = "\226\137\164"; (* U+2264 LESS-THAN OR EQUAL TO *)
+val g_greater_than_or_equal_to                   = "\226\137\165"; (* U+2265 GREATER-THAN OR EQUAL TO *)
+val g_precedes                                   = "\226\137\186"; (* U+227A PRECEDES *)
+val g_precedes_or_equal_to                       = "\226\137\188"; (* U+227C PRECEDES OR EQUAL TO *)
+val g_subset_of_or_equal_to                      = "\226\138\134"; (* U+2286 SUBSET OF OR EQUAL TO *)
+val g_right_tack                                 = "\226\138\162"; (* U+22A2 RIGHT TACK *)
+val g_down_tack                                  = "\226\138\164"; (* U+22A4 DOWN TACK *)
+val g_up_tack                                    = "\226\138\165"; (* U+22A5 UP TACK *)
+val g_assertion                                  = "\226\138\166"; (* U+22A6 ASSERTION *)
+val g_n_ary_intersection                         = "\226\139\130"; (* U+22C2 N-ARY INTERSECTION *)
+val g_n_ary_union                                = "\226\139\131"; (* U+22C3 N-ARY UNION *)
+val g_top_left_corner                            = "\226\140\156"; (* U+231C TOP LEFT CORNER *)
+val g_top_right_corner                           = "\226\140\157"; (* U+231D TOP RIGHT CORNER *)
+val g_box_drawings_light_horizontal              = "\226\148\128"; (* U+2500 BOX DRAWINGS LIGHT HORIZONTAL *)
+val g_white_right_pointing_triangle              = "\226\150\183"; (* U+25B7 WHITE RIGHT-POINTING TRIANGLE *)
+val g_white_left_pointing_triangle               = "\226\151\129"; (* U+25C1 WHITE LEFT-POINTING TRIANGLE *)
+val g_black_star                                 = "\226\152\133"; (* U+2605 BLACK STAR *)
+val g_math_left_white_square_bracket             = "\226\159\166"; (* U+27E6 MATHEMATICAL LEFT WHITE SQUARE BRACKET *)
+val g_math_right_white_square_bracket            = "\226\159\167"; (* U+27E7 MATHEMATICAL RIGHT WHITE SQUARE BRACKET *)
+val g_math_left_angle_bracket                    = "\226\159\168"; (* U+27E8 MATHEMATICAL LEFT ANGLE BRACKET *)
+val g_math_right_angle_bracket                   = "\226\159\169"; (* U+27E9 MATHEMATICAL RIGHT ANGLE BRACKET *)
+val g_math_left_double_angle_bracket             = "\226\159\170"; (* U+27EA MATHEMATICAL LEFT DOUBLE ANGLE BRACKET *)
+val g_math_right_double_angle_bracket            = "\226\159\171"; (* U+27EB MATHEMATICAL RIGHT DOUBLE ANGLE BRACKET *)
+val g_long_rightwards_arrow                      = "\226\159\182"; (* U+27F6 LONG RIGHTWARDS ARROW *)
+val g_long_left_right_arrow                      = "\226\159\183"; (* U+27F7 LONG LEFT RIGHT ARROW *)
+val g_long_leftwards_double_arrow                = "\226\159\184"; (* U+27F8 LONG LEFTWARDS DOUBLE ARROW *)
+val g_long_rightwards_double_arrow               = "\226\159\185"; (* U+27F9 LONG RIGHTWARDS DOUBLE ARROW *)
+val g_long_rightwards_double_arrow_from_bar      = "\226\159\190"; (* U+27FE LONG RIGHTWARDS DOUBLE ARROW FROM BAR *)
+val g_left_white_curly_bracket                   = "\226\166\131"; (* U+2983 LEFT WHITE CURLY BRACKET *)
+val g_right_white_curly_bracket                  = "\226\166\132"; (* U+2984 RIGHT WHITE CURLY BRACKET *)
+val g_z_notation_left_image_bracket              = "\226\166\135"; (* U+2987 Z NOTATION LEFT IMAGE BRACKET *)
+val g_z_notation_right_image_bracket             = "\226\166\136"; (* U+2988 Z NOTATION RIGHT IMAGE BRACKET *)
+val g_precedes_above_single_line_equals_sign     = "\226\170\175"; (* U+2AAF PRECEDES ABOVE SINGLE-LINE EQUALS SIGN *)
+val g_math_script_cap_a                          = "\240\157\146\156"; (* U+1D49C MATHEMATICAL SCRIPT CAPITAL A *)
+val g_math_script_cap_c                          = "\240\157\146\158"; (* U+1D49E MATHEMATICAL SCRIPT CAPITAL C *)
+val g_math_script_cap_p                          = "\240\157\146\171"; (* U+1D4AB MATHEMATICAL SCRIPT CAPITAL P *)
+val g_math_script_cap_t                          = "\240\157\146\175"; (* U+1D4AF MATHEMATICAL SCRIPT CAPITAL T *)
+val g_math_script_cap_v                          = "\240\157\146\177"; (* U+1D4B1 MATHEMATICAL SCRIPT CAPITAL V *)
+val g_math_script_cap_w                          = "\240\157\146\178"; (* U+1D4B2 MATHEMATICAL SCRIPT CAPITAL W *)
+val g_math_sans_serif_italic_cap_e               = "\240\157\152\140"; (* U+1D60C MATHEMATICAL SANS-SERIF ITALIC CAPITAL E *)
+val g_math_sans_serif_italic_cap_f               = "\240\157\152\141"; (* U+1D60D MATHEMATICAL SANS-SERIF ITALIC CAPITAL F *)
+val g_math_sans_serif_italic_cap_q               = "\240\157\152\152"; (* U+1D618 MATHEMATICAL SANS-SERIF ITALIC CAPITAL Q *)
+val g_math_sans_serif_italic_cap_t               = "\240\157\152\155"; (* U+1D61B MATHEMATICAL SANS-SERIF ITALIC CAPITAL T *)
+val g_math_sans_serif_italic_cap_w               = "\240\157\152\158"; (* U+1D61E MATHEMATICAL SANS-SERIF ITALIC CAPITAL W *)
+val g_math_sans_serif_italic_small_j             = "\240\157\152\171"; (* U+1D62B MATHEMATICAL SANS-SERIF ITALIC SMALL J *)
+val g_math_bold_small_alpha                      = "\240\157\155\130"; (* U+1D6C2 MATHEMATICAL BOLD SMALL ALPHA *)
+val g_math_bold_small_beta                       = "\240\157\155\131"; (* U+1D6C3 MATHEMATICAL BOLD SMALL BETA *)
+val g_math_bold_small_gamma                      = "\240\157\155\132"; (* U+1D6C4 MATHEMATICAL BOLD SMALL GAMMA *)
+val g_math_bold_small_delta                      = "\240\157\155\133"; (* U+1D6C5 MATHEMATICAL BOLD SMALL DELTA *)
+val g_math_bold_small_final_sigma                = "\240\157\155\147"; (* U+1D6D3 MATHEMATICAL BOLD SMALL FINAL SIGMA *)
+val g_math_bold_small_sigma                      = "\240\157\155\148"; (* U+1D6D4 MATHEMATICAL BOLD SMALL SIGMA *)
+val g_math_bold_small_phi                        = "\240\157\155\151"; (* U+1D6D7 MATHEMATICAL BOLD SMALL PHI *)
+val g_math_bold_small_chi                        = "\240\157\155\152"; (* U+1D6D8 MATHEMATICAL BOLD SMALL CHI *)
+val g_math_bold_small_psi                        = "\240\157\155\153"; (* U+1D6D9 MATHEMATICAL BOLD SMALL PSI *)
+val g_math_double_struck_digit_zero              = "\240\157\159\152"; (* U+1D7D8 MATHEMATICAL DOUBLE-STRUCK DIGIT ZERO *)
+val g_math_double_struck_digit_one               = "\240\157\159\153"; (* U+1D7D9 MATHEMATICAL DOUBLE-STRUCK DIGIT ONE *)
 
 (* Characters for #"c" literals and character comparisons. *)
-val cEsc                               = #"\027";
+val c_esc                                        = #"\027";
 
 (*** END MODULE: libs/unicodedefs.ML ***)
 
@@ -3412,7 +3413,7 @@ struct
         end
     | _ => false
 
-  (* R5: the type of a type parameter of a scheme: LargeType i, or a type family
+  (* R5: the type of a type parameter of a schema: LargeType i, or a type family
      Pi (x : A). LargeType i over strict domains; an argument there instantiates the parameter *)
   and typeFamilyTypeIn (signatureCtx: Context) (ctx: Context) (a0: Term) : bool =
     case unfoldTypeDefs (eval [] a0) of
@@ -3423,13 +3424,13 @@ struct
         in typeFamilyTypeIn signatureCtx ((x', d) :: ctx) b' end
     | _ => false
 
-  (* R5, R7: the leading binders of a scheme. Type parameters (A : LargeType i, or a type family
+  (* R5, R7: the leading binders of a schema. Type parameters (A : LargeType i, or a type family
      B : Pi (x : A). LargeType i), read as "A type", come first. Symbol parameters
      (P : Class -> Prop), read as predicate symbols, may also follow data binders their type does
      not mention: then the quantifiers commute and the parameter moves to the front. The other
      binders are checked as by strictViolations. Returns ((parameter, "type" | "symbol") list,
      violations). *)
-  and schemePrefixIn (signatureCtx: Context) (ctx: Context) (data: string list) (t: Term)
+  and schemaPrefixIn (signatureCtx: Context) (ctx: Context) (data: string list) (t: Term)
       : (string * string) list * string list =
     let
       fun typeParam a = typeFamilyTypeIn signatureCtx ctx a
@@ -3445,9 +3446,9 @@ struct
           val ctx' = (x', a) :: ctx
         in
           case kind a of
-            SOME k => let val (ps, vs) = schemePrefixIn signatureCtx ctx' data body' in ((x', k) :: ps, vs) end
+            SOME k => let val (ps, vs) = schemaPrefixIn signatureCtx ctx' data body' in ((x', k) :: ps, vs) end
           | NONE =>
-              let val (ps, vs) = schemePrefixIn signatureCtx ctx' (x' :: data) body'
+              let val (ps, vs) = schemaPrefixIn signatureCtx ctx' (x' :: data) body'
               in (ps, own ctx' body' @ strictViolationsIn signatureCtx ctx a @ vs) end
         end
     in
@@ -3457,7 +3458,7 @@ struct
       | _ => ([], strictViolationsIn signatureCtx ctx t)
     end
 
-  fun strictSchemeIn (signatureCtx: Context) (ctx: Context) (t: Term) = schemePrefixIn signatureCtx ctx [] t
+  fun strictSchemaIn (signatureCtx: Context) (ctx: Context) (t: Term) = schemaPrefixIn signatureCtx ctx [] t
 
   in
     (* A caller-supplied context is the signature for this invocation. Recursion
@@ -3468,8 +3469,8 @@ struct
     fun setElemented ctx a = setElementedIn ctx ctx a
     (* strict MKTD2 (#8231): violations of a term already accepted by check/infer in ctx *)
     fun strictViolations ctx t = strictViolationsIn ctx ctx t
-    (* the same for a scheme: returns its type and symbol parameters and the violations *)
-    fun strictScheme ctx t = strictSchemeIn ctx ctx t
+    (* the same for a schema: returns its type and symbol parameters and the violations *)
+    fun strictSchema ctx t = strictSchemaIn ctx ctx t
     (* R7: the type of an MKTD1 symbol (a constant with class arguments, used only applied) *)
     fun symbolType ctx t = symbolTypeIn ctx ctx t
   end
@@ -10871,6 +10872,81 @@ end;
 
 (*** END MODULE: verified_theorems.ML ***)
 
+(*** BEGIN MODULE: mktd2_classification.ML ***)
+(**
+  set_theory_prover/program/mktd2_classification.ML
+  Which records and signature constants of the shared kernel belong to MKTD2
+  (docs/models/mktd2_model.tex, GitLab #8231). Used by the strict report
+  (tools/mktd2_strict_report.ML), by the page references (mktd3_symbol_references.ML: a record of
+  MKTD2 has its page under MKTD2/) and by the MKTD2 outline (nbg_html_generator.ML).
+  Loaded after verified_theorems.ML.
+**)
+
+structure MKTD2Classification =
+struct
+  open DependentSyntax DependentTypeChecker
+
+  (* Strict: no parameters; Schema: type parameters (R5) or symbol parameters (R7), labelled
+     "Schema" (operator 2026-12-09: "Axm" becomes "Axm Schema"); MKTD3 only, with the first
+     violation. The records of the first three kinds are MKTD2 records (operator 2026-12-09). *)
+  datatype membership = Strict | Schema | MKTD3Only of string
+
+  fun classifyRecord (th : VerifiedTheorems.TheoremRecord) : membership =
+    let
+      val ctx = VerifiedTheorems.globalTheoremContext
+      val (ps1, v1) = strictSchema ctx (#statement th)
+      val (ps2, v2) = strictSchema ctx (#proofProgram th)
+    in
+      case v1 @ v2 of
+        v :: _ => MKTD3Only v
+      | [] => if null ps1 andalso null ps2 then Strict else Schema
+    end
+    handle TypeError msg => MKTD3Only ("unclassified: " ^ msg)
+
+  (* computed once: the strict pass over every record takes a few seconds *)
+  val table : (string * membership) list option ref = ref NONE
+  fun all () =
+    case !table of
+      SOME t => t
+    | NONE =>
+        let val t = List.map (fn th => (#name th, classifyRecord th)) VerifiedTheorems.allTheorems
+        in table := SOME t; t end
+
+  fun membershipOf name =
+    case List.find (fn (n, _) => n = name) (all ()) of
+      SOME (_, m) => SOME m
+    | NONE => NONE
+
+  fun inMKTD2 name = case membershipOf name of SOME (MKTD3Only _) => false | SOME _ => true | NONE => false
+  fun isSchema name = membershipOf name = SOME Schema
+
+  (* a signature constant: strict (its type, possibly a schema), a type or type former, a symbol
+     (R7), or not strict *)
+  datatype constantClass = StrictConstant | TypeConstant | Symbol | NotStrict of string
+
+  fun classifyConstant (ty : Term) : constantClass =
+    let
+      val ctx = VerifiedTheorems.globalTheoremContext
+      fun stripTypeParams c (Pi (x, Universe i, b)) = stripTypeParams ((x, Universe i) :: c) b
+        | stripTypeParams c t = (c, t)
+      fun typeFormer c t =
+        case DependentEval.eval [] t of
+          Universe _ => true
+        | Pi (x, d, b) => null (strictViolations c d) andalso typeFormer ((x, d) :: c) b
+        | _ => false
+      val (_, vs) = strictSchema ctx ty
+      val (c, body) = stripTypeParams ctx ty
+    in
+      if null vs then StrictConstant
+      else if typeFormer c body then TypeConstant
+      else if symbolType c body then Symbol
+      else NotStrict (hd vs)
+    end
+    handle TypeError msg => NotStrict ("unclassified: " ^ msg)
+end;
+
+(*** END MODULE: mktd2_classification.ML ***)
+
 (*** BEGIN MODULE: ordinal_theorems.ML ***)
 (**
   set_theory_prover/program/ordinal_theorems.ML
@@ -12878,25 +12954,25 @@ struct
   fun termToStrategy (st: PrintStrategy) (t: Term) : string =
     case (st, t) of
       (StratLatex, Const "0") => "\\emptyset"
-    | (StratUnicode, Const "0") => gEmptySet
+    | (StratUnicode, Const "0") => g_empty_set
     | (StratAscii, Const "0") => "0"
     | (StratLatex, Const "omega") => "\\omega"
-    | (StratUnicode, Const "omega") => gGreekSmallOmega
+    | (StratUnicode, Const "omega") => g_greek_small_omega
     | (StratAscii, Const "omega") => "omega"
     | (_, Const c) => c
     | (_, BVar i) => "#" ^ Int.toString i
     | (_, FVar x) => x
     | (StratLatex, Fn ("P", [a])) => "\\mathcal{P}(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, Fn ("P", [a])) => (gMathScriptCapP ^ "(") ^ termToStrategy st a ^ ")"
+    | (StratUnicode, Fn ("P", [a])) => (g_math_script_cap_p ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, Fn ("P", [a])) => "P(" ^ termToStrategy st a ^ ")"
     | (StratLatex, Fn ("U", [a])) => "\\bigcup(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, Fn ("U", [a])) => (gNAryUnion ^ "(") ^ termToStrategy st a ^ ")"
+    | (StratUnicode, Fn ("U", [a])) => (g_n_ary_union ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, Fn ("U", [a])) => "U(" ^ termToStrategy st a ^ ")"
     | (StratLatex, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ " \\cup " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ (" " ^ gUnion ^ " ") ^ termToStrategy st b ^ ")"
+    | (StratUnicode, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ (" " ^ g_union ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, Fn ("u", [a, b])) => "(" ^ termToStrategy st a ^ " cup " ^ termToStrategy st b ^ ")"
     | (StratLatex, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ " \\cap " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ (" " ^ gIntersection ^ " ") ^ termToStrategy st b ^ ")"
+    | (StratUnicode, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ (" " ^ g_intersection ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ " cap " ^ termToStrategy st b ^ ")"
     | (_, Fn (f, args)) =>
         f ^ "(" ^ String.concatWith ", " (List.map (termToStrategy st) args) ^ ")"
@@ -12904,13 +12980,13 @@ struct
     | (StratUnicode, CKappa (x, phi)) => "{ " ^ x ^ " | " ^ typeToStrategy st phi ^ " }"
     | (StratAscii, CKappa (x, phi)) => "{ " ^ x ^ " | " ^ typeToStrategy st phi ^ " }"
     | (StratLatex, CEps (x, phi)) => "(\\varepsilon " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
-    | (StratUnicode, CEps (x, phi)) => ("(" ^ gGreekSmallEpsilon ^ " ") ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
+    | (StratUnicode, CEps (x, phi)) => ("(" ^ g_greek_small_epsilon ^ " ") ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratAscii, CEps (x, phi)) => "(eps " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratLatex, CIota (x, phi)) => "(\\iota " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
-    | (StratUnicode, CIota (x, phi)) => ("(" ^ gGreekSmallIota ^ " ") ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
+    | (StratUnicode, CIota (x, phi)) => ("(" ^ g_greek_small_iota ^ " ") ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratAscii, CIota (x, phi)) => "(iota " ^ x ^ ". " ^ typeToStrategy st phi ^ ")"
     | (StratLatex, CEmpty) => "\\emptyset"
-    | (StratUnicode, CEmpty) => gEmptySet
+    | (StratUnicode, CEmpty) => g_empty_set
     | (StratAscii, CEmpty) => "0"
     | (_, CUniv) => "V"
     | (StratLatex, CSingleton a) => "\\{ " ^ termToStrategy st a ^ " \\}"
@@ -12928,26 +13004,26 @@ struct
     | (_, CPr1 p) => "pr1(" ^ termToStrategy st p ^ ")"
     | (_, CPr2 p) => "pr2(" ^ termToStrategy st p ^ ")"
     | (StratLatex, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ " \\cup " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ (" " ^ gUnion ^ " ") ^ termToStrategy st b ^ ")"
+    | (StratUnicode, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ (" " ^ g_union ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, CBinUnion (a, b)) => "(" ^ termToStrategy st a ^ " u " ^ termToStrategy st b ^ ")"
     | (StratLatex, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ " \\cap " ^ termToStrategy st b ^ ")"
-    | (StratUnicode, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ (" " ^ gIntersection ^ " ") ^ termToStrategy st b ^ ")"
+    | (StratUnicode, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ (" " ^ g_intersection ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, CBinInter (a, b)) => "(" ^ termToStrategy st a ^ " n " ^ termToStrategy st b ^ ")"
     | (StratLatex, CDiff (a, b)) => "(" ^ termToStrategy st a ^ " \\setminus " ^ termToStrategy st b ^ ")"
     | (_, CDiff (a, b)) => "(" ^ termToStrategy st a ^ " \\ " ^ termToStrategy st b ^ ")"
     | (StratLatex, CUnion a) => "\\bigcup(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, CUnion a) => (gNAryUnion ^ "(") ^ termToStrategy st a ^ ")"
+    | (StratUnicode, CUnion a) => (g_n_ary_union ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, CUnion a) => "U(" ^ termToStrategy st a ^ ")"
     | (StratLatex, CInter a) => "\\bigcap(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, CInter a) => (gNAryIntersection ^ "(") ^ termToStrategy st a ^ ")"
+    | (StratUnicode, CInter a) => (g_n_ary_intersection ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, CInter a) => "Inter(" ^ termToStrategy st a ^ ")"
     | (StratLatex, CPower a) => "\\mathcal{P}(" ^ termToStrategy st a ^ ")"
-    | (StratUnicode, CPower a) => (gMathScriptCapP ^ "(") ^ termToStrategy st a ^ ")"
+    | (StratUnicode, CPower a) => (g_math_script_cap_p ^ "(") ^ termToStrategy st a ^ ")"
     | (StratAscii, CPower a) => "P(" ^ termToStrategy st a ^ ")"
     | (StratLatex, CSucc a) => "\\mathrm{Succ}(" ^ termToStrategy st a ^ ")"
     | (_, CSucc a) => "Succ(" ^ termToStrategy st a ^ ")"
     | (StratLatex, COmega) => "\\omega"
-    | (StratUnicode, COmega) => gGreekSmallOmega
+    | (StratUnicode, COmega) => g_greek_small_omega
     | (StratAscii, COmega) => "omega"
     | (StratLatex, COn) => "\\mathrm{On}"
     | (_, COn) => "On"
@@ -12958,18 +13034,18 @@ struct
     | (StratUnicode, TProp) => "Prop"
     | (StratAscii, TProp) => "Prop"
     | (StratLatex, TTop) => "\\mathbf{1}"
-    | (StratUnicode, TTop) => gMathDoubleStruckDigitOne
+    | (StratUnicode, TTop) => g_math_double_struck_digit_one
     | (StratAscii, TTop) => "Unit"
     | (StratLatex, TBottom) => "\\mathbf{0}"
-    | (StratUnicode, TBottom) => gMathDoubleStruckDigitZero
+    | (StratUnicode, TBottom) => g_math_double_struck_digit_zero
     | (StratAscii, TBottom) => "Void"
     | (StratLatex, TIn (x, y)) => "(" ^ termToStrategy st x ^ " \\in " ^ termToStrategy st y ^ ")"
-    | (StratUnicode, TIn (x, y)) => "(" ^ termToStrategy st x ^ (" " ^ gElementOf ^ " ") ^ termToStrategy st y ^ ")"
+    | (StratUnicode, TIn (x, y)) => "(" ^ termToStrategy st x ^ (" " ^ g_element_of ^ " ") ^ termToStrategy st y ^ ")"
     | (StratAscii, TIn (x, y)) => "(" ^ termToStrategy st x ^ " in " ^ termToStrategy st y ^ ")"
     | (_, TEq (x, y)) => "(" ^ termToStrategy st x ^ " = " ^ termToStrategy st y ^ ")"
     | (_, TSet x) => "Set(" ^ termToStrategy st x ^ ")"
     | (StratLatex, TSub (x, y)) => "(" ^ termToStrategy st x ^ " \\subseteq " ^ termToStrategy st y ^ ")"
-    | (StratUnicode, TSub (x, y)) => "(" ^ termToStrategy st x ^ (" " ^ gSubsetOfOrEqualTo ^ " ") ^ termToStrategy st y ^ ")"
+    | (StratUnicode, TSub (x, y)) => "(" ^ termToStrategy st x ^ (" " ^ g_subset_of_or_equal_to ^ " ") ^ termToStrategy st y ^ ")"
     | (StratAscii, TSub (x, y)) => "(" ^ termToStrategy st x ^ " c= " ^ termToStrategy st y ^ ")"
     | (_, TProper x) => "ProperClass(" ^ termToStrategy st x ^ ")"
     | (_, TTrans x) => "Tr(" ^ termToStrategy st x ^ ")"
@@ -12981,30 +13057,30 @@ struct
     | (_, TTight x) => "Tight(" ^ termToStrategy st x ^ ")"
     | (_, TCardLess (a, b)) => "(|" ^ termToStrategy st a ^ "| < |" ^ termToStrategy st b ^ "|)"
     | (StratLatex, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ "| \\le |" ^ termToStrategy st b ^ "|)"
-    | (StratUnicode, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ ("| " ^ gLessThanOrEqualTo ^ " |") ^ termToStrategy st b ^ "|)"
+    | (StratUnicode, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ ("| " ^ g_less_than_or_equal_to ^ " |") ^ termToStrategy st b ^ "|)"
     | (StratAscii, TCardLessEq (a, b)) => "(|" ^ termToStrategy st a ^ "| <= |" ^ termToStrategy st b ^ "|)"
     | (_, TClassUniverse x) => "(" ^ termToStrategy st x ^ " class-universe)"
     | (_, TUniverse x) => "(" ^ termToStrategy st x ^ " universe)"
     | (_, TFunc (f, a, b)) => "Func(" ^ termToStrategy st f ^ ", " ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
     | (_, TInjective (f, a, b)) => "Injective(" ^ termToStrategy st f ^ ", " ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
     | (StratLatex, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " \\rightarrow " ^ typeToStrategy st t2 ^ ")"
-    | (StratUnicode, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ (" " ^ gRightwardsArrow ^ " ") ^ typeToStrategy st t2 ^ ")"
+    | (StratUnicode, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ (" " ^ g_rightwards_arrow ^ " ") ^ typeToStrategy st t2 ^ ")"
     | (StratAscii, TArrow (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " -> " ^ typeToStrategy st t2 ^ ")"
     | (StratLatex, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " \\times " ^ typeToStrategy st t2 ^ ")"
-    | (StratUnicode, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ (" " ^ gMultiplicationSign ^ " ") ^ typeToStrategy st t2 ^ ")"
+    | (StratUnicode, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ (" " ^ g_multiplication_sign ^ " ") ^ typeToStrategy st t2 ^ ")"
     | (StratAscii, TProd (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " * " ^ typeToStrategy st t2 ^ ")"
     | (_, TOr (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " + " ^ typeToStrategy st t2 ^ ")"
     | (StratLatex, TNeg a) => "(" ^ typeToStrategy st a ^ " \\rightarrow \\mathbf{0})"
-    | (StratUnicode, TNeg a) => "(" ^ typeToStrategy st a ^ (" " ^ gRightwardsArrow ^ " " ^ gMathDoubleStruckDigitZero ^ ")")
+    | (StratUnicode, TNeg a) => "(" ^ typeToStrategy st a ^ (" " ^ g_rightwards_arrow ^ " " ^ g_math_double_struck_digit_zero ^ ")")
     | (StratAscii, TNeg a) => "(" ^ typeToStrategy st a ^ " -> Void)"
     | (StratLatex, TIff (a, b)) => "(" ^ typeToStrategy st a ^ " \\leftrightarrow " ^ typeToStrategy st b ^ ")"
-    | (StratUnicode, TIff (a, b)) => "(" ^ typeToStrategy st a ^ (" " ^ gLeftRightArrow ^ " ") ^ typeToStrategy st b ^ ")"
+    | (StratUnicode, TIff (a, b)) => "(" ^ typeToStrategy st a ^ (" " ^ g_left_right_arrow ^ " ") ^ typeToStrategy st b ^ ")"
     | (StratAscii, TIff (a, b)) => "(" ^ typeToStrategy st a ^ " <-> " ^ typeToStrategy st b ^ ")"
     | (StratLatex, TPi (x, s, body)) => "(\\Pi (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
-    | (StratUnicode, TPi (x, s, body)) => ("(" ^ gGreekCapPi ^ "(") ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
+    | (StratUnicode, TPi (x, s, body)) => ("(" ^ g_greek_cap_pi ^ "(") ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
     | (StratAscii, TPi (x, s, body)) => "(Pi (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
     | (StratLatex, TSigma (x, s, body)) => "(\\Sigma (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
-    | (StratUnicode, TSigma (x, s, body)) => ("(" ^ gGreekCapSigma ^ "(") ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
+    | (StratUnicode, TSigma (x, s, body)) => ("(" ^ g_greek_cap_sigma ^ "(") ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
     | (StratAscii, TSigma (x, s, body)) => "(Sigma (" ^ x ^ ":" ^ sortToString s ^ "), " ^ typeToStrategy st body ^ ")"
 
   val typeToLatex   = typeToStrategy StratLatex
@@ -22442,7 +22518,7 @@ struct
 
   (* Toggle 1: Terminology Mode *)
   datatype TerminologyMode =
-      TermSchemeExplicit      (* "Formula" (closed) vs "Formula Scheme" (parameterized) *)
+      TermSchemaExplicit      (* "Formula" (closed) vs "Formula Schema" (parameterized) *)
     | TermUnschematicDefault  (* "Unschematic Formula" (closed) vs "Formula" (parameterized) *)
 
   (* Toggle 2: Object Theory Flag *)
@@ -22473,15 +22549,15 @@ struct
   }
 
   val defaultDisplayConfig : GlobalDisplayConfig = {
-    terminology = TermSchemeExplicit,
+    terminology = TermSchemaExplicit,
     objectTheory = MK_ClassTheory,
     variant = Variant1_MKTD1
   }
 
   fun terminologyLabel (mode: TerminologyMode) (hasParams: bool) (baseKind: string) : string =
     case mode of
-      TermSchemeExplicit =>
-        if hasParams then baseKind ^ " Scheme" else baseKind
+      TermSchemaExplicit =>
+        if hasParams then baseKind ^ " Schema" else baseKind
     | TermUnschematicDefault =>
         if hasParams then baseKind else "Unschematic " ^ baseKind
 
@@ -22725,17 +22801,17 @@ struct
       (_, V1CVar x) => x
     | (_, V1CConst k) => k
     | (V1Latex, V1CAnti x) => "\\langle " ^ x ^ " \\rangle"
-    | (V1Unicode, V1CAnti x) => gMathLeftAngleBracket ^ x ^ gMathRightAngleBracket
+    | (V1Unicode, V1CAnti x) => g_math_left_angle_bracket ^ x ^ g_math_right_angle_bracket
     | (V1Ascii, V1CAnti x) => "[|" ^ x ^ "|]"
     | (_, V1CEnc s) => "Enc(" ^ v1SynObjToString s ^ ")"
     | (_, V1CDec (t, ty)) => "Dec(" ^ v1ClassToStrategy st t ^ ", " ^ v1TypeToString ty ^ ")"
     | (V1Latex, V1CEmpty) => "\\emptyset"
-    | (V1Unicode, V1CEmpty) => gEmptySet
+    | (V1Unicode, V1CEmpty) => g_empty_set
     | (V1Ascii, V1CEmpty) => "0"
     | (_, V1CUniv) => "V"
     | (_, V1COn) => "On"
     | (V1Latex, V1COmega) => "\\omega"
-    | (V1Unicode, V1COmega) => gGreekSmallOmega
+    | (V1Unicode, V1COmega) => g_greek_small_omega
     | (V1Ascii, V1COmega) => "omega"
     | (_, V1CSingleton a) => "{" ^ v1ClassToStrategy st a ^ "}"
     | (_, V1CUPair (a, b)) => "{" ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ "}"
@@ -22743,29 +22819,29 @@ struct
     | (_, V1CPr1 p) => "pr1(" ^ v1ClassToStrategy st p ^ ")"
     | (_, V1CPr2 p) => "pr2(" ^ v1ClassToStrategy st p ^ ")"
     | (V1Latex, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \\cup " ^ v1ClassToStrategy st b ^ ")"
-    | (V1Unicode, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ (" " ^ gUnion ^ " ") ^ v1ClassToStrategy st b ^ ")"
+    | (V1Unicode, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ (" " ^ g_union ^ " ") ^ v1ClassToStrategy st b ^ ")"
     | (V1Ascii, V1CBinUnion (a, b)) => "(" ^ v1ClassToStrategy st a ^ " cup " ^ v1ClassToStrategy st b ^ ")"
     | (V1Latex, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \\cap " ^ v1ClassToStrategy st b ^ ")"
-    | (V1Unicode, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ (" " ^ gIntersection ^ " ") ^ v1ClassToStrategy st b ^ ")"
+    | (V1Unicode, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ (" " ^ g_intersection ^ " ") ^ v1ClassToStrategy st b ^ ")"
     | (V1Ascii, V1CBinInter (a, b)) => "(" ^ v1ClassToStrategy st a ^ " cap " ^ v1ClassToStrategy st b ^ ")"
     | (_, V1CDiff (a, b)) => "(" ^ v1ClassToStrategy st a ^ " \\ " ^ v1ClassToStrategy st b ^ ")"
     | (V1Latex, V1CUnion a) => "\\bigcup(" ^ v1ClassToStrategy st a ^ ")"
-    | (V1Unicode, V1CUnion a) => (gNAryUnion ^ "(") ^ v1ClassToStrategy st a ^ ")"
+    | (V1Unicode, V1CUnion a) => (g_n_ary_union ^ "(") ^ v1ClassToStrategy st a ^ ")"
     | (V1Ascii, V1CUnion a) => "Union(" ^ v1ClassToStrategy st a ^ ")"
     | (V1Latex, V1CInter a) => "\\bigcap(" ^ v1ClassToStrategy st a ^ ")"
-    | (V1Unicode, V1CInter a) => (gNAryIntersection ^ "(") ^ v1ClassToStrategy st a ^ ")"
+    | (V1Unicode, V1CInter a) => (g_n_ary_intersection ^ "(") ^ v1ClassToStrategy st a ^ ")"
     | (V1Ascii, V1CInter a) => "Inter(" ^ v1ClassToStrategy st a ^ ")"
     | (V1Latex, V1CPower a) => "\\mathcal{P}(" ^ v1ClassToStrategy st a ^ ")"
-    | (V1Unicode, V1CPower a) => (gMathScriptCapP ^ "(") ^ v1ClassToStrategy st a ^ ")"
+    | (V1Unicode, V1CPower a) => (g_math_script_cap_p ^ "(") ^ v1ClassToStrategy st a ^ ")"
     | (V1Ascii, V1CPower a) => "Pow(" ^ v1ClassToStrategy st a ^ ")"
     | (_, V1CSucc a) => "Succ(" ^ v1ClassToStrategy st a ^ ")"
     | (V1Latex, V1CKappa (x, phi)) => "\\{ " ^ x ^ " \\mid " ^ v1FmToStrategy st phi ^ " \\}"
     | (_, V1CKappa (x, phi)) => "{ " ^ x ^ " | " ^ v1FmToStrategy st phi ^ " }"
     | (V1Latex, V1CEps (x, phi)) => "(\\varepsilon " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
-    | (V1Unicode, V1CEps (x, phi)) => ("(" ^ gGreekSmallEpsilon ^ " ") ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
+    | (V1Unicode, V1CEps (x, phi)) => ("(" ^ g_greek_small_epsilon ^ " ") ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Ascii, V1CEps (x, phi)) => "(eps " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Latex, V1CIota (x, phi)) => "(\\iota " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
-    | (V1Unicode, V1CIota (x, phi)) => ("(" ^ gGreekSmallIota ^ " ") ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
+    | (V1Unicode, V1CIota (x, phi)) => ("(" ^ g_greek_small_iota ^ " ") ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Ascii, V1CIota (x, phi)) => "(iota " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (_, V1CProofsOfClass s) => "ProofsOf(" ^ v1ClassToStrategy st s ^ ")"
     | (_, V1CTheoremsClass) => "Theorems"
@@ -22773,21 +22849,21 @@ struct
   and v1FmToStrategy (st: V1PrintStrategy) (fm: V1Fm) : string =
     case (st, fm) of
       (V1Latex, V1FTop) => "\\top"
-    | (V1Unicode, V1FTop) => gDownTack
+    | (V1Unicode, V1FTop) => g_down_tack
     | (V1Ascii, V1FTop) => "T"
     | (V1Latex, V1FBot) => "\\bot"
-    | (V1Unicode, V1FBot) => gUpTack
+    | (V1Unicode, V1FBot) => g_up_tack
     | (V1Ascii, V1FBot) => "F"
     | (V1Latex, V1FAnti a) => "\\langle " ^ a ^ " \\rangle"
-    | (V1Unicode, V1FAnti a) => gMathLeftAngleBracket ^ a ^ gMathRightAngleBracket
+    | (V1Unicode, V1FAnti a) => g_math_left_angle_bracket ^ a ^ g_math_right_angle_bracket
     | (V1Ascii, V1FAnti a) => "[|" ^ a ^ "|]"
     | (V1Latex, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ " \\in " ^ v1ClassToStrategy st y ^ ")"
-    | (V1Unicode, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ (" " ^ gElementOf ^ " ") ^ v1ClassToStrategy st y ^ ")"
+    | (V1Unicode, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ (" " ^ g_element_of ^ " ") ^ v1ClassToStrategy st y ^ ")"
     | (V1Ascii, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ " in " ^ v1ClassToStrategy st y ^ ")"
     | (_, V1FEq (x, y)) => "(" ^ v1ClassToStrategy st x ^ " = " ^ v1ClassToStrategy st y ^ ")"
     | (_, V1FSet x) => "Set(" ^ v1ClassToStrategy st x ^ ")"
     | (V1Latex, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ " \\subseteq " ^ v1ClassToStrategy st y ^ ")"
-    | (V1Unicode, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ (" " ^ gSubsetOfOrEqualTo ^ " ") ^ v1ClassToStrategy st y ^ ")"
+    | (V1Unicode, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ (" " ^ g_subset_of_or_equal_to ^ " ") ^ v1ClassToStrategy st y ^ ")"
     | (V1Ascii, V1FSub (x, y)) => "(" ^ v1ClassToStrategy st x ^ " c= " ^ v1ClassToStrategy st y ^ ")"
     | (_, V1FProper x) => "ProperClass(" ^ v1ClassToStrategy st x ^ ")"
     | (_, V1FTrans x) => "Tr(" ^ v1ClassToStrategy st x ^ ")"
@@ -22799,32 +22875,32 @@ struct
     | (_, V1FTight x) => "Tight(" ^ v1ClassToStrategy st x ^ ")"
     | (_, V1FCardLess (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| < |" ^ v1ClassToStrategy st b ^ "|)"
     | (V1Latex, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| \\le |" ^ v1ClassToStrategy st b ^ "|)"
-    | (V1Unicode, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ ("| " ^ gLessThanOrEqualTo ^ " |") ^ v1ClassToStrategy st b ^ "|)"
+    | (V1Unicode, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ ("| " ^ g_less_than_or_equal_to ^ " |") ^ v1ClassToStrategy st b ^ "|)"
     | (V1Ascii, V1FCardLessEq (a, b)) => "(|" ^ v1ClassToStrategy st a ^ "| <= |" ^ v1ClassToStrategy st b ^ "|)"
     | (_, V1FClassUniverse x) => "(" ^ v1ClassToStrategy st x ^ " class-universe)"
     | (_, V1FUniverse x) => "(" ^ v1ClassToStrategy st x ^ " universe)"
     | (_, V1FFunc (f, a, b)) => "Func(" ^ v1ClassToStrategy st f ^ ", " ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ ")"
     | (_, V1FInjective (f, a, b)) => "Injective(" ^ v1ClassToStrategy st f ^ ", " ^ v1ClassToStrategy st a ^ ", " ^ v1ClassToStrategy st b ^ ")"
     | (V1Latex, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\longrightarrow " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gEmDash ^ gRightwardsArrow ^ " ") ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ g_long_rightwards_arrow ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FImp (a, b)) => "(" ^ v1FmToStrategy st a ^ " --> " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\land " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gLogicalAnd ^ " ") ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ g_logical_and ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FAnd (a, b)) => "(" ^ v1FmToStrategy st a ^ " /\\ " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\lor " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gLogicalOr ^ " ") ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ g_logical_or ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FOr (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\/ " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FNeg a) => "(\\neg " ^ v1FmToStrategy st a ^ ")"
-    | (V1Unicode, V1FNeg a) => ("(" ^ gNotSign) ^ v1FmToStrategy st a ^ ")"
+    | (V1Unicode, V1FNeg a) => ("(" ^ g_not_sign) ^ v1FmToStrategy st a ^ ")"
     | (V1Ascii, V1FNeg a) => "(~" ^ v1FmToStrategy st a ^ ")"
     | (V1Latex, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ " \\longleftrightarrow " ^ v1FmToStrategy st b ^ ")"
-    | (V1Unicode, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ gLeftwardsArrow ^ gRightwardsArrow ^ " ") ^ v1FmToStrategy st b ^ ")"
+    | (V1Unicode, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ (" " ^ g_long_left_right_arrow ^ " ") ^ v1FmToStrategy st b ^ ")"
     | (V1Ascii, V1FIff (a, b)) => "(" ^ v1FmToStrategy st a ^ " <--> " ^ v1FmToStrategy st b ^ ")"
     | (V1Latex, V1FForall (x, ty, body)) => "(\\forall (" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
-    | (V1Unicode, V1FForall (x, ty, body)) => ("(" ^ gForAll ^ "(") ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
+    | (V1Unicode, V1FForall (x, ty, body)) => ("(" ^ g_for_all ^ "(") ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Ascii, V1FForall (x, ty, body)) => "(forall(" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Latex, V1FExists (x, ty, body)) => "(\\exists (" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
-    | (V1Unicode, V1FExists (x, ty, body)) => ("(" ^ gThereExists ^ "(") ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
+    | (V1Unicode, V1FExists (x, ty, body)) => ("(" ^ g_there_exists ^ "(") ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Ascii, V1FExists (x, ty, body)) => "(exists(" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (_, V1FPredApp (pred, c)) => "(" ^ v1PredToString pred ^ ")(" ^ v1ClassToStrategy st c ^ ")"
 
@@ -23517,9 +23593,9 @@ struct
   (* 7. CANONICAL LIBRARY OF BRIDGED AXIOMS (7) & THEOREMS (21)                *)
   (* ========================================================================= *)
 
-  (* 7.1 The 7 Canonical Axiom Schemes in MKTD1 7-Part Option B Form *)
+  (* 7.1 The 7 Canonical Axiom Schemata in MKTD1 7-Part Option B Form *)
 
-  (* Axiom Scheme A1 (K-Combinator / Weakening): ([|\alpha|] -> ([|\beta|] -> [|\alpha|])) *)
+  (* Axiom Schema A1 (K-Combinator / Weakening): ([|\alpha|] -> ([|\beta|] -> [|\alpha|])) *)
   val axiomA1Anatomy : V1TheoremAnatomy = {
     baseName = "A1",
     isAxiom = true,
@@ -23533,7 +23609,7 @@ struct
     verifiedInKernel = true
   }
 
-  (* Axiom Scheme A2 (S-Combinator / Distribution):
+  (* Axiom Schema A2 (S-Combinator / Distribution):
      (([|\alpha|] -> ([|\beta|] -> [|\gamma|])) -> (([|\alpha|] -> [|\beta|]) -> ([|\alpha|] -> [|\gamma|]))) *)
   val axiomA2Anatomy : V1TheoremAnatomy = {
     baseName = "A2",
@@ -23554,7 +23630,7 @@ struct
     verifiedInKernel = true
   }
 
-  (* Axiom Scheme A3 (Classical Contraposition / DNE):
+  (* Axiom Schema A3 (Classical Contraposition / DNE):
      (((~[|\beta|]) -> (~[|\alpha|])) -> (((~[|\beta|]) -> [|\alpha|]) -> [|\beta|])) *)
   val axiomA3Anatomy : V1TheoremAnatomy = {
     baseName = "A3",
@@ -23575,7 +23651,7 @@ struct
     verifiedInKernel = true
   }
 
-  (* Axiom Scheme A4 (Universal Instantiation):
+  (* Axiom Schema A4 (Universal Instantiation):
      ((\forall (x:Class), [|\phi|]) -> [|\phi_t|]) *)
   val axiomA4Anatomy : V1TheoremAnatomy = {
     baseName = "A4",
@@ -23590,7 +23666,7 @@ struct
     verifiedInKernel = true
   }
 
-  (* Axiom Scheme A5 (Vacuous Quantification):
+  (* Axiom Schema A5 (Vacuous Quantification):
      ((\forall (x:Class), ([|\alpha|] -> [|\beta|])) -> ([|\alpha|] -> (\forall (x:Class), [|\beta|])))
      Side condition: Fresh(x, alpha) [computable] *)
   val axiomA5Anatomy : V1TheoremAnatomy = {
@@ -23627,7 +23703,7 @@ struct
     verifiedInKernel = true
   }
 
-  (* Axiom Scheme of Class Comprehension:
+  (* Axiom Schema of Class Comprehension:
      ((z \in { x | [|\phi|] }) \iff (Set(z) /\ [|\phi_z|])) *)
   val axiomComprehensionAnatomy : V1TheoremAnatomy = {
     baseName = "comprehension",
@@ -25834,7 +25910,7 @@ struct
           "{" ^ x ^ ":Class | " ^ formula_to_string phi ^ "}"
       | PDefTerm (nm, []) => nm
       | PDefTerm (nm, [a, b]) =>
-          if nm = gUnion orelse nm = gIntersection then
+          if nm = g_union orelse nm = g_intersection then
             "(" ^ term_to_string a ^ " " ^ nm ^ " " ^ term_to_string b ^ ")"
           else
             nm ^ "(" ^ term_to_string a ^ ", " ^ term_to_string b ^ ")"
@@ -25843,26 +25919,26 @@ struct
 
   and formula_to_string (f: PrimFormula) : string =
     case f of
-        PFBot => gUpTack
-      | PFTop => gDownTack
+        PFBot => g_up_tack
+      | PFTop => g_down_tack
       | PFIn (a, b) =>
-          "(" ^ term_to_string a ^ (" " ^ gElementOf ^ " ") ^ term_to_string b ^ ")"
+          "(" ^ term_to_string a ^ (" " ^ g_element_of ^ " ") ^ term_to_string b ^ ")"
       | PFEq (a, b) =>
           "(" ^ term_to_string a ^ " = " ^ term_to_string b ^ ")"
       | PFNot p =>
-          gNotSign ^ formula_to_string p
+          g_not_sign ^ formula_to_string p
       | PFAnd (p, q) =>
-          "(" ^ formula_to_string p ^ (" " ^ gLogicalAnd ^ " ") ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ g_logical_and ^ " ") ^ formula_to_string q ^ ")"
       | PFOr (p, q) =>
-          "(" ^ formula_to_string p ^ (" " ^ gLogicalOr ^ " ") ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ g_logical_or ^ " ") ^ formula_to_string q ^ ")"
       | PFImp (p, q) =>
-          "(" ^ formula_to_string p ^ (" " ^ gRightwardsArrow ^ " ") ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ g_rightwards_arrow ^ " ") ^ formula_to_string q ^ ")"
       | PFIff (p, q) =>
-          "(" ^ formula_to_string p ^ (" " ^ gLongLeftRightArrow ^ " ") ^ formula_to_string q ^ ")"
+          "(" ^ formula_to_string p ^ (" " ^ g_long_left_right_arrow ^ " ") ^ formula_to_string q ^ ")"
       | PFForall (x, p) =>
-          (gForAll ^ "(") ^ x ^ ":Class), " ^ formula_to_string p
+          (g_for_all ^ "(") ^ x ^ ":Class), " ^ formula_to_string p
       | PFExists (x, p) =>
-          (gThereExists ^ "(") ^ x ^ ":Class), " ^ formula_to_string p
+          (g_there_exists ^ "(") ^ x ^ ":Class), " ^ formula_to_string p
       | PFDefPred (nm, isInfix, args) =>
           (case (isInfix, args) of
                (true, [a, b]) =>
@@ -25872,7 +25948,7 @@ struct
                  nm ^ "(" ^ String.concatWith ", " (List.map term_to_string args) ^ ")")
 
   fun def_to_string (d: def_thm) : string =
-    (gRightTack ^ " ") ^ formula_to_string (def_axiom_formula d)
+    (g_right_tack ^ " ") ^ formula_to_string (def_axiom_formula d)
 
   fun mk_const_term (store: theory_store) (name: string) (args: PrimTerm list) : PrimTerm =
     case lookup_definition store name of
@@ -26087,7 +26163,7 @@ struct
 
   val (store_3, def_empty_set) =
     new_term_definition store_2 {
-      name = gEmptySet,
+      name = g_empty_set,
       params = [],
       rhs = PCompr ("x", PFBot),
       description = "3.04: Empty set: EmptySet = {x:Class | False}"
@@ -26103,7 +26179,7 @@ struct
 
   val (store_5, def_subclass) =
     new_pred_definition store_4 {
-      name = gSubsetOfOrEqualTo,
+      name = g_subset_of_or_equal_to,
       is_infix = true,
       params = ["A", "B"],
       rhs = PFForall ("z", PFImp (PFIn (PVar "z", PVar "A"), PFIn (PVar "z", PVar "B"))),
@@ -26112,7 +26188,7 @@ struct
 
   val (store_6, def_bin_union) =
     new_term_definition store_5 {
-      name = gUnion,
+      name = g_union,
       params = ["A", "B"],
       rhs = PCompr ("z", PFOr (PFIn (PVar "z", PVar "A"), PFIn (PVar "z", PVar "B"))),
       description = "3.53: Binary union of classes: (A U B) = {z:Class | (z in A) \\/ (z in B)}"
@@ -26124,7 +26200,7 @@ struct
       is_infix = false,
       params = ["A"],
       rhs = PFForall ("x", PFImp (PFIn (PVar "x", PVar "A"),
-                                  mk_pred_formula store_6 gSubsetOfOrEqualTo [PVar "x", PVar "A"])),
+                                  mk_pred_formula store_6 g_subset_of_or_equal_to [PVar "x", PVar "A"])),
       description = "3.15: Transitive class predicate: Tr(A) <-> forall(x:Class), ((x in A) -> (x <= A))"
     }
 
@@ -26152,9 +26228,9 @@ struct
       name = "Ind",
       is_infix = false,
       params = ["X"],
-      rhs = PFAnd (PFIn (mk_const_term store_9 gEmptySet [], PVar "X"),
+      rhs = PFAnd (PFIn (mk_const_term store_9 g_empty_set [], PVar "X"),
                    mk_bounded_forall ("a", PVar "X",
-                     PFIn (mk_const_term store_9 gUnion
+                     PFIn (mk_const_term store_9 g_union
                              [PVar "a", mk_const_term store_9 "Singleton" [PVar "a"]],
                            PVar "X"))),
       description = "3.55: Is successor-inductive (Peano 0-successor-inductive) class predicate: Ind(X) <-> (EmptySet in X) /\\ forall(a:Class), ((a in X) -> ((a U Singleton(a)) in X))"
@@ -26162,7 +26238,7 @@ struct
 
   val (store_11, def_omega) =
     new_term_definition store_10 {
-      name = gGreekSmallOmega,
+      name = g_greek_small_omega,
       params = [],
       rhs = PCompr ("x",
               PFForall ("Q",
@@ -26205,7 +26281,7 @@ struct
       val ok_tr_A = definitional_eq_formula standard_store tr_A expected_tr_A
 
       (* 4. Check capture avoidance when unfolding (z <= A) where 'z' is the bound var of Subclass *)
-      val sub_z_A = mk_pred_formula standard_store gSubsetOfOrEqualTo [PVar "z", PVar "A"]
+      val sub_z_A = mk_pred_formula standard_store g_subset_of_or_equal_to [PVar "z", PVar "A"]
       val unfolded_sub_z_A = unfold_all_formula standard_store sub_z_A
       val fvs_sub_z_A = free_vars_formula unfolded_sub_z_A
       val ok_capture =
@@ -26313,15 +26389,15 @@ structure HOLUniverseDefinitions :> HOL_UNIVERSE_DEFINITIONS =
 struct
   open HOLDefinitions
 
-  val sSub = gSubsetOfOrEqualTo
-  val sOmega = gGreekSmallOmega
+  val s_sub = g_subset_of_or_equal_to
+  val s_omega = g_greek_small_omega
 
   (* 1. 3.16 def_power_class: Pow(K) = {x:Class | (x <= K)} *)
   val (u_store_1, def_pow) =
     new_term_definition standard_store {
       name = "Pow",
       params = ["K"],
-      rhs = PCompr ("x", mk_pred_formula standard_store sSub [PVar "x", PVar "K"]),
+      rhs = PCompr ("x", mk_pred_formula standard_store s_sub [PVar "x", PVar "K"]),
       description = "3.16: Power class: Pow(K) = {x:Class | (x <= K)}"
     }
 
@@ -26344,7 +26420,7 @@ struct
       rhs = PFForall ("B",
               PFImp (PFIn (PVar "B", PVar "A"),
                 PFForall ("X",
-                  PFImp (mk_pred_formula u_store_2 sSub [PVar "X", PVar "B"],
+                  PFImp (mk_pred_formula u_store_2 s_sub [PVar "X", PVar "B"],
                          PFIn (PVar "X", PVar "A"))))),
       description = "3.44: Hereditary class predicate: Hereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A)))"
     }
@@ -26383,8 +26459,8 @@ struct
       name = "CardLess",
       is_infix = false,
       params = ["B", "U"],
-      rhs = PFAnd (mk_pred_formula u_store_5 sSub [PVar "B", PVar "U"],
-                   PFNot (mk_pred_formula u_store_5 sSub [PVar "U", PVar "B"])),
+      rhs = PFAnd (mk_pred_formula u_store_5 s_sub [PVar "B", PVar "U"],
+                   PFNot (mk_pred_formula u_store_5 s_sub [PVar "U", PVar "B"])),
       description = "3.42: Strict sub-size relation on classes: CardLess(B, U)"
     }
 
@@ -26396,7 +26472,7 @@ struct
       is_infix = false,
       params = ["U"],
       rhs = PFForall ("B",
-              PFImp (mk_pred_formula u_store_6 sSub [PVar "B", PVar "U"],
+              PFImp (mk_pred_formula u_store_6 s_sub [PVar "B", PVar "U"],
                      PFIff (mk_pred_formula u_store_6 "CardLess" [PVar "B", PVar "U"],
                             PFIn (PVar "B", PVar "U")))),
       description = "3.47: Tight class predicate: Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U)))"
@@ -26411,7 +26487,7 @@ struct
       params = ["U"],
       rhs = PFAnd (
               PFAnd (
-                PFIn (mk_const_term u_store_7 sOmega [], PVar "U"),
+                PFIn (mk_const_term u_store_7 s_omega [], PVar "U"),
                 PFAnd (
                   PFAnd (
                     mk_pred_formula u_store_7 "Tr" [PVar "U"],
@@ -26607,51 +26683,51 @@ struct
     | SideCustom of string
 
   (* Unicode string constants via ASCII decimal escapes *)
-  val u_alpha = gGreekSmallAlpha
-  val u_beta  = gGreekSmallBeta
-  val u_gamma = gGreekSmallGamma
-  val u_phi   = gGreekSmallPhi
-  val u_psi   = gGreekSmallPsi
-  val u_chi   = gGreekSmallChi
-  val u_sigma = gGreekSmallSigma
-  val u_rho   = gGreekSmallRho
-  val u_omega = gGreekSmallOmega
-  val u_Gamma = gGreekCapGamma
-  val u_Pi    = gGreekCapPi
-  val u_Sigma = gGreekCapSigma
+  val u_alpha = g_greek_small_alpha
+  val u_beta  = g_greek_small_beta
+  val u_gamma = g_greek_small_gamma
+  val u_phi   = g_greek_small_phi
+  val u_psi   = g_greek_small_psi
+  val u_chi   = g_greek_small_chi
+  val u_sigma = g_greek_small_sigma
+  val u_rho   = g_greek_small_rho
+  val u_omega = g_greek_small_omega
+  val u_Gamma = g_greek_cap_gamma
+  val u_Pi    = g_greek_cap_pi
+  val u_Sigma = g_greek_cap_sigma
 
-  val u_sub1  = gSubscriptOne
-  val u_sub2  = gSubscriptTwo
+  val u_sub1  = g_subscript_one
+  val u_sub2  = g_subscript_two
 
-  val u_iff   = gLongLeftRightArrow
-  val u_arrow = gRightwardsArrow
-  val u_and   = gLogicalAnd
-  val u_or    = gLogicalOr
-  val u_not   = gNotSign
-  val u_bot   = gUpTack
-  val u_top   = gDownTack
-  val u_all   = gForAll
-  val u_ex    = gThereExists
-  val u_in    = gElementOf
-  val u_notin = gNotAnElementOf
-  val u_sub   = gSubsetOfOrEqualTo
-  val u_prec  = gPrecedes
-  val u_preceq= gPrecedesOrEqualTo
-  val u_cup   = gUnion
-  val u_cap   = gIntersection
-  val u_bigcup= gNAryUnion
-  val u_bigcap= gNAryIntersection
-  val u_empty = gEmptySet
-  val u_pow   = gMathScriptCapP
-  val u_vdash = gRightTack
-  val u_neq   = gNotEqualTo
+  val u_iff   = g_long_left_right_arrow
+  val u_arrow = g_rightwards_arrow
+  val u_and   = g_logical_and
+  val u_or    = g_logical_or
+  val u_not   = g_not_sign
+  val u_bot   = g_up_tack
+  val u_top   = g_down_tack
+  val u_all   = g_for_all
+  val u_ex    = g_there_exists
+  val u_in    = g_element_of
+  val u_notin = g_not_an_element_of
+  val u_sub   = g_subset_of_or_equal_to
+  val u_prec  = g_precedes
+  val u_preceq= g_precedes_or_equal_to
+  val u_cup   = g_union
+  val u_cap   = g_intersection
+  val u_bigcup= g_n_ary_union
+  val u_bigcap= g_n_ary_intersection
+  val u_empty = g_empty_set
+  val u_pow   = g_math_script_cap_p
+  val u_vdash = g_right_tack
+  val u_neq   = g_not_equal_to
 
-  val u_lwsquare = gMathLeftWhiteSquareBracket
-  val u_rwsquare = gMathRightWhiteSquareBracket
-  val u_lwcurly  = gLeftWhiteCurlyBracket
-  val u_rwcurly  = gRightWhiteCurlyBracket
-  val u_langle   = gSingleLeftPointingAngleQuotationMark
-  val u_rangle   = gSingleRightPointingAngleQuotationMark
+  val u_lwsquare = g_math_left_white_square_bracket
+  val u_rwsquare = g_math_right_white_square_bracket
+  val u_lwcurly  = g_left_white_curly_bracket
+  val u_rwcurly  = g_right_white_curly_bracket
+  val u_langle   = g_single_left_pointing_angle_quotation_mark
+  val u_rangle   = g_single_right_pointing_angle_quotation_mark
 
   (* Portable String Helpers *)
   fun is_space c =
@@ -26721,22 +26797,22 @@ struct
 
   (* Unicode Normalization: transforms mathematical bold/italic to standard Unicode *)
   val unicode_norm_map = [
-    (gMathBoldSmallAlpha, u_alpha), (* bold alpha *)
-    (gMathBoldSmallBeta, u_beta),  (* bold beta  *)
-    (gMathBoldSmallGamma, u_gamma), (* bold gamma *)
-    (gMathBoldSmallPhi, u_phi),   (* bold phi   *)
-    (gMathBoldSmallPsi, u_psi),   (* bold psi   *)
-    (gMathBoldSmallChi, u_chi),   (* bold chi   *)
-    (gMathBoldSmallSigma, u_sigma), (* bold sigma *)
-    (gMathBoldSmallFinalSigma, u_sigma), (* bold sigma alt *)
-    (gMathSansSerifItalicCapW, "W"),     (* italic W   *)
-    (gMathSansSerifItalicCapQ, "Q"),     (* italic Q   *)
-    (gMathSansSerifItalicCapE, "Q"),     (* italic E/Q *)
-    (gMathSansSerifItalicCapT, "T"),     (* italic T   *)
-    (gMathSansSerifItalicCapF, "F"),     (* italic F   *)
-    (gNAryProduct,     u_Pi),    (* product to Pi *)
-    (gWhiteLeftPointingTriangle,     ""),      (* left triangle *)
-    (gWhiteRightPointingTriangle,     "")       (* right triangle *)
+    (g_math_bold_small_alpha, u_alpha), (* bold alpha *)
+    (g_math_bold_small_beta, u_beta),  (* bold beta  *)
+    (g_math_bold_small_gamma, u_gamma), (* bold gamma *)
+    (g_math_bold_small_phi, u_phi),   (* bold phi   *)
+    (g_math_bold_small_psi, u_psi),   (* bold psi   *)
+    (g_math_bold_small_chi, u_chi),   (* bold chi   *)
+    (g_math_bold_small_sigma, u_sigma), (* bold sigma *)
+    (g_math_bold_small_final_sigma, u_sigma), (* bold sigma alt *)
+    (g_math_sans_serif_italic_cap_w, "W"),     (* italic W   *)
+    (g_math_sans_serif_italic_cap_q, "Q"),     (* italic Q   *)
+    (g_math_sans_serif_italic_cap_e, "Q"),     (* italic E/Q *)
+    (g_math_sans_serif_italic_cap_t, "T"),     (* italic T   *)
+    (g_math_sans_serif_italic_cap_f, "F"),     (* italic F   *)
+    (g_n_ary_product,     u_Pi),    (* product to Pi *)
+    (g_white_left_pointing_triangle,     ""),      (* left triangle *)
+    (g_white_right_pointing_triangle,     "")       (* right triangle *)
   ]
 
   fun normalize_sml_unicode raw =
@@ -26899,16 +26975,17 @@ struct
 
   val latex_symbol_map = [
     (u_iff, " \\longleftrightarrow "),
-    ((gLeftwardsArrow ^ gRightwardsArrow), " \\longleftrightarrow "), (* left-right arrow pair *)
-    (gLeftRightArrow, " \\longleftrightarrow "), (* short left-right arrow *)
+    ((g_leftwards_arrow ^ g_rightwards_arrow), " \\longleftrightarrow "), (* left-right arrow pair *)
+    (g_left_right_arrow, " \\longleftrightarrow "), (* short left-right arrow *)
     (u_arrow, " \\to "),
-    ((gEmDash ^ gRightwardsArrow), " \\to "), (* em-dash right arrow *)
+    ((g_em_dash ^ g_rightwards_arrow), " \\to "), (* em-dash right arrow *)
+    (g_long_rightwards_arrow, " \\longrightarrow "), (* implication on formulas *)
     (u_and, " \\land "),
     (u_or, " \\lor "),
     (u_not, "\\neg "),
     (u_bot, "\\bot"),
     (u_top, "\\top"),
-    ((gThereExists ^ "!"), "\\exists! "),
+    ((g_there_exists ^ "!"), "\\exists! "),
     (u_all, "\\forall "),
     (u_ex, "\\exists "),
     (u_in, " \\in "),
@@ -26933,7 +27010,7 @@ struct
     (u_neq, " \\ne "),
     (u_Pi, "\\Pi "),
     (u_Sigma, "\\Sigma "),
-    (gGreekCapLamda, "\\Lambda "),
+    (g_greek_cap_lamda, "\\Lambda "),
     (u_alpha, "\\alpha"),
     (u_beta, "\\beta"),
     (u_gamma, "\\gamma"),
@@ -27185,7 +27262,7 @@ struct
     case ty of
       TyBase s => s
     | TyArrow (t1, t2) => "(" ^ fmt_type_unicode t1 ^ " " ^ u_arrow ^ " " ^ fmt_type_unicode t2 ^ ")"
-    | TyProd (t1, t2) => "(" ^ fmt_type_unicode t1 ^ (" " ^ gMultiplicationSign ^ " ") ^ fmt_type_unicode t2 ^ ")"
+    | TyProd (t1, t2) => "(" ^ fmt_type_unicode t1 ^ (" " ^ g_multiplication_sign ^ " ") ^ fmt_type_unicode t2 ^ ")"
     | TyValuation s => u_lwsquare ^ s ^ u_rwsquare
     | TyCustom s => s
 
@@ -27307,13 +27384,13 @@ struct
   (* Self-Test Suite *)
   fun run_tests () =
     let
-      val raw1 = "(" ^ u_lwsquare ^ gMathBoldSmallAlpha ^ u_rwsquare ^ u_arrow ^ "(" ^ u_lwsquare ^ gMathBoldSmallBeta ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ gMathBoldSmallAlpha ^ u_rwsquare ^ "))"
+      val raw1 = "(" ^ u_lwsquare ^ g_math_bold_small_alpha ^ u_rwsquare ^ u_arrow ^ "(" ^ u_lwsquare ^ g_math_bold_small_beta ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ g_math_bold_small_alpha ^ u_rwsquare ^ "))"
       val norm1 = normalize_sml_unicode raw1
       val ltx1 = sml_term_to_latex norm1
       val pass1 = (norm1 = ("(" ^ u_lwsquare ^ u_alpha ^ u_rwsquare ^ u_arrow ^ "(" ^ u_lwsquare ^ u_beta ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ u_alpha ^ u_rwsquare ^ "))"))
       val pass1_ltx = (ltx1 = "([\\![ \\alpha ]\\!] \\to ([\\![ \\beta ]\\!] \\to [\\![ \\alpha ]\\!]))")
 
-      val typed1 = "(" ^ u_lwsquare ^ "[" ^ gMathBoldSmallAlpha ^ "@Fm.Expression]" ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ "[" ^ gMathBoldSmallBeta ^ "@Fm.Expression]" ^ u_rwsquare ^ ")"
+      val typed1 = "(" ^ u_lwsquare ^ "[" ^ g_math_bold_small_alpha ^ "@Fm.Expression]" ^ u_rwsquare ^ u_arrow ^ u_lwsquare ^ "[" ^ g_math_bold_small_beta ^ "@Fm.Expression]" ^ u_rwsquare ^ ")"
       val judgs1 = extract_typing_judgments_from_sml_typed typed1
       val pass2 = (judgs1 = [(u_alpha, "Bool"), (u_beta, "Bool")])
 
