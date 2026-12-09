@@ -2629,6 +2629,23 @@ struct
       (x', if x' = x then body else subst x (Var x') body)
     end
 
+  (* defined types are abbreviations: unfold defined heads, also a DefTerm head applied to
+     arguments (ListW A), before a size check looks at the former (delta, as conv does) *)
+  fun unfoldTypeDefs (u0: Term) : Term =
+    let
+      fun unfold 0 u = u
+        | unfold n u =
+            case lookupDefinition u of
+              SOME v => unfold (n - 1) (eval [] v)
+            | NONE =>
+                (case spine u of
+                   SOME (c, args) =>
+                     (case (args, lookupDefinition (Const c)) of
+                        (_ :: _, SOME v) => unfold (n - 1) (eval [] (List.foldl (fn (x, f) => App (f, x)) v args))
+                      | _ => u)
+                 | NONE => u)
+    in unfold 1000 u0 end
+
   (* Bidirectional checking: infer type of term *)
   (* [WHY] A defined type (DependentEval.definitionTable, e.g. Iff A B := (A -> B) x (B -> A),
      operator 2026-12-08) is an abbreviation: before a rule matches a type former, unfold
@@ -2989,18 +3006,7 @@ struct
      Anything else, in particular Set, Class and variables of a large sort, is not small. *)
   and smallLevelOf (signatureCtx: Context) (ctx: Context) (a0: Term) : int option =
     let
-      fun unfold 0 u = u
-        | unfold n u =
-            case lookupDefinition u of
-              SOME v => unfold (n - 1) (eval [] v)
-            | NONE =>
-                (case spine u of
-                   SOME (c, args) =>
-                     (case (args, lookupDefinition (Const c)) of
-                        (_ :: _, SOME v) => unfold (n - 1) (eval [] (List.foldl (fn (x, f) => App (f, x)) v args))
-                      | _ => u)
-                 | NONE => u)
-      val a = unfold 1000 (eval [] a0)
+      val a = unfoldTypeDefs (eval [] a0)
       fun both (SOME i, SOME j) = SOME (Int.max (i, j))
         | both _ = NONE
       fun level t = smallLevelOf signatureCtx ctx t
@@ -3132,12 +3138,149 @@ struct
           end
     end
 
+
+  (* [WHY] #8231, docs/models/mktd2_model.tex (approved 2026-12-09): a type is set-elemented when
+     every element of it is a set. Data function types of the strict MKTD2 need such a domain,
+     because their elements are families (3.31), whose domain is a class of sets. *)
+  fun setElementedIn (signatureCtx: Context) (ctx: Context) (a0: Term) : bool =
+    case smallLevelOf signatureCtx ctx a0 of
+      SOME _ => true
+    | NONE =>
+        let
+          val a = unfoldTypeDefs (eval [] a0)
+          fun setel t = setElementedIn signatureCtx ctx t
+          fun under (x, dom, body) =
+            let val (x', body') = openBinder ctx x body (freeVars dom)
+            in setElementedIn signatureCtx ((x', dom) :: ctx) body' end
+        in
+          case a of
+            TSet => true
+          | TNat => true
+          | TProp => true
+          | SmallUniverse _ => true
+          | Sigma (x, d, b) => setel d andalso under (x, d, b)
+          | TSum (l, r) => setel l andalso setel r
+          | TList e => setel e
+          | TTree e => setel e
+          | Pi (x, d, b) => Option.isSome (smallLevelOf signatureCtx ctx d) andalso under (x, d, b)
+          | TW (l, f) => setel l andalso smallArities signatureCtx ctx l f
+          | _ => false
+        end
+
+  (* R4: every arity of W l f is a set (a small type), so the tree order is set-like *)
+  and smallArities (signatureCtx: Context) (ctx: Context) (l: Term) (f: Term) : bool =
+    case unfoldTypeDefs (eval [] f) of
+      Lam (x, d, body) =>
+        let val (x', body') = openBinder ctx x body (freeVars d)
+        in Option.isSome (smallLevelOf signatureCtx ((x', d) :: ctx) body') end
+    | _ =>
+        (case eval [] (inferIn signatureCtx ctx f) of
+           Pi (_, _, SmallUniverse _) => true
+         | Pi (_, _, TProp) => true
+         | _ => false)
+      handle TypeError _ => false
+
+  fun isPropositionIn signatureCtx ctx t =
+    (case sortOfIn signatureCtx ctx t of TProp => true | _ => false)
+    handle TypeError _ => false
+
+  (* [WHY] #8231: the strict rules of MKTD2 (docs/models/mktd2_model.tex, R1, R4, R5) as a pass
+     over a term the liberal checker has accepted. Strict is a restriction of liberal, and every
+     type a term forms occurs in the term or in a definition it uses (checked separately), so
+     "liberal check + no violation" is the strict check, and the liberal rules stay unchanged.
+     Motives of recursors and W arities are parts of their formers, not data values: they are
+     walked, but R1 does not apply to them. Returns the violations, empty when strict. *)
+  fun strictViolationsIn (signatureCtx: Context) (ctx: Context) (t: Term) : string list =
+    let
+      fun walk ctx t = strictViolationsIn signatureCtx ctx t
+      fun bind ctx (x, a, body) =
+        let val (x', body') = openBinder ctx x body (freeVars a)
+        in ((x', a) :: ctx, body') end
+      fun family ctx f =
+        case f of
+          Lam (x, a, body) => let val (ctx', body') = bind ctx (x, a, body) in walk ctx a @ walk ctx' body' end
+        | _ => walk ctx f
+      fun arity ctx (a, b) =
+        if smallArities signatureCtx ctx a b then []
+        else ["R4: a W arity is not a set (W " ^ termToString a ^ " " ^ termToString b ^ ")"]
+      fun r1 ctx a what =
+        if setElementedIn signatureCtx ctx a then []
+        else ["R1: " ^ what ^ " over " ^ termToString a ^ ", whose elements are not all sets"]
+    in
+      case t of
+        Universe i => ["R5: " ^ largeTypeWord ^ " " ^ Int.toString i ^ " occurs in a term"]
+      | Pi (x, a, b) =>
+          let val (ctx', b') = bind ctx (x, a, b)
+          in (if isPropositionIn signatureCtx ctx' b' then [] else r1 ctx a "a data function type")
+             @ walk ctx a @ walk ctx' b' end
+      | Lam (x, a, body) =>
+          let
+            val (ctx', body') = bind ctx (x, a, body)
+            val own =
+              (let val ty = eval [] (inferIn signatureCtx ctx' body')
+               in if isPropositionIn signatureCtx ctx' ty then []
+                  else case ty of
+                         Universe _ => ["R5: a function into " ^ largeTypeWord ^ " (a family of large types) over " ^ termToString a]
+                       | _ => r1 ctx a "a function"
+               end) handle TypeError msg => ["unclassified function (" ^ msg ^ ")"]
+          in own @ walk ctx a @ walk ctx' body' end
+      | Sigma (x, a, b) => let val (ctx', b') = bind ctx (x, a, b) in walk ctx a @ walk ctx' b' end
+      | Let (x, ty, e1, e2) =>
+          let val (x', e2') = openBinder ctx x e2 (freeVars ty @ freeVars e1)
+          in walk ctx ty @ walk ctx e1 @ walk ((x', ty) :: ctx) e2' end
+      | TW (a, b) => arity ctx (a, b) @ walk ctx a @ family ctx b
+      | Sup (a, b, x, s) => arity ctx (a, b) @ walk ctx a @ family ctx b @ walk ctx x @ walk ctx s
+      | WRec (a, b, p, e, w) =>
+          arity ctx (a, b) @ walk ctx a @ family ctx b @ family ctx p @ walk ctx e @ walk ctx w
+      | NatRec (p, b, st, target) => family ctx p @ walk ctx b @ walk ctx st @ walk ctx target
+      | ListRec (a, p, b, st, target) => walk ctx a @ family ctx p @ walk ctx b @ walk ctx st @ walk ctx target
+      | TreeRec (a, p, l, b, target) => walk ctx a @ family ctx p @ walk ctx l @ walk ctx b @ walk ctx target
+      | SumRec (a, b, p, l, r, v) => walk ctx a @ walk ctx b @ family ctx p @ walk ctx l @ walk ctx r @ walk ctx v
+      | Transport (a, p, x, y, e, px) => walk ctx a @ family ctx p @ List.concat (List.map (walk ctx) [x, y, e, px])
+      | Succ n => walk ctx n
+      | Id (a, u, w) => List.concat (List.map (walk ctx) [a, u, w])
+      | App (f, x) => walk ctx f @ walk ctx x
+      | Pair (u, w) => walk ctx u @ walk ctx w
+      | Fst e => walk ctx e
+      | Snd e => walk ctx e
+      | TSum (a, b) => walk ctx a @ walk ctx b
+      | InL (a, b, x) => List.concat (List.map (walk ctx) [a, b, x])
+      | InR (a, b, x) => List.concat (List.map (walk ctx) [a, b, x])
+      | TTree a => walk ctx a
+      | Leaf (a, x) => walk ctx a @ walk ctx x
+      | Branch (a, l, r) => List.concat (List.map (walk ctx) [a, l, r])
+      | TList a => walk ctx a
+      | Nil a => walk ctx a
+      | Cons (a, h, tl) => List.concat (List.map (walk ctx) [a, h, tl])
+      | Refl e => walk ctx e
+      | _ => []
+    end
+
+  (* R5: a scheme may start with type parameters (A : LargeType i), read as "A type". They enter
+     the context for inference; the rest must be strict. Returns (parameters, violations). *)
+  fun strictSchemeIn (signatureCtx: Context) (ctx: Context) (t: Term) : string list * string list =
+    case t of
+      Pi (x, Universe i, body) =>
+        let val (x', body') = openBinder ctx x body []
+            val (ps, vs) = strictSchemeIn signatureCtx ((x', Universe i) :: ctx) body'
+        in (x' :: ps, vs) end
+    | Lam (x, Universe i, body) =>
+        let val (x', body') = openBinder ctx x body []
+            val (ps, vs) = strictSchemeIn signatureCtx ((x', Universe i) :: ctx) body'
+        in (x' :: ps, vs) end
+    | _ => ([], strictViolationsIn signatureCtx ctx t)
+
   in
     (* A caller-supplied context is the signature for this invocation. Recursion
        below binders cannot promote local variables into constants. *)
     fun infer ctx t = (projectionSignature ctx; inferIn ctx ctx t)
     fun check ctx t expectedTy = (projectionSignature ctx; checkIn ctx ctx t expectedTy)
     fun sortOf ctx a = (projectionSignature ctx; sortOfIn ctx ctx a)
+    fun setElemented ctx a = setElementedIn ctx ctx a
+    (* strict MKTD2 (#8231): violations of a term already accepted by check/infer in ctx *)
+    fun strictViolations ctx t = strictViolationsIn ctx ctx t
+    (* the same for a scheme: leading type parameters (A : LargeType i) are allowed *)
+    fun strictScheme ctx t = strictSchemeIn ctx ctx t
   end
 
   (* Check declaration and return new context entry *)
