@@ -1,7 +1,0 @@
-# Make proof-step references reproducible across clean exports
-
-Both theory databases have identical bytes in the compared exports, and none of the 1,318 reference pages embeds the current revision. Two intentionally edited outlines differed, as did 202 MKTD1 proof pages. For example, the conclusion of the cardinal-congruence lemma was step 199 in the release build and step 259 in the comparison. The constructor pages that cite worked examples inherit these differences.
-
-The release used prover revision `479e51c` with the regular theory exporter. The comparison used an empty commit on `eed611a`, loading `html_common.ML`, `html_generator.ML` and `nbg_html_generator.ML` in one fresh Poly/ML process. The kernel proof sources agree across these revisions. In `program/html_generator.ML`, `write_outline` assigns proof steps using `PolyML.pointerEq`. Heap sharing can change the number of displayed steps without changing the theorem.
-
-Reproduce with fresh Poly/ML processes and compare `MKTD1/proofs/lem_is_cardinal_congruence_derivation.html` and its incoming references. Give structurally identical inferences stable addresses while retaining every rule argument, premise and assumption. Check the inference conclusions as today, compare both theorem databases and all generated HTML, and measure the largest proof before adopting a replacement. A naive recursive comparison would revisit shared subproofs.
