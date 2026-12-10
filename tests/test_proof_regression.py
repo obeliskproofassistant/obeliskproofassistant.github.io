@@ -561,9 +561,9 @@ class TestProofRegression(unittest.TestCase):
 
         # T6: Glossary artifact and page
         # The glossary source is set_theory_prover/docs/glossary.txt, built by
-        # program/glossary_page.ML into generated/glossary.html.
-        glossary_html = os.path.join(SITE_DIR, "MKTD1", "glossary.html")
-        self.assertTrue(os.path.isfile(glossary_html), "Missing generated/glossary.html")
+        # program/glossary_page.ML into glossary/full.html (about all systems, 2026-12-10).
+        glossary_html = os.path.join(SITE_DIR, "glossary", "full.html")
+        self.assertTrue(os.path.isfile(glossary_html), "Missing glossary/full.html")
         with open(glossary_html, "r", encoding="utf-8") as f:
             g_html = f.read()
         for anchor in ('id="dunaev-pair"', 'id="class-list"', 'id="context"', 'id="mktd1"', 'id="status"'):
