@@ -11,7 +11,7 @@
 
 Agent-friendly Markdown edition generated directly from `set_theory_prover/program/verified_theorems.ML` via `MKTD3_html_generator.ML` for **MKTD3**.
 
-- **At generation time:** 234/234 Mechanically Type-Checked Records (202 Derived Theorems, 25 Conservative Definitions, 7 Irreducible MK/NBG Axioms).
+- **At generation time:** 237/237 Mechanically Type-Checked Records (202 Derived Theorems, 28 Conservative Definitions, 7 Irreducible MK/NBG Axioms).
 - **Machine-Readable JSON Database:** [MKTD3_library.json](MKTD3_library.json)
 - **MKTD1: all entries (Markdown):** [MKTD1_entries.md](MKTD1_entries.md)
 
@@ -2058,6 +2058,24 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
+### NBG-341 `def_set1` (Definitional)
+
+- **Identifier:** `def_set1` (`NBG-341`, kind: `Definitional`)
+- **Statement (Unicode):** `(set1 = {∅})`
+- **Statement (ASCII):** `(set1 = {EmptySet})`
+- **Proof Term:** `refl(set1)`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-342 `def_set2` (Definitional)
+
+- **Identifier:** `def_set2` (`NBG-342`, kind: `Definitional`)
+- **Statement (Unicode):** `(set2 = {∅, set1})`
+- **Statement (ASCII):** `(set2 = {EmptySet, set1})`
+- **Proof Term:** `refl(set2)`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
 ### NBG-337 `def_tagged_element` (Definitional)
 
 - **Identifier:** `def_tagged_element` (`NBG-337`, kind: `Definitional`)
@@ -2076,21 +2094,30 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
+### NBG-340 `def_tagged_projection` (Definitional)
+
+- **Identifier:** `def_tagged_projection` (`NBG-340`, kind: `Definitional`)
+- **Statement (Unicode):** `Π(s:Class), Π(L:Class), (pr(s)(L) = Kappa((λ(a:Class). (TaggedElement(a, s) ∈ L))))`
+- **Statement (ASCII):** `Pi(s:Class), Pi(L:Class), (pr(s)(L) = Kappa((fun (a:Class). (TaggedElement(a, s) in L))))`
+- **Proof Term:** `(λ(s:Class). (λ(L:Class). refl(pr(s)(L))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
 ### NBG-338 `def_first_projection` (Definitional)
 
 - **Identifier:** `def_first_projection` (`NBG-338`, kind: `Definitional`)
-- **Statement (Unicode):** `Π(L:Class), Π(a:Class), ((a ∈ pr1(L)) ↔ (set(a) × (TaggedElement(a, {∅}) ∈ L)))`
-- **Statement (ASCII):** `Pi(L:Class), Pi(a:Class), ((a in pr1(L)) <-> (set(a) * (TaggedElement(a, {EmptySet}) in L)))`
-- **Proof Term:** `(λ(L:Class). (λ(a:Class). ⟨(λ(h:(a ∈ pr1(L))). let res:(set(a) × (TaggedElement(a, {∅}) ∈ L)) = h in res), (λ(h:(set(a) × (TaggedElement(a, {∅}) ∈ L))). let res:(a ∈ pr1(L)) = h in res)⟩))`
+- **Statement (Unicode):** `Π(L:Class), (pr1(L) = pr(set1)(L))`
+- **Statement (ASCII):** `Pi(L:Class), (pr1(L) = pr(set1)(L))`
+- **Proof Term:** `(λ(L:Class). refl(pr1(L)))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
 ### NBG-339 `def_second_projection` (Definitional)
 
 - **Identifier:** `def_second_projection` (`NBG-339`, kind: `Definitional`)
-- **Statement (Unicode):** `Π(L:Class), Π(a:Class), ((a ∈ pr2(L)) ↔ (set(a) × (TaggedElement(a, {∅, {∅}}) ∈ L)))`
-- **Statement (ASCII):** `Pi(L:Class), Pi(a:Class), ((a in pr2(L)) <-> (set(a) * (TaggedElement(a, {EmptySet, {EmptySet}}) in L)))`
-- **Proof Term:** `(λ(L:Class). (λ(a:Class). ⟨(λ(h:(a ∈ pr2(L))). let res:(set(a) × (TaggedElement(a, {∅, {∅}}) ∈ L)) = h in res), (λ(h:(set(a) × (TaggedElement(a, {∅, {∅}}) ∈ L))). let res:(a ∈ pr2(L)) = h in res)⟩))`
+- **Statement (Unicode):** `Π(L:Class), (pr2(L) = pr(set2)(L))`
+- **Statement (ASCII):** `Pi(L:Class), (pr2(L) = pr(set2)(L))`
+- **Proof Term:** `(λ(L:Class). refl(pr2(L)))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
