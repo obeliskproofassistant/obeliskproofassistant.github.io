@@ -10943,6 +10943,27 @@ struct
       else NotStrict (hd vs)
     end
     handle TypeError msg => NotStrict ("unclassified: " ^ msg)
+
+  (* [WHY] Membership is decided per record (statement and proof program); it does not look at
+     the declarations a proof uses. The article (docs/models/mktd2_model.tex, open question (a))
+     keeps the non-strict pst_funext as an MKTD2 rule for now; this list makes every such use
+     visible (strict report) instead of hidden (2026-12-10). Records MKTD3 only, used by a
+     record, are listed too. *)
+  fun nonStrictUses (th : VerifiedTheorems.TheoremRecord) : (string * string) list =
+    let
+      fun why c =
+        case membershipOf c of
+          SOME (MKTD3Only v) => SOME (c, v)
+        | SOME _ => NONE
+        | NONE =>
+            (case List.find (fn (n, _) => n = c) VerifiedTheorems.globalTheoremContext of
+               SOME (_, ty) => (case classifyConstant ty of NotStrict v => SOME (c, v) | _ => NONE)
+             | NONE => NONE)
+      fun dedup [] = [] | dedup (x :: r) = x :: dedup (List.filter (fn y => y <> x) r)
+    in
+      List.mapPartial why (dedup (DependentEval.constsOf (#statement th) @
+                                  DependentEval.constsOf (#proofProgram th)))
+    end
 end;
 
 (*** END MODULE: mktd2_classification.ML ***)
