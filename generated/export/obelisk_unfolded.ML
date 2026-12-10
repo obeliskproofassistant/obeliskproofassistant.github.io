@@ -2174,7 +2174,14 @@ struct
     fun cardLessEqBody a b =
       existsP ("G", TClass, andP (classMap (Var "G") a b, App (Const "Injective", Var "G")))
 
+    val set1Body = App (Const "Singleton", Const "EmptySet")
+    val set2Body = App (App (Const "UPair", Const "EmptySet"), Const "set1")
+    fun taggedProjection tag graph = App (App (Const "pr", tag), graph)
     fun taggedElement a n = App (App (Const "TaggedElement", a), n)
+    fun taggedProjectionBody tag graph =
+      let val a = fresh "a" (freeVars tag @ freeVars graph)
+      in App (Const "Kappa", Lam (a, TClass, inT (taggedElement (Var a) tag) graph)) end
+
     fun taggedElementBody a n =
       let fun sng t = App (Const "Singleton", t)
       in App (App (Const "UPair", sng (sng (sng a))), n) end
@@ -2191,21 +2198,16 @@ struct
       (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (def_dunaev_ordered_pair); before 2026-12-03 eval
          rewrote it silently. *)
       DefOperator ("Pair", 2, dp (v 1) (v 2)),
+      DefOperator ("set1", 0, set1Body),
+      DefOperator ("set2", 0, set2Body),
       DefOperator ("TaggedElement", 2, taggedElementBody (v 1) (v 2)),
       DefOperator ("Mark", 2, markBody (v 1) (v 2)),
       DefOperator ("DOPair", 2,
-        let val zero = Const "EmptySet"
-            val one = App (Const "Singleton", zero)
-            val two = App (App (Const "UPair", zero), one)
-            fun mark a n = App (App (Const "Mark", a), n)
-        in App (App (Const "BinUnion", mark (v 1) one), mark (v 2) two) end),
-      (* [WHY] #8114: the projections of MKTD1 (def_first_projection, def_second_projection,
-         types/type_former_models.ML): pr_i(L) = {a | {{{{a}}}, i} in L}. *)
-      DefMember ("DunaevPr1", 1, andP (App (Const "Set", m),
-        inT (taggedElement m (App (Const "Singleton", Const "EmptySet"))) (v 1))),
-      DefMember ("DunaevPr2", 1, andP (App (Const "Set", m),
-        inT (taggedElement m (App (App (Const "UPair", Const "EmptySet"),
-                                   App (Const "Singleton", Const "EmptySet")))) (v 1))),
+        let fun mark a n = App (App (Const "Mark", a), n)
+        in App (App (Const "BinUnion", mark (v 1) (Const "set1")), mark (v 2) (Const "set2")) end),
+      DefOperator ("pr", 2, taggedProjectionBody (v 1) (v 2)),
+      DefOperator ("DunaevPr1", 1, taggedProjection (Const "set1") (v 1)),
+      DefOperator ("DunaevPr2", 1, taggedProjection (Const "set2") (v 1)),
       (* [WHY] Operator 2026-12-08: A <--> B is a type of its own, with the single constructor
          (A -> B) x (B -> A); a statement names A and B once instead of twice. *)
       DefType ("Iff", [TProp, TProp], andP (impl (v 1, v 2), impl (v 2, v 1))),
@@ -2277,7 +2279,7 @@ struct
       DefMember ("Singleton", 1, andP (App (Const "Set", v 1), Id (TClass, m, v 1))),
       DefMember ("UPair", 2, andP (App (Const "Set", m),
                                   orP (Id (TClass, m, v 1), Id (TClass, m, v 2)))),
-      DefMember ("Restrict", 2, andP (inT m (v 1), inT (App (Const "pr1", m)) (v 2))),
+      DefMember ("Restrict", 2, andP (inT m (v 1), inT (App (Const "DunaevPr1", m)) (v 2))),
       (* [WHY] Match MKTD1 def_big_domain and the guarded def_value_at_arg.
          Off-domain evaluation is V, so every set is a member of that value;
          a represented empty value instead has no members. *)
@@ -4748,6 +4750,9 @@ struct
     ("TaggedElement", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Mark", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("DOPair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
+    ("set1", TClass),
+    ("set2", TClass),
+    ("pr", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("DunaevPr1", Pi ("_", TClass, TClass)),
     ("DunaevPr2", Pi ("_", TClass, TClass)),
 
@@ -4842,7 +4847,6 @@ struct
     ("PiModel", Pi ("_", TClass, TClass)),
     ("PiGraph", Pi ("_", TClass, TClass)),  (* #8157: function-graph product, definitionTable *)
     ("Restrict", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("pr1", Pi ("_", TClass, TClass)),
     ("VonNeumannStepG", Pi ("_", TClass, TClass)),
     ("SubstVar", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TClass)))),
     ("axm_pair_set", Forall "A" TClass (Forall "B" TClass (Impl (And (IsSet (Var "A")) (IsSet (Var "B"))) (IsSet (UPair (Var "A") (Var "B")))))),
@@ -8289,7 +8293,7 @@ struct
           Forall "z" TClass (
             let
               val rFA = App (App (Const "Restrict", Var "F"), Var "A")
-              val pr1z = App (Const "pr1", Var "z")
+              val pr1z = App (Const "DunaevPr1", Var "z")
               val lhs = In (Var "z") rFA
               val rhs = And (In (Var "z") (Var "F")) (In pr1z (Var "A"))
             in
@@ -8301,7 +8305,7 @@ struct
           Lam ("z", TClass,
             let
               val rFA = App (App (Const "Restrict", Var "F"), Var "A")
-              val pr1z = App (Const "pr1", Var "z")
+              val pr1z = App (Const "DunaevPr1", Var "z")
               val lhs = In (Var "z") rFA
               val rhs = And (In (Var "z") (Var "F")) (In pr1z (Var "A"))
             in
@@ -9891,24 +9895,31 @@ struct
     val element = Var "a"
     val tag = taggedElement element n
     val marked = App (App (Const "Mark", a), n)
+    val graph = Var "L"
+    val projectorTag = Var "s"
+    val projected = taggedProjection projectorTag graph
+    fun bindProjection constructor body =
+      constructor ("s", TClass, constructor ("L", TClass, body))
     fun projection id name symbol tag : TheoremRecord =
-      let val graph = Var "L"
-          val member = In element (App (Const symbol, graph))
-          val body = And (IsSet element) (In (taggedElement element tag) graph)
-          fun bind constructor t = constructor ("L", TClass, constructor ("a", TClass, t))
-      in {id = id, name = name, statement = bind Pi (Iff member body),
-          proofProgram = bind Lam (DefIff member body)} end
-    val one = App (Const "Singleton", EmptySet)
-
+      let val coordinate = App (Const symbol, graph)
+      in {id = id, name = name, statement = Pi ("L", TClass, Eq coordinate (taggedProjection tag graph)),
+          proofProgram = Lam ("L", TClass, Refl coordinate)} end
+    fun numeral id name symbol body : TheoremRecord =
+      {id = id, name = name, statement = Eq (Const symbol) body, proofProgram = Refl (Const symbol)}
   in
+    val def_set1 = numeral 341 "def_set1" "set1" set1Body
+    val def_set2 = numeral 342 "def_set2" "set2" set2Body
     val def_tagged_element : TheoremRecord = {id = 337, name = "def_tagged_element",
       statement = Pi ("a", TClass, Pi ("n", TClass, Eq tag (taggedElementBody element n))),
       proofProgram = Lam ("a", TClass, Lam ("n", TClass, Refl tag))}
     val def_mark : TheoremRecord = {id = 333, name = "def_mark",
       statement = Pi ("A", TClass, Pi ("n", TClass, Eq marked (markBody a n))),
       proofProgram = Lam ("A", TClass, Lam ("n", TClass, Refl marked))}
-    val def_first_projection = projection 338 "def_first_projection" "DunaevPr1" one
-    val def_second_projection = projection 339 "def_second_projection" "DunaevPr2" (UPair EmptySet one)
+    val def_tagged_projection : TheoremRecord = {id = 340, name = "def_tagged_projection",
+      statement = bindProjection Pi (Eq projected (taggedProjectionBody projectorTag graph)),
+      proofProgram = bindProjection Lam (Refl projected)}
+    val def_first_projection = projection 338 "def_first_projection" "DunaevPr1" (Const "set1")
+    val def_second_projection = projection 339 "def_second_projection" "DunaevPr2" (Const "set2")
     val def_class_map = definition 334 "def_class_map" ["F","A","B"] "ClassMap" (classMapBody f a b)
     val def_injective_class_function = definition 335 "def_injective_class_function" ["F"] "Injective" (injectiveBody f)
     val def_card_less_eq = definition 336 "def_card_less_eq" ["A","B"] "CardLessEq" (cardLessEqBody a b)
@@ -10158,8 +10169,11 @@ struct
     thm_332_treews_induction,
     def_class_universe,
     def_universe,
+    def_set1,
+    def_set2,
     def_tagged_element,
     def_mark,
+    def_tagged_projection,
     def_first_projection,
     def_second_projection,
     def_class_map,
@@ -10200,8 +10214,11 @@ struct
   val definitionalTheoremNames : string list = [
     "def_class_universe",
     "def_universe",
+    "def_set1",
+    "def_set2",
     "def_tagged_element",
     "def_mark",
+    "def_tagged_projection",
     "def_first_projection",
     "def_second_projection",
     "def_class_map",
@@ -12979,6 +12996,7 @@ struct
       Const c => c
     | BVar i => "#" ^ Int.toString i
     | FVar x => x
+    | Fn ("pr", [tag, graph]) => "pr(" ^ termToString tag ^ ")(" ^ termToString graph ^ ")"
     | Fn (f, args) => f ^ "(" ^ String.concatWith ", " (List.map termToString args) ^ ")"
     | CKappa (x, phi) => "{ " ^ x ^ " | " ^ typeToString phi ^ " }"
     | CEps (x, phi) => "(eps " ^ x ^ ". " ^ typeToString phi ^ ")"
@@ -13065,6 +13083,7 @@ struct
     | (StratLatex, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ " \\cap " ^ termToStrategy st b ^ ")"
     | (StratUnicode, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ (" " ^ g_intersection ^ " ") ^ termToStrategy st b ^ ")"
     | (StratAscii, Fn ("n", [a, b])) => "(" ^ termToStrategy st a ^ " cap " ^ termToStrategy st b ^ ")"
+    | (_, Fn ("pr", [tag, graph])) => "pr(" ^ termToStrategy st tag ^ ")(" ^ termToStrategy st graph ^ ")"
     | (_, Fn (f, args)) =>
         f ^ "(" ^ String.concatWith ", " (List.map (termToStrategy st) args) ^ ")"
     | (StratLatex, CKappa (x, phi)) => "\\{ " ^ x ^ " \\mid " ^ typeToStrategy st phi ^ " \\}"
@@ -13700,7 +13719,9 @@ struct
 
   fun unfoldTerm (t: Term) : Term =
     case t of
-      CEmpty => CKappa ("_u", TBottom)
+      Const "set1" => unfoldTerm (CSingleton CEmpty)
+    | Const "set2" => unfoldTerm (CUPair (CEmpty, Const "set1"))
+    | CEmpty => CKappa ("_u", TBottom)
     | CUniv => CKappa ("_u", TTop)
     | CSingleton a =>
         let val a' = unfoldTerm a
@@ -13747,10 +13768,13 @@ struct
     | CKappa (x, phi) => CKappa (x, unfoldType phi)
     | CEps (x, phi) => CEps (x, unfoldType phi)
     | CIota (x, phi) => CIota (x, unfoldType phi)
+    | Fn ("pr", [tag, graph]) =>
+        let val a = freshVar "_a" (unionVars (freeVarsTerm tag) (freeVarsTerm graph))
+        in CKappa (a, TIn (Fn ("TaggedElement", [FVar a, unfoldTerm tag]), unfoldTerm graph)) end
     | Fn (f, args) => Fn (f, List.map unfoldTerm args)
     | CDOPair (a, b) => CDOPair (unfoldTerm a, unfoldTerm b)
-    | CPr1 p => CPr1 (unfoldTerm p)
-    | CPr2 p => CPr2 (unfoldTerm p)
+    | CPr1 p => unfoldTerm (Fn ("pr", [Const "set1", p]))
+    | CPr2 p => unfoldTerm (Fn ("pr", [Const "set2", p]))
     | other => other
 
   and unfoldType (ty: Type) : Type =
@@ -21133,6 +21157,8 @@ struct
       TokIdent "0" :: rest => (CEmpty, rest)
     | TokIdent "Empty" :: rest => (CEmpty, rest)
     | TokIdent "V" :: rest => (CUniv, rest)
+    | TokIdent "set1" :: rest => (Const "set1", rest)
+    | TokIdent "set2" :: rest => (Const "set2", rest)
     | TokIdent "omega" :: rest => (COmega, rest)
     | TokIdent "On" :: rest => (COn, rest)
     | TokLQuote :: rest =>
@@ -21286,6 +21312,12 @@ struct
           | t :: _ => raise ParseError ("Unexpected token in parenthesized term: " ^ tokenToString t)
           | [] => raise ParseError "Unexpected EOF in parenthesized term"
         end
+    | TokIdent "pr" :: TokLParen :: rest =>
+        let
+          val (tag, afterTag) = parseTerm rest
+          val args = expect TokLParen (expect TokRParen afterTag)
+          val (graph, afterGraph) = parseTerm args
+        in (Fn ("pr", [tag, graph]), expect TokRParen afterGraph) end
     | TokIdent f :: TokLParen :: rest =>
         let
           fun parseArgs acc r =
