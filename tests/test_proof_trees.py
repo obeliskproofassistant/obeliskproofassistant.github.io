@@ -29,13 +29,15 @@ class TestProofTreesAndTools(unittest.TestCase):
     def test_dedukti_and_cakeml_certificate_export(self):
         db = json.loads((REPO_DIR / "generated" / "theory_db.json").read_text(encoding="utf-8"))
         entries_by_name = {e.get("name"): e for e in _extract_entries(db)}
-        for ename in ("thm_loeb", "thm_second_incompleteness"):
+        for ename, verified in (("thm_loeb", False), ("thm_second_incompleteness", False),
+                                ("axm_pair_set", False), ("thm_transfinite_recursion", True)):
             entry = entries_by_name[ename]
             dk = render_dedukti_certificate(entry)
             sml = render_cakeml_certificate(entry)
-            self.assertIn("mk_prf", dk)
+            self.assertEqual(" : mk_prf " in dk, verified)
+            self.assertIn(entry["verification"], dk)
             self.assertIn("SHA-256", dk)
-            self.assertIn("val verified : bool = true", sml)
+            self.assertIn(f"val verified : bool = {str(verified).lower()}", sml)
             # Ensure CakeML certificate is 100% pure ASCII (User Directive #16)
             sml.encode("ascii")
 

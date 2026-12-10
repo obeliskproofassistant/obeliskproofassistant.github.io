@@ -45,11 +45,17 @@ def _extract_entries(data: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
+def _verified_theorem(entry: Dict[str, Any]) -> bool:
+    return (entry.get("kind") == "Theorem" and entry.get("status") == "Verified"
+            and entry.get("verification") == "Verified")
+
+
 def render_dedukti_certificate(entry: Dict[str, Any]) -> str:
     """Render a Dedukti (.dk) certificate for an index entry."""
     item_id = entry.get("id", "item-unknown").replace("-", "_")
     title = entry.get("title", "Untitled")
-    classification = entry.get("classification", "Theorem")
+    classification = entry.get("kind", "Unknown")
+    status = entry.get("verification", "Unknown")
     unicode_stmt = entry.get("formula_unicode") or entry.get("semantic") or entry.get("unicode") or ""
     digest = hashlib.sha256(unicode_stmt.encode("utf-8")).hexdigest()
 
@@ -66,9 +72,11 @@ def render_dedukti_certificate(entry: Dict[str, Any]) -> str:
         "mk_imp : mk_prop -> mk_prop -> mk_prop.",
         "",
         f"def stmt_{item_id} : mk_prop.",
-        f"thm_{item_id} : mk_prf stmt_{item_id}.",
-        f"(; Classification: {classification} ;)",
+        f"(; Classification: {classification}. Kernel status: {status}. ;)",
     ]
+    if _verified_theorem(entry):
+        lines.extend(["(; Declaration of the theorem checked by MKTD1. ;)",
+                      f"thm_{item_id} : mk_prf stmt_{item_id}."])
     return "\n".join(lines) + "\n"
 
 
@@ -90,7 +98,7 @@ def render_cakeml_certificate(entry: Dict[str, Any]) -> str:
         f'  val title : string = "{title}"',
         f'  val statement_ascii : string = "{escaped_stmt}"',
         f'  val sha256_digest : string = "{digest}"',
-        "  val verified : bool = true",
+        f"  val verified : bool = {str(_verified_theorem(entry)).lower()}",
         "end;",
     ]
     return "\n".join(lines) + "\n"
