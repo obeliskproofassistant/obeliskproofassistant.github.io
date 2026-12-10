@@ -62,7 +62,7 @@ class LinkCheckerTests(unittest.TestCase):
         self.assertIn("top page stored under its short name", [e[2] for e in self.report()["errors"]])
 
     def test_mktd1_variables_and_definition_schemata(self):
-        rows = [("Metavar", "formula-metavariables", "symbols"),
+        rows = [("Notation", "typing-colon", "symbols"), ("Metavar", "formula-metavariables", "symbols"),
                 ("Var", "variables", "symbols"), ("Param", "theory-wau", "symbols"),
                 ("Def Schema", "def_exists_unique_binder", "definitions")]
         plain, links = [], []

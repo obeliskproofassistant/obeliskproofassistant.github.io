@@ -116,6 +116,8 @@ def outline_errors(path):
         if system == "MKTD1" and kind in ("Typ", "Symb", "Sort", "Sort Schema", "Var", "Metavar", "Param"):
             # MKTD1 symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
             destination = href if href.startswith("symbols/") else "symbols/"
+        elif system == "MKTD1" and kind == "Notation":
+            destination = f"symbols/{name}.html"
         elif system == "MKTD1":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
