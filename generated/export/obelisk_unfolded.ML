@@ -2155,11 +2155,11 @@ struct
     fun dp a b = App (App (Const "DOPair", a), b)
   in
     val definitionTable : Definition list = [
-      (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (3.79 def_dunaev_ordered_pair); before 2026-12-03 eval
+      (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (def_dunaev_ordered_pair); before 2026-12-03 eval
          rewrote it silently. *)
       DefOperator ("Pair", 2, dp (v 1) (v 2)),
-      (* [WHY] #8114: the Dunaev pair of MKTD1 3.79 def_dunaev_ordered_pair, (A, B) = mark(A, 1) u mark(B, 2), with
-         mark(A, n) = {{0, n}} u {{{{{a}}}, n} | a in A} (3.52 def_class_lists) and tags 1 = {0}, 2 = {0, {0}}.
+      (* [WHY] #8114: the Dunaev pair of MKTD1 def_dunaev_ordered_pair, (A, B) = mark(A, 1) u mark(B, 2), with
+         mark(A, n) = {{0, n}} u {{{{{a}}}, n} | a in A} (def_class_lists) and tags 1 = {0}, 2 = {0, {0}}.
          Its members are the two headers and the tagged elements of A and of B. *)
       DefMember ("DOPair", 2,
         let
@@ -2211,20 +2211,20 @@ struct
       DefPred ("Subset", 2, Pi ("z", TClass, impl (inT (Var "z") (v 1), inT (Var "z") (v 2)))),
       DefPred ("Ord", 1, andP (App (Const "Trans", v 1),
                                Pi ("B", TClass, impl (inT (Var "B") (v 1), App (Const "Trans", Var "B"))))),
-      (* [WHY] #8114: Trans, Ind and On as in MKTD1 3.15 def_transitive_class, 3.58 def_inductive_class and 3.17 def_class_of_ordinals (On = {w | Ord(w)}, so its
+      (* [WHY] #8114: Trans, Ind and On as in MKTD1 def_transitive_class, def_inductive_class and def_class_of_ordinals (On = {w | Ord(w)}, so its
          members are the sets that are ordinals); the successor stays the constant SuccOrd. *)
       DefPred ("Trans", 1, Pi ("B", TClass, impl (inT (Var "B") (v 1), App (App (Const "Subset", Var "B"), v 1)))),
       DefPred ("Ind", 1, andP (inT (Const "EmptySet") (v 1),
                                Pi ("y", TClass, impl (inT (Var "y") (v 1), inT (App (Const "SuccOrd", Var "y")) (v 1))))),
       DefMember ("On", 0, andP (App (Const "Set", m), App (Const "Ord", m))),
-      (* [WHY] #8114: the successor a u {a}, as in MKTD1 3.58 def_inductive_class. *)
+      (* [WHY] #8114: the successor a u {a}, as in MKTD1 def_inductive_class. *)
       DefOperator ("SuccOrd", 1, App (App (Const "BinUnion", v 1), App (Const "Singleton", v 1))),
-      (* [WHY] #8114: |K| = On n Inter{a | a in On and K <= a}, as MKTD1 3.43 def_cardinality; the
-         order CardLessEq is MKTD1 3.42 def_card_less_eq, defined below. *)
+      (* [WHY] #8114: |K| = On n Inter{a | a in On and K <= a}, as MKTD1 def_cardinality; the
+         order CardLessEq is MKTD1 def_card_less_eq, defined below. *)
       DefOperator ("CardOf", 1, App (App (Const "BinInter", Const "On"),
         App (Const "Inter", App (Const "Kappa", Lam ("a", TClass,
           andP (inT (Var "a") (Const "On"), App (App (Const "CardLessEq", v 1), Var "a"))))))),
-      (* [WHY] #8114: the injection order A <= B of MKTD1 3.42 def_card_less_eq: some class f is single-valued on
+      (* [WHY] #8114: the injection order A <= B of MKTD1 def_card_less_eq: some class f is single-valued on
          Dunaev pairs, sends every member of A to a member of B, and is one-to-one. *)
       DefPred ("CardLessEq", 2, existsP ("f", TClass,
         andP (App (Const "Func", Var "f"),
@@ -3216,7 +3216,7 @@ struct
 
   (* [WHY] #8231, docs/models/mktd2_model.tex (approved 2026-12-09): a type is set-elemented when
      every element of it is a set. Data function types of the strict MKTD2 need such a domain,
-     because their elements are families (3.33 def_family), whose domain is a class of sets. *)
+     because their elements are families (def_family), whose domain is a class of sets. *)
   fun setElementedIn (signatureCtx: Context) (ctx: Context) (a0: Term) : bool =
     case smallLevelOf signatureCtx ctx a0 of
       SOME _ => true
@@ -6248,116 +6248,75 @@ struct
                   end))))))
   }
 
-  (* 82. Family Value Evaluation via Semi-Singleton Subsets (Foundations ch. 110):
-         forall F x z. (Set(z) /\ (forall u. (u in ValOf(F, x)) <-> (exists s. (s c= z) /\ ((u in s) /\ (OPair(x, s) in F)))))
-           -> (forall u. (u in ValOf(F, x)) -> (u in z))
-         Lambda-term proof showing that any element of F(x) = U{s | (x,s) in F} belongs to the target fiber z. *)
-  val thm_82_family_value_eval : TheoremRecord = {
-    id = 82,
-    name = "thm_family_value_eval",
-    statement =
-      Forall "F" TClass (
-        Forall "x" TClass (
-          Forall "z" TClass (
-            Forall "s" TClass (
-              Forall "u" TClass (
-                Impl
-                  (And (Subset (Var "s") (Var "z"))
-                       (Impl (In (Var "u") (App (App (Const "ValOf", Var "F"), Var "x")))
-                             (In (Var "u") (Var "s"))))
-                  (Impl (In (Var "u") (App (App (Const "ValOf", Var "F"), Var "x")))
-                        (In (Var "u") (Var "z")))))))),
-    proofProgram =
-      Lam ("F", TClass,
-        Lam ("x", TClass,
-          Lam ("z", TClass,
-            Lam ("s", TClass,
-              Lam ("u", TClass,
-                Lam ("hFam",
-                  And (Subset (Var "s") (Var "z"))
-                      (Impl (In (Var "u") (App (App (Const "ValOf", Var "F"), Var "x")))
-                            (In (Var "u") (Var "s"))),
-                  Lam ("hUinVal", In (Var "u") (App (App (Const "ValOf", Var "F"), Var "x")),
-                    let
-                      val hSubDef = Fst (App (App (#proofProgram def_25_subclass, Var "s"), Var "z"))
-                      val hSinZ = App (App (hSubDef, Fst (Var "hFam")), Var "u")
-                      val hUinS = App (Snd (Var "hFam"), Var "hUinVal")
-                    in
-                      App (hSinZ, hUinS)
-                    end)))))))
-  }
+  (* 82. On the domain, ValOf(F,x) is bounded by any class containing
+     every fibre member s with (x,s) in F. Dom(F) supplies a witness that
+     rules out the off-domain branch of ValOf. *)
+  val thm_82_family_value_eval : TheoremRecord =
+    let
+      val f = Var "F" and x = Var "x" and z = Var "z"
+      val s = Var "s" and u = Var "u"
+      val value = App (App (Const "ValOf", f), x)
+      val inDomain = In x (App (Const "Dom", f))
+      val represented = In (App (App (Const "DOPair", x), s)) f
+      val hasValue = Exists "s" TClass represented
+      val bound = Forall "s" TClass (Impl represented (Subset s z))
+      val target = In u z
+      val witness = And represented (In u s)
+      val inFibre = Exists "s" TClass witness
+      val absent = Impl hasValue (Const "False")
+      val member = Let ("m", And (IsSet u) (Or inFibre absent), Var "hu", Var "m")
+      val domain = Let ("d", And (IsSet x) hasValue, Var "hx", Var "d")
+      val sub = App (App (Var "bound", s), Fst (Var "hs"))
+      val below = App (Fst (App (App (#proofProgram def_25_subclass, s), z)), sub)
+      val fromFibre = Lam ("e", inFibre, ExElim (Var "e") target ("s", TClass, witness) "hs"
+                        (App (App (below, u), Snd (Var "hs"))))
+      val contradiction = App (Var "absent", Snd domain)
+      val fromAbsent = Lam ("absent", absent,
+        Let ("bottom", Pi ("P", TProp, Var "P"), contradiction, App (Var "bottom", target)))
+      val intoZ = Lam ("u", TClass, Lam ("hu", In u value,
+                    App (App (App (Snd member, target), fromFibre), fromAbsent)))
+    in {
+      id = 82, name = "thm_family_value_eval",
+      statement = Forall "F" TClass (Forall "x" TClass (Forall "z" TClass
+        (Impl inDomain (Impl bound (Subset value z))))),
+      proofProgram = Lam ("F", TClass, Lam ("x", TClass, Lam ("z", TClass,
+        Lam ("hx", inDomain, Lam ("bound", bound,
+          App (Snd (App (App (#proofProgram def_25_subclass, value), z)), intoZ))))))
+    } end
 
-  val thm_83_sigma_model_proj : TheoremRecord = {
-    id = 83,
-    name = "thm_sigma_model_proj",
-    statement =
-      Forall "B" TClass (
-        Forall "x" TClass (
-          Forall "y" TClass (
-            let
-              val pairXY = App (App (Const "DOPair", Var "x"), Var "y")
-              val sigB = App (Const "SigmaModel", Var "B")
-              val domB = App (Const "Dom", Var "B")
-              val valBx = App (App (Const "ValOf", Var "B"), Var "x")
-              val memCond = And (In (Var "x") domB) (In (Var "y") valBx)
-            in
-              Impl
-                (And (Impl (In pairXY sigB) memCond)
-                     (In pairXY sigB))
-                memCond
-            end))),
-    proofProgram =
-      Lam ("B", TClass,
-        Lam ("x", TClass,
-          Lam ("y", TClass,
-            let
-              val pairXY = App (App (Const "DOPair", Var "x"), Var "y")
-              val sigB = App (Const "SigmaModel", Var "B")
-              val domB = App (Const "Dom", Var "B")
-              val valBx = App (App (Const "ValOf", Var "B"), Var "x")
-              val memCond = And (In (Var "x") domB) (In (Var "y") valBx)
-            in
-              Lam ("h", And (Impl (In pairXY sigB) memCond) (In pairXY sigB),
-                App (Fst (Var "h"), Snd (Var "h")))
-            end)))
-  }
+  (* 83. Membership of a Dunaev pair in SigmaModel(B) computes to the two
+     component conditions by the dependent-sum membership definition. *)
+  val thm_83_sigma_model_proj : TheoremRecord =
+    let
+      val b = Var "B" and x = Var "x" and y = Var "y"
+      val member = In (App (App (Const "DOPair", x), y)) (App (Const "SigmaModel", b))
+      val components = And (In x (App (Const "Dom", b)))
+                           (In y (App (App (Const "ValOf", b), x)))
+    in {
+      id = 83, name = "thm_sigma_model_proj",
+      statement = Forall "B" TClass (Forall "x" TClass (Forall "y" TClass (Impl member components))),
+      proofProgram = Lam ("B", TClass, Lam ("x", TClass, Lam ("y", TClass,
+        Lam ("p", member, Var "p"))))
+    } end
 
-  val thm_84_pi_model_elim : TheoremRecord = {
-    id = 84,
-    name = "thm_pi_model_elim",
-    statement =
-      Forall "B" TClass (
-        Forall "f" TClass (
-          Forall "x" TClass (
-            let
-              val domB = App (Const "Dom", Var "B")
-              val secProp = Forall "u" TClass (
-                Impl (In (Var "u") domB)
-                     (In (App (App (Const "ValOf", Var "f"), Var "u"))
-                         (App (App (Const "ValOf", Var "B"), Var "u"))))
-            in
-              Impl
-                (And secProp (In (Var "x") domB))
-                (In (App (App (Const "ValOf", Var "f"), Var "x"))
-                    (App (App (Const "ValOf", Var "B"), Var "x")))
-            end))),
-    proofProgram =
-      Lam ("B", TClass,
-        Lam ("f", TClass,
-          Lam ("x", TClass,
-            let
-              val domB = App (Const "Dom", Var "B")
-              val secProp = Forall "u" TClass (
-                Impl (In (Var "u") domB)
-                     (In (App (App (Const "ValOf", Var "f"), Var "u"))
-                         (App (App (Const "ValOf", Var "B"), Var "u"))))
-            in
-              Lam ("hPi", And secProp (In (Var "x") domB),
-                App (App (Fst (Var "hPi"), Var "x"), Snd (Var "hPi")))
-            end)))
-  }
+  (* 84. Apply the section supplied by membership in the pointwise PiModel. *)
+  val thm_84_pi_model_elim : TheoremRecord =
+    let
+      val b = Var "B" and f = Var "f" and x = Var "x"
+      val domain = App (Const "Dom", b)
+      fun fibreAt t = In (App (App (Const "ValOf", f), t)) (App (App (Const "ValOf", b), t))
+      val member = In f (App (Const "PiModel", b))
+      val section = Forall "u" TClass (Impl (In (Var "u") domain) (fibreAt (Var "u")))
+      val parts = Let ("p", And (IsSet f) section, Var "hf", Var "p")
+    in {
+      id = 84, name = "thm_pi_model_elim",
+      statement = Forall "B" TClass (Forall "f" TClass (Forall "x" TClass
+        (Impl member (Impl (In x domain) (fibreAt x))))),
+      proofProgram = Lam ("B", TClass, Lam ("f", TClass, Lam ("x", TClass,
+        Lam ("hf", member, App (Snd parts, x)))))
+    } end
 
-  (* 85. Dependent Conditional True-Branch Elimination (if_dep, Entry 3.25 thm_dependent_conditional_true):
+  (* 85. Dependent Conditional True-Branch Elimination (if_dep, Entry thm_dependent_conditional_true):
          forall (Phi : Prop) (T1 : Phi -> Prop) (T2 : (Phi -> False) -> Prop).
            ((forall (h : Phi). T1(h)) /\ (forall (nh : Phi -> False). T2(nh)))
              -> forall (h : Phi). T1(h) *)
@@ -6383,7 +6342,7 @@ struct
                 App (Fst (Var "branches"), Var "h"))))))
   }
 
-  (* 86. Dependent Conditional False-Branch Elimination (if_dep, Entry 3.25 thm_dependent_conditional_true):
+  (* 86. Dependent Conditional False-Branch Elimination (if_dep, Entry thm_dependent_conditional_true):
          forall (Phi : Prop) (T1 : Phi -> Prop) (T2 : (Phi -> False) -> Prop).
            ((forall (h : Phi). T1(h)) /\ (forall (nh : Phi -> False). T2(nh)))
              -> forall (nh : Phi -> False). T2(nh) *)
@@ -6728,7 +6687,7 @@ struct
                 App (App (#proofProgram thm_75_inter_subset_right, Var "A"), Var "B"))))
   }
 
-  (* 101. def_semi_singleton (3.37) Elimination / Characterization:
+  (* 101. def_semi_singleton Elimination / Characterization:
           forall s x y.
             (forall u v. u in s -> v in s -> u = v) ->
             x in s -> y in s -> x = y *)
@@ -6762,7 +6721,7 @@ struct
                   App (App (App (App (Var "hSemi", Var "x"), Var "y"), Var "hx"), Var "hy")))))))
   }
 
-  (* 102. def_semi_singleton_subclass (3.38) Projection:
+  (* 102. def_semi_singleton_subclass Projection:
           forall s A.
             (Subset(s, A) /\ (forall u v. u in s -> v in s -> u = v)) ->
             (Subset(s, A) /\ (forall u v. u in s -> v in s -> u = v)) *)
@@ -6797,7 +6756,7 @@ struct
             Pair (Fst (Var "hSss"), Snd (Var "hSss")))))
   }
 
-  (* 103. def_class_lists (3.52) Closure Step over Dunaev Tagged Ordered Pairs:
+  (* 103. def_class_lists Closure Step over Dunaev Tagged Ordered Pairs:
           forall A L x xs.
             (forall a l. a in A -> l in L -> [a, l]_D in L) ->
             (x in A /\ xs in L) ->
@@ -6832,8 +6791,8 @@ struct
                   App (App (App (App (Var "hStep", Var "x"), Var "xs"), Fst (Var "hPair")), Snd (Var "hPair"))))))))
   }
 
-  (* 104. Relationship between def_value_at_arg (3.27) and def_relational_image (3.28)
-          on Canonical Family Records (def_family 3.33):
+  (* 104. Relationship between def_value_at_arg and def_relational_image
+          on Canonical Family Records (def_family):
           forall F G x.
             F = [I, G]_D ->
             ValOf(G, x) = Union(Image(G, Singleton(x))) ->
@@ -6862,7 +6821,7 @@ struct
                 Var "hValImg")))))
   }
 
-  (* 105. Indexed-Union Closure of Tight Grothendieck Universes (3.71 def_class_universe, 3.72 thm_universal_class_is_class_universe):
+  (* 105. Indexed-Union Closure of Tight Grothendieck Universes (def_class_universe, thm_universal_class_is_class_universe):
           forall U I G.
             (forall A B. A in U -> Subset(B, U) -> Subset(Image(B, A), U) -> Union(Image(B, A)) in U) ->
             I in U ->
@@ -8104,7 +8063,7 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Var "p1"), App (Fst (Var "h"), Snd (Var "h")))))
   }
 
-  (* 221. Limit Ordinal Membership and Successor Closure Projection (MKTD3-theory mirror of Entry 3.82 def_limit_ordinal):
+  (* 221. Limit Ordinal Membership and Successor Closure Projection (MKTD3-theory mirror of Entry def_limit_ordinal):
           forall kap b.
             ((Ord(kap) /\ (EmptySet in kap /\ (forall a. a in kap -> SuccOrd(a) in kap))) /\ b in kap) ->
             (Ord(kap) /\ (EmptySet in kap /\ SuccOrd(b) in kap)) *)
@@ -8168,7 +8127,7 @@ struct
           end))
   }
 
-  (* 223. Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (MKTD3-theory mirror of Entry 3.91 thm_universe_inter_on_is_limit_ordinal):
+  (* 223. Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (MKTD3-theory mirror of Entry thm_universe_inter_on_is_limit_ordinal):
           forall U kap a.
             (((a in kap -> SuccOrd(a) in U) /\
               (SuccOrd(a) in U -> kap in kap)) /\
@@ -8207,7 +8166,7 @@ struct
             end)))
   }
 
-  (* 224. Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (MKTD3-theory mirror of Entry 3.92 thm_von_neumann_stage_sub_universe):
+  (* 224. Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (MKTD3-theory mirror of Entry thm_von_neumann_stage_sub_universe):
           forall U Vstage kap a x.
             (((a in kap -> ValOf(Vstage, a) in U) /\
               (ValOf(Vstage, a) in U -> (x in ValOf(Vstage, a) -> x in U))) /\
@@ -8838,7 +8797,7 @@ struct
             end)))
   }
 
-  (* 237. Intensionality via Singleton Witness (3.11 thm_intensionality Bridge):
+  (* 237. Intensionality via Singleton Witness (thm_intensionality Bridge):
           forall x y.
             (x in {x} /\ (forall z. z in {x} -> z in {y}) /\ (forall z. z in {y} -> z = y)) ->
             x = y
@@ -8937,7 +8896,7 @@ struct
   }
 
   (* [WHY] #8157: Fst/Snd do not unfold a membership definition; a hypothesis
-     h : f in PiGraph(B) is first ascribed its unfolded type by a typed let (as record 24 does
+     h : f in PiGraph(B) is first ascribed its unfolded type by a typed let (as def_universal_class does
      for V), after which its four components can be projected. *)
   fun piGraphUnfolded (b : Term) (f : Term) : Term =
     let
@@ -8956,17 +8915,17 @@ struct
   fun asPiGraph (b : Term) (f : Term) (h : Term) : Term =
     Let ("_pg", piGraphUnfolded b f, h, Var "_pg")
 
-  (* 315. #8157 empty-domain regression for the function-graph product PiGraph:
-          forall B. (forall x. x in Dom(B) -> False) -> EmptySet in PiGraph(B).
-          (The pointwise PiModel admits every set on an empty domain; PiGraph admits the empty
-          graph, which is pure, total and single-valued vacuously.) *)
+  (* The empty graph is a section exactly when the index domain is empty.
+     Totality forces a graph entry for every index, even on an empty fibre. *)
   val thm_315_pigraph_empty_domain : TheoremRecord =
     let
       val b = Var "B"
       fun dom t = App (Const "Dom", t)
       fun valOf f x = App (App (Const "ValOf", f), x)
       fun dp x y = App (App (Const "DOPair", x), y)
-      val noDom = Forall "x" TClass (Impl (In (Var "x") (dom b)) (Const "False"))
+      val domain = dom b
+      val emptyDomain = Eq domain EmptySet
+      val section = In EmptySet (App (Const "PiGraph", b))
       fun noElem z h = App (App (Const "pst_empty_no_elements", z), h)
       fun exFalso prop h = App (App (Const "pst_false_elim", prop), h)
       val pureGoal =
@@ -8974,25 +8933,35 @@ struct
           (And (Id (TClass, Var "p", dp (Var "x") (Var "y")))
                (And (In (Var "x") (dom b)) (In (Var "y") (valOf b (Var "x"))))))
       val totalGoal = Exists "y" TClass (In (dp (Var "x") (Var "y")) EmptySet)
-    in {
-      id = 315,
-      name = "thm_pigraph_empty_domain",
-      statement =
-        Forall "B" TClass (Impl noDom (In EmptySet (App (Const "PiGraph", b)))),
-      proofProgram =
-        Lam ("B", TClass,
-          Lam ("hNoDom", noDom,
+      val x = Var "x"
+      val impossiblePair = ExElim (App (App (Var "total", x), Var "hx"))
+        (In x EmptySet) ("y", TClass, In (dp x (Var "y")) EmptySet) "entry"
+        (exFalso (In x EmptySet) (noElem (dp x (Var "y")) (Var "entry")))
+      val totalType = Forall "x" TClass (Impl (In x domain) totalGoal)
+      val forward = Lam ("section", section,
+        Let ("total", totalType, Fst (Snd (Snd (asPiGraph b EmptySet (Var "section")))),
+          App (App (App (Const "axm_extensionality", domain), EmptySet),
+            Lam ("x", TClass, Pair (Lam ("hx", In x domain, impossiblePair),
+              Lam ("hx", In x EmptySet, exFalso (In x domain) (noElem x (Var "hx"))))))))
+      val inEmpty = Transport (TClass, Lam ("D", TClass, In x (Var "D")),
+                               domain, EmptySet, Var "empty", Var "hx")
+      val backward = Lam ("empty", emptyDomain,
             Pair (Const "pst_empty_set",
               Pair (Lam ("p", TClass, Lam ("hp", In (Var "p") EmptySet,
                       exFalso pureGoal (noElem (Var "p") (Var "hp")))),
                 Pair (Lam ("x", TClass, Lam ("hx", In (Var "x") (dom b),
-                        exFalso totalGoal (App (App (Var "hNoDom", Var "x"), Var "hx")))),
+                        exFalso totalGoal (noElem x inEmpty))),
                   (* Func(EmptySet): forall x y z. ((x,y) in 0 /\ (x,z) in 0) -> y = z *)
                   Lam ("x", TClass, Lam ("y", TClass, Lam ("z", TClass,
                     Lam ("h", And (In (dp (Var "x") (Var "y")) EmptySet)
                                   (In (dp (Var "x") (Var "z")) EmptySet),
                       exFalso (Id (TClass, Var "y", Var "z"))
-                        (noElem (dp (Var "x") (Var "y")) (Fst (Var "h"))))))))))))
+                        (noElem (dp (Var "x") (Var "y")) (Fst (Var "h")))))))))))
+    in {
+      id = 315,
+      name = "thm_pigraph_empty_domain",
+      statement = Forall "B" TClass (Iff section emptyDomain),
+      proofProgram = Lam ("B", TClass, Pair (forward, backward))
     } end
 
   (* 316. #8157 PiGraph elimination: a member of PiGraph(B) is a set and single-valued.
@@ -9064,7 +9033,7 @@ struct
 
   (* 319. #8157 PiGraph value law: a pair (a, b)_D in a member f of PiGraph(B) has a in Dom(B)
           and b in B(a).  Purity gives (a, b)_D = (x1, y1)_D with x1 in Dom(B), y1 in B(x1);
-          injectivity (record 64) and transport carry this back to a and b. *)
+          injectivity (thm_dunaev_pair_injectivity) and transport carry this back to a and b. *)
   val thm_319_pigraph_value : TheoremRecord =
     let
       val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
@@ -9112,8 +9081,8 @@ struct
   (* 320. #8157 bridge: the function-graph product lies in the pointwise product,
           forall B f. f in PiGraph(B) -> f in PiModel(B).
           For u in Dom(B), totality gives y with (u, y)_D in f; single-valuedness and
-          extensionality give ValOf(f, u) = y; record 244 gives y in B(u). (The converse fails:
-          on an empty domain PiModel admits every set, record 240's remark.) *)
+          extensionality give ValOf(f, u) = y; thm_pigraph_value gives y in B(u). (The converse fails:
+          on an empty domain PiModel admits every set, thm_pigraph_empty_domain's remark.) *)
   val thm_320_pigraph_sub_pimodel : TheoremRecord =
     let
       val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
@@ -9252,7 +9221,7 @@ struct
 
   (* ------------------------------------------------------------------------ *)
   (* #8114: the Dunaev projections derived from the MKTD3 definitions of       *)
-  (* DOPair (MKTD1 3.79 def_dunaev_ordered_pair) and DunaevPr1/DunaevPr2 (dependent_eval.ML).      *)
+  (* DOPair (MKTD1 def_dunaev_ordered_pair) and DunaevPr1/DunaevPr2 (dependent_eval.ML).      *)
   (* z in pr_i((A, B)) is Set(z) /\ {{{{z}}}, tag_i} in (A, B); of the four     *)
   (* kinds of member of (A, B) only the tagged elements of the i-th component   *)
   (* fit, by the small facts f1-f8 below and injectivity of singletons.        *)
@@ -9406,14 +9375,14 @@ struct
         Lam ("A", TClass, Lam ("B", TClass, ext p ownCls (Lam ("z", TClass, Pair (dirF, dirB)))))
       end
   in
-    (* 322. #8114 MKTD1 3.80 thm_dunaev_first_projection in MKTD3: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
+    (* 322. #8114 MKTD1 thm_dunaev_first_projection in MKTD3: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
     val thm_322_dunaev_pr1_derived : TheoremRecord = {
       id = 322,
       name = "thm_dunaev_pr1_derived",
       statement = statementFor "DunaevPr1" vA,
       proofProgram = proofFor "DunaevPr1" tag1 tag2 vA vB true
     }
-    (* 323. #8114 MKTD1 3.81 thm_dunaev_second_projection in MKTD3: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
+    (* 323. #8114 MKTD1 thm_dunaev_second_projection in MKTD3: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
     val thm_323_dunaev_pr2_derived : TheoremRecord = {
       id = 323,
       name = "thm_dunaev_pr2_derived",
@@ -10145,7 +10114,7 @@ struct
     def_universe
   ]
 
-  (* #8213: a record number names one record (links like #NBG-240 must not be ambiguous) *)
+  (* #8213: a record number names one record (entry and outline enumeration must be unambiguous) *)
   val _ =
     let
       fun dup [] = NONE
@@ -10207,15 +10176,15 @@ struct
      facts about particular classes (pst_cardof_*, pst_on_*, pst_ind_*, ...) are not in this table;
      they are classified by the footprint report (docs/MKTD3_AXIOM_FOOTPRINT.txt). *)
   val mktdAxiomTable : (string * string * string) list = [
-    ("axm_extensionality", "thm_extensionality (3.10)", (nameMKTD1 ^ " proves it; " ^ nameMKTD3 ^ " postulates it")),
-    ("axm_heredity", "axm_heredity (3.12)", "axiom in both"),
-    ("axm_exponent", "axm_exponent (3.13)", "axiom in both"),
-    ("axm_regularity", "axm_regularity (3.14)", "axiom in both"),
-    ("axm_omega_set", "axm_omega_is_set (3.60)", "axiom in both"),
-    ("axm_pair_set", "axm_pair_set (3.154)", "axiom in both"),
-    ("axm_union_set", "thm_union (3.106)", ("axiom in both (kernel rule UnionSetAx); " ^ nameMKTD1 ^ " proves it from TarskiAx")),
-    ("axm_tarski_universes", "axm_tarski_universes (3.73)", "axiom in both"),
-    ("axm_global_choice", "axm_global_choice (3.128)", (nameMKTD1 ^ " states it for the binder epsilon, " ^ nameMKTD3 ^ " for the constant choice"))
+    ("axm_extensionality", "thm_extensionality", (nameMKTD1 ^ " proves it; " ^ nameMKTD3 ^ " postulates it")),
+    ("axm_heredity", "axm_heredity", "axiom in both"),
+    ("axm_exponent", "axm_exponent", "axiom in both"),
+    ("axm_regularity", "axm_regularity", "axiom in both"),
+    ("axm_omega_set", "axm_omega_is_set", "axiom in both"),
+    ("axm_pair_set", "axm_pair_set", "axiom in both"),
+    ("axm_union_set", "thm_union", (nameMKTD3 ^ " postulates it; " ^ nameMKTD1 ^ " proves it from TarskiAx")),
+    ("axm_tarski_universes", "axm_tarski_universes", "axiom in both"),
+    ("axm_global_choice", "axm_global_choice", (nameMKTD1 ^ " states it for the binder epsilon, " ^ nameMKTD3 ^ " for the constant choice"))
   ]
 
   val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
@@ -10236,11 +10205,7 @@ struct
     ("RightInSoundAx", "logic: the identity type Id and its transport"),
     ("SizeLimAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
     ("PairSetAx", "axm_pair_set"),
-    ("UnionSetAx", "axm_union_set"),
-    ("VUniverseAx", ("none: backup only, " ^ nameMKTD1 ^ " proves it as 3.72 thm_universal_class_is_class_universe")),
     ("CardLessOrderAx", ("none: extension 'Cardinal order axiom' (docs/extensions.txt 3.0; " ^ nameMKTD1 ^ " entry axm_card_less_order)")),
-    ("IfTrueAx", "none: extension 'Conditionals'; kept unused, the library derives it from the definition IfDef (D12)"),
-    ("IfFalseAx", "none: extension 'Conditionals'; kept unused, the library derives it from the definition IfDef (D12)"),
     ("SigmaAx", "none: extension 'Four let and substitution constructs'"),
     ("SigmaClassAx", "none: extension 'Four let and substitution constructs'"),
     ("ZetaAx", "none: extension 'Four let and substitution constructs'"),
@@ -10478,7 +10443,7 @@ struct
                           transport (Lam ("w", TClass, Trans (Var "w"))) (Var "a") (Var "C")
                                     (eqSym (Var "C") (Var "a") (Var "e%")) (Fst (Var "ho%")))))))))))
     (* Set(a) ==> Set(a u {a}): {a} is a subclass of the set {a, a}; a u {a} is a subclass of the
-       set U{a, {a}} (pairing, union, heredity; MKTD1 PairSetAx, UnionSetAx). *)
+       set U{a, {a}} (pairing, union, heredity; MKTD1 PairSetAx, thm_union). *)
     val ordSuccSet =
       let
         val a = Var "a"
@@ -10599,7 +10564,7 @@ struct
           asT (Trans Omega) (Lam ("B", TClass, Lam ("hB%", In (Var "B") Omega,
             Snd (Snd (asT (qTy (Var "B")) (App (App (asT (omegaTy (Var "B")) (Var "hB%"), q), indQ)))))))))
       end
-    (* [WHY] #8114: records 247/248 derive pst_dunaev_pr1/pr2 but cite the eliminable postulates
+    (* [WHY] #8114: thm_dunaev_pr1_derived and thm_dunaev_pr2_derived derive pst_dunaev_pr1/pr2 but cite the eliminable postulates
        pst_empty_set / pst_empty_no_elements; a justification is checked without the eliminable
        postulates, so those constants are replaced by their (closed) justification terms. *)
     fun inlineConsts (binds : (string * Term) list) (t : Term) : Term =
@@ -10625,6 +10590,9 @@ struct
     val inlineEmpty = inlineConsts [("pst_empty_set", emptySetProof),
                                     ("pst_empty_no_elements", emptyNoElements)]
   in
+    val successorTransitivityProof = Lam ("a", TClass, Lam ("h", Trans (Var "a"),
+      transSucc (Var "a") (Var "h")))
+
     (* [WHY] ex falso is eliminable and its justification uses no postulate, so the other
        justifications may cite it: it is replaced by its proof before they are checked *)
     (* [WHY] #8226: NatRec eliminates into Type, so IsZero and Pred are definable on the primitive
@@ -10673,13 +10641,13 @@ struct
      Together with mktdAxiomTable and eliminablePostulates this covers every pst_ and axm_ postulate of
      globalTheoremContext; the load-time check below refuses an unclassified one. *)
   val mktd3PostulateTable : (string * string * string) list = [
-    ("pst_dneg_elim", "logic", ("double negation elimination (" ^ nameMKTD1 ^ " A12, excluded middle)")),
+    ("pst_dneg_elim", "logic", ("double negation elimination (" ^ nameMKTD1 ^ " axm_prop_excluded_middle)")),
     ("pst_peirce", "logic", "Peirce's law"),
     ("pst_funext", "type theory", "function extensionality (" ^ DependentSyntax.largeTypeWord ^ "_0); holds in the set model, where a function is its graph"),
     ("pst_funext_small", "type theory", "function extensionality for a domain in " ^ DependentSyntax.smallTypeWord ^ "_0, the strict form of pst_funext used by " ^ nameMKTD2 ^ "; holds in the model of " ^ nameMKTD2 ^ ", where such a function is a family with a set domain"),
     ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
-    ("pst_cardof_omega", "theorem", ("|omega| = omega under " ^ nameMKTD1 ^ " 3.43 def_cardinality; the " ^ nameMKTD1 ^ " core proves this equality (lem_omega_card_eq); in " ^ nameMKTD3 ^ " CardOf (3.43 def_cardinality) and the order CardLessEq (3.42 def_card_less_eq) are defined; the derivation is open")),
-    ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " 3.43 def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; theorem 53 proves Card(On) separately using V as its witness"))
+    ("pst_cardof_omega", "theorem", ("|omega| = omega under " ^ nameMKTD1 ^ " def_cardinality; the " ^ nameMKTD1 ^ " core proves this equality (lem_omega_card_eq); in " ^ nameMKTD3 ^ " CardOf (def_cardinality) and the order CardLessEq (def_card_less_eq) are defined; the derivation is open")),
+    ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; thm_on_card proves Card(On) separately using V as its witness"))
   ]
 
   fun postulateClass (c : string) : string option =
@@ -11015,27 +10983,27 @@ end;
   FORMALLY VERIFIED THEOREMS ON ORDINALS IN NBG / MK CLASS THEORY
 
   Contains explicit proof programs and typed representations for the 12 core
-  first-order theorems on ordinals (O1--O12), plus the independent founded
-  element-linearity lemma (L1: lem_ord_elem_linearity) and explicit set-ordinal
-  and proper-class (On) instances of O9:
+  first-order theorems on ordinals (listed below), plus the independent founded
+  element-linearity lemma (lem_ord_elem_linearity) and explicit set-ordinal
+  and proper-class (On) instances of thm_o9_ord_ssub_in:
     O1: Empty set is transitive: Trans(EmptySet)
     O2: Empty set is an ordinal: Ord(EmptySet)
     O3: Successor of transitive class is transitive: Trans(a) -> Trans(a^+)
     O4: Successor of set ordinal is an ordinal: isSet(a) /\ Ord(a) -> Ord(a^+)
     O5: Elements of an ordinal class are ordinals: Ord(a) -> b in a -> Ord(b)
-    O6: Irreflexivity of membership on sets (from Regularity 3.14 axm_regularity): isSet(a) -> ~ (a in a)
-    O7: Asymmetry of membership on classes (from Regularity 3.14 axm_regularity): a in b -> ~ (b in a)
+    O6: Irreflexivity of membership on sets (from Regularity axm_regularity): isSet(a) -> ~ (a in a)
+    O7: Asymmetry of membership on classes (from Regularity axm_regularity): a in b -> ~ (b in a)
     O8: Intersection of ordinal classes is an ordinal class: Ord(a) /\ Ord(b) -> Ord(a cap b)
     L1 (lem_ord_elem_linearity): Independent founded comparability of set ordinals
-        derived from Class Regularity (axm_regularity 3.14) and O5 (Heredity) without O9/O10.
+        derived from Class Regularity (axm_regularity) and thm_o5_ord_heredity (Heredity) without thm_o9_ord_ssub_in/thm_o10_ord_trichotomy.
     O9: Strict subclass between ordinal classes implies membership:
         Ord(a) /\ Ord(b) /\ (a ssub b) -> a in b
-        (proved from Class Regularity 3.14 axm_regularity, O5, and L1; acyclic -- does NOT depend on O10)
+        (proved from Class Regularity axm_regularity, thm_o5_ord_heredity, and lem_ord_elem_linearity; acyclic -- does NOT depend on thm_o10_ord_trichotomy)
     O10: Trichotomy of set ordinals:
          isSet(a) /\ isSet(b) /\ Ord(a) /\ Ord(b) -> (a in b \/ a = b \/ b in a)
-         (proved from O8, O9, and O6)
-    O11: Class of all set ordinals On is an ordinal class: Trans(On) /\ forall a in On. Ord(a)
-    O12: Burali-Forti Theorem: ~ isSet(On) /\ isProper(On)
+         (proved from thm_o8_ord_inter, thm_o9_ord_ssub_in, and thm_o6_ord_irreflexive)
+    O11: Class of all set ordinals On is an ordinal class: Ord(On)
+    O12: Burali-Forti Theorem: Proper(On)
 
   Formal mathematical derivations: formal/ORDINAL_THEOREMS_PROOFS.md
 **)
@@ -11048,7 +11016,7 @@ struct
   open DependentTypeChecker
   open VerifiedTheorems
 
-  (* Abbreviations for the statement types of O5, O6, O8, L1, and O9 so that
+  (* Abbreviations for the statement types of thm_o5_ord_heredity, thm_o6_ord_irreflexive, thm_o8_ord_inter, lem_ord_elem_linearity, and thm_o9_ord_ssub_in so that
      downstream rules explicitly require their upstream proof terms (acyclic DAG) *)
   val stmt_O5_type : Term =
     Forall "a" TClass (Forall "b" TClass (Impl (Ord (Var "a")) (Impl (In (Var "b") (Var "a")) (Ord (Var "b")))))
@@ -11069,48 +11037,37 @@ struct
       Impl (And (Ord (Var "a")) (And (Ord (Var "b")) (App (App (Const "StrictSub", Var "a"), Var "b"))))
            (In (Var "a") (Var "b"))))
 
-  val stmt_O11_type : Term =
-    And (Trans (Const "On")) (Forall "a" TClass (Impl (In (Var "a") (Const "On")) (Ord (Var "a"))))
-
   (* Context establishing witnesses for ordinal theorems with explicit acyclic dependencies *)
   val ordinalContext : Context = globalTheoremContext @ [
     ("InterOrd", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("StrictSub", Pi ("_", TClass, Pi ("_", TClass, TProp))),
 
-    (* Axiomatic witnesses derived from Foundations (def_ordinal_class 3.16) and Class Regularity (axm_regularity 3.14) *)
+    (* Axiomatic witnesses derived from Foundations (def_ordinal_class) and Class Regularity (axm_regularity) *)
     ("pst_reg_irreflexive", stmt_O6_type),
     ("pst_reg_asymmetric", Forall "a" TClass (Forall "b" TClass (Impl (In (Var "a") (Var "b")) (Impl (In (Var "b") (Var "a")) (Const "False"))))),
-    ("pst_ord_succ_trans", Forall "a" TClass (Impl (Trans (Var "a")) (Trans (App (Const "SuccOrd", Var "a"))))),
-    ("pst_ord_heredity", stmt_O5_type),
     ("pst_ord_inter", stmt_O8_type),
 
-    (* Independent founded element-linearity witness from Class Regularity (axm_regularity 3.14) + O5 (Heredity) *)
+    (* Independent founded element-linearity witness from Class Regularity (axm_regularity) + thm_o5_ord_heredity (Heredity) *)
     ("pst_class_reg_elem_linearity",
       Impl stmt_O5_type (Impl stmt_O6_type stmt_L1_linearity_type)),
 
-    (* Acyclic O9 witness: derives O9 from O5 (Heredity) and L1 (lem_ord_elem_linearity) + Class Regularity on B \ A *)
+    (* Acyclic thm_o9_ord_ssub_in witness: derives thm_o9_ord_ssub_in from thm_o5_ord_heredity (Heredity) and lem_ord_elem_linearity + Class Regularity on B \ A *)
     ("pst_ord_ssub_in_from_l1",
       Impl stmt_O5_type (Impl stmt_L1_linearity_type stmt_O9_type)),
 
-    (* Acyclic O10 witness: derives O10 from O8 (Intersection), O9 (Strict Subclass), and O6 (Irreflexivity) *)
+    (* Acyclic thm_o10_ord_trichotomy witness: derives thm_o10_ord_trichotomy from thm_o8_ord_inter (Intersection), thm_o9_ord_ssub_in (Strict Subclass), and thm_o6_ord_irreflexive (Irreflexivity) *)
     ("pst_ord_trichotomy_from_o8_o9_o6",
-      Impl stmt_O8_type (Impl stmt_O9_type (Impl stmt_O6_type stmt_L1_linearity_type))),
-
-    ("pst_on_trans", Trans (Const "On")),
-    ("pst_on_elements_ord", Forall "a" TClass (Impl (In (Var "a") (Const "On")) (Ord (Var "a")))),
-    ("pst_on_ord_class", Ord (Const "On")),
-    ("pst_burali_forti_from_o11_o6",
-      Impl stmt_O11_type (Impl stmt_O6_type (And (Impl (IsSet (Const "On")) (Const "False")) (IsProper (Const "On")))))
+      Impl stmt_O8_type (Impl stmt_O9_type (Impl stmt_O6_type stmt_L1_linearity_type)))
   ]
 
   (* -------------------------------------------------------------------------
-     Theorem O1: Empty Set is Transitive (def_transitive_class 3.15)
+     Theorem O1: Empty Set is Transitive (def_transitive_class)
      Proof: B in EmptySet -> B subset EmptySet (by ex falso on empty_no_elements)
      ------------------------------------------------------------------------- *)
   val thm_O1_empty_trans : TheoremRecord = {
     id = 101,
     name = "thm_o1_empty_trans",
-    statement = Forall "B" TClass (Impl (In (Var "B") EmptySet) (Subset (Var "B") EmptySet)),
+    statement = Trans EmptySet,
     proofProgram =
       Lam ("B", TClass,
         Lam ("hIn", In (Var "B") EmptySet,
@@ -11119,14 +11076,13 @@ struct
   }
 
   (* -------------------------------------------------------------------------
-     Theorem O2: Empty Set is an Ordinal (def_ordinal_class 3.16)
+     Theorem O2: Empty Set is an Ordinal (def_ordinal_class)
      Proof: Trans(EmptySet) /\ (forall B in EmptySet. Trans(B))
      ------------------------------------------------------------------------- *)
   val thm_O2_empty_ord : TheoremRecord = {
     id = 102,
     name = "thm_o2_empty_ord",
-    statement = And (Forall "B" TClass (Impl (In (Var "B") EmptySet) (Subset (Var "B") EmptySet)))
-                    (Forall "B" TClass (Impl (In (Var "B") EmptySet) (Trans (Var "B")))),
+    statement = Ord EmptySet,
     proofProgram =
       Pair (
         #proofProgram thm_O1_empty_trans,
@@ -11144,10 +11100,7 @@ struct
     id = 103,
     name = "thm_o3_succ_trans",
     statement = Forall "a" TClass (Impl (Trans (Var "a")) (Trans (App (Const "SuccOrd", Var "a")))),
-    proofProgram =
-      Lam ("a", TClass,
-        Lam ("hTrans", Trans (Var "a"),
-          App (App (Const "pst_ord_succ_trans", Var "a"), Var "hTrans")))
+    proofProgram = successorTransitivityProof
   }
 
   (* -------------------------------------------------------------------------
@@ -11171,15 +11124,25 @@ struct
     name = "thm_o5_ord_heredity",
     statement = stmt_O5_type,
     proofProgram =
-      Lam ("a", TClass,
-        Lam ("b", TClass,
-          Lam ("hOrd", Ord (Var "a"),
-            Lam ("hIn", In (Var "b") (Var "a"),
-              App (App (App (App (Const "pst_ord_heredity", Var "a"), Var "b"), Var "hOrd"), Var "hIn")))))
+      let
+        val a = Var "a" and b = Var "b" and c = Var "c"
+        fun unpack ty proof = Let ("unfolded", ty, proof, Var "unfolded")
+        val facts = App (Fst (App (#proofProgram def_31_ord, a)), Var "ordinal")
+        val transA = unpack (Forall "t" TClass (Impl (In (Var "t") a) (Subset (Var "t") a)))
+                            (Fst (Var "facts"))
+        val bSubsetA = App (App (transA, b), Var "member")
+        val inclusion = unpack (Forall "t" TClass (Impl (In (Var "t") b) (In (Var "t") a))) bSubsetA
+        val transB = App (App (Snd (Var "facts"), b), Var "member")
+        val transC = App (App (Snd (Var "facts"), c), App (App (inclusion, c), Var "inB"))
+        val ordBody = And (Trans a) (Forall "t" TClass (Impl (In (Var "t") a) (Trans (Var "t"))))
+      in
+        Lam ("a", TClass, Lam ("b", TClass, Lam ("ordinal", Ord a, Lam ("member", In b a,
+          Let ("facts", ordBody, facts, Pair (transB, Lam ("c", TClass, Lam ("inB", In c b, transC))))))))
+      end
   }
 
   (* -------------------------------------------------------------------------
-     Theorem O6: Irreflexivity of Membership on Sets (from axm_regularity 3.14)
+     Theorem O6: Irreflexivity of Membership on Sets (from axm_regularity)
      ------------------------------------------------------------------------- *)
   val thm_O6_ord_irreflexive : TheoremRecord = {
     id = 106,
@@ -11193,7 +11156,7 @@ struct
   }
 
   (* -------------------------------------------------------------------------
-     Theorem O7: Asymmetry of Membership (from axm_regularity 3.14)
+     Theorem O7: Asymmetry of Membership (from axm_regularity)
      ------------------------------------------------------------------------- *)
   val thm_O7_ord_asymmetric : TheoremRecord = {
     id = 107,
@@ -11223,8 +11186,8 @@ struct
 
   (* -------------------------------------------------------------------------
      Lemma L1 (lem_ord_elem_linearity): Independent Founded Element-Linearity
-     Proved directly from Class Regularity (axm_regularity 3.14), O5 (Heredity),
-     and O6 (Irreflexivity) by double minimal-counterexample induction BEFORE O9.
+     Proved directly from Class Regularity (axm_regularity), thm_o5_ord_heredity (Heredity),
+     and thm_o6_ord_irreflexive (Irreflexivity) by double minimal-counterexample induction BEFORE thm_o9_ord_ssub_in.
      ------------------------------------------------------------------------- *)
   val lem_ord_elem_linearity : TheoremRecord = {
     id = 113,
@@ -11237,9 +11200,9 @@ struct
 
   (* -------------------------------------------------------------------------
      Theorem O9: Strict Subclass Between Ordinal Classes Implies Membership
-     Depends ONLY on O5 (Heredity), L1 (lem_ord_elem_linearity), and Class
-     Regularity (axm_regularity 3.14) on the nonempty class D = b \ a.
-     Does NOT depend on O10 (acyclic proof dependency graph).
+     Depends ONLY on thm_o5_ord_heredity (Heredity), lem_ord_elem_linearity, and Class
+     Regularity (axm_regularity) on the nonempty class D = b \ a.
+     Does NOT depend on thm_o10_ord_trichotomy (acyclic proof dependency graph).
      ------------------------------------------------------------------------- *)
   val thm_O9_ord_ssub_in : TheoremRecord = {
     id = 109,
@@ -11257,8 +11220,8 @@ struct
   }
 
   (* -------------------------------------------------------------------------
-     Theorem O9a (Set-Ordinal Instance): Strict Subset Between Set Ordinals
-     Explicitly specializes O9 to set ordinals a, b (isSet(a) /\ isSet(b)).
+     Theorem thm_o9_set_instance (Set-Ordinal Instance): Strict Subset Between Set Ordinals
+     Explicitly specializes thm_o9_ord_ssub_in to set ordinals a, b (isSet(a) /\ isSet(b)).
      ------------------------------------------------------------------------- *)
   val thm_O9_set_instance : TheoremRecord = {
     id = 114,
@@ -11279,10 +11242,29 @@ struct
                  Snd (Snd (Var "hSetSSub"))))))
   }
 
+  (* thm_o11_on_ord_class is used in the specialization of thm_o9_ord_ssub_in to On. If b lies in an
+     ordinal a, then b is a set witnessed by a, and thm_o5_ord_heredity gives Ord(b). *)
+  val thm_O11_on_ord_class : TheoremRecord =
+    let
+      val on = Const "On" and a = Var "a" and b = Var "b"
+      val ordinalA = Snd (Let ("member", And (IsSet a) (Ord a), Var "ha", Var "member"))
+      val setB = ExIntro ("container", TClass, In b (Var "container")) a (Var "hb")
+      val ordinalB = App (App (App (App (#proofProgram thm_O5_ord_heredity, a), b),
+                               ordinalA), Var "hb")
+      val transOn = Lam ("a", TClass, Lam ("ha", In a on,
+        Lam ("b", TClass, Lam ("hb", In b a, Pair (setB, ordinalB)))))
+      val transA = Fst (App (Fst (App (#proofProgram def_31_ord, a)), ordinalA))
+    in {
+      id = 111,
+      name = "thm_o11_on_ord_class",
+      statement = Ord on,
+      proofProgram = Pair (transOn, Lam ("a", TClass, Lam ("ha", In a on, transA)))
+    } end
+
   (* -------------------------------------------------------------------------
-     Theorem O9b (Proper Ordinal-Class Instance On):
-     Specializes O9 to b := On (where On is a proper ordinal class, so On \ a
-     is a proper class requiring Class Regularity 3.14 axm_regularity rather than set regularity):
+     Theorem thm_o9_proper_on_instance (Proper Ordinal-Class Instance On):
+     Specializes thm_o9_ord_ssub_in to b := On (where On is a proper ordinal class, so On \ a
+     is a proper class requiring Class Regularity axm_regularity rather than set regularity):
      forall a:Class. Ord(a) /\ (a ssub On) -> a in On.
      ------------------------------------------------------------------------- *)
   val thm_O9_proper_on_instance : TheoremRecord = {
@@ -11296,12 +11278,12 @@ struct
       Lam ("a", TClass,
         Lam ("hHyp", And (Ord (Var "a")) (App (App (Const "StrictSub", Var "a"), Const "On")),
           App (App (App (#proofProgram thm_O9_ord_ssub_in, Var "a"), Const "On"),
-               Pair (Fst (Var "hHyp"), Pair (Const "pst_on_ord_class", Snd (Var "hHyp"))))))
+               Pair (Fst (Var "hHyp"), Pair (#proofProgram thm_O11_on_ord_class, Snd (Var "hHyp"))))))
   }
 
   (* -------------------------------------------------------------------------
      Theorem O10: Trichotomy of Set Ordinals
-     Proved acyclically from O8 (Intersection), O9 (Strict Subclass), and O6 (Irreflexivity)
+     Proved acyclically from thm_o8_ord_inter (Intersection), thm_o9_ord_ssub_in (Strict Subclass), and thm_o6_ord_irreflexive (Irreflexivity)
      applied to d = a cap b.
      ------------------------------------------------------------------------- *)
   val thm_O10_ord_trichotomy : TheoremRecord = {
@@ -11321,34 +11303,21 @@ struct
                  Var "hHyp"))))
   }
 
-  (* -------------------------------------------------------------------------
-     Theorem O11: Class of All Set Ordinals is Transitive & Ordinal Class (DefOrdinals 3.20 def_unary_intersection)
-     ------------------------------------------------------------------------- *)
-  val thm_O11_on_ord_class : TheoremRecord = {
-    id = 111,
-    name = "thm_o11_on_ord_class",
-    statement = stmt_O11_type,
-    proofProgram =
-      Pair (
-        Const "pst_on_trans",
-        Const "pst_on_elements_ord"
-      )
-  }
+  (* Proper(On) means that assuming Set(On) leads to false. The ordinal theorem for On then
+     places On in itself, contradicting thm_o6_ord_irreflexive for the assumed set On. *)
+  val thm_O12_burali_forti : TheoremRecord =
+    let
+      val on = Const "On"
+      val self = Let ("self", In on on, Pair (Var "small", #proofProgram thm_O11_on_ord_class), Var "self")
+    in {
+      id = 112,
+      name = "thm_o12_burali_forti",
+      statement = IsProper on,
+      proofProgram = Lam ("small", IsSet on,
+        App (App (App (#proofProgram thm_O6_ord_irreflexive, on), Var "small"), self))
+    } end
 
-  (* -------------------------------------------------------------------------
-     Theorem O12: Burali-Forti Paradox -- On is a Proper Class (ThmOrdinalsProperClass 3.21 def_big_domain)
-     Proof: ~ isSet(On) /\ isProper(On), derived from O11 and O6.
-     ------------------------------------------------------------------------- *)
-  val thm_O12_burali_forti : TheoremRecord = {
-    id = 112,
-    name = "thm_o12_burali_forti",
-    statement = And (Impl (IsSet (Const "On")) (Const "False")) (IsProper (Const "On")),
-    proofProgram =
-      App (App (Const "pst_burali_forti_from_o11_o6", #proofProgram thm_O11_on_ord_class),
-           #proofProgram thm_O6_ord_irreflexive)
-  }
-
-  (* List of the 12 primary Ordinal Theorems O1--O12 *)
+  (* List of the 12 primary Ordinal Theorems listed below *)
   val allOrdinalTheorems : TheoremRecord list = [
     thm_O1_empty_trans,
     thm_O2_empty_ord,
@@ -11364,7 +11333,7 @@ struct
     thm_O12_burali_forti
   ]
 
-  (* Auxiliary records verifying the acyclic lemma L1 and separate set/proper-class O9 instances *)
+  (* Auxiliary records verifying the acyclic lemma lem_ord_elem_linearity and separate set/proper-class thm_o9_ord_ssub_in instances *)
   val auxiliaryOrdinalRecords : TheoremRecord list = [
     lem_ord_elem_linearity,
     thm_O9_set_instance,
@@ -23876,7 +23845,7 @@ struct
       )
     )
 
-  (* 3.37 def_semi_singleton Elimination / Characterization:
+  (* def_semi_singleton Elimination / Characterization:
      forall (s:Class) (x:Class) (y:Class),
        (forall (u:Class) (v:Class), u in s -> v in s -> u = v) ->
        x in s -> y in s -> x = y *)
@@ -23893,7 +23862,7 @@ struct
               ELam ("hy", TIn (FVar "y", FVar "s"),
                 EApp (EApp (ETApp (ETApp (EVar "hSemi", FVar "x"), FVar "y"), EVar "hx"), EVar "hy")))))))
 
-  (* 3.38 def_semi_singleton_subclass Projection:
+  (* def_semi_singleton_subclass Projection:
      forall (s:Class) (A:Class),
        (s c= A /\ (forall (u:Class) (v:Class), u in s -> v in s -> u = v)) ->
        (s c= A /\ (forall (u:Class) (v:Class), u in s -> v in s -> u = v)) *)
@@ -23909,7 +23878,7 @@ struct
                   TArrow (TIn (FVar "v", FVar "s"), TEq (FVar "u", FVar "v")))))),
           EPair (EFst (EVar "hSss"), ESnd (EVar "hSss")))))
 
-  (* 3.52 def_class_lists Closure Step over Dunaev Tagged Ordered Pairs:
+  (* def_class_lists Closure Step over Dunaev Tagged Ordered Pairs:
      forall (A:Class) (L:Class) (x:Class) (xs:Class),
        (forall (a:Class) (l:Class), a in A -> l in L -> [a, l]_D in L) ->
        (x in A /\ xs in L) -> [x, xs]_D in L *)
@@ -23927,7 +23896,7 @@ struct
               ELam ("hPair", TProd (TIn (FVar "x", FVar "A"), TIn (FVar "xs", FVar "L")),
                 EApp (EApp (ETApp (ETApp (EVar "hStep", FVar "x"), FVar "xs"), EFst (EVar "hPair")), ESnd (EVar "hPair"))))))))
 
-  (* 3.71 def_class_universe / 3.72 thm_universal_class_is_class_universe Tight Grothendieck Universe Indexed-Union Closure:
+  (* def_class_universe / thm_universal_class_is_class_universe Tight Grothendieck Universe Indexed-Union Closure:
      forall (U:Class) (F:Class),
        (forall (B:Class), B c= U -> U(B) in U) ->
        F c= U -> U(F) in U *)
@@ -24279,7 +24248,7 @@ struct
                 end)))
         end))
 
-  (* Limit Ordinal Membership and Successor Closure Projection (thm_221, Entry 3.82 def_limit_ordinal):
+  (* Limit Ordinal Membership and Successor Closure Projection (thm_221, Entry def_limit_ordinal):
      forall (kap:Class) (b:Class),
        ((Ord(kap) /\ (0 in kap /\ (forall (a:Class), a in kap -> Succ(a) in kap))) /\ b in kap) ->
        (Ord(kap) /\ (0 in kap /\ Succ(b) in kap)) *)
@@ -24312,7 +24281,7 @@ struct
               EApp (ESnd (EVar "h"), EApp (EFst (EVar "h"), EVar "hxU"))))
         end))
 
-  (* Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (thm_223, Entry 3.91 thm_universe_inter_on_is_limit_ordinal):
+  (* Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (thm_223, Entry thm_universe_inter_on_is_limit_ordinal):
      forall (U:Class) (kap:Class) (a:Class),
        (((a in kap -> Succ(a) in U) /\
          (Succ(a) in U -> kap in kap)) /\
@@ -24334,7 +24303,7 @@ struct
                           EApp (EFst (EFst (EVar "h")), ESnd (ESnd (EVar "h"))))))
           end)))
 
-  (* Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (thm_224, Entry 3.92 thm_von_neumann_stage_sub_universe):
+  (* Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (thm_224, Entry thm_von_neumann_stage_sub_universe):
      forall (U:Class) (Vstage:Class) (kap:Class) (a:Class) (x:Class),
        (((a in kap -> ValOf(Vstage, a) in U) /\
          (ValOf(Vstage, a) in U -> (x in ValOf(Vstage, a) -> x in U))) /\
@@ -25086,7 +25055,7 @@ struct
       mkDefinitionalIffProof "U" lhs rhs
     end
 
-  (* MKTD3-system proofs of the components of thm_universal_class_is_class_universe (3.72: V class-universe) *)
+  (* MKTD3-system proofs of the components of thm_universal_class_is_class_universe (V class-universe) *)
   val proofUnivIsTransitive : Expr =
     let
       val rawSub =
@@ -25154,7 +25123,7 @@ struct
   val _ = registerAxiom ("pst_univ_hereditary", THereditary CUniv)
   val _ = registerAxiom ("pst_univ_tight", TTight CUniv)
 
-  (* Theorem 3.72 (thm_universal_class_is_class_universe): (V class-universe) *)
+  (* Theorem (thm_universal_class_is_class_universe): (V class-universe) *)
   val proofUniversalClassIsClassUniverse : Expr =
     let
       val sixConjuncts =
@@ -26211,7 +26180,7 @@ struct
       is_infix = false,
       params = ["x"],
       rhs = PFExists ("Y", PFIn (PVar "x", PVar "Y")),
-      description = "3.02 def_is_set: Being a set (element of some class): set(x) <-> exists(Y:Class), (x in Y)"
+      description = "def_is_set: Being a set (element of some class): set(x) <-> exists(Y:Class), (x in Y)"
     }
 
   val (store_2, def_proper) =
@@ -26220,7 +26189,7 @@ struct
       is_infix = false,
       params = ["X"],
       rhs = PFNot (mk_pred_formula store_1 "set" [PVar "X"]),
-      description = "3.03 def_is_proper_class: Being a proper class: proper(X) <-> ~set(X)"
+      description = "def_is_proper_class: Being a proper class: proper(X) <-> ~set(X)"
     }
 
   val (store_3, def_empty_set) =
@@ -26228,7 +26197,7 @@ struct
       name = g_empty_set,
       params = [],
       rhs = PCompr ("x", PFBot),
-      description = "3.04 def_empty_set: Empty set: EmptySet = {x:Class | False}"
+      description = "def_empty_set: Empty set: EmptySet = {x:Class | False}"
     }
 
   val (store_4, def_universal_class) =
@@ -26236,7 +26205,7 @@ struct
       name = "V",
       params = [],
       rhs = PCompr ("x", PFTop),
-      description = "3.05 def_universal_class: Universal class: V = {x:Class | True}"
+      description = "def_universal_class: Universal class: V = {x:Class | True}"
     }
 
   val (store_5, def_subclass) =
@@ -26245,7 +26214,7 @@ struct
       is_infix = true,
       params = ["A", "B"],
       rhs = PFForall ("z", PFImp (PFIn (PVar "z", PVar "A"), PFIn (PVar "z", PVar "B"))),
-      description = "3.06 def_subclass: Subclass relation: (A <= B) <-> forall(z:Class), ((z in A) -> (z in B))"
+      description = "def_subclass: Subclass relation: (A <= B) <-> forall(z:Class), ((z in A) -> (z in B))"
     }
 
   val (store_6, def_bin_union) =
@@ -26253,7 +26222,7 @@ struct
       name = g_union,
       params = ["A", "B"],
       rhs = PCompr ("z", PFOr (PFIn (PVar "z", PVar "A"), PFIn (PVar "z", PVar "B"))),
-      description = "3.54 def_binary_union: Binary union of classes: (A U B) = {z:Class | (z in A) \\/ (z in B)}"
+      description = "def_binary_union: Binary union of classes: (A U B) = {z:Class | (z in A) \\/ (z in B)}"
     }
 
   val (store_7, def_transitive) =
@@ -26263,7 +26232,7 @@ struct
       params = ["A"],
       rhs = PFForall ("x", PFImp (PFIn (PVar "x", PVar "A"),
                                   mk_pred_formula store_6 g_subset_of_or_equal_to [PVar "x", PVar "A"])),
-      description = "3.15 def_transitive_class: Transitive class predicate: Tr(A) <-> forall(x:Class), ((x in A) -> (x <= A))"
+      description = "def_transitive_class: Transitive class predicate: Tr(A) <-> forall(x:Class), ((x in A) -> (x <= A))"
     }
 
   val (store_8, def_ordinal) =
@@ -26274,7 +26243,7 @@ struct
       rhs = PFAnd (mk_pred_formula store_7 "Tr" [PVar "A"],
                    mk_bounded_forall ("x", PVar "A",
                                       mk_pred_formula store_7 "Tr" [PVar "x"])),
-      description = "3.16 def_ordinal_class: Ordinal class predicate: Ord(A) <-> (Tr(A) /\\ forall(x:Class), ((x in A) -> Tr(x)))"
+      description = "def_ordinal_class: Ordinal class predicate: Ord(A) <-> (Tr(A) /\\ forall(x:Class), ((x in A) -> Tr(x)))"
     }
 
   val (store_9, def_singleton) =
@@ -26282,7 +26251,7 @@ struct
       name = "Singleton",
       params = ["a"],
       rhs = PCompr ("x", PFEq (PVar "x", PVar "a")),
-      description = "3.50 def_singleton_set: Singleton class: Singleton(a) = {x:Class | (x = a)}"
+      description = "def_singleton_set: Singleton class: Singleton(a) = {x:Class | (x = a)}"
     }
 
   val (store_10, def_ind) =
@@ -26295,7 +26264,7 @@ struct
                      PFIn (mk_const_term store_9 g_union
                              [PVar "a", mk_const_term store_9 "Singleton" [PVar "a"]],
                            PVar "X"))),
-      description = "3.58 def_inductive_class: Is successor-inductive (Peano 0-successor-inductive) class predicate: Ind(X) <-> (EmptySet in X) /\\ forall(a:Class), ((a in X) -> ((a U Singleton(a)) in X))"
+      description = "def_inductive_class: Is successor-inductive (Peano 0-successor-inductive) class predicate: Ind(X) <-> (EmptySet in X) /\\ forall(a:Class), ((a in X) -> ((a U Singleton(a)) in X))"
     }
 
   val (store_11, def_omega) =
@@ -26306,7 +26275,7 @@ struct
               PFForall ("Q",
                 PFImp (mk_pred_formula store_10 "Ind" [PVar "Q"],
                        PFIn (PVar "x", PVar "Q")))),
-      description = "3.59 def_omega: Smallest successor-inductive ordinal and subseteq-minimal successor-inductive (Peano-inductive) class: omega = {x:Class | forall(Q:Class), (Ind(Q) -> (x in Q))}"
+      description = "def_omega: Smallest successor-inductive ordinal and subseteq-minimal successor-inductive (Peano-inductive) class: omega = {x:Class | forall(Q:Class), (Ind(Q) -> (x in Q))}"
     }
 
   val standard_store : theory_store = store_11
@@ -26420,7 +26389,7 @@ end;
 (* HOLDefinitions :> HOL_DEFINITIONS                                          *)
 (*                                                                            *)
 (* Extends HOLDefinitions.standard_store with the 1-level-deep universe       *)
-(* definitions required by 3.71 def_class_universe:                      *)
+(* definitions required by def_class_universe:                      *)
 (*   - Pow(K) = {x:Class | (x <= K)}                                          *)
 (*   - UPair(A, B) = {x:Class | (x = A) \/ (x = B)}                           *)
 (*   - Hereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A))) *)
@@ -26454,25 +26423,25 @@ struct
   val s_sub = g_subset_of_or_equal_to
   val s_omega = g_greek_small_omega
 
-  (* 1. 3.105 def_power_class: Pow(K) = {x:Class | (x <= K)} *)
+  (* 1. def_power_class: Pow(K) = {x:Class | (x <= K)} *)
   val (u_store_1, def_pow) =
     new_term_definition standard_store {
       name = "Pow",
       params = ["K"],
       rhs = PCompr ("x", mk_pred_formula standard_store s_sub [PVar "x", PVar "K"]),
-      description = "3.16 def_ordinal_class: Power class: Pow(K) = {x:Class | (x <= K)}"
+      description = "def_ordinal_class: Power class: Pow(K) = {x:Class | (x <= K)}"
     }
 
-  (* 2. 3.51 def_unordered_pair: UPair(A, B) = {x:Class | (x = A) \/ (x = B)} *)
+  (* 2. def_unordered_pair: UPair(A, B) = {x:Class | (x = A) \/ (x = B)} *)
   val (u_store_2, def_upair) =
     new_term_definition u_store_1 {
       name = "UPair",
       params = ["A", "B"],
       rhs = PCompr ("x", PFOr (PFEq (PVar "x", PVar "A"), PFEq (PVar "x", PVar "B"))),
-      description = "3.51 def_unordered_pair: Unordered pair class: UPair(A, B) = {x:Class | (x = A) \\/ (x = B)}"
+      description = "def_unordered_pair: Unordered pair class: UPair(A, B) = {x:Class | (x = A) \\/ (x = B)}"
     }
 
-  (* 3. 3.46 def_hereditary_class:
+  (* 3. def_hereditary_class:
         Hereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A))) *)
   val (u_store_3, def_hereditary) =
     new_pred_definition u_store_2 {
@@ -26484,10 +26453,10 @@ struct
                 PFForall ("X",
                   PFImp (mk_pred_formula u_store_2 s_sub [PVar "X", PVar "B"],
                          PFIn (PVar "X", PVar "A"))))),
-      description = "3.46 def_hereditary_class: Hereditary class predicate: Hereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A)))"
+      description = "def_hereditary_class: Hereditary class predicate: Hereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A)))"
     }
 
-  (* 4. 3.47 def_powerful_class:
+  (* 4. def_powerful_class:
         Powerful(U) <-> forall(B:Class), ((B in U) -> (Pow(B) in U)) *)
   val (u_store_4, def_powerful) =
     new_pred_definition u_store_3 {
@@ -26497,10 +26466,10 @@ struct
       rhs = PFForall ("B",
               PFImp (PFIn (PVar "B", PVar "U"),
                      PFIn (mk_const_term u_store_3 "Pow" [PVar "B"], PVar "U"))),
-      description = "3.47 def_powerful_class: Powerful class predicate: Powerful(U) <-> forall(B:Class), ((B in U) -> (Pow(B) in U))"
+      description = "def_powerful_class: Powerful class predicate: Powerful(U) <-> forall(B:Class), ((B in U) -> (Pow(B) in U))"
     }
 
-  (* 5. 3.48 def_pairful_class:
+  (* 5. def_pairful_class:
         Pairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\ (B in U)) -> (UPair(A, B) in U)) *)
   val (u_store_5, def_pairful) =
     new_pred_definition u_store_4 {
@@ -26511,10 +26480,10 @@ struct
               PFForall ("B",
                 PFImp (PFAnd (PFIn (PVar "A", PVar "U"), PFIn (PVar "B", PVar "U")),
                        PFIn (mk_const_term u_store_4 "UPair" [PVar "A", PVar "B"], PVar "U")))),
-      description = "3.48 def_pairful_class: Pairful class predicate: Pairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\\ (B in U)) -> (UPair(A, B) in U))"
+      description = "def_pairful_class: Pairful class predicate: Pairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\\ (B in U)) -> (UPair(A, B) in U))"
     }
 
-  (* 6. 3.44 def_card_less (primitive projection for Tight):
+  (* 6. def_card_less (primitive projection for Tight):
         CardLess(B, U) <-> ((B <= U) /\ ~(U <= B)) *)
   val (u_store_6, def_card_less) =
     new_pred_definition u_store_5 {
@@ -26523,10 +26492,10 @@ struct
       params = ["B", "U"],
       rhs = PFAnd (mk_pred_formula u_store_5 s_sub [PVar "B", PVar "U"],
                    PFNot (mk_pred_formula u_store_5 s_sub [PVar "U", PVar "B"])),
-      description = "3.44 def_card_less: Strict sub-size relation on classes: CardLess(B, U)"
+      description = "def_card_less: Strict sub-size relation on classes: CardLess(B, U)"
     }
 
-  (* 7. 3.49 def_tight_class:
+  (* 7. def_tight_class:
         Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U))) *)
   val (u_store_7, def_tight) =
     new_pred_definition u_store_6 {
@@ -26537,10 +26506,10 @@ struct
               PFImp (mk_pred_formula u_store_6 s_sub [PVar "B", PVar "U"],
                      PFIff (mk_pred_formula u_store_6 "CardLess" [PVar "B", PVar "U"],
                             PFIn (PVar "B", PVar "U")))),
-      description = "3.49 def_tight_class: Tight class predicate: Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U)))"
+      description = "def_tight_class: Tight class predicate: Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U)))"
     }
 
-  (* 8. 3.71 def_class_universe:
+  (* 8. def_class_universe:
         class-universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
   val (u_store_8, def_class_universe) =
     new_pred_definition u_store_7 {
@@ -26563,7 +26532,7 @@ struct
               ),
               mk_pred_formula u_store_7 "Pairful" [PVar "U"]
             ),
-      description = "3.71 def_class_universe: Grothendieck Universe class predicate: class-universe(U) <-> (((omega in U) /\\ (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))))) /\\ Pairful(U))"
+      description = "def_class_universe: Grothendieck Universe class predicate: class-universe(U) <-> (((omega in U) /\\ (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))))) /\\ Pairful(U))"
     }
 
   val (universe_store, def_universe) =

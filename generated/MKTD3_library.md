@@ -747,27 +747,27 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-082 `thm_family_value_eval` (Derived)
 
 - **Identifier:** `thm_family_value_eval` (`NBG-082`, kind: `Derived`)
-- **Statement (Unicode):** `Π(F:Class), Π(x:Class), Π(z:Class), Π(s:Class), Π(u:Class), (((s ⊆ z) × ((u ∈ ValOf(F, x)) → (u ∈ s))) → ((u ∈ ValOf(F, x)) → (u ∈ z)))`
-- **Statement (ASCII):** `Pi(F:Class), Pi(x:Class), Pi(z:Class), Pi(s:Class), Pi(u:Class), (((s c= z) * ((u in ValOf(F, x)) -> (u in s))) -> ((u in ValOf(F, x)) -> (u in z)))`
-- **Proof Term:** `(λ(F:Class). (λ(x:Class). (λ(z:Class). (λ(s:Class). (λ(u:Class). (λ(hFam:((s ⊆ z) × ((u ∈ ValOf(F, x)) → (u ∈ s)))). (λ(hUinVal:(u ∈ ValOf(F, x))). (((fst((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) s) z)) fst(hFam)) u) (snd(hFam) hUinVal)))))))))`
+- **Statement (Unicode):** `Π(F:Class), Π(x:Class), Π(z:Class), ((x ∈ Dom(F)) → ((Π(s:Class), ((DOPair(x, s) ∈ F) → (s ⊆ z))) → (ValOf(F, x) ⊆ z)))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(x:Class), Pi(z:Class), ((x in Dom(F)) -> ((Pi(s:Class), ((DOPair(x, s) in F) -> (s c= z))) -> (ValOf(F, x) c= z)))`
+- **Proof Term:** `(λ(F:Class). (λ(x:Class). (λ(z:Class). (λ(hx:(x ∈ Dom(F))). (λ(bound:Π(s:Class), ((DOPair(x, s) ∈ F) → (s ⊆ z))). (snd((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) ValOf(F, x)) z)) (λ(u:Class). (λ(hu:(u ∈ ValOf(F, x))). (((snd(let m:(set(u) × (Π(C:Prop), (((Π(C:Prop), ((Π(s:Class), (((DOPair(x, s) ∈ F) × (u ∈ s)) → C)) → C)) → C) → ((((Π(C:Prop), ((Π(s:Class), ((DOPair(x, s) ∈ F) → C)) → C)) → 𝟘) → C) → C)))) = hu in m) (u ∈ z)) (λ(e:Π(C:Prop), ((Π(s:Class), (((DOPair(x, s) ∈ F) × (u ∈ s)) → C)) → C)). ((e (u ∈ z)) (λ(s:Class). (λ(hs:((DOPair(x, s) ∈ F) × (u ∈ s))). (((fst((((λ(X:Class). (λ(Y:Class). ⟨(λ(h:(X ⊆ Y)). let res:Π(z:Class), ((z ∈ X) → (z ∈ Y)) = h in res), (λ(h:Π(z:Class), ((z ∈ X) → (z ∈ Y))). let res:(X ⊆ Y) = h in res)⟩)) s) z)) ((bound s) fst(hs))) u) snd(hs))))))) (λ(absent:((Π(C:Prop), ((Π(s:Class), ((DOPair(x, s) ∈ F) → C)) → C)) → 𝟘)). let bottom:Π(P:Prop), P = (absent snd(let d:(set(x) × (Π(C:Prop), ((Π(s:Class), ((DOPair(x, s) ∈ F) → C)) → C))) = hx in d)) in (bottom (u ∈ z))))))))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
 ### NBG-083 `thm_sigma_model_proj` (Derived)
 
 - **Identifier:** `thm_sigma_model_proj` (`NBG-083`, kind: `Derived`)
-- **Statement (Unicode):** `Π(B:Class), Π(x:Class), Π(y:Class), ((((DOPair(x, y) ∈ SigmaModel(B)) → ((x ∈ Dom(B)) × (y ∈ ValOf(B, x)))) × (DOPair(x, y) ∈ SigmaModel(B))) → ((x ∈ Dom(B)) × (y ∈ ValOf(B, x))))`
-- **Statement (ASCII):** `Pi(B:Class), Pi(x:Class), Pi(y:Class), ((((DOPair(x, y) in SigmaModel(B)) -> ((x in Dom(B)) * (y in ValOf(B, x)))) * (DOPair(x, y) in SigmaModel(B))) -> ((x in Dom(B)) * (y in ValOf(B, x))))`
-- **Proof Term:** `(λ(B:Class). (λ(x:Class). (λ(y:Class). (λ(h:(((DOPair(x, y) ∈ SigmaModel(B)) → ((x ∈ Dom(B)) × (y ∈ ValOf(B, x)))) × (DOPair(x, y) ∈ SigmaModel(B)))). (fst(h) snd(h))))))`
+- **Statement (Unicode):** `Π(B:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ SigmaModel(B)) → ((x ∈ Dom(B)) × (y ∈ ValOf(B, x))))`
+- **Statement (ASCII):** `Pi(B:Class), Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in SigmaModel(B)) -> ((x in Dom(B)) * (y in ValOf(B, x))))`
+- **Proof Term:** `(λ(B:Class). (λ(x:Class). (λ(y:Class). (λ(p:(DOPair(x, y) ∈ SigmaModel(B))). p))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
 ### NBG-084 `thm_pi_model_elim` (Derived)
 
 - **Identifier:** `thm_pi_model_elim` (`NBG-084`, kind: `Derived`)
-- **Statement (Unicode):** `Π(B:Class), Π(f:Class), Π(x:Class), (((Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u)))) × (x ∈ Dom(B))) → (ValOf(f, x) ∈ ValOf(B, x)))`
-- **Statement (ASCII):** `Pi(B:Class), Pi(f:Class), Pi(x:Class), (((Pi(u:Class), ((u in Dom(B)) -> (ValOf(f, u) in ValOf(B, u)))) * (x in Dom(B))) -> (ValOf(f, x) in ValOf(B, x)))`
-- **Proof Term:** `(λ(B:Class). (λ(f:Class). (λ(x:Class). (λ(hPi:((Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u)))) × (x ∈ Dom(B)))). ((fst(hPi) x) snd(hPi))))))`
+- **Statement (Unicode):** `Π(B:Class), Π(f:Class), Π(x:Class), ((f ∈ PiModel(B)) → ((x ∈ Dom(B)) → (ValOf(f, x) ∈ ValOf(B, x))))`
+- **Statement (ASCII):** `Pi(B:Class), Pi(f:Class), Pi(x:Class), ((f in PiModel(B)) -> ((x in Dom(B)) -> (ValOf(f, x) in ValOf(B, x))))`
+- **Proof Term:** `(λ(B:Class). (λ(f:Class). (λ(x:Class). (λ(hf:(f ∈ PiModel(B))). (snd(let p:(set(f) × (Π(u:Class), ((u ∈ Dom(B)) → (ValOf(f, u) ∈ ValOf(B, u))))) = hf in p) x)))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -1746,10 +1746,10 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-315 `thm_pigraph_empty_domain` (Derived)
 
 - **Identifier:** `thm_pigraph_empty_domain` (`NBG-315`, kind: `Derived`)
-- **Statement (Unicode):** `Π(B:Class), ((Π(x:Class), ((x ∈ Dom(B)) → 𝟘)) → (∅ ∈ PiGraph(B)))`
-- **Statement (ASCII):** `Pi(B:Class), ((Pi(x:Class), ((x in Dom(B)) -> Void)) -> (EmptySet in PiGraph(B)))`
-- **Proof Term:** `(λ(B:Class). (λ(hNoDom:Π(x:Class), ((x ∈ Dom(B)) → 𝟘)). ⟨pst_empty_set, ⟨(λ(p:Class). (λ(hp:(p ∈ ∅)). pst_false_elim(Π(C:Prop), ((Π(x:Class), ((Π(C:Prop), ((Π(y:Class), (((p = DOPair(x, y)) × ((x ∈ Dom(B)) × (y ∈ ValOf(B, x)))) → C)) → C)) → C)) → C), pst_empty_no_elements(p, hp)))), ⟨(λ(x:Class). (λ(hx:(x ∈ Dom(B))). pst_false_elim(Π(C:Prop), ((Π(y:Class), ((DOPair(x, y) ∈ ∅) → C)) → C), ((hNoDom x) hx)))), (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h:((DOPair(x, y) ∈ ∅) × (DOPair(x, z) ∈ ∅))). pst_false_elim((y = z), pst_empty_no_elements(DOPair(x, y), fst(h)))))))⟩⟩⟩))`
-- **Axioms Used:** `pst_empty_set, pst_false_elim, pst_empty_no_elements`
+- **Statement (Unicode):** `Π(B:Class), ((∅ ∈ PiGraph(B)) ↔ (Dom(B) = ∅))`
+- **Statement (ASCII):** `Pi(B:Class), ((EmptySet in PiGraph(B)) <-> (Dom(B) = EmptySet))`
+- **Proof Term:** `(λ(B:Class). ⟨(λ(section:(∅ ∈ PiGraph(B))). let total:Π(x:Class), ((x ∈ Dom(B)) → Π(C:Prop), ((Π(y:Class), ((DOPair(x, y) ∈ ∅) → C)) → C)) = fst(snd(snd(let _pg:(set(∅) × ((Π(p:Class), ((p ∈ ∅) → Π(C:Prop), ((Π(x:Class), ((Π(C:Prop), ((Π(y:Class), (((p = DOPair(x, y)) × ((x ∈ Dom(B)) × (y ∈ ValOf(B, x)))) → C)) → C)) → C)) → C))) × ((Π(x:Class), ((x ∈ Dom(B)) → Π(C:Prop), ((Π(y:Class), ((DOPair(x, y) ∈ ∅) → C)) → C))) × function(∅)))) = section in _pg))) in (axm_extensionality(Dom(B), ∅) (λ(x:Class). ⟨(λ(hx:(x ∈ Dom(B))). ((((total x) hx) (x ∈ ∅)) (λ(y:Class). (λ(entry:(DOPair(x, y) ∈ ∅)). pst_false_elim((x ∈ ∅), pst_empty_no_elements(DOPair(x, y), entry)))))), (λ(hx:(x ∈ ∅)). pst_false_elim((x ∈ Dom(B)), pst_empty_no_elements(x, hx)))⟩))), (λ(empty:(Dom(B) = ∅)). ⟨pst_empty_set, ⟨(λ(p:Class). (λ(hp:(p ∈ ∅)). pst_false_elim(Π(C:Prop), ((Π(x:Class), ((Π(C:Prop), ((Π(y:Class), (((p = DOPair(x, y)) × ((x ∈ Dom(B)) × (y ∈ ValOf(B, x)))) → C)) → C)) → C)) → C), pst_empty_no_elements(p, hp)))), ⟨(λ(x:Class). (λ(hx:(x ∈ Dom(B))). pst_false_elim(Π(C:Prop), ((Π(y:Class), ((DOPair(x, y) ∈ ∅) → C)) → C), pst_empty_no_elements(x, transport(Class, (λ(D:Class). (x ∈ D)), Dom(B), ∅, empty, hx))))), (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h:((DOPair(x, y) ∈ ∅) × (DOPair(x, z) ∈ ∅))). pst_false_elim((y = z), pst_empty_no_elements(DOPair(x, y), fst(h)))))))⟩⟩⟩)⟩)`
+- **Axioms Used:** `axm_extensionality, pst_false_elim, pst_empty_no_elements, pst_empty_set`
 - **Definitions Used:** `(none)`
 
 ### NBG-316 `thm_pigraph_set_func` (Derived)
