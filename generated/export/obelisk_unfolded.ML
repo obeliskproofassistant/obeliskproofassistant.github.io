@@ -26650,7 +26650,7 @@ sig
     | FmExists of string * ast_type * ast_fm
     | FmExistsUnique of string * ast_type * ast_fm
     | FmUnique of string * ast_type * ast_fm
-    | FmTurnstile of string list * ast_fm
+    | FmTurnstile of string * string list * ast_fm
     | FmCustom of string
 
   datatype typing_judgment =
@@ -26729,7 +26729,7 @@ struct
     | FmExists of string * ast_type * ast_fm
     | FmExistsUnique of string * ast_type * ast_fm
     | FmUnique of string * ast_type * ast_fm
-    | FmTurnstile of string list * ast_fm
+    | FmTurnstile of string * string list * ast_fm
     | FmCustom of string
 
   datatype typing_judgment =
@@ -26866,11 +26866,6 @@ struct
     (g_math_bold_small_chi, u_chi),   (* bold chi   *)
     (g_math_bold_small_sigma, u_sigma), (* bold sigma *)
     (g_math_bold_small_final_sigma, u_sigma), (* bold sigma alt *)
-    (g_math_sans_serif_italic_cap_w, "W"),     (* italic W   *)
-    (g_math_sans_serif_italic_cap_q, "Q"),     (* italic Q   *)
-    (g_math_sans_serif_italic_cap_e, "Q"),     (* italic E/Q *)
-    (g_math_sans_serif_italic_cap_t, "T"),     (* italic T   *)
-    (g_math_sans_serif_italic_cap_f, "F"),     (* italic F   *)
     (g_n_ary_product,     u_Pi),    (* product to Pi *)
     (g_white_left_pointing_triangle,     ""),      (* left triangle *)
     (g_white_right_pointing_triangle,     "")       (* right triangle *)
@@ -26901,10 +26896,10 @@ struct
       else if s = u_chi   then "\\chi"
       else if s = u_omega then "\\omega"
       else if s = u_Gamma then "\\Gamma"
-      else if s = "W" then "\\mathcal{W}"
-      else if s = "Q" then "\\mathcal{Q}"
-      else if s = "T" then "\\mathcal{T}"
-      else if s = "F" then "\\mathcal{F}"
+      else if s = g_math_script_cap_w then "\\mathcal{W}"
+      else if s = g_math_script_cap_t then "\\mathcal{T}"
+      else if s = g_script_cap_e then "\\mathcal{E}"
+      else if s = g_script_cap_f then "\\mathcal{F}"
       else if s = "V" then "\\mathrm{V}"
       else if s = ("t" ^ u_sub1) orelse s = "t1" then "t_1"
       else if s = ("t" ^ u_sub2) orelse s = "t2" then "t_2"
@@ -27079,6 +27074,10 @@ struct
     (u_psi, "\\psi"),
     (u_chi, "\\chi"),
     (u_omega, "\\omega"),
+    (g_math_script_cap_w, "\\mathcal{W}"),
+    (g_math_script_cap_t, "\\mathcal{T}"),
+    (g_script_cap_e, "\\mathcal{E}"),
+    (g_script_cap_f, "\\mathcal{F}"),
     (u_Gamma, "\\Gamma"),
     (u_sub1, "_1"),
     (u_sub2, "_2")
@@ -27127,28 +27126,6 @@ struct
           if i >= slen then
             clean_whitespace (String.concat (List.rev acc))
           else
-            let
-              val c = String.sub(norm, i)
-            in
-              (* Theory variables followed by comma: W, Q, T, F *)
-              if (c = #"W" orelse c = #"Q" orelse c = #"T" orelse c = #"F") andalso
-                 (i = 0 orelse not (is_word_char (String.sub(norm, i - 1)))) then
-                let
-                  val var_char = String.str c
-                  fun skip_sp j =
-                    if j < slen andalso is_space (String.sub(norm, j)) then skip_sp (j + 1)
-                    else j
-                  val next_j = skip_sp (i + 1)
-                in
-                  if next_j < slen andalso String.sub(norm, next_j) = #"," then
-                    loop (next_j + 1) ((",") :: ("\\mathcal{" ^ var_char ^ "}") :: acc)
-                  else
-                    process_other i acc
-                end
-              else
-                process_other i acc
-            end
-        and process_other i acc =
           let
             val c = String.sub(norm, i)
           in
@@ -27379,7 +27356,7 @@ struct
     | FmExists (v, ty, f) => "(" ^ u_ex ^ "(" ^ v ^ ":" ^ fmt_type_unicode ty ^ ")" ^ fmt_fm_unicode f ^ ")"
     | FmExistsUnique (v, ty, f) => "(" ^ u_ex ^ "!(" ^ v ^ ":" ^ fmt_type_unicode ty ^ ")" ^ fmt_fm_unicode f ^ ")"
     | FmUnique (v, ty, f) => "!(" ^ v ^ ":" ^ fmt_type_unicode ty ^ ")" ^ fmt_fm_unicode f
-    | FmTurnstile (ctx, f) => "(" ^ String.concatWith ", " ctx ^ " " ^ u_vdash ^ " " ^ fmt_fm_unicode f ^ ")"
+    | FmTurnstile (theory, ctx, f) => "(" ^ theory ^ ", [" ^ String.concatWith ", " ctx ^ "]" ^ " " ^ u_vdash ^ " " ^ fmt_fm_unicode f ^ ")"
     | FmCustom s => s
 
   and fmt_fm_latex fm =
@@ -27400,7 +27377,7 @@ struct
     | FmExists (v, ty, f) => "(\\exists (" ^ var_to_latex v ^ ":" ^ fmt_type_latex ty ^ ")" ^ fmt_fm_latex f ^ ")"
     | FmExistsUnique (v, ty, f) => "(\\exists! (" ^ var_to_latex v ^ ":" ^ fmt_type_latex ty ^ ")" ^ fmt_fm_latex f ^ ")"
     | FmUnique (v, ty, f) => "! (" ^ var_to_latex v ^ ":" ^ fmt_type_latex ty ^ ")" ^ fmt_fm_latex f
-    | FmTurnstile (ctx, f) => "(" ^ String.concatWith ", " (List.map var_to_latex ctx) ^ " \\vdash " ^ fmt_fm_latex f ^ ")"
+    | FmTurnstile (theory, ctx, f) => "(" ^ var_to_latex theory ^ ", [" ^ String.concatWith ", " (List.map var_to_latex ctx) ^ "]" ^ " \\vdash " ^ fmt_fm_latex f ^ ")"
     | FmCustom s => sml_term_to_latex s
 
   fun fmt_typing_judgments_unicode judgs =
@@ -27458,7 +27435,8 @@ struct
       val side_ok1 = is_genuine_side_condition "FFI(k, x, phi)"
       val side_ok2 = not (is_genuine_side_condition "x : Class")
 
-      val all_pass = pass1 andalso pass1_ltx andalso pass2 andalso side_ok1 andalso side_ok2
+      val theories_ok = sml_term_to_latex ("(" ^ g_script_cap_e ^ ", F)") = "(\\mathcal{E}, F)"
+      val all_pass = theories_ok andalso pass1 andalso pass1_ltx andalso pass2 andalso side_ok1 andalso side_ok2
     in
       all_pass
     end

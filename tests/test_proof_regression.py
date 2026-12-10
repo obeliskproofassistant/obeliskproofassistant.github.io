@@ -326,7 +326,7 @@ class TestProofRegression(unittest.TestCase):
     def test_symbol_summaries_identify_the_checked_system(self):
         symbols = Path(SITE_DIR, "MKTD1/symbols")
         for slug, required in [
-            ("theory-eau", ("Earlier formulations", "unchecked postulates", "𝘍")),
+            ("theory-eau", ("Earlier formulations", "unchecked postulates", "ℱ")),
             ("conditionals-if-dep", ("Book notation", "MKTD1", "class membership")),
         ]:
             with self.subTest(slug=slug):
@@ -458,7 +458,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertTrue(Path(SITE_DIR, "MKTD3/symbols/prop-sort.html").is_file())
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertIn("¬Fm.IFV(v,𝛙)", by_name["def_class_conditional"]["formula_unicode"])
-        self.assertIn("¬Ctx.IFV(v,Γ)", by_name["axm_meta_generalisation"]["formula_unicode"])
+        self.assertIn("¬Ctx.IFV(v,C)", by_name["axm_meta_generalisation"]["formula_unicode"])
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
         self.assertIn("Fm.FFI((k:Class.Expression),x,𝛗)", by_name["axm_meta_class_comprehension"]["formula_unicode"])
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
@@ -590,8 +590,8 @@ class TestProofRegression(unittest.TestCase):
         ai_path = os.path.join(SITE_DIR, "reading-a-proof/index.html")
         with open(ai_path, "r", encoding="utf-8") as f:
             ai_html = f.read()
-        self.assertIn("variable context Δ", ai_html)
-        self.assertIn("proof context Γ", ai_html)
+        self.assertIn("variable context D", ai_html)
+        self.assertIn("proof context C", ai_html)
         self.assertIn("snd(fst(compr(x. Bot, z)) hIn)", ai_html)
         self.assertIn("MKTD3/theorems/thm_inter_subset_left.html", ai_html)
 
