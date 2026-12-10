@@ -156,7 +156,7 @@ class ObeliskREPL {
 
     if (showMktd1 && this.mktd1Entries.length > 0) {
       const filtered1 = this.mktd1Entries.filter(e => {
-        if (cat === 'definition' && e.kind !== 'definition') return false;
+        if (cat === 'definition' && !e.kind.startsWith('definition')) return false;
         if (cat === 'axiom' && e.kind !== 'axiom') return false;
         if (cat === 'rule' && e.kind !== 'rule') return false;
         if (cat === 'theorem' && e.kind !== 'theorem') return false;
@@ -572,7 +572,7 @@ class ObeliskREPL {
     }
 
     if (cmd === 'definitions') {
-      const m1 = this.mktd1Entries.filter(e => e.kind === 'definition');
+      const m1 = this.mktd1Entries.filter(e => e.kind.startsWith('definition'));
       const lines = [`Verified Kernel Definitions (MKTD1-system: ${m1.length}):`];
       for (const e of m1) {
         lines.push(`  ${e.id.padEnd(32)} : ${e.statement_unicode}`);
