@@ -44,40 +44,40 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Kernel Note:** Kernel-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
 - **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.177) (3.01-3.177)
+## 3. Set/Class-Theoretic Foundations (3.01-3.178) (3.01-3.178)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
-### 3.86 `rul_soundness_of_full_theory` — Soundness of the theory 𝘍 (Inference Rule)
+### 3.87 `rul_soundness_of_full_theory` — Soundness of the theory 𝘍 (Inference Rule)
 
-- **Identifier:** `rul_soundness_of_full_theory` (entry `3.86`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_soundness_of_full_theory` (entry `3.87`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── ⟦𝛂⟧)`
 - **Schema of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
 - **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) ⟶ φ).
 - **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
 
-### 3.87 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory 𝘍 (Statement)
+### 3.88 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory 𝘍 (Statement)
 
-- **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.87`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.88`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)⟶(𝘍,[]⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** It holds because 𝘍 is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about 𝘍, not a rule of the kernel. Negation-completeness (stm_negation_completeness_of_full_theory) mentions only ⊢ and ¬; together with soundness (rul_soundness_of_full_theory) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
 - **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](../MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
 
-### 3.88 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory 𝘍 (Statement)
+### 3.89 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory 𝘍 (Statement)
 
-- **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.88`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.89`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)((¬(𝘍,[]⊢‹¬⟦𝛗⟧›))⟶(𝘍,[]⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** 𝘍 decides every sentence: classically this is (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ). It mentions only ⊢ and ¬; stm_semantic_completeness_of_full_theory explains how it relates to semantic completeness.
 - **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](../MKTD1/statements/stm_negation_completeness_of_full_theory.html)
 
-### 3.89 `stm_base_subtheory_of_full` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
+### 3.90 `stm_base_subtheory_of_full` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
 
-- **Identifier:** `stm_base_subtheory_of_full` (entry `3.89`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_base_subtheory_of_full` (entry `3.90`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘛,Γ⊢𝛗)⟶(𝘍,Γ⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`

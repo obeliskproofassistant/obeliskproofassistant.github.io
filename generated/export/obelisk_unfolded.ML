@@ -2172,7 +2172,12 @@ struct
       in andP (classMap f (App (Const "Dom", f)) (Const "V"), oneToOne) end
 
     fun cardLessEqBody a b =
-      existsP ("g", TClass, andP (classMap (Var "g") a b, App (Const "Injective", Var "g")))
+      existsP ("G", TClass, andP (classMap (Var "G") a b, App (Const "Injective", Var "G")))
+
+    fun taggedElement a n = App (App (Const "TaggedElement", a), n)
+    fun taggedElementBody a n =
+      let fun sng t = App (Const "Singleton", t)
+      in App (App (Const "UPair", sng (sng (sng a))), n) end
 
     fun markBody a n =
       let fun sng t = App (Const "Singleton", t)
@@ -2180,12 +2185,13 @@ struct
           val header = sng (up (Const "EmptySet") n)
           val z = Var "z" and x = Var "a"
           val payload = App (Const "Kappa", Lam ("z", TClass, existsP ("a", TClass,
-                andP (inT x a, Id (TClass, z, up (sng (sng (sng x))) n)))))
+                andP (inT x a, Id (TClass, z, taggedElement x n)))))
       in App (App (Const "BinUnion", header), payload) end
     val definitionTable : Definition list = [
       (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (def_dunaev_ordered_pair); before 2026-12-03 eval
          rewrote it silently. *)
       DefOperator ("Pair", 2, dp (v 1) (v 2)),
+      DefOperator ("TaggedElement", 2, taggedElementBody (v 1) (v 2)),
       DefOperator ("Mark", 2, markBody (v 1) (v 2)),
       DefOperator ("DOPair", 2,
         let val zero = Const "EmptySet"
@@ -2196,11 +2202,10 @@ struct
       (* [WHY] #8114: the projections of MKTD1 (def_first_projection, def_second_projection,
          types/type_former_models.ML): pr_i(L) = {a | {{{{a}}}, i} in L}. *)
       DefMember ("DunaevPr1", 1, andP (App (Const "Set", m),
-        inT (App (App (Const "UPair", App (Const "Singleton", App (Const "Singleton", App (Const "Singleton", m)))),
-                  App (Const "Singleton", Const "EmptySet"))) (v 1))),
+        inT (taggedElement m (App (Const "Singleton", Const "EmptySet"))) (v 1))),
       DefMember ("DunaevPr2", 1, andP (App (Const "Set", m),
-        inT (App (App (Const "UPair", App (Const "Singleton", App (Const "Singleton", App (Const "Singleton", m)))),
-                  App (App (Const "UPair", Const "EmptySet"), App (Const "Singleton", Const "EmptySet")))) (v 1))),
+        inT (taggedElement m (App (App (Const "UPair", Const "EmptySet"),
+                                   App (Const "Singleton", Const "EmptySet")))) (v 1))),
       (* [WHY] Operator 2026-12-08: A <--> B is a type of its own, with the single constructor
          (A -> B) x (B -> A); a statement names A and B once instead of twice. *)
       DefType ("Iff", [TProp, TProp], andP (impl (v 1, v 2), impl (v 2, v 1))),
@@ -4740,6 +4745,7 @@ struct
     ("choice", Pi ("_", TClass, TClass)),
     ("UPair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Pair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
+    ("TaggedElement", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Mark", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("DOPair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("DunaevPr1", Pi ("_", TClass, TClass)),
@@ -6294,25 +6300,25 @@ struct
           App (Snd (App (App (#proofProgram def_25_subclass, value), z)), intoZ))))))
     } end
 
-  (* 83. Membership of a Dunaev pair in SigmaModel(B) computes to the two
+  (* 83. Membership of a Dunaev pair in SigmaModel(F) computes to the two
      component conditions by the dependent-sum membership definition. *)
   val thm_83_sigma_model_proj : TheoremRecord =
     let
-      val b = Var "B" and x = Var "x" and y = Var "y"
+      val b = Var "F" and x = Var "x" and y = Var "y"
       val member = In (App (App (Const "DOPair", x), y)) (App (Const "SigmaModel", b))
       val components = And (In x (App (Const "Dom", b)))
                            (In y (App (App (Const "ValOf", b), x)))
     in {
       id = 83, name = "thm_sigma_model_proj",
-      statement = Forall "B" TClass (Forall "x" TClass (Forall "y" TClass (Impl member components))),
-      proofProgram = Lam ("B", TClass, Lam ("x", TClass, Lam ("y", TClass,
+      statement = Forall "F" TClass (Forall "x" TClass (Forall "y" TClass (Impl member components))),
+      proofProgram = Lam ("F", TClass, Lam ("x", TClass, Lam ("y", TClass,
         Lam ("p", member, Var "p"))))
     } end
 
   (* 84. Apply the section supplied by membership in the pointwise PiModel. *)
   val thm_84_pi_model_elim : TheoremRecord =
     let
-      val b = Var "B" and f = Var "f" and x = Var "x"
+      val b = Var "F" and f = Var "f" and x = Var "x"
       val domain = App (Const "Dom", b)
       fun fibreAt t = In (App (App (Const "ValOf", f), t)) (App (App (Const "ValOf", b), t))
       val member = In f (App (Const "PiModel", b))
@@ -6320,9 +6326,9 @@ struct
       val parts = Let ("p", And (IsSet f) section, Var "hf", Var "p")
     in {
       id = 84, name = "thm_pi_model_elim",
-      statement = Forall "B" TClass (Forall "f" TClass (Forall "x" TClass
+      statement = Forall "F" TClass (Forall "f" TClass (Forall "x" TClass
         (Impl member (Impl (In x domain) (fibreAt x))))),
-      proofProgram = Lam ("B", TClass, Lam ("f", TClass, Lam ("x", TClass,
+      proofProgram = Lam ("F", TClass, Lam ("f", TClass, Lam ("x", TClass,
         Lam ("hf", member, App (Snd parts, x)))))
     } end
 
@@ -6804,46 +6810,46 @@ struct
   (* 104. Relationship between def_value_at_arg and def_relational_image
           on Canonical Family Records (def_family):
           forall F G x.
-            F = [I, G]_D ->
+            F = [D, G]_D ->
             ValOf(G, x) = Union(Image(G, Singleton(x))) ->
             ValOf(DunaevPr2(F), x) = Union(Image(DunaevPr2(F), Singleton(x))) *)
   val thm_104_family_value_vs_image : TheoremRecord = {
     id = 104,
     name = "thm_family_value_vs_image",
     statement =
-      Forall "I" TClass (
+      Forall "D" TClass (
         Forall "G" TClass (
           Forall "x" TClass (
             Impl (Eq (App (App (Const "ValOf", Var "G"), Var "x"))
                      (App (Const "Union", App (App (Const "Image", Var "G"), App (Const "Singleton", Var "x")))))
-                 (And (Eq (App (Const "DunaevPr2", App (App (Const "DOPair", Var "I"), Var "G"))) (Var "G"))
+                 (And (Eq (App (Const "DunaevPr2", App (App (Const "DOPair", Var "D"), Var "G"))) (Var "G"))
                       (Eq (App (App (Const "ValOf", Var "G"), Var "x"))
                           (App (Const "Union", App (App (Const "Image", Var "G"), App (Const "Singleton", Var "x"))))))))),
     proofProgram =
-      Lam ("I", TClass,
+      Lam ("D", TClass,
         Lam ("G", TClass,
           Lam ("x", TClass,
             Lam ("hValImg",
               Eq (App (App (Const "ValOf", Var "G"), Var "x"))
                  (App (Const "Union", App (App (Const "Image", Var "G"), App (Const "Singleton", Var "x")))),
               Pair (
-                App (App (Const "pst_dunaev_pr2", Var "I"), Var "G"),
+                App (App (Const "pst_dunaev_pr2", Var "D"), Var "G"),
                 Var "hValImg")))))
   }
 
   (* 105. Indexed-Union Closure of Tight Grothendieck Universes (def_class_universe, thm_universal_class_is_class_universe):
-          forall U I G.
+          forall U D G.
             (forall A B. A in U -> Subset(B, U) -> Subset(Image(B, A), U) -> Union(Image(B, A)) in U) ->
-            I in U ->
+            D in U ->
             Subset(G, U) ->
-            Subset(Image(G, I), U) ->
-            Union(Image(G, I)) in U *)
+            Subset(Image(G, D), U) ->
+            Union(Image(G, D)) in U *)
   val thm_105_tight_universe_indexed_union : TheoremRecord = {
     id = 105,
     name = "thm_tight_universe_indexed_union",
     statement =
       Forall "U" TClass (
-        Forall "I" TClass (
+        Forall "D" TClass (
           Forall "G" TClass (
             Impl (Forall "A" TClass (
                     Forall "B" TClass (
@@ -6851,13 +6857,13 @@ struct
                            (Impl (Subset (Var "B") (Var "U"))
                                  (Impl (Subset (App (App (Const "Image", Var "B"), Var "A")) (Var "U"))
                                        (In (App (Const "Union", App (App (Const "Image", Var "B"), Var "A"))) (Var "U")))))))
-                 (Impl (In (Var "I") (Var "U"))
+                 (Impl (In (Var "D") (Var "U"))
                        (Impl (Subset (Var "G") (Var "U"))
-                             (Impl (Subset (App (App (Const "Image", Var "G"), Var "I")) (Var "U"))
-                                   (In (App (Const "Union", App (App (Const "Image", Var "G"), Var "I"))) (Var "U")))))))),
+                             (Impl (Subset (App (App (Const "Image", Var "G"), Var "D")) (Var "U"))
+                                   (In (App (Const "Union", App (App (Const "Image", Var "G"), Var "D"))) (Var "U")))))))),
     proofProgram =
       Lam ("U", TClass,
-        Lam ("I", TClass,
+        Lam ("D", TClass,
           Lam ("G", TClass,
             Lam ("hTight",
               Forall "A" TClass (
@@ -6866,10 +6872,10 @@ struct
                        (Impl (Subset (Var "B") (Var "U"))
                              (Impl (Subset (App (App (Const "Image", Var "B"), Var "A")) (Var "U"))
                                    (In (App (Const "Union", App (App (Const "Image", Var "B"), Var "A"))) (Var "U")))))),
-              Lam ("hI", In (Var "I") (Var "U"),
+              Lam ("hD", In (Var "D") (Var "U"),
                 Lam ("hGSub", Subset (Var "G") (Var "U"),
-                  Lam ("hImgSub", Subset (App (App (Const "Image", Var "G"), Var "I")) (Var "U"),
-                    App (App (App (App (App (Var "hTight", Var "I"), Var "G"), Var "hI"), Var "hGSub"), Var "hImgSub"))))))))
+                  Lam ("hImgSub", Subset (App (App (Const "Image", Var "G"), Var "D")) (Var "U"),
+                    App (App (App (App (App (Var "hTight", Var "D"), Var "G"), Var "hD"), Var "hGSub"), Var "hImgSub"))))))))
   }
 
   val thm_106_dunaev_rel_inverse_involutive : TheoremRecord = {
@@ -8529,24 +8535,24 @@ struct
   }
 
   (* 231. Dependent Sum (Sigma-Type) Family Class Model Bridge (Foundations ch. 130, Entry thm_sigma_model):
-          forall B.
-            ((Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(B)) ->
-             (Sigma (x:Class). Sigma (y:Class). (x in Dom(B) /\ y in ValOf(B, x)))) /\
-            ((Sigma (x:Class). Sigma (y:Class). (x in Dom(B) /\ y in ValOf(B, x))) ->
-             (Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(B)))
+          forall F.
+            ((Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(F)) ->
+             (Sigma (x:Class). Sigma (y:Class). (x in Dom(F) /\ y in ValOf(F, x)))) /\
+            ((Sigma (x:Class). Sigma (y:Class). (x in Dom(F) /\ y in ValOf(F, x))) ->
+             (Sigma (x:Class). Sigma (y:Class). OPair(x, y) in Sigma(F)))
           [WHY] M4 (#8137): the strong Sigma is intended here; the statement is about the
           dependent pair itself and the proof projects both witnesses (Fst).
           Constructs a dependent Sigma-type proof object in MKTD3-system directly from a
-          class-membership proof OPair(x, y) in Sigma(B) (and vice versa) via definitional
+          class-membership proof OPair(x, y) in Sigma(F) (and vice versa) via definitional
           unfolding of thm_sigma_model. *)
   val thm_231_sigma_family_model_dependent_pair_bridge : TheoremRecord = {
     id = 231,
     name = "thm_sigma_family_model_dependent_pair_bridge",
     statement =
-      Forall "B" TClass (
+      Forall "F" TClass (
         let
-          val domB = App (Const "Dom", Var "B")
-          val sigB = App (Const "SigmaModel", Var "B")
+          val domB = App (Const "Dom", Var "F")
+          val sigB = App (Const "SigmaModel", Var "F")
           val classMemSigma =
             Sigma ("x", TClass,
               Sigma ("y", TClass,
@@ -8555,15 +8561,15 @@ struct
             Sigma ("x", TClass,
               Sigma ("y", TClass,
                 And (In (Var "x") domB)
-                    (In (Var "y") (App (App (Const "ValOf", Var "B"), Var "x")))))
+                    (In (Var "y") (App (App (Const "ValOf", Var "F"), Var "x")))))
         in
           IffLarge classMemSigma depSumType
         end),
     proofProgram =
-      Lam ("B", TClass,
+      Lam ("F", TClass,
         let
-          val domB = App (Const "Dom", Var "B")
-          val sigB = App (Const "SigmaModel", Var "B")
+          val domB = App (Const "Dom", Var "F")
+          val sigB = App (Const "SigmaModel", Var "F")
           val classMemSigma =
             Sigma ("x", TClass,
               Sigma ("y", TClass,
@@ -8572,7 +8578,7 @@ struct
             Sigma ("x", TClass,
               Sigma ("y", TClass,
                 And (In (Var "x") domB)
-                    (In (Var "y") (App (App (Const "ValOf", Var "B"), Var "x")))))
+                    (In (Var "y") (App (App (Const "ValOf", Var "F"), Var "x")))))
         in
           Pair (
             Lam ("w", classMemSigma,
@@ -8588,48 +8594,48 @@ struct
           [WHY] PiModel here is the historical pointwise predicate on sets,
           not MKTD1 def_dependent_product's pure function-graph carrier:
 
-          forall B f x.
-            (f in PiModel(B) /\ x in Dom(B)) ->
-            exists (y:Class). (y = ValOf(f, x) /\ y in ValOf(B, x))
+          forall F f x.
+            (f in PiModel(F) /\ x in Dom(F)) ->
+            exists (y:Class). (y = ValOf(f, x) /\ y in ValOf(F, x))
           [WHY] M4 (#8137): a proposition, so the weak existential; no proof projects y.
           Constructs a dependent existence/fiber proof in MKTD3-system directly from the
-          class-membership proof f in PiModel(B) and x in Dom(B), interpreting f in PiModel(B)
+          class-membership proof f in PiModel(F) and x in Dom(F), interpreting f in PiModel(F)
           as sethood of f together with the dependent product section
-          Pi (u:Class). (u in Dom(B) -> ValOf(f, u) in ValOf(B, u)). *)
+          Pi (u:Class). (u in Dom(F) -> ValOf(f, u) in ValOf(F, u)). *)
   val thm_232_pi_family_model_dependent_product_bridge : TheoremRecord = {
     id = 232,
     name = "thm_pi_family_model_dependent_product_bridge",
     statement =
-      Forall "B" TClass (
+      Forall "F" TClass (
         Forall "f" TClass (
           Forall "x" TClass (
             let
-              val piB = App (Const "PiModel", Var "B")
-              val domB = App (Const "Dom", Var "B")
+              val piB = App (Const "PiModel", Var "F")
+              val domB = App (Const "Dom", Var "F")
               val fx = App (App (Const "ValOf", Var "f"), Var "x")
-              val bx = App (App (Const "ValOf", Var "B"), Var "x")
+              val bx = App (App (Const "ValOf", Var "F"), Var "x")
             in
               Impl (And (In (Var "f") piB) (In (Var "x") domB))
                    (Exists "y" TClass (And (Eq (Var "y") fx) (In (Var "y") bx)))
             end))),
     proofProgram =
-      Lam ("B", TClass,
+      Lam ("F", TClass,
         Lam ("f", TClass,
           Lam ("x", TClass,
             let
-              val piB = App (Const "PiModel", Var "B")
-              val domB = App (Const "Dom", Var "B")
+              val piB = App (Const "PiModel", Var "F")
+              val domB = App (Const "Dom", Var "F")
               val fx = App (App (Const "ValOf", Var "f"), Var "x")
               val secType =
                 Pi ("u", TClass,
                   Impl (In (Var "u") domB)
                        (In (App (App (Const "ValOf", Var "f"), Var "u"))
-                           (App (App (Const "ValOf", Var "B"), Var "u"))))
+                           (App (App (Const "ValOf", Var "F"), Var "u"))))
             in
               Lam ("h", And (In (Var "f") piB) (In (Var "x") domB),
                 Let ("sec", secType,
                   Let ("member", And (IsSet (Var "f")) secType, Fst (Var "h"), Snd (Var "member")),
-                  ExIntro ("y", TClass, And (Eq (Var "y") fx) (In (Var "y") (App (App (Const "ValOf", Var "B"), Var "x"))))
+                  ExIntro ("y", TClass, And (Eq (Var "y") fx) (In (Var "y") (App (App (Const "ValOf", Var "F"), Var "x"))))
                     fx (Pair (Refl fx, App (App (Var "sec", Var "x"), Snd (Var "h"))))))
             end)))
   }
@@ -8929,7 +8935,7 @@ struct
      Totality forces a graph entry for every index, even on an empty fibre. *)
   val thm_315_pigraph_empty_domain : TheoremRecord =
     let
-      val b = Var "B"
+      val b = Var "F"
       fun dom t = App (Const "Dom", t)
       fun valOf f x = App (App (Const "ValOf", f), x)
       fun dp x y = App (App (Const "DOPair", x), y)
@@ -8970,53 +8976,53 @@ struct
     in {
       id = 315,
       name = "thm_pigraph_empty_domain",
-      statement = Forall "B" TClass (Iff section emptyDomain),
-      proofProgram = Lam ("B", TClass, Pair (forward, backward))
+      statement = Forall "F" TClass (Iff section emptyDomain),
+      proofProgram = Lam ("F", TClass, Pair (forward, backward))
     } end
 
-  (* 316. #8157 PiGraph elimination: a member of PiGraph(B) is a set and single-valued.
-          forall B f. f in PiGraph(B) -> (Set(f) /\ Func(f)) *)
+  (* 316. #8157 PiGraph elimination: a member of PiGraph(F) is a set and single-valued.
+          forall F f. f in PiGraph(F) -> (Set(f) /\ Func(f)) *)
   val thm_316_pigraph_set_func : TheoremRecord =
     let
-      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
-      val memb = In (Var "f") (App (Const "PiGraph", Var "B"))
+      val hPG = asPiGraph (Var "F") (Var "f") (Var "h")
+      val memb = In (Var "f") (App (Const "PiGraph", Var "F"))
     in {
       id = 316,
       name = "thm_pigraph_set_func",
       statement =
-        Forall "B" TClass (Forall "f" TClass
+        Forall "F" TClass (Forall "f" TClass
           (Impl memb (And (IsSet (Var "f")) (App (Const "Func", Var "f"))))),
       proofProgram =
-        Lam ("B", TClass, Lam ("f", TClass, Lam ("h", memb,
+        Lam ("F", TClass, Lam ("f", TClass, Lam ("h", memb,
           Pair (Fst hPG, Snd (Snd (Snd hPG))))))
     } end
 
-  (* 317. #8157 PiGraph application (totality): every x in Dom(B) has a value in f.
-          forall B f x. f in PiGraph(B) -> x in Dom(B) -> exists y. (x, y)_D in f *)
+  (* 317. #8157 PiGraph application (totality): every x in Dom(F) has a value in f.
+          forall F f x. f in PiGraph(F) -> x in Dom(F) -> exists y. (x, y)_D in f *)
   val thm_317_pigraph_total : TheoremRecord =
     let
-      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
-      val memb = In (Var "f") (App (Const "PiGraph", Var "B"))
-      val inDom = In (Var "x") (App (Const "Dom", Var "B"))
+      val hPG = asPiGraph (Var "F") (Var "f") (Var "h")
+      val memb = In (Var "f") (App (Const "PiGraph", Var "F"))
+      val inDom = In (Var "x") (App (Const "Dom", Var "F"))
       val hasVal = Exists "y" TClass
         (In (App (App (Const "DOPair", Var "x"), Var "y")) (Var "f"))
     in {
       id = 317,
       name = "thm_pigraph_total",
       statement =
-        Forall "B" TClass (Forall "f" TClass (Forall "x" TClass
+        Forall "F" TClass (Forall "f" TClass (Forall "x" TClass
           (Impl memb (Impl inDom hasVal)))),
       proofProgram =
-        Lam ("B", TClass, Lam ("f", TClass, Lam ("x", TClass,
+        Lam ("F", TClass, Lam ("f", TClass, Lam ("x", TClass,
           Lam ("h", memb, Lam ("hx", inDom,
             App (App (Fst (Snd (Snd hPG)), Var "x"), Var "hx"))))))
     } end
 
   (* 318. #8157 PiGraph introduction: a set graph that is pure (all members Dunaev pairs (x, y)
-          with x in Dom(B), y in B(x)), total on Dom(B) and single-valued belongs to PiGraph(B). *)
+          with x in Dom(F), y in F(x)), total on Dom(F) and single-valued belongs to PiGraph(F). *)
   val thm_318_pigraph_intro : TheoremRecord =
     let
-      val b = Var "B"
+      val b = Var "F"
       val f = Var "f"
       fun dom t = App (Const "Dom", t)
       fun valOf g x = App (App (Const "ValOf", g), x)
@@ -9032,22 +9038,22 @@ struct
       id = 318,
       name = "thm_pigraph_intro",
       statement =
-        Forall "B" TClass (Forall "f" TClass
+        Forall "F" TClass (Forall "f" TClass
           (Impl (IsSet f) (Impl pure (Impl total (Impl func
             (In f (App (Const "PiGraph", b)))))))),
       proofProgram =
-        Lam ("B", TClass, Lam ("f", TClass,
+        Lam ("F", TClass, Lam ("f", TClass,
           Lam ("hs", IsSet f, Lam ("hp", pure, Lam ("ht", total, Lam ("hf", func,
             Pair (Var "hs", Pair (Var "hp", Pair (Var "ht", Var "hf")))))))))
     } end
 
-  (* 319. #8157 PiGraph value law: a pair (a, b)_D in a member f of PiGraph(B) has a in Dom(B)
-          and b in B(a).  Purity gives (a, b)_D = (x1, y1)_D with x1 in Dom(B), y1 in B(x1);
+  (* 319. #8157 PiGraph value law: a pair (a, b)_D in a member f of PiGraph(F) has a in Dom(F)
+          and b in F(a).  Purity gives (a, b)_D = (x1, y1)_D with x1 in Dom(F), y1 in F(x1);
           injectivity (thm_dunaev_pair_injectivity) and transport carry this back to a and b. *)
   val thm_319_pigraph_value : TheoremRecord =
     let
-      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
-      val bB = Var "B"
+      val hPG = asPiGraph (Var "F") (Var "f") (Var "h")
+      val bB = Var "F"
       val f = Var "f"
       val a = Var "a"
       val b = Var "b"
@@ -9076,10 +9082,10 @@ struct
       id = 319,
       name = "thm_pigraph_value",
       statement =
-        Forall "B" TClass (Forall "f" TClass (Forall "a" TClass (Forall "b" TClass
+        Forall "F" TClass (Forall "f" TClass (Forall "a" TClass (Forall "b" TClass
           (Impl memb (Impl (In (dp a b) f) goal))))),
       proofProgram =
-        Lam ("B", TClass, Lam ("f", TClass, Lam ("a", TClass, Lam ("b", TClass,
+        Lam ("F", TClass, Lam ("f", TClass, Lam ("a", TClass, Lam ("b", TClass,
           Lam ("h", memb, Lam ("hab", In (dp a b) f,
             App (App (pureAt, goal),
               Lam ("x1", TClass, Lam ("e1", Exists "y" TClass (body x1 (Var "y")),
@@ -9089,14 +9095,14 @@ struct
     } end
 
   (* 320. #8157 bridge: the function-graph product lies in the pointwise product,
-          forall B f. f in PiGraph(B) -> f in PiModel(B).
-          For u in Dom(B), totality gives y with (u, y)_D in f; single-valuedness and
-          extensionality give ValOf(f, u) = y; thm_pigraph_value gives y in B(u). (The converse fails:
+          forall F f. f in PiGraph(F) -> f in PiModel(F).
+          For u in Dom(F), totality gives y with (u, y)_D in f; single-valuedness and
+          extensionality give ValOf(f, u) = y; thm_pigraph_value gives y in F(u). (The converse fails:
           on an empty domain PiModel admits every set, thm_pigraph_empty_domain's remark.) *)
   val thm_320_pigraph_sub_pimodel : TheoremRecord =
     let
-      val hPG = asPiGraph (Var "B") (Var "f") (Var "h")
-      val bB = Var "B"
+      val hPG = asPiGraph (Var "F") (Var "f") (Var "h")
+      val bB = Var "F"
       val f = Var "f"
       val u = Var "u"
       val y = Var "y"
@@ -9156,23 +9162,23 @@ struct
       id = 320,
       name = "thm_pigraph_sub_pimodel",
       statement =
-        Forall "B" TClass (Forall "f" TClass (Impl memb (In f (App (Const "PiModel", bB))))),
+        Forall "F" TClass (Forall "f" TClass (Impl memb (In f (App (Const "PiModel", bB))))),
       proofProgram =
-        Lam ("B", TClass, Lam ("f", TClass, Lam ("h", memb,
+        Lam ("F", TClass, Lam ("f", TClass, Lam ("h", memb,
           Pair (Fst hPG,
             Lam ("u", TClass, Lam ("hu", In u (dom bB),
               App (App (tot, gu), Lam ("y", TClass, Lam ("hy", In (dp u y) f, mainY)))))))))
     } end
 
-  (* 321. #8157 graph extensionality for PiGraph: two members with the same values on Dom(B)
+  (* 321. #8157 graph extensionality for PiGraph: two members with the same values on Dom(F)
           are equal.
-          forall B f g. f in PiGraph(B) -> g in PiGraph(B) ->
-            (forall x. x in Dom(B) -> forall y y2. (x,y)_D in f -> (x,y2)_D in g -> y = y2) -> f = g
+          forall F f g. f in PiGraph(F) -> g in PiGraph(F) ->
+            (forall x. x in Dom(F) -> forall y y2. (x,y)_D in f -> (x,y2)_D in g -> y = y2) -> f = g
           A member p of f is (x, y)_D by purity; totality of g gives (x, y2)_D in g; the
           hypothesis gives y = y2, so p = (x, y2)_D is in g. The other direction is symmetric. *)
   val thm_321_pigraph_ext : TheoremRecord =
     let
-      val bB = Var "B"
+      val bB = Var "F"
       fun dom t = App (Const "Dom", t)
       fun valOf g x = App (App (Const "ValOf", g), x)
       fun dp x1 y1 = App (App (Const "DOPair", x1), y1)
@@ -9190,7 +9196,7 @@ struct
       val y2 = Var "y2"
       fun body xx yy = And (Id (TClass, p, dp xx yy))
                            (And (In xx (dom bB)) (In yy (valOf bB xx)))
-      (* p in src -> p in dst; hSrc, hDst: membership proofs of src, dst in PiGraph(B);
+      (* p in src -> p in dst; hSrc, hDst: membership proofs of src, dst in PiGraph(F);
          eqOf inSrc inDst: a proof of Eq y y2 from (x,y) in src and (x,y2) in dst *)
       fun direction src dst hSrc hDst eqOf =
         let
@@ -9220,10 +9226,10 @@ struct
       id = 321,
       name = "thm_pigraph_ext",
       statement =
-        Forall "B" TClass (Forall "f" TClass (Forall "g" TClass
+        Forall "F" TClass (Forall "f" TClass (Forall "g" TClass
           (Impl (memb (Var "f")) (Impl (memb (Var "g")) (Impl hyp (Eq (Var "f") (Var "g"))))))),
       proofProgram =
-        Lam ("B", TClass, Lam ("f", TClass, Lam ("g", TClass,
+        Lam ("F", TClass, Lam ("f", TClass, Lam ("g", TClass,
           Lam ("hf", memb (Var "f"), Lam ("hg", memb (Var "g"), Lam ("hH", hyp,
             App (App (App (Const "axm_extensionality", Var "f"), Var "g"),
               Lam ("p", TClass, Pair (d1, d2)))))))))
@@ -9243,8 +9249,7 @@ struct
     val tag1 = sng e0
     val tag2 = UPair e0 (sng e0)
     fun dpr a b = App (App (Const "DOPair", a), b)
-    fun mkTag t n = UPair (sss t) n
-    fun tagged cls n m = Exists "a" TClass (And (In (Var "a") cls) (Eq m (mkTag (Var "a") n)))
+    fun tagged cls n m = Exists "a" TClass (And (In (Var "a") cls) (Eq m (taggedElement (Var "a") n)))
     fun hdrEq m n = Eq m (UPair e0 n)
     fun header m n = And (IsSet (UPair e0 n)) (hdrEq m n)
     fun payload m cls n = And (IsSet m) (tagged cls n m)
@@ -9321,7 +9326,7 @@ struct
     fun proofFor proj own other ownCls otherCls ownIsFirst =
       let
         val p = App (Const proj, dpr vA vB)
-        val tz = mkTag z own
+        val tz = taggedElement z own
         val goal = In z ownCls
         (* z in pr_i(...) -> z in own component *)
         val hU = asT (And (IsSet z) (In tz (dpr vA vB))) (Var "hP")
@@ -9346,16 +9351,16 @@ struct
                  exFalso goal (if ownIsFirst then f4 (Var "c2") else f4 (sym own other (Var "c2"))))
         (* tz equals a tagged element of the own component: z = a *)
         fun ownTagged ex =
-          App (App (ex, goal), Lam ("a", TClass, Lam ("ha", And (In a ownCls) (Eq tz (mkTag a own)),
-            orElim (upCases (sss a) own (sss z) (tr (inMotive (sss z)) tz (mkTag a own) (Snd (Var "ha")) inTz)) goal
+          App (App (ex, goal), Lam ("a", TClass, Lam ("ha", And (In a ownCls) (Eq tz (taggedElement a own)),
+            orElim (upCases (sss a) own (sss z) (tr (inMotive (sss z)) tz (taggedElement a own) (Snd (Var "ha")) inTz)) goal
               ("c1", Eq (sss z) (sss a),
                  tr (Lam ("w", TClass, In (Var "w") ownCls)) a z (sym z a (sssInj z a hz (Var "c1"))) (Fst (Var "ha")))
               ("c2", Eq (sss z) own,
                  exFalso goal (if ownIsFirst then f2 z hz (Var "c2") else f7 z hz (Var "c2"))))))
         (* tz equals a tagged element of the other component: contradiction *)
         fun otherTagged ex =
-          App (App (ex, goal), Lam ("a", TClass, Lam ("ha", And (In a otherCls) (Eq tz (mkTag a other)),
-            orElim (upCases (sss a) other own (tr (inMotive own) tz (mkTag a other) (Snd (Var "ha")) inTzTag)) goal
+          App (App (ex, goal), Lam ("a", TClass, Lam ("ha", And (In a otherCls) (Eq tz (taggedElement a other)),
+            orElim (upCases (sss a) other own (tr (inMotive own) tz (taggedElement a other) (Snd (Var "ha")) inTzTag)) goal
               ("c1", Eq own (sss a),
                  exFalso goal (if ownIsFirst then f5 a (setOfMem a otherCls (Fst (Var "ha"))) (Var "c1")
                                else f6 a (setOfMem a otherCls (Fst (Var "ha"))) (Var "c1")))
@@ -9371,7 +9376,7 @@ struct
         (* z in own component -> z in pr_i(...) *)
         val hzS = setOfMem z ownCls (Var "hzA")
         val setTz = App (App (App (Const "axm_pair_set", sss z), own), Pair (setSSS z hzS, setOwn))
-        val exTz = Lam ("C", TProp, Lam ("k", Pi ("a", TClass, Pi ("_", And (In a ownCls) (Eq tz (mkTag a own)), Var "C")),
+        val exTz = Lam ("C", TProp, Lam ("k", Pi ("a", TClass, Pi ("_", And (In a ownCls) (Eq tz (taggedElement a own)), Var "C")),
                      App (App (Var "k", z), Pair (Var "hzA", Refl tz))))
         val h1 = memMark tz vA tag1
         val h2 = memMark tz vB tag2
@@ -9881,15 +9886,31 @@ struct
           fun bind constructor term = List.foldr (fn (x,b) => constructor (x,TClass,b)) term params
       in {id = id, name = name, statement = bind Pi (Iff lhs body),
           proofProgram = bind Lam (DefIff lhs body)} end
-    val a = Var "A" and b = Var "B" and f = Var "f"
+    val a = Var "A" and b = Var "B" and f = Var "F"
     val n = Var "n"
+    val element = Var "a"
+    val tag = taggedElement element n
     val marked = App (App (Const "Mark", a), n)
+    fun projection id name symbol tag : TheoremRecord =
+      let val graph = Var "L"
+          val member = In element (App (Const symbol, graph))
+          val body = And (IsSet element) (In (taggedElement element tag) graph)
+          fun bind constructor t = constructor ("L", TClass, constructor ("a", TClass, t))
+      in {id = id, name = name, statement = bind Pi (Iff member body),
+          proofProgram = bind Lam (DefIff member body)} end
+    val one = App (Const "Singleton", EmptySet)
+
   in
+    val def_tagged_element : TheoremRecord = {id = 337, name = "def_tagged_element",
+      statement = Pi ("a", TClass, Pi ("n", TClass, Eq tag (taggedElementBody element n))),
+      proofProgram = Lam ("a", TClass, Lam ("n", TClass, Refl tag))}
     val def_mark : TheoremRecord = {id = 333, name = "def_mark",
       statement = Pi ("A", TClass, Pi ("n", TClass, Eq marked (markBody a n))),
       proofProgram = Lam ("A", TClass, Lam ("n", TClass, Refl marked))}
-    val def_class_map = definition 334 "def_class_map" ["f","A","B"] "ClassMap" (classMapBody f a b)
-    val def_injective_class_function = definition 335 "def_injective_class_function" ["f"] "Injective" (injectiveBody f)
+    val def_first_projection = projection 338 "def_first_projection" "DunaevPr1" one
+    val def_second_projection = projection 339 "def_second_projection" "DunaevPr2" (UPair EmptySet one)
+    val def_class_map = definition 334 "def_class_map" ["F","A","B"] "ClassMap" (classMapBody f a b)
+    val def_injective_class_function = definition 335 "def_injective_class_function" ["F"] "Injective" (injectiveBody f)
     val def_card_less_eq = definition 336 "def_card_less_eq" ["A","B"] "CardLessEq" (cardLessEqBody a b)
   end
 
@@ -10137,7 +10158,10 @@ struct
     thm_332_treews_induction,
     def_class_universe,
     def_universe,
+    def_tagged_element,
     def_mark,
+    def_first_projection,
+    def_second_projection,
     def_class_map,
     def_injective_class_function,
     def_card_less_eq
@@ -10176,7 +10200,10 @@ struct
   val definitionalTheoremNames : string list = [
     "def_class_universe",
     "def_universe",
+    "def_tagged_element",
     "def_mark",
+    "def_first_projection",
+    "def_second_projection",
     "def_class_map",
     "def_injective_class_function",
     "def_card_less_eq",
@@ -25226,7 +25253,7 @@ struct
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_mul_graph", ["M"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_exp_graph", ["F"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_limit_ordinal", ["a", "b"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_indexed_union_closed", ["U", "I", "F"])) NONE,
+      translatePKernelDefToAnatomy (PKernelDef_prf ("def_indexed_union_closed", ["U", "D", "F"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_von_neumann_stage_laws", ["G", "a", "b"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_von_neumann_stage_graph", ["G"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_set_rank_laws", ["R", "x", "y"])) NONE,
