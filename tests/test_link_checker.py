@@ -43,7 +43,7 @@ class LinkCheckerTests(unittest.TestCase):
 
     def test_mktd3_record_and_context_can_share_a_name(self):
         name = "axm_extensionality"
-        self.write("generated/MKTD3_outline.txt", f"NBG-001  Axm {name}\nP.1  Axm {name}\n")
+        self.write("generated/MKTD3_outline.txt", f"1  Axm {name}\n2  Axm {name}\n")
         page = f"axioms/{name}.html"
         self.write("MKTD3/" + page, name)
         tag = f'<a class="ol-name" href="{page}">{name}</a>'
@@ -54,7 +54,7 @@ class LinkCheckerTests(unittest.TestCase):
 
     def test_schema_rows_and_short_names(self):
         name = "thm_forall_inst"
-        self.write("generated/MKTD2_outline.txt", f"NBG-002  Thm Schema {name}\n")
+        self.write("generated/MKTD2_outline.txt", f"1  Thm Schema {name}\n")
         self.write(f"MKTD2/theorems/{name}.html", name)
         self.outline("MKTD2", f'<a class="ol-name" href="theorems/{name}.html">{name}</a>')
         self.assertTrue(self.report()["ok"], self.report())

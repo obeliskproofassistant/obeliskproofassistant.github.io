@@ -123,13 +123,16 @@ def outline_errors(path):
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
             destination = f"{section}/{name}.html"
-        elif number.startswith("NBG-"):
+        elif kind.split()[0] in ("Axm", "Def", "Thm"):
             group = {"thm": "theorems", "axm": "axioms", "def": "definitions"}[name.partition("_")[0]]
             destination = f"{group}/{name}.html"
         elif kind in ("Symb", "Typ"):  # declarations link to their symbol pages
             destination = symbols.get(name)
+        elif kind == "Notation":
+            prefix = "../MKTD3/symbols/" if system == "MKTD2" else "symbols/"
+            destination = prefix + name + ".html"
         else:
-            group = "axioms" if kind == "Axm" else "postulates"
+            group = "postulates"
             destination = f"{group}/{name}.html"
         if tag != "a" or label != name or href != destination:
             errors.append((name, f"expected a name link to {destination}"))
