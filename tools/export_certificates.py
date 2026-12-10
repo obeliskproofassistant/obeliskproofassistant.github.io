@@ -48,14 +48,13 @@ def _extract_entries(data: Dict[str, Any]) -> List[Dict[str, Any]]:
 def render_dedukti_certificate(entry: Dict[str, Any]) -> str:
     """Render a Dedukti (.dk) certificate for an index entry."""
     item_id = entry.get("id", "item-unknown").replace("-", "_")
-    num = entry.get("num") or entry.get("number") or "0.00"
     title = entry.get("title", "Untitled")
     classification = entry.get("classification", "Theorem")
-    unicode_stmt = entry.get("semantic") or entry.get("unicode") or ""
+    unicode_stmt = entry.get("formula_unicode") or entry.get("semantic") or entry.get("unicode") or ""
     digest = hashlib.sha256(unicode_stmt.encode("utf-8")).hexdigest()
 
     lines = [
-        f"(; Auto-generated Dedukti (.dk) Certificate for {num}: {title} ;)",
+        f"(; Auto-generated Dedukti (.dk) Certificate for {item_id}: {title} ;)",
         "(; Generator: tools/export_certificates.py ;)",
         f"(; SHA-256 Formula Digest: {digest} ;)",
         "",
@@ -76,19 +75,18 @@ def render_dedukti_certificate(entry: Dict[str, Any]) -> str:
 def render_cakeml_certificate(entry: Dict[str, Any]) -> str:
     """Render a CakeML & Poly/ML portable SML'97 (.sml) certificate with zero raw non-ASCII bytes."""
     item_id = entry.get("id", "item-unknown").replace("-", "_")
-    num = _ascii_escape(entry.get("num") or entry.get("number") or "0.00")
     title = _ascii_escape(entry.get("title", "Untitled"))
-    unicode_stmt = entry.get("semantic") or entry.get("unicode") or ""
+    unicode_stmt = entry.get("formula_unicode") or entry.get("semantic") or entry.get("unicode") or ""
     digest = hashlib.sha256(unicode_stmt.encode("utf-8")).hexdigest()
     escaped_stmt = _ascii_escape(unicode_stmt)
 
     lines = [
-        f"(* Auto-generated CakeML / Poly/ML Certificate for {num}: {title} *)",
+        f"(* Auto-generated CakeML / Poly/ML Certificate for {item_id}: {title} *)",
         "(* Generator: tools/export_certificates.py (User Directive #16 compliant) *)",
         f"(* SHA-256 Digest: {digest} *)",
         "",
         f"structure Cert_{item_id} = struct",
-        f'  val index_number : string = "{num}"',
+        f'  val entry_name : string = "{item_id}"',
         f'  val title : string = "{title}"',
         f'  val statement_ascii : string = "{escaped_stmt}"',
         f'  val sha256_digest : string = "{digest}"',

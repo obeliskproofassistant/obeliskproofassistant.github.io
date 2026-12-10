@@ -32,13 +32,13 @@ class LinkCheckerTests(unittest.TestCase):
             link.symlink_to(f"{system}_outline.html")
 
     def test_outline_name_must_link_to_its_own_page(self):
-        self.write("generated/MKTD1_outline.txt", "3.10   Thm thm_extensionality\n")
+        self.write("generated/MKTD1_outline.txt", "3.10   Thm thm_outline_example\n")
         self.assertIn("missing HTML outline", [e[2] for e in self.report()["errors"]])
-        self.write("MKTD1/theorems/thm_extensionality.html", "statement")
-        self.outline("MKTD1", '<span class="ol-name">thm_extensionality</span>')
+        self.write("MKTD1/theorems/thm_outline_example.html", "statement")
+        self.outline("MKTD1", '<span class="ol-name">thm_outline_example</span>')
         self.assertFalse(self.report()["ok"])
-        self.outline("MKTD1", '<a class="ol-name" href="theorems/thm_extensionality.html">'
-                              'thm_extensionality</a>')
+        self.outline("MKTD1", '<a class="ol-name" href="theorems/thm_outline_example.html">'
+                              'thm_outline_example</a>')
         self.assertTrue(self.report()["ok"], self.report())
 
     def test_mktd3_record_and_context_can_share_a_name(self):
@@ -67,11 +67,11 @@ class LinkCheckerTests(unittest.TestCase):
                    "       Symb In : Class \u00d7 Class \u2192 Fm\n"
                    "       Notation In   x \u2208 y\n"
                    "         # membership: the only primitive predicate\n"
-                   "3.10   Thm thm_extensionality\n")
-        self.write("MKTD1/theorems/thm_extensionality.html", "statement")
+                   "3.10   Thm thm_outline_example\n")
+        self.write("MKTD1/theorems/thm_outline_example.html", "statement")
         self.write("MKTD1/symbols/in-pred.html", "membership")
         symbol = '<a class="ol-name" href="symbols/in-pred.html">In</a>'
-        theorem = '<a class="ol-name" href="theorems/thm_extensionality.html">thm_extensionality</a>'
+        theorem = '<a class="ol-name" href="theorems/thm_outline_example.html">thm_outline_example</a>'
         self.outline("MKTD1", symbol + "Notation In" + theorem)
         self.assertTrue(self.report()["ok"], self.report())
         self.outline("MKTD1", theorem)  # the symbol row has no name link

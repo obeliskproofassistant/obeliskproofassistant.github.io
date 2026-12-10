@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""
-test_proof_regression.py
-Continuous verification regression suite for Obelisk Proof Assistant.
-Verifies that:
-1. Every item in the theory database has a valid, non-empty certificate page.
-2. Every status badge in mktd1_entries.html and proofs.html links to an existing certificate.
-3. All verified theorems are backed by closed proof programs without cheating axioms.
-4. Inline proof drawers exist in mktd1_entries.html for all 49 items.
-5. proofs.html and proofs/index.html are generated and structurally intact.
-"""
+"""Check the published theorem catalogs, formulas, certificates, and links against kernel exports."""
 
 import unittest
 import json
@@ -76,7 +67,7 @@ class TestProofRegression(unittest.TestCase):
         output.html, output.txt, variant1.html, variant1.txt, variant1.md (= mktd1_entries.*),
         the former names manual.html, manual.md, manual.txt, manual_top.html, manual_the_rest.html, variant2.html, variant2.md, variant2.txt (= nbg_library.*),
         data/theory_db_raw.json and data/theory_database.json (= theory_db.json),
-        mktd1_entries_body.html (= mktd1_entries.html without its frame); in proofs/
+        mktd1_entries_body.html (= MKTD1/entries.html without its frame); in proofs/
         entry and lemma pages have canonical names. Only current entry names are published."""
         gen = os.path.join(SITE_DIR, "generated")
         for rel in ("output.html", "output.txt", "variant1.html", "variant1.txt", "variant1.md",
@@ -100,7 +91,7 @@ class TestProofRegression(unittest.TestCase):
                 self.assertFalse((Path(SITE_DIR) / "MKTD1/proofs" / (former + ".html")).exists())
 
     def test_ml_generated_subpages_and_nbg_library(self):
-        """All subpages in generated/ must exist and carry the ML provenance header and Unicode default."""
+        """All system subpages must exist and carry the ML provenance header and Unicode default."""
         expected_pages = [
             "MKTD1/entries.html",
             "MKTD1/entries_header.html",
@@ -124,13 +115,18 @@ class TestProofRegression(unittest.TestCase):
         # entry names with links; the entry tables of MKTD3 are on the mktd3_nbg-sec-*.html pages.
         pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/entries_header.html", "MKTD3/library.html", "MKTD2/outline.html")
         for rel in expected_pages:
-            path = os.path.join(SITE_DIR, "generated", rel)
+            path = os.path.join(SITE_DIR, rel)
             self.assertTrue(os.path.isfile(path), f"Missing ML-generated page: {path}")
             with open(path, "r", encoding="utf-8") as f:
                 html = f.read()
-            self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", html, f"Missing ML provenance header in {rel}")
-            self.assertIn("mode-unicode", html, f"Unicode default missing in {rel}")
-            self.assertIn("hide-ansii", html, f"Hide ASCII default missing in {rel}")
+            if rel == "MKTD2/outline.html":
+                self.assertIn('data-theory="MKTD2" class="outline-page"', html)
+                self.assertIn('href="../generated/MKTD2_outline.txt"', html)
+                self.assertIn('class="ol-name"', html)
+            else:
+                self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", html, rel)
+                self.assertIn("mode-unicode", html, f"Unicode default missing in {rel}")
+                self.assertIn("hide-ansii", html, f"Hide ASCII default missing in {rel}")
             for asset, attr in (("css/formula_display.css", "href"), ("js/formula_display.js", "src")):
                 url = os.path.relpath(os.path.join(SITE_DIR, asset), os.path.dirname(path))
                 self.assertIn(f'{attr}="{url}"', html, rel)
@@ -182,7 +178,7 @@ class TestProofRegression(unittest.TestCase):
             self.assertEqual(actual_names, sec_orders[sid], f"Section {sid} order does not match order_{sid.replace('-', '')}.txt")
 
     def test_stated_numbering_ranges_match_actual_entries(self):
-        """Stated section numbering ranges in mktd1_entries.html and index.html must match the actual first and last entries of each section."""
+        """The range printed for each section of MKTD1/entries.html must match its first and last entries."""
         for sec in self.gen_db["sections"]:
             sid = sec["id"]
             entries = sec["entries"]
@@ -239,30 +235,30 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn(eccr["side_condition_unicode"], ("", "⊤"))
         self.assertIn('<th class="field-name">Judgements (Unicode)</th>', self.gen_entries_html)
 
-        # rul_exists_abstraction conclusion must be ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧), never ∃(x:Class)(φ→ψ)
+        # rul_exists_abstraction conclusion must be ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)⟶⟦𝛃⟧), never ∃(x:Class)(φ→ψ)
         eea = by_name["rul_exists_abstraction"]
         self.assertEqual(eea["title"], "Exists Abstraction")
         # Plain-text rules separate premise and conclusion with the inference bar " ─── "
         # (html_generator.ML sInferBarSep), not the sequent turnstile.
-        self.assertEqual(eea["formula_unicode"], "((⟦𝛂⟧—→⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)—→⟦𝛃⟧))")
+        self.assertEqual(eea["formula_unicode"], "((⟦𝛂⟧⟶⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)⟶⟦𝛃⟧))")
         self.assertNotIn("∃(x : Class) (φ → ψ)", self.gen_entries_html)
 
         # axm_prop_neg_elim is Negation Elimination; axm_prop_neg_intro is Negation Introduction (Reductio Ad Absurdum)
         eneg_elim = by_name["axm_prop_neg_elim"]
-        self.assertEqual(eneg_elim["formula_unicode"], "((¬⟦𝛂⟧)—→(⟦𝛂⟧—→⊥))")
+        self.assertEqual(eneg_elim["formula_unicode"], "((¬⟦𝛂⟧)⟶(⟦𝛂⟧⟶⊥))")
         self.assertIn("Negation Elimination", eneg_elim["comment"])
         self.assertNotIn("Negation Introduction", eneg_elim["comment"])
         eneg_intro = by_name["axm_prop_neg_intro"]
-        self.assertEqual(eneg_intro["formula_unicode"], "((⟦𝛂⟧—→⟦𝛃⟧)—→((⟦𝛂⟧—→¬⟦𝛃⟧)—→¬⟦𝛂⟧))")
+        self.assertEqual(eneg_intro["formula_unicode"], "((⟦𝛂⟧⟶⟦𝛃⟧)⟶((⟦𝛂⟧⟶¬⟦𝛃⟧)⟶¬⟦𝛂⟧))")
         self.assertIn("Negation Introduction", eneg_intro["comment"])
 
         # axm_regularity must preserve the exact kernel formula and axiom footprint.
         ereg = by_name["axm_regularity"]
-        self.assertEqual(ereg["formula_unicode"], "(∀(X:Class)((𝒫(X)⊆X)—→(V⊆X)))")
+        self.assertEqual(ereg["formula_unicode"], "(∀(X:Class)((𝒫(X)⊆X)⟶(V⊆X)))")
         self.assertEqual(ereg["axioms_used"], ["axm_regularity"])
 
     def test_certificate_pages_exist_and_non_empty(self):
-        """Every entry in generated/ must have a corresponding standalone certificate page."""
+        """Every MKTD1 entry must have a corresponding standalone certificate page."""
         for e in self.gen_db["entries"]:
             eid = e["id"]
             page_path = os.path.join(SITE_DIR, "MKTD1", entry_path(e))
@@ -274,10 +270,10 @@ class TestProofRegression(unittest.TestCase):
         for e in self.gen_db["entries"]:
             eid = e["id"]
             link_pattern = f'href="{entry_path(e)}"'
-            self.assertIn(link_pattern, self.gen_entries_html, f"mktd1_entries.html missing link for {eid}")
+            self.assertIn(link_pattern, self.gen_entries_html, f"MKTD1/entries.html missing link for {eid}")
 
     def test_entries_sml_kernel_ast_rows_exist(self):
-        """Proof terms must not be shown on lists (mktd1_entries.html), but must be present on individual personal pages."""
+        """Proof terms must not be shown on lists (MKTD1/entries.html), but must be present on individual personal pages."""
         self.assertEqual(self.gen_entries_html.count('<th class="field-name">Proof Term</th>'), 0)
         self.assertEqual(self.gen_entries_html.count('<th class="field-name">SML Kernel AST</th>'), 0)
         # Verify that personal pages DO have Proof Term
@@ -380,9 +376,7 @@ class TestProofRegression(unittest.TestCase):
         for page in expected_pages:
             full_path = os.path.join(sym_dir, page)
             self.assertTrue(os.path.isfile(full_path), f"Missing personal symbol page: {full_path}")
-        gen_entries = os.path.join(SITE_DIR, "MKTD1", "mktd1_entries.html")
-        with open(gen_entries, "r", encoding="utf-8") as f:
-            gen_html = f.read()
+        gen_html = self.gen_entries_html
         gen_symbols = os.path.join(SITE_DIR, "MKTD1/symbols", "index.html")
         with open(gen_symbols, "r", encoding="utf-8") as f:
             sym_html = f.read()
@@ -403,7 +397,10 @@ class TestProofRegression(unittest.TestCase):
         name = "lem_omega_pigeonhole"
         outline = (gen / "outline.html").read_text()
         self.assertIn(f'href="theorems/{name}.html">{name}</a>', outline)
-        for theorem_name, number in [(name, "L.3"), ("thm_extensionality", entry_number("thm_extensionality"))]:
+        library_row = next(line for line in outline.splitlines() if f'href="theorems/{name}.html"' in line)
+        library_number = re.search(r'<span class="ol-num">(L\.\d+)\s*</span>', library_row)
+        self.assertIsNotNone(library_number)
+        for theorem_name, number in [(name, library_number.group(1)), ("thm_extensionality", entry_number("thm_extensionality"))]:
             theorem = (gen / "theorems" / f"{theorem_name}.html").read_text()
             self.assertIn(f"<h1>Theorem {number}", theorem)
             self.assertIn("Theorem details", theorem)
@@ -472,7 +469,7 @@ class TestProofRegression(unittest.TestCase):
         idx = self.gen_entries_html.find('id="axm_prop_weakening"')
         self.assertGreaterEqual(idx, 0)
         a01_block = self.gen_entries_html[idx:idx + 35000]
-        # List pages (mktd1_entries.html) do not show Proof Term
+        # List pages (MKTD1/entries.html) do not show Proof Term
         self.assertNotIn('<th class="field-name">Proof Term</th>', a01_block)
         self.assertNotIn('<th class="field-name">SML Kernel AST</th>', a01_block)
         # Standalone personal page DOES show Proof Term with full functional symbol and arguments
@@ -489,45 +486,45 @@ class TestProofRegression(unittest.TestCase):
         self.assertTrue(by_name["axm_prop_weakening"]["prf_constructor"].startswith("PA1_prf"))
         self.assertEqual(
             by_name["axm_prop_weakening"]["schema_of_types_unicode"],
-            "(⟦[𝛂@Fm.Expression]⟧—→(⟦[𝛃@Fm.Expression]⟧—→⟦[𝛂@Fm.Expression]⟧))",
+            "(⟦[𝛂@Fm.Expression]⟧⟶(⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧))",
         )
 
-    def test_thm_universal_class_is_class_universe_3_69_proven(self):
-        """3.72 #thm_universal_class_is_class_universe ('The class of all sets is a class-universe') is proven and rendered with formal proof term on its personal page, not list."""
+    def test_thm_universal_class_is_class_universe_proven(self):
+        """#thm_universal_class_is_class_universe ('The class of all sets is a class-universe') is proven and rendered with formal proof term on its personal page, not list."""
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertIn("thm_universal_class_is_class_universe", by_name)
-        e369 = by_name["thm_universal_class_is_class_universe"]
-        self.assertEqual(e369["num"], entry_number("thm_universal_class_is_class_universe"))
-        self.assertEqual(e369["kind"], "Theorem")
-        self.assertEqual(e369["formula_unicode"], "(V class-universe)")
-        # 3.72 thm_universal_class_is_class_universe is a theorem proved from MK axioms, not the backup axiom (#8080)
+        universe_entry = by_name["thm_universal_class_is_class_universe"]
+        self.assertEqual(universe_entry["num"], entry_number("thm_universal_class_is_class_universe"))
+        self.assertEqual(universe_entry["kind"], "Theorem")
+        self.assertEqual(universe_entry["formula_unicode"], "(V class-universe)")
+        # thm_universal_class_is_class_universe is a theorem proved from MK axioms, not the backup axiom (#8080)
         # the field is generated from the linked kernel witness (root constructor of its proof)
-        self.assertRegex(e369["prf_constructor"], r"\bP[A-Za-z0-9]+_prf\b")
-        self.assertNotIn("PVUniverseAx_prf", e369["prf_constructor"])
-        self.assertEqual(e369["status"], "Verified")
-        self.assertNotIn("axm_universal_class_is_class_universe_backup", e369["axioms_used"])
-        self.assertIn("CardLessOrderAx", e369["axioms_used"])
-        self.assertIn("PairSetAx", e369["axioms_used"])
+        self.assertRegex(universe_entry["prf_constructor"], r"\bP[A-Za-z0-9]+_prf\b")
+        self.assertNotIn("PVUniverseAx_prf", universe_entry["prf_constructor"])
+        self.assertEqual(universe_entry["status"], "Verified")
+        self.assertNotIn("axm_universal_class_is_class_universe_backup", universe_entry["axioms_used"])
+        self.assertIn("axm_card_less_order", universe_entry["axioms_used"])
+        self.assertIn("axm_pair_set", universe_entry["axioms_used"])
 
-        # In list (mktd1_entries.html), no proof steps or proof terms are shown
+        # In list (MKTD1/entries.html), no proof steps or proof terms are shown
         idx = self.gen_entries_html.find('id="thm_universal_class_is_class_universe"')
         self.assertGreaterEqual(idx, 0)
-        block_369 = self.gen_entries_html[idx:idx + 150000]
-        self.assertNotIn('<th class="field-name">Formal Kernel Proof</th>', block_369)
-        self.assertNotIn("Step 1 (ω ∈ V", block_369)
+        list_block = self.gen_entries_html[idx:idx + 150000]
+        self.assertNotIn('<th class="field-name">Formal Kernel Proof</th>', list_block)
+        self.assertNotIn("Step 1 (ω ∈ V", list_block)
 
         # On personal page proofs/thm_universal_class_is_class_universe.html, Proof Term is displayed as a proof term, not prose steps
-        p369_path = os.path.join(SITE_DIR, "MKTD1", "theorems", "thm_universal_class_is_class_universe.html")
-        with open(p369_path, "r", encoding="utf-8") as f:
-            p369_content = f.read()
-        self.assertIn('<th class="field-name">Proof Term</th>', p369_content)
-        proof_text = re.sub(r"<[^>]+>", "", p369_content)
+        theorem_path = os.path.join(SITE_DIR, "MKTD1", "theorems", "thm_universal_class_is_class_universe.html")
+        with open(theorem_path, "r", encoding="utf-8") as f:
+            theorem_html = f.read()
+        self.assertIn('<th class="field-name">Proof Term</th>', theorem_html)
+        proof_text = re.sub(r"<[^>]+>", "", theorem_html)
         self.assertIn("PMP_prf (", proof_text)
         # The row shows the summary of the real kernel witness (2026-11-28: the hand-typed tree
         # with "PUniverseDef_prf (V)" was removed; it did not match the kernel proof).
-        self.assertIn('<th class="field-name">Kernel Prf Nodes</th>', p369_content)
+        self.assertIn('<th class="field-name">Kernel Prf Nodes</th>', theorem_html)
         self.assertIn('PKernelDef_prf (&quot;def_class_universe&quot;)', proof_text)
-        self.assertNotIn("Step 1 (", p369_content)
+        self.assertNotIn("Step 1 (", theorem_html)
 
         # [WHY] Until 2026-11-28 this expected retired constructors such as "PUnivClassDef_prf (x)",
         # typed into a string table. A definition's proof is the kernel node PKernelDef_prf (name).
@@ -542,7 +539,7 @@ class TestProofRegression(unittest.TestCase):
         """Verify complete implementation of tickets T6, T7, and W6."""
         # W6: build hash and date live in generated/BUILD.json (one file, #8086);
         # the provenance line at the top of each page links to it instead of embedding the stamp.
-        self.assertIn('href="../BUILD.json" data-build-json', self.gen_entries_html)
+        self.assertIn('href="../generated/BUILD.json" data-build-json', self.gen_entries_html)
         self.assertNotIn("Build Hash:", self.gen_entries_html)
         with open(os.path.join(SITE_DIR, "generated", "BUILD.json"), encoding="utf-8") as fh:
             build = json.load(fh)
@@ -554,14 +551,15 @@ class TestProofRegression(unittest.TestCase):
         self.assertTrue(revision.startswith(build["commit"]))
         for source in ("newchecker/05_rules.ML", "newchecker/07_theorems.ML", "types/typetheory.ML"):
             self.assertTrue(build["kernel_sources"][Path(source).name].endswith(f"/blob/{revision}/program/{source}"))
-        constructor = (generated / "MKTD1/proofs/rule_PIdent_prf.html").read_text()
+        constructor = Path(SITE_DIR, "MKTD1/proofs/rule_PIdent_prf.html").read_text()
         self.assertRegex(constructor, r'data-build-source="typetheory.ML" data-source-line="[1-9][0-9]*"')
         self.assertIn("js/build_sources.js", constructor)
-        for page in generated.rglob("*.html"):
-            content = page.read_bytes()
-            for stamp in (revision, f"<code>{build['commit']}</code>", build["datetime_display"]):
-                if stamp.encode() in content:
-                    self.fail(f"{page.relative_to(generated)} embeds the build stamp {stamp}")
+        for system in ("MKTD1", "MKTD2", "MKTD3"):
+            for page in Path(SITE_DIR, system).rglob("*.html"):
+                content = page.read_bytes()
+                for stamp in (revision, f"<code>{build['commit']}</code>", build["datetime_display"]):
+                    if stamp.encode() in content:
+                        self.fail(f"{page.relative_to(SITE_DIR)} embeds the build stamp {stamp}")
         self.assertIn("entries.ML:L", self.gen_entries_html)
         self.assertIn("https://github.com/georgydunaev/set_theory_prover/blob/main/program/types/entries.ML#L", self.gen_entries_html)
 
@@ -569,7 +567,7 @@ class TestProofRegression(unittest.TestCase):
         changelog_md = os.path.join(SITE_DIR, "CHANGELOG.md")
         self.assertTrue(os.path.isfile(changelog_md), "Missing CHANGELOG.md")
         changelog_html = os.path.join(SITE_DIR, "MKTD1", "changelog.html")
-        self.assertTrue(os.path.isfile(changelog_html), "Missing generated/changelog.html")
+        self.assertTrue(os.path.isfile(changelog_html), "Missing MKTD1/changelog.html")
         with open(changelog_html, "r", encoding="utf-8") as f:
             c_html = f.read()
         self.assertIn("1.2.0", c_html)
@@ -599,7 +597,7 @@ class TestProofRegression(unittest.TestCase):
         db = self.gen_db["entries"]
         by_name = {e["name"]: e for e in db}
 
-        # T1: Soundness of Full Theory F (3.75 rul_soundness_of_full_theory) is the kernel rule Credo.
+        # T1: Soundness of Full Theory F (rul_soundness_of_full_theory) is the kernel rule Credo.
         # (until 2026-11-28 it was classified as an axiom, axm_soundness_of_full_theory)
         self.assertIn("rul_soundness_of_full_theory", by_name)
         soundness_f = by_name["rul_soundness_of_full_theory"]
@@ -609,7 +607,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn("PCredo_prf", soundness_f["prf_constructor"])
         self.assertEqual(soundness_f["axioms_used"], [])
 
-        # T2: 3.76 stm_semantic_completeness_of_full_theory and 3.77 stm_negation_completeness_of_full_theory are metatheorems: they hold by the definition of F as the theory of
+        # T2: stm_semantic_completeness_of_full_theory and stm_negation_completeness_of_full_theory are metatheorems: they hold by the definition of F as the theory of
         # the intended model (FACTBOOK section 2); the kernel has no rule for them
         self.assertIn("stm_semantic_completeness_of_full_theory", by_name)
         sem_comp_f = by_name["stm_semantic_completeness_of_full_theory"]
@@ -630,7 +628,7 @@ class TestProofRegression(unittest.TestCase):
         # Entry count must match the database header (a frozen 118 went stale as entries were added)
         self.assertEqual(len(db), self.gen_db["entry_count"])
 
-        # the three entries are present in mktd1_entries.html
+        # the three entries are present in MKTD1/entries.html
         self.assertIn('id="stm_semantic_completeness_of_full_theory"', self.gen_entries_html)
         self.assertIn('id="stm_negation_completeness_of_full_theory"', self.gen_entries_html)
         self.assertIn('id="rul_soundness_of_full_theory"', self.gen_entries_html)

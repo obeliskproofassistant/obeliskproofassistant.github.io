@@ -19,9 +19,12 @@ import unittest
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 
+GENERATED_DIRS = {"generated", "MKTD1", "MKTD2", "MKTD3"}
+GENERATED_SHARED_PAGES = {REPO_DIR / name / "full.html" for name in ("glossary", "decisions")}
+
 SKIP_DIRS = {
     ".git",
-    "generated",
+    *GENERATED_DIRS,
     "frozen",
     "archive",
     "tickets",
@@ -134,6 +137,8 @@ def iter_site_shell_files(suffixes=None):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
         for fn in sorted(filenames):
             path = Path(dirpath) / fn
+            if path in GENERATED_SHARED_PAGES:
+                continue
             if suffixes is not None and path.suffix.lower() not in suffixes:
                 continue
             results.append(path)
@@ -220,7 +225,9 @@ class TestSiteShellInvariants(unittest.TestCase):
         )
         self.assertEqual([url for url in retired if (REPO_DIR / url).exists()], [])
         redirects = re.compile(rb"""<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh\b""", re.I)
-        pages = self.html_files + list((REPO_DIR / "generated").rglob("*.html"))
+        pages = self.html_files + list(GENERATED_SHARED_PAGES)
+        for directory in GENERATED_DIRS:
+            pages.extend((REPO_DIR / directory).rglob("*.html"))
         self.assertEqual(
             [str(page.relative_to(REPO_DIR)) for page in pages if redirects.search(page.read_bytes())],
             [],
@@ -228,9 +235,9 @@ class TestSiteShellInvariants(unittest.TestCase):
         )
 
     def test_publications_use_numbered_calculus_names(self) -> None:
-        publications = self.html_files + iter_site_shell_files({".txt", ".tex", ".md"})
+        publications = self.html_files + list(GENERATED_SHARED_PAGES) + iter_site_shell_files({".txt", ".tex", ".md"})
         publications.extend(
-            path for path in (REPO_DIR / "generated").rglob("*")
+            path for directory in GENERATED_DIRS for path in (REPO_DIR / directory).rglob("*")
             if path.suffix in {".html", ".md", ".txt", ".json"}
         )
         unnumbered = re.compile(rb"\bMKTD\b")

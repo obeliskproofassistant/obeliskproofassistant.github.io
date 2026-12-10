@@ -62,7 +62,10 @@
 
     var nodes = graphData.nodes || [];
     var edges = graphData.edges || [];
-    var width = Math.max(760, nodes.length * 42);
+    var columnWidth = nodes.reduce(function (width, node) {
+      return Math.max(width, String(node.name || node.id).length * 7 + 24);
+    }, 130);
+    var width = Math.max(760, Math.ceil(nodes.length / 4) * columnWidth);
     var height = 360;
 
     var svgParts = [
@@ -74,7 +77,7 @@
     nodes.forEach(function (n, idx) {
       var col = Math.floor(idx / 4);
       var row = idx % 4;
-      posMap[n.id] = { x: 70 + col * 130, y: 60 + row * 75 };
+      posMap[n.id] = { x: (col + 0.5) * columnWidth, y: 60 + row * 75 };
     });
 
     edges.forEach(function (e) {
@@ -96,8 +99,8 @@
       svgParts.push(
         '<g class="dag-node" data-node-id="' + n.id + '" transform="translate(' + p.x + ',' + p.y + ')" style="cursor:pointer;">' +
         '<circle r="16" fill="' + color + '" fill-opacity="0.22" stroke="' + color + '" stroke-width="2"></circle>' +
-        '<text text-anchor="middle" dy="4" fill="#f8fafc" font-size="10" font-family="monospace">' + (n.number || n.id) + '</text>' +
-        '<title>' + (n.number || '') + ' ' + (n.title || '') + '</title>' +
+        '<text text-anchor="middle" dy="4" fill="#f8fafc" font-size="10" font-family="monospace">' + (n.name || n.id) + '</text>' +
+        '<title>' + (n.name || n.id) + ' ' + (n.title || '') + '</title>' +
         '</g>'
       );
     });

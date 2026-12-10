@@ -129,7 +129,7 @@ class TestLatexRendering(unittest.TestCase):
             )
 
     def test_entries_html_has_zero_leaked_ansi_escape_codes(self):
-        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
+        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of MKTD1/entries.html
         entries_html = os.path.join(SITE_DIR, "MKTD1", "entries.html")
         with open(entries_html, "r", encoding="utf-8") as f:
             txt = f.read()
@@ -160,7 +160,7 @@ class TestLatexRendering(unittest.TestCase):
             self.assertIn(r"\mathcal{E}", page.read())
         self.assertIn(r"\mathcal{F}", mtxt)
         # The typed interpretation notation mu_A is defined on the symbol pages; kernel entry notes
-        # in mktd1_entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
+        # in MKTD1/entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
         with open(os.path.join(SITE_DIR, "MKTD1/symbols", "index.html"), "r", encoding="utf-8") as f:
             self.assertIn("μ_", f.read())
         for name in ("thm_loeb", "thm_second_incompleteness"):
@@ -176,7 +176,7 @@ class TestLatexRendering(unittest.TestCase):
             with open(dep_path, "r", encoding="utf-8") as f:
                 dtxt = f.read()
             self.assertIn("(deprecated)", dtxt, f"{dep_rel} missing (deprecated) marker")
-            self.assertIn("generated/", dtxt, f"{dep_rel} missing link to canonical generated/ replacement")
+            self.assertIn('href="MKTD1/entries.html"', dtxt, f"{dep_rel} missing link to the current entries page")
 
 
 if __name__ == "__main__":

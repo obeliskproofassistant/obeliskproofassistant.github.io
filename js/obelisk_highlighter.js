@@ -290,17 +290,25 @@ if (typeof window !== 'undefined' && typeof window.customElements !== 'undefined
   if (!window.customElements.get('obelisk-code-editor')) {
     class ObeliskCodeEditorElement extends HTMLElement {
       connectedCallback() {
-        this._binding = new ObeliskCodeEditorBinding(this);
-        if (this.textContent) {
-          this._binding.setValue(this.textContent);
+        this.bindEditor();
+      }
+      bindEditor() {
+        if (this._binding) return this._binding;
+        let target = this.querySelector('textarea');
+        if (!target) {
+          target = document.createElement('code');
+          target.textContent = this.textContent;
+          this.replaceChildren(target);
         }
+        this._binding = new ObeliskCodeEditorBinding(target);
+        this._binding.setValue(this._binding.getValue());
+        return this._binding;
       }
       get value() {
         return this._binding ? this._binding.getValue() : '';
       }
       set value(v) {
-        if (!this._binding) this._binding = new ObeliskCodeEditorBinding(this);
-        this._binding.setValue(v);
+        this.bindEditor().setValue(v);
       }
     }
     window.customElements.define('obelisk-code-editor', ObeliskCodeEditorElement);

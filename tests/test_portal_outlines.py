@@ -40,7 +40,7 @@ class TestPortalOutlines(unittest.TestCase):
                     self.assertEqual(link_outlines.inner_text().strip(), "Outlines")
                     viewer = page.frame_locator("#outlines-pane")
                     frame = viewer.frame_locator("#portal-outline")
-                    for selected in ("MKTD1", "MKTD3", "MKTD1", theory):
+                    for selected in ("MKTD1", "MKTD2", "MKTD3", "MKTD1", theory):
                         button = viewer.get_by_role("button", name=selected + " outline", exact=True)
                         button.click()
                         frame.locator(f'body[data-theory="{selected}"]').wait_for()
@@ -54,7 +54,7 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
                         self.assertTrue(viewer.locator("#outline-text").get_attribute("href").endswith(
-                            "outline_" + selected.lower() + ".txt"))
+                            selected + "_outline.txt"))
                     viewer.get_by_role("button", name="MKTD3 outline", exact=True).click()
                     frame.locator('body[data-theory="MKTD3"]').wait_for()
                     page.wait_for_function("location.hash === '#outline-mktd3'")

@@ -19,8 +19,13 @@ from markdown.inlinepatterns import InlineProcessor
 from markdown.treeprocessors import Treeprocessor
 
 SITE = Path(__file__).resolve().parents[1]
-DEFAULT_PAGES = ["COMPILER_SEMANTICS_NON_COMPUTATIONAL", "QUOTATION_AND_ANTIQUOTATION_IN_OBELISK",
-                 "BOOTSTRAP", "BOOTSTRAP_CORRECTNESS", "COMPUTATION_CONTRACT", "SELF_HOSTING_PLAN"]
+PAGE_SOURCES = tuple(map(Path, (
+    "docs/COMPILER_SEMANTICS_NON_COMPUTATIONAL.md",
+    "docs/QUOTATION_AND_ANTIQUOTATION_IN_OBELISK.md",
+    "docs/BOOTSTRAP.md", "docs/BOOTSTRAP_CORRECTNESS.md",
+    "docs/COMPUTATION_CONTRACT.md", "docs/SELF_HOSTING_PLAN.md",
+    "formal/ORDINAL_THEOREMS_PROOFS.md",
+)))
 
 
 class Math(InlineProcessor):
@@ -39,14 +44,14 @@ class SourceLinks(Treeprocessor):
         for anchor in tree.iter("a"):
             href = anchor.get("href", "")
             url = urlsplit(href)
-            if url.scheme or url.netloc or not url.path.endswith(".md"):
+            if url.scheme or url.netloc or not url.path.endswith((".md", ".ML", ".py", ".tex")):
                 continue
             target = (self.source.parent / url.path).resolve()
             try:
                 relative = target.relative_to(self.root)
             except ValueError:
                 continue
-            if relative.parent == Path("docs") and relative.stem in self.pages:
+            if relative in self.pages:
                 path = relative.stem + ".html"
             else:
                 path = "https://github.com/georgydunaev/set_theory_prover/blob/main/" + relative.as_posix()
@@ -111,14 +116,14 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     sources = {}
     rendered = {}
-    for name in DEFAULT_PAGES:
-        source = root / "docs" / (name + ".md")
+    for relative in PAGE_SOURCES:
+        source = root / relative
         raw = source.read_bytes()
         sources[source.relative_to(root).as_posix()] = {
             "sha256": hashlib.sha256(raw).hexdigest(),
             "working_tree": source_modified(root, source),
         }
-        rendered[name + ".html"] = render(source, root, DEFAULT_PAGES, raw.decode("utf-8"))
+        rendered[relative.stem + ".html"] = render(source, root, PAGE_SOURCES, raw.decode("utf-8"))
     rendered["BUILD.json"] = json.dumps({"commit": revision, "sources": sources}, indent=2, sort_keys=True) + "\n"
     for filename, content in rendered.items():
         path = args.output / filename

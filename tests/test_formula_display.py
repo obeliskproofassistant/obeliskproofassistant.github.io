@@ -32,7 +32,7 @@ class TestFormulaDisplay(unittest.TestCase):
                             page.route(CSS.as_uri(), lambda route: route.fulfill(
                                 content_type="text/css", body=flipped
                             ))
-                        page.goto((SITE / "generated" / rel).as_uri())
+                        page.goto((SITE / rel).as_uri())
                         button = page.get_by_role("button", name="Hide LaTeX", exact=True)
                         formula = page.locator(".formula-latex").first
                         row = page.locator(".row-latex").first

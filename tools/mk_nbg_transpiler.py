@@ -75,7 +75,7 @@ def transpile_index_entry(entry: Dict[str, Any]) -> Dict[str, Any]:
     )
     info = classify_comprehension_formula(stmt)
     return {
-        "id": entry.get("id") or f"item-{entry.get('num') or entry.get('number')}",
+        "id": entry.get("name") or entry["id"],
         "number": entry.get("num") or entry.get("number"),
         "title": entry.get("title"),
         "classification": info["classification"],
@@ -91,4 +91,4 @@ if __name__ == "__main__":
     for e in data.get("entries", []):
         if e.get("name") in ("axm_left_in_sound", "def_class_function"):
             res = transpile_index_entry(e)
-            print(f"[{res['number']}] {res['title']} -> {res['classification']}")
+            print(f"{res['id']} — {res['title']} -> {res['classification']}")
