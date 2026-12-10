@@ -326,6 +326,8 @@ class TestProofRegression(unittest.TestCase):
     def test_symbol_summaries_identify_the_checked_system(self):
         symbols = Path(SITE_DIR, "MKTD1/symbols")
         for slug, required in [
+            ("stmt-sort", ("(𝒲, C ⊢ 𝛗)", "theory", "local assumptions", "conclusion")),
+            ("lcewip-sort", ("nullary", "UTerm", "Term.Expression")),
             ("theory-eau", ("Earlier formulations", "unchecked postulates", "ℱ")),
             ("conditionals-if-dep", ("Book notation", "MKTD1", "class membership")),
         ]:

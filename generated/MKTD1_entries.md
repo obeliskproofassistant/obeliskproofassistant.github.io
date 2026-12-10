@@ -285,8 +285,8 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Schema of Types (Unicode):** `((⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧) ─── (⟦[𝛃@Fm.Expression]⟧⟶∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
-- **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,Γ))`
-- **Kernel Note:** Bernays' first quantifier rule, stated for theorems (empty context Γ = []); the second side condition is for the kernel rule with a context Γ.
+- **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,C))`
+- **Kernel Note:** Bernays' first quantifier rule, stated for theorems (empty context C = []); the second side condition is for the kernel rule with a context C.
 - **Standalone Certificate:** [proofs/rul_forall_abstraction.html](../MKTD1/rules/rul_forall_abstraction.html)
 
 ### 2.05 `rul_exists_abstraction` — Exists Abstraction (Inference Rule)
@@ -296,8 +296,8 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ((∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧)⟶⟦[𝛃@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PExisL_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
-- **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,Γ))`
-- **Kernel Note:** Bernays' second quantifier rule, stated for theorems (empty context Γ = []); the second side condition is for the kernel rule with a context Γ.
+- **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,C))`
+- **Kernel Note:** Bernays' second quantifier rule, stated for theorems (empty context C = []); the second side condition is for the kernel rule with a context C.
 - **Standalone Certificate:** [proofs/rul_exists_abstraction.html](../MKTD1/rules/rul_exists_abstraction.html)
 
 ### 2.06 `rul_generalisation` — Generalisation (admissible rule) (Inference Rule)
@@ -307,12 +307,12 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
 - **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
 - **Judgements:** `[(x:Variable), (X:Type), (𝛂:Fm)]`
-- **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from axm_prop_verum and rul_forall_abstraction with 𝛃 := ⊤. For a non-empty context Γ see axm_meta_generalisation, which requires ¬Ctx.IFV(v, Γ).
+- **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from axm_prop_verum and rul_forall_abstraction with 𝛃 := ⊤. For a non-empty context C see axm_meta_generalisation, which requires ¬Ctx.IFV(v, C).
 - **Standalone Certificate:** [proofs/rul_generalisation.html](../MKTD1/rules/rul_generalisation.html)
 
-### 2.07 `def_at_most_one_binder` — Quantifier “unique” (Definition)
+### 2.07 `def_at_most_one_binder` — Quantifier “unique” (Definition Schema)
 
-- **Identifier:** `def_at_most_one_binder` (entry `2.07`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `def_at_most_one_binder` (entry `2.07`, kind: `Definition Schema`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))⟶((∃≤1(z:Class)⟦𝛗⟧)⟷(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)⟶(⦃v⦄=⦃w⦄))))))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))⟶((∃≤1([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)⟶([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_at_most_one_binder")  (1 kernel proof node)`
@@ -322,11 +322,11 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Kernel Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed.
 - **Standalone Certificate:** [proofs/def_at_most_one_binder.html](../MKTD1/definitions/def_at_most_one_binder.html)
 
-### 2.08 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition)
+### 2.08 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition Schema)
 
-- **Identifier:** `def_exists_unique_binder` (entry `2.08`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘛,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧)›))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘛,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
+- **Identifier:** `def_exists_unique_binder` (entry `2.08`, kind: `Definition Schema`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Formula (Unicode):** `(∀(𝛗:Fm)(𝒯,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧)›))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝒯,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
 - **Proof Term:** `PKernelDef_prf ("def_exists_unique_binder")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_exists_unique_binder (this entry)`
@@ -707,11 +707,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_big_domain.html](../MKTD1/definitions/def_big_domain.html)
 
-### 3.33 `def_class_conditional` — IF-THEN-ELSE-FI (Class conditional with NFV side condition and context turnstile) (Definition)
+### 3.33 `def_class_conditional` — IF-THEN-ELSE-FI (Class conditional with NFV side condition and context turnstile) (Definition Schema)
 
-- **Identifier:** `def_class_conditional` (entry `3.33`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(Γ:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))⟶(𝘞,Γ⊢‹⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
-- **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))⟶(𝘞,[Γ@Ctx.Expression]⊢‹⟦IF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
+- **Identifier:** `def_class_conditional` (entry `3.33`, kind: `Definition Schema`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Formula (Unicode):** `(∀(C:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))⟶(𝒲,C⊢‹⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
+- **Schema of Types (Unicode):** `(∀([C@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))⟶(𝒲,[C@Ctx.Expression]⊢‹⟦IF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
 - **Proof Term:** `PKernelDef_prf ("def_class_conditional")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_class_conditional (this entry)`
@@ -1328,40 +1328,40 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Proved from axm_regularity applied to W = {x | (x ∈ K) ⟶ (x ∈ A)}. This is ∈-induction, not the successor induction of def_inductive_class.
 - **Standalone Certificate:** [proofs/thm_transitive_class_induction.html](../MKTD1/theorems/thm_transitive_class_induction.html)
 
-### 3.87 `rul_soundness_of_full_theory` — Soundness of the theory 𝘍 (Inference Rule)
+### 3.87 `rul_soundness_of_full_theory` — Soundness of the theory ℱ (Inference Rule)
 
 - **Identifier:** `rul_soundness_of_full_theory` (entry `3.87`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── ⟦𝛂⟧)`
-- **Schema of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
+- **Formula (Unicode):** `((ℱ,[]⊢𝛂) ─── ⟦𝛂⟧)`
+- **Schema of Types (Unicode):** `((ℱ,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
-- **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) ⟶ φ).
+- **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((ℱ, [] ⊢ ψ) ⟶ φ).
 - **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
 
-### 3.88 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory 𝘍 (Statement)
+### 3.88 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory ℱ (Statement)
 
 - **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.88`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)⟶(𝘍,[]⊢𝛗)))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)⟶(ℱ,[]⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])⟶(ℱ,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
-- **Kernel Note:** It holds because 𝘍 is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about 𝘍, not a rule of the kernel. Negation-completeness (stm_negation_completeness_of_full_theory) mentions only ⊢ and ¬; together with soundness (rul_soundness_of_full_theory) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
+- **Kernel Note:** It holds because ℱ is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about ℱ, not a rule of the kernel. Negation-completeness (stm_negation_completeness_of_full_theory) mentions only ⊢ and ¬; together with soundness (rul_soundness_of_full_theory) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
 - **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](../MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
 
-### 3.89 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory 𝘍 (Statement)
+### 3.89 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory ℱ (Statement)
 
 - **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.89`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)((¬(𝘍,[]⊢‹¬⟦𝛗⟧›))⟶(𝘍,[]⊢𝛗)))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)((¬(ℱ,[]⊢‹¬⟦𝛗⟧›))⟶(ℱ,[]⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(ℱ,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))⟶(ℱ,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
-- **Kernel Note:** 𝘍 decides every sentence: classically this is (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ). It mentions only ⊢ and ¬; stm_semantic_completeness_of_full_theory explains how it relates to semantic completeness.
+- **Kernel Note:** ℱ decides every sentence: classically this is (ℱ, [] ⊢ φ) ∨ (ℱ, [] ⊢ ¬φ). It mentions only ⊢ and ¬; stm_semantic_completeness_of_full_theory explains how it relates to semantic completeness.
 - **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](../MKTD1/statements/stm_negation_completeness_of_full_theory.html)
 
-### 3.90 `stm_base_subtheory_of_full` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
+### 3.90 `stm_base_subtheory_of_full` — If a formula is derivable in 𝒯, then it is derivable in ℱ (Statement)
 
 - **Identifier:** `stm_base_subtheory_of_full` (entry `3.90`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
-- **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘛,Γ⊢𝛗)⟶(𝘍,Γ⊢𝛗)))`
-- **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(C:Ctx)∀(𝛗:Fm)((𝒯,C⊢𝛗)⟶(ℱ,C⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([C@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝒯,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(ℱ,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
-- **Kernel Note:** Theory extension monotonicity (𝘛 ⊆ 𝘍): every theorem of the r.e. base theory 𝘛 is also a theorem of its non-r.e. theory of the intended model 𝘍.
+- **Kernel Note:** Theory extension monotonicity (𝒯 ⊆ ℱ): every theorem of the r.e. base theory 𝒯 is also a theorem of its non-r.e. theory of the intended model ℱ.
 - **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](../MKTD1/statements/stm_base_subtheory_of_full.html)
 
 ### 3.91 `thm_dunaev_first_projection` — First projection of Dunaev's tagged ordered pair (Theorem)
@@ -1767,13 +1767,13 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Proved from Tarski's axiom (axm_tarski_universes): a set x lies in a universe u; u is transitive, so the union of x is a subclass of u, and a subclass of a set is a set (axm_heredity). Azriel Levy derives the same statement without Tarski's axiom, from limitation of size, powerset, heredity and pairing (foundations/080_azriel_levi_union_thm.tex).
 - **Standalone Certificate:** [proofs/thm_union.html](../MKTD1/theorems/thm_union.html)
 
-### 3.125 `rul_omnis` — Omnis: 𝘍 records every derivation (Inference Rule)
+### 3.125 `rul_omnis` — Omnis: ℱ records every derivation (Inference Rule)
 
 - **Identifier:** `rul_omnis` (entry `3.125`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `(⟦𝛂⟧ ─── (𝘍,[]⊢𝛂))`
-- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (𝘍,[]⊢[𝛂@Fm.Expression]))`
+- **Formula (Unicode):** `(⟦𝛂⟧ ─── (ℱ,[]⊢𝛂))`
+- **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (ℱ,[]⊢[𝛂@Fm.Expression]))`
 - **Proof Term:** `inference rule; kernel proof node: POmnis_prf (...)`
-- **Kernel Note:** Kernel rule Omnis (POmnis_prf): from a derivation of (T, Γ ⊢ φ) in any theory T, derive (𝘍, [] ⊢ Holds(T, Γ ⊢ φ)). Shown for T = 𝘍 and Γ = []. It is the converse of Credo (rul_soundness_of_full_theory); both are rules, not implications inside 𝘍.
+- **Kernel Note:** Kernel rule Omnis (POmnis_prf): from a derivation of (𝒲, C ⊢ φ) in that theory, derive (ℱ, [] ⊢ Holds(𝒲, C, φ)). Shown for 𝒲 = ℱ and C = []. It is the converse of Credo (rul_soundness_of_full_theory); both are rules, not implications inside ℱ.
 - **Standalone Certificate:** [proofs/rul_omnis.html](../MKTD1/rules/rul_omnis.html)
 
 ### 3.126 `def_second_projection` — Second projection pr2 of a Dunaev pair (Definition)
@@ -2013,19 +2013,19 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Kernel rule EpsChoiceAx (PEpsChoiceAx_prf), a schema over object-level formulas φ: if some set satisfies φ, then εx.φ is such a set (a member of {x | φ} is a set satisfying φ, by axm_class_comprehension). Nothing is said when no set satisfies φ. This is global choice for sets, as in Kelley's and Morse's systems; it gives a well-ordering of all sets. It is part of the core.
 - **Standalone Certificate:** [proofs/axm_global_choice.html](../MKTD1/axioms/axm_global_choice.html)
 
-### 3.146 `rul_in_t` — InT: transfer of a derivation from 𝘍 to 𝘛 (Inference Rule)
+### 3.146 `rul_in_t` — InT: transfer of a derivation from ℱ to 𝒯 (Inference Rule)
 
 - **Identifier:** `rul_in_t` (entry `3.146`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
-- **Formula (Unicode):** `((𝘍,Γ⊢𝛗) ─── (𝘛,Γ⊢𝛗))`
-- **Schema of Types (Unicode):** `((𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]) ─── (𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]))`
+- **Formula (Unicode):** `((ℱ,C⊢𝛗) ─── (𝒯,C⊢𝛗))`
+- **Schema of Types (Unicode):** `((ℱ,[C@Ctx.Expression]⊢[𝛗@Fm.Expression]) ─── (𝒯,[C@Ctx.Expression]⊢[𝛗@Fm.Expression]))`
 - **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
 - **Side Condition:** `The supplied proof uses neither rul_omnis nor rul_soundness_of_full_theory and cites no unchecked postulate at any step.`
 - **Kernel Note:** The kernel checks every branch of the supplied proof, including earlier results it uses. The transfer preserves the context and conclusion.
 - **Standalone Certificate:** [proofs/rul_in_t.html](../MKTD1/rules/rul_in_t.html)
 
-### 3.147 `def_description_binder` — Definite description: ιx.φ is the unique class satisfying φ (Definition)
+### 3.147 `def_description_binder` — Definite description: ιx.φ is the unique class satisfying φ (Definition Schema)
 
-- **Identifier:** `def_description_binder` (entry `3.147`, kind: `Definition`, status: `Definition Schema (Kernel Rule Without Premises)`)
+- **Identifier:** `def_description_binder` (entry `3.147`, kind: `Definition Schema`, status: `Definition Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(ιx.P={z|(∃!(x:Class)P)∧∃(x:Class)(P∧(z∈x))})`
 - **Schema of Types (Unicode):** `(ι[x@Class.Expression].[P@Fm]={[z@Class.Expression]|(∃!([x@Variable]:[Class@Type])[P@Fm])∧∃([x@Variable]:[Class@Type])([P@Fm]∧([z@Class.Expression]∈[x@Class.Expression]))})`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PBinderDef_prf`
@@ -2378,8 +2378,8 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 ### 4.01 `axm_meta_instantiation` — Instantiation (Axiom)
 
 - **Identifier:** `axm_meta_instantiation` (entry `4.01`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(A:Type)∀(G:Ctx.Expression)∀(𝛗:Fm)∀(t:eval(A).Expression)∀(v:Variable)(𝘞,⟦G⟧⊢‹(∀(⦃v⦄:⟦A⟧)⟦𝛗⟧)⟶⟦𝛗⟧⦇⟦t⟧/⦃v⦄⦈›))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([G@Variable]:[Ctx.Expression@Type])∀([𝛗@Variable]:[Fm@Type])∀([t@Variable]:[eval([A@Type.Expression.Expression]).Expression@Type])∀([v@Variable]:[Variable@Type])(𝘞,⟦[G@Ctx.Expression.Expression]⟧⊢‹(∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)⟶⟦[𝛗@Fm.Expression]⟧⦇⟦[t@Class.Expression.Expression]⟧/⦃[v@Variable.Expression]⦄⦈›))`
+- **Formula (Unicode):** `(∀(A:Type)∀(G:Ctx.Expression)∀(𝛗:Fm)∀(t:eval(A).Expression)∀(v:Variable)(𝒲,⟦G⟧⊢‹(∀(⦃v⦄:⟦A⟧)⟦𝛗⟧)⟶⟦𝛗⟧⦇⟦t⟧/⦃v⦄⦈›))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([G@Variable]:[Ctx.Expression@Type])∀([𝛗@Variable]:[Fm@Type])∀([t@Variable]:[eval([A@Type.Expression.Expression]).Expression@Type])∀([v@Variable]:[Variable@Type])(𝒲,⟦[G@Ctx.Expression.Expression]⟧⊢‹(∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)⟶⟦[𝛗@Fm.Expression]⟧⦇⟦[t@Class.Expression.Expression]⟧/⦃[v@Variable.Expression]⦄⦈›))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_instantiation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_instantiation (this entry)`
@@ -2391,32 +2391,32 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 ### 4.02 `axm_meta_generalisation` — Generalisation (Axiom)
 
 - **Identifier:** `axm_meta_generalisation` (entry `4.02`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(A:Type)∀(Γ:Ctx)∀(𝛗:Fm)∀(v:Variable)((¬Ctx.IFV(v,Γ))⟶((𝘞,Γ⊢𝛗)⟶(𝘞,Γ⊢‹∀(⦃v⦄:⟦A⟧)⟦𝛗⟧›))))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])((¬Ctx.IFV([v@Variable.Expression],[Γ@Ctx.Expression]))⟶((𝘞,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝘞,[Γ@Ctx.Expression]⊢‹∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧›))))`
+- **Formula (Unicode):** `(∀(A:Type)∀(C:Ctx)∀(𝛗:Fm)∀(v:Variable)((¬Ctx.IFV(v,C))⟶((𝒲,C⊢𝛗)⟶(𝒲,C⊢‹∀(⦃v⦄:⟦A⟧)⟦𝛗⟧›))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([C@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])((¬Ctx.IFV([v@Variable.Expression],[C@Ctx.Expression]))⟶((𝒲,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝒲,[C@Ctx.Expression]⊢‹∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧›))))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_generalisation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_generalisation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Unchecked postulate. v must not be free in Γ (¬Ctx.IFV(v, Γ)); the theory 𝘞 is assumed to have only closed axioms, so v is not free in 𝘞 either. One object-level instance is checked by the kernel (sequent_4_02_generalisation).
+- **Kernel Note:** Unchecked postulate. v must not be free in C (¬Ctx.IFV(v, C)); the theory 𝒲 is assumed to have only closed axioms, so v is not free in 𝒲 either. One object-level instance is checked by the kernel (sequent_4_02_generalisation).
 - **Standalone Certificate:** [proofs/axm_meta_generalisation.html](../MKTD1/axioms/axm_meta_generalisation.html)
 
 ### 4.03 `axm_meta_conecessitation` — CoNecessitation (Axiom)
 
 - **Identifier:** `axm_meta_conecessitation` (entry `4.03`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘍,[]⊢‹𝘍,Γ⊢𝛗›)⟶(𝘍,Γ⊢𝛗)))`
-- **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘍,[]⊢‹𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression]›)⟶(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
+- **Formula (Unicode):** `(∀(C:Ctx)∀(𝛗:Fm)((ℱ,[]⊢‹ℱ,C⊢𝛗›)⟶(ℱ,C⊢𝛗)))`
+- **Schema of Types (Unicode):** `(∀([C@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((ℱ,[]⊢‹ℱ,[C@Ctx.Expression]⊢[𝛗@Fm.Expression]›)⟶(ℱ,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_conecessitation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_conecessitation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝘞. Only the internal axiom schema Pr_𝘛(‹𝛗›) ⟶ 𝛗 would make the r.e. base theory 𝘛 trivial, by Löb's theorem (thm_loeb). For 𝘍 it is soundness (rul_soundness_of_full_theory) instantiated at 𝛙 := ⟨𝘍, Γ ⊢ 𝛗⟩.
+- **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝒲. Only the internal axiom schema Pr_𝒯(‹𝛗›) ⟶ 𝛗 would make the r.e. base theory 𝒯 trivial, by Löb's theorem (thm_loeb). For ℱ it is soundness (rul_soundness_of_full_theory) instantiated at 𝛙 := ⟨ℱ, C ⊢ 𝛗⟩.
 - **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](../MKTD1/axioms/axm_meta_conecessitation.html)
 
 ### 4.04 `axm_meta_class_comprehension` — Class comprehension axiom schema (Axiom)
 
 - **Identifier:** `axm_meta_class_comprehension` (entry `4.04`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)∀(x:Variable)∀(k:Class.Expression)(Fm.FFI((k:Class.Expression),x,𝛗)⟶(𝘛,[]⊢‹(⟦k⟧∈{⦃x⦄|⟦𝛗⟧})⟷((⟦k⟧ set)∧⟦𝛗⟧⦇⟦k⟧/⦃x⦄⦈)›)))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([x@Variable]:[Variable@Type])∀([k@Variable]:[Class.Expression@Type])(Fm.FFI(([k@Class.Expression.Expression]:Class.Expression),[x@Variable.Expression],[𝛗@Fm.Expression])⟶(𝘛,[]⊢‹(⟦[k@Class.Expression.Expression]⟧∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})⟷((⟦[k@Class.Expression.Expression]⟧ set)∧⟦[𝛗@Fm.Expression]⟧⦇⟦[k@Class.Expression.Expression]⟧/⦃[x@Variable.Expression]⦄⦈)›)))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)∀(x:Variable)∀(k:Class.Expression)(Fm.FFI((k:Class.Expression),x,𝛗)⟶(𝒯,[]⊢‹(⟦k⟧∈{⦃x⦄|⟦𝛗⟧})⟷((⟦k⟧ set)∧⟦𝛗⟧⦇⟦k⟧/⦃x⦄⦈)›)))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([x@Variable]:[Variable@Type])∀([k@Variable]:[Class.Expression@Type])(Fm.FFI(([k@Class.Expression.Expression]:Class.Expression),[x@Variable.Expression],[𝛗@Fm.Expression])⟶(𝒯,[]⊢‹(⟦[k@Class.Expression.Expression]⟧∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})⟷((⟦[k@Class.Expression.Expression]⟧ set)∧⟦[𝛗@Fm.Expression]⟧⦇⟦[k@Class.Expression.Expression]⟧/⦃[x@Variable.Expression]⦄⦈)›)))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_class_comprehension")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_class_comprehension (this entry)`
@@ -2455,24 +2455,24 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 ### 5.01 `thm_loeb` — Löb's theorem (Theorem)
 
 - **Identifier:** `thm_loeb` (entry `5.01`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘍,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢‹⟦𝛗⟧›)⟶⟦𝛗⟧›)⟶(𝘛,[]⊢‹⟦𝛗⟧›)›))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘍,[]⊢‹(𝘛,[]⊢‹(𝘛,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝘛,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)›))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢‹⟦𝛗⟧›)⟶⟦𝛗⟧›)⟶(𝒯,[]⊢‹⟦𝛗⟧›)›))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝒯,[]⊢‹⟦[𝛗@Fm.Expression]⟧›)›))`
 - **Proof Term:** `PMP_prf (..., ...)  (16 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_frege, axm_prop_weakening, axm_prop_verum`
 - **Definitions Used:** `(none); unchecked postulates: thm_loeb (this entry)`
 - **Kernel Prf Nodes:** `16`
-- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in 𝘍 (since 2026-12-05, #8194; before, in an unspecified elementary metatheory 𝘌): it says that Löb's theorem holds for the r.e. base theory 𝘛. It is not a derivation in 𝘛 itself: 𝘛 has no derivability conditions D1-D3 for Holds(𝘛, .), and without them the statement read in 𝘛 is false in some structure. In the model it is true because replacing every Holds(𝘛, .) by ⊤ maps 𝘛-derivations to 𝘛-derivations (docs/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
+- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (since 2026-12-05, #8194; before, in an unspecified elementary metatheory ℰ): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
 ### 5.02 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
 - **Identifier:** `thm_second_incompleteness` (entry `5.02`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived) (Depends on Unchecked: thm_loeb)`)
-- **Formula (Unicode):** `(𝘍,[]⊢‹(¬(𝘛,[]⊢‹⊥›))⟶¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
-- **Schema of Types (Unicode):** `(𝘍,[]⊢‹(¬(𝘛,[]⊢‹⊥›))⟶¬(𝘛,[]⊢‹¬(𝘛,[]⊢‹⊥›)›)›)`
+- **Formula (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
+- **Schema of Types (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Proof Term:** `PMP_prf (..., ...)  (16 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_neg_elim, axm_prop_neg_intro, axm_prop_weakening, axm_prop_frege`
 - **Definitions Used:** `(none); unchecked postulates: thm_second_incompleteness (this entry), thm_loeb`
 - **Kernel Prf Nodes:** `16`
-- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on thm_loeb. It is about the r.e. base theory 𝘛 and is stated in 𝘍, as thm_loeb (#8194, 2026-12-05); it does not apply to 𝘍, which is not r.e. An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
+- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on thm_loeb. It is about the r.e. base theory 𝒯 and is stated in ℱ, as thm_loeb (#8194, 2026-12-05); it does not apply to ℱ, which is not r.e. An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_second_incompleteness.html](../MKTD1/theorems/thm_second_incompleteness.html)
 
