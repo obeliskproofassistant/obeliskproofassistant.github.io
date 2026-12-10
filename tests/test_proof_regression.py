@@ -493,14 +493,14 @@ class TestProofRegression(unittest.TestCase):
         )
 
     def test_thm_universal_class_is_class_universe_3_69_proven(self):
-        """3.71 #thm_universal_class_is_class_universe ('The class of all sets is a class-universe') is proven and rendered with formal proof term on its personal page, not list."""
+        """3.72 #thm_universal_class_is_class_universe ('The class of all sets is a class-universe') is proven and rendered with formal proof term on its personal page, not list."""
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertIn("thm_universal_class_is_class_universe", by_name)
         e369 = by_name["thm_universal_class_is_class_universe"]
         self.assertEqual(e369["num"], entry_number("thm_universal_class_is_class_universe"))
         self.assertEqual(e369["kind"], "Theorem")
         self.assertEqual(e369["formula_unicode"], "(V class-universe)")
-        # 3.71 thm_universal_class_is_class_universe is a theorem proved from MK axioms, not the backup axiom (#8080)
+        # 3.72 thm_universal_class_is_class_universe is a theorem proved from MK axioms, not the backup axiom (#8080)
         # the field is generated from the linked kernel witness (root constructor of its proof)
         self.assertRegex(e369["prf_constructor"], r"\bP[A-Za-z0-9]+_prf\b")
         self.assertNotIn("PVUniverseAx_prf", e369["prf_constructor"])
@@ -599,7 +599,7 @@ class TestProofRegression(unittest.TestCase):
         db = self.gen_db["entries"]
         by_name = {e["name"]: e for e in db}
 
-        # T1: Soundness of Full Theory F (3.74 rul_soundness_of_full_theory) is the kernel rule Credo.
+        # T1: Soundness of Full Theory F (3.75 rul_soundness_of_full_theory) is the kernel rule Credo.
         # (until 2026-11-28 it was classified as an axiom, axm_soundness_of_full_theory)
         self.assertIn("rul_soundness_of_full_theory", by_name)
         soundness_f = by_name["rul_soundness_of_full_theory"]
@@ -609,7 +609,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn("PCredo_prf", soundness_f["prf_constructor"])
         self.assertEqual(soundness_f["axioms_used"], [])
 
-        # T2: 3.75 stm_semantic_completeness_of_full_theory and 3.76 stm_negation_completeness_of_full_theory are metatheorems: they hold by the definition of F as the theory of
+        # T2: 3.76 stm_semantic_completeness_of_full_theory and 3.77 stm_negation_completeness_of_full_theory are metatheorems: they hold by the definition of F as the theory of
         # the intended model (FACTBOOK section 2); the kernel has no rule for them
         self.assertIn("stm_semantic_completeness_of_full_theory", by_name)
         sem_comp_f = by_name["stm_semantic_completeness_of_full_theory"]
