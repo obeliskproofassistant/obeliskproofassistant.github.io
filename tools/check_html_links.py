@@ -113,7 +113,7 @@ def outline_errors(path):
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
-        if system == "MKTD1" and kind in ("Typ", "Symb", "Sort", "Sort Schema"):
+        if system == "MKTD1" and kind in ("Typ", "Symb", "Sort", "Sort Schema", "Var", "Metavar", "Param"):
             # MKTD1 symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
             destination = href if href.startswith("symbols/") else "symbols/"
         elif system == "MKTD1":

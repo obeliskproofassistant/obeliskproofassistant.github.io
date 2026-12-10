@@ -61,6 +61,20 @@ class LinkCheckerTests(unittest.TestCase):
         self.write("MKTD2/entries.html", "stored under its short name")
         self.assertIn("top page stored under its short name", [e[2] for e in self.report()["errors"]])
 
+    def test_mktd1_variables_and_definition_schemata(self):
+        rows = [("Metavar", "formula-metavariables", "symbols"),
+                ("Var", "variables", "symbols"), ("Param", "theory-wau", "symbols"),
+                ("Def Schema", "def_exists_unique_binder", "definitions")]
+        plain, links = [], []
+        for position, (kind, name, directory) in enumerate(rows, 1):
+            href = f"{directory}/{name}.html"
+            self.write("MKTD1/" + href, name)
+            plain.append(f"{position}  {kind} {name}\n")
+            links.append(f'<a class="ol-name" href="{href}">{name}</a>')
+        self.write("generated/MKTD1_outline.txt", "".join(plain))
+        self.outline("MKTD1", "".join(links))
+        self.assertTrue(self.report()["ok"], self.report())
+
     def test_symbol_rows_with_notation_and_comments(self):
         """Symb rows count; their Notation lines and '#' comments are not rows (2026-12-09)."""
         self.write("generated/MKTD1_outline.txt",

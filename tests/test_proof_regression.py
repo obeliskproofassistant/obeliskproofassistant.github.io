@@ -26,7 +26,7 @@ GENERATED_DB_PATH = os.path.join(SITE_DIR, "generated/theory_db.json")
 GENERATED_ENTRIES_PATH = os.path.join(SITE_DIR, "MKTD1/entries.html")
 
 def entry_path(entry):
-    group = {"Theorem": "theorems", "Definition": "definitions", "Inference Rule": "rules",
+    group = {"Theorem": "theorems", "Definition": "definitions", "Definition Schema": "definitions", "Inference Rule": "rules",
              "Statement": "statements", "Axiom": "axioms"}[entry["kind"]]
     return f"{group}/{entry['id']}.html"
 
