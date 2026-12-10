@@ -2155,11 +2155,11 @@ struct
     fun dp a b = App (App (Const "DOPair", a), b)
   in
     val definitionTable : Definition list = [
-      (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (3.78 def_dunaev_ordered_pair); before 2026-12-03 eval
+      (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (3.79 def_dunaev_ordered_pair); before 2026-12-03 eval
          rewrote it silently. *)
       DefOperator ("Pair", 2, dp (v 1) (v 2)),
-      (* [WHY] #8114: the Dunaev pair of MKTD1 3.78 def_dunaev_ordered_pair, (A, B) = mark(A, 1) u mark(B, 2), with
-         mark(A, n) = {{0, n}} u {{{{{a}}}, n} | a in A} (3.53 def_class_lists) and tags 1 = {0}, 2 = {0, {0}}.
+      (* [WHY] #8114: the Dunaev pair of MKTD1 3.79 def_dunaev_ordered_pair, (A, B) = mark(A, 1) u mark(B, 2), with
+         mark(A, n) = {{0, n}} u {{{{{a}}}, n} | a in A} (3.52 def_class_lists) and tags 1 = {0}, 2 = {0, {0}}.
          Its members are the two headers and the tagged elements of A and of B. *)
       DefMember ("DOPair", 2,
         let
@@ -2211,13 +2211,13 @@ struct
       DefPred ("Subset", 2, Pi ("z", TClass, impl (inT (Var "z") (v 1), inT (Var "z") (v 2)))),
       DefPred ("Ord", 1, andP (App (Const "Trans", v 1),
                                Pi ("B", TClass, impl (inT (Var "B") (v 1), App (Const "Trans", Var "B"))))),
-      (* [WHY] #8114: Trans, Ind and On as in MKTD1 3.15 def_transitive_class, 3.57 def_inductive_class and 3.17 def_class_of_ordinals (On = {w | Ord(w)}, so its
+      (* [WHY] #8114: Trans, Ind and On as in MKTD1 3.15 def_transitive_class, 3.58 def_inductive_class and 3.17 def_class_of_ordinals (On = {w | Ord(w)}, so its
          members are the sets that are ordinals); the successor stays the constant SuccOrd. *)
       DefPred ("Trans", 1, Pi ("B", TClass, impl (inT (Var "B") (v 1), App (App (Const "Subset", Var "B"), v 1)))),
       DefPred ("Ind", 1, andP (inT (Const "EmptySet") (v 1),
                                Pi ("y", TClass, impl (inT (Var "y") (v 1), inT (App (Const "SuccOrd", Var "y")) (v 1))))),
       DefMember ("On", 0, andP (App (Const "Set", m), App (Const "Ord", m))),
-      (* [WHY] #8114: the successor a u {a}, as in MKTD1 3.57 def_inductive_class. *)
+      (* [WHY] #8114: the successor a u {a}, as in MKTD1 3.58 def_inductive_class. *)
       DefOperator ("SuccOrd", 1, App (App (Const "BinUnion", v 1), App (Const "Singleton", v 1))),
       (* [WHY] #8114: |K| = On n Inter{a | a in On and K <= a}, as MKTD1 3.43 def_cardinality; the
          order CardLessEq is MKTD1 3.42 def_card_less_eq, defined below. *)
@@ -6797,7 +6797,7 @@ struct
             Pair (Fst (Var "hSss"), Snd (Var "hSss")))))
   }
 
-  (* 103. def_class_lists (3.53) Closure Step over Dunaev Tagged Ordered Pairs:
+  (* 103. def_class_lists (3.52) Closure Step over Dunaev Tagged Ordered Pairs:
           forall A L x xs.
             (forall a l. a in A -> l in L -> [a, l]_D in L) ->
             (x in A /\ xs in L) ->
@@ -6862,7 +6862,7 @@ struct
                 Var "hValImg")))))
   }
 
-  (* 105. Indexed-Union Closure of Tight Grothendieck Universes (3.70 def_class_universe, 3.71 thm_universal_class_is_class_universe):
+  (* 105. Indexed-Union Closure of Tight Grothendieck Universes (3.71 def_class_universe, 3.72 thm_universal_class_is_class_universe):
           forall U I G.
             (forall A B. A in U -> Subset(B, U) -> Subset(Image(B, A), U) -> Union(Image(B, A)) in U) ->
             I in U ->
@@ -8104,7 +8104,7 @@ struct
       Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Var "p1"), App (Fst (Var "h"), Snd (Var "h")))))
   }
 
-  (* 221. Limit Ordinal Membership and Successor Closure Projection (MKTD3-theory mirror of Entry 3.81 def_limit_ordinal):
+  (* 221. Limit Ordinal Membership and Successor Closure Projection (MKTD3-theory mirror of Entry 3.82 def_limit_ordinal):
           forall kap b.
             ((Ord(kap) /\ (EmptySet in kap /\ (forall a. a in kap -> SuccOrd(a) in kap))) /\ b in kap) ->
             (Ord(kap) /\ (EmptySet in kap /\ SuccOrd(b) in kap)) *)
@@ -8168,7 +8168,7 @@ struct
           end))
   }
 
-  (* 223. Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (MKTD3-theory mirror of Entry 3.89 thm_universe_inter_on_is_limit_ordinal):
+  (* 223. Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (MKTD3-theory mirror of Entry 3.91 thm_universe_inter_on_is_limit_ordinal):
           forall U kap a.
             (((a in kap -> SuccOrd(a) in U) /\
               (SuccOrd(a) in U -> kap in kap)) /\
@@ -8207,7 +8207,7 @@ struct
             end)))
   }
 
-  (* 224. Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (MKTD3-theory mirror of Entry 3.90 thm_von_neumann_stage_sub_universe):
+  (* 224. Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (MKTD3-theory mirror of Entry 3.92 thm_von_neumann_stage_sub_universe):
           forall U Vstage kap a x.
             (((a in kap -> ValOf(Vstage, a) in U) /\
               (ValOf(Vstage, a) in U -> (x in ValOf(Vstage, a) -> x in U))) /\
@@ -9252,7 +9252,7 @@ struct
 
   (* ------------------------------------------------------------------------ *)
   (* #8114: the Dunaev projections derived from the MKTD3 definitions of       *)
-  (* DOPair (MKTD1 3.78 def_dunaev_ordered_pair) and DunaevPr1/DunaevPr2 (dependent_eval.ML).      *)
+  (* DOPair (MKTD1 3.79 def_dunaev_ordered_pair) and DunaevPr1/DunaevPr2 (dependent_eval.ML).      *)
   (* z in pr_i((A, B)) is Set(z) /\ {{{{z}}}, tag_i} in (A, B); of the four     *)
   (* kinds of member of (A, B) only the tagged elements of the i-th component   *)
   (* fit, by the small facts f1-f8 below and injectivity of singletons.        *)
@@ -9406,14 +9406,14 @@ struct
         Lam ("A", TClass, Lam ("B", TClass, ext p ownCls (Lam ("z", TClass, Pair (dirF, dirB)))))
       end
   in
-    (* 322. #8114 MKTD1 3.79 thm_dunaev_first_projection in MKTD3: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
+    (* 322. #8114 MKTD1 3.80 thm_dunaev_first_projection in MKTD3: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
     val thm_322_dunaev_pr1_derived : TheoremRecord = {
       id = 322,
       name = "thm_dunaev_pr1_derived",
       statement = statementFor "DunaevPr1" vA,
       proofProgram = proofFor "DunaevPr1" tag1 tag2 vA vB true
     }
-    (* 323. #8114 MKTD1 3.80 thm_dunaev_second_projection in MKTD3: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
+    (* 323. #8114 MKTD1 3.81 thm_dunaev_second_projection in MKTD3: pr2((A, B)) = B, from the definitions (was pst_dunaev_pr2). *)
     val thm_323_dunaev_pr2_derived : TheoremRecord = {
       id = 323,
       name = "thm_dunaev_pr2_derived",
@@ -10211,11 +10211,11 @@ struct
     ("axm_heredity", "axm_heredity (3.12)", "axiom in both"),
     ("axm_exponent", "axm_exponent (3.13)", "axiom in both"),
     ("axm_regularity", "axm_regularity (3.14)", "axiom in both"),
-    ("axm_omega_set", "axm_omega_is_set (3.59)", "axiom in both"),
-    ("axm_pair_set", "axm_pair_set (3.149)", "axiom in both"),
-    ("axm_union_set", "thm_union (3.104)", ("axiom in both (kernel rule UnionSetAx); " ^ nameMKTD1 ^ " proves it from TarskiAx")),
-    ("axm_tarski_universes", "axm_tarski_universes (3.72)", "axiom in both"),
-    ("axm_global_choice", "axm_global_choice (3.123)", (nameMKTD1 ^ " states it for the binder epsilon, " ^ nameMKTD3 ^ " for the constant choice"))
+    ("axm_omega_set", "axm_omega_is_set (3.60)", "axiom in both"),
+    ("axm_pair_set", "axm_pair_set (3.154)", "axiom in both"),
+    ("axm_union_set", "thm_union (3.106)", ("axiom in both (kernel rule UnionSetAx); " ^ nameMKTD1 ^ " proves it from TarskiAx")),
+    ("axm_tarski_universes", "axm_tarski_universes (3.73)", "axiom in both"),
+    ("axm_global_choice", "axm_global_choice (3.128)", (nameMKTD1 ^ " states it for the binder epsilon, " ^ nameMKTD3 ^ " for the constant choice"))
   ]
 
   val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
@@ -10237,7 +10237,7 @@ struct
     ("SizeLimAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
     ("PairSetAx", "axm_pair_set"),
     ("UnionSetAx", "axm_union_set"),
-    ("VUniverseAx", ("none: backup only, " ^ nameMKTD1 ^ " proves it as 3.71 thm_universal_class_is_class_universe")),
+    ("VUniverseAx", ("none: backup only, " ^ nameMKTD1 ^ " proves it as 3.72 thm_universal_class_is_class_universe")),
     ("CardLessOrderAx", ("none: extension 'Cardinal order axiom' (docs/extensions.txt 3.0; " ^ nameMKTD1 ^ " entry axm_card_less_order)")),
     ("IfTrueAx", "none: extension 'Conditionals'; kept unused, the library derives it from the definition IfDef (D12)"),
     ("IfFalseAx", "none: extension 'Conditionals'; kept unused, the library derives it from the definition IfDef (D12)"),
@@ -23909,7 +23909,7 @@ struct
                   TArrow (TIn (FVar "v", FVar "s"), TEq (FVar "u", FVar "v")))))),
           EPair (EFst (EVar "hSss"), ESnd (EVar "hSss")))))
 
-  (* 3.53 def_class_lists Closure Step over Dunaev Tagged Ordered Pairs:
+  (* 3.52 def_class_lists Closure Step over Dunaev Tagged Ordered Pairs:
      forall (A:Class) (L:Class) (x:Class) (xs:Class),
        (forall (a:Class) (l:Class), a in A -> l in L -> [a, l]_D in L) ->
        (x in A /\ xs in L) -> [x, xs]_D in L *)
@@ -23927,7 +23927,7 @@ struct
               ELam ("hPair", TProd (TIn (FVar "x", FVar "A"), TIn (FVar "xs", FVar "L")),
                 EApp (EApp (ETApp (ETApp (EVar "hStep", FVar "x"), FVar "xs"), EFst (EVar "hPair")), ESnd (EVar "hPair"))))))))
 
-  (* 3.70 def_class_universe / 3.71 thm_universal_class_is_class_universe Tight Grothendieck Universe Indexed-Union Closure:
+  (* 3.71 def_class_universe / 3.72 thm_universal_class_is_class_universe Tight Grothendieck Universe Indexed-Union Closure:
      forall (U:Class) (F:Class),
        (forall (B:Class), B c= U -> U(B) in U) ->
        F c= U -> U(F) in U *)
@@ -24279,7 +24279,7 @@ struct
                 end)))
         end))
 
-  (* Limit Ordinal Membership and Successor Closure Projection (thm_221, Entry 3.81 def_limit_ordinal):
+  (* Limit Ordinal Membership and Successor Closure Projection (thm_221, Entry 3.82 def_limit_ordinal):
      forall (kap:Class) (b:Class),
        ((Ord(kap) /\ (0 in kap /\ (forall (a:Class), a in kap -> Succ(a) in kap))) /\ b in kap) ->
        (Ord(kap) /\ (0 in kap /\ Succ(b) in kap)) *)
@@ -24312,7 +24312,7 @@ struct
               EApp (ESnd (EVar "h"), EApp (EFst (EVar "h"), EVar "hxU"))))
         end))
 
-  (* Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (thm_223, Entry 3.89 thm_universe_inter_on_is_limit_ordinal):
+  (* Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (thm_223, Entry 3.91 thm_universe_inter_on_is_limit_ordinal):
      forall (U:Class) (kap:Class) (a:Class),
        (((a in kap -> Succ(a) in U) /\
          (Succ(a) in U -> kap in kap)) /\
@@ -24334,7 +24334,7 @@ struct
                           EApp (EFst (EFst (EVar "h")), ESnd (ESnd (EVar "h"))))))
           end)))
 
-  (* Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (thm_224, Entry 3.90 thm_von_neumann_stage_sub_universe):
+  (* Von Neumann Cumulative Stage Subclass Inclusion in a Transitive Universe (thm_224, Entry 3.92 thm_von_neumann_stage_sub_universe):
      forall (U:Class) (Vstage:Class) (kap:Class) (a:Class) (x:Class),
        (((a in kap -> ValOf(Vstage, a) in U) /\
          (ValOf(Vstage, a) in U -> (x in ValOf(Vstage, a) -> x in U))) /\
@@ -24634,7 +24634,7 @@ struct
       | ("def_universe", [u]) =>
           V1FForall (u, V1TyClass, V1FIff (V1FUniverse (V1CVar u),
             V1FAnd (V1FClassUniverse (V1CVar u), V1FSet (V1CVar u))))
-      | ("def_ord_succ", [a]) =>
+      | ("def_successor", [a]) =>
           V1FForall (a, V1TyClass,
             V1FEq (
               V1CSucc (V1CVar a),
@@ -25086,7 +25086,7 @@ struct
       mkDefinitionalIffProof "U" lhs rhs
     end
 
-  (* MKTD3-system proofs of the components of thm_universal_class_is_class_universe (3.71: V class-universe) *)
+  (* MKTD3-system proofs of the components of thm_universal_class_is_class_universe (3.72: V class-universe) *)
   val proofUnivIsTransitive : Expr =
     let
       val rawSub =
@@ -25154,7 +25154,7 @@ struct
   val _ = registerAxiom ("pst_univ_hereditary", THereditary CUniv)
   val _ = registerAxiom ("pst_univ_tight", TTight CUniv)
 
-  (* Theorem 3.71 (thm_universal_class_is_class_universe): (V class-universe) *)
+  (* Theorem 3.72 (thm_universal_class_is_class_universe): (V class-universe) *)
   val proofUniversalClassIsClassUniverse : Expr =
     let
       val sixConjuncts =
@@ -25238,7 +25238,7 @@ struct
 
   fun buildOrdinalBridgedDefinitions () : V1TheoremAnatomy list =
     [
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_succ", ["a"])) NONE,
+      translatePKernelDefToAnatomy (PKernelDef_prf ("def_successor", ["a"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_limit_ord", ["A", "B"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_normal_ord_func", ["F", "A", "B", "X"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_fixed_point", ["F", "A"])) NONE,
@@ -26253,7 +26253,7 @@ struct
       name = g_union,
       params = ["A", "B"],
       rhs = PCompr ("z", PFOr (PFIn (PVar "z", PVar "A"), PFIn (PVar "z", PVar "B"))),
-      description = "3.55 def_binary_union: Binary union of classes: (A U B) = {z:Class | (z in A) \\/ (z in B)}"
+      description = "3.54 def_binary_union: Binary union of classes: (A U B) = {z:Class | (z in A) \\/ (z in B)}"
     }
 
   val (store_7, def_transitive) =
@@ -26295,7 +26295,7 @@ struct
                      PFIn (mk_const_term store_9 g_union
                              [PVar "a", mk_const_term store_9 "Singleton" [PVar "a"]],
                            PVar "X"))),
-      description = "3.57 def_inductive_class: Is successor-inductive (Peano 0-successor-inductive) class predicate: Ind(X) <-> (EmptySet in X) /\\ forall(a:Class), ((a in X) -> ((a U Singleton(a)) in X))"
+      description = "3.58 def_inductive_class: Is successor-inductive (Peano 0-successor-inductive) class predicate: Ind(X) <-> (EmptySet in X) /\\ forall(a:Class), ((a in X) -> ((a U Singleton(a)) in X))"
     }
 
   val (store_11, def_omega) =
@@ -26306,7 +26306,7 @@ struct
               PFForall ("Q",
                 PFImp (mk_pred_formula store_10 "Ind" [PVar "Q"],
                        PFIn (PVar "x", PVar "Q")))),
-      description = "3.58 def_omega: Smallest successor-inductive ordinal and subseteq-minimal successor-inductive (Peano-inductive) class: omega = {x:Class | forall(Q:Class), (Ind(Q) -> (x in Q))}"
+      description = "3.59 def_omega: Smallest successor-inductive ordinal and subseteq-minimal successor-inductive (Peano-inductive) class: omega = {x:Class | forall(Q:Class), (Ind(Q) -> (x in Q))}"
     }
 
   val standard_store : theory_store = store_11
@@ -26420,7 +26420,7 @@ end;
 (* HOLDefinitions :> HOL_DEFINITIONS                                          *)
 (*                                                                            *)
 (* Extends HOLDefinitions.standard_store with the 1-level-deep universe       *)
-(* definitions required by 3.70 def_class_universe:                      *)
+(* definitions required by 3.71 def_class_universe:                      *)
 (*   - Pow(K) = {x:Class | (x <= K)}                                          *)
 (*   - UPair(A, B) = {x:Class | (x = A) \/ (x = B)}                           *)
 (*   - Hereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A))) *)
@@ -26454,7 +26454,7 @@ struct
   val s_sub = g_subset_of_or_equal_to
   val s_omega = g_greek_small_omega
 
-  (* 1. 3.103 def_power_class: Pow(K) = {x:Class | (x <= K)} *)
+  (* 1. 3.105 def_power_class: Pow(K) = {x:Class | (x <= K)} *)
   val (u_store_1, def_pow) =
     new_term_definition standard_store {
       name = "Pow",
@@ -26540,7 +26540,7 @@ struct
       description = "3.49 def_tight_class: Tight class predicate: Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U)))"
     }
 
-  (* 8. 3.70 def_class_universe:
+  (* 8. 3.71 def_class_universe:
         class-universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
   val (u_store_8, def_class_universe) =
     new_pred_definition u_store_7 {
@@ -26563,7 +26563,7 @@ struct
               ),
               mk_pred_formula u_store_7 "Pairful" [PVar "U"]
             ),
-      description = "3.70 def_class_universe: Grothendieck Universe class predicate: class-universe(U) <-> (((omega in U) /\\ (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))))) /\\ Pairful(U))"
+      description = "3.71 def_class_universe: Grothendieck Universe class predicate: class-universe(U) <-> (((omega in U) /\\ (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))))) /\\ Pairful(U))"
     }
 
   val (universe_store, def_universe) =
