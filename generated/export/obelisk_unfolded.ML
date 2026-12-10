@@ -8574,7 +8574,7 @@ struct
         end)
   }
 
-  (* 232. Pointwise section predicate bridge (Foundations ch. 130, Entry thm_pi_predicate_model).
+  (* Pointwise section predicate bridge for the dependent-product model.
           [WHY] PiModel here is the historical pointwise predicate on sets,
           not MKTD1 def_dependent_product's pure function-graph carrier:
 
