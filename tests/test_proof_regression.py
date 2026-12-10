@@ -17,6 +17,20 @@ from pathlib import Path
 import re
 
 SITE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+
+def entry_number(name):
+    """The MKTD1 number of an entry, from the order files of set_theory_prover (a sibling clone).
+
+    [WHY] numbers are positions and change when entries are inserted; the test checks that the
+    page shows the number the order files give, not a number typed here (2026-12-10)."""
+    import sys
+    tools = os.path.join(SITE_DIR, "..", "set_theory_prover", "tools")
+    if not os.path.isdir(tools):
+        raise unittest.SkipTest("set_theory_prover is not a sibling clone")
+    sys.path.insert(0, tools)
+    import entry_numbers
+    return entry_numbers.table()[name]
 GENERATED_DB_PATH = os.path.join(SITE_DIR, "generated/theory_db.json")
 GENERATED_ENTRIES_PATH = os.path.join(SITE_DIR, "MKTD1/entries.html")
 
@@ -301,12 +315,14 @@ class TestProofRegression(unittest.TestCase):
             self.assertNotIn("PCheat_prf", cert_content, f"Entry {num} uses cheating axiom PCheat_prf!")
 
     def test_dependent_conditional_uses_linked_class_conditional(self):
-        """Entry 3.24 derives dependent typing for the class conditional in both notations."""
-        page = Path(SITE_DIR, "MKTD1/theorems/thm_dependent_conditional.html")
-        html = page.read_text(encoding="utf-8")
-        for word in ("IF", "THEN", "ELSE", "FI"):
-            self.assertRegex(html, f'href="../symbols/class-if-then-else.html"[^>]*>{word}</a>')
-            self.assertIn(r"\href{../symbols/class-if-then-else.html}{\mathbf{" + word + "}}", html)
+        """Entries thm_dependent_conditional_true and thm_dependent_conditional_false (one per truth value) derive dependent typing for the class
+        conditional in both notations."""
+        for name in ("thm_dependent_conditional_true", "thm_dependent_conditional_false"):
+            page = Path(SITE_DIR, "MKTD1/theorems", name + ".html")
+            html = page.read_text(encoding="utf-8")
+            for word in ("IF", "THEN", "ELSE", "FI"):
+                self.assertRegex(html, f'href="../symbols/class-if-then-else.html"[^>]*>{word}</a>')
+                self.assertIn(r"\href{../symbols/class-if-then-else.html}{\mathbf{" + word + "}}", html)
 
     def test_symbol_summaries_identify_the_checked_system(self):
         symbols = Path(SITE_DIR, "MKTD1/symbols")
@@ -387,7 +403,7 @@ class TestProofRegression(unittest.TestCase):
         name = "lem_omega_pigeonhole"
         outline = (gen / "outline.html").read_text()
         self.assertIn(f'href="theorems/{name}.html">{name}</a>', outline)
-        for theorem_name, number in [(name, "L.3"), ("thm_extensionality", "3.10")]:
+        for theorem_name, number in [(name, "L.3"), ("thm_extensionality", entry_number("thm_extensionality"))]:
             theorem = (gen / "theorems" / f"{theorem_name}.html").read_text()
             self.assertIn(f"<h1>Theorem {number}", theorem)
             self.assertIn("Theorem details", theorem)
@@ -477,14 +493,14 @@ class TestProofRegression(unittest.TestCase):
         )
 
     def test_thm_universal_class_is_class_universe_3_69_proven(self):
-        """3.69 #thm_universal_class_is_class_universe ('The class of all sets is a class-universe') is proven and rendered with formal proof term on its personal page, not list."""
+        """3.71 #thm_universal_class_is_class_universe ('The class of all sets is a class-universe') is proven and rendered with formal proof term on its personal page, not list."""
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertIn("thm_universal_class_is_class_universe", by_name)
         e369 = by_name["thm_universal_class_is_class_universe"]
-        self.assertEqual(e369["num"], "3.69")
+        self.assertEqual(e369["num"], entry_number("thm_universal_class_is_class_universe"))
         self.assertEqual(e369["kind"], "Theorem")
         self.assertEqual(e369["formula_unicode"], "(V class-universe)")
-        # 3.69 is a theorem proved from MK axioms, not the backup axiom (#8080)
+        # 3.71 thm_universal_class_is_class_universe is a theorem proved from MK axioms, not the backup axiom (#8080)
         # the field is generated from the linked kernel witness (root constructor of its proof)
         self.assertRegex(e369["prf_constructor"], r"\bP[A-Za-z0-9]+_prf\b")
         self.assertNotIn("PVUniverseAx_prf", e369["prf_constructor"])
@@ -583,21 +599,21 @@ class TestProofRegression(unittest.TestCase):
         db = self.gen_db["entries"]
         by_name = {e["name"]: e for e in db}
 
-        # T1: Soundness of Full Theory F (3.72) is the kernel rule Credo.
+        # T1: Soundness of Full Theory F (3.74 rul_soundness_of_full_theory) is the kernel rule Credo.
         # (until 2026-11-28 it was classified as an axiom, axm_soundness_of_full_theory)
         self.assertIn("rul_soundness_of_full_theory", by_name)
         soundness_f = by_name["rul_soundness_of_full_theory"]
-        self.assertEqual(soundness_f["num"], "3.72")
+        self.assertEqual(soundness_f["num"], entry_number("rul_soundness_of_full_theory"))
         self.assertEqual(soundness_f["kind"], "Inference Rule")
         self.assertEqual(soundness_f["status"], "Primitive / Derived Rule (Kernel)")
         self.assertIn("PCredo_prf", soundness_f["prf_constructor"])
         self.assertEqual(soundness_f["axioms_used"], [])
 
-        # T2: 3.73 and 3.74 are metatheorems: they hold by the definition of F as the theory of
+        # T2: 3.75 stm_semantic_completeness_of_full_theory and 3.76 stm_negation_completeness_of_full_theory are metatheorems: they hold by the definition of F as the theory of
         # the intended model (FACTBOOK section 2); the kernel has no rule for them
         self.assertIn("stm_semantic_completeness_of_full_theory", by_name)
         sem_comp_f = by_name["stm_semantic_completeness_of_full_theory"]
-        self.assertEqual(sem_comp_f["num"], "3.73")
+        self.assertEqual(sem_comp_f["num"], entry_number("stm_semantic_completeness_of_full_theory"))
         self.assertEqual(sem_comp_f["kind"], "Statement")
         self.assertEqual(sem_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
         self.assertIn("no proof term", sem_comp_f["prf_constructor"])
@@ -605,7 +621,7 @@ class TestProofRegression(unittest.TestCase):
 
         self.assertIn("stm_negation_completeness_of_full_theory", by_name)
         neg_comp_f = by_name["stm_negation_completeness_of_full_theory"]
-        self.assertEqual(neg_comp_f["num"], "3.74")
+        self.assertEqual(neg_comp_f["num"], entry_number("stm_negation_completeness_of_full_theory"))
         self.assertEqual(neg_comp_f["kind"], "Statement")
         self.assertEqual(neg_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
         self.assertIn("no proof term", neg_comp_f["prf_constructor"])

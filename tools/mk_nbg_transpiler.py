@@ -89,6 +89,6 @@ def transpile_index_entry(entry: Dict[str, Any]) -> Dict[str, Any]:
 if __name__ == "__main__":
     data = json.loads(DB_PATH.read_text(encoding="utf-8"))
     for e in data.get("entries", []):
-        if e.get("number") in ("3.08", "3.32"):
+        if e.get("name") in ("axm_left_in_sound", "def_class_function"):
             res = transpile_index_entry(e)
             print(f"[{res['number']}] {res['title']} -> {res['classification']}")

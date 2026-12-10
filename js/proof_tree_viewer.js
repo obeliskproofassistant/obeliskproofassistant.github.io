@@ -46,7 +46,7 @@
     },
     russell_refutation: {
       id: "russell_root",
-      rule: "Proper Class Introduction (Def. 3.02)",
+      rule: "Proper Class Introduction (Def. 3.02 def_is_set)",
       conclusion: "Proper({ y ∈ V | y ∉ y })",
       sideCondition: "Proper(X) ⟺ ¬(∃ x ∈ V. x = X)",
       premises: [
