@@ -47,10 +47,19 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertEqual(button.get_attribute("aria-pressed"), "true")
                         self.assertEqual(viewer.locator(".outline-switch [aria-pressed=true]").count(), 1)
                         if selected == "MKTD3":
-                            colors = [frame.locator(f'a[href$="{token}"]').first.evaluate(
+                            colors = [frame.locator(f'a.sym-link:is([data-symbol-page$="{token}"], [href$="{token}"])').first.evaluate(
                                 "(el) => getComputedStyle(el).color")
                                 for token in ("pi-binder.html", "prop-sort.html", "in-pred.html")]
                             self.assertEqual(len(set(colors)), len(colors))
+                        if selected == theory:
+                            local_link = frame.locator('a.sym-link[data-symbol-page][href^="#"]').first
+                            local_link.evaluate("(a) => { for (let e = a; e; e = e.parentElement) "
+                                                "if (e.tagName === 'DETAILS') e.open = true; }")
+                            target_id = local_link.get_attribute("href")[1:]
+                            local_link.click()
+                            target = frame.locator(f'[id="{target_id}"]')
+                            self.assertTrue(target.is_visible())
+                            self.assertEqual(page.frame(name="portal-outline").url.split("#")[-1], target_id)
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
                         self.assertTrue(viewer.locator("#outline-text").get_attribute("href").endswith(
@@ -65,7 +74,9 @@ class TestPortalOutlines(unittest.TestCase):
                     viewer.get_by_role("button", name=theory + " outline", exact=True).click()
                     frame.locator(f'body[data-theory="{theory}"]').wait_for()
                     self.assertEqual(frame.locator('a[href^="#"]').first.get_attribute("target"), "_self")
-                    link = frame.locator("a.ol-name").first
+                    link = frame.locator('a.ol-name[href^="theorems/"]').first
+                    link.evaluate("(a) => { for (let e = a; e; e = e.parentElement) "
+                                  "if (e.tagName === 'DETAILS') e.open = true; }")
                     destination = urljoin(page.frame(name="portal-outline").url, link.get_attribute("href"))
                     with browser.new_page(java_script_enabled=False) as standalone:
                         standalone.goto(page.frame(name="portal-outline").url)

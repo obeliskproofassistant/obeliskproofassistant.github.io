@@ -32,7 +32,7 @@ class LinkCheckerTests(unittest.TestCase):
             link.symlink_to(f"{system}_outline.html")
 
     def test_outline_name_must_link_to_its_own_page(self):
-        self.write("generated/MKTD1_outline.txt", "3.10   Thm thm_outline_example\n")
+        self.write("generated/MKTD1_outline.txt", "1      Thm thm_outline_example\n")
         self.assertIn("missing HTML outline", [e[2] for e in self.report()["errors"]])
         self.write("MKTD1/theorems/thm_outline_example.html", "statement")
         self.outline("MKTD1", '<span class="ol-name">thm_outline_example</span>')
@@ -64,16 +64,19 @@ class LinkCheckerTests(unittest.TestCase):
     def test_symbol_rows_with_notation_and_comments(self):
         """Symb rows count; their Notation lines and '#' comments are not rows (2026-12-09)."""
         self.write("generated/MKTD1_outline.txt",
-                   "       Symb In : Class \u00d7 Class \u2192 Fm\n"
+                   "1      Symb In : Class \u00d7 Class \u2192 Fm\n"
                    "       Notation In   x \u2208 y\n"
                    "         # membership: the only primitive predicate\n"
-                   "3.10   Thm thm_outline_example\n")
+                   "2      Thm thm_outline_example\n")
         self.write("MKTD1/theorems/thm_outline_example.html", "statement")
         self.write("MKTD1/symbols/in-pred.html", "membership")
         symbol = '<a class="ol-name" href="symbols/in-pred.html">In</a>'
         theorem = '<a class="ol-name" href="theorems/thm_outline_example.html">thm_outline_example</a>'
         self.outline("MKTD1", symbol + "Notation In" + theorem)
         self.assertTrue(self.report()["ok"], self.report())
+        plain = self.root / "generated/MKTD1_outline.txt"
+        plain.write_text(plain.read_text().replace("2      Thm", "3      Thm"))
+        self.assertIn("expected outline position 2, found 3", [e[2] for e in self.report()["errors"]])
         self.outline("MKTD1", theorem)  # the symbol row has no name link
         self.assertFalse(self.report()["ok"])
 

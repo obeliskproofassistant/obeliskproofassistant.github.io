@@ -396,13 +396,13 @@ class TestProofRegression(unittest.TestCase):
         gen = Path(SITE_DIR, "MKTD1")
         name = "lem_omega_pigeonhole"
         outline = (gen / "outline.html").read_text()
-        self.assertIn(f'href="theorems/{name}.html">{name}</a>', outline)
-        library_row = next(line for line in outline.splitlines() if f'href="theorems/{name}.html"' in line)
-        library_number = re.search(r'<span class="ol-num">(L\.\d+)\s*</span>', library_row)
-        self.assertIsNotNone(library_number)
-        for theorem_name, number in [(name, library_number.group(1)), ("thm_extensionality", entry_number("thm_extensionality"))]:
+        for theorem_name in (name, "thm_extensionality"):
+            name_link = f'href="theorems/{theorem_name}.html">{theorem_name}</a>'
+            row = next(line for line in outline.splitlines() if name_link in line)
+            number = re.search(r'<span class="ol-num">([1-9]\d*)\s*</span>', row)
+            self.assertIsNotNone(number)
             theorem = (gen / "theorems" / f"{theorem_name}.html").read_text()
-            self.assertIn(f"<h1>Theorem {number}", theorem)
+            self.assertIn(f"<h1>Theorem {number.group(1)}", theorem)
             self.assertIn("Theorem details", theorem)
             self.assertIn('href="../proofs/', theorem)
             for view in ("Unicode", "LaTeX", "ASCII"):

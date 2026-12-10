@@ -89,16 +89,11 @@ def outline_errors(path):
     rows = []
     for line in plain.read_text(encoding="utf-8").splitlines():
         line = line.lstrip()  # lemma rows are indented under their entry
-        if line.startswith(("NBG-", "P.", "K.", "L.")) or line[:1].isdigit():
+        if line[:1].isdigit():
             num, kind, name, *rest = line.split()
-            if name == "Schema" and rest:  # "Thm Schema thm_x": the kind has two words
+            if name == "Schema" and rest:
                 kind, name = f"{kind} {name}", rest[0]
             rows.append((num, kind, name))
-        elif line.startswith(("Typ ", "Symb ", "Sort ")):  # unnumbered MKTD1 declarations; "Notation" and "#" lines are not rows
-            kind, name, *rest = line.split()
-            if name == "Schema" and rest:  # "Sort Schema Expression"
-                kind, name = f"{kind} {name}", rest[0]
-            rows.append(("", kind, name))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
     index = path.parent / "symbols/index.html"
@@ -112,7 +107,9 @@ def outline_errors(path):
         symbols = {label: prefix + href for tag, href, label in links.entries if tag == "a"}
     errors = []
     destinations = {}
-    for (number, kind, name), (tag, href, label) in zip(rows, parser.entries):
+    for position, ((number, kind, name), (tag, href, label)) in enumerate(zip(rows, parser.entries), 1):
+        if number != str(position):
+            errors.append((name, f"expected outline position {position}, found {number}"))
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
