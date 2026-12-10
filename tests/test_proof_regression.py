@@ -144,7 +144,10 @@ class TestProofRegression(unittest.TestCase):
             nbg_lib["derived_count"] + nbg_lib["definitional_count"] + nbg_lib.get("axiomatic_count", 0),
             nbg_lib["total_count"],
         )
-        self.assertEqual(nbg_lib["definitional_count"], 18)
+        definitions = {t["name"] for t in nbg_lib["theorems"] if t["kind"] == "Definitional"}
+        self.assertEqual(nbg_lib["definitional_count"], len(definitions))
+        self.assertTrue({"def_mark", "def_class_map", "def_card_less_eq",
+                         "def_injective_class_function"}.issubset(definitions))
         self.assertEqual(nbg_lib["axiomatic_count"], 7)
         for md_rel in ("MKTD1_entries.md", "proofs.md", "MKTD3_library.md"):
             md_path = os.path.join(SITE_DIR, "generated", md_rel)
