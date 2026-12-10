@@ -16,49 +16,77 @@ Directly generated from `newchecker.ML` via `types/order_metatheory.txt`.
 - **MKTD3-system JSON Database:** [MKTD3_library.json](MKTD3_library.json)
 - **Plain-Text Specification:** [MKTD1_entries.txt](MKTD1_entries.txt)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.167) (3.01-3.167)
+## 2. Predicate Logic (2.01-2.08) (2.01-2.08)
+
+Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction rules, and non-empty discourse domain over Classes in MKTD1-theory.
+
+### 2.07 `def_at_most_one_binder` — Quantifier “unique” (Definition)
+
+- **Identifier:** `def_at_most_one_binder` (entry `2.07`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))⟶((∃≤1(z:Class)⟦𝛗⟧)⟷(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)⟶(⦃v⦄=⦃w⦄))))))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))⟶((∃≤1([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)⟶([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
+- **Proof Term:** `PKernelDef_prf ("def_at_most_one_binder")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `(none); unchecked postulates: def_at_most_one_binder (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed.
+- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](../MKTD1/definitions/def_at_most_one_binder.html)
+
+### 2.08 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition)
+
+- **Identifier:** `def_exists_unique_binder` (entry `2.08`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘛,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧)›))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘛,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
+- **Proof Term:** `PKernelDef_prf ("def_exists_unique_binder")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `(none); unchecked postulates: def_exists_unique_binder (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Kernel-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
+- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
+
+## 3. Set/Class-Theoretic Foundations (3.01-3.174) (3.01-3.174)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
-### 3.77 `rul_soundness_of_full_theory` — Soundness of the theory 𝘍 (Inference Rule)
+### 3.83 `rul_soundness_of_full_theory` — Soundness of the theory 𝘍 (Inference Rule)
 
-- **Identifier:** `rul_soundness_of_full_theory` (entry `3.77`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_soundness_of_full_theory` (entry `3.83`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((𝘍,[]⊢𝛂) ─── ⟦𝛂⟧)`
 - **Schema of Types (Unicode):** `((𝘍,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
 - **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((𝘍, [] ⊢ ψ) ⟶ φ).
 - **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
 
-### 3.78 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory 𝘍 (Statement)
+### 3.84 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory 𝘍 (Statement)
 
-- **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.78`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.84`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)⟶(𝘍,[]⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** It holds because 𝘍 is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about 𝘍, not a rule of the kernel. Negation-completeness (stm_negation_completeness_of_full_theory) mentions only ⊢ and ¬; together with soundness (rul_soundness_of_full_theory) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
 - **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](../MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
 
-### 3.79 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory 𝘍 (Statement)
+### 3.85 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory 𝘍 (Statement)
 
-- **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.79`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.85`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)((¬(𝘍,[]⊢‹¬⟦𝛗⟧›))⟶(𝘍,[]⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(𝘍,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))⟶(𝘍,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** 𝘍 decides every sentence: classically this is (𝘍, [] ⊢ φ) ∨ (𝘍, [] ⊢ ¬φ). It mentions only ⊢ and ¬; stm_semantic_completeness_of_full_theory explains how it relates to semantic completeness.
 - **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](../MKTD1/statements/stm_negation_completeness_of_full_theory.html)
 
-### 3.80 `stm_base_subtheory_of_full` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
+### 3.86 `stm_base_subtheory_of_full` — If a formula is derivable in 𝘛, then it is derivable in 𝘍 (Statement)
 
-- **Identifier:** `stm_base_subtheory_of_full` (entry `3.80`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_base_subtheory_of_full` (entry `3.86`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(Γ:Ctx)∀(𝛗:Fm)((𝘛,Γ⊢𝛗)⟶(𝘍,Γ⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([Γ@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝘛,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝘍,[Γ@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** Theory extension monotonicity (𝘛 ⊆ 𝘍): every theorem of the r.e. base theory 𝘛 is also a theorem of its non-r.e. theory of the intended model 𝘍.
 - **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](../MKTD1/statements/stm_base_subtheory_of_full.html)
 
-## 4. Metalogical Laws (4.01-4.08) (4.01-4.08)
+## 4. Metalogical Laws (4.01-4.06) (4.01-4.06)
 
-Explicit substitution, context encoding, co-necessitation, uniqueness quantifiers, and reflected comprehension.
+Explicit substitution, context encoding, co-necessitation, and reflected comprehension.
 
 ### 4.01 `axm_meta_instantiation` — Instantiation (Axiom)
 
@@ -97,33 +125,9 @@ Explicit substitution, context encoding, co-necessitation, uniqueness quantifier
 - **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝘞. Only the internal axiom schema Pr_𝘛(‹𝛗›) ⟶ 𝛗 would make the r.e. base theory 𝘛 trivial, by Löb's theorem (thm_loeb). For 𝘍 it is soundness (rul_soundness_of_full_theory) instantiated at 𝛙 := ⟨𝘍, Γ ⊢ 𝛗⟩.
 - **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](../MKTD1/axioms/axm_meta_conecessitation.html)
 
-### 4.04 `def_at_most_one_binder` — Quantifier “unique” (Definition)
+### 4.04 `axm_meta_class_comprehension` — Class comprehension axiom schema (Axiom)
 
-- **Identifier:** `def_at_most_one_binder` (entry `4.04`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))⟶((∃≤1(z:Class)⟦𝛗⟧)⟷(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)⟶(⦃v⦄=⦃w⦄))))))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))⟶((∃≤1([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)⟶([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
-- **Proof Term:** `PKernelDef_prf ("def_at_most_one_binder")  (1 kernel proof node)`
-- **Axioms Used:** `(none)`
-- **Definitions Used:** `(none); unchecked postulates: def_at_most_one_binder (this entry)`
-- **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed.
-- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](../MKTD1/definitions/def_at_most_one_binder.html)
-
-### 4.05 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition)
-
-- **Identifier:** `def_exists_unique_binder` (entry `4.05`, kind: `Definition`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝘛,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧)›))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝘛,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
-- **Proof Term:** `PKernelDef_prf ("def_exists_unique_binder")  (1 kernel proof node)`
-- **Axioms Used:** `(none)`
-- **Definitions Used:** `(none); unchecked postulates: def_exists_unique_binder (this entry)`
-- **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Kernel-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
-- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
-
-### 4.06 `axm_meta_class_comprehension` — Class comprehension axiom schema (Axiom)
-
-- **Identifier:** `axm_meta_class_comprehension` (entry `4.06`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `axm_meta_class_comprehension` (entry `4.04`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)∀(x:Variable)∀(k:Class.Expression)(Fm.FFI((k:Class.Expression),x,𝛗)⟶(𝘛,[]⊢‹(⟦k⟧∈{⦃x⦄|⟦𝛗⟧})⟷((⟦k⟧ set)∧⟦𝛗⟧⦇⟦k⟧/⦃x⦄⦈)›)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([x@Variable]:[Variable@Type])∀([k@Variable]:[Class.Expression@Type])(Fm.FFI(([k@Class.Expression.Expression]:Class.Expression),[x@Variable.Expression],[𝛗@Fm.Expression])⟶(𝘛,[]⊢‹(⟦[k@Class.Expression.Expression]⟧∈{[⦃[x@Variable.Expression]⦄@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})⟷((⟦[k@Class.Expression.Expression]⟧ set)∧⟦[𝛗@Fm.Expression]⟧⦇⟦[k@Class.Expression.Expression]⟧/⦃[x@Variable.Expression]⦄⦈)›)))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_class_comprehension")  (1 kernel proof node)`

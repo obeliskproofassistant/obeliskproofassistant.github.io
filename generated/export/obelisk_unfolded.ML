@@ -24610,18 +24610,13 @@ struct
               V1CBinUnion (V1CVar a, V1CSingleton (V1CVar a))
             )
           )
-      | ("def_limit_ord", [a, b]) =>
-          V1FForall (a, V1TyClass,
-            V1FIff (
-              V1FAnd (V1FOrd (V1CVar a), V1FNeg (V1FEq (V1CVar a, V1CEmpty))),
-              V1FForall (b, V1TyClass,
-                V1FImp (
-                  V1FIn (V1CVar b, V1CVar a),
-                  V1FIn (V1CBinUnion (V1CVar b, V1CSingleton (V1CVar b)), V1CVar a)
-                )
-              )
-            )
-          )
+      | ("def_limit_ordinal", [a, b]) =>
+          let
+            fun limitBody t = V1FAnd (V1FOrd t, V1FForall (b, V1TyClass,
+              V1FImp (V1FIn (V1CVar b, t), V1FIn (V1CSucc (V1CVar b), t))))
+            (* The bridge unfolds the predicate on both sides. *)
+            val body = limitBody (V1CVar a)
+          in V1FForall (a, V1TyClass, V1FIff (body, body)) end
       | ("def_normal_ord_func", [f, a, b, x]) =>
           V1FForall (f, V1TyClass,
             V1FIff (
@@ -24811,29 +24806,6 @@ struct
           V1FEq (
             V1CConst "OrdExpGraph",
             V1CInter (V1CKappa (f, V1FOrd (V1CVar f)))
-          )
-      | ("def_limit_ordinal", [a, b]) =>
-          V1FForall (a, V1TyClass,
-            V1FIff (
-              V1FAnd (
-                V1FIn (V1CVar a, V1COn),
-                V1FAnd (
-                  V1FIn (V1CEmpty, V1CVar a),
-                  V1FForall (b, V1TyClass,
-                    V1FImp (V1FIn (V1CVar b, V1CVar a), V1FIn (V1CSucc (V1CVar b), V1CVar a))
-                  )
-                )
-              ),
-              V1FAnd (
-                V1FIn (V1CVar a, V1COn),
-                V1FAnd (
-                  V1FIn (V1CEmpty, V1CVar a),
-                  V1FForall (b, V1TyClass,
-                    V1FImp (V1FIn (V1CVar b, V1CVar a), V1FIn (V1CSucc (V1CVar b), V1CVar a))
-                  )
-                )
-              )
-            )
           )
       | ("def_indexed_union_closed", [u, i, f]) =>
           V1FForall (u, V1TyClass,
@@ -25208,7 +25180,7 @@ struct
   fun buildOrdinalBridgedDefinitions () : V1TheoremAnatomy list =
     [
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_successor", ["a"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_limit_ord", ["A", "B"])) NONE,
+      translatePKernelDefToAnatomy (PKernelDef_prf ("def_limit_ordinal", ["A", "B"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_normal_ord_func", ["F", "A", "B", "X"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_fixed_point", ["F", "A"])) NONE,
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_veblen_fixed_point_property", ["F", "B", "A"])) NONE,
