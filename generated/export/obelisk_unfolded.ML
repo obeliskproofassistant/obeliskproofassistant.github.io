@@ -3413,11 +3413,12 @@ struct
         end
     | _ => false
 
-  (* R5: the type of a type parameter of a schema: LargeType i, or a type family
+  (* R5: the type of a type parameter of a schema: LargeType i, SmallType i (#8233), or a type family
      Pi (x : A). LargeType i over strict domains; an argument there instantiates the parameter *)
   and typeFamilyTypeIn (signatureCtx: Context) (ctx: Context) (a0: Term) : bool =
     case unfoldTypeDefs (eval [] a0) of
       Universe _ => true
+    | SmallUniverse _ => true
     | Pi (x, d, b) =>
         null (strictViolationsIn signatureCtx ctx d) andalso
         let val (x', b') = openBinder ctx x b (freeVars d)
@@ -4742,6 +4743,17 @@ struct
        Pi types are sets of functions (graphs), and Prop = {false, true}. *)
     ("pst_funext",
       Pi ("A", Universe 0, Pi ("B", Pi ("_", Var "A", Universe 0),
+        Pi ("f", Pi ("x", Var "A", App (Var "B", Var "x")), Pi ("g", Pi ("x", Var "A", App (Var "B", Var "x")),
+          Pi ("_", Pi ("x", Var "A", Id (App (Var "B", Var "x"), App (Var "f", Var "x"), App (Var "g", Var "x"))),
+            Id (Pi ("x", Var "A", App (Var "B", Var "x")), Var "f", Var "g"))))))),
+    (* [WHY] #8233 (operator 2026-12-10): pst_funext ranges over LargeType 0 and is not strict
+       (R1), so MKTD2 cannot use it. This is the same law for functions with a small domain (the
+       values may be large: ListWS A has a type parameter A); the MKTD2 proofs of W induction
+       (thm_natws_induction and its siblings) use it. It holds in the model of MKTD2: such a
+       function is a family with a set domain, and families with equal values are equal
+       (extensionality of classes). *)
+    ("pst_funext_small",
+      Pi ("A", SmallUniverse 0, Pi ("B", Pi ("_", Var "A", Universe 0),
         Pi ("f", Pi ("x", Var "A", App (Var "B", Var "x")), Pi ("g", Pi ("x", Var "A", App (Var "B", Var "x")),
           Pi ("_", Pi ("x", Var "A", Id (App (Var "B", Var "x"), App (Var "f", Var "x"), App (Var "g", Var "x"))),
             Id (Pi ("x", Var "A", App (Var "B", Var "x")), Var "f", Var "g"))))))),
@@ -9890,11 +9902,13 @@ struct
   (* Complete table of the theorem records (count: docs/MKTD3_AXIOM_FOOTPRINT.txt) *)
   (* [WHY] #8231 (operator 2026-12-09): induction for the strict W data of MKTD2
      (DependentEval.strictWDefinitions), derived from the MKTD3 records by renaming the W
-     constants; the proofs are the same terms over small arities. *)
+     constants and pst_funext (pst_funext_small, #8233); the proofs are the same terms over small arities. *)
   local
+    (* #8233: the strict proofs use pst_funext_small; the arities are small, so it applies *)
+    val smallFunext = DependentSyntax.mapTerm (fn Const "pst_funext" => SOME (Const "pst_funext_small") | _ => NONE)
     fun strictW (th : TheoremRecord) id name : TheoremRecord =
       { id = id, name = name, statement = DependentEval.strictWRename (#statement th),
-        proofProgram = DependentEval.strictWRename (#proofProgram th) }
+        proofProgram = smallFunext (DependentEval.strictWRename (#proofProgram th)) }
   in
     val thm_330_natws_induction = strictW thm_303_natw_induction 330 "thm_natws_induction"
     val thm_331_listws_induction = strictW thm_307_listw_induction 331 "thm_listws_induction"
@@ -10662,6 +10676,7 @@ struct
     ("pst_dneg_elim", "logic", ("double negation elimination (" ^ nameMKTD1 ^ " A12, excluded middle)")),
     ("pst_peirce", "logic", "Peirce's law"),
     ("pst_funext", "type theory", "function extensionality (" ^ DependentSyntax.largeTypeWord ^ "_0); holds in the set model, where a function is its graph"),
+    ("pst_funext_small", "type theory", "function extensionality for a domain in " ^ DependentSyntax.smallTypeWord ^ "_0, the strict form of pst_funext used by " ^ nameMKTD2 ^ "; holds in the model of " ^ nameMKTD2 ^ ", where such a function is a family with a set domain"),
     ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
     ("pst_cardof_omega", "theorem", ("|omega| = omega under " ^ nameMKTD1 ^ " 3.41 def_cardinality; the " ^ nameMKTD1 ^ " core proves this equality (lem_omega_card_eq); in " ^ nameMKTD3 ^ " CardOf (3.41) and the order CardLessEq (3.40) are defined; the derivation is open")),
     ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " 3.41 def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; theorem 53 proves Card(On) separately using V as its witness"))
@@ -10903,23 +10918,6 @@ struct
     end
     handle TypeError msg => MKTD3Only ("unclassified: " ^ msg)
 
-  (* computed once: the strict pass over every record takes a few seconds *)
-  val table : (string * membership) list option ref = ref NONE
-  fun all () =
-    case !table of
-      SOME t => t
-    | NONE =>
-        let val t = List.map (fn th => (#name th, classifyRecord th)) VerifiedTheorems.allTheorems
-        in table := SOME t; t end
-
-  fun membershipOf name =
-    case List.find (fn (n, _) => n = name) (all ()) of
-      SOME (_, m) => SOME m
-    | NONE => NONE
-
-  fun inMKTD2 name = case membershipOf name of SOME (MKTD3Only _) => false | SOME _ => true | NONE => false
-  fun isSchema name = membershipOf name = SOME Schema
-
   (* a signature constant: strict (its type, possibly a schema), a type or type former, a symbol
      (R7), or not strict *)
   datatype constantClass = StrictConstant | TypeConstant | Symbol | NotStrict of string
@@ -10944,26 +10942,69 @@ struct
     end
     handle TypeError msg => NotStrict ("unclassified: " ^ msg)
 
-  (* [WHY] Membership is decided per record (statement and proof program); it does not look at
-     the declarations a proof uses. The article (docs/models/mktd2_model.tex, open question (a))
-     keeps the non-strict pst_funext as an MKTD2 rule for now; this list makes every such use
-     visible (strict report) instead of hidden (2026-12-10). Records MKTD3 only, used by a
-     record, are listed too. *)
-  fun nonStrictUses (th : VerifiedTheorems.TheoremRecord) : (string * string) list =
+  fun dedup [] = [] | dedup (x :: r) = x :: dedup (List.filter (fn y => y <> x) r)
+  fun usedNames (th : VerifiedTheorems.TheoremRecord) =
+    dedup (DependentEval.constsOf (#statement th) @ DependentEval.constsOf (#proofProgram th))
+
+  (* [WHY] #8233 (operator 2026-12-10): membership is closed under dependencies. The strict pass
+     looks only at a record's own statement and proof program; a record whose proof uses a
+     declaration that is not strict (pst_funext) or a record that is MKTD3 only is MKTD3 only
+     itself, and the reason names what it uses. *)
+  fun outsideUse (t : (string * membership) list) (th : VerifiedTheorems.TheoremRecord) =
     let
       fun why c =
-        case membershipOf c of
-          SOME (MKTD3Only v) => SOME (c, v)
+        case List.find (fn (n, _) => n = c) t of
+          SOME (_, MKTD3Only v) => SOME (c, v)
         | SOME _ => NONE
         | NONE =>
             (case List.find (fn (n, _) => n = c) VerifiedTheorems.globalTheoremContext of
                SOME (_, ty) => (case classifyConstant ty of NotStrict v => SOME (c, v) | _ => NONE)
              | NONE => NONE)
-      fun dedup [] = [] | dedup (x :: r) = x :: dedup (List.filter (fn y => y <> x) r)
-    in
-      List.mapPartial why (dedup (DependentEval.constsOf (#statement th) @
-                                  DependentEval.constsOf (#proofProgram th)))
-    end
+    in List.mapPartial why (usedNames th) end
+
+  (* computed once: the strict pass over every record takes a few seconds *)
+  val table : (string * membership) list option ref = ref NONE
+  fun all () =
+    case !table of
+      SOME t => t
+    | NONE =>
+        let
+          val records = VerifiedTheorems.allTheorems
+          fun close t =
+            let
+              val t' = ListPair.map (fn (th, (n, m)) =>
+                         case (m, outsideUse t th) of
+                           (MKTD3Only _, _) => (n, m)
+                         | (_, []) => (n, m)
+                         | (_, (c, v) :: _) => (n, MKTD3Only ("uses " ^ c ^ ", outside " ^ nameMKTD2 ^ " (" ^ v ^ ")")))
+                         (records, t)
+            in if t' = t then t else close t' end
+          val t = close (List.map (fn th => (#name th, classifyRecord th)) records)
+        in table := SOME t; t end
+
+  (* what an MKTD2 record uses outside MKTD2: empty for every record by the closure above; the
+     strict report prints it as a check *)
+  fun nonStrictUses th = outsideUse (all ()) th
+
+  fun membershipOf name =
+    case List.find (fn (n, _) => n = name) (all ()) of
+      SOME (_, m) => SOME m
+    | NONE => NONE
+
+  fun inMKTD2 name = case membershipOf name of SOME (MKTD3Only _) => false | SOME _ => true | NONE => false
+  (* [WHY] #8233: a kernel declaration without a record (axm_pair_set, pst_empty_set) is in MKTD2
+     when its declared type is allowed there; MKTD2 then has its own page for it. *)
+  fun declarationInMKTD2 name =
+    case membershipOf name of
+      SOME m => (case m of MKTD3Only _ => false | _ => true)
+    | NONE =>
+        (case List.find (fn (n, _) => n = name) VerifiedTheorems.globalTheoremContext of
+           SOME (_, ty) => (case classifyConstant ty of NotStrict _ => false | _ => true)
+         | NONE => false)
+  fun isSchema name = membershipOf name = SOME Schema
+
+
+
 end;
 
 (*** END MODULE: mktd2_classification.ML ***)
