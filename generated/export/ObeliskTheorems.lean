@@ -1,10 +1,10 @@
 -- AUTO-GENERATED FILE — DO NOT EDIT BY HAND (User Directives #6 & #17).
--- Source: set_theory_prover/program/export_certificates_and_bundles.ML & set_theory_prover/program/verified_theorems.ML
--- Generator: Poly/ML batch exporter (set_theory_prover/program/export_certificates_and_bundles.ML)
+-- Source: set_theory_prover/program/site/export_certificates_and_bundles.ML & set_theory_prover/program/mktd3/verified_theorems.ML
+-- Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
 -- Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
 --
 -- Obelisk Proof Assistant — Lean 4 Exported Theorem Library
--- The generator emits the Lean proofs below from fixed templates. Its SML preflight separately checked 237 MKTD3 library records.
+-- The generator emits the Lean proofs below from fixed templates. Its SML preflight separately checked 260 MKTD3 library records.
 
 namespace Obelisk.Export
 

@@ -3,7 +3,7 @@
                    set_theory_prover/program/types/typetheory.ML,
                    set_theory_prover/program/types/foundations.ML,
                    set_theory_prover/program/types/entries.ML
-     Generator:    set_theory_prover/program/MKTD1_html_generator.ML
+     Generator:    set_theory_prover/program/site/MKTD1_html_generator.ML
      Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use export_MKTD1.ML
 -->
 
@@ -23,8 +23,8 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 ### 2.07 `def_at_most_one_binder` — Quantifier “unique” (Definition Schema)
 
 - **Identifier:** `def_at_most_one_binder` (entry `2.07`, kind: `Definition Schema`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))⟶((∃≤1(z:Class)⟦𝛗⟧)⟷(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)⟶(⦃v⦄=⦃w⦄))))))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))⟶((∃≤1([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)⟶([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))⟶((!(z:Class)⟦𝛗⟧)⟷(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)⟶(⦃v⦄=⦃w⦄))))))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))⟶((!([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)⟶([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_at_most_one_binder")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_at_most_one_binder (this entry)`
@@ -35,8 +35,8 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 ### 2.08 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition Schema)
 
 - **Identifier:** `def_exists_unique_binder` (entry `2.08`, kind: `Definition Schema`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝒯,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧∃≤1(x:Class)⟦𝛗⟧)›))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝒯,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧∃≤1([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
+- **Formula (Unicode):** `(∀(𝛗:Fm)(𝒯,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧!(x:Class)⟦𝛗⟧)›))`
+- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝒯,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
 - **Proof Term:** `PKernelDef_prf ("def_exists_unique_binder")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_exists_unique_binder (this entry)`
@@ -44,40 +44,40 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Kernel Note:** Kernel-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
 - **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.181) (3.01-3.181)
+## 3. Set/Class-Theoretic Foundations (3.01-3.199) (3.01-3.199)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
-### 3.94 `rul_soundness_of_full_theory` — Soundness of the theory ℱ (Inference Rule)
+### 3.99 `rul_soundness_of_full_theory` — Soundness of the theory ℱ (Inference Rule)
 
-- **Identifier:** `rul_soundness_of_full_theory` (entry `3.94`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_soundness_of_full_theory` (entry `3.99`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
 - **Formula (Unicode):** `((ℱ,[]⊢𝛂) ─── ⟦𝛂⟧)`
 - **Schema of Types (Unicode):** `((ℱ,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
 - **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((ℱ, [] ⊢ ψ) ⟶ φ).
 - **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
 
-### 3.95 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory ℱ (Statement)
+### 3.100 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory ℱ (Statement)
 
-- **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.95`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_semantic_completeness_of_full_theory` (entry `3.100`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(eval(𝛗)⟶(ℱ,[]⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])⟶(ℱ,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** It holds because ℱ is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about ℱ, not a rule of the kernel. Negation-completeness (stm_negation_completeness_of_full_theory) mentions only ⊢ and ¬; together with soundness (rul_soundness_of_full_theory) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
 - **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](../MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
 
-### 3.96 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory ℱ (Statement)
+### 3.101 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory ℱ (Statement)
 
-- **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.96`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_negation_completeness_of_full_theory` (entry `3.101`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)((¬(ℱ,[]⊢‹¬⟦𝛗⟧›))⟶(ℱ,[]⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(ℱ,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))⟶(ℱ,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`
 - **Kernel Note:** ℱ decides every sentence: classically this is (ℱ, [] ⊢ φ) ∨ (ℱ, [] ⊢ ¬φ). It mentions only ⊢ and ¬; stm_semantic_completeness_of_full_theory explains how it relates to semantic completeness.
 - **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](../MKTD1/statements/stm_negation_completeness_of_full_theory.html)
 
-### 3.97 `stm_base_subtheory_of_full` — If a formula is derivable in 𝒯, then it is derivable in ℱ (Statement)
+### 3.102 `stm_base_subtheory_of_full` — If a formula is derivable in 𝒯, then it is derivable in ℱ (Statement)
 
-- **Identifier:** `stm_base_subtheory_of_full` (entry `3.97`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
+- **Identifier:** `stm_base_subtheory_of_full` (entry `3.102`, kind: `Statement`, status: `Metatheorem (Holds by the Definition of F, Not a Kernel Rule)`)
 - **Formula (Unicode):** `(∀(C:Ctx)∀(𝛗:Fm)((𝒯,C⊢𝛗)⟶(ℱ,C⊢𝛗)))`
 - **Schema of Types (Unicode):** `(∀([C@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝒯,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(ℱ,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a kernel rule)`

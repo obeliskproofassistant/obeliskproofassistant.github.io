@@ -1,6 +1,6 @@
 // AUTO-GENERATED FILE — DO NOT EDIT BY HAND (User Directives #6 & #17).
-// Source: set_theory_prover/program/export_certificates_and_bundles.ML & set_theory_prover/program/nbg_dedukti_exporter.ML
-// Generator: Poly/ML batch exporter (set_theory_prover/program/export_certificates_and_bundles.ML)
+// Source: set_theory_prover/program/site/export_certificates_and_bundles.ML & set_theory_prover/program/nbg/nbg_dedukti_exporter.ML
+// Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
 // Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
 
 // =============================================================================
@@ -46,6 +46,13 @@ symbol sub_fm : Class -> Class -> Fm;
 symbol proper_fm : Class -> Fm;
 symbol trans_fm : Class -> Fm;
 symbol ord_fm : Class -> Fm;
+symbol limit_ord_fm : Class -> Fm;
+symbol nonempty_limit_ord_fm : Class -> Fm;
+symbol class_preuniverse_fm : Class -> Fm;
+symbol FamEq_fm : Class -> Class -> Fm;
+symbol FamIn_fm : Class -> Class -> Fm;
+symbol FamEqOver_fm : Class -> Class -> Class -> Fm;
+symbol FamInOver_fm : Class -> Class -> Class -> Fm;
 symbol ind_fm : Class -> Fm;
 symbol func_fm : Class -> Class -> Class -> Fm;
 symbol inj_fm : Class -> Class -> Class -> Fm;
