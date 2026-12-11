@@ -531,7 +531,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `PForaR_prf (...)  (981 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_prop_iff_forward, axm_prop_iff_backward, axm_class_comprehension, axm_prop_ex_falso, axm_prop_iff_intro, axm_prop_neg_elim`
 - **Definitions Used:** `def_empty_set, def_transitive_class, def_ordinal_class, def_von_neumann_stage_laws, def_unary_union, def_subclass, def_class_eq`
-- **Kernel Prf Nodes:** `981 (expanded: 1099)`
+- **Kernel Prf Nodes:** `981 (expanded: 1087)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_zero.html](../MKTD1/theorems/thm_von_neumann_stage_zero.html)
 
 ### 3.120 `thm_von_neumann_stage_successor` — The von Neumann stage at a successor is the power class of the previous stage (Theorem)
@@ -542,7 +542,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `PForaR_prf (...)  (15531 kernel proof nodes)`
 - **Axioms Used:** `axm_left_in_sound, axm_prop_iff_forward, axm_prop_iff_backward, axm_class_comprehension, axm_prop_iff_intro, axm_right_in_sound, axm_prop_disj_elim, axm_tarski_universes, axm_heredity`
 - **Definitions Used:** `def_class_of_ordinals, def_binary_union, def_ordinal_class, def_transitive_class, def_is_set, def_subclass, def_singleton_set, def_class_eq, def_von_neumann_stage_laws, def_unary_union, def_power_class, def_universe, def_class_universe, def_powerful_class`
-- **Kernel Prf Nodes:** `15531 (expanded: 16751)`
+- **Kernel Prf Nodes:** `15531 (expanded: 16703)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_successor.html](../MKTD1/theorems/thm_von_neumann_stage_successor.html)
 
 ### 3.121 `thm_von_neumann_stage_limit` — The von Neumann stage at a limit is the union of the earlier stages (Theorem)
@@ -553,7 +553,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `PForaR_prf (...)  (9964 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_left_in_sound, axm_right_in_sound, axm_prop_iff_intro, axm_class_comprehension`
 - **Definitions Used:** `def_nonempty_limit_ordinal_class, def_limit_ordinal, def_successor, def_subclass, def_class_eq, def_von_neumann_stage_laws, def_unary_union, def_is_set, def_singleton_set, def_binary_union, def_ordinal_class, def_transitive_class`
-- **Kernel Prf Nodes:** `9964 (expanded: 28690)`
+- **Kernel Prf Nodes:** `9964 (expanded: 28630)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_limit.html](../MKTD1/theorems/thm_von_neumann_stage_limit.html)
 
 ### 3.122 `thm_universe_inter_on_is_limit_ordinal` — The ordinal trace of a class-universe is a nonempty limit ordinal (Theorem)
@@ -576,7 +576,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `PMP_prf (..., ...)  (952 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_left_in_sound, axm_right_in_sound, axm_prop_iff_intro, axm_class_comprehension`
 - **Definitions Used:** `def_is_set, def_nonempty_limit_ordinal_class, def_limit_ordinal, def_successor, def_subclass, def_class_eq, def_von_neumann_stage_laws, def_unary_union, def_singleton_set, def_binary_union, def_ordinal_class, def_transitive_class, def_maps_into`
-- **Kernel Prf Nodes:** `952 (expanded: 29641)`
+- **Kernel Prf Nodes:** `952 (expanded: 29581)`
 - **Kernel Note:** The limit clause gives V(U ∩ On) = ⋃{V(B) | B ∈ U ∩ On}. Each V(B) is in U, and U is transitive, so V(U ∩ On) ⊆ U.
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_sub_universe.html](../MKTD1/theorems/thm_von_neumann_stage_sub_universe.html)
 
@@ -588,7 +588,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `PMP_prf (..., ...)  (2178 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_class_comprehension, axm_left_in_sound, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_right_in_sound, axm_prop_iff_intro`
 - **Definitions Used:** `def_is_set, def_set_rank_laws, def_subclass, def_class_eq, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_class_of_ordinals, def_binary_intersection, def_nonempty_limit_ordinal_class, def_limit_ordinal, def_von_neumann_stage_laws, def_ordinal_class, def_transitive_class, def_maps_into`
-- **Kernel Prf Nodes:** `2178 (expanded: 2235216)`
+- **Kernel Prf Nodes:** `2178 (expanded: 2235156)`
 - **Kernel Note:** Every a ∈ U has its rank R(a) in U ∩ On, so R(a) ∪ {R(a)} ∈ U ∩ On (a limit ordinal), and a ∈ V(R(a) ∪ {R(a)}) ⊆ V(U ∩ On). Hence U ⊆ V(U ∩ On).
 - **Standalone Certificate:** [proofs/thm_universe_sub_von_neumann_stage.html](../MKTD1/theorems/thm_universe_sub_von_neumann_stage.html)
 
@@ -600,7 +600,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `PMP_prf (..., ...)  (3257 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_left_in_sound, axm_class_comprehension, axm_prop_iff_intro, axm_prop_disj_elim, axm_right_in_sound, axm_prop_ex_falso, axm_prop_excluded_middle, axm_prop_neg_elim`
 - **Definitions Used:** `def_class_universe, def_is_set, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_subclass, def_binary_intersection, def_binary_union, def_singleton_set, def_class_eq, def_power_class, def_powerful_class, def_hereditary_class, def_limit_ordinal, def_successor, def_empty_set, def_nonempty_limit_ordinal_class, def_set_rank_laws, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_von_neumann_stage_laws, def_maps_into`
-- **Kernel Prf Nodes:** `3257 (expanded: 2298218)`
+- **Kernel Prf Nodes:** `3257 (expanded: 2298098)`
 - **Kernel Note:** Apply thm_von_neumann_stage_sub_universe and thm_universe_sub_von_neumann_stage at the nonempty limit ordinal given by thm_universe_inter_on_is_limit_ordinal. The two inclusions give equality by extensionality.
 - **Standalone Certificate:** [proofs/thm_universe_eq_von_neumann_stage_inter_on.html](../MKTD1/theorems/thm_universe_eq_von_neumann_stage_inter_on.html)
 

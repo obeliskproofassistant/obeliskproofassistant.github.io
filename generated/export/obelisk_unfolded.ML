@@ -2110,7 +2110,7 @@ struct
 
   (* [WHY] #8231 (operator 2026-12-09: "add strict variants"): the W data of MKTD3 computes its
      arities by large elimination (motives into LargeType 0), which breaks R4 of the strict MKTD2
-     (docs/models/mktd2_model.tex). The strict variants are derived from the same definitions:
+     (docs/rules/mktd2_rules.tex). The strict variants are derived from the same definitions:
      every W constant c becomes c ^ strictWSuffix, the arity motives go into SmallType 0 (a type
      parameter w_A stays large), and NatWS is a small type. Unit, Tt, Empty, EmptyElim and Bool are
      shared; the bridges to the primitive formers are not derived. *)
@@ -3294,7 +3294,7 @@ struct
     end
 
 
-  (* [WHY] #8231, docs/models/mktd2_model.tex (approved 2026-12-09): a type is set-elemented when
+  (* [WHY] #8231, docs/rules/mktd2_rules.tex (approved 2026-12-09): a type is set-elemented when
      every element of it is a set. Data function types of the strict MKTD2 need such a domain,
      because their elements are families (def_family), whose domain is a class of sets. *)
   fun setElementedIn (signatureCtx: Context) (ctx: Context) (a0: Term) : bool =
@@ -3339,7 +3339,7 @@ struct
     (case sortOfIn signatureCtx ctx t of TProp => true | _ => false)
     handle TypeError _ => false
 
-  (* [WHY] #8231: the strict rules of MKTD2 (docs/models/mktd2_model.tex, R1, R4, R5, R7) as a
+  (* [WHY] #8231: the strict rules of MKTD2 (docs/rules/mktd2_rules.tex, R1, R4, R5, R7) as a
      pass over a term the liberal checker has accepted. Strict is a restriction of liberal, and
      every type a term forms occurs in the term or in a definition it uses (checked separately), so
      "liberal check + no violation" is the strict check, and the liberal rules stay unchanged.
@@ -11189,7 +11189,7 @@ end;
 (**
   set_theory_prover/program/mktd3/mktd2_classification.ML
   Which records and signature constants of the shared kernel belong to MKTD2
-  (docs/models/mktd2_model.tex, GitLab #8231). Used by the strict report
+  (docs/rules/mktd2_rules.tex, GitLab #8231). Used by the strict report
   (tools/mktd2_strict_report.ML), by the page references (mktd3_symbol_references.ML: a record of
   MKTD2 has its page under MKTD2/) and by the MKTD2 outline (MKTD2_html_generator.ML).
   Loaded after verified_theorems.ML.
