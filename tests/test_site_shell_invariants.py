@@ -221,6 +221,7 @@ class TestSiteShellInvariants(unittest.TestCase):
         retired = (
             "ai.html", "ai_version.html", "obelisk_ai.html", "outlines.html",
             "points_of_view.html", "articles/index.html",
+            "articles/mktd1_model.pdf", "articles/mktd2_model.pdf", "articles/mktd3_model.pdf",
             "articles/mktd_categorical_semantics.pdf", "articles/mktd_categorical_semantics.tex",
         )
         self.assertEqual([url for url in retired if (REPO_DIR / url).exists()], [])
