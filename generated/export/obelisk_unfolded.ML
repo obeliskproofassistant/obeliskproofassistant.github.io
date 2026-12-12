@@ -2201,7 +2201,7 @@ struct
 
     fun cardLessEqBody a b =
       let val g = fresh "G" (freeVars a @ freeVars b)
-      in existsP (g, TClass, andP (classMap (Var g) a b, App (Const "ClassInjection", Var g))) end
+      in existsP (g, TClass, andP (classMap (Var g) a b, App (Const "Injective", Var g))) end
 
     fun familyOver name f g domain = App (App (App (Const name, f), g), domain)
     fun familyComparisonOver relation f g domain =
@@ -5800,7 +5800,7 @@ struct
       fun edge u v = In (apps (Const "DOPair") [u,v]) f
       fun totalAt u v = And (In v a) (edge u v)
       val mapF = apps (Const "ClassMap") [f,UnivV,a]
-      val graph = And mapF (App (Const "ClassInjection", f))
+      val graph = And mapF (App (Const "Injective", f))
       val le = apps (Const "CardLessEq") [UnivV,a]
       val eligible = comprehension "a%" (And (In a on) le)
       fun omitted u v = And (edge u v) (neg (In v u))
@@ -5815,7 +5815,7 @@ struct
       val output = Var "output%"
       val zInA = Fst output
       val edgeDZ = Snd output
-      val injective = asType (injectiveBody f) (Snd (asType (classInjectionBody f) (Snd (Var "graph%"))))
+      val injective = asType (injectiveBody f) (Snd (Var "graph%"))
       val preimages = Pi ("x%", TClass, Pi ("u%", TClass,
                         Impl (edge (Var "x%") z) (Impl (edge (Var "u%") z) (Eq (Var "x%") (Var "u%")))))
       val sourceEq = apps (asType preimages (App (injective, z))) [diagonal,s,edgeDZ,Fst (Var "omits%")]
@@ -10535,7 +10535,6 @@ struct
     ("RightInSoundAx", "logic: the identity type Id and its transport"),
     ("SizeLimAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
     ("PairSetAx", "axm_pair_set"),
-    ("CardLessOrderAx", ("none: extension 'Cardinal order axiom' (docs/extensions.txt 3.0; " ^ nameMKTD1 ^ " entry axm_card_less_order)")),
     ("SigmaAx", "none: extension 'Four let and substitution constructs'"),
     ("SigmaClassAx", "none: extension 'Four let and substitution constructs'"),
     ("ZetaAx", "none: extension 'Four let and substitution constructs'"),
@@ -10977,7 +10976,9 @@ struct
     ("pst_funext_small", "type theory", "function extensionality for a domain in " ^ DependentSyntax.smallTypeWord ^ "_0, the strict form of pst_funext used by " ^ nameMKTD2 ^ "; holds in the model of " ^ nameMKTD2 ^ ", where such a function is a family with a set domain"),
     ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
     ("pst_cardof_omega", "theorem", ("|omega| = omega under " ^ nameMKTD1 ^ " def_cardinality; the " ^ nameMKTD1 ^ " core proves this equality (lem_omega_card_eq); in " ^ nameMKTD3 ^ " CardOf (def_cardinality) and the order CardLessEq (def_card_less_eq) are defined; the derivation is open")),
-    ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; thm_on_card proves Card(On) separately using V as its witness"))
+    ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; thm_on_card proves Card(On) separately using V as its witness")),
+    ("pst_hf_class_preuniverse", "theorem", ("HF = VStageGraph(omega) is a class-preuniverse; needs VStageLaws(VStageGraph), i.e. VStageGraph a total stage function at omega, which is not yet a theorem -- thm_v_stage_graph_sub_witness only gives VStageGraph c= every qualifying V")),
+    ("pst_hf_not_class_universe", "theorem", ("HF = VStageGraph(omega) is not a class-universe, since omega not in HF; needs VStageGraph total at omega so HF = V_omega rather than degenerating to eSets"))
   ]
 
   fun postulateClass (c : string) : string option =

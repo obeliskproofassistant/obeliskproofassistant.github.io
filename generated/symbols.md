@@ -463,7 +463,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (259 registered tokens a
 - **LaTeX**: `\preccurlyeq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-leq-pred.html`
-- **Definition**: Cardinality injection order def_card_less_eq. A class-injection (an injective class-function) maps A into B.
+- **Definition**: Cardinality injection order def_card_less_eq. An injective class-map maps A into B.
 
 ### 67. `≺` (Strictly less in cardinality predicate symbol)
 - **ASCII**: `<`
