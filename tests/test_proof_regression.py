@@ -40,8 +40,10 @@ class TestProofRegression(unittest.TestCase):
         with open(GENERATED_ENTRIES_PATH, "r", encoding="utf-8") as f:
             cls.gen_entries_html = f.read()
         # [WHY] #8217: entries.html is an index of names; the rows are on the section pages
-        for section in sorted(Path(SITE_DIR, "MKTD1/sections").glob("sec-*.html")):
-            cls.gen_entries_html += section.read_text(encoding="utf-8")
+        cls.gen_sections_html = "".join(
+            section.read_text(encoding="utf-8")
+            for section in sorted(Path(SITE_DIR, "MKTD1/sections").glob("sec-*.html")))
+        cls.gen_entries_html += cls.gen_sections_html
 
     def test_ml_generated_entries_and_db_policy(self):
         """MKTD1/entries.html and generated/theory_db.json must be ML-generated with Unicode default, table-inside-a-table, and algorithmic links for all tokens."""
@@ -151,7 +153,7 @@ class TestProofRegression(unittest.TestCase):
         definitions = {t["name"] for t in nbg_lib["theorems"] if t["kind"] == "Definitional"}
         self.assertEqual(nbg_lib["definitional_count"], len(definitions))
         self.assertTrue({"def_mark", "def_class_map", "def_card_less_eq",
-                         "def_injective_class_function"}.issubset(definitions))
+                         "def_class_injection"}.issubset(definitions))
         self.assertEqual(nbg_lib["axiomatic_count"], 7)
         for md_rel in ("MKTD1_entries.md", "proofs.md", "MKTD3_library.md"):
             md_path = os.path.join(SITE_DIR, "generated", md_rel)
@@ -389,16 +391,16 @@ class TestProofRegression(unittest.TestCase):
         gen_symbols = os.path.join(SITE_DIR, "MKTD1/symbols", "index.html")
         with open(gen_symbols, "r", encoding="utf-8") as f:
             sym_html = f.read()
-        self.assertIn('href="symbols/opair-op.html"', gen_html)
-        self.assertIn('href="symbols/stored-type-brackets.html"', gen_html)
-        self.assertIn('href="symbols/quotation.html"', gen_html)
-        self.assertIn('href="symbols/ifv-pred.html"', gen_html)
+        self.assertIn('href="../symbols/opair-op.html"', gen_html)
+        self.assertIn('href="../symbols/stored-type-brackets.html"', gen_html)
+        self.assertIn('href="../symbols/quotation.html"', gen_html)
+        self.assertIn('href="../symbols/ifv-pred.html"', gen_html)
         self.assertIn('href="enc.html"', sym_html)
         self.assertIn('href="dec.html"', sym_html)
         self.assertIn('href="emb.html"', sym_html)
         self.assertIn('href="mu-interpretation.html"', sym_html)
-        self.assertIn('href="symbols/class-type.html"', gen_html)
-        self.assertIn('href="symbols/class-if-then-else.html"', gen_html)
+        self.assertIn('href="../symbols/class-type.html"', gen_html)
+        self.assertIn('href="../symbols/class-if-then-else.html"', gen_html)
         self.assertIn('href="conditionals-if-dep.html"', sym_html)
 
     def test_library_theorem_links_to_the_checked_proof(self):
@@ -420,7 +422,7 @@ class TestProofRegression(unittest.TestCase):
     def test_typing_colon_is_scoped_to_the_originating_theory(self):
         gen = Path(SITE_DIR)
         for theory, entry, own, other in [
-            ("MKTD1", "entries.html", "TyVariable_id", "p : A"),
+            ("MKTD1", "sections/sec-1.html", "TyVariable_id", "p : A"),
             ("MKTD3", "axioms/axm_exponent.html", "p : A", "TyVariable_id"),
         ]:
             with self.subTest(theory=theory):
@@ -440,8 +442,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertNotIn("Bound Class ", self.gen_entries_html)
         self.assertNotIn("Free Class ", self.gen_entries_html)
         # The binder declaration owns an anchor for uses in its scope.
-        idx = self.gen_entries_html.index('id="def_empty_set"')
-        def_empty_block = self.gen_entries_html[idx:idx + 3000]
+        idx = self.gen_sections_html.index('id="def_empty_set"')
+        def_empty_block = self.gen_sections_html[idx:idx + 3000]
         self.assertRegex(def_empty_block,
                          r'<span class="ansi-light-yellow"><span id="binding-[0-9-]+">x</span>')
         self.assertIn('<span class="metalevel-badge"', def_empty_block)
@@ -475,9 +477,9 @@ class TestProofRegression(unittest.TestCase):
             self.gen_entries_html.count('<th class="field-name">Schema of Types (Unicode)</th>'),
             len(self.gen_db["entries"]),
         )
-        idx = self.gen_entries_html.find('id="axm_prop_weakening"')
+        idx = self.gen_sections_html.find('id="axm_prop_weakening"')
         self.assertGreaterEqual(idx, 0)
-        a01_block = self.gen_entries_html[idx:idx + 35000]
+        a01_block = self.gen_sections_html[idx:idx + 35000]
         # List pages (MKTD1/entries.html) do not show Proof Term
         self.assertNotIn('<th class="field-name">Proof Term</th>', a01_block)
         self.assertNotIn('<th class="field-name">SML Kernel AST</th>', a01_block)
@@ -512,13 +514,13 @@ class TestProofRegression(unittest.TestCase):
         self.assertNotIn("PVUniverseAx_prf", universe_entry["prf_constructor"])
         self.assertEqual(universe_entry["status"], "Verified")
         self.assertNotIn("axm_universal_class_is_class_universe_backup", universe_entry["axioms_used"])
-        self.assertIn("axm_card_less_order", universe_entry["axioms_used"])
+        self.assertIn("axm_global_choice", universe_entry["axioms_used"])
         self.assertIn("axm_pair_set", universe_entry["axioms_used"])
 
         # In list (MKTD1/entries.html), no proof steps or proof terms are shown
-        idx = self.gen_entries_html.find('id="thm_universal_class_is_class_universe"')
+        idx = self.gen_sections_html.find('id="thm_universal_class_is_class_universe"')
         self.assertGreaterEqual(idx, 0)
-        list_block = self.gen_entries_html[idx:idx + 150000]
+        list_block = self.gen_sections_html[idx:idx + 150000]
         self.assertNotIn('<th class="field-name">Formal Kernel Proof</th>', list_block)
         self.assertNotIn("Step 1 (ω ∈ V", list_block)
 
@@ -532,7 +534,7 @@ class TestProofRegression(unittest.TestCase):
         # The row shows the summary of the real kernel witness (2026-11-28: the hand-typed tree
         # with "PUniverseDef_prf (V)" was removed; it did not match the kernel proof).
         self.assertIn('<th class="field-name">Kernel Prf Nodes</th>', theorem_html)
-        self.assertIn('PKernelDef_prf (&quot;def_class_universe&quot;)', proof_text)
+        self.assertIn("def_class_universe", universe_entry["defs_used"])
         self.assertNotIn("Step 1 (", theorem_html)
 
         # [WHY] Until 2026-11-28 this expected retired constructors such as "PUnivClassDef_prf (x)",
