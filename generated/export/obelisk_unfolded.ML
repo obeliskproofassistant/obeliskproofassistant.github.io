@@ -13180,7 +13180,7 @@ struct
     | TTight of Term                         (* Tight(U) <-> forall B:Class. (B c= U -> ((B notin U) <-> (|U| <= |B|))) *)
     | TCardLess of Term * Term               (* |A| < |B| *)
     | TCardLessEq of Term * Term             (* |A| <= |B| *)
-    | TClassUniverse of Term                      (* class-universe(U) <-> omega in U /\ ClassPreuniverse(U) *)
+    | TClassUniverse of Term                      (* (U class-universe) <-> (omega in U) /\ (U class-preuniverse) *)
     | TUniverse of Term                      (* (U class-universe) /\ (U set) *)
     | TFunc of Term * Term * Term            (* Func(F, A, B) *)
     | TInjective of Term * Term * Term       (* Injective(F, A, B) *)
@@ -13297,7 +13297,7 @@ struct
     | TOrd x => "Ord(" ^ termToString x ^ ")"
     | TLimitOrd x => "LimitOrd(" ^ termToString x ^ ")"
     | TNonemptyLimitOrd x => "NonemptyLimitOrd(" ^ termToString x ^ ")"
-    | TClassPreuniverse x => "ClassPreuniverse(" ^ termToString x ^ ")"
+    | TClassPreuniverse x => "(" ^ termToString x ^ " class-preuniverse)"
     | TFamily parts => showFamily termToString parts
     | TInd x => "Ind(" ^ termToString x ^ ")"
     | THereditary x => "Hereditary(" ^ termToString x ^ ")"
@@ -13432,7 +13432,7 @@ struct
     | (_, TOrd x) => "Ord(" ^ termToStrategy st x ^ ")"
     | (_, TLimitOrd x) => "LimitOrd(" ^ termToStrategy st x ^ ")"
     | (_, TNonemptyLimitOrd x) => "NonemptyLimitOrd(" ^ termToStrategy st x ^ ")"
-    | (_, TClassPreuniverse x) => "ClassPreuniverse(" ^ termToStrategy st x ^ ")"
+    | (_, TClassPreuniverse x) => "(" ^ termToStrategy st x ^ " class-preuniverse)"
     | (_, TFamily parts) => showFamily (termToStrategy st) parts
     | (_, TInd x) => "Ind(" ^ termToStrategy st x ^ ")"
     | (_, THereditary x) => "Hereditary(" ^ termToStrategy st x ^ ")"
@@ -21952,7 +21952,8 @@ struct
           val (t1, rest1) = parseTerm toks
         in
           case rest1 of
-            TokIdent "class-universe" :: rest2 => (TClassUniverse t1, rest2)
+            TokIdent "class-preuniverse" :: rest2 => (TClassPreuniverse t1, rest2)
+          | TokIdent "class-universe" :: rest2 => (TClassUniverse t1, rest2)
           | TokIdent "universe" :: rest2 => (TUniverse t1, rest2)
           | TokIdent "set" :: rest2 => (TSet t1, rest2)
           | TokInRel :: rest2 =>
@@ -23241,7 +23242,7 @@ struct
     | V1FOrd x => "Ord(" ^ v1ClassToString x ^ ")"
     | V1FLimitOrd x => "LimitOrd(" ^ v1ClassToString x ^ ")"
     | V1FNonemptyLimitOrd x => "NonemptyLimitOrd(" ^ v1ClassToString x ^ ")"
-    | V1FClassPreuniverse x => "ClassPreuniverse(" ^ v1ClassToString x ^ ")"
+    | V1FClassPreuniverse x => "(" ^ v1ClassToString x ^ " class-preuniverse)"
     | V1FFamily parts => showFamily v1ClassToString parts
     | V1FInd x => "Ind(" ^ v1ClassToString x ^ ")"
     | V1FHereditary x => "Hereditary(" ^ v1ClassToString x ^ ")"
@@ -23366,7 +23367,7 @@ struct
     | (_, V1FOrd x) => "Ord(" ^ v1ClassToStrategy st x ^ ")"
     | (_, V1FLimitOrd x) => "LimitOrd(" ^ v1ClassToStrategy st x ^ ")"
     | (_, V1FNonemptyLimitOrd x) => "NonemptyLimitOrd(" ^ v1ClassToStrategy st x ^ ")"
-    | (_, V1FClassPreuniverse x) => "ClassPreuniverse(" ^ v1ClassToStrategy st x ^ ")"
+    | (_, V1FClassPreuniverse x) => "(" ^ v1ClassToStrategy st x ^ " class-preuniverse)"
     | (_, V1FFamily parts) => showFamily (v1ClassToStrategy st) parts
     | (_, V1FInd x) => "Ind(" ^ v1ClassToStrategy st x ^ ")"
     | (_, V1FHereditary x) => "Hereditary(" ^ v1ClassToStrategy st x ^ ")"
@@ -26795,7 +26796,8 @@ end;
 (*   - Pairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\ (B in U)) -> (UPair(A, B) in U)) *)
 (*   - CardLess(B, U) <-> ((B <= U) /\ ~(U <= B))                             *)
 (*   - Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U))) *)
-(*   - class-universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
+(*   - class-preuniverse(U) <-> (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))) /\ Pairful(U)) *)
+(*   - class-universe(U) <-> ((omega in U) /\ class-preuniverse(U))           *)
 (* ========================================================================== *)
 
 signature HOL_UNIVERSE_DEFINITIONS =
@@ -26809,6 +26811,7 @@ sig
   val def_pairful : HOLDefinitions.def_thm
   val def_card_less : HOLDefinitions.def_thm
   val def_tight : HOLDefinitions.def_thm
+  val def_class_preuniverse : HOLDefinitions.def_thm
   val def_universe : HOLDefinitions.def_thm
   val def_class_universe : HOLDefinitions.def_thm
   val runUniverseSelfTests : unit -> bool
@@ -26907,44 +26910,55 @@ struct
       description = "def_tight_class: Tight class predicate: Tight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U)))"
     }
 
-  (* 8. def_class_universe:
-        class-universe(U) <-> (((omega in U) /\ (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))))) /\ Pairful(U)) *)
-  val (u_store_8, def_class_universe) =
+  (* 8. def_class_preuniverse:
+        class-preuniverse(U) <-> (((Tr(U) /\ Hereditary(U)) /\ (Powerful(U) /\ Tight(U))) /\ Pairful(U)) *)
+  val (u_store_8, def_class_preuniverse) =
     new_pred_definition u_store_7 {
-      name = "class-universe",
+      name = "class-preuniverse",
       is_infix = false,
       params = ["U"],
       rhs = PFAnd (
               PFAnd (
-                PFIn (mk_const_term u_store_7 s_omega [], PVar "U"),
                 PFAnd (
-                  PFAnd (
-                    mk_pred_formula u_store_7 "Tr" [PVar "U"],
-                    mk_pred_formula u_store_7 "Hereditary" [PVar "U"]
-                  ),
-                  PFAnd (
-                    mk_pred_formula u_store_7 "Powerful" [PVar "U"],
-                    mk_pred_formula u_store_7 "Tight" [PVar "U"]
-                  )
+                  mk_pred_formula u_store_7 "Tr" [PVar "U"],
+                  mk_pred_formula u_store_7 "Hereditary" [PVar "U"]
+                ),
+                PFAnd (
+                  mk_pred_formula u_store_7 "Powerful" [PVar "U"],
+                  mk_pred_formula u_store_7 "Tight" [PVar "U"]
                 )
               ),
               mk_pred_formula u_store_7 "Pairful" [PVar "U"]
             ),
-      description = "def_class_universe: Grothendieck Universe class predicate: class-universe(U) <-> (((omega in U) /\\ (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))))) /\\ Pairful(U))"
+      description = "def_class_preuniverse: Class-preuniverse closure conditions: class-preuniverse(U) <-> (((Tr(U) /\\ Hereditary(U)) /\\ (Powerful(U) /\\ Tight(U))) /\\ Pairful(U))"
+    }
+
+  (* 9. def_class_universe:
+        class-universe(U) <-> ((omega in U) /\ class-preuniverse(U)) *)
+  val (u_store_9, def_class_universe) =
+    new_pred_definition u_store_8 {
+      name = "class-universe",
+      is_infix = false,
+      params = ["U"],
+      rhs = PFAnd (
+              PFIn (mk_const_term u_store_8 s_omega [], PVar "U"),
+              mk_pred_formula u_store_8 "class-preuniverse" [PVar "U"]
+            ),
+      description = "def_class_universe: Grothendieck Universe class predicate: class-universe(U) <-> ((omega in U) /\\ class-preuniverse(U))"
     }
 
   val (universe_store, def_universe) =
-    new_pred_definition u_store_8 {
+    new_pred_definition u_store_9 {
       name = "universe", is_infix = false, params = ["U"],
-      rhs = PFAnd (mk_pred_formula u_store_8 "class-universe" [PVar "U"],
-                   mk_pred_formula u_store_8 "set" [PVar "U"]),
+      rhs = PFAnd (mk_pred_formula u_store_9 "class-universe" [PVar "U"],
+                   mk_pred_formula u_store_9 "set" [PVar "U"]),
       description = "A universe is a class-universe that is a set."
     }
   val universe_definitions : def_thm list = list_definitions universe_store
 
   fun runUniverseSelfTests () : bool =
     let
-      val ok_count = (def_count universe_store = 20)
+      val ok_count = (def_count universe_store = 21)
       val univ_V = mk_pred_formula universe_store "class-universe" [mk_const_term universe_store "V" []]
       val unfolded_univ_V = unfold_all_formula universe_store univ_V
       val ok_closed = (List.length (free_vars_formula unfolded_univ_V) = 0)
