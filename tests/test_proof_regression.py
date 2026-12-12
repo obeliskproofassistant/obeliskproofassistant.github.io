@@ -39,6 +39,9 @@ class TestProofRegression(unittest.TestCase):
             cls.gen_db = json.load(f)
         with open(GENERATED_ENTRIES_PATH, "r", encoding="utf-8") as f:
             cls.gen_entries_html = f.read()
+        # [WHY] #8217: entries.html is an index of names; the rows are on the section pages
+        for section in sorted(Path(SITE_DIR, "MKTD1/sections").glob("sec-*.html")):
+            cls.gen_entries_html += section.read_text(encoding="utf-8")
 
     def test_ml_generated_entries_and_db_policy(self):
         """MKTD1/entries.html and generated/theory_db.json must be ML-generated with Unicode default, table-inside-a-table, and algorithmic links for all tokens."""
@@ -50,7 +53,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('class="external-row"', self.gen_entries_html)
         self.assertIn('class="internal-entity-table"', self.gen_entries_html)
         self.assertIn('class="sym-link"', self.gen_entries_html)
-        self.assertIn(r'\href{symbols/', self.gen_entries_html)
+        self.assertIn(r'\href{../symbols/', self.gen_entries_html)
         self.assertIn('id="label-class-comprehension"', self.gen_entries_html)
         for tok in ("𝛂", "𝛃", "⟦", "⟧", "(", ")", "{", "}", "x", "A"):
             self.assertIn(f'>{tok}</a>', self.gen_entries_html, f"Token {tok!r} must be clickable in MKTD1/entries.html")
@@ -113,7 +116,8 @@ class TestProofRegression(unittest.TestCase):
         ]
         # [WHY] #8086: MKTD1/entries_header.html is the frame only, and MKTD3/library.html lists
         # entry names with links; the entry tables of MKTD3 are on the mktd3_nbg-sec-*.html pages.
-        pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/entries_header.html", "MKTD3/library.html", "MKTD2/outline.html")
+        pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/entries_header.html", "MKTD3/library.html", "MKTD2/outline.html",
+                                     "MKTD1/entries.html", "MKTD1/proofs.html", "MKTD1/dependent_types.html")
         for rel in expected_pages:
             path = os.path.join(SITE_DIR, rel)
             self.assertTrue(os.path.isfile(path), f"Missing ML-generated page: {path}")

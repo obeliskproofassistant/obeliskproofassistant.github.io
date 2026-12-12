@@ -17,6 +17,17 @@ STRAY_TEX_CMD_RE = re.compile(
 )
 
 
+def read_entry_pages():
+    """MKTD1/entries.html (the index of names) and the section pages that hold the rows (#8217)."""
+    mktd1 = os.path.join(SITE_DIR, "MKTD1")
+    pages = [os.path.join(mktd1, "entries.html")] + sorted(glob.glob(os.path.join(mktd1, "sections", "sec-*.html")))
+    text = ""
+    for page in pages:
+        with open(page, "r", encoding="utf-8") as f:
+            text += f.read()
+    return text
+
+
 class TestLatexRendering(unittest.TestCase):
     def test_theory_database_has_no_double_escaped_latex(self):
         with open(DB_PATH, "r", encoding="utf-8") as f:
@@ -130,9 +141,7 @@ class TestLatexRendering(unittest.TestCase):
 
     def test_entries_html_has_zero_leaked_ansi_escape_codes(self):
         # [WHY] until #8086 this read generated/output.html, a byte-identical copy of MKTD1/entries.html
-        entries_html = os.path.join(SITE_DIR, "MKTD1", "entries.html")
-        with open(entries_html, "r", encoding="utf-8") as f:
-            txt = f.read()
+        txt = read_entry_pages()
         self.assertNotIn("\x1b[", txt)
         leaked = re.findall(r"\[(?:0|1)?;\d+m", txt)
         self.assertEqual(
@@ -151,9 +160,7 @@ class TestLatexRendering(unittest.TestCase):
         self.assertIn("typesetPromise", txt)
 
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
-        entries_html = os.path.join(SITE_DIR, "MKTD1", "entries.html")
-        with open(entries_html, "r", encoding="utf-8") as f:
-            mtxt = f.read()
+        mtxt = read_entry_pages()
         # The index's incompleteness entries use F. E has its own symbol page.
         with open(os.path.join(SITE_DIR, "MKTD1", "symbols", "theory-eau.html"),
                   encoding="utf-8") as page:

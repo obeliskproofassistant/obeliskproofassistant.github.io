@@ -70,12 +70,13 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         self.assertIn("Binder", comp_page)
         self.assertIn("#axm_class_comprehension", comp_page)
         self.assertIn('id="symbol-defining-axioms"', comp_page)
-        entries_html = (REPO_DIR / "MKTD1" / "entries.html").read_text(encoding="utf-8")
+        entries_html = "".join(path.read_text(encoding="utf-8")
+                               for path in sorted((REPO_DIR / "MKTD1/sections").glob("sec-*.html")))
         self.assertIn('id="axm_class_comprehension"', entries_html)
         self.assertIn('id="axm_prop_verum"', entries_html)
         for token in ("{", "|", "}"):
             self.assertIn(
-                f'href="symbols/class-comprehension.html" class="sym-link" title="Class comprehension',
+                f'href="../symbols/class-comprehension.html" class="sym-link" title="Class comprehension',
                 entries_html,
             )
             self.assertIn(f">{token}</a>", entries_html)
