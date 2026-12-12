@@ -10977,8 +10977,8 @@ struct
     ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
     ("pst_cardof_omega", "theorem", ("|omega| = omega under " ^ nameMKTD1 ^ " def_cardinality; the " ^ nameMKTD1 ^ " core proves this equality (lem_omega_card_eq); in " ^ nameMKTD3 ^ " CardOf (def_cardinality) and the order CardLessEq (def_card_less_eq) are defined; the derivation is open")),
     ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; thm_on_card proves Card(On) separately using V as its witness")),
-    ("pst_hf_class_preuniverse", "theorem", ("HF = VStageGraph(omega) is a class-preuniverse; needs VStageLaws(VStageGraph), i.e. VStageGraph a total stage function at omega, which is not yet a theorem -- thm_v_stage_graph_sub_witness only gives VStageGraph c= every qualifying V")),
-    ("pst_hf_not_class_universe", "theorem", ("HF = VStageGraph(omega) is not a class-universe, since omega not in HF; needs VStageGraph total at omega so HF = V_omega rather than degenerating to eSets"))
+    ("pst_hf_class_preuniverse", "theorem", ("HF = VStageGraph(omega) is a class-preuniverse; open: tightness of HF needs that a subclass smaller than HF is finite and that finite subclasses of HF belong to HF")),
+    ("pst_hf_not_class_universe", "theorem", ("HF = VStageGraph(omega) is not a class-universe, since omega not in HF; the " ^ nameMKTD1 ^ " statement is thm_hf_not_class_universe; the derivation in " ^ nameMKTD3 ^ " is open"))
   ]
 
   fun postulateClass (c : string) : string option =
