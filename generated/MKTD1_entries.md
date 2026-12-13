@@ -730,8 +730,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.36 `def_class_conditional` — IF-THEN-ELSE-FI (Class conditional with NFV side condition and context turnstile) (Definition Schema)
 
 - **Identifier:** `def_class_conditional` (entry `3.36`, kind: `Definition Schema`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(C:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))⟶(𝒲,C⊢‹⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
-- **Schema of Types (Unicode):** `(∀([C@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))⟶(𝒲,[C@Ctx.Expression]⊢‹⟦IF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
+- **Formula (Unicode):** `(∀(𝒲:Theory)∀(C:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))⟶(𝒲,C⊢‹⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
+- **Schema of Types (Unicode):** `(∀([𝒲@Variable]:[Theory@Type])∀([C@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))⟶([𝒲@Theory.Expression],[C@Ctx.Expression]⊢‹⟦IF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
 - **Proof Term:** `PKernelDef_prf ("def_class_conditional")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_class_conditional (this entry)`
@@ -2769,8 +2769,8 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 ### 4.01 `axm_meta_instantiation` — Instantiation (Axiom)
 
 - **Identifier:** `axm_meta_instantiation` (entry `4.01`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(A:Type)∀(G:Ctx.Expression)∀(𝛗:Fm)∀(t:eval(A).Expression)∀(v:Variable)(𝒲,⟦G⟧⊢‹(∀(⦃v⦄:⟦A⟧)⟦𝛗⟧)⟶⟦𝛗⟧⦇⟦t⟧/⦃v⦄⦈›))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([G@Variable]:[Ctx.Expression@Type])∀([𝛗@Variable]:[Fm@Type])∀([t@Variable]:[eval([A@Type.Expression.Expression]).Expression@Type])∀([v@Variable]:[Variable@Type])(𝒲,⟦[G@Ctx.Expression.Expression]⟧⊢‹(∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)⟶⟦[𝛗@Fm.Expression]⟧⦇⟦[t@Class.Expression.Expression]⟧/⦃[v@Variable.Expression]⦄⦈›))`
+- **Formula (Unicode):** `(∀(𝒲:Theory)∀(A:Type)∀(G:Ctx.Expression)∀(𝛗:Fm)∀(t:eval(A).Expression)∀(v:Variable)(𝒲,⟦G⟧⊢‹(∀(⦃v⦄:⟦A⟧)⟦𝛗⟧)⟶⟦𝛗⟧⦇⟦t⟧/⦃v⦄⦈›))`
+- **Schema of Types (Unicode):** `(∀([𝒲@Variable]:[Theory@Type])∀([A@Variable]:[Type@Type])∀([G@Variable]:[Ctx.Expression@Type])∀([𝛗@Variable]:[Fm@Type])∀([t@Variable]:[eval([A@Type.Expression.Expression]).Expression@Type])∀([v@Variable]:[Variable@Type])([𝒲@Theory.Expression],⟦[G@Ctx.Expression.Expression]⟧⊢‹(∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)⟶⟦[𝛗@Fm.Expression]⟧⦇⟦[t@Class.Expression.Expression]⟧/⦃[v@Variable.Expression]⦄⦈›))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_instantiation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_instantiation (this entry)`
@@ -2782,8 +2782,8 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 ### 4.02 `axm_meta_generalisation` — Generalisation (Axiom)
 
 - **Identifier:** `axm_meta_generalisation` (entry `4.02`, kind: `Axiom`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(A:Type)∀(C:Ctx)∀(𝛗:Fm)∀(v:Variable)((¬Ctx.IFV(v,C))⟶((𝒲,C⊢𝛗)⟶(𝒲,C⊢‹∀(⦃v⦄:⟦A⟧)⟦𝛗⟧›))))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Type@Type])∀([C@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])((¬Ctx.IFV([v@Variable.Expression],[C@Ctx.Expression]))⟶((𝒲,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(𝒲,[C@Ctx.Expression]⊢‹∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧›))))`
+- **Formula (Unicode):** `(∀(𝒲:Theory)∀(A:Type)∀(C:Ctx)∀(𝛗:Fm)∀(v:Variable)((¬Ctx.IFV(v,C))⟶((𝒲,C⊢𝛗)⟶(𝒲,C⊢‹∀(⦃v⦄:⟦A⟧)⟦𝛗⟧›))))`
+- **Schema of Types (Unicode):** `(∀([𝒲@Variable]:[Theory@Type])∀([A@Variable]:[Type@Type])∀([C@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])((¬Ctx.IFV([v@Variable.Expression],[C@Ctx.Expression]))⟶(([𝒲@Theory.Expression],[C@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶([𝒲@Theory.Expression],[C@Ctx.Expression]⊢‹∀([⦃[v@Variable.Expression]⦄@Variable]:[⟦[A@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧›))))`
 - **Proof Term:** `PKernelDef_prf ("axm_meta_generalisation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_generalisation (this entry)`
@@ -2852,7 +2852,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: thm_loeb (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (since 2026-12-05, #8194; before, in an unspecified elementary metatheory ℰ): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
+- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
 ### 5.02 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)

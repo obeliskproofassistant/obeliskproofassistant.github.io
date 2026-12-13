@@ -181,7 +181,7 @@ val c_esc                                        = #"\027";
 (*** END MODULE: libs/unicodedefs.ML ***)
 
 (*** BEGIN MODULE: libs/system_names.ML ***)
-(* libs/system_names.ML: the names of the three proof assistants, written once.
+(* libs/system_names.ML: the names of the four proof assistants, written once.
 
    [WHY] Operator 2026-12-09 (#8229): the dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
@@ -189,6 +189,7 @@ val c_esc                                        = #"\027";
    change in this file (AGENTS.md principle 7). Loaded right after libs/unicodedefs.ML by every
    loader. This file has no dependencies and may be loaded more than once. *)
 
+val nameNBGT = "NBGT";  (* finitely axiomatised NBG + Tarski, minimal and frozen (program/nbgt/) *)
 val nameMKTD1 = "MKTD1";  (* Morse-Kelley + Tarski + Dunaev, sequent calculus with reflection *)
 val nameMKTD2 = "MKTD2";  (* strict dependent types: every type a predicate on classes *)
 val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType i, Class -> Class *)
@@ -27281,7 +27282,6 @@ struct
       else if s = u_Gamma then "\\Gamma"
       else if s = g_math_script_cap_w then "\\mathcal{W}"
       else if s = g_math_script_cap_t then "\\mathcal{T}"
-      else if s = g_script_cap_e then "\\mathcal{E}"
       else if s = g_script_cap_f then "\\mathcal{F}"
       else if s = "V" then "\\mathrm{V}"
       else if s = ("t" ^ u_sub1) orelse s = "t1" then "t_1"
@@ -27459,7 +27459,6 @@ struct
     (u_omega, "\\omega"),
     (g_math_script_cap_w, "\\mathcal{W}"),
     (g_math_script_cap_t, "\\mathcal{T}"),
-    (g_script_cap_e, "\\mathcal{E}"),
     (g_script_cap_f, "\\mathcal{F}"),
     (u_Gamma, "\\Gamma"),
     (u_sub1, "_1"),
@@ -27818,7 +27817,7 @@ struct
       val side_ok1 = is_genuine_side_condition "FFI(k, x, phi)"
       val side_ok2 = not (is_genuine_side_condition "x : Class")
 
-      val theories_ok = sml_term_to_latex ("(" ^ g_script_cap_e ^ ", F)") = "(\\mathcal{E}, F)"
+      val theories_ok = sml_term_to_latex ("(" ^ g_script_cap_f ^ ", F)") = "(\\mathcal{F}, F)"
       val all_pass = theories_ok andalso pass1 andalso pass1_ltx andalso pass2 andalso side_ok1 andalso side_ok2
     in
       all_pass
