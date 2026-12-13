@@ -182,7 +182,7 @@ val c_esc                                        = #"\027";
 (*** END MODULE: libs/unicodedefs.ML ***)
 
 (*** BEGIN MODULE: libs/system_names.ML ***)
-(* libs/system_names.ML: the names of the four proof assistants, written once.
+(* libs/system_names.ML: the names of the five proof assistants, written once.
 
    [WHY] Operator 2026-12-09 (#8229): the dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
@@ -191,6 +191,7 @@ val c_esc                                        = #"\027";
    loader. This file has no dependencies and may be loaded more than once. *)
 
 val nameNBGT = "NBGT";  (* finitely axiomatised NBG + Tarski, minimal and frozen (program/nbgt/) *)
+val nameBASE = "BASE";  (* Morse-Kelley + Tarski, single axioms with metavariables, minimal and frozen (program/base/) *)
 val nameMKTD1 = "MKTD1";  (* Morse-Kelley + Tarski + Dunaev, sequent calculus with reflection *)
 val nameMKTD2 = "MKTD2";  (* strict dependent types: every type a predicate on classes *)
 val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType i, Class -> Class *)
