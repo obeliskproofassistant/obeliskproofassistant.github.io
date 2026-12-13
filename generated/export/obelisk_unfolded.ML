@@ -101,6 +101,7 @@ val g_left_right_double_arrow                    = "\226\135\148"; (* U+21D4 LEF
 val g_leftwards_squiggle_arrow                   = "\226\135\156"; (* U+21DC LEFTWARDS SQUIGGLE ARROW *)
 val g_rightwards_squiggle_arrow                  = "\226\135\157"; (* U+21DD RIGHTWARDS SQUIGGLE ARROW *)
 val g_for_all                                    = "\226\136\128"; (* U+2200 FOR ALL *)
+val g_complement                                 = "\226\136\129"; (* U+2201 COMPLEMENT *)
 val g_there_exists                               = "\226\136\131"; (* U+2203 THERE EXISTS *)
 val g_empty_set                                  = "\226\136\133"; (* U+2205 EMPTY SET *)
 val g_element_of                                 = "\226\136\136"; (* U+2208 ELEMENT OF *)
