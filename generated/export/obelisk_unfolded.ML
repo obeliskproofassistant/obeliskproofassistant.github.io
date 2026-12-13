@@ -23547,7 +23547,7 @@ struct
   struct
 
     (* ----------------------------------------------------------------------- *)
-    (* Semantics A: Syntactic Class-Encoding Semantics (CpEnc / VDec)          *)
+    (* Semantics A: Syntactic Class-Encoding Semantics (CpEnc / V1CDec)        *)
     (*   Every syntactic entity s : T is encoded via Enc(s) as a concrete      *)
     (*   hereditarily finite set code in V_omega subset V.                     *)
     (*   Therefore Set(Enc(s)) is ALWAYS true for syntax objects, whereas      *)
@@ -23610,7 +23610,7 @@ struct
           if synObjMatchesType (s, targetTy) then SOME s else NONE
       | _ => NONE
 
-    (* Dec(Enc(s), T) round-trip reduction law from typetheory.ML (VDec o CpEnc = id on matching sort) *)
+    (* Dec(Enc(s), T) round-trip reduction law (V1CDec o V1CEnc = id on matching sort) *)
     fun reduceDecEnc (c: V1ClassTerm) : V1ClassTerm =
       case c of
         V1CDec (V1CEnc s, targetTy) =>

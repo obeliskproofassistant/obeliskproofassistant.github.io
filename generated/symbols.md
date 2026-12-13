@@ -386,7 +386,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (258 registered tokens a
 - **LaTeX**: `\in`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/in-pred.html`
-- **Definition**: [Primitive / Undefinable] Natural-Language Definition: Binary class-membership relation (“class x is an element/member of class Y”). Undefinable primitive at the root of the class-theoretic ontology; governed by Class Comprehension (axm_class_comprehension / axm_meta_class_comprehension), Sethood (def_is_set), and Extensionality (thm_extensionality). Never used for typing (use :).
+- **Definition**: [Primitive / Undefinable] Natural-Language Definition: Binary class-membership relation (“class x is an element/member of class Y”). Undefinable primitive at the root of the class-theoretic ontology; governed by Class Comprehension (axm_class_comprehension / thm_class_comprehension_at_class), Sethood (def_is_set), and Extensionality (thm_extensionality). Never used for typing (use :).
 
 ### 56. `∉` (Negated class membership binary predicate symbol)
 - **ASCII**: `notin`
