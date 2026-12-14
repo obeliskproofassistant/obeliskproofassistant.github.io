@@ -47,6 +47,10 @@ class TestReplConsole(unittest.TestCase):
         self.page.press("#cmdInput", key)
         return self.page.input_value("#cmdInput")
 
+    def settle(self):
+        """Two frames: the layout after a change of the window size or a drag."""
+        self.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+
     def output(self, what):
         return self.page.eval_on_selector("#output", f"e => e.{what}")
 
@@ -114,6 +118,7 @@ class TestReplConsole(unittest.TestCase):
     def test_output_is_large_enough_and_resizable(self):
         for width, height, least in ((1280, 640, 140), (1366, 768, 220), (1920, 1080, 400)):
             self.page.set_viewport_size({"width": width, "height": height})
+            self.settle()
             self.assertGreaterEqual(self.output("clientHeight"), least, (width, height))
         before = self.output("clientHeight")
         box = self.page.locator("#paneDivider").bounding_box()
@@ -121,6 +126,7 @@ class TestReplConsole(unittest.TestCase):
         self.page.mouse.down()
         self.page.mouse.move(box["x"] + 50, box["y"] - 96)
         self.page.mouse.up()
+        self.settle()
         self.assertAlmostEqual(self.output("clientHeight"), before + 100, delta=2)
 
 
