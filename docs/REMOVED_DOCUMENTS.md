@@ -41,3 +41,9 @@ drifted from them. The `.html` pages are now rendered straight from the sources 
 | `tests/__pycache__/*.pyc` | a compiled cache that was committed before `.gitignore` excluded it |
 | `generated/latex/` (175 files) | the plain LaTeX statement files are only the book's input; the generator writes them to `foundations/generated/latex/` alone (set_theory_prover `program/ast_linked_printer.ML`) |
 | `generated/MKTD1/symbols/{comma-delim,dot-delim,subst-slash,parentheses,square-brackets,delimiters-brackets}.html`, `generated/MKTD2/symbols/{comma-delim,dot-delim,parentheses,square-brackets,delimiters-brackets}.html` | punctuation pages (operator 2026-12-09: "ridiculous"): a comma, dot, slash, parenthesis or bracket has no meaning of its own. Formulas link the slash and brackets of `[t/x]` to the substitution page, the brackets of the MKTD2 pair `[A, B]` to the pair, and leave the other punctuation unlinked (set_theory_prover `program/symbol_pages.ML`, `symbol_systems.ML`, `symbol_ontology_registry.ML`, `mktd2_symbol_references.ML`) |
+
+## 2026-12-14: Dedukti and Lambdapi export
+
+| Path | Why |
+|---|---|
+| `tools/export_certificates.py`, `generated/certificates/nbg_propositions_as_types.lp`, the "LambdaPi / Dedukti export" row of `about.html` (2026-12-14) | texts in the syntax of Dedukti and CakeML that no such checker ever read; the generators in `set_theory_prover` are deleted too |
