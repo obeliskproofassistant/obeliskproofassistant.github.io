@@ -6453,8 +6453,6 @@ struct
                                                                           (In (App (Const "SuccOrd", Var "y")) (Var "Q"))))))),
     ("pst_omega_elements_trans", Forall "B" TClass (Impl (In (Var "B") Omega) (Trans (Var "B")))),
     ("pst_omega_trans_from_ind", Impl (Ind Omega) (Impl (Forall "B" TClass (Impl (In (Var "B") Omega) (Trans (Var "B")))) (Trans Omega))),
-    ("pst_cardof_omega", Eq (App (Const "CardOf", Omega)) Omega),
-    ("pst_cardof_on", Eq (App (Const "CardOf", Const "On")) (Const "On")),
     ("pst_cardof_never_v", Forall "K" TClass (Impl (Eq (App (Const "CardOf", Var "K")) UnivV) (Const "False"))),
     ("pst_dunaev_pr1", Forall "A" TClass (Forall "B" TClass (Eq (App (Const "DunaevPr1", App (App (Const "DOPair", Var "A"), Var "B"))) (Var "A")))),
     ("pst_dunaev_pr2", Forall "A" TClass (Forall "B" TClass (Eq (App (Const "DunaevPr2", App (App (Const "DOPair", Var "A"), Var "B"))) (Var "B")))),
@@ -8149,16 +8147,6 @@ struct
       Lam ("C", TClass,
         DefIff (App (Const "Card", Var "C"))
                (Exists "K" TClass (Eq (App (Const "CardOf", Var "K")) (Var "C"))))
-  }
-
-  (* 52. Omega is Cardinal: Card(Omega) -- Derived by Argon from def_is_card + pst_cardof_omega *)
-  val thm_52_omega_card : TheoremRecord = {
-    id = 52,
-    name = "thm_omega_card",
-    statement = App (Const "Card", Omega),
-    proofProgram =
-      App (Snd (App (#proofProgram def_51_is_card, Omega)),
-        ExIntro ("K", TClass, Eq (App (Const "CardOf", Var "K")) Omega) Omega (Const "pst_cardof_omega"))
   }
 
   (* 53. Use V as the witness for Card(On). If an injection f sent V into a
@@ -13142,6 +13130,111 @@ struct
              (exFalso (In z y) (no y (transMember U (preTrans U pre) z zU y (Var "c4")) (Var "le"))))))))))
      end)
 
+  (* ---- omega is a cardinal ---- *)
+
+  val n = Var "n"
+  val omegaIsInductive = App (App (Const "pst_ind_elim", Omega), #proofProgram thm_46_omega_ind)
+  val zeroInOmega = Fst omegaIsInductive
+  fun successorInOmega k hk = apply (Snd omegaIsInductive) [k, hk]
+  fun emptyElim goal k p = exFalso goal (apply (Const "pst_empty_no_elements") [k, p])
+  (* e : k + 1 = 0, for k in omega *)
+  fun successorNotZero goal k hk e =
+    emptyElim goal k (rewrite ("q", In k (Var "q")) (Successor k) EmptySet e (inSuccSelf k (isSetBy k Omega hk)))
+
+  (* Let f inject omega into n + 1. Send k to f(k + 1), but to f(0) if f(k + 1) = n. These values
+     are members of n, and the new map is again injective. *)
+  val thm_omega_injection_shrinks = record 581 "thm_omega_injection_shrinks"
+    (Forall "n" TClass (Impl (CardLessEq Omega (Successor n)) (CardLessEq Omega n)))
+    (let
+       val N = Successor n
+       fun other k y = And (Edge (Successor k) y f) (Not (Eq y n))
+       fun last k y = And (Edge (Successor k) n f) (Edge EmptySet y f)
+       fun shifted k y = And (In k Omega) (Or (other k y) (last k y))
+       val shift = lamClasses ["v", "w"] (shifted (Var "v") (Var "w"))
+       val mf = Var "mf" and hx = Var "hx"
+       fun total e he = mapTotal f Omega N mf e he
+       fun single e v w p q = mapSingle f Omega N mf e v w p q
+       fun injective e e' v p q = mapInjective f mf e e' v p q
+       fun split k y p goal (l, atOther) (r, atLast) =
+         orElim (other k y) (last k y) (Snd p) goal (lam l (other k y) atOther) (lam r (last k y) atLast)
+       val goal = Exists "y" TClass (And (In y n) (shifted x y))
+       fun value t ht left p = ExIntro ("y", TClass, And (In y n) (shifted x y)) t
+         (both (In t n) (shifted x t) ht (both (In x Omega) (Or (other x t) (last x t)) hx (orIntro (other x t) (last x t) left p)))
+       val toLast = rewrite ("q", Edge (Successor x) (Var "q") f) y n (Snd (Var "s2")) (Snd (Var "hy"))
+       val isTotal = lam "x" TClass (lam "hx" (In x Omega)
+         (ExElim (total (Successor x) (successorInOmega x hx)) goal ("y", TClass, And (In y N) (Edge (Successor x) y f)) "hy"
+           (succElim y n (Fst (Var "hy")) goal
+             (value y (Var "s1") true (both (Edge (Successor x) y f) (Not (Eq y n)) (Snd (Var "hy"))
+               (lam "e" (Eq y n) (irreflexive n (rewrite ("q", In (Var "q") n) y n (Var "e") (Var "s1"))))))
+             (ExElim (total EmptySet zeroInOmega) goal ("z", TClass, And (In z N) (Edge EmptySet z f)) "hz"
+               (succElimWith ("t1", "t2") z n (Fst (Var "hz")) goal
+                 (value z (Var "t1") false (both (Edge (Successor x) n f) (Edge EmptySet z f) toLast (Snd (Var "hz"))))
+                 (successorNotZero goal x hx (injective (Successor x) EmptySet n toLast
+                   (rewrite ("q", Edge EmptySet (Var "q") f) z n (Snd (Var "t2")) (Snd (Var "hz"))))))))))
+       val e1 = Var "e1" and e2 = Var "e2" and l1 = Var "l1" and l2 = Var "l2" and r1 = Var "r1" and r2 = Var "r2"
+       val isSingle = lamClasses ["x", "y", "z"] (lam "e1" (shifted x y) (lam "e2" (shifted x z)
+         (split x y e1 (Eq y z)
+           ("l1", split x z e2 (Eq y z)
+             ("l2", single (Successor x) y z (Fst l1) (Fst l2))
+             ("r2", exFalso (Eq y z) (App (Snd l1, single (Successor x) y n (Fst l1) (Fst r2)))))
+           ("r1", split x z e2 (Eq y z)
+             ("l2", exFalso (Eq y z) (App (Snd l2, single (Successor x) z n (Fst l2) (Fst r1))))
+             ("r2", single EmptySet y z (Snd r1) (Snd r2))))))
+       val same = Eq x u
+       fun equalInputs v p q = cite thm_successor_injective [x, u, isSetBy x Omega (Fst e1), isSetBy u Omega (Fst e2),
+         injective (Successor x) (Successor u) v p q]
+       val isInjective = lamClasses ["x", "u", "y"] (lam "e1" (shifted x y) (lam "e2" (shifted u y)
+         (split x y e1 same
+           ("l1", split u y e2 same
+             ("l2", equalInputs y (Fst l1) (Fst l2))
+             ("r2", successorNotZero same x (Fst e1) (injective (Successor x) EmptySet y (Fst l1) (Snd r2))))
+           ("r1", split u y e2 same
+             ("l2", successorNotZero same u (Fst e2) (injective (Successor u) EmptySet y (Fst l2) (Snd r1)))
+             ("r2", equalInputs n (Fst r1) (Fst r2))))))
+     in
+       lam "n" TClass (lam "h" (CardLessEq Omega N) (openInjection (Var "h") Omega N (CardLessEq Omega n) "f" "mf"
+         (cite thm_card_less_eq_by_relation [Omega, n, shift, isTotal, isSingle, isInjective])))
+     end)
+
+  val thm_omega_not_card_less_eq_member = record 582 "thm_omega_not_card_less_eq_member"
+    (ForallIn "n" Omega (Not (CardLessEq Omega n)))
+    (let
+       fun good k = And (In k Omega) (Not (CardLessEq Omega k))
+       val Y = Kappa "n" (good n)
+       fun inY k hk p = inClass k Y (isSetBy k Omega hk) (both (In k Omega) (Not (CardLessEq Omega k)) hk p)
+       fun partsY k p = Snd (asT (And (IsSet k) (good k)) p)
+       val atZero = inY EmptySet zeroInOmega (lam "h" (CardLessEq Omega EmptySet)
+         (openInjection (Var "h") Omega EmptySet (Const "False") "f" "mf"
+           (ExElim (mapTotal f Omega EmptySet (Var "mf") EmptySet zeroInOmega) (Const "False")
+             ("y", TClass, And (In y EmptySet) (Edge EmptySet y f)) "hy"
+             (emptyElim (Const "False") y (Fst (Var "hy"))))))
+       val atSuccessor = lam "y" TClass (lam "hy" (In y Y)
+         (inY (Successor y) (successorInOmega y (Fst (partsY y (Var "hy")))) (lam "h" (CardLessEq Omega (Successor y))
+           (App (Snd (partsY y (Var "hy")), cite thm_omega_injection_shrinks [y, Var "h"])))))
+       val inductive = apply (Const "pst_ind_intro") [Y, Pair (atZero, atSuccessor)]
+     in
+       lam "n" TClass (lam "hn" (In n Omega)
+         (Snd (partsY n (apply (Fst (App (#proofProgram def_44_omega, n))) [Var "hn", Y, inductive]))))
+     end)
+
+  val thm_cardinality_of_omega = record 583 "thm_cardinality_of_omega" (Eq (CardOf Omega) Omega)
+    (let
+       val ordOmega = #proofProgram thm_48_ord_omega
+       fun no k hk p = apply (#proofProgram thm_omega_not_card_less_eq_member) [k, hk, p]
+       val zOn = memberOn Omega ordOmega z (Var "hz")
+     in
+       byInclusions (CardOf Omega) Omega
+         (cite thm_cardinality_below_ordinal_bound [Omega, Omega, #proofProgram thm_49_omega_in_on, cite thm_card_less_eq_reflexive [Omega]])
+         (asT (Subset Omega (CardOf Omega)) (lam "z" TClass (lam "hz" (In z Omega) (inCardOf z Omega zOn
+           (compareOrdinals z y zOn (Var "hy") (In z y)
+             (Var "c1")
+             (exFalso (In z y) (no z (Var "hz") (rewrite ("q", CardLessEq Omega (Var "q")) y z (eqSym z y (Var "c3")) (Var "le"))))
+             (exFalso (In z y) (no y (transMember Omega (Fst ordOmega) z (Var "hz") y (Var "c4")) (Var "le"))))))))
+     end)
+
+  val thm_omega_card = record 52 "thm_omega_card" (Card Omega)
+    (asT (Card Omega) (ExIntro ("K", TClass, Eq (CardOf K) Omega) Omega (#proofProgram thm_cardinality_of_omega)))
+
   val cardinalRecords : TheoremRecord list = [
     thm_relation_graph_edge, thm_card_less_eq_by_relation, thm_subclass_implies_card_less_eq,
     thm_card_less_eq_reflexive, thm_empty_class_card_less_eq, thm_class_card_less_eq_universal_class,
@@ -13158,7 +13251,9 @@ struct
     thm_cardinal_iff_own_cardinality, thm_cardinality_is_cardinal, thm_cardinal_is_ordinal,
     thm_cardinal_is_initial_ordinal, thm_initial_ordinal_is_cardinal,
     thm_union_of_cardinals_is_cardinal, thm_cardinals_unbounded, thm_cardinal_induction,
-    thm_least_cardinality_among_ordinals, thm_cardinality_of_universe
+    thm_least_cardinality_among_ordinals, thm_cardinality_of_universe,
+    thm_omega_injection_shrinks, thm_omega_not_card_less_eq_member, thm_cardinality_of_omega,
+    thm_omega_card
   ]
 
 end;
@@ -13264,7 +13359,6 @@ struct
     thm_49_omega_in_on,
     thm_50_on_ind,
     def_51_is_card,
-    thm_52_omega_card,
     thm_53_on_card,
     thm_54_v_not_card,
     axm_55_tarski_universes,
@@ -13544,7 +13638,7 @@ struct
      name of the record that states it; the second column is the MKTD1 index entry with the
      same content; all belong to the core (MK with global choice and Tarski's axiom,
      docs/extensions.txt). The laws of logic (pst_false_elim, pst_dneg_elim, pst_peirce) and the
-     facts about particular classes (pst_cardof_*, pst_on_*, pst_ind_*, ...) are not in this table;
+     facts about particular classes (pst_cardof_never_v, pst_on_*, pst_ind_*, ...) are not in this table;
      they are classified by the footprint report (docs/MKTD3_AXIOM_FOOTPRINT.txt). *)
   val mktdAxiomTable : (string * string * string) list = [
     ("axm_extensionality", "thm_extensionality", (nameMKTD1 ^ " proves it; " ^ nameMKTD3 ^ " postulates it")),
@@ -14033,17 +14127,14 @@ struct
        "theorem" - a theorem of MKTD1, assumed in MKTD3 until it is derived there; the note names
                    the MKTD1 entry that proves it, or says why the MKTD3 form differs.
      Together with mktdAxiomTable and eliminablePostulates this covers every pst_ and axm_ postulate of
-     globalTheoremContext; the load-time check below refuses an unclassified one. *)
+     globalTheoremContext; the load-time checks below refuse an unclassified postulate and a row for
+     an undeclared one. No row is of kind "theorem" now; the kind stays so that a new one is reported. *)
   val mktd3PostulateTable : (string * string * string) list = [
     ("pst_dneg_elim", "logic", ("double negation elimination (" ^ nameMKTD1 ^ " axm_prop_excluded_middle)")),
     ("pst_peirce", "logic", "Peirce's law"),
     ("pst_funext", "type theory", "function extensionality (" ^ DependentSyntax.largeTypeWord ^ "_0); holds in the set model, where a function is its graph"),
     ("pst_funext_small", "type theory", "function extensionality for a domain in " ^ DependentSyntax.smallTypeWord ^ "_0, the strict form of pst_funext used by " ^ nameMKTD2 ^ "; holds in the model of " ^ nameMKTD2 ^ ", where such a function is a family with a set domain"),
-    ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}"),
-    ("pst_cardof_omega", "theorem", ("|omega| = omega under " ^ nameMKTD1 ^ " def_cardinality; the " ^ nameMKTD1 ^ " core proves this equality (lem_omega_card_eq); in " ^ nameMKTD3 ^ " CardOf (def_cardinality) and the order CardLessEq (def_card_less_eq) are defined; the derivation is open")),
-    ("pst_cardof_on", "theorem", ("|On| = On under " ^ nameMKTD1 ^ " def_cardinality (no ordinal dominates On); in " ^ nameMKTD3 ^ " the equality is open; thm_on_card proves Card(On) separately using V as its witness")),
-    ("pst_hf_class_preuniverse", "theorem", ("HF = VStageGraph(omega) is a class-preuniverse; open: tightness of HF needs that a subclass smaller than HF is finite and that finite subclasses of HF belong to HF")),
-    ("pst_hf_not_class_universe", "theorem", ("HF = VStageGraph(omega) is not a class-universe, since omega not in HF; the " ^ nameMKTD1 ^ " statement is thm_hf_not_class_universe; the derivation in " ^ nameMKTD3 ^ " is open"))
+    ("pst_proof_irrelevance", "type theory", "any two proofs of a proposition are equal; holds in the set model, where Prop = {false, true}")
   ]
 
   fun postulateClass (c : string) : string option =
@@ -14057,6 +14148,12 @@ struct
     case List.filter (fn (n, _) => startsWithAx n andalso postulateClass n = NONE) globalTheoremContext of
       [] => ()
     | bad => raise Fail (("Unclassified " ^ nameMKTD3 ^ " postulates (add them to mktdAxiomTable or mktd3PostulateTable): ") ^
+                         String.concatWith ", " (List.map #1 bad))
+
+  val _ =
+    case List.filter (fn (n, _, _) => not (List.exists (fn (m, _) => m = n) globalTheoremContext)) mktd3PostulateTable of
+      [] => ()
+    | bad => raise Fail ("mktd3PostulateTable has rows for undeclared postulates: " ^
                          String.concatWith ", " (List.map #1 bad))
 
   (* Equality lemmas are checked without declarations for their old axiom names. *)
