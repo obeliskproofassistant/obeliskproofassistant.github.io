@@ -33,7 +33,7 @@ class TestShortcutsModalAndEditorComponent(unittest.TestCase):
     def test_shortcuts_documented(self):
         self.assertIn("Ctrl + Enter", self.modal_js)
         self.assertIn("Ctrl + L", self.modal_js)
-        self.assertIn("Alt + Up / Down", self.modal_js)
+        self.assertIn("Up / Down", self.modal_js)
         self.assertIn("?", self.modal_js)
 
     def test_repl_html_integrates_shortcuts_button_and_custom_editor(self):

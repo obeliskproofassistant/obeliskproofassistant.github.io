@@ -31,7 +31,7 @@
       width: 100%;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      overflow: auto;
     }
     .obk-repl-notice { margin: 0; padding: 0.5rem 16px; font-size: 0.9rem; background: rgba(251,191,36,0.15); border-bottom: 1px solid rgba(251,191,36,0.45); }
     .obk-repl-header {
@@ -117,12 +117,14 @@
 
     /* Main 3-Pane Full-Width Grid */
     .main-layout {
-      flex: 1;
+      flex: 1 0 460px;
+      min-height: 0;
       max-width: 100%;
       width: 100%;
       padding: 0 24px;
       display: grid;
-      grid-template-columns: 330px 1fr 390px;
+      grid-template-columns: 330px minmax(0, 1fr) 390px;
+      grid-template-rows: minmax(0, 1fr);
       overflow: hidden;
       gap: 0;
     }
@@ -232,9 +234,12 @@
       background: rgba(15, 23, 42, 0.95);
       border-bottom: 1px solid var(--border);
       gap: 0.75rem;
-      flex-wrap: wrap;
     }
     .principle-banner {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: 0.76rem;
       color: #cbd5e1;
     }
@@ -257,6 +262,24 @@
       white-space: nowrap;
     }
     .compile-btn:hover { filter: brightness(1.1); }
+    .editor-pane {
+      display: flex;
+      flex-direction: column;
+      flex: 0 1 var(--editor-height, 34%);
+      min-height: 90px;
+    }
+    .pane-divider {
+      flex: none;
+      height: 9px;
+      cursor: row-resize;
+      touch-action: none;
+      background: linear-gradient(var(--text-muted), var(--text-muted)) center / 44px 3px no-repeat rgba(30, 41, 59, 0.9);
+    }
+    .pane-divider:hover, .pane-divider:focus-visible { background-color: var(--accent); outline: none; }
+    .source-editor, .terminal-output {
+      overflow-y: scroll;
+      scrollbar-color: #64748b #111a2e;
+    }
     .source-editor {
       height: 100%;
       width: 100%;
@@ -278,7 +301,10 @@
       border-bottom: 1px solid var(--border);
       padding: 0.4rem 0.85rem;
       display: flex;
-      flex-wrap: wrap;
+      flex: none;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #64748b transparent;
       align-items: center;
       gap: 0.35rem;
     }
@@ -287,7 +313,7 @@
       align-items: center;
       gap: 0.22rem;
       margin-right: 0.55rem;
-      flex-wrap: wrap;
+      flex: none;
     }
     .palette-label {
       font-size: 0.68rem;
@@ -313,10 +339,13 @@
       color: #fff;
     }
 
+    .output-entry { margin-bottom: 0.9rem; }
+    .output-command { color: var(--green); font-weight: 600; }
     .terminal-output {
-      flex: 1;
+      flex: 1 1 0;
+      min-height: 140px;
       padding: 0.85rem 1.1rem;
-      overflow-y: auto;
+      overflow-wrap: anywhere;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.81rem;
       line-height: 1.52;
@@ -394,9 +423,9 @@
     @media (max-width: 1080px) {
       .obk-repl-body { height: auto; min-height: 100vh; overflow: auto; }
       .obk-repl-header, .top-control-bar { padding: 0.6rem 16px; }
-      .main-layout { display: flex; flex-direction: column; padding: 0 16px; overflow: visible; }
+      .main-layout { flex: none; display: flex; flex-direction: column; padding: 0 16px; overflow: visible; }
       .sidebar-left, .sidebar-right { border-bottom: 1px solid var(--border); max-height: 340px; }
-      .repl-center { min-height: 560px; }
+      .repl-center { height: 85vh; min-height: 560px; }
     }
   </style>
 </head>
@@ -534,10 +563,6 @@
         </div>
       </div>
 
-      <obelisk-code-editor id="replEditorComponent" style="display: flex; flex-direction: column; flex: 0 0 42%;">
-        <textarea id="sourceEditor" class="source-editor" style="flex: 1; width: 100%;" spellcheck="false"></textarea>
-      </obelisk-code-editor>
-
       <!-- Quick-Insert Palette for Binders, Connectives, Class Operations, and Delimiters -->
       <div class="symbol-palette" aria-label="Symbol and Binder Quick-Insert Palette">
         <div class="palette-group">
@@ -588,7 +613,13 @@
         </div>
       </div>
 
-      <div class="terminal-output" id="output">Loading the Obelisk workbench, a JavaScript preview (not the kernel)...</div>
+      <obelisk-code-editor id="replEditorComponent" class="editor-pane">
+        <textarea id="sourceEditor" class="source-editor" style="flex: 1; width: 100%;" spellcheck="false"></textarea>
+      </obelisk-code-editor>
+
+      <div class="pane-divider" id="paneDivider" role="separator" aria-orientation="horizontal" aria-label="Resize editor and output" tabindex="0" title="Drag to resize the editor and the output"></div>
+
+      <div class="terminal-output" id="output" tabindex="0" role="log" aria-label="Output"></div>
 
       <div class="terminal-input-bar">
         <span class="prompt-label">obelisk&gt;</span>
@@ -658,41 +689,42 @@
       } else if ((e.ctrlKey || e.metaKey) && (e.key === 'l' || e.key === 'L')) {
         e.preventDefault();
         repl.clearOutput();
-      } else if (e.altKey && e.key === 'ArrowUp') {
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
-        if (repl.commandHistory.length > 0 && repl.historyIndex > 0) {
-          repl.historyIndex--;
-          inputEl.value = repl.commandHistory[repl.historyIndex] || '';
-        }
-      } else if (e.altKey && e.key === 'ArrowDown') {
+        inputEl.value = repl.stepHistory(e.key === 'ArrowUp' ? -1 : 1, inputEl.value);
+        inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+      } else if (e.key === 'PageUp' || e.key === 'PageDown') {
         e.preventDefault();
-        if (repl.historyIndex < repl.commandHistory.length - 1) {
-          repl.historyIndex++;
-          inputEl.value = repl.commandHistory[repl.historyIndex] || '';
-        } else {
-          repl.historyIndex = repl.commandHistory.length;
-          inputEl.value = '';
-        }
+        outEl.scrollTop += (e.key === 'PageUp' ? -0.9 : 0.9) * outEl.clientHeight;
       }
     });
 
+    // The divider between the editor and the output: drag it, or focus it and use the arrow keys.
+    const editorPane = document.getElementById('replEditorComponent');
+    const divider = document.getElementById('paneDivider');
+    function setEditorHeight(px) {
+      editorPane.style.setProperty('--editor-height', `${Math.max(90, px)}px`);
+    }
+    divider.addEventListener('pointerdown', (e) => {
+      const offset = editorPane.offsetHeight - e.clientY;
+      const move = (m) => setEditorHeight(offset + m.clientY);
+      divider.setPointerCapture(e.pointerId);
+      divider.addEventListener('pointermove', move);
+      divider.addEventListener('lostpointercapture', () => divider.removeEventListener('pointermove', move), { once: true });
+    });
+    divider.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      setEditorHeight(editorPane.offsetHeight + (e.key === 'ArrowUp' ? -24 : 24));
+    });
+
     function executeCmd(cmdStr) {
-      const res = repl.evalCommand(cmdStr);
-      if (res) {
-        outEl.textContent = res;
-        outEl.scrollTop = 0;
-      }
+      repl.run(cmdStr);
     }
 
     function handleInput() {
-      const val = inputEl.value;
+      repl.run(inputEl.value);
       inputEl.value = '';
-      if (!val.trim()) return;
-      const res = repl.evalCommand(val);
-      if (res) {
-        outEl.textContent = res;
-        outEl.scrollTop = 0;
-      }
     }
 
     // Load Preset #2 (Russell's Paradox proof term vs formula type definition) and SML kernel indexes on startup

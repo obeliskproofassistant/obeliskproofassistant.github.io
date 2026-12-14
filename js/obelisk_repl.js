@@ -7,6 +7,10 @@
  *    trusted kernel: the trusted checkers are the SML kernels in set_theory_prover (GitLab #8081).
  */
 
+const HISTORY_KEY = 'obelisk-repl-history';
+const MAX_HISTORY = 500;
+const MAX_OUTPUT_ENTRIES = 200;
+
 class ObeliskREPL {
   constructor(outputEl, goalBoxEl, editorEl) {
     this.outputEl = outputEl;
@@ -23,15 +27,73 @@ class ObeliskREPL {
     this.activeCategory = 'all';
     this.searchQuery = '';
     this.lastFocusedInput = editorEl || null;
-    this.commandHistory = [];
-    this.historyIndex = -1;
+    this.commandHistory = this.loadHistory();
+    this.historyIndex = this.commandHistory.length;
+    this.historyDraft = '';
     this.initDefaultTheorems();
   }
 
   clearOutput() {
-    if (this.outputEl) {
-      this.outputEl.textContent = 'Terminal output cleared. Type "help" for available kernel commands.';
+    if (this.outputEl) this.outputEl.textContent = '';
+  }
+
+  // Appends one entry to the output, as a terminal does, and shows it from its start.
+  print(text, className = 'output-entry') {
+    const entry = document.createElement('div');
+    entry.className = className;
+    entry.textContent = text;
+    this.outputEl.appendChild(entry);
+    while (this.outputEl.childElementCount > MAX_OUTPUT_ENTRIES) this.outputEl.firstElementChild.remove();
+    this.showFrom(entry);
+    return entry;
+  }
+
+  showFrom(entry) {
+    this.outputEl.scrollTop += entry.getBoundingClientRect().top - this.outputEl.getBoundingClientRect().top;
+  }
+
+  // Prints the command and then its output. [WHY] compile and load also print a report themselves,
+  // so the view returns to the command line above everything it printed.
+  run(cmdRaw) {
+    const cmd = (cmdRaw || '').trim();
+    if (!cmd) return;
+    const echo = this.print(`obelisk> ${cmd}`, 'output-command');
+    const result = this.evalCommand(cmd);
+    if (result) this.print(result);
+    if (echo.isConnected) this.showFrom(echo);
+  }
+
+  // Command history, as in a shell: kept between visits when the browser allows storage.
+  loadHistory() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(HISTORY_KEY));
+      return Array.isArray(saved) ? saved.filter(c => typeof c === 'string') : [];
+    } catch (_) {
+      return [];
     }
+  }
+
+  remember(cmd) {
+    if (this.commandHistory[this.commandHistory.length - 1] !== cmd) {
+      this.commandHistory.push(cmd);
+      this.commandHistory = this.commandHistory.slice(-MAX_HISTORY);
+      try {
+        window.localStorage.setItem(HISTORY_KEY, JSON.stringify(this.commandHistory));
+      } catch (_) { /* no storage: the history lasts until the page is closed */ }
+    }
+    this.historyIndex = this.commandHistory.length;
+    this.historyDraft = '';
+  }
+
+  // The line to show after moving by step (-1 older, +1 newer) from the line `current`.
+  // The unfinished line is kept and comes back below the newest command.
+  stepHistory(step, current) {
+    const last = this.commandHistory.length;
+    const next = Math.min(last, Math.max(0, this.historyIndex + step));
+    if (next === this.historyIndex) return current;
+    if (this.historyIndex === last) this.historyDraft = current;
+    this.historyIndex = next;
+    return next === last ? this.historyDraft : this.commandHistory[next];
   }
 
   initDefaultTheorems() {
@@ -215,10 +277,7 @@ class ObeliskREPL {
           if (!selected) return;
           this.inspectIndexEntry(selected.entry, selected.system);
           const out = this.formatEntryReport(selected.system, selected.entry);
-          if (out && this.outputEl) {
-            this.outputEl.textContent = out;
-            this.outputEl.scrollTop = 0;
-          }
+          if (out) this.print(out);
         }
       });
     });
@@ -312,10 +371,7 @@ class ObeliskREPL {
       lines.push(`\n[REJECTED] COMPILATION REJECTED: The candidate term does not inhabit the claimed MKTD3-theory formula type.`);
     }
 
-    if (this.outputEl) {
-      this.outputEl.textContent = lines.join('\n');
-      this.outputEl.scrollTop = 0;
-    }
+    this.print(lines.join('\n'));
     this.updateInspector(r);
   }
 
@@ -484,10 +540,7 @@ class ObeliskREPL {
   evalCommand(cmdRaw) {
     const cmd = (cmdRaw || '').trim();
     if (!cmd) return '';
-    if (this.commandHistory[this.commandHistory.length - 1] !== cmd) {
-      this.commandHistory.push(cmd);
-    }
-    this.historyIndex = this.commandHistory.length;
+    this.remember(cmd);
 
     if (cmd === 'clear') {
       this.clearOutput();
@@ -536,7 +589,7 @@ class ObeliskREPL {
 
     if (cmd === 'compile') {
       this.compileCurrentEditor();
-      return 'Compiling editor source...';
+      return '';
     }
 
     if (cmd === 'theorems') {

@@ -25,7 +25,8 @@
   const SHORTCUTS = [
     { keys: 'Ctrl + Enter', description: 'Compile & type-check current .nbg proof buffer' },
     { keys: 'Ctrl + L', description: 'Clear terminal output panel' },
-    { keys: 'Alt + Up / Down', description: 'Cycle through REPL command history' },
+    { keys: 'Up / Down', description: 'Previous / next command in the command line' },
+    { keys: 'Page Up / Page Down', description: 'Scroll the output from the command line' },
     { keys: '?', description: 'Toggle this Keyboard Shortcuts Cheat Sheet modal' },
     { keys: 'Escape', description: 'Close modal dialog and return focus to workbench' }
   ];
