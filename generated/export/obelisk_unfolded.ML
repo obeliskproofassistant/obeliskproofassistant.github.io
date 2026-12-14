@@ -933,6 +933,10 @@ struct
             let val (arg, rest2) = parseAtom rest in
               collectArgs (App (curr, arg)) rest2
             end
+        | KW_Nat =>
+            let val (arg, rest2) = parseAtom rest in
+              collectArgs (App (curr, arg)) rest2
+            end
         | _ => (curr, rest)
     in
       collectArgs head rest1
@@ -3719,17 +3723,22 @@ sig
   val numericEntry : int -> module -> string -> DependentSyntax.Term * DependentSyntax.Term * string list
   val interpretNats : int -> module -> string -> int list -> IntInf.int
   val names : module -> string list
+  (* Name, closed checked type, and the body as written: earlier names still occur in it.
+     The compiler (program/compiler/) reads these, so it sees only checked definitions. *)
+  val definitions : module -> (string * DependentSyntax.Term * DependentSyntax.Term) list
 end;
 structure ODLModule :> ODL_MODULE =
 struct
   open DependentSyntax
   exception ModuleError of string
-  type module = (string * Term * Term) list
-  fun names entries = List.map #1 entries
-  fun declarations (entries : module) = List.map (fn (name, ty, _) => (name, ty)) entries
-  fun find entries name =
-    case List.find (fn (n, _, _) => n = name) entries of
-      SOME entry => entry
+  (* name, closed type, closed body, body as written *)
+  type module = (string * Term * Term * Term) list
+  fun names (entries : module) = List.map #1 entries
+  fun declarations (entries : module) = List.map (fn (name, ty, _, _) => (name, ty)) entries
+  fun definitions (entries : module) = List.map (fn (name, ty, _, body) => (name, ty, body)) entries
+  fun find (entries : module) name =
+    case List.find (fn (n, _, _, _) => n = name) entries of
+      SOME (n, ty, closed, _) => (n, ty, closed)
     | NONE => raise ModuleError ("Unknown entry point: " ^ name)
   fun entryType entries name = #2 (find entries name)
   fun ascribe (_, ty, body) = Let ("_module", ty, body, Var "_module")
@@ -3778,11 +3787,11 @@ struct
       (* [WHY] Stored bodies are closed, so sequential substitution cannot
          capture variables or introduce dependencies on later declarations. *)
       fun close entries term = List.foldl
-        (fn (entry as (n, _, _), t) =>
+        (fn ((n, ty, body, _), t) =>
           (* Preserve a declaration's checked dependent type during inference.
              Raw inlining of a pair body would forget its dependent Sigma
              ascription and infer only a non-dependent product. *)
-          DependentEval.subst n (ascribe entry) t) term entries
+          DependentEval.subst n (ascribe (n, ty, body)) t) term entries
       fun add (decl, entries) =
         let
           fun bind ps body = List.foldr (fn ((n, a), b) => Lam (n, a, b)) body ps
@@ -3791,7 +3800,7 @@ struct
               ValDecl (n, a, b) => (n, b, SOME a)
             | FunDecl (n, ps, a, b) => (n, bind ps b, SOME (bindTy ps a))
             | TypeDecl (n, ps, b) => (n, bind ps b, NONE)
-          val _ = if List.exists (fn (n, _, _) => n = name) entries
+          val _ = if List.exists (fn (n, _, _, _) => n = name) entries
                   then raise ModuleError ("Duplicate declaration: " ^ name) else ()
           val closed = close entries body
           val ty = case annotation of
@@ -3812,7 +3821,7 @@ struct
                 in inferred end
           val _ = if null (DependentEval.freeVars closed) andalso null (DependentEval.freeVars ty)
                   then () else raise ModuleError ("Open declaration: " ^ name)
-        in entries @ [(name, ty, closed)] end
+        in entries @ [(name, ty, closed, body)] end
     in List.foldl add [] decls end
 end;
 
@@ -3967,6 +3976,1555 @@ struct
 end;
 
 (*** END MODULE: odl/obelisk_compiler.ML ***)
+
+(*** BEGIN MODULE: compiler/compiler_ir.ML ***)
+(**
+  set_theory_prover/program/compiler/compiler_ir.ML
+  The intermediate language of the compiler from ODL to Standard ML.
+
+  Types, propositions and proofs are gone. What remains is a simply typed lambda calculus with
+  natural numbers, pairs, sums, lists and trees. A global function may have type parameters, and
+  every reference to it lists their values, so each expression has one type and `typeOf` can
+  compute it. `checkProgram` runs after every pass: a pass that breaks typing stops the compiler.
+
+  Structural recursors (NatRec, ListRec, TreeRec) exist until the lifting pass, which turns each
+  of them into a recursive global function. CaseNat exists until `lower` replaces it by IfZero.
+**)
+
+structure CompilerIR =
+struct
+
+  (* Unsupported: the source lies outside the compiled subset. Internal: a pass is wrong. *)
+  exception Unsupported of string
+  exception Internal of string
+
+  datatype Ty =
+      TyNat
+    | TyUnit                                 (* the place of an erased proof inside a data value *)
+    | TyVar of string                        (* without the leading quote: TyVar "r" is 'r *)
+    | TyFun of Ty * Ty
+    | TyPair of Ty * Ty
+    | TySum of Ty * Ty
+    | TyList of Ty
+    | TyTree of Ty
+
+  type Binder = string * Ty
+
+  datatype Exp =
+      Var of string
+    | Global of string * Ty list             (* a global and the values of its type parameters *)
+    | Unit
+    | Lit of int
+    | Plus of Exp * Exp
+    | Times of Exp * Exp
+    | Pred of Exp                            (* n - 1; only below a test that n is not zero *)
+    | Lam of Binder * Exp
+    | App of Exp * Exp
+    | Let of Binder * Exp * Exp              (* let x = first in second *)
+    | Pair of Exp * Exp
+    | Fst of Exp
+    | Snd of Exp
+    | InL of Ty * Exp                        (* the type is that of the other summand *)
+    | InR of Ty * Exp
+    | Nil of Ty
+    | Cons of Exp * Exp
+    | Leaf of Exp
+    | Branch of Exp * Exp
+    | IfZero of Exp * Exp * Exp
+    | CaseNat of Exp * Exp * (Binder * Exp)                       (* 0 | k + 1 *)
+    | CaseList of Exp * Exp * (Binder * Binder * Exp)             (* [] | h :: t *)
+    | CaseSum of Exp * (Binder * Exp) * (Binder * Exp)
+    | CaseTree of Exp * (Binder * Exp) * (Binder * Binder * Exp)
+    (* Recursors: result type, branches, target. The last binders of a step are the results of
+       the recursive calls. *)
+    | NatRec of Ty * Exp * (Binder * Binder * Exp) * Exp
+    | ListRec of Ty * Exp * (Binder * Binder * Binder * Exp) * Exp
+    | TreeRec of Ty * (Binder * Exp) * (Binder * Binder * Binder * Binder * Exp) * Exp
+
+  (* A global definition: fun name params : result = body, or val name when params = []. *)
+  type Def = {name: string, tyvars: string list, params: Binder list, result: Ty, body: Exp}
+
+  fun member x xs = List.exists (fn y => y = x) xs
+  fun funTy params result = List.foldr (fn ((_, a), b) => TyFun (a, b)) result params
+  fun applyAll f args = List.foldl (fn (a, g) => App (g, a)) f args
+  fun spine e =
+    let fun go (App (f, a)) args = go f (a :: args)
+          | go f args = (f, args)
+    in go e [] end
+
+  fun freshName base used =
+    let fun loop i = let val c = base ^ Int.toString i in if member c used then loop (i + 1) else c end
+    in if member base used then loop 1 else base end
+
+  (* [WHY] The only traversal: the immediate subterms with the variables bound in each, and the
+     function that puts changed subterms back. Free variables, substitution, size and the passes
+     are written once on top of it, so a new constructor needs one line here. *)
+  fun parts e : (string list * Exp) list * ((string list * Exp) list -> Exp) =
+    let
+      fun bad _ = raise Internal "parts: wrong number of subterms"
+      fun one a f = ([([], a)], fn [(_, a')] => f a' | r => bad r)
+      fun two a b f = ([([], a), ([], b)], fn [(_, a'), (_, b')] => f (a', b') | r => bad r)
+    in case e of
+        Plus (a, b) => two a b Plus
+      | Times (a, b) => two a b Times
+      | Pred a => one a Pred
+      | Lam ((x, t), b) => ([([x], b)], fn [([y], b')] => Lam ((y, t), b') | r => bad r)
+      | App (a, b) => two a b App
+      | Let ((x, t), a, b) =>
+          ([([], a), ([x], b)], fn [(_, a'), ([y], b')] => Let ((y, t), a', b') | r => bad r)
+      | Pair (a, b) => two a b Pair
+      | Fst a => one a Fst
+      | Snd a => one a Snd
+      | InL (t, a) => one a (fn a' => InL (t, a'))
+      | InR (t, a) => one a (fn a' => InR (t, a'))
+      | Cons (a, b) => two a b Cons
+      | Leaf a => one a Leaf
+      | Branch (a, b) => two a b Branch
+      | IfZero (a, b, c) =>
+          ([([], a), ([], b), ([], c)],
+           fn [(_, a'), (_, b'), (_, c')] => IfZero (a', b', c') | r => bad r)
+      | CaseNat (t, b, ((k, kt), s)) =>
+          ([([], t), ([], b), ([k], s)],
+           fn [(_, t'), (_, b'), ([k'], s')] => CaseNat (t', b', ((k', kt), s')) | r => bad r)
+      | CaseList (t, b, ((h, ht), (l, lt), s)) =>
+          ([([], t), ([], b), ([h, l], s)],
+           fn [(_, t'), (_, b'), ([h', l'], s')] => CaseList (t', b', ((h', ht), (l', lt), s'))
+            | r => bad r)
+      | CaseSum (t, ((x, xt), a), ((y, yt), b)) =>
+          ([([], t), ([x], a), ([y], b)],
+           fn [(_, t'), ([x'], a'), ([y'], b')] => CaseSum (t', ((x', xt), a'), ((y', yt), b'))
+            | r => bad r)
+      | CaseTree (t, ((x, xt), a), ((l, lt), (r, rt), b)) =>
+          ([([], t), ([x], a), ([l, r], b)],
+           fn [(_, t'), ([x'], a'), ([l', r'], b')] =>
+                CaseTree (t', ((x', xt), a'), ((l', lt), (r', rt), b'))
+            | q => bad q)
+      | NatRec (ty, b, ((k, kt), (i, it), s), t) =>
+          ([([], b), ([k, i], s), ([], t)],
+           fn [(_, b'), ([k', i'], s'), (_, t')] => NatRec (ty, b', ((k', kt), (i', it), s'), t')
+            | r => bad r)
+      | ListRec (ty, b, ((h, ht), (l, lt), (i, it), s), t) =>
+          ([([], b), ([h, l, i], s), ([], t)],
+           fn [(_, b'), ([h', l', i'], s'), (_, t')] =>
+                ListRec (ty, b', ((h', ht), (l', lt), (i', it), s'), t')
+            | r => bad r)
+      | TreeRec (ty, ((x, xt), a), ((l, lt), (r, rt), (i, it), (j, jt), b), t) =>
+          ([([x], a), ([l, r, i, j], b), ([], t)],
+           fn [([x'], a'), ([l', r', i', j'], b'), (_, t')] =>
+                TreeRec (ty, ((x', xt), a'), ((l', lt), (r', rt), (i', it), (j', jt), b'), t')
+            | q => bad q)
+      | _ => ([], fn _ => e)
+    end
+
+  fun mapParts f e = let val (ps, build) = parts e in build (List.map (fn (bs, b) => (bs, f b)) ps) end
+
+  fun freeVars e =
+    case e of
+      Var x => [x]
+    | _ => List.concat (List.map
+             (fn (bs, b) => List.filter (fn y => not (member y bs)) (freeVars b)) (#1 (parts e)))
+  fun occursIn x e = member x (freeVars e)
+
+  fun globalsOf e =
+    case e of
+      Global (g, _) => [g]
+    | _ => List.concat (List.map (globalsOf o #2) (#1 (parts e)))
+
+  fun size e = List.foldl (fn ((_, b), n) => n + size b) 1 (#1 (parts e))
+
+  fun hasRecursor e =
+    case e of
+      NatRec _ => true
+    | ListRec _ => true
+    | TreeRec _ => true
+    | _ => List.exists (hasRecursor o #2) (#1 (parts e))
+
+  (* Capture-avoiding substitution e [x := r]. *)
+  fun subst x r e =
+    let
+      val rFree = freeVars r
+      fun go e =
+        case e of
+          Var y => if x = y then r else e
+        | _ =>
+            let
+              val (ps, build) = parts e
+              fun part (bs, b) =
+                if member x bs orelse not (occursIn x b) then (bs, b)
+                else
+                  let
+                    fun rename [] b done = (List.rev done, go b)
+                      | rename (y :: ys) b done =
+                          if member y rFree then
+                            let val y' = freshName y (x :: rFree @ freeVars b @ ys @ done)
+                            in rename ys (subst y (Var y') b) (y' :: done) end
+                          else rename ys b (y :: done)
+                  in rename bs b [] end
+            in build (List.map part ps) end
+    in go e end
+
+  fun substTy (env : (string * Ty) list) ty =
+    let val s = substTy env in
+    case ty of
+      TyVar a => (case List.find (fn (b, _) => b = a) env of SOME (_, t) => t | NONE => ty)
+    | TyFun (a, b) => TyFun (s a, s b)
+    | TyPair (a, b) => TyPair (s a, s b)
+    | TySum (a, b) => TySum (s a, s b)
+    | TyList a => TyList (s a)
+    | TyTree a => TyTree (s a)
+    | TyNat => TyNat
+    | TyUnit => TyUnit
+    end
+
+  (* The same expression with its type variables replaced. Every Ty in Exp is listed here. *)
+  fun instantiate env e =
+    let
+      val s = substTy env
+      fun b (x, t) = (x, s t)
+      val e' = mapParts (instantiate env) e
+    in case e' of
+        Global (g, ts) => Global (g, List.map s ts)
+      | Lam (x, a) => Lam (b x, a)
+      | Let (x, a, c) => Let (b x, a, c)
+      | InL (t, a) => InL (s t, a)
+      | InR (t, a) => InR (s t, a)
+      | Nil t => Nil (s t)
+      | CaseNat (t, z, (k, a)) => CaseNat (t, z, (b k, a))
+      | CaseList (t, z, (h, l, a)) => CaseList (t, z, (b h, b l, a))
+      | CaseSum (t, (x, a), (y, c)) => CaseSum (t, (b x, a), (b y, c))
+      | CaseTree (t, (x, a), (l, r, c)) => CaseTree (t, (b x, a), (b l, b r, c))
+      | NatRec (ty, z, (k, i, a), t) => NatRec (s ty, z, (b k, b i, a), t)
+      | ListRec (ty, z, (h, l, i, a), t) => ListRec (s ty, z, (b h, b l, b i, a), t)
+      | TreeRec (ty, (x, a), (l, r, i, j, c), t) =>
+          TreeRec (s ty, (b x, a), (b l, b r, b i, b j, c), t)
+      | _ => e'
+    end
+
+  fun tyToString ty =
+    case ty of
+      TyNat => "nat"
+    | TyUnit => "unit"
+    | TyVar a => "'" ^ a
+    | TyFun (a, b) => "(" ^ tyToString a ^ " -> " ^ tyToString b ^ ")"
+    | TyPair (a, b) => "(" ^ tyToString a ^ " * " ^ tyToString b ^ ")"
+    | TySum (a, b) => "(" ^ tyToString a ^ ", " ^ tyToString b ^ ") either"
+    | TyList a => tyToString a ^ " list"
+    | TyTree a => tyToString a ^ " tree"
+
+  (* ---- The typing rules ---- *)
+
+  type Signature = (string * (string list * Ty)) list     (* global, type parameters, type *)
+
+  fun expect what wanted found =
+    if wanted = found then ()
+    else raise Internal (what ^ ": expected " ^ tyToString wanted ^ ", found " ^ tyToString found)
+
+  fun typeOf (sign : Signature) (env : Binder list) e : Ty =
+    let
+      fun ty e = typeOf sign env e
+      fun under bs e = typeOf sign (List.rev bs @ env) e
+      fun need what t e = expect what t (ty e)
+      fun nat what e = need what TyNat e
+      fun bound what wanted ((_, found) : Binder) = expect what wanted found
+    in case e of
+        Var x => (case List.find (fn (y, _) => y = x) env of
+                    SOME (_, t) => t
+                  | NONE => raise Internal ("unbound variable " ^ x))
+      | Global (g, ts) =>
+          (case List.find (fn (h, _) => h = g) sign of
+             NONE => raise Internal ("unknown global " ^ g)
+           | SOME (_, (vs, t)) =>
+               if length vs <> length ts then raise Internal ("wrong type arguments of " ^ g)
+               else substTy (ListPair.zip (vs, ts)) t)
+      | Unit => TyUnit
+      | Lit n => if n >= 0 then TyNat else raise Internal "negative literal"
+      | Plus (a, b) => (nat "sum" a; nat "sum" b; TyNat)
+      | Times (a, b) => (nat "product" a; nat "product" b; TyNat)
+      | Pred a => (nat "predecessor" a; TyNat)
+      | Lam (x, b) => TyFun (#2 x, under [x] b)
+      | App (f, a) =>
+          (case ty f of
+             TyFun (d, r) => (need "argument" d a; r)
+           | t => raise Internal ("application of a value of type " ^ tyToString t))
+      | Let (x, a, b) => (need "let" (#2 x) a; under [x] b)
+      | Pair (a, b) => TyPair (ty a, ty b)
+      | Fst p => (case ty p of TyPair (a, _) => a | _ => raise Internal "fst of a non-pair")
+      | Snd p => (case ty p of TyPair (_, b) => b | _ => raise Internal "snd of a non-pair")
+      | InL (r, a) => TySum (ty a, r)
+      | InR (l, b) => TySum (l, ty b)
+      | Nil t => TyList t
+      | Cons (h, t) => let val a = ty h in (need "list tail" (TyList a) t; TyList a) end
+      | Leaf a => TyTree (ty a)
+      | Branch (l, r) =>
+          (case ty l of
+             TyTree a => (need "right subtree" (TyTree a) r; TyTree a)
+           | _ => raise Internal "left subtree is not a tree")
+      | IfZero (n, a, b) => let val t = ty a in (nat "test" n; need "else branch" t b; t) end
+      | CaseNat (n, b, (k, s)) =>
+          let val t = ty b
+          in (nat "case" n; bound "predecessor binder" TyNat k;
+              expect "successor branch" t (under [k] s); t) end
+      | CaseList (l, b, (h, r, s)) =>
+          let val t = ty b
+          in (need "case" (TyList (#2 h)) l; bound "tail binder" (TyList (#2 h)) r;
+              expect "cons branch" t (under [h, r] s); t) end
+      | CaseSum (v, (x, a), (y, b)) =>
+          let val t = under [x] a
+          in (need "case" (TySum (#2 x, #2 y)) v; expect "right branch" t (under [y] b); t) end
+      | CaseTree (v, (x, a), (l, r, b)) =>
+          let val t = under [x] a
+              val tree = TyTree (#2 x)
+          in (need "case" tree v; bound "left binder" tree l; bound "right binder" tree r;
+              expect "branch case" t (under [l, r] b); t) end
+      | NatRec (t, b, (k, i, s), n) =>
+          (nat "recursion" n; need "zero branch" t b; bound "index binder" TyNat k;
+           bound "result binder" t i; expect "step" t (under [k, i] s); t)
+      | ListRec (t, b, (h, r, i, s), l) =>
+          (need "recursion" (TyList (#2 h)) l; need "nil branch" t b;
+           bound "tail binder" (TyList (#2 h)) r; bound "result binder" t i;
+           expect "step" t (under [h, r, i] s); t)
+      | TreeRec (t, (x, a), (l, r, i, j, b), v) =>
+          let val tree = TyTree (#2 x)
+          in (need "recursion" tree v; expect "leaf branch" t (under [x] a);
+              bound "left binder" tree l; bound "right binder" tree r;
+              bound "left result" t i; bound "right result" t j;
+              expect "branch step" t (under [l, r, i, j] b); t) end
+    end
+
+  fun signatureOf (defs : Def list) : Signature =
+    List.map (fn {name, tyvars, params, result, ...} => (name, (tyvars, funTy params result))) defs
+
+  (* Types every definition in the signature of the whole program (definitions may be recursive). *)
+  fun checkProgram pass (defs : Def list) : unit =
+    let val sign = signatureOf defs
+    in List.app (fn {name, params, result, body, ...} =>
+         expect "body" result (typeOf sign (List.rev params) body)
+         handle Internal msg =>
+           raise Internal ("after " ^ pass ^ ", definition " ^ name ^ ": " ^ msg)) defs end
+
+end;
+
+(*** END MODULE: compiler/compiler_ir.ML ***)
+
+(*** BEGIN MODULE: compiler/compiler_erasure.ML ***)
+(**
+  set_theory_prover/program/compiler/compiler_erasure.ML
+  From checked ODL definitions to the intermediate language: types and proofs are erased.
+
+  Input: ODLModule.definitions, that is, definitions that DependentTypeChecker has accepted.
+  This file does not check them again. It computes types only to decide what each term is:
+
+    Kind   the inhabitants are types, propositions or families of them. Erased.
+    Proof  the inhabitants are proofs (the type is a proposition). Erased.
+    Data   the inhabitants are run-time values. Translated; `mlType` gives their type.
+
+  The decision for an argument is made from the type of the function, not of the argument, so the
+  caller and the function always agree. [WHY] One thing could break this agreement: a type
+  parameter R, whose inhabitants are passed as data inside the function, replaced by a proposition
+  at the call, where its inhabitants would be dropped. `typeArgument` rejects that call.
+
+  An erased component of a pair disappears: Sigma (n : Nat) * P n becomes nat. An erased payload
+  of a sum, list or tree becomes the unit value, because the constructor itself is information.
+  Everything outside the subset raises Unsupported with the reason.
+**)
+
+structure CompilerErasure =
+struct
+
+  open DependentSyntax
+  structure I = CompilerIR
+
+  datatype Class = Kind | Proof | Data
+
+  (* What became of a global definition. *)
+  datatype Status =
+      Erased of string                       (* a type or a proof; it has no run-time value *)
+    | Ready of string list * I.Ty            (* type parameters, type of the translated value *)
+    | Rejected of string                     (* outside the subset, with the reason *)
+
+  (* ty is closed. value is the body as written, so the names of earlier globals occur in it and
+     are unfolded only when a type depends on them. *)
+  type GlobalInfo = {name: string, mlName: string, ty: Term, value: Term, status: Status}
+
+  (* def: the value of a let-bound variable, which types may depend on. tyvar: the variable is a
+     type parameter with this ML name. *)
+  type Local = {name: string, ty: Term, def: Term option, tyvar: string option}
+  type Env = {globals: GlobalInfo list, locals: Local list, reserved: string list, tick: unit -> unit}
+
+  fun reject msg = raise I.Unsupported msg
+  fun show t =
+    let
+      (* A use of an earlier definition is stored as let _module : type = value in _module. *)
+      val s = termToString (case t of Let ("_module", _, v, _) => v | _ => t)
+    in if size s <= 90 then s else String.substring (s, 0, 90) ^ " ..." end
+
+  (* ---- Names ---- *)
+
+  val keywords =
+    ["abstype", "and", "andalso", "as", "before", "case", "datatype", "div", "do", "else", "end",
+     "eqtype", "exception", "false", "fn", "fun", "functor", "handle", "if", "in", "include",
+     "infix", "infixr", "let", "local", "mod", "nil", "nonfix", "not", "o", "of", "op", "open",
+     "orelse", "print", "raise", "rec", "ref", "sharing", "sig", "signature", "struct",
+     "structure", "then", "true", "type", "val", "where", "while", "with", "withtype",
+     "main", "fst", "snd", "readNat", "showNat", "showUnit", "showPair", "showEither", "showList", "showTree"]
+
+  (* ODL names may start with a capital letter, an underscore or a prime. CakeML variables may
+     not, so they are changed here once for both targets. *)
+  fun valueName s =
+    case String.explode s of
+      [] => "x"
+    | [#"_"] => "x"
+    | c :: cs =>
+        if Char.isLower c then s
+        else if Char.isUpper c then String.implode (Char.toLower c :: cs)
+        else "v" ^ s
+
+  fun newTypeVariable used x =
+    let val letters = String.implode (List.filter Char.isAlphaNum (String.explode (valueName x)))
+    in I.freshName (if x = "_" orelse letters = "" then "a" else letters) used end
+  fun typeVariables (env : Env) = List.mapPartial #tyvar (#locals env)
+
+  fun bind (env : Env) hint ty def tyvar : string * Env =
+    let
+      val {globals, locals, reserved, tick} = env
+      val x = I.freshName (valueName hint) (reserved @ List.map #name locals)
+    in (x, {globals = globals, reserved = reserved, tick = tick,
+            locals = {name = x, ty = ty, def = def, tyvar = tyvar} :: locals}) end
+
+  fun findLocal (env : Env) x = List.find (fn l => #name l = x) (#locals env)
+  fun findGlobal (env : Env) x = List.find (fn g => #name g = x) (#globals env)
+
+  (* ---- Types ---- *)
+
+  val subst = DependentEval.subst
+
+  (* Weak head normal form. Definitions are unfolded only in head position. *)
+  fun whnf (env : Env) t =
+    let
+      val _ = #tick env ()
+      fun iota r = case DependentEval.iotaStep r of SOME u => whnf env u | NONE => r
+    in case t of
+        Var x =>
+          (case findLocal env x of
+             SOME {def = SOME v, ...} => whnf env v
+           | SOME _ => t
+           | NONE => (case findGlobal env x of SOME g => whnf env (#value g) | NONE => t))
+      | Let (x, _, v, b) => whnf env (subst x v b)
+      | App (f, a) =>
+          (case whnf env f of Lam (x, _, b) => whnf env (subst x a b) | f' => App (f', a))
+      | Fst p => iota (Fst (whnf env p))
+      | Snd p => iota (Snd (whnf env p))
+      | NatRec (p, b, s, n) => iota (NatRec (p, b, s, whnf env n))
+      | ListRec (a, p, b, s, l) => iota (ListRec (a, p, b, s, whnf env l))
+      | SumRec (a, b, p, l, r, v) => iota (SumRec (a, b, p, l, r, whnf env v))
+      | TreeRec (a, p, l, b, v) => iota (TreeRec (a, p, l, b, whnf env v))
+      | Transport (a, p, x, y, e, px) => iota (Transport (a, p, x, y, whnf env e, px))
+      | _ => t
+    end
+
+  (* The type of a term that the checker has accepted, and the class of a type. *)
+  fun typeOf (env : Env) t : Term =
+    case t of
+      Var x =>
+        (case findLocal env x of
+           SOME l => #ty l
+         | NONE => (case findGlobal env x of
+                      SOME g => #ty g | NONE => raise I.Internal ("unbound ODL name " ^ x)))
+    | App (f, a) =>
+        (case whnf env (typeOf env f) of
+           Pi (x, _, b) => subst x a b
+         | _ => raise I.Internal ("application of a non-function: " ^ show t))
+    | Lam (x, a, b) =>
+        let val (y, env') = bind env x a NONE NONE
+        in Pi (y, a, typeOf env' (subst x (Var y) b)) end
+    | Let (x, a, v, b) =>
+        let val (y, env') = bind env x a (SOME v) NONE
+        in subst y v (typeOf env' (subst x (Var y) b)) end
+    | Pair (a, b) => Sigma ("_", typeOf env a, typeOf env b)
+    | Fst p =>
+        (case whnf env (typeOf env p) of
+           Sigma (_, a, _) => a | _ => raise I.Internal ("fst of a non-pair: " ^ show t))
+    | Snd p =>
+        (case whnf env (typeOf env p) of
+           Sigma (x, _, b) => subst x (Fst p) b
+         | _ => raise I.Internal ("snd of a non-pair: " ^ show t))
+    | NatLit _ => TNat
+    | Succ _ => TNat
+    | Nil a => TList a
+    | Cons (a, _, _) => TList a
+    | InL (a, b, _) => TSum (a, b)
+    | InR (a, b, _) => TSum (a, b)
+    | Leaf (a, _) => TTree a
+    | Branch (a, _, _) => TTree a
+    | NatRec (p, _, _, n) => App (p, n)
+    | ListRec (_, p, _, _, l) => App (p, l)
+    | SumRec (_, _, p, _, _, v) => App (p, v)
+    | TreeRec (_, p, _, _, v) => App (p, v)
+    | Refl x => Id (typeOf env x, x, x)
+    | Transport (_, p, _, y, _, _) => App (p, y)
+    | Const c => reject ("the constant " ^ c ^ " has no computational definition")
+    | Sup _ => reject "W-types are not supported"
+    | WRec _ => reject "W-types are not supported"
+    (* For a type only the difference between propositions and other types matters. *)
+    | _ => (case classify env t of Proof => TProp | _ => Universe 0)
+
+  and classify (env : Env) ty : Class =
+    case whnf env ty of
+      Universe _ => Kind
+    | SmallUniverse _ => Kind
+    | TProp => Kind
+    | Id _ => Proof
+    | Pi (x, a, b) => #2 (classUnder env (x, a, b))
+    | Sigma (x, a, b) => if classUnder env (x, a, b) = (Proof, Proof) then Proof else Data
+    | TNat => Data
+    | TList _ => Data
+    | TTree _ => Data
+    | TSum _ => Data
+    | TW _ => Data
+    | TSet => Data
+    | TClass => Data
+    | neutral => (case whnf env (typeOf env neutral) of TProp => Proof | _ => Data)
+
+  and classUnder env (x, a, b) =
+    let val (y, env') = bind env x a NONE NONE
+    in (classify env a, classify env' (subst x (Var y) b)) end
+
+  fun isUniverse env a =
+    case whnf env a of Universe _ => true | SmallUniverse _ => true | _ => false
+  (* Kinds whose inhabitants are types, not propositions: a family of them cannot be an ML type. *)
+  fun endsInUniverse env a =
+    case whnf env a of
+      Pi (x, d, b) => let val (y, env') = bind env x d NONE NONE
+                      in endsInUniverse env' (subst x (Var y) b) end
+    | t => isUniverse env t
+
+  (* The ML type of the values of a Data type. *)
+  fun mlType (env : Env) ty : I.Ty =
+    case whnf env ty of
+      TNat => I.TyNat
+    | TList a => I.TyList (component env a)
+    | TTree a => I.TyTree (component env a)
+    | TSum (a, b) => I.TySum (component env a, component env b)
+    | Pi (x, a, b) =>
+        let
+          val (y, env') = bind env x a NONE NONE
+          fun rest () = mlType env' (subst x (Var y) b)
+        in case classify env a of
+            Proof => rest ()
+          | Data => I.TyFun (mlType env a, rest ())
+          | Kind =>
+              if endsInUniverse env a then
+                reject ("a polymorphic function is used as a value, but Standard ML allows type " ^
+                        "parameters only on definitions: " ^ show ty)
+              else rest ()
+        end
+    | Sigma (x, a, b) =>
+        let val (y, env') = bind env x a NONE NONE
+            val b' = subst x (Var y) b
+        in case (classify env a, classify env' b') of
+            (Kind, _) => reject ("a pair with a type as component: " ^ show ty)
+          | (_, Kind) => reject ("a pair with a type as component: " ^ show ty)
+          | (Proof, _) => mlType env' b'
+          | (_, Proof) => mlType env a
+          | _ => I.TyPair (mlType env a, mlType env' b')
+        end
+    | Var x =>
+        (case findLocal env x of
+           SOME {tyvar = SOME v, ...} => I.TyVar v
+         | _ => reject ("the type variable " ^ x ^ " is not a parameter of the definition"))
+    | TSet => reject "Set has no run-time representation"
+    | TClass => reject "Class has no run-time representation"
+    | TW _ => reject "W-types are not supported"
+    | t => reject ("a type that is computed from a value: " ^ show t)
+
+  and component env a =
+    case classify env a of
+      Proof => I.TyUnit
+    | Data => mlType env a
+    | Kind => reject ("types used as data: " ^ show a)
+
+  (* The type parameters and the ML type of a definition. Type parameters may stand anywhere on
+     the spine of the type: Nat -> Pi (R : LargeType 0) -> R -> R is nat -> 'r -> 'r. *)
+  fun scheme (env : Env) ty : string list * I.Ty =
+    case whnf env ty of
+      Pi (x, a, b) =>
+        let
+          val class = classify env a
+          val v = if class = Kind andalso isUniverse env a
+                  then SOME (newTypeVariable (typeVariables env) x) else NONE
+          val (y, env') = bind env x a NONE v
+          val (vs, t) = scheme env' (subst x (Var y) b)
+        in case (class, v) of
+            (Data, _) => (vs, I.TyFun (mlType env a, t))
+          | (_, SOME v) => (v :: vs, t)
+          | _ => (vs, t)
+        end
+    | t => ([], component env t)
+
+  (* ---- Terms ---- *)
+
+  fun termSpine t =
+    let fun go (App (f, a)) args = go f (a :: args)
+          | go f args = (f, args)
+    in go t [] end
+  fun applyTerm f args = List.foldl (fn (a, g) => App (g, a)) f args
+
+  fun typeArgument env a =
+    case classify env a of
+      Data => mlType env a
+    | Proof => reject ("the proposition " ^ show a ^ " is used as a type argument")
+    | Kind => reject ("the universe " ^ show a ^ " is used as a type argument")
+
+  fun hintFor t =
+    case t of
+      TNat => "n" | TList _ => "xs" | TTree _ => "t" | TSum _ => "s" | Sigma _ => "p"
+    | Pi _ => "f" | _ => "x"
+  fun pickHint env x a = if x = "_" then hintFor (whnf env a) else x
+
+  (* Translate t, whose type is the Data type ty. *)
+  fun check (env : Env) t ty : I.Exp =
+    case t of
+      Lam (x, a, b) =>
+        (case whnf env ty of
+           Pi (y, _, r) =>
+             let
+               val (z, env') = bind env (pickHint env x a) a NONE NONE
+               fun body () = check env' (subst x (Var z) b) (subst y (Var z) r)
+             in case classify env a of
+                 Data => I.Lam ((z, mlType env a), body ())
+               | Proof => body ()
+               | Kind => if endsInUniverse env a
+                         then reject ("a polymorphic function inside an expression: " ^ show t)
+                         else body ()
+             end
+         | _ => raise I.Internal ("lambda at a non-function type: " ^ show t))
+    | Pair (a, b) =>
+        (case whnf env ty of
+           Sigma (y, ta, tb) =>
+             let fun right () = check env b (subst y a tb)
+             in case classUnder env (y, ta, tb) of
+                 (Kind, _) => reject ("a pair with a type as component: " ^ show t)
+               | (_, Kind) => reject ("a pair with a type as component: " ^ show t)
+               | (Proof, _) => right ()
+               | (_, Proof) => check env a ta
+               | _ => I.Pair (check env a ta, right ())
+             end
+         | _ => raise I.Internal ("pair at a non-pair type: " ^ show t))
+    | Let (x, a, v, b) =>
+        #1 (letIn env (x, a, v) (fn (z, env') => (check env' (subst x (Var z) b) ty, TNat)))
+    | App (Lam (x, a, b), v) =>
+        #1 (letIn env (x, a, v) (fn (z, env') => (check env' (subst x (Var z) b) ty, TNat)))
+    | _ => #1 (synth env t)
+
+  (* let x : a = v. The body and its type come from k; the type returned here has v in place of x.
+     An erased x leaves no trace in the result. *)
+  and letIn env (x, a, v) k =
+    let
+      val class = classify env a
+      val (z, env') = bind env (pickHint env x a) a (SOME v) NONE
+      val (e, r) = k (z, env')
+    in case class of
+        Data => (I.Let ((z, mlType env a), check env v a, e), subst z v r)
+      | _ => (e, subst z v r)
+    end
+
+  (* Translate a term of some Data type and return that type. *)
+  and synth (env : Env) t : I.Exp * Term =
+    let
+      val (head, args) = termSpine t
+      fun infer () = let val ty = typeOf env t in (check env t ty, ty) end
+      (* Type arguments, translated data arguments, and the type of the application. *)
+      fun walk ty [] = ([], [], ty)
+        | walk ty (a :: rest) =
+            (case whnf env ty of
+               Pi (x, d, r) =>
+                 let val (ts, es, res) = walk (subst x a r) rest
+                 in case classify env d of
+                     Data => (ts, check env a d :: es, res)
+                   | Proof => (ts, es, res)
+                   | Kind => if isUniverse env d then (typeArgument env a :: ts, es, res)
+                             else (ts, es, res)
+                 end
+             | _ => raise I.Internal ("application of a non-function: " ^ show t))
+      fun apply (e, ty) =
+        case walk ty args of
+          ([], es, res) => (I.applyAll e es, res)
+        | _ => reject ("a local function is applied to a type: " ^ show t)
+      fun global (g : GlobalInfo) =
+        case #status g of
+          Erased what => raise I.Internal (#name g ^ " is " ^ what ^ " but occurs as a value")
+        | Rejected why => reject ("it uses " ^ #name g ^ ", which is not supported (" ^ why ^ ")")
+        | Ready (vs, _) =>
+            let val (ts, es, res) = walk (#ty g) args
+            in if length ts = length vs then (I.applyAll (I.Global (#mlName g, ts)) es, res)
+               else reject ("the polymorphic " ^ #name g ^ " is used without its type arguments")
+            end
+      (* The result type of a recursor must not depend on the value it inspects. *)
+      fun resultType p carrier =
+        let val (z, env') = bind env "z" carrier NONE NONE
+        in mlType env' (App (p, Var z)) end
+      (* Open one binder of a branch; a branch that is not a lambda is applied to the variable. *)
+      fun openBranch env h hint ty =
+        let
+          val (z, env') = bind env (case h of Lam ("_", _, _) => hint | Lam (x, _, _) => x | _ => hint)
+                            ty NONE NONE
+          val body = case h of Lam (x, _, b) => subst x (Var z) b | _ => App (h, Var z)
+        in ((z, component env ty), body, env') end
+      fun atom () =
+        case head of
+          NatLit n => (I.Lit n, TNat)
+        | Succ n => (I.Plus (check env n TNat, I.Lit 1), TNat)
+        | Fst p =>
+            let val (e, ty) = synth env p
+            in case whnf env ty of
+                Sigma (x, a, b) =>
+                  (case classUnder env (x, a, b) of
+                     (Data, Proof) => (e, a)
+                   | (Data, Data) => (I.Fst e, a)
+                   | _ => raise I.Internal ("an erased component occurs as a value: " ^ show t))
+              | _ => raise I.Internal ("fst of a non-pair: " ^ show t)
+            end
+        | Snd p =>
+            let val (e, ty) = synth env p
+            in case whnf env ty of
+                Sigma (x, a, b) =>
+                  (case classUnder env (x, a, b) of
+                     (Proof, Data) => (e, subst x (Fst p) b)
+                   | (Data, Data) => (I.Snd e, subst x (Fst p) b)
+                   | _ => raise I.Internal ("an erased component occurs as a value: " ^ show t))
+              | _ => raise I.Internal ("snd of a non-pair: " ^ show t)
+            end
+        | Nil a => (I.Nil (component env a), TList a)
+        | Cons (a, h, l) => (I.Cons (payload env h a, check env l (TList a)), TList a)
+        | InL (a, b, v) => (I.InL (component env b, payload env v a), TSum (a, b))
+        | InR (a, b, v) => (I.InR (component env a, payload env v b), TSum (a, b))
+        | Leaf (a, v) => (I.Leaf (payload env v a), TTree a)
+        | Branch (a, l, r) => (I.Branch (check env l (TTree a), check env r (TTree a)), TTree a)
+        | NatRec (p, b, s, n) =>
+            let
+              val rt = resultType p TNat
+              val (k, s1, env1) = openBranch env s "k" TNat
+              val kv = Var (#1 k)
+              val (i, s2, env2) = openBranch env1 s1 "acc" (App (p, kv))
+            in (I.NatRec (rt, check env b (App (p, NatLit 0)),
+                          (k, i, check env2 s2 (App (p, Succ kv))), check env n TNat), App (p, n))
+            end
+        | ListRec (a, p, b, s, l) =>
+            let
+              val rt = resultType p (TList a)
+              val (h, s1, env1) = openBranch env s "h" a
+              val (r, s2, env2) = openBranch env1 s1 "rest" (TList a)
+              val (i, s3, env3) = openBranch env2 s2 "acc" (App (p, Var (#1 r)))
+              val whole = Cons (a, Var (#1 h), Var (#1 r))
+            in (I.ListRec (rt, check env b (App (p, Nil a)),
+                           (h, r, i, check env3 s3 (App (p, whole))), check env l (TList a)),
+                App (p, l))
+            end
+        | SumRec (a, b, p, l, r, v) =>
+            let
+              val _ = resultType p (TSum (a, b))
+              val (x, l1, envL) = openBranch env l "x" a
+              val (y, r1, envR) = openBranch env r "y" b
+            in (I.CaseSum (check env v (TSum (a, b)),
+                           (x, check envL l1 (App (p, InL (a, b, Var (#1 x))))),
+                           (y, check envR r1 (App (p, InR (a, b, Var (#1 y)))))), App (p, v))
+            end
+        | TreeRec (a, p, l, b, v) =>
+            let
+              val tree = TTree a
+              val rt = resultType p tree
+              val (x, l1, envL) = openBranch env l "x" a
+              val (lt, b1, env1) = openBranch env b "left" tree
+              val (rtree, b2, env2) = openBranch env1 b1 "right" tree
+              val (i, b3, env3) = openBranch env2 b2 "fromLeft" (App (p, Var (#1 lt)))
+              val (j, b4, env4) = openBranch env3 b3 "fromRight" (App (p, Var (#1 rtree)))
+              val whole = Branch (a, Var (#1 lt), Var (#1 rtree))
+            in (I.TreeRec (rt, (x, check envL l1 (App (p, Leaf (a, Var (#1 x))))),
+                           (lt, rtree, i, j, check env4 b4 (App (p, whole))), check env v tree),
+                App (p, v))
+            end
+        | Var x => (I.Var x, typeOf env head)
+        | _ => reject ("no run-time meaning: " ^ show head)
+    in case (head, args) of
+        (Var x, _) =>
+          (case findLocal env x of
+             SOME _ => apply (atom ())
+           | NONE => (case findGlobal env x of
+                        SOME g => global g | NONE => raise I.Internal ("unbound ODL name " ^ x)))
+      | (Lam (x, a, b), v :: rest) => letApplied env (x, a, v, b) rest
+      | (Let (x, a, v, b), _ :: _) => letApplied env (x, a, v, b) args
+      | (Lam _, []) => infer ()
+      | (Let _, []) => infer ()
+      | (Pair _, []) => infer ()
+      | _ => apply (atom ())
+    end
+
+  (* (let x : a = v in b) args *)
+  and letApplied env (x, a, v, b) args =
+    letIn env (x, a, v) (fn (z, env') => synth env' (applyTerm (subst x (Var z) b) args))
+
+  and payload env v a =
+    case classify env a of
+      Proof => I.Unit
+    | Data => check env v a
+    | Kind => reject ("types used as data: " ^ show a)
+
+  (* ---- Definitions ---- *)
+
+  (* Peel the parameters. A function that is not written as a lambda is eta-expanded, so that its
+     definition becomes `fun f x = ...`. [WHY] Not when a let stands before the function: the let
+     would be computed again at every call. A type parameter must be peeled in any case. *)
+  fun define (env : Env) body ty : I.Binder list * I.Exp * I.Ty =
+    let
+      fun stop () = ([], check env body ty, mlType env ty)
+      fun doesWork (Let _) = true
+        | doesWork (App (Lam _, _)) = true
+        | doesWork _ = false
+    in case whnf env ty of
+        Pi (y, a, r) =>
+          if doesWork body andalso null (#1 (scheme env ty)) then stop ()
+          else
+            let
+              val class = classify env a
+              val v = if class = Kind andalso isUniverse env a
+                      then SOME (newTypeVariable (typeVariables env) y) else NONE
+              val hint = case body of Lam ("_", _, _) => y | Lam (x, _, _) => x | _ => y
+              val (z, env') = bind env (pickHint env hint a) a NONE v
+              val body' = case body of Lam (x, _, b) => subst x (Var z) b | _ => App (body, Var z)
+              val (ps, e, t) = define env' body' (subst y (Var z) r)
+            in (if class = Data then (z, mlType env a) :: ps else ps, e, t) end
+      | _ => stop ()
+    end
+
+  type Result = {info: GlobalInfo, def: I.Def option}
+
+  (* Translate all definitions in order. A definition outside the subset gets the status Rejected;
+     whether that is an error depends on whether the requested program needs it. *)
+  fun eraseModule fuel (decls : (string * Term * Term) list) : Result list =
+    let
+      fun assign [] _ = []
+        | assign ((name, _, _) :: rest) used =
+            let val ml = I.freshName (valueName name) used in (name, ml) :: assign rest (ml :: used) end
+      val names = assign decls keywords
+      val reserved = keywords @ List.map #1 names @ List.map #2 names
+      fun one ((name, ty, body), (done, globals)) =
+        let
+          val env = {globals = globals, locals = [], reserved = reserved,
+                     tick = DependentEval.fuelCounter fuel}
+          val mlName = case List.find (fn (n, _) => n = name) names of
+                         SOME (_, m) => m | NONE => raise I.Internal "unnamed definition"
+          val (status, def) =
+            (case classify env ty of
+               Kind => (Erased "a type", NONE)
+             | Proof => (Erased "a proof", NONE)
+             | Data =>
+                 let
+                   val (vs, t) = scheme env ty
+                   val (params, e, result) = define env body ty
+                 in (Ready (vs, t),
+                     SOME {name = mlName, tyvars = vs, params = params, result = result, body = e})
+                 end)
+            handle I.Unsupported msg => (Rejected msg, NONE)
+                 | DependentEval.EvalFuelExhausted n =>
+                     (Rejected ("the type computation exceeds the budget of " ^ Int.toString n ^
+                                " steps"), NONE)
+          val info = {name = name, mlName = mlName, ty = ty, value = body, status = status}
+        in ({info = info, def = def} :: done, info :: globals) end
+    in List.rev (#1 (List.foldl one ([], []) decls)) end
+
+end;
+
+(*** END MODULE: compiler/compiler_erasure.ML ***)
+
+(*** BEGIN MODULE: compiler/compiler_lifting.ML ***)
+(**
+  set_theory_prover/program/compiler/compiler_lifting.ML
+  Structural recursors become recursive global functions; then dead code is removed.
+
+  A recursor NatRec (b, (k, i, s), n) inside the definition f becomes
+
+    fun fRec free... n = case n of 0 => b | k + 1 => s [i := fRec free... k]
+
+  where free... are the variables of the surrounding definition that b and s use. If f is nothing
+  but the recursor applied to its own parameters, f itself becomes the recursive function.
+  If the branches are functions, their parameters become parameters of fRec, so that a recursion
+  with an accumulator turns into an ordinary recursive function with several arguments.
+
+  [WHY] If the step does not use i, no recursive call is generated. Standard ML is strict: an
+  unused recursive result would still be computed, for instance a predecessor in linear time.
+**)
+
+structure CompilerLifting =
+struct
+
+  open CompilerIR
+
+  fun occurrences x e =
+    case e of
+      Var y => if x = y then 1 else 0
+    | _ => List.foldl (fn ((bs, b), n) => if member x bs then n else n + occurrences x b) 0
+                      (#1 (parts e))
+
+  (* Does x occur below a lambda? Then substituting a computation for x could repeat it. *)
+  fun underLambda x e =
+    case e of
+      Lam (_, b) => occursIn x e andalso occursIn x b
+    | _ => List.exists (fn (bs, b) => not (member x bs) andalso underLambda x b) (#1 (parts e))
+
+  (* The result of a recursive call is inlined if that cannot repeat a computation. *)
+  fun useCall isValue ((i, t), call) s =
+    if not (occursIn i s) then s
+    else if isValue orelse (occurrences i s = 1 andalso not (underLambda i s)) then subst i call s
+    else Let ((i, t), call, s)
+
+  fun lambdas (Lam (_, b)) = 1 + lambdas b
+    | lambdas _ = 0
+  fun isAtom (Var _) = true
+    | isAtom (Global (_, _ :: _)) = true
+    | isAtom (Global (_, [])) = true
+    | isAtom _ = false
+
+  (* The number of parameters that all branches of a recursor can take over. *)
+  fun extraParameters t branches =
+    let
+      val counts = List.mapPartial (fn b => if isAtom b then NONE else SOME (lambdas b)) branches
+      fun arity (TyFun (_, r)) = 1 + arity r
+        | arity _ = 0
+    in case counts of [] => 0 | c :: cs => Int.min (arity t, List.foldl Int.min c cs) end
+
+  fun dropArrows 0 t = t
+    | dropArrows n (TyFun (_, r)) = dropArrows (n - 1) r
+    | dropArrows _ _ = raise Internal "recursor of a non-function type"
+  fun takeArrows 0 _ = []
+    | takeArrows n (TyFun (a, r)) = a :: takeArrows (n - 1) r
+    | takeArrows _ _ = raise Internal "recursor of a non-function type"
+
+  (* Apply a branch to variables, contracting its leading lambdas. *)
+  fun open' (Lam ((x, _), b)) ((y, _) :: ys) = open' (subst x (Var y) b) ys
+    | open' b ys = applyAll b (List.map (Var o #1) ys)
+
+  fun binderNames e =
+    List.concat (List.map (fn (bs, b) => bs @ binderNames b) (#1 (parts e)))
+
+  fun branchesOf r =
+    case r of
+      NatRec (_, b, (_, _, s), _) => [b, s]
+    | ListRec (_, b, (_, _, _, s), _) => [b, s]
+    | TreeRec (_, (_, a), (_, _, _, _, b), _) => [a, b]
+    | _ => raise Internal "branchesOf: not a recursor"
+  fun resultOf r =
+    case r of
+      NatRec (t, _, _, _) => t | ListRec (t, _, _, _) => t | TreeRec (t, _, _, _) => t
+    | _ => raise Internal "resultOf: not a recursor"
+  fun targetOf r =
+    case r of
+      NatRec (_, _, _, n) => (n, TyNat)
+    | ListRec (_, _, ((_, h), _, _, _), l) => (l, TyList h)
+    | TreeRec (_, ((_, x), _), _, v) => (v, TyTree x)
+    | _ => raise Internal "targetOf: not a recursor"
+
+  (* The body of the recursive function: a case distinction on `target`, in which call k is the
+     recursive call on the smaller value k. `extras` are the parameters taken from the branches. *)
+  fun unroll r target extras isValue call =
+    case r of
+      NatRec (_, b, (k, i, s), _) =>
+        CaseNat (target, open' b extras, (k, open' (useCall isValue (i, call (Var (#1 k))) s) extras))
+    | ListRec (_, b, (h, l, i, s), _) =>
+        CaseList (target, open' b extras,
+                  (h, l, open' (useCall isValue (i, call (Var (#1 l))) s) extras))
+    | TreeRec (_, (x, a), (lt, rt, i, j, b), _) =>
+        CaseTree (target, (x, open' a extras),
+          (lt, rt, open' (useCall isValue (i, call (Var (#1 lt)))
+                           (useCall isValue (j, call (Var (#1 rt))) b)) extras))
+    | _ => raise Internal "unroll: not a recursor"
+
+  fun usesResult r =
+    case r of
+      NatRec (_, _, (_, (i, _), s), _) => occursIn i s
+    | ListRec (_, _, (_, _, (i, _), s), _) => occursIn i s
+    | TreeRec (_, _, (_, _, (i, _), (j, _), b), _) => occursIn i b orelse occursIn j b
+    | _ => false
+  fun isRecursor (NatRec _) = true
+    | isRecursor (ListRec _) = true
+    | isRecursor (TreeRec _) = true
+    | isRecursor _ = false
+
+  fun distinct [] = []
+    | distinct (x :: xs) = x :: distinct (List.filter (fn y => y <> x) xs)
+
+  (* used: all names of the program, extended by every new name. *)
+  fun liftDef used ({name, tyvars, params, result, body} : Def) : Def list =
+    let
+      val new = ref ([] : Def list)
+      fun fresh x = let val y = freshName x (!used) in (used := y :: !used; y) end
+      val tys = List.map TyVar tyvars
+      fun noCall _ = Unit                    (* for a step that does not use the result *)
+
+      (* env: the variables in scope, outermost first. *)
+      fun go env e =
+        if isRecursor e then recursor env (inBranches env e)
+        else inParts env e
+      and inParts env e =
+        case e of
+          Lam (x, b) => Lam (x, go (env @ [x]) b)
+        | Let (x, a, b) => Let (x, go env a, go (env @ [x]) b)
+        | CaseNat (t, b, (k, s)) => CaseNat (go env t, go env b, (k, go (env @ [k]) s))
+        | CaseList (t, b, (h, l, s)) => CaseList (go env t, go env b, (h, l, go (env @ [h, l]) s))
+        | CaseSum (t, (x, a), (y, b)) =>
+            CaseSum (go env t, (x, go (env @ [x]) a), (y, go (env @ [y]) b))
+        | CaseTree (t, (x, a), (l, r, b)) =>
+            CaseTree (go env t, (x, go (env @ [x]) a), (l, r, go (env @ [l, r]) b))
+        | _ => mapParts (go env) e
+      and inBranches env e =
+        case e of
+          NatRec (t, b, (k, i, s), n) => NatRec (t, go env b, (k, i, go (env @ [k, i]) s), go env n)
+        | ListRec (t, b, (h, l, i, s), v) =>
+            ListRec (t, go env b, (h, l, i, go (env @ [h, l, i]) s), go env v)
+        | TreeRec (t, (x, a), (l, r, i, j, b), v) =>
+            TreeRec (t, (x, go (env @ [x]) a), (l, r, i, j, go (env @ [l, r, i, j]) b), go env v)
+        | _ => raise Internal "inBranches: not a recursor"
+      and recursor env r =
+        let val (target, targetTy) = targetOf r
+        in
+          if not (usesResult r) then unroll r target [] true noCall
+          else
+            let
+              val t = resultOf r
+              (* Free variables of the recursor itself, without those of its target. *)
+              val closedOver = freeVars (unroll r Unit [] true (fn _ => Unit))
+              val free = List.filter (fn (x, _) => member x closedOver) env
+              val g = fresh (name ^ "Rec")
+              (* [WHY] A local name only has to differ from what is bound or used inside r; `rename`
+                 separates it from the globals at the end. *)
+              val taken = List.map #1 env @ binderNames r
+              val n = (freshName (case targetTy of TyNat => "n" | TyList _ => "xs" | _ => "t")
+                         (List.map #1 free @ binderNames r), targetTy)
+              val k = extraParameters t (branchesOf r)
+              val extras = #1 (List.foldl (fn (a, (done, used)) =>
+                  let val y = freshName "y" used in (done @ [(y, a)], y :: used) end)
+                ([], #1 n :: taken) (takeArrows k t))
+              fun call v = applyAll (Global (g, tys)) (List.map (Var o #1) free @ [v])
+              val def = {name = g, tyvars = tyvars, params = free @ n :: extras,
+                         result = dropArrows k t,
+                         body = unroll r (Var (#1 n)) extras (k > 0) call}
+            in (new := def :: !new; call target) end
+        end
+
+      (* Is the whole body one recursor on a parameter p, applied to exactly the parameters that
+         follow p? Then the definition itself is the recursive function. *)
+      fun ownRecursion () =
+        let
+          val (r, args) = spine body
+          val k = length args
+          val early = List.take (params, Int.max (0, length params - k))
+          val late = List.drop (params, Int.max (0, length params - k))
+        in
+          if not (isRecursor r) then NONE
+          else
+            let val (target, _) = targetOf r
+                val closedOver = freeVars (unroll r Unit [] true (fn _ => Unit))
+            in case target of
+                Var p =>
+                  if List.exists (fn (x, _) => x = p) early
+                     andalso args = List.map (Var o #1) late
+                     andalso not (member p closedOver)
+                     andalso not (List.exists (fn (x, _) => member x closedOver) late)
+                     andalso usesResult r
+                     andalso (k = 0 orelse extraParameters (resultOf r) (branchesOf r) = k)
+                  then SOME (r, p, early, late) else NONE
+              | _ => NONE
+            end
+        end
+
+      val main =
+        case ownRecursion () of
+          SOME (r, p, early, late) =>
+            let
+              fun call v = applyAll (Global (name, tys))
+                             (List.map (fn (x, _) => if x = p then v else Var x) early)
+            in {name = name, tyvars = tyvars, params = params, result = result,
+                body = unroll (inBranches params r) (Var p) late (late <> []) call} end
+        | NONE => {name = name, tyvars = tyvars, params = params, result = result,
+                   body = go params body}
+    in List.rev (main :: !new) end
+
+  fun lift (reserved : string list) (defs : Def list) : Def list =
+    let val used = ref (reserved @ List.concat (List.map
+          (fn (d : Def) => #name d :: List.map #1 (#params d) @ binderNames (#body d)) defs))
+    in List.concat (List.map (liftDef used) defs) end
+
+  (* CaseNat becomes a test for zero; the predecessor is written where it is used. *)
+  fun lower e =
+    case mapParts lower e of
+      CaseNat (n, b, ((k, t), s)) =>
+        if not (occursIn k s) then IfZero (n, b, s)
+        else lowerWith (n, b, ((k, t), s))
+    | e' => e'
+  and lowerWith (n, b, ((k, t), s)) =
+    case n of
+      Var _ =>
+        IfZero (n, b, if occurrences k s <= 2 then subst k (Pred n) s else Let ((k, t), Pred n, s))
+    | _ =>
+        let val x = freshName "n" (k :: freeVars b @ freeVars s)
+        in Let ((x, TyNat), n, lowerWith (Var x, b, ((k, t), s))) end
+  fun lowerAll (defs : Def list) : Def list =
+    List.map (fn {name, tyvars, params, result, body} =>
+      {name = name, tyvars = tyvars, params = params, result = result, body = lower body}) defs
+
+  (* The definitions that the roots need, each after those it uses. *)
+  fun reachable roots (defs : Def list) : Def list =
+    let
+      fun find g = case List.find (fn (d : Def) => #name d = g) defs of
+                     SOME d => d | NONE => raise Internal ("undefined global " ^ g)
+      fun visit path (g, done : Def list) =
+        if List.exists (fn d => #name d = g) done then done
+        else if member g path then raise Internal ("mutual recursion through " ^ g)
+        else
+          let val d = find g
+              val uses = List.filter (fn h => h <> g) (distinct (globalsOf (#body d)))
+          in List.foldl (visit (g :: path)) done uses @ [d] end
+    in List.foldl (visit []) [] roots end
+
+  (* Last pass: every binder gets a name that differs from all globals, reserved words and the
+     variables in scope, so the printed program means what the intermediate program means. *)
+  fun rename reserved (defs : Def list) : Def list =
+    let
+      val globals = reserved @ List.map #name defs
+      fun under used (bs, b) =
+        let fun each [] b used done = (List.rev done, go used b)
+              | each (x :: xs) b used done =
+                  let val y = freshName x used
+                  in if y = x then each xs b (x :: used) (x :: done)
+                     else let val z = freshName y (xs @ freeVars b @ used)
+                          in each xs (subst x (Var z) b) (z :: used) (z :: done) end
+                  end
+        in each bs b used [] end
+      and go used e = let val (ps, build) = parts e in build (List.map (under used) ps) end
+      fun def {name, tyvars, params, result, body} =
+        let
+          val lam = List.foldr Lam body params
+          fun peel 0 e ps = (List.rev ps, e)
+            | peel n (Lam (p, b)) ps = peel (n - 1) b (p :: ps)
+            | peel _ _ _ = raise Internal "rename: lost a parameter"
+          val (params', body') = peel (length params) (go globals lam) []
+        in {name = name, tyvars = tyvars, params = params', result = result, body = body'} end
+    in List.map def defs end
+
+end;
+
+(*** END MODULE: compiler/compiler_lifting.ML ***)
+
+(*** BEGIN MODULE: compiler/compiler_printer.ML ***)
+(**
+  set_theory_prover/program/compiler/compiler_printer.ML
+  Prints programs of the intermediate language as Standard ML or as CakeML.
+
+  Both targets get the same program: only functions, case distinctions, datatypes and integer
+  arithmetic of the subset that the two languages share. The concrete syntax differs in the few
+  places listed in `Target` (datatype declarations, constructors, the name of the integer type).
+  Natural numbers are unbounded integers; a generated function expects arguments that are not
+  negative and then produces only such numbers.
+**)
+
+structure CompilerPrinter =
+struct
+
+  open CompilerIR
+  val size = String.size                     (* CompilerIR.size counts the nodes of a term *)
+
+  datatype Target = StandardML | CakeML
+
+  (* Constructor applied to printed arguments; also used for patterns. *)
+  fun constructor _ c [] = c
+    | constructor _ c [a] = c ^ " " ^ a
+    | constructor StandardML c args = c ^ " (" ^ String.concatWith ", " args ^ ")"
+    | constructor CakeML c args = c ^ " " ^ String.concatWith " " args
+
+  fun atomTy target ty =
+    case ty of
+      TyFun _ => "(" ^ showTy target ty ^ ")"
+    | TyPair _ => "(" ^ showTy target ty ^ ")"
+    | _ => showTy target ty
+  and showTy target ty =
+    case ty of
+      TyNat => "nat"
+    | TyUnit => "unit"
+    | TyVar a => "'" ^ a
+    | TyFun (a, b) => (case a of TyFun _ => atomTy target a | _ => showTy target a)
+                      ^ " -> " ^ showTy target b
+    | TyPair (a, b) => atomTy target a ^ " * " ^ atomTy target b
+    | TySum (a, b) => "(" ^ showTy target a ^ ", " ^ showTy target b ^ ") either"
+    | TyList a => atomTy target a ^ " list"
+    | TyTree a => atomTy target a ^ " tree"
+
+  fun hasTyVar ty =
+    case ty of
+      TyVar _ => true
+    | TyFun (a, b) => hasTyVar a orelse hasTyVar b
+    | TyPair (a, b) => hasTyVar a orelse hasTyVar b
+    | TySum (a, b) => hasTyVar a orelse hasTyVar b
+    | TyList a => hasTyVar a
+    | TyTree a => hasTyVar a
+    | _ => false
+
+  (* CakeML has no type variables in annotations, so such an annotation is left out there. *)
+  fun annotated target (x, ty) =
+    if target = CakeML andalso hasTyVar ty then NONE else SOME (x ^ " : " ^ showTy target ty)
+  fun parameter target (x, ty) =
+    case annotated target (x, ty) of SOME s => "(" ^ s ^ ")" | NONE => x
+
+  (* ---- Layout: a document is printed on one line if it fits, otherwise broken ---- *)
+
+  val width = 92
+  fun spaces n = String.implode (List.tabulate (n, fn _ => #" "))
+
+  (* A printed expression: its lines, without indentation. *)
+  fun fits lines = case lines of [l] => true | _ => false
+  fun indent n = List.map (fn l => spaces n ^ l)
+  fun mapLast f [] = []
+    | mapLast f [l] = [f l]
+    | mapLast f (l :: ls) = l :: mapLast f ls
+  fun mapFirst f [] = []
+    | mapFirst f (l :: ls) = f l :: ls
+  fun enclose a b lines = mapLast (fn l => l ^ b) (mapFirst (fn l => a ^ l)
+                            (case lines of [] => [""] | l :: ls => l :: indent (size a) ls))
+  (* Join blocks with one space if everything fits on one line; otherwise stack them. *)
+  fun fill room hang blocks =
+    let val one = String.concatWith " " (List.concat blocks)
+    in if List.all fits blocks andalso size one <= room then [one]
+       else case blocks of
+              [] => []
+            | b :: bs => b @ List.concat (List.map (indent hang) bs)
+    end
+
+  (* Precedence: 0 anything, 1 operand of a tuple or a test, 2 left of ::, 3 sum, 4 product,
+     5 function position, 6 argument. fn, let and case are parenthesised above 0, except that
+     let ... end is closed and needs none. *)
+  fun expression target =
+    let
+      val con = constructor target
+      fun paren level need room print =
+        if level > need then enclose "(" ")" (print (room - 2)) else print room
+      fun infixed level room own left right (a, opr, b) =
+        paren level own room (fn room =>
+          let val x = pr left (room - 2) a
+              val y = pr right (room - 2) b
+              val one = String.concatWith " " (x @ [opr] @ y)
+          in if fits x andalso fits y andalso size one <= room then [one]
+             else mapLast (fn l => l ^ " " ^ opr) x @ y end)
+      and application level room f args =
+        paren level 5 room (fn room =>
+          fill room 2 (pr 5 room f :: List.map (pr 6 (room - 2)) args))
+      and built level room c args =
+        case (target, args) of
+          (StandardML, [a, b]) =>
+            paren level 5 room (fn room =>
+              mapFirst (fn l => c ^ " " ^ l)
+                (case tuple (room - size c - 1) (a, b) of
+                   [] => [] | l :: ls => l :: indent (size c + 1) ls))
+        | _ => application level room (Global (c, [])) args
+      and tuple room (a, b) =
+        let val x = pr 1 (room - 2) a
+            val y = pr 1 (room - 2) b
+            val one = String.concatWith ", " (x @ y)
+        in if fits x andalso fits y andalso size one + 2 <= room then ["(" ^ one ^ ")"]
+           else enclose "(" "," x @ indent 1 (mapLast (fn l => l ^ ")") y) end
+      and cases room scrutinee branches =
+        let
+          fun arm lead (p, e) =
+            let val head = lead ^ p ^ " =>"
+                val body = pr 1 (room - 6) e
+            in if fits body andalso size head + 1 + size (hd body) <= room
+               then [head ^ " " ^ hd body] else head :: indent 6 body end
+          val heads = pr 0 (room - 8) scrutinee
+          val top = if fits heads then ["(case " ^ hd heads ^ " of"]
+                    else enclose "(case " " of" heads
+          fun arms _ [] = []
+            | arms lead (b :: bs) = arm lead b @ arms " | " bs
+        in mapLast (fn l => l ^ ")") (top @ arms "   " branches) end
+      (* The elements of a list that ends in []. *)
+      and listOf (Cons (a, b)) = Option.map (fn items => a :: items) (listOf b)
+        | listOf (Nil _) = SOME []
+        | listOf _ = NONE
+      and separated room blocks =
+        let
+          fun commas [] = []
+            | commas [b] = [b]
+            | commas (b :: bs) = mapLast (fn l => l ^ ",") b :: commas bs
+        in fill room 0 (commas blocks) end
+      (* Collect nested lets into one. *)
+      and lets (Let (x, a, b)) = let val (bs, e) = lets b in ((x, a) :: bs, e) end
+        | lets e = ([], e)
+      and pr level room e =
+        case e of
+          Var x => [x]
+        | Global (g, _) => [g]
+        | Unit => ["()"]
+        | Lit n => [Int.toString n]
+        | Plus (a, b) => infixed level room 3 3 4 (a, "+", b)
+        | Times (a, b) => infixed level room 4 4 5 (a, "*", b)
+        | Pred a => infixed level room 3 3 4 (a, "-", Lit 1)
+        | Cons (a, b) =>
+            (case listOf e of
+               SOME items => enclose "[" "]" (separated (room - 2) (List.map (pr 1 (room - 2)) items))
+             | NONE => infixed level room 2 3 2 (a, "::", b))
+        | Nil _ => ["[]"]
+        | Pair (a, b) => tuple room (a, b)
+        | Fst a => application level room (Global ("fst", [])) [a]
+        | Snd a => application level room (Global ("snd", [])) [a]
+        | InL (_, a) => built level room "Left" [a]
+        | InR (_, a) => built level room "Right" [a]
+        | Leaf a => built level room "Leaf" [a]
+        | Branch (a, b) => built level room "Branch" [a, b]
+        | Lam (x, b) =>
+            paren level 0 room (fn room =>
+              let val head = "fn " ^ parameter target x ^ " =>"
+                  val body = pr 0 (room - 2) b
+              in if fits body andalso size head + 1 + size (hd body) <= room
+                 then [head ^ " " ^ hd body] else head :: indent 2 body end)
+        | App _ => let val (f, args) = spine e in application level room f args end
+        | Let _ =>
+            let
+              val (bs, body) = lets e
+              fun one ((x, t), a) =
+                let val head = "val " ^ (case annotated target (x, t) of SOME s => s | NONE => x) ^ " ="
+                    val value = pr 0 (room - 4) a
+                in if fits value andalso size head + 1 + size (hd value) <= room - 2
+                   then [head ^ " " ^ hd value] else head :: indent 2 value end
+            in ["let"] @ indent 2 (List.concat (List.map one bs)) @ ["in"]
+               @ indent 2 (pr 0 (room - 2) body) @ ["end"] end
+        | IfZero (n, a, b) =>
+            let
+              val test = pr 3 (room - 10) n
+              val x = pr 1 (room - 2) a
+              val y = pr 1 (room - 2) b
+              val inner =
+                if fits test andalso fits x andalso fits y andalso
+                   size (hd test) + size (hd x) + size (hd y) + 22 <= room
+                then ["if " ^ hd test ^ " = 0 then " ^ hd x ^ " else " ^ hd y]
+                else enclose "if " " = 0 then" test @ indent 2 x @ ["else"] @ indent 2 y
+            in if level > 0 then enclose "(" ")" inner else inner end
+        | CaseList (t, b, ((h, _), (l, _), s)) =>
+            cases room t [("[]", b), (h ^ " :: " ^ l, s)]
+        | CaseSum (t, ((x, _), a), ((y, _), b)) =>
+            cases room t [(con "Left" [x], a), (con "Right" [y], b)]
+        | CaseTree (t, ((x, _), a), ((l, _), (r, _), b)) =>
+            cases room t [(con "Leaf" [x], a), (con "Branch" [l, r], b)]
+        | CaseNat _ => raise Internal "the printer received a case distinction on numbers"
+        | _ => raise Internal "the printer received a recursor"
+    in pr end
+
+  fun definition target ({name, params, result, body, ...} : Def) =
+    let
+      val ty = if target = CakeML andalso hasTyVar result then "" else " : " ^ showTy target result
+      val start = (if null params then "val " else "fun ") ^ name
+      val inputs = List.map (parameter target) params
+      val one = String.concatWith " " (start :: inputs) ^ ty ^ " ="
+      (* A head that is too wide gets one line for each parameter. *)
+      val (above, head) =
+        if size one <= width orelse null params then ([], one)
+        else let val rows = List.map (fn p => "    " ^ p) inputs
+             in (start :: List.take (rows, length rows - 1), List.last rows ^ ty ^ " =") end
+      val lines = expression target 0 (width - 2) body
+      val close = if target = CakeML then ";" else ""
+    in above @
+       (case lines of
+        [l] => if size head + 1 + size l <= width then [head ^ " " ^ l ^ close]
+               else [head, "  " ^ l ^ close]
+      | _ => head :: indent 2 (mapLast (fn l => l ^ close) lines))
+    end
+
+  (* ---- The declarations that the program needs ---- *)
+
+  fun mentions test (defs : Def list) =
+    let
+      fun inTy t = test t orelse
+        (case t of TyFun (a, b) => inTy a orelse inTy b
+                 | TyPair (a, b) => inTy a orelse inTy b
+                 | TySum (a, b) => inTy a orelse inTy b
+                 | TyList a => inTy a
+                 | TyTree a => inTy a
+                 | _ => false)
+      val sign = signatureOf defs
+      (* Every type of a program is the type of some subexpression or of a binder. *)
+      fun inExp env e =
+        inTy (typeOf sign env e) orelse
+        (case e of
+           Lam (x, b) => inExp (x :: env) b
+         | Let (x, a, b) => inExp env a orelse inExp (x :: env) b
+         | CaseList (t, b, (h, l, s)) => inExp env t orelse inExp env b orelse inExp (h :: l :: env) s
+         | CaseSum (t, (x, a), (y, b)) =>
+             inExp env t orelse inExp (x :: env) a orelse inExp (y :: env) b
+         | CaseTree (t, (x, a), (l, r, b)) =>
+             inExp env t orelse inExp (x :: env) a orelse inExp (l :: r :: env) b
+         | _ => List.exists (inExp env o #2) (#1 (parts e)))
+    in List.exists (fn {params, result, body, ...} =>
+         List.exists (inTy o #2) params orelse inTy result orelse inExp params body) defs end
+
+  fun uses test (defs : Def list) =
+    let fun inExp e = test e orelse List.exists (inExp o #2) (#1 (parts e))
+    in List.exists (inExp o #body) defs end
+
+  fun prelude target defs =
+    (case target of StandardML => "type nat = IntInf.int" | CakeML => "type nat = int;") ::
+    (if mentions (fn TySum _ => true | _ => false) defs
+     then [case target of
+             StandardML => "datatype ('a, 'b) either = Left of 'a | Right of 'b"
+           | CakeML => "datatype ('a, 'b) either = Left 'a | Right 'b;"] else []) @
+    (if mentions (fn TyTree _ => true | _ => false) defs
+     then [case target of
+             StandardML => "datatype 'a tree = Leaf of 'a | Branch of 'a tree * 'a tree"
+           | CakeML => "datatype 'a tree = Leaf 'a | Branch ('a tree) ('a tree);"] else []) @
+    (if uses (fn Fst _ => true | _ => false) defs
+     then ["fun fst p = (case p of (x, _) => x)" ^ (if target = CakeML then ";" else "")] else []) @
+    (if uses (fn Snd _ => true | _ => false) defs
+     then ["fun snd p = (case p of (_, y) => y)" ^ (if target = CakeML then ";" else "")] else [])
+
+  fun program target (defs : Def list) : string =
+    String.concatWith "\n" (prelude target defs @ [""] @
+      List.concat (List.map (fn d => definition target d @ [""]) defs))
+
+  (* ---- A main function for native programs (Standard ML only) ---- *)
+
+  (* It reads the Nat parameters of the entry from the command line and prints the result. *)
+  fun mainFunction (entry : Def) : string =
+    let
+      fun printer ty =
+        case ty of
+          TyNat => "showNat"
+        | TyUnit => "showUnit"
+        | TyPair (a, b) => "(showPair " ^ printer a ^ " " ^ printer b ^ ")"
+        | TySum (a, b) => "(showEither " ^ printer a ^ " " ^ printer b ^ ")"
+        | TyList a => "(showList " ^ printer a ^ ")"
+        | TyTree a => "(showTree " ^ printer a ^ ")"
+        | TyFun _ => raise Unsupported ("a program cannot print the function that " ^ #name entry ^
+                                        " returns")
+        | TyVar _ => raise Unsupported (#name entry ^ " is polymorphic, so it cannot be a program")
+      fun uncurry (TyFun (a, r)) = let val (ps, t) = uncurry r in (a :: ps, t) end
+        | uncurry t = ([], t)
+      val (args, result) = uncurry (funTy (#params entry) (#result entry))
+      val _ = List.app (fn TyNat => () | _ => raise Unsupported ("a program takes its parameters " ^
+                "from the command line, so they must be natural numbers: " ^ #name entry)) args
+      val names = List.tabulate (length args, fn i => "a" ^ Int.toString (i + 1))
+      fun needs f t = f t orelse (case t of TyPair (a, b) => needs f a orelse needs f b
+                                          | TySum (a, b) => needs f a orelse needs f b
+                                          | TyList a => needs f a | TyTree a => needs f a | _ => false)
+      val helpers =
+        ["fun showNat (n : nat) = IntInf.toString n"] @
+        (if needs (fn TyUnit => true | _ => false) result then ["fun showUnit () = \"()\""] else []) @
+        (if needs (fn TyPair _ => true | _ => false) result then
+           ["fun showPair f g (a, b) = \"(\" ^ f a ^ \", \" ^ g b ^ \")\""] else []) @
+        (if needs (fn TySum _ => true | _ => false) result then
+           ["fun showEither f g s = (case s of Left a => \"inl \" ^ f a | Right b => \"inr \" ^ g b)"]
+         else []) @
+        (if needs (fn TyList _ => true | _ => false) result then
+           ["fun showList f xs = \"[\" ^ String.concatWith \", \" (List.map f xs) ^ \"]\""] else []) @
+        (if needs (fn TyTree _ => true | _ => false) result then
+           ["fun showTree f t =",
+            "  (case t of Leaf a => \"leaf \" ^ f a",
+            "   | Branch (l, r) => \"branch (\" ^ showTree f l ^ \") (\" ^ showTree f r ^ \")\")"]
+         else [])
+      val usage = "print (\"This program expects " ^ Int.toString (length args) ^
+                  " natural numbers.\\n\")"
+    in String.concatWith "\n" (helpers @
+        (if null args then [] else
+           ["fun readNat s =",
+            "  if s <> \"\" andalso List.all Char.isDigit (String.explode s)",
+            "  then Option.valOf (IntInf.fromString s) else raise Fail \"not a natural number\""]) @
+        ["fun main () =",
+         "  (case CommandLine.arguments () of",
+         "     [" ^ String.concatWith ", " names ^ "] => print (" ^ printer result ^ " (" ^
+            String.concatWith " " (#name entry :: List.map (fn a => "(readNat " ^ a ^ ")") names) ^
+            ") ^ \"\\n\")",
+         "   | _ => " ^ usage ^ ")", ""])
+    end
+
+end;
+
+(*** END MODULE: compiler/compiler_printer.ML ***)
+
+(*** BEGIN MODULE: compiler/compiler_driver.ML ***)
+(**
+  set_theory_prover/program/compiler/compiler_driver.ML
+  The compiler from checked ODL modules to Standard ML or CakeML: all passes in order.
+
+    ODLModule.definitions -> CompilerErasure -> CompilerLifting -> CompilerPrinter
+
+  The intermediate program is type-checked after every pass (CompilerIR.checkProgram). That finds
+  many errors of a pass, but it is no proof that the generated program computes the same values
+  as the ODL term. See compiler.dev.md for the exact claim.
+**)
+
+structure OdlCompiler =
+struct
+
+  structure I = CompilerIR
+  structure E = CompilerErasure
+  structure L = CompilerLifting
+  structure P = CompilerPrinter
+
+  type Options = {fuel: int, target: P.Target, withMain: bool}
+
+  (* Names that a generated local variable must not shadow. *)
+  val reserved = E.keywords
+
+  fun results fuel m = E.eraseModule fuel (ODLModule.definitions m)
+
+  (* The definitions needed by the entry, or by the whole module, after all passes. *)
+  fun passes (erased : E.Result list) roots : I.Def list =
+    let
+      val start = L.reachable roots (List.mapPartial #def erased)
+      fun pass name f defs = let val out = f defs in (I.checkProgram name out; out) end
+    in pass "renaming" (L.rename reserved)
+         (pass "lowering" L.lowerAll
+           (pass "dead code removal" (L.reachable roots)
+             (pass "lifting" (L.lift reserved)
+               (pass "erasure" (fn d => d) start)))) end
+
+  fun describe (r : E.Result) =
+    case #status (#info r) of
+      E.Erased what => #name (#info r) ^ " is " ^ what ^ " and has no run-time value"
+    | E.Rejected why => #name (#info r) ^ ": " ^ why
+    | E.Ready _ => #name (#info r)
+
+  fun mainName (r : E.Result) = #mlName (#info r)
+
+  fun compile ({fuel, target, withMain} : Options) m entry : string =
+    let
+      val erased = results fuel m
+      val chosen =
+        case entry of
+          SOME name =>
+            (case List.find (fn r => #name (#info r) = name) erased of
+               NONE => raise Fail ("Unknown module entry: " ^ name)
+             | SOME r => (case #status (#info r) of
+                            E.Ready _ => [r] | _ => raise I.Unsupported (describe r)))
+        | NONE =>
+            (case List.filter (fn r => case #status (#info r) of E.Rejected _ => true | _ => false)
+                    erased of
+               [] => List.filter (fn r => case #status (#info r) of E.Ready _ => true | _ => false) erased
+             | bad => raise I.Unsupported (String.concatWith "\n  " (List.map describe bad)))
+      val _ = if null chosen then raise I.Unsupported "the module defines no run-time value" else ()
+      val defs = passes erased (List.map mainName chosen)
+      val text = P.program target defs
+    in
+      if not withMain then text
+      else case (target, chosen) of
+          (P.StandardML, [r]) =>
+            (case List.find (fn d => #name d = mainName r) defs of
+               SOME d => text ^ "\n" ^ P.mainFunction d
+             | NONE => raise I.Internal "the entry was removed")
+        | (P.StandardML, _) => raise Fail "a program needs exactly one entry"
+        | _ => raise Fail "a main function is generated only for Standard ML"
+    end
+
+  fun message (I.Unsupported s) = "The compiler does not support this module: " ^ s
+    | message (I.Internal s) = "Internal compiler error (no code was produced): " ^ s
+    | message ex = General.exnMessage ex
+
+end;
+
+(*** END MODULE: compiler/compiler_driver.ML ***)
 
 (*** BEGIN MODULE: mktd3/demo_types.ML ***)
 (**
@@ -4634,41 +6192,24 @@ end;
 
 (*** END MODULE: experiments/nat_prover.ML ***)
 
-(*** BEGIN MODULE: mktd3/verified_theorems.ML ***)
+(*** BEGIN MODULE: mktd3/library_base.ML ***)
 (**
-  set_theory_prover/program/mktd3/verified_theorems.ML
-  Verified Mathematical Theorems and Proof Programs in Obelisk Dependent Language
-  (MKTD3-framework / MKTD3-system / MKTD3-prover / MKTD3-theory).
+  set_theory_prover/program/mktd3/library_base.ML
+  The common part of the MKTD3 library: term constructors, the typing context with the axioms and
+  postulates, the record type, and the functions that build proof terms.
 
-  FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD3-system Alignment):
-    - Primary Mathematical Definitions (MKTD1-theory): program/types/foundations.ML (Georgy Dunaev, Jul 28 2026)
-    - Sequent Calculus & Inference Rules (MKTD1-system): program/newchecker.ML (Georgy Dunaev, Mar 13 2026)
-    - Dependent Type Kernel (MKTD3-system): program/mktd3/dependent_eval.ML, program/mktd3/dependent_typechecker.ML
-
-  INVARIANT:
-    "Every theorem should have at least a mock (or a plan) of proof which your
-     new ai-developed checker will verify. It is not okay to say that something
-     is verified, unless you have a program with such type."
-
-    Every theorem in this MKTD3-theory index is paired with an explicit proof
-    program (term) that strictly type-checks against its theorem type using
-    DependentTypeChecker in MKTD3-system.
-
-    EPISTEMIC NOTE: a record whose whole proof is one postulate (`Const "pst_*"` or `Const "axm_*"`,
-    `Const "def_*"`) is not a derivation. `proofKind` classifies it as either
-    Definitional (conservative definitions of Set, Proper, EmptySet, V, Ord, union, ...)
-    or Axiomatic (the class-theory axioms of mktdAxiomTable: Extensionality, Heredity,
-    Power, Regularity, Infinity, Tarski universes, Global Choice).
-    `countProofKinds()` reports the three counts separately, and the module refuses
-    to load an unclassified one or any `plan_` postulate (#8114).
+  Every library_*.ML file opens the one before it (the order is mktd3LibraryParts in
+  verified_theorems.ML) and ends with the list of its records; verified_theorems.ML joins the
+  lists and checks every record when it loads.
 **)
 
-structure VerifiedTheorems =
+structure LibraryBase =
 struct
 
   open DependentSyntax
   open DependentEval
   open DependentTypeChecker
+
 
   (* Helper shorthand constructors *)
   fun Impl a b = Pi ("_", a, b)
@@ -4941,6 +6482,258 @@ struct
     statement: Term,
     proofProgram: Term
   }
+
+
+  (* ------------------------------------------------------------------------ *)
+  (* Proof terms. [WHY] Nothing here is trusted: each function returns a term,  *)
+  (* and the checker checks the finished term against the statement.            *)
+  (* ------------------------------------------------------------------------ *)
+
+  (* t : ty, with the type written out. [WHY] Application needs the type of the function to be a
+     product as it stands; conversion unfolds the definitions, application does not. *)
+  fun asT ty t = Let ("asT", ty, t, Var "asT")
+
+  (* ty with the defined constants at its head unfolded *)
+  fun unfoldStatement (ty: Term) : Term =
+    let fun go u = case lookupDefinition u of SOME v => go (eval [] v) | NONE => u
+    in case go ty of
+      u as App (App (Const "In", z), c) =>
+        (case lookupDefinition c of SOME c' => unfoldStatement (In z (eval [] c')) | NONE => u)
+    | u => u
+    end
+  (* p : ty, used at the unfolded form of ty *)
+  fun unfolded ty p = asT (unfoldStatement ty) p
+
+  fun apply f args = List.foldl (fn (a, f') => App (f', a)) f args
+  (* An earlier record, applied. [WHY] The proof names the record instead of repeating its proof
+     (2026-12-14): repeated proofs were checked again at every use, and the cost multiplied along a
+     chain of citations. A record is checked in the context of the records before it
+     (VerifiedTheorems.citationContext), so a proof cannot cite itself. *)
+  fun cite (th: TheoremRecord) args =
+    apply (case #proofProgram th of Const c => Const c | _ => Const (#name th)) args
+  fun lamClasses xs body = List.foldr (fn (x, b) => Lam (x, TClass, b)) body xs
+  fun forallClasses xs body = List.foldr (fn (x, b) => Pi (x, TClass, b)) body xs
+
+  fun Not a = Impl a (Const "False")
+  fun Kappa x body = App (Const "Kappa", Lam (x, TClass, body))
+  fun BinUnion a b = App (App (Const "BinUnion", a), b)
+  fun BinInter a b = App (App (Const "BinInter", a), b)
+  fun UnionOf a = App (Const "Union", a)
+  fun InterOf a = App (Const "Inter", a)
+  fun Single a = App (Const "Singleton", a)
+  fun Successor a = App (Const "SuccOrd", a)
+  fun CardLessEq a b = App (App (Const "CardLessEq", a), b)
+  val On = Const "On"
+
+  fun eqSym x y h = apply (equalityProof "pst_eq_sym") [x, y, h]
+  fun eqTrans x y z h k = apply (equalityProof "pst_eq_trans") [x, y, z, h, k]
+  (* h : x = y and p : body[x/v] give body[y/v] *)
+  fun rewrite (v, body) x y h p = Transport (TClass, Lam (v, TClass, body), x, y, h, p)
+  (* t : a (left) or t : b gives a or b; the bound proposition must not capture a variable of t *)
+  fun orIntro a b left t =
+    let val c = fresh "C" (freeVars a @ freeVars b @ freeVars t)
+    in Lam (c, TProp, Lam ("l%", Impl a (Var c), Lam ("r%", Impl b (Var c),
+         App (Var (if left then "l%" else "r%"), t)))) end
+  (* p : a or b, from which l : a -> goal and r : b -> goal give goal *)
+  fun orElim a b p goal l r = apply (asT (Or a b) p) [goal, l, r]
+  fun exFalso goal p = App (App (Const "pst_false_elim", goal), p)
+  (* body : False under h : not goal *)
+  fun byContradiction goal h body = App (App (Const "pst_dneg_elim", goal), Lam (h, Not goal, body))
+  fun inClass z a p q = asT (In z a) (asT (unfoldStatement (In z a)) (Pair (p, q)))
+  (* s : Subset a b and h : z in a give z in b *)
+  fun useSubset a b s z h = App (App (unfolded (Subset a b) s, z), h)
+  fun isSetBy z a h = asT (IsSet z) (ExIntro ("Y", TClass, In z (Var "Y")) a h)
+  (* equal members: p proves forall z. z in x <-> z in y *)
+  fun byExtensionality x y p = apply (Const "axm_extensionality") [x, y, p]
+
+  (* [WHY] A small search for the routine steps: propositional logic, unfolding of definitions,
+     quantifiers over classes instantiated with the classes at hand. It returns a proof term or
+     raises Fail; `keep` lists the constants that are not unfolded. *)
+  datatype StatementShape = IsFalse | IsTrue | IsAnd of Term * Term | IsOr of Term * Term
+    | IsExists of string * Term * Term | IsForall of string * Term * Term | IsImpl of Term * Term | IsAtom
+
+  (* equality up to the names of bound variables *)
+  fun alphaEq a b = alphaEqEnv [] a b
+
+  fun statementHead (App (App (Const "In", _), c)) = statementHead c
+    | statementHead (App (f, _)) = statementHead f
+    | statementHead (Const c) = c
+    | statementHead _ = ""
+
+  fun shapeOf (keep : string list) (t : Term) : StatementShape =
+    let
+      fun free x b = List.exists (fn y => y = x) (freeVars b)
+      fun classify u =
+        case u of
+          Sigma (x, a, b) => if free x b then IsAtom else IsAnd (a, b)
+        | Pi (c, TProp, Pi (_, Pi (_, a, Var c1), Pi (_, Pi (_, b, Var c2), Var c3))) =>
+            if c = c1 andalso c = c2 andalso c = c3 then IsOr (a, b) else IsAtom
+        | Pi (c, TProp, Pi (_, Pi (x, s, Pi (_, b, Var c1)), Var c2)) =>
+            if c = c1 andalso c = c2 then IsExists (x, s, b) else IsAtom
+        | Pi (x, TClass, b) => IsForall (x, TClass, b)
+        | Pi (x, TProp, b) => IsForall (x, TProp, b)
+        | Pi (x, a, b) => if free x b then IsAtom else IsImpl (a, b)
+        | _ => IsAtom
+    in
+      case t of
+        Const "False" => IsFalse
+      | Const "True" => IsTrue
+      | _ => if List.exists (fn k => k = statementHead t) keep then IsAtom
+             else classify (unfoldStatement t)
+    end
+
+  fun search (keep : string list) (depth : int) (classes : Term list)
+             (hyps : (Term * Term) list) (goal : Term) : Term option =
+    let
+      val counter = ref 0
+      fun new base = (counter := !counter + 1; base ^ "_" ^ Int.toString (!counter))
+      fun firstOf [] = NONE
+        | firstOf (f :: fs) = (case f () of SOME p => SOME p | NONE => firstOf fs)
+      fun pick _ _ [] = NONE
+        | pick seen f (h :: hs) = (case f h (List.rev seen @ hs) of SOME p => SOME p | NONE => pick (h :: seen) f hs)
+      fun open' ty p = asT (unfoldStatement ty) p
+      (* hs: hypotheses (proof, statement), all still usable *)
+      fun go n cs hs g =
+        if n < 0 then NONE else
+        case List.find (fn (_, t) => alphaEq t g) hs of
+          SOME (p, _) => SOME p
+        | NONE =>
+        case List.find (fn (_, t) => shapeOf keep t = IsFalse) hs of
+          SOME (p, _) => SOME (if g = Const "False" then p else exFalso g p)
+        | NONE =>
+        case pick [] (splitHyp n cs g) hs of
+          SOME r => r
+        | NONE =>
+        case shapeOf keep g of
+          IsTrue => SOME TrueIntro
+        | IsAnd (a, b) =>
+            (case go n cs hs a of
+               NONE => NONE
+             | SOME p => (case go n cs hs b of
+                            NONE => NONE
+                          | SOME q => SOME (asT g (asT (And a b) (Pair (p, q))))))
+        | IsImpl (a, b) =>
+            let val h = new "h"
+            in Option.map (fn p => asT g (Lam (h, a, p))) (go n cs ((Var h, a) :: hs) b) end
+        | IsForall (x, s, b) =>
+            let val x' = new x
+            in Option.map (fn p => asT g (Lam (x', s, p)))
+                 (go n (if s = TClass then Var x' :: cs else cs) hs (eval [] (subst x (Var x') b)))
+            end
+        | shape => firstOf (goalSteps n cs hs g shape @ hypSteps n cs hs g)
+      (* invertible steps on a hypothesis; SOME r ends the search with r *)
+      and splitHyp n cs g (p, t) rest =
+        case shapeOf keep t of
+          IsAnd (a, b) =>
+            let val q = open' t p in SOME (go n cs ((Fst q, eval [] a) :: (Snd q, eval [] b) :: rest) g) end
+        | IsOr (a, b) =>
+            let
+              val h = new "h"
+              val k = new "h"
+            in
+              case go n cs ((Var h, a) :: rest) g of
+                NONE => SOME NONE
+              | SOME l => (case go n cs ((Var k, b) :: rest) g of
+                             NONE => SOME NONE
+                           | SOME r => SOME (SOME (App (App (App (open' t p, g), Lam (h, a, l)), Lam (k, b, r)))))
+            end
+        | IsExists (x, s, b) =>
+            let
+              val x' = new x
+              val h = new "h"
+              val b' = eval [] (subst x (Var x') b)
+            in
+              SOME (Option.map (fn q => App (App (open' t p, g), Lam (x', s, Lam (h, b', q))))
+                      (go n (if s = TClass then Var x' :: cs else cs) ((Var h, b') :: rest) g))
+            end
+        | IsImpl (a, b) =>
+            (* modus ponens with a premise that is at hand *)
+            (case List.find (fn (_, t') => alphaEq t' a) rest of
+               SOME (q, _) => SOME (go n cs ((App (open' t p, q), eval [] b) :: rest) g)
+             | NONE =>
+                 (case shapeOf keep a of
+                    IsOr (a1, a2) =>
+                      let
+                        val h = new "h"
+                        fun through left a' = (Lam (h, a', App (open' t p, asT a (orIntro a1 a2 left (Var h)))), Impl a' b)
+                      in SOME (go n cs (through true a1 :: through false a2 :: rest) g) end
+                  | IsAnd (a1, a2) =>
+                      let
+                        val h = new "h"
+                        val k = new "h"
+                      in SOME (go n cs ((Lam (h, a1, Lam (k, a2, App (open' t p, asT a (asT (And a1 a2) (Pair (Var h, Var k)))))),
+                                         Impl a1 (Impl a2 b)) :: rest) g) end
+                  | _ => NONE))
+        | IsTrue => SOME (go n cs rest g)
+        | _ => NONE
+      and goalSteps n cs hs g shape =
+        case shape of
+          IsOr (a, b) =>
+            [fn () => Option.map (fn p => asT g (orIntro a b true p)) (go (n - 1) cs hs a),
+             fn () => Option.map (fn p => asT g (orIntro a b false p)) (go (n - 1) cs hs b)]
+        | IsExists (x, s, b) =>
+            if s = TClass then
+              List.map (fn c => fn () =>
+                Option.map (fn p => asT g (ExIntro (x, s, b) c p)) (go (n - 1) cs hs (eval [] (subst x c b)))) cs
+            else []
+        | _ => (case g of
+                  App (Const "Set", z) =>
+                    [fn () => case List.find (fn (_, t) => case t of App (App (Const "In", z'), _) => z' = z | _ => false) hs of
+                                SOME (p, App (App (Const "In", _), a)) => SOME (isSetBy z a p)
+                              | _ => NONE]
+                | _ => [])
+      and hypSteps n cs hs g =
+        [fn () => pick [] (fn (p, t) => fn rest =>
+            case shapeOf keep t of
+              IsImpl (a, b) =>
+                (case go (n - 1) cs rest a of
+                   SOME q => go (n - 1) cs ((App (open' t p, q), eval [] b) :: rest) g
+                 | NONE => NONE)
+            | IsForall (x, TClass, b) =>
+                firstOf (List.map (fn c => fn () =>
+                  let val b' = eval [] (subst x c b)
+                  in if List.exists (fn (_, t') => alphaEq t' b') hs then NONE
+                     else go (n - 1) cs (rest @ [(App (open' t p, c), b'), (p, t)]) g end) cs)
+            | _ => NONE) hs,
+         (* classical logic: refute the negation of the goal *)
+         fn () => if g = Const "False" then NONE
+                  else let val h = new "h"
+                       in Option.map (fn p => byContradiction g h p)
+                            (go (n - 1) cs ((Var h, Not g) :: hs) (Const "False")) end]
+    in
+      go depth classes hyps goal
+    end
+
+  fun proveWith keep depth classes hyps goal =
+    case search keep depth classes hyps goal of
+      SOME p => asT goal p
+    | NONE => raise Fail ("no proof found: " ^ termToString goal)
+  val keepAtoms = ["Set", "Id"]
+  fun routine depth goal = proveWith keepAtoms depth [] [] goal
+  (* forall xs. lhs = rhs for class operations, by extensionality and propositional logic *)
+  fun classEquation depth xs lhs rhs =
+    lamClasses xs (byExtensionality lhs rhs
+      (proveWith keepAtoms depth (List.map Var xs) [] (Forall "z" TClass (Iff (In (Var "z") lhs) (In (Var "z") rhs)))))
+
+  (* [WHY] #8213: a record number names one record; new records take consecutive numbers here. *)
+  fun record id name statement proofProgram : TheoremRecord =
+    {id = id, name = name, statement = statement, proofProgram = proofProgram}
+
+end;
+
+(*** END MODULE: mktd3/library_base.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_logic.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_logic.ML
+  Propositional and predicate logic.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibraryLogic =
+struct
+
+  open LibraryBase
 
   (*****************************************************************************)
   (* PART 1: PROPOSITIONAL LOGIC THEOREMS (A01 - A12 & FOUNDATIONAL RULES)     *)
@@ -5287,6 +7080,489 @@ struct
             ExIntro ("x", TClass, App (Var "B", Var "x")) (Var "c") (Var "witness"))))
   }
 
+  val thm_not_and_to_impl_not : TheoremRecord = {
+    id = 241,
+    name = "thm_not_and_to_impl_not",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Impl (Impl (And (Var "p1") (Var "p2")) (Const "False")) (Impl (Var "p1") (Impl (Var "p2") (Const "False"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hExcl", Impl (And (Var "p1") (Var "p2")) (Const "False"), Lam ("h1", Var "p1", Lam ("h2", Var "p2", App (Var "hExcl", Pair (Var "h1", Var "h2")))))))
+  }
+
+  (* 242. (P /\ (P -> exists s, Q s)) -> exists s, Q s
+     (general form of former records 121) *)
+  val thm_and_modus_ponens_exists : TheoremRecord = {
+    id = 242,
+    name = "thm_and_modus_ponens_exists",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", Pi ("_", TClass, TProp),
+        Impl (And (Var "p1") (Impl (Var "p1") (Exists "s" TClass (App (Var "p2", Var "s")))))
+             (Exists "s" TClass (App (Var "p2", Var "s"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", Pi ("_", TClass, TProp),
+        Lam ("h", And (Var "p1") (Impl (Var "p1") (Exists "s" TClass (App (Var "p2", Var "s")))),
+          App (Snd (Var "h"), Fst (Var "h")))))
+  }
+
+  (* 243. ((forall x, P x -> Q x) /\ P g) -> Q g
+     (general form of former records 122) *)
+  val thm_forall_impl_apply : TheoremRecord = {
+    id = 243,
+    name = "thm_forall_impl_apply",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("g", TClass, Impl (And (Pi ("x", TClass, Impl (App (Var "p1", Var "x")) (App (Var "p2", Var "x")))) (App (Var "p1", Var "g"))) (App (Var "p2", Var "g"))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("g", TClass, Lam ("hBorel", And (Pi ("x", TClass, Impl (App (Var "p1", Var "x")) (App (Var "p2", Var "x")))) (App (Var "p1", Var "g")), App (App (Fst (Var "hBorel"), Var "g"), Snd (Var "hBorel"))))))
+  }
+
+  (* 244. ((P a /\ P b) /\ forall A B, ((P A /\ P B) -> Q A B)) -> Q a b
+     (general form of former records 123, 130) *)
+  val thm_binary_rule_apply : TheoremRecord = {
+    id = 244,
+    name = "thm_binary_rule_apply",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (Impl (TClass) (TProp)), Pi ("T0", TClass, Pi ("P", TClass, Impl (And (And (App (Var "p1", Var "T0")) (App (Var "p1", Var "P"))) (Pi ("A", TClass, Pi ("B", TClass, Impl (And (App (Var "p1", Var "A")) (App (Var "p1", Var "B"))) (App (App (Var "p2", Var "A"), Var "B")))))) (App (App (Var "p2", Var "T0"), Var "P")))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("T0", TClass, Lam ("P", TClass, Lam ("hDP", And (And (App (Var "p1", Var "T0")) (App (Var "p1", Var "P"))) (Pi ("A", TClass, Pi ("B", TClass, Impl (And (App (Var "p1", Var "A")) (App (Var "p1", Var "B"))) (App (App (Var "p2", Var "A"), Var "B"))))), App (App (App (Snd (Var "hDP"), Var "T0"), Var "P"), Fst (Var "hDP")))))))
+  }
+
+  (* 245. (P /\ (P -> Q)) -> Q
+     (general form of former records 126) *)
+  val thm_and_modus_ponens : TheoremRecord = {
+    id = 245,
+    name = "thm_and_modus_ponens",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (Var "p2"))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hYon", And (Var "p1") (Impl (Var "p1") (Var "p2")), App (Snd (Var "hYon"), Fst (Var "hYon")))))
+  }
+
+  val thm_and_impl_carry : TheoremRecord = {
+    id = 246,
+    name = "thm_and_impl_carry",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Var "p1") (Impl (Var "p2") (Var "p3"))) (Impl (Var "p2") (And (Var "p1") (Var "p3")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("hKan", And (Var "p1") (Impl (Var "p2") (Var "p3")), Lam ("hSubG", Var "p2", Pair (Fst (Var "hKan"), App (Snd (Var "hKan"), Var "hSubG")))))))
+  }
+
+  val thm_or_and_distrib_right : TheoremRecord = {
+    id = 247,
+    name = "thm_or_and_distrib_right",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (Var "p2") (Var "C")) (Var "C")))) (Var "p3")) (Pi ("C", TProp, Impl (Impl (And (Var "p1") (Var "p3")) (Var "C")) (Impl (Impl (And (Var "p2") (Var "p3")) (Var "C")) (Var "C"))))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (Var "p2") (Var "C")) (Var "C")))) (Var "p3"), Lam ("C", TProp, Lam ("fL", Impl (And (Var "p1") (Var "p3")) (Var "C"), Lam ("fR", Impl (And (Var "p2") (Var "p3")) (Var "C"), App (App (App (Fst (Var "h"), Var "C"), Lam ("hxX", Var "p1", App (Var "fL", Pair (Var "hxX", Snd (Var "h"))))), Lam ("hxY", Var "p2", App (Var "fR", Pair (Var "hxY", Snd (Var "h"))))))))))))
+  }
+
+  val thm_and_or_distrib_left : TheoremRecord = {
+    id = 248,
+    name = "thm_and_or_distrib_left",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Var "p1") (Pi ("C", TProp, Impl (Impl (Var "p2") (Var "C")) (Impl (Impl (Var "p3") (Var "C")) (Var "C"))))) (Pi ("C", TProp, Impl (Impl (And (Var "p1") (Var "p2")) (Var "C")) (Impl (Impl (And (Var "p1") (Var "p3")) (Var "C")) (Var "C"))))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Var "p1") (Pi ("C", TProp, Impl (Impl (Var "p2") (Var "C")) (Impl (Impl (Var "p3") (Var "C")) (Var "C")))), Lam ("C", TProp, Lam ("fL", Impl (And (Var "p1") (Var "p2")) (Var "C"), Lam ("fR", Impl (And (Var "p1") (Var "p3")) (Var "C"), App (App (App (Snd (Var "h"), Var "C"), Lam ("hyY", Var "p2", App (Var "fL", Pair (Fst (Var "h"), Var "hyY")))), Lam ("hyZ", Var "p3", App (Var "fR", Pair (Fst (Var "h"), Var "hyZ")))))))))))
+  }
+
+  val thm_and_interchange : TheoremRecord = {
+    id = 249,
+    name = "thm_and_interchange",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Var "p1") (Var "p2")) (And (Var "p3") (Var "p4"))) (And (And (Var "p1") (Var "p3")) (And (Var "p2") (Var "p4"))))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (And (Var "p3") (Var "p4")), Pair (Pair (Fst (Fst (Var "h")), Fst (Snd (Var "h"))), Pair (Snd (Fst (Var "h")), Snd (Snd (Var "h")))))))))
+  }
+
+  (* 250. ((A /\ ~B) \/ (A /\ B)) -> A
+     (general form of former records 134) *)
+  val thm_or_both_cases_left : TheoremRecord = {
+    id = 250,
+    name = "thm_or_both_cases_left",
+    statement =
+      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p2", Impl (TClass) (TProp), Pi ("x", TClass, Pi ("A", TClass, Impl (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x"))) (Var "C")) (Var "C")))) (App (App (Var "p1", Var "x"), Var "A")))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("A", TClass, Lam ("hOr", Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x"))) (Var "C")) (Var "C"))), App (App (App (Var "hOr", App (App (Var "p1", Var "x"), Var "A")), Lam ("hDiff", And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False")), Fst (Var "hDiff"))), Lam ("hInter", And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x")), Fst (Var "hInter"))))))))
+  }
+
+  val thm_forall_iff_split : TheoremRecord = {
+    id = 251,
+    name = "thm_forall_iff_split",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Impl (Pi ("X", TClass, Iff (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X"))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("hIff", Pi ("X", TClass, Iff (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))), Pair (Lam ("X", TClass, Fst (App (Var "hIff", Var "X"))), Lam ("X", TClass, Snd (App (Var "hIff", Var "X")))))))
+  }
+
+  val thm_forall_iff_join : TheoremRecord = {
+    id = 252,
+    name = "thm_forall_iff_join",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Impl (And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X"))))) (Pi ("X", TClass, Iff (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("hConj", And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X")))), Lam ("X", TClass, Pair (App (Fst (Var "hConj"), Var "X"), App (Snd (Var "hConj"), Var "X"))))))
+  }
+
+  val thm_and_map_left : TheoremRecord = {
+    id = 253,
+    name = "thm_and_map_left",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (And (Var "p3") (Var "p2"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3")), Pair (App (Snd (Var "h"), Fst (Fst (Var "h"))), Snd (Fst (Var "h")))))))
+  }
+
+  val thm_and_map_right : TheoremRecord = {
+    id = 254,
+    name = "thm_and_map_right",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (And (Var "p1") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Pair (Fst (Fst (Var "h")), App (Snd (Var "h"), Snd (Fst (Var "h"))))))))
+  }
+
+  val thm_xor_elim_left : TheoremRecord = {
+    id = 255,
+    name = "thm_xor_elim_left",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("B", TClass, Impl (And (Pi ("C", TProp, Impl (Impl (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p1", Var "x")) (Const "False"))) (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p1", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p2", Var "x"), Var "B")), Lam ("hL", And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False")), App (App (Const "pst_false_elim", App (App (Var "p2", Var "x"), Var "B")), App (Snd (Var "h"), Fst (Var "hL"))))), Lam ("hR", And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False")), Fst (Var "hR"))), Snd (Var "h")))))))
+  }
+
+  val thm_xor_elim_right : TheoremRecord = {
+    id = 256,
+    name = "thm_xor_elim_right",
+    statement =
+      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p2", Impl (TClass) (TProp), Pi ("x", TClass, Pi ("A", TClass, Impl (And (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p2", Var "x")) (Const "False"))) (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("A", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p2", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p1", Var "x"), Var "A")), Lam ("hL", And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False")), Fst (Var "hL"))), Lam ("hR", And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False")), App (App (Const "pst_false_elim", App (App (Var "p1", Var "x"), Var "A")), App (Snd (Var "h"), Fst (Var "hR"))))), Snd (Var "h")))))))
+  }
+
+  (* 257. ((P /\ (P -> Q)) /\ (R /\ ~Q)) -> False
+     (general form of former records 141) *)
+  val thm_modus_ponens_absurd : TheoremRecord = {
+    id = 257,
+    name = "thm_modus_ponens_absurd",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (And (Var "p3") (Impl (Var "p2") (Const "False")))) (Const "False")))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (And (Var "p3") (Impl (Var "p2") (Const "False"))), App (Snd (Snd (Var "h")), App (Snd (Fst (Var "h")), Fst (Fst (Var "h"))))))))
+  }
+
+  val thm_and_map_both : TheoremRecord = {
+    id = 258,
+    name = "thm_and_map_both",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Var "p1") (Var "p2")) (And (Impl (Var "p1") (Var "p3")) (Impl (Var "p2") (Var "p4")))) (And (Var "p3") (Var "p4")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (And (Impl (Var "p1") (Var "p3")) (Impl (Var "p2") (Var "p4"))), Pair (App (Fst (Snd (Var "h")), Fst (Fst (Var "h"))), App (Snd (Snd (Var "h")), Snd (Fst (Var "h")))))))))
+  }
+
+  val thm_impl_then_and_rule : TheoremRecord = {
+    id = 259,
+    name = "thm_impl_then_and_rule",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p2") (Var "p3")) (Var "p4"))) (Impl (And (Var "p1") (Var "p3")) (Var "p4")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("hSymTrans", And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p2") (Var "p3")) (Var "p4")), Lam ("hPair", And (Var "p1") (Var "p3"), App (Snd (Var "hSymTrans"), Pair (App (Fst (Var "hSymTrans"), Fst (Var "hPair")), Snd (Var "hPair")))))))))
+  }
+
+  val thm_forall_impl_and_intro : TheoremRecord = {
+    id = 260,
+    name = "thm_forall_impl_and_intro",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", Impl (TClass) (TProp), Impl (And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p3", Var "X"))))) (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (And (App (Var "p2", Var "X")) (App (Var "p3", Var "X")))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (TProp), Lam ("hBoth", And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p3", Var "X")))), Lam ("X", TClass, Lam ("hxA", App (Var "p1", Var "X"), Pair (App (App (Fst (Var "hBoth"), Var "X"), Var "hxA"), App (App (Snd (Var "hBoth"), Var "X"), Var "hxA"))))))))
+  }
+
+  val thm_forall_impl_trans_through_and : TheoremRecord = {
+    id = 261,
+    name = "thm_forall_impl_trans_through_and",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", Impl (TClass) (TProp), Pi ("p4", Impl (TClass) (TProp), Impl (And (Pi ("X", TClass, Impl (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))) (App (Var "p3", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p4", Var "X")) (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))))) (Pi ("X", TClass, Impl (App (Var "p4", Var "X")) (App (Var "p3", Var "X")))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (TProp), Lam ("p4", Impl (TClass) (TProp), Lam ("h", And (Pi ("X", TClass, Impl (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))) (App (Var "p3", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p4", Var "X")) (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))))), Lam ("X", TClass, Lam ("hxD", App (Var "p4", Var "X"), App (App (Fst (Var "h"), Var "X"), App (App (Snd (Var "h"), Var "X"), Var "hxD")))))))))
+  }
+
+  val thm_impl_trans_and : TheoremRecord = {
+    id = 262,
+    name = "thm_impl_trans_and",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Lam ("hxy", Var "p1", App (Snd (Var "h"), App (Fst (Var "h"), Var "hxy")))))))
+  }
+
+  (* 263. ((P -> Q) /\ (~Q /\ P)) -> False
+     (general form of former records 148) *)
+  val thm_modus_tollens_absurd : TheoremRecord = {
+    id = 263,
+    name = "thm_modus_tollens_absurd",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (And (Impl (Var "p2") (Const "False")) (Var "p1"))) (Const "False"))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (And (Impl (Var "p2") (Const "False")) (Var "p1")), App (Fst (Snd (Var "h")), App (Fst (Var "h"), Snd (Snd (Var "h")))))))
+  }
+
+  val thm_impl_and_to_two_ors : TheoremRecord = {
+    id = 264,
+    name = "thm_impl_and_to_two_ors",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Pi ("p5", TProp, Impl (And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1")) (And (Pi ("C", TProp, Impl (Impl (Var "p2") (Var "C")) (Impl (Impl (Var "p4") (Var "C")) (Var "C")))) (Pi ("C", TProp, Impl (Impl (Var "p5") (Var "C")) (Impl (Impl (Var "p3") (Var "C")) (Var "C")))))))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("p5", TProp, Lam ("h", And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1"), Pair (Lam ("C", TProp, Lam ("fL", Impl (Var "p2") (Var "C"), Lam ("fR", Impl (Var "p4") (Var "C"), App (Var "fL", Fst (App (Fst (Var "h"), Snd (Var "h"))))))), Lam ("C", TProp, Lam ("gL", Impl (Var "p5") (Var "C"), Lam ("gR", Impl (Var "p3") (Var "C"), App (Var "gR", Snd (App (Fst (Var "h"), Snd (Var "h"))))))))))))))
+  }
+
+  val thm_impl_back_and_forth : TheoremRecord = {
+    id = 265,
+    name = "thm_impl_back_and_forth",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (And (Var "p1") (Var "p1")))) (Impl (Var "p1") (And (Var "p1") (Var "p2"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hDiag", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (And (Var "p1") (Var "p1"))), Lam ("hxA", Var "p1", Pair (Fst (App (Snd (Var "hDiag"), App (Fst (Var "hDiag"), Var "hxA"))), App (Fst (Var "hDiag"), Var "hxA"))))))
+  }
+
+  val thm_transitive_common_upper_bound : TheoremRecord = {
+    id = 266,
+    name = "thm_transitive_common_upper_bound",
+    statement =
+      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("a", TClass, Pi ("b", TClass, Pi ("c", TClass, Pi ("d", TClass, Impl (Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z")))))) (Impl (And (And (App (App (Var "p1", Var "a"), Var "b")) (App (App (Var "p1", Var "c"), Var "b"))) (App (App (Var "p1", Var "b"), Var "d"))) (And (App (App (Var "p1", Var "a"), Var "d")) (App (App (Var "p1", Var "c"), Var "d"))))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("a", TClass, Lam ("b", TClass, Lam ("c", TClass, Lam ("d", TClass, Lam ("hTrans", Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z"))))), Lam ("hUB", And (And (App (App (Var "p1", Var "a"), Var "b")) (App (App (Var "p1", Var "c"), Var "b"))) (App (App (Var "p1", Var "b"), Var "d")), Pair (App (App (App (App (Var "hTrans", Var "a"), Var "b"), Var "d"), Pair (Fst (Fst (Var "hUB")), Snd (Var "hUB"))), App (App (App (App (Var "hTrans", Var "c"), Var "b"), Var "d"), Pair (Snd (Fst (Var "hUB")), Snd (Var "hUB")))))))))))
+  }
+
+  val thm_transitive_common_lower_bound : TheoremRecord = {
+    id = 267,
+    name = "thm_transitive_common_lower_bound",
+    statement =
+      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("a", TClass, Pi ("b", TClass, Pi ("c", TClass, Pi ("d", TClass, Impl (Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z")))))) (Impl (And (App (App (Var "p1", Var "d"), Var "b")) (And (App (App (Var "p1", Var "b"), Var "a")) (App (App (Var "p1", Var "b"), Var "c")))) (And (App (App (Var "p1", Var "d"), Var "a")) (App (App (Var "p1", Var "d"), Var "c"))))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("a", TClass, Lam ("b", TClass, Lam ("c", TClass, Lam ("d", TClass, Lam ("hTrans", Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z"))))), Lam ("hLB", And (App (App (Var "p1", Var "d"), Var "b")) (And (App (App (Var "p1", Var "b"), Var "a")) (App (App (Var "p1", Var "b"), Var "c"))), Pair (App (App (App (App (Var "hTrans", Var "d"), Var "b"), Var "a"), Pair (Fst (Var "hLB"), Fst (Snd (Var "hLB")))), App (App (App (App (Var "hTrans", Var "d"), Var "b"), Var "c"), Pair (Fst (Var "hLB"), Snd (Snd (Var "hLB"))))))))))))
+  }
+
+  val thm_not_conclusion_to_not_and : TheoremRecord = {
+    id = 268,
+    name = "thm_not_conclusion_to_not_and",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (Var "p3") (Const "False"))) (Impl (Var "p1") (Impl (Var "p2") (Const "False")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (Var "p3") (Const "False")), Lam ("h1", Var "p1", Lam ("h2", Var "p2", App (Snd (Var "h"), App (Fst (Var "h"), Pair (Var "h1", Var "h2")))))))))
+  }
+
+  (* 269. (((P -> Q) /\ (Q -> R)) /\ P) -> R
+     (general form of former records 156, 187) *)
+  val thm_impl_chain_apply : TheoremRecord = {
+    id = 269,
+    name = "thm_impl_chain_apply",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Var "p1")) (Var "p3")))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Var "p1"), App (Snd (Fst (Var "h")), App (Fst (Fst (Var "h")), Snd (Var "h")))))))
+  }
+
+  val thm_or_elim_common_goal : TheoremRecord = {
+    id = 270,
+    name = "thm_or_elim_common_goal",
+    statement =
+      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p2", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p3", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("A", TClass, Impl (And (Impl (App (App (Var "p1", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))) (Impl (App (App (Var "p3", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A")))) (Impl (Pi ("C", TProp, Impl (Impl (App (App (Var "p1", Var "x"), Var "A")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "A")) (Var "C")) (Var "C")))) (App (App (Var "p2", Var "x"), Var "A")))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("A", TClass, Lam ("h", And (Impl (App (App (Var "p1", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))) (Impl (App (App (Var "p3", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))), Lam ("hOr", Pi ("C", TProp, Impl (Impl (App (App (Var "p1", Var "x"), Var "A")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "A")) (Var "C")) (Var "C"))), App (App (App (Var "hOr", App (App (Var "p2", Var "x"), Var "A")), Fst (Var "h")), Snd (Var "h")))))))))
+  }
+
+  val thm_impl_and_intro : TheoremRecord = {
+    id = 271,
+    name = "thm_impl_and_intro",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (And (Var "p2") (Var "p3")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3")), Lam ("hx", Var "p1", Pair (App (Fst (Var "h"), Var "hx"), App (Snd (Var "h"), Var "hx")))))))
+  }
+
+  val thm_and_rule_then_rule : TheoremRecord = {
+    id = 272,
+    name = "thm_and_rule_then_rule",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Pi ("p5", TProp, Impl (And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (And (Var "p4") (Var "p3")) (Var "p5"))) (Impl (And (And (Var "p1") (Var "p2")) (Var "p4")) (Var "p5"))))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("p5", TProp, Lam ("h", And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (And (Var "p4") (Var "p3")) (Var "p5")), Lam ("hIn", And (And (Var "p1") (Var "p2")) (Var "p4"), App (Snd (Var "h"), Pair (Snd (Var "hIn"), App (Fst (Var "h"), Fst (Var "hIn")))))))))))
+  }
+
+  (* 273. (P x /\ forall Z, (P Z -> Q Z)) -> Q x
+     (general form of former records 161, 162) *)
+  val thm_member_forall_apply : TheoremRecord = {
+    id = 273,
+    name = "thm_member_forall_apply",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("x", TClass, Impl (And (App (Var "p1", Var "x")) (Pi ("Z", TClass, Impl (App (Var "p1", Var "Z")) (App (Var "p2", Var "Z"))))) (App (Var "p2", Var "x"))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("h", And (App (Var "p1", Var "x")) (Pi ("Z", TClass, Impl (App (Var "p1", Var "Z")) (App (Var "p2", Var "Z")))), App (App (Snd (Var "h"), Var "x"), Fst (Var "h"))))))
+  }
+
+  val thm_impl_trans_keep_premise : TheoremRecord = {
+    id = 274,
+    name = "thm_impl_trans_keep_premise",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p1") (Var "p2")) (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p1") (Var "p2")) (Var "p3")), Lam ("hxfx", Var "p1", App (Snd (Var "h"), Pair (Var "hxfx", App (Fst (Var "h"), Var "hxfx"))))))))
+  }
+
+  val thm_apply_hypothesis : TheoremRecord = {
+    id = 275,
+    name = "thm_apply_hypothesis",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", TProp, Impl (And (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Impl (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Var "p3"))) (Var "p3")))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", TProp, Lam ("h", And (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Impl (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Var "p3")), App (Snd (Var "h"), Fst (Var "h"))))))
+  }
+
+  val thm_impl_and_apply_swap : TheoremRecord = {
+    id = 276,
+    name = "thm_impl_and_apply_swap",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1")) (And (Var "p3") (Var "p2"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1"), Pair (Snd (App (Fst (Var "h"), Snd (Var "h"))), Fst (App (Fst (Var "h"), Snd (Var "h"))))))))
+  }
+
+  val thm_modus_ponens_then_impl : TheoremRecord = {
+    id = 277,
+    name = "thm_modus_ponens_then_impl",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (Impl (Var "p2") (Var "p3"))) (And (Var "p1") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (Impl (Var "p2") (Var "p3")), Pair (Fst (Fst (Var "h")), App (Snd (Var "h"), App (Snd (Fst (Var "h")), Fst (Fst (Var "h")))))))))
+  }
+
+  val thm_curry : TheoremRecord = {
+    id = 278,
+    name = "thm_curry",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (Var "p1") (Impl (Var "p2") (Var "p3")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (And (Var "p1") (Var "p2")) (Var "p3"), Lam ("hxA", Var "p1", Lam ("hxB", Var "p2", App (Var "h", Pair (Var "hxA", Var "hxB"))))))))
+  }
+
+  val thm_uncurry : TheoremRecord = {
+    id = 279,
+    name = "thm_uncurry",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (Impl (Var "p1") (Impl (Var "p2") (Var "p3"))) (Impl (And (Var "p1") (Var "p2")) (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (Var "p1") (Impl (Var "p2") (Var "p3")), Lam ("hAB", And (Var "p1") (Var "p2"), App (App (Var "h", Fst (Var "hAB")), Snd (Var "hAB")))))))
+  }
+
+  (* 280. (((P \/ (Q /\ R)) /\ ~P) /\ ~R) -> False
+     (general form of former records 171) *)
+  val thm_or_both_refuted : TheoremRecord = {
+    id = 280,
+    name = "thm_or_both_refuted",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (And (Var "p2") (Var "p3")) (Var "C")) (Var "C")))) (Impl (Var "p1") (Const "False"))) (Impl (Var "p3") (Const "False"))) (Const "False")))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (And (Var "p2") (Var "p3")) (Var "C")) (Var "C")))) (Impl (Var "p1") (Const "False"))) (Impl (Var "p3") (Const "False")), App (App (App (Fst (Fst (Var "h")), Const "False"), Snd (Fst (Var "h"))), Lam ("hR", And (Var "p2") (Var "p3"), App (Snd (Var "h"), Snd (Var "hR"))))))))
+  }
+
+  val thm_disjunctive_syllogism_under_impl : TheoremRecord = {
+    id = 281,
+    name = "thm_disjunctive_syllogism_under_impl",
+    statement =
+      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("B2", TClass, Impl (And (Impl (App (Var "p1", Var "x")) (Pi ("C", TProp, Impl (Impl (App (Var "p2", Var "x")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "B2")) (Var "C")) (Var "C"))))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False"))) (Impl (App (Var "p1", Var "x")) (App (App (Var "p3", Var "x"), Var "B2")))))))),
+    proofProgram =
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B2", TClass, Lam ("h", And (Impl (App (Var "p1", Var "x")) (Pi ("C", TProp, Impl (Impl (App (Var "p2", Var "x")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "B2")) (Var "C")) (Var "C"))))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False")), Lam ("hxB1", App (Var "p1", Var "x"), App (App (App (App (Fst (Var "h"), Var "hxB1"), App (App (Var "p3", Var "x"), Var "B2")), Lam ("hxA", App (Var "p2", Var "x"), App (App (Const "pst_false_elim", App (App (Var "p3", Var "x"), Var "B2")), App (Snd (Var "h"), Pair (Var "hxB1", Var "hxA"))))), Lam ("hxB2", App (App (Var "p3", Var "x"), Var "B2"), Var "hxB2")))))))))
+  }
+
+  val thm_and3_drop_middle : TheoremRecord = {
+    id = 282,
+    name = "thm_and3_drop_middle",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Var "p3")) (And (Var "p1") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Var "p3"), Pair (Fst (Fst (Var "h")), Snd (Var "h"))))))
+  }
+
+  val thm_and3_drop_first : TheoremRecord = {
+    id = 283,
+    name = "thm_and3_drop_first",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Var "p3")) (And (Var "p2") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Var "p3"), Pair (Snd (Fst (Var "h")), Snd (Var "h"))))))
+  }
+
+  val thm_impl_and3_intro : TheoremRecord = {
+    id = 284,
+    name = "thm_impl_and3_intro",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (Var "p4"))) (Impl (Var "p1") (And (And (Var "p2") (Var "p3")) (Var "p4"))))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (Var "p4")), Lam ("huP", Var "p1", Pair (Pair (App (Fst (Fst (Var "h")), Var "huP"), App (Snd (Fst (Var "h")), Var "huP")), App (Snd (Var "h"), Var "huP"))))))))
+  }
+
+  val thm_impl_and_proj_right : TheoremRecord = {
+    id = 285,
+    name = "thm_impl_and_proj_right",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (Var "p1") (And (Var "p2") (Var "p3")), Lam ("hxEq", Var "p1", Snd (App (Var "h", Var "hxEq")))))))
+  }
+
+  val thm_impl_trans_three : TheoremRecord = {
+    id = 286,
+    name = "thm_impl_trans_three",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p3") (Var "p4"))) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (Var "p4")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p3") (Var "p4"))) (Impl (Var "p1") (Var "p3")), Lam ("huX", Var "p1", App (Snd (Fst (Var "h")), App (Snd (Var "h"), Var "huX"))))))))
+  }
+
+  val thm_and_right_impl : TheoremRecord = {
+    id = 287,
+    name = "thm_and_right_impl",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Lam ("hfHom", Var "p1", App (Snd (Var "h"), Snd (Fst (Var "h"))))))))
+  }
+
+  val thm_impl_and_intro_then_rule : TheoremRecord = {
+    id = 288,
+    name = "thm_impl_and_intro_then_rule",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (And (Var "p2") (Var "p3")) (Var "p4"))) (Impl (Var "p1") (Var "p4")))))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (And (Var "p2") (Var "p3")) (Var "p4")), Lam ("hpOm", Var "p1", App (Snd (Var "h"), Pair (App (Fst (Fst (Var "h")), Var "hpOm"), App (Snd (Fst (Var "h")), Var "hpOm")))))))))
+  }
+
+  (* 289. ((P -> Q) /\ P) -> Q
+     (general form of former records 197) *)
+  val thm_modus_ponens_and : TheoremRecord = {
+    id = 289,
+    name = "thm_modus_ponens_and",
+    statement =
+      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Var "p1")) (Var "p2"))),
+    proofProgram =
+      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Var "p1"), App (Fst (Var "h"), Snd (Var "h")))))
+  }
+
+end;
+
+(*** END MODULE: mktd3/library_logic.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_set_axioms.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_set_axioms.ML
+  The definitions of set theory and the set axioms as records.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibrarySetAxioms =
+struct
+
+  open LibraryLogic
+
   (*****************************************************************************)
   (* PART 3: CLASS & SET THEORY THEOREMS (FROM foundations.ML)                 *)
   (*****************************************************************************)
@@ -5547,6 +7823,107 @@ struct
           DefIff (Func (Var "F")) rhs
         end)
   }
+
+  (* 55. Tarski Axiom of Universes: forall X. Set(X) -> exists U. Universe(U) /\ X in U *)
+  val axm_55_tarski_universes : TheoremRecord = {
+    id = 55,
+    name = "axm_tarski_universes",
+    statement = Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (In (Var "X") (Var "U"))))),
+    proofProgram = Const "axm_tarski_universes"
+  }
+
+  (* 56. Binary Union: z in (A union B) <-> z in A \/ z in B *)
+  val def_56_binary_union : TheoremRecord = {
+    id = 56,
+    name = "def_binary_union",
+    statement = Forall "A" TClass (Forall "B" TClass (Forall "z" TClass (Iff (In (Var "z") (App (App (Const "BinUnion", Var "A"), Var "B"))) (Or (In (Var "z") (Var "A")) (In (Var "z") (Var "B")))))),
+    proofProgram =
+      Lam ("A", TClass,
+        Lam ("B", TClass,
+          Lam ("z", TClass,
+            DefIff (In (Var "z") (App (App (Const "BinUnion", Var "A"), Var "B")))
+                   (Or (In (Var "z") (Var "A")) (In (Var "z") (Var "B"))))))
+  }
+
+  (* 57. Binary Intersection: z in (A inter B) <-> z in A /\ z in B *)
+  val def_57_binary_inter : TheoremRecord = {
+    id = 57,
+    name = "def_binary_inter",
+    statement = Forall "A" TClass (Forall "B" TClass (Forall "z" TClass (Iff (In (Var "z") (App (App (Const "BinInter", Var "A"), Var "B"))) (And (In (Var "z") (Var "A")) (In (Var "z") (Var "B")))))),
+    proofProgram =
+      Lam ("A", TClass,
+        Lam ("B", TClass,
+          Lam ("z", TClass,
+            DefIff (In (Var "z") (App (App (Const "BinInter", Var "A"), Var "B")))
+                   (And (In (Var "z") (Var "A")) (In (Var "z") (Var "B"))))))
+  }
+
+  (* 58. Unary Union: z in Union(A) <-> exists y. y in A /\ z in y *)
+  val def_58_unary_union : TheoremRecord = {
+    id = 58,
+    name = "def_unary_union",
+    statement = Forall "A" TClass (Forall "z" TClass (Iff (In (Var "z") (App (Const "Union", Var "A"))) (Exists "y" TClass (And (In (Var "y") (Var "A")) (In (Var "z") (Var "y")))))),
+    proofProgram =
+      Lam ("A", TClass,
+        Lam ("z", TClass,
+          DefIff (In (Var "z") (App (Const "Union", Var "A")))
+                 (Exists "y" TClass (And (In (Var "y") (Var "A")) (In (Var "z") (Var "y"))))))
+  }
+
+  (* 59. Unary Intersection: only sets can be members, including when A is empty. *)
+  val def_59_unary_inter : TheoremRecord =
+    let
+      fun rhs a z = And (IsSet z)
+        (Forall "y" TClass (Impl (In (Var "y") a) (In z (Var "y"))))
+    in {
+      id = 59,
+      name = "def_unary_inter",
+      statement = Forall "A" TClass (Forall "z" TClass
+        (Iff (In (Var "z") (App (Const "Inter", Var "A"))) (rhs (Var "A") (Var "z")))),
+      proofProgram = Lam ("A", TClass, Lam ("z", TClass,
+        DefIff (In (Var "z") (App (Const "Inter", Var "A"))) (rhs (Var "A") (Var "z"))))
+    } end
+
+  (* 60. Singleton Class: z in {a} <-> (Set(a) /\ z = a) *)
+  val def_60_singleton : TheoremRecord = {
+    id = 60,
+    name = "def_singleton",
+    statement = Forall "a" TClass (Forall "z" TClass (Iff (In (Var "z") (App (Const "Singleton", Var "a"))) (And (IsSet (Var "a")) (Eq (Var "z") (Var "a"))))),
+    proofProgram =
+      Lam ("a", TClass,
+        Lam ("z", TClass,
+          DefIff (In (Var "z") (App (Const "Singleton", Var "a")))
+                 (And (IsSet (Var "a")) (Eq (Var "z") (Var "a")))))
+  }
+
+  (* 61. Unordered Pair: z in {a,b} iff Set(z) and (z=a or z=b).
+     [WHY] Without Set(z), reflexivity made every class a member and hence a set. *)
+  val def_61_upair : TheoremRecord =
+    let fun rhs a b z = And (IsSet z) (Or (Eq z a) (Eq z b))
+    in {
+      id = 61,
+      name = "def_upair",
+      statement = Forall "a" TClass (Forall "b" TClass (Forall "z" TClass
+        (Iff (In (Var "z") (UPair (Var "a") (Var "b"))) (rhs (Var "a") (Var "b") (Var "z"))))),
+      proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("z", TClass,
+        DefIff (In (Var "z") (UPair (Var "a") (Var "b"))) (rhs (Var "a") (Var "b") (Var "z")))))
+    } end
+
+end;
+
+(*** END MODULE: mktd3/library_set_axioms.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_naturals.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_naturals.ML
+  The natural numbers, omega, On and the cardinality postulates on them.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibraryNaturals =
+struct
+
+  open LibrarySetAxioms
 
   (*****************************************************************************)
   (* PART 4: NATURAL NUMBERS THEOREMS (PEANO & INDUCTION IN NBG)               *)
@@ -5870,90 +8247,21 @@ struct
         end)
   }
 
-  (* 55. Tarski Axiom of Universes: forall X. Set(X) -> exists U. Universe(U) /\ X in U *)
-  val axm_55_tarski_universes : TheoremRecord = {
-    id = 55,
-    name = "axm_tarski_universes",
-    statement = Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (In (Var "X") (Var "U"))))),
-    proofProgram = Const "axm_tarski_universes"
-  }
+end;
 
-  (* 56. Binary Union: z in (A union B) <-> z in A \/ z in B *)
-  val def_56_binary_union : TheoremRecord = {
-    id = 56,
-    name = "def_binary_union",
-    statement = Forall "A" TClass (Forall "B" TClass (Forall "z" TClass (Iff (In (Var "z") (App (App (Const "BinUnion", Var "A"), Var "B"))) (Or (In (Var "z") (Var "A")) (In (Var "z") (Var "B")))))),
-    proofProgram =
-      Lam ("A", TClass,
-        Lam ("B", TClass,
-          Lam ("z", TClass,
-            DefIff (In (Var "z") (App (App (Const "BinUnion", Var "A"), Var "B")))
-                   (Or (In (Var "z") (Var "A")) (In (Var "z") (Var "B"))))))
-  }
+(*** END MODULE: mktd3/library_naturals.ML ***)
 
-  (* 57. Binary Intersection: z in (A inter B) <-> z in A /\ z in B *)
-  val def_57_binary_inter : TheoremRecord = {
-    id = 57,
-    name = "def_binary_inter",
-    statement = Forall "A" TClass (Forall "B" TClass (Forall "z" TClass (Iff (In (Var "z") (App (App (Const "BinInter", Var "A"), Var "B"))) (And (In (Var "z") (Var "A")) (In (Var "z") (Var "B")))))),
-    proofProgram =
-      Lam ("A", TClass,
-        Lam ("B", TClass,
-          Lam ("z", TClass,
-            DefIff (In (Var "z") (App (App (Const "BinInter", Var "A"), Var "B")))
-                   (And (In (Var "z") (Var "A")) (In (Var "z") (Var "B"))))))
-  }
+(*** BEGIN MODULE: mktd3/library_membership.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_membership.ML
+  Membership, inclusion, singletons, unordered pairs, unions and intersections.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
 
-  (* 58. Unary Union: z in Union(A) <-> exists y. y in A /\ z in y *)
-  val def_58_unary_union : TheoremRecord = {
-    id = 58,
-    name = "def_unary_union",
-    statement = Forall "A" TClass (Forall "z" TClass (Iff (In (Var "z") (App (Const "Union", Var "A"))) (Exists "y" TClass (And (In (Var "y") (Var "A")) (In (Var "z") (Var "y")))))),
-    proofProgram =
-      Lam ("A", TClass,
-        Lam ("z", TClass,
-          DefIff (In (Var "z") (App (Const "Union", Var "A")))
-                 (Exists "y" TClass (And (In (Var "y") (Var "A")) (In (Var "z") (Var "y"))))))
-  }
+structure LibraryMembership =
+struct
 
-  (* 59. Unary Intersection: only sets can be members, including when A is empty. *)
-  val def_59_unary_inter : TheoremRecord =
-    let
-      fun rhs a z = And (IsSet z)
-        (Forall "y" TClass (Impl (In (Var "y") a) (In z (Var "y"))))
-    in {
-      id = 59,
-      name = "def_unary_inter",
-      statement = Forall "A" TClass (Forall "z" TClass
-        (Iff (In (Var "z") (App (Const "Inter", Var "A"))) (rhs (Var "A") (Var "z")))),
-      proofProgram = Lam ("A", TClass, Lam ("z", TClass,
-        DefIff (In (Var "z") (App (Const "Inter", Var "A"))) (rhs (Var "A") (Var "z"))))
-    } end
-
-  (* 60. Singleton Class: z in {a} <-> (Set(a) /\ z = a) *)
-  val def_60_singleton : TheoremRecord = {
-    id = 60,
-    name = "def_singleton",
-    statement = Forall "a" TClass (Forall "z" TClass (Iff (In (Var "z") (App (Const "Singleton", Var "a"))) (And (IsSet (Var "a")) (Eq (Var "z") (Var "a"))))),
-    proofProgram =
-      Lam ("a", TClass,
-        Lam ("z", TClass,
-          DefIff (In (Var "z") (App (Const "Singleton", Var "a")))
-                 (And (IsSet (Var "a")) (Eq (Var "z") (Var "a")))))
-  }
-
-  (* 61. Unordered Pair: z in {a,b} iff Set(z) and (z=a or z=b).
-     [WHY] Without Set(z), reflexivity made every class a member and hence a set. *)
-  val def_61_upair : TheoremRecord =
-    let fun rhs a b z = And (IsSet z) (Or (Eq z a) (Eq z b))
-    in {
-      id = 61,
-      name = "def_upair",
-      statement = Forall "a" TClass (Forall "b" TClass (Forall "z" TClass
-        (Iff (In (Var "z") (UPair (Var "a") (Var "b"))) (rhs (Var "a") (Var "b") (Var "z"))))),
-      proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("z", TClass,
-        DefIff (In (Var "z") (UPair (Var "a") (Var "b"))) (rhs (Var "a") (Var "b") (Var "z")))))
-    } end
+  open LibraryNaturals
 
   (* 62. Russell Class Non-Sethood Contradiction -- Pure Constructive Proof by Argon (Zero ax_russell_diagonal) *)
   val thm_62_russell_class_not_set : TheoremRecord = {
@@ -6891,6 +9199,367 @@ struct
                   App (App (App (App (Var "hStep", Var "x"), Var "xs"), Fst (Var "hPair")), Snd (Var "hPair"))))))))
   }
 
+  (* ---------------------------------------------------------------------- *)
+  (* Records 115-220 were replaced on 2026-11-26 (#8096): most were instances  *)
+  (* of logic lemmas named after unrelated theories (forcing, Yoneda, monads, *)
+  (* sheaves, ...) and stated with uninterpreted constants. Nine specific set *)
+  (* or equality facts keep their ids with accurate names; the rest became   *)
+  (* the general lemmas 240-289 below (generated by abstracting atoms to      *)
+  (* proposition and predicate variables, each re-checked by the MKTD3       *)
+  (* checker). Old names: docs/REMOVED_DOCUMENTS.md.                          *)
+  (* ---------------------------------------------------------------------- *)
+
+  val thm_dunaev_pair_refl_conj : TheoremRecord = {
+    id = 115,
+    name = "thm_dunaev_pair_refl_conj",
+    statement =
+      Forall "P" TClass (
+        Forall "x" TClass (
+          Forall "p" TClass (
+            let
+              val checkPair = App (App (Const "DOPair", Var "x"), Var "p")
+            in
+              And (Eq checkPair checkPair)
+                  (Impl (And (In (Var "p") (Var "P")) (In (Var "x") UnivV))
+                        (And (Eq checkPair checkPair) (In (Var "x") UnivV)))
+            end))),
+    proofProgram =
+      Lam ("P", TClass,
+        Lam ("x", TClass,
+          Lam ("p", TClass,
+            let
+              val checkPair = App (App (Const "DOPair", Var "x"), Var "p")
+            in
+              Pair (
+                Refl checkPair,
+                Lam ("hCond", And (In (Var "p") (Var "P")) (In (Var "x") UnivV),
+                  Pair (Refl checkPair, Snd (Var "hCond"))))
+            end)))
+  }
+
+  val thm_eq_sym_with_ord : TheoremRecord = {
+    id = 116,
+    name = "thm_eq_sym_with_ord",
+    statement =
+      Forall "F" TClass (
+        Forall "a" TClass (
+          let
+            val fa = App (App (Const "ValOf", Var "F"), Var "a")
+          in
+            Impl (And (Ord (Var "a")) (Eq fa (Var "a")))
+                 (And (Ord (Var "a")) (Eq (Var "a") fa))
+          end)),
+    proofProgram =
+      Lam ("F", TClass,
+        Lam ("a", TClass,
+          let
+            val fa = App (App (Const "ValOf", Var "F"), Var "a")
+          in
+            Lam ("hFix", And (Ord (Var "a")) (Eq fa (Var "a")),
+              Pair (
+                Fst (Var "hFix"),
+                App (App (App (equalityProof "pst_eq_sym", fa), Var "a"), Snd (Var "hFix"))))
+          end))
+  }
+
+  (* 117. B c= C1, B c= C2, both closed under unions of subclasses -> U B in C1 n C2
+     (renamed 2026-11-26 from thm_club_intersection_closed, #8096) *)
+  val thm_union_in_inter_of_union_closed : TheoremRecord = {
+    id = 117,
+    name = "thm_union_in_inter_of_union_closed",
+    statement =
+      Forall "C1" TClass (
+        Forall "C2" TClass (
+          Forall "B" TClass (
+            let
+              val uB = App (Const "Union", Var "B")
+              val interC = App (App (Const "BinInter", Var "C1"), Var "C2")
+              val cl1 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C1")) (In (App (Const "Union", Var "D")) (Var "C1")))
+              val cl2 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C2")) (In (App (Const "Union", Var "D")) (Var "C2")))
+            in
+              Impl (And (And (Subset (Var "B") (Var "C1")) (Subset (Var "B") (Var "C2")))
+                        (And cl1 cl2))
+                   (In uB interC)
+            end))),
+    proofProgram =
+      Lam ("C1", TClass,
+        Lam ("C2", TClass,
+          Lam ("B", TClass,
+            let
+              val uB = App (Const "Union", Var "B")
+              val cl1 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C1")) (In (App (Const "Union", Var "D")) (Var "C1")))
+              val cl2 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C2")) (In (App (Const "Union", Var "D")) (Var "C2")))
+              val interIntro = Snd (App (App (App (#proofProgram def_57_binary_inter, Var "C1"), Var "C2"), uB))
+            in
+              Lam ("hClub",
+                And (And (Subset (Var "B") (Var "C1")) (Subset (Var "B") (Var "C2")))
+                    (And cl1 cl2),
+                let
+                  val hSub1 = Fst (Fst (Var "hClub"))
+                  val hSub2 = Snd (Fst (Var "hClub"))
+                  val hCl1 = Fst (Snd (Var "hClub"))
+                  val hCl2 = Snd (Snd (Var "hClub"))
+                  val in1 = App (App (hCl1, Var "B"), hSub1)
+                  val in2 = App (App (hCl2, Var "B"), hSub2)
+                in
+                  App (interIntro, Pair (in1, in2))
+                end)
+            end)))
+  }
+
+  val thm_eq_sym_with_pair_member : TheoremRecord = {
+    id = 119,
+    name = "thm_eq_sym_with_pair_member",
+    statement =
+      Forall "u" TClass (
+        Forall "v" TClass (
+          Forall "p" TClass (
+            Forall "b" TClass (
+              let
+                val up = App (App (Const "DOPair", Var "u"), Var "p")
+              in
+                Impl (And (In up (Var "b")) (Eq (Var "u") (Var "v")))
+                     (And (In up (Var "b")) (Eq (Var "v") (Var "u")))
+              end)))),
+    proofProgram =
+      Lam ("u", TClass,
+        Lam ("v", TClass,
+          Lam ("p", TClass,
+            Lam ("b", TClass,
+              let
+                val up = App (App (Const "DOPair", Var "u"), Var "p")
+              in
+                Lam ("hBval", And (In up (Var "b")) (Eq (Var "u") (Var "v")),
+                  Pair (
+                    Fst (Var "hBval"),
+                    App (App (App (equalityProof "pst_eq_sym", Var "u"), Var "v"), Snd (Var "hBval"))))
+              end))))
+  }
+
+  (* 124. L c= L u emptyset /\ emptyset c= L
+     (renamed 2026-11-26 from thm_dunaev_list_append_nil_right, #8096) *)
+  val thm_subclass_union_empty : TheoremRecord = {
+    id = 124,
+    name = "thm_subclass_union_empty",
+    statement =
+      Forall "L" TClass (
+        And (Subset (Var "L") (App (App (Const "BinUnion", Var "L"), EmptySet)))
+            (Subset EmptySet (Var "L"))),
+    proofProgram =
+      Lam ("L", TClass,
+        Pair (
+          App (App (#proofProgram thm_76_union_subset_left, Var "L"), EmptySet),
+          App (#proofProgram thm_26_emptyset_is_subclass, Var "L")))
+  }
+
+  val thm_subclass_transfer_pair_member : TheoremRecord = {
+    id = 125,
+    name = "thm_subclass_transfer_pair_member",
+    statement =
+      Forall "F" TClass (
+        Forall "B" TClass (
+          Forall "x" TClass (
+            Forall "y" TClass (
+              let
+                val dp = App (App (Const "DOPair", Var "x"), Var "y")
+              in
+                Impl (And (Subset (Var "F") (Var "B"))
+                          (And (In (Var "x") (Var "B")) (In dp (Var "F"))))
+                     (And (In (Var "x") (Var "B")) (In dp (Var "B")))
+              end)))),
+    proofProgram =
+      Lam ("F", TClass,
+        Lam ("B", TClass,
+          Lam ("x", TClass,
+            Lam ("y", TClass,
+              let
+                val dp = App (App (Const "DOPair", Var "x"), Var "y")
+                val subElimFB = Fst (App (App (#proofProgram def_25_subclass, Var "F"), Var "B"))
+              in
+                Lam ("hFam",
+                  And (Subset (Var "F") (Var "B"))
+                      (And (In (Var "x") (Var "B")) (In dp (Var "F"))),
+                  Pair (
+                    Fst (Snd (Var "hFam")),
+                    App (App (App (subElimFB, Fst (Var "hFam")), dp), Snd (Snd (Var "hFam")))))
+              end))))
+  }
+
+  val thm_eq_sym_mutual_inverse_values : TheoremRecord = {
+    id = 127,
+    name = "thm_eq_sym_mutual_inverse_values",
+    statement =
+      Forall "Phi" TClass (
+        Forall "Psi" TClass (
+          Forall "u" TClass (
+            let
+              val phiPsiU = App (App (Const "ValOf", Var "Phi"), App (App (Const "ValOf", Var "Psi"), Var "u"))
+              val psiPhiU = App (App (Const "ValOf", Var "Psi"), App (App (Const "ValOf", Var "Phi"), Var "u"))
+            in
+              Impl (And (Eq phiPsiU (Var "u")) (Eq psiPhiU (Var "u")))
+                   (And (Eq (Var "u") phiPsiU) (Eq (Var "u") psiPhiU))
+            end))),
+    proofProgram =
+      Lam ("Phi", TClass,
+        Lam ("Psi", TClass,
+          Lam ("u", TClass,
+            let
+              val phiPsiU = App (App (Const "ValOf", Var "Phi"), App (App (Const "ValOf", Var "Psi"), Var "u"))
+              val psiPhiU = App (App (Const "ValOf", Var "Psi"), App (App (Const "ValOf", Var "Phi"), Var "u"))
+            in
+              Lam ("hRT", And (Eq phiPsiU (Var "u")) (Eq psiPhiU (Var "u")),
+                Pair (
+                  App (App (App (equalityProof "pst_eq_sym", phiPsiU), Var "u"), Fst (Var "hRT")),
+                  App (App (App (equalityProof "pst_eq_sym", psiPhiU), Var "u"), Snd (Var "hRT"))))
+            end)))
+  }
+
+  (* 129. Pos closed under Pt(.) and Vpot(.), u in Pos -> Pt(Vpot(u)) in Pos
+     (renamed 2026-11-26 from thm_schrodinger_feynman_kac_positivity, #8096) *)
+  val thm_closed_under_composite_value : TheoremRecord = {
+    id = 129,
+    name = "thm_closed_under_composite_value",
+    statement =
+      Forall "Pos" TClass (
+        Forall "Pt" TClass (
+          Forall "Vpot" TClass (
+            Forall "u" TClass (
+              let
+                val ptPres =
+                  Forall "f" TClass (
+                    Impl (In (Var "f") (Var "Pos"))
+                         (In (App (App (Const "ValOf", Var "Pt"), Var "f")) (Var "Pos")))
+                val vPres =
+                  Forall "f" TClass (
+                    Impl (In (Var "f") (Var "Pos"))
+                         (In (App (App (Const "ValOf", Var "Vpot"), Var "f")) (Var "Pos")))
+                val vu = App (App (Const "ValOf", Var "Vpot"), Var "u")
+                val ptvu = App (App (Const "ValOf", Var "Pt"), vu)
+              in
+                Impl (And ptPres (And vPres (In (Var "u") (Var "Pos"))))
+                     (In ptvu (Var "Pos"))
+              end)))),
+    proofProgram =
+      Lam ("Pos", TClass,
+        Lam ("Pt", TClass,
+          Lam ("Vpot", TClass,
+            Lam ("u", TClass,
+              let
+                val ptPres =
+                  Forall "f" TClass (
+                    Impl (In (Var "f") (Var "Pos"))
+                         (In (App (App (Const "ValOf", Var "Pt"), Var "f")) (Var "Pos")))
+                val vPres =
+                  Forall "f" TClass (
+                    Impl (In (Var "f") (Var "Pos"))
+                         (In (App (App (Const "ValOf", Var "Vpot"), Var "f")) (Var "Pos")))
+                val vu = App (App (Const "ValOf", Var "Vpot"), Var "u")
+              in
+                Lam ("hFK", And ptPres (And vPres (In (Var "u") (Var "Pos"))),
+                  let
+                    val hPt = Fst (Var "hFK")
+                    val hV = Fst (Snd (Var "hFK"))
+                    val hu = Snd (Snd (Var "hFK"))
+                    val hVuInPos = App (App (hV, Var "u"), hu)
+                  in
+                    App (App (hPt, vu), hVuInPos)
+                  end)
+              end))))
+  }
+
+  val thm_reflexive_pair_on_members : TheoremRecord = {
+    id = 150,
+    name = "thm_reflexive_pair_on_members",
+    statement =
+      Forall "R" TClass (
+        Forall "A" TClass (
+          let
+            fun dp a b = App (App (Const "DOPair", a), b)
+            val sat =
+              Forall "x" TClass (
+                Forall "y" TClass (
+                  Impl (And (In (Var "x") (Var "A")) (In (dp (Var "x") (Var "y")) (Var "R")))
+                       (In (Var "y") (Var "A"))))
+            val reflR = Forall "x" TClass (In (dp (Var "x") (Var "x")) (Var "R"))
+          in
+            Impl (And sat reflR)
+                 (Forall "x" TClass (
+                   Impl (In (Var "x") (Var "A"))
+                        (And (In (Var "x") (Var "A")) (In (dp (Var "x") (Var "x")) (Var "R")))))
+          end)),
+    proofProgram =
+      Lam ("R", TClass,
+        Lam ("A", TClass,
+          let
+            fun dp a b = App (App (Const "DOPair", a), b)
+            val sat =
+              Forall "x" TClass (
+                Forall "y" TClass (
+                  Impl (And (In (Var "x") (Var "A")) (In (dp (Var "x") (Var "y")) (Var "R")))
+                       (In (Var "y") (Var "A"))))
+            val reflR = Forall "x" TClass (In (dp (Var "x") (Var "x")) (Var "R"))
+          in
+            Lam ("hSatRefl", And sat reflR,
+              Lam ("x", TClass,
+                Lam ("hxA", In (Var "x") (Var "A"),
+                  let
+                    val hReflX = App (Snd (Var "hSatRefl"), Var "x")
+                    val hInA = App (App (App (Fst (Var "hSatRefl"), Var "x"), Var "x"), Pair (Var "hxA", hReflX))
+                  in
+                    Pair (hInA, hReflX)
+                  end)))
+          end))
+  }
+
+  (* 240. exists a, exists b, phi -> exists b, exists a, phi
+     (general form of former records 118) *)
+  val thm_exists_exists_swap : TheoremRecord = {
+    id = 240,
+    name = "thm_exists_exists_swap",
+    statement =
+      let
+        val pred1 = Pi ("_", TClass, TProp)
+        val pred2 = Pi ("_", TClass, Pi ("_", TClass, TProp))
+        val body = And (App (Var "p1", Var "a"))
+                       (And (App (App (Var "p2", Var "b"), Var "a")) (App (App (Var "p3", Var "a"), Var "b")))
+      in
+        Pi ("p1", pred1, Pi ("p2", pred2, Pi ("p3", pred2,
+          Impl (Exists "a" TClass (Exists "b" TClass body))
+               (Exists "b" TClass (Exists "a" TClass body)))))
+      end,
+    proofProgram =
+      let
+        val pred1 = Pi ("_", TClass, TProp)
+        val pred2 = Pi ("_", TClass, Pi ("_", TClass, TProp))
+        val body = And (App (Var "p1", Var "a"))
+                       (And (App (App (Var "p2", Var "b"), Var "a")) (App (App (Var "p3", Var "a"), Var "b")))
+        val goal = Exists "b" TClass (Exists "a" TClass body)
+      in
+        Lam ("p1", pred1, Lam ("p2", pred2, Lam ("p3", pred2,
+          Lam ("h", Exists "a" TClass (Exists "b" TClass body),
+            ExElim (Var "h") goal ("a", TClass, Exists "b" TClass body) "ha"
+              (ExElim (Var "ha") goal ("b", TClass, body) "hb"
+                (ExIntro ("b", TClass, Exists "a" TClass body) (Var "b")
+                  (ExIntro ("a", TClass, body) (Var "a") (Var "hb"))))))))
+      end
+  }
+
+end;
+
+(*** END MODULE: mktd3/library_membership.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_relations.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_relations.ML
+  Relations as classes of Dunaev pairs, Cantor's theorem, fixed points.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibraryRelations =
+struct
+
+  open LibraryMembership
+
   local
     val f = Var "F" and x = Var "x" and y = Var "y" and i = Var "i"
     fun value i = App (App (Const "ValOf", f), i)
@@ -7349,817 +10018,21 @@ struct
             end)))
   }
 
-  (* ---------------------------------------------------------------------- *)
-  (* Records 115-220 were replaced on 2026-11-26 (#8096): most were instances  *)
-  (* of logic lemmas named after unrelated theories (forcing, Yoneda, monads, *)
-  (* sheaves, ...) and stated with uninterpreted constants. Nine specific set *)
-  (* or equality facts keep their ids with accurate names; the rest became   *)
-  (* the general lemmas 240-289 below (generated by abstracting atoms to      *)
-  (* proposition and predicate variables, each re-checked by the MKTD3       *)
-  (* checker). Old names: docs/REMOVED_DOCUMENTS.md.                          *)
-  (* ---------------------------------------------------------------------- *)
+end;
 
-  val thm_dunaev_pair_refl_conj : TheoremRecord = {
-    id = 115,
-    name = "thm_dunaev_pair_refl_conj",
-    statement =
-      Forall "P" TClass (
-        Forall "x" TClass (
-          Forall "p" TClass (
-            let
-              val checkPair = App (App (Const "DOPair", Var "x"), Var "p")
-            in
-              And (Eq checkPair checkPair)
-                  (Impl (And (In (Var "p") (Var "P")) (In (Var "x") UnivV))
-                        (And (Eq checkPair checkPair) (In (Var "x") UnivV)))
-            end))),
-    proofProgram =
-      Lam ("P", TClass,
-        Lam ("x", TClass,
-          Lam ("p", TClass,
-            let
-              val checkPair = App (App (Const "DOPair", Var "x"), Var "p")
-            in
-              Pair (
-                Refl checkPair,
-                Lam ("hCond", And (In (Var "p") (Var "P")) (In (Var "x") UnivV),
-                  Pair (Refl checkPair, Snd (Var "hCond"))))
-            end)))
-  }
+(*** END MODULE: mktd3/library_relations.ML ***)
 
-  val thm_eq_sym_with_ord : TheoremRecord = {
-    id = 116,
-    name = "thm_eq_sym_with_ord",
-    statement =
-      Forall "F" TClass (
-        Forall "a" TClass (
-          let
-            val fa = App (App (Const "ValOf", Var "F"), Var "a")
-          in
-            Impl (And (Ord (Var "a")) (Eq fa (Var "a")))
-                 (And (Ord (Var "a")) (Eq (Var "a") fa))
-          end)),
-    proofProgram =
-      Lam ("F", TClass,
-        Lam ("a", TClass,
-          let
-            val fa = App (App (Const "ValOf", Var "F"), Var "a")
-          in
-            Lam ("hFix", And (Ord (Var "a")) (Eq fa (Var "a")),
-              Pair (
-                Fst (Var "hFix"),
-                App (App (App (equalityProof "pst_eq_sym", fa), Var "a"), Snd (Var "hFix"))))
-          end))
-  }
+(*** BEGIN MODULE: mktd3/library_recursion.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_recursion.ML
+  Steps of transfinite recursion and the families of the ideal model.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
 
-  (* 117. B c= C1, B c= C2, both closed under unions of subclasses -> U B in C1 n C2
-     (renamed 2026-11-26 from thm_club_intersection_closed, #8096) *)
-  val thm_union_in_inter_of_union_closed : TheoremRecord = {
-    id = 117,
-    name = "thm_union_in_inter_of_union_closed",
-    statement =
-      Forall "C1" TClass (
-        Forall "C2" TClass (
-          Forall "B" TClass (
-            let
-              val uB = App (Const "Union", Var "B")
-              val interC = App (App (Const "BinInter", Var "C1"), Var "C2")
-              val cl1 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C1")) (In (App (Const "Union", Var "D")) (Var "C1")))
-              val cl2 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C2")) (In (App (Const "Union", Var "D")) (Var "C2")))
-            in
-              Impl (And (And (Subset (Var "B") (Var "C1")) (Subset (Var "B") (Var "C2")))
-                        (And cl1 cl2))
-                   (In uB interC)
-            end))),
-    proofProgram =
-      Lam ("C1", TClass,
-        Lam ("C2", TClass,
-          Lam ("B", TClass,
-            let
-              val uB = App (Const "Union", Var "B")
-              val cl1 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C1")) (In (App (Const "Union", Var "D")) (Var "C1")))
-              val cl2 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C2")) (In (App (Const "Union", Var "D")) (Var "C2")))
-              val interIntro = Snd (App (App (App (#proofProgram def_57_binary_inter, Var "C1"), Var "C2"), uB))
-            in
-              Lam ("hClub",
-                And (And (Subset (Var "B") (Var "C1")) (Subset (Var "B") (Var "C2")))
-                    (And cl1 cl2),
-                let
-                  val hSub1 = Fst (Fst (Var "hClub"))
-                  val hSub2 = Snd (Fst (Var "hClub"))
-                  val hCl1 = Fst (Snd (Var "hClub"))
-                  val hCl2 = Snd (Snd (Var "hClub"))
-                  val in1 = App (App (hCl1, Var "B"), hSub1)
-                  val in2 = App (App (hCl2, Var "B"), hSub2)
-                in
-                  App (interIntro, Pair (in1, in2))
-                end)
-            end)))
-  }
+structure LibraryRecursion =
+struct
 
-  val thm_eq_sym_with_pair_member : TheoremRecord = {
-    id = 119,
-    name = "thm_eq_sym_with_pair_member",
-    statement =
-      Forall "u" TClass (
-        Forall "v" TClass (
-          Forall "p" TClass (
-            Forall "b" TClass (
-              let
-                val up = App (App (Const "DOPair", Var "u"), Var "p")
-              in
-                Impl (And (In up (Var "b")) (Eq (Var "u") (Var "v")))
-                     (And (In up (Var "b")) (Eq (Var "v") (Var "u")))
-              end)))),
-    proofProgram =
-      Lam ("u", TClass,
-        Lam ("v", TClass,
-          Lam ("p", TClass,
-            Lam ("b", TClass,
-              let
-                val up = App (App (Const "DOPair", Var "u"), Var "p")
-              in
-                Lam ("hBval", And (In up (Var "b")) (Eq (Var "u") (Var "v")),
-                  Pair (
-                    Fst (Var "hBval"),
-                    App (App (App (equalityProof "pst_eq_sym", Var "u"), Var "v"), Snd (Var "hBval"))))
-              end))))
-  }
-
-  (* 124. L c= L u emptyset /\ emptyset c= L
-     (renamed 2026-11-26 from thm_dunaev_list_append_nil_right, #8096) *)
-  val thm_subclass_union_empty : TheoremRecord = {
-    id = 124,
-    name = "thm_subclass_union_empty",
-    statement =
-      Forall "L" TClass (
-        And (Subset (Var "L") (App (App (Const "BinUnion", Var "L"), EmptySet)))
-            (Subset EmptySet (Var "L"))),
-    proofProgram =
-      Lam ("L", TClass,
-        Pair (
-          App (App (#proofProgram thm_76_union_subset_left, Var "L"), EmptySet),
-          App (#proofProgram thm_26_emptyset_is_subclass, Var "L")))
-  }
-
-  val thm_subclass_transfer_pair_member : TheoremRecord = {
-    id = 125,
-    name = "thm_subclass_transfer_pair_member",
-    statement =
-      Forall "F" TClass (
-        Forall "B" TClass (
-          Forall "x" TClass (
-            Forall "y" TClass (
-              let
-                val dp = App (App (Const "DOPair", Var "x"), Var "y")
-              in
-                Impl (And (Subset (Var "F") (Var "B"))
-                          (And (In (Var "x") (Var "B")) (In dp (Var "F"))))
-                     (And (In (Var "x") (Var "B")) (In dp (Var "B")))
-              end)))),
-    proofProgram =
-      Lam ("F", TClass,
-        Lam ("B", TClass,
-          Lam ("x", TClass,
-            Lam ("y", TClass,
-              let
-                val dp = App (App (Const "DOPair", Var "x"), Var "y")
-                val subElimFB = Fst (App (App (#proofProgram def_25_subclass, Var "F"), Var "B"))
-              in
-                Lam ("hFam",
-                  And (Subset (Var "F") (Var "B"))
-                      (And (In (Var "x") (Var "B")) (In dp (Var "F"))),
-                  Pair (
-                    Fst (Snd (Var "hFam")),
-                    App (App (App (subElimFB, Fst (Var "hFam")), dp), Snd (Snd (Var "hFam")))))
-              end))))
-  }
-
-  val thm_eq_sym_mutual_inverse_values : TheoremRecord = {
-    id = 127,
-    name = "thm_eq_sym_mutual_inverse_values",
-    statement =
-      Forall "Phi" TClass (
-        Forall "Psi" TClass (
-          Forall "u" TClass (
-            let
-              val phiPsiU = App (App (Const "ValOf", Var "Phi"), App (App (Const "ValOf", Var "Psi"), Var "u"))
-              val psiPhiU = App (App (Const "ValOf", Var "Psi"), App (App (Const "ValOf", Var "Phi"), Var "u"))
-            in
-              Impl (And (Eq phiPsiU (Var "u")) (Eq psiPhiU (Var "u")))
-                   (And (Eq (Var "u") phiPsiU) (Eq (Var "u") psiPhiU))
-            end))),
-    proofProgram =
-      Lam ("Phi", TClass,
-        Lam ("Psi", TClass,
-          Lam ("u", TClass,
-            let
-              val phiPsiU = App (App (Const "ValOf", Var "Phi"), App (App (Const "ValOf", Var "Psi"), Var "u"))
-              val psiPhiU = App (App (Const "ValOf", Var "Psi"), App (App (Const "ValOf", Var "Phi"), Var "u"))
-            in
-              Lam ("hRT", And (Eq phiPsiU (Var "u")) (Eq psiPhiU (Var "u")),
-                Pair (
-                  App (App (App (equalityProof "pst_eq_sym", phiPsiU), Var "u"), Fst (Var "hRT")),
-                  App (App (App (equalityProof "pst_eq_sym", psiPhiU), Var "u"), Snd (Var "hRT"))))
-            end)))
-  }
-
-  (* 129. Pos closed under Pt(.) and Vpot(.), u in Pos -> Pt(Vpot(u)) in Pos
-     (renamed 2026-11-26 from thm_schrodinger_feynman_kac_positivity, #8096) *)
-  val thm_closed_under_composite_value : TheoremRecord = {
-    id = 129,
-    name = "thm_closed_under_composite_value",
-    statement =
-      Forall "Pos" TClass (
-        Forall "Pt" TClass (
-          Forall "Vpot" TClass (
-            Forall "u" TClass (
-              let
-                val ptPres =
-                  Forall "f" TClass (
-                    Impl (In (Var "f") (Var "Pos"))
-                         (In (App (App (Const "ValOf", Var "Pt"), Var "f")) (Var "Pos")))
-                val vPres =
-                  Forall "f" TClass (
-                    Impl (In (Var "f") (Var "Pos"))
-                         (In (App (App (Const "ValOf", Var "Vpot"), Var "f")) (Var "Pos")))
-                val vu = App (App (Const "ValOf", Var "Vpot"), Var "u")
-                val ptvu = App (App (Const "ValOf", Var "Pt"), vu)
-              in
-                Impl (And ptPres (And vPres (In (Var "u") (Var "Pos"))))
-                     (In ptvu (Var "Pos"))
-              end)))),
-    proofProgram =
-      Lam ("Pos", TClass,
-        Lam ("Pt", TClass,
-          Lam ("Vpot", TClass,
-            Lam ("u", TClass,
-              let
-                val ptPres =
-                  Forall "f" TClass (
-                    Impl (In (Var "f") (Var "Pos"))
-                         (In (App (App (Const "ValOf", Var "Pt"), Var "f")) (Var "Pos")))
-                val vPres =
-                  Forall "f" TClass (
-                    Impl (In (Var "f") (Var "Pos"))
-                         (In (App (App (Const "ValOf", Var "Vpot"), Var "f")) (Var "Pos")))
-                val vu = App (App (Const "ValOf", Var "Vpot"), Var "u")
-              in
-                Lam ("hFK", And ptPres (And vPres (In (Var "u") (Var "Pos"))),
-                  let
-                    val hPt = Fst (Var "hFK")
-                    val hV = Fst (Snd (Var "hFK"))
-                    val hu = Snd (Snd (Var "hFK"))
-                    val hVuInPos = App (App (hV, Var "u"), hu)
-                  in
-                    App (App (hPt, vu), hVuInPos)
-                  end)
-              end))))
-  }
-
-  val thm_reflexive_pair_on_members : TheoremRecord = {
-    id = 150,
-    name = "thm_reflexive_pair_on_members",
-    statement =
-      Forall "R" TClass (
-        Forall "A" TClass (
-          let
-            fun dp a b = App (App (Const "DOPair", a), b)
-            val sat =
-              Forall "x" TClass (
-                Forall "y" TClass (
-                  Impl (And (In (Var "x") (Var "A")) (In (dp (Var "x") (Var "y")) (Var "R")))
-                       (In (Var "y") (Var "A"))))
-            val reflR = Forall "x" TClass (In (dp (Var "x") (Var "x")) (Var "R"))
-          in
-            Impl (And sat reflR)
-                 (Forall "x" TClass (
-                   Impl (In (Var "x") (Var "A"))
-                        (And (In (Var "x") (Var "A")) (In (dp (Var "x") (Var "x")) (Var "R")))))
-          end)),
-    proofProgram =
-      Lam ("R", TClass,
-        Lam ("A", TClass,
-          let
-            fun dp a b = App (App (Const "DOPair", a), b)
-            val sat =
-              Forall "x" TClass (
-                Forall "y" TClass (
-                  Impl (And (In (Var "x") (Var "A")) (In (dp (Var "x") (Var "y")) (Var "R")))
-                       (In (Var "y") (Var "A"))))
-            val reflR = Forall "x" TClass (In (dp (Var "x") (Var "x")) (Var "R"))
-          in
-            Lam ("hSatRefl", And sat reflR,
-              Lam ("x", TClass,
-                Lam ("hxA", In (Var "x") (Var "A"),
-                  let
-                    val hReflX = App (Snd (Var "hSatRefl"), Var "x")
-                    val hInA = App (App (App (Fst (Var "hSatRefl"), Var "x"), Var "x"), Pair (Var "hxA", hReflX))
-                  in
-                    Pair (hInA, hReflX)
-                  end)))
-          end))
-  }
-
-  (* 240. exists a, exists b, phi -> exists b, exists a, phi
-     (general form of former records 118) *)
-  val thm_exists_exists_swap : TheoremRecord = {
-    id = 240,
-    name = "thm_exists_exists_swap",
-    statement =
-      let
-        val pred1 = Pi ("_", TClass, TProp)
-        val pred2 = Pi ("_", TClass, Pi ("_", TClass, TProp))
-        val body = And (App (Var "p1", Var "a"))
-                       (And (App (App (Var "p2", Var "b"), Var "a")) (App (App (Var "p3", Var "a"), Var "b")))
-      in
-        Pi ("p1", pred1, Pi ("p2", pred2, Pi ("p3", pred2,
-          Impl (Exists "a" TClass (Exists "b" TClass body))
-               (Exists "b" TClass (Exists "a" TClass body)))))
-      end,
-    proofProgram =
-      let
-        val pred1 = Pi ("_", TClass, TProp)
-        val pred2 = Pi ("_", TClass, Pi ("_", TClass, TProp))
-        val body = And (App (Var "p1", Var "a"))
-                       (And (App (App (Var "p2", Var "b"), Var "a")) (App (App (Var "p3", Var "a"), Var "b")))
-        val goal = Exists "b" TClass (Exists "a" TClass body)
-      in
-        Lam ("p1", pred1, Lam ("p2", pred2, Lam ("p3", pred2,
-          Lam ("h", Exists "a" TClass (Exists "b" TClass body),
-            ExElim (Var "h") goal ("a", TClass, Exists "b" TClass body) "ha"
-              (ExElim (Var "ha") goal ("b", TClass, body) "hb"
-                (ExIntro ("b", TClass, Exists "a" TClass body) (Var "b")
-                  (ExIntro ("a", TClass, body) (Var "a") (Var "hb"))))))))
-      end
-  }
-
-  val thm_not_and_to_impl_not : TheoremRecord = {
-    id = 241,
-    name = "thm_not_and_to_impl_not",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Impl (Impl (And (Var "p1") (Var "p2")) (Const "False")) (Impl (Var "p1") (Impl (Var "p2") (Const "False"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hExcl", Impl (And (Var "p1") (Var "p2")) (Const "False"), Lam ("h1", Var "p1", Lam ("h2", Var "p2", App (Var "hExcl", Pair (Var "h1", Var "h2")))))))
-  }
-
-  (* 242. (P /\ (P -> exists s, Q s)) -> exists s, Q s
-     (general form of former records 121) *)
-  val thm_and_modus_ponens_exists : TheoremRecord = {
-    id = 242,
-    name = "thm_and_modus_ponens_exists",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", Pi ("_", TClass, TProp),
-        Impl (And (Var "p1") (Impl (Var "p1") (Exists "s" TClass (App (Var "p2", Var "s")))))
-             (Exists "s" TClass (App (Var "p2", Var "s"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", Pi ("_", TClass, TProp),
-        Lam ("h", And (Var "p1") (Impl (Var "p1") (Exists "s" TClass (App (Var "p2", Var "s")))),
-          App (Snd (Var "h"), Fst (Var "h")))))
-  }
-
-  (* 243. ((forall x, P x -> Q x) /\ P g) -> Q g
-     (general form of former records 122) *)
-  val thm_forall_impl_apply : TheoremRecord = {
-    id = 243,
-    name = "thm_forall_impl_apply",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("g", TClass, Impl (And (Pi ("x", TClass, Impl (App (Var "p1", Var "x")) (App (Var "p2", Var "x")))) (App (Var "p1", Var "g"))) (App (Var "p2", Var "g"))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("g", TClass, Lam ("hBorel", And (Pi ("x", TClass, Impl (App (Var "p1", Var "x")) (App (Var "p2", Var "x")))) (App (Var "p1", Var "g")), App (App (Fst (Var "hBorel"), Var "g"), Snd (Var "hBorel"))))))
-  }
-
-  (* 244. ((P a /\ P b) /\ forall A B, ((P A /\ P B) -> Q A B)) -> Q a b
-     (general form of former records 123, 130) *)
-  val thm_binary_rule_apply : TheoremRecord = {
-    id = 244,
-    name = "thm_binary_rule_apply",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (Impl (TClass) (TProp)), Pi ("T0", TClass, Pi ("P", TClass, Impl (And (And (App (Var "p1", Var "T0")) (App (Var "p1", Var "P"))) (Pi ("A", TClass, Pi ("B", TClass, Impl (And (App (Var "p1", Var "A")) (App (Var "p1", Var "B"))) (App (App (Var "p2", Var "A"), Var "B")))))) (App (App (Var "p2", Var "T0"), Var "P")))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("T0", TClass, Lam ("P", TClass, Lam ("hDP", And (And (App (Var "p1", Var "T0")) (App (Var "p1", Var "P"))) (Pi ("A", TClass, Pi ("B", TClass, Impl (And (App (Var "p1", Var "A")) (App (Var "p1", Var "B"))) (App (App (Var "p2", Var "A"), Var "B"))))), App (App (App (Snd (Var "hDP"), Var "T0"), Var "P"), Fst (Var "hDP")))))))
-  }
-
-  (* 245. (P /\ (P -> Q)) -> Q
-     (general form of former records 126) *)
-  val thm_and_modus_ponens : TheoremRecord = {
-    id = 245,
-    name = "thm_and_modus_ponens",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (Var "p2"))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hYon", And (Var "p1") (Impl (Var "p1") (Var "p2")), App (Snd (Var "hYon"), Fst (Var "hYon")))))
-  }
-
-  val thm_and_impl_carry : TheoremRecord = {
-    id = 246,
-    name = "thm_and_impl_carry",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Var "p1") (Impl (Var "p2") (Var "p3"))) (Impl (Var "p2") (And (Var "p1") (Var "p3")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("hKan", And (Var "p1") (Impl (Var "p2") (Var "p3")), Lam ("hSubG", Var "p2", Pair (Fst (Var "hKan"), App (Snd (Var "hKan"), Var "hSubG")))))))
-  }
-
-  val thm_or_and_distrib_right : TheoremRecord = {
-    id = 247,
-    name = "thm_or_and_distrib_right",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (Var "p2") (Var "C")) (Var "C")))) (Var "p3")) (Pi ("C", TProp, Impl (Impl (And (Var "p1") (Var "p3")) (Var "C")) (Impl (Impl (And (Var "p2") (Var "p3")) (Var "C")) (Var "C"))))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (Var "p2") (Var "C")) (Var "C")))) (Var "p3"), Lam ("C", TProp, Lam ("fL", Impl (And (Var "p1") (Var "p3")) (Var "C"), Lam ("fR", Impl (And (Var "p2") (Var "p3")) (Var "C"), App (App (App (Fst (Var "h"), Var "C"), Lam ("hxX", Var "p1", App (Var "fL", Pair (Var "hxX", Snd (Var "h"))))), Lam ("hxY", Var "p2", App (Var "fR", Pair (Var "hxY", Snd (Var "h"))))))))))))
-  }
-
-  val thm_and_or_distrib_left : TheoremRecord = {
-    id = 248,
-    name = "thm_and_or_distrib_left",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Var "p1") (Pi ("C", TProp, Impl (Impl (Var "p2") (Var "C")) (Impl (Impl (Var "p3") (Var "C")) (Var "C"))))) (Pi ("C", TProp, Impl (Impl (And (Var "p1") (Var "p2")) (Var "C")) (Impl (Impl (And (Var "p1") (Var "p3")) (Var "C")) (Var "C"))))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Var "p1") (Pi ("C", TProp, Impl (Impl (Var "p2") (Var "C")) (Impl (Impl (Var "p3") (Var "C")) (Var "C")))), Lam ("C", TProp, Lam ("fL", Impl (And (Var "p1") (Var "p2")) (Var "C"), Lam ("fR", Impl (And (Var "p1") (Var "p3")) (Var "C"), App (App (App (Snd (Var "h"), Var "C"), Lam ("hyY", Var "p2", App (Var "fL", Pair (Fst (Var "h"), Var "hyY")))), Lam ("hyZ", Var "p3", App (Var "fR", Pair (Fst (Var "h"), Var "hyZ")))))))))))
-  }
-
-  val thm_and_interchange : TheoremRecord = {
-    id = 249,
-    name = "thm_and_interchange",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Var "p1") (Var "p2")) (And (Var "p3") (Var "p4"))) (And (And (Var "p1") (Var "p3")) (And (Var "p2") (Var "p4"))))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (And (Var "p3") (Var "p4")), Pair (Pair (Fst (Fst (Var "h")), Fst (Snd (Var "h"))), Pair (Snd (Fst (Var "h")), Snd (Snd (Var "h")))))))))
-  }
-
-  (* 250. ((A /\ ~B) \/ (A /\ B)) -> A
-     (general form of former records 134) *)
-  val thm_or_both_cases_left : TheoremRecord = {
-    id = 250,
-    name = "thm_or_both_cases_left",
-    statement =
-      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p2", Impl (TClass) (TProp), Pi ("x", TClass, Pi ("A", TClass, Impl (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x"))) (Var "C")) (Var "C")))) (App (App (Var "p1", Var "x"), Var "A")))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("A", TClass, Lam ("hOr", Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x"))) (Var "C")) (Var "C"))), App (App (App (Var "hOr", App (App (Var "p1", Var "x"), Var "A")), Lam ("hDiff", And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False")), Fst (Var "hDiff"))), Lam ("hInter", And (App (App (Var "p1", Var "x"), Var "A")) (App (Var "p2", Var "x")), Fst (Var "hInter"))))))))
-  }
-
-  val thm_forall_iff_split : TheoremRecord = {
-    id = 251,
-    name = "thm_forall_iff_split",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Impl (Pi ("X", TClass, Iff (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X"))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("hIff", Pi ("X", TClass, Iff (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))), Pair (Lam ("X", TClass, Fst (App (Var "hIff", Var "X"))), Lam ("X", TClass, Snd (App (Var "hIff", Var "X")))))))
-  }
-
-  val thm_forall_iff_join : TheoremRecord = {
-    id = 252,
-    name = "thm_forall_iff_join",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Impl (And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X"))))) (Pi ("X", TClass, Iff (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("hConj", And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p2", Var "X")) (App (Var "p1", Var "X")))), Lam ("X", TClass, Pair (App (Fst (Var "hConj"), Var "X"), App (Snd (Var "hConj"), Var "X"))))))
-  }
-
-  val thm_and_map_left : TheoremRecord = {
-    id = 253,
-    name = "thm_and_map_left",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (And (Var "p3") (Var "p2"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3")), Pair (App (Snd (Var "h"), Fst (Fst (Var "h"))), Snd (Fst (Var "h")))))))
-  }
-
-  val thm_and_map_right : TheoremRecord = {
-    id = 254,
-    name = "thm_and_map_right",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (And (Var "p1") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Pair (Fst (Fst (Var "h")), App (Snd (Var "h"), Snd (Fst (Var "h"))))))))
-  }
-
-  val thm_xor_elim_left : TheoremRecord = {
-    id = 255,
-    name = "thm_xor_elim_left",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("B", TClass, Impl (And (Pi ("C", TProp, Impl (Impl (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p1", Var "x")) (Const "False"))) (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p1", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p2", Var "x"), Var "B")), Lam ("hL", And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False")), App (App (Const "pst_false_elim", App (App (Var "p2", Var "x"), Var "B")), App (Snd (Var "h"), Fst (Var "hL"))))), Lam ("hR", And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False")), Fst (Var "hR"))), Snd (Var "h")))))))
-  }
-
-  val thm_xor_elim_right : TheoremRecord = {
-    id = 256,
-    name = "thm_xor_elim_right",
-    statement =
-      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p2", Impl (TClass) (TProp), Pi ("x", TClass, Pi ("A", TClass, Impl (And (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p2", Var "x")) (Const "False"))) (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("A", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p2", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p1", Var "x"), Var "A")), Lam ("hL", And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False")), Fst (Var "hL"))), Lam ("hR", And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False")), App (App (Const "pst_false_elim", App (App (Var "p1", Var "x"), Var "A")), App (Snd (Var "h"), Fst (Var "hR"))))), Snd (Var "h")))))))
-  }
-
-  (* 257. ((P /\ (P -> Q)) /\ (R /\ ~Q)) -> False
-     (general form of former records 141) *)
-  val thm_modus_ponens_absurd : TheoremRecord = {
-    id = 257,
-    name = "thm_modus_ponens_absurd",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (And (Var "p3") (Impl (Var "p2") (Const "False")))) (Const "False")))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (And (Var "p3") (Impl (Var "p2") (Const "False"))), App (Snd (Snd (Var "h")), App (Snd (Fst (Var "h")), Fst (Fst (Var "h"))))))))
-  }
-
-  val thm_and_map_both : TheoremRecord = {
-    id = 258,
-    name = "thm_and_map_both",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Var "p1") (Var "p2")) (And (Impl (Var "p1") (Var "p3")) (Impl (Var "p2") (Var "p4")))) (And (Var "p3") (Var "p4")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (And (Impl (Var "p1") (Var "p3")) (Impl (Var "p2") (Var "p4"))), Pair (App (Fst (Snd (Var "h")), Fst (Fst (Var "h"))), App (Snd (Snd (Var "h")), Snd (Fst (Var "h")))))))))
-  }
-
-  val thm_impl_then_and_rule : TheoremRecord = {
-    id = 259,
-    name = "thm_impl_then_and_rule",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p2") (Var "p3")) (Var "p4"))) (Impl (And (Var "p1") (Var "p3")) (Var "p4")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("hSymTrans", And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p2") (Var "p3")) (Var "p4")), Lam ("hPair", And (Var "p1") (Var "p3"), App (Snd (Var "hSymTrans"), Pair (App (Fst (Var "hSymTrans"), Fst (Var "hPair")), Snd (Var "hPair")))))))))
-  }
-
-  val thm_forall_impl_and_intro : TheoremRecord = {
-    id = 260,
-    name = "thm_forall_impl_and_intro",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", Impl (TClass) (TProp), Impl (And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p3", Var "X"))))) (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (And (App (Var "p2", Var "X")) (App (Var "p3", Var "X")))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (TProp), Lam ("hBoth", And (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p1", Var "X")) (App (Var "p3", Var "X")))), Lam ("X", TClass, Lam ("hxA", App (Var "p1", Var "X"), Pair (App (App (Fst (Var "hBoth"), Var "X"), Var "hxA"), App (App (Snd (Var "hBoth"), Var "X"), Var "hxA"))))))))
-  }
-
-  val thm_forall_impl_trans_through_and : TheoremRecord = {
-    id = 261,
-    name = "thm_forall_impl_trans_through_and",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", Impl (TClass) (TProp), Pi ("p4", Impl (TClass) (TProp), Impl (And (Pi ("X", TClass, Impl (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))) (App (Var "p3", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p4", Var "X")) (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X")))))) (Pi ("X", TClass, Impl (App (Var "p4", Var "X")) (App (Var "p3", Var "X")))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (TProp), Lam ("p4", Impl (TClass) (TProp), Lam ("h", And (Pi ("X", TClass, Impl (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))) (App (Var "p3", Var "X")))) (Pi ("X", TClass, Impl (App (Var "p4", Var "X")) (And (App (Var "p1", Var "X")) (App (Var "p2", Var "X"))))), Lam ("X", TClass, Lam ("hxD", App (Var "p4", Var "X"), App (App (Fst (Var "h"), Var "X"), App (App (Snd (Var "h"), Var "X"), Var "hxD")))))))))
-  }
-
-  val thm_impl_trans_and : TheoremRecord = {
-    id = 262,
-    name = "thm_impl_trans_and",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Lam ("hxy", Var "p1", App (Snd (Var "h"), App (Fst (Var "h"), Var "hxy")))))))
-  }
-
-  (* 263. ((P -> Q) /\ (~Q /\ P)) -> False
-     (general form of former records 148) *)
-  val thm_modus_tollens_absurd : TheoremRecord = {
-    id = 263,
-    name = "thm_modus_tollens_absurd",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (And (Impl (Var "p2") (Const "False")) (Var "p1"))) (Const "False"))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (And (Impl (Var "p2") (Const "False")) (Var "p1")), App (Fst (Snd (Var "h")), App (Fst (Var "h"), Snd (Snd (Var "h")))))))
-  }
-
-  val thm_impl_and_to_two_ors : TheoremRecord = {
-    id = 264,
-    name = "thm_impl_and_to_two_ors",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Pi ("p5", TProp, Impl (And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1")) (And (Pi ("C", TProp, Impl (Impl (Var "p2") (Var "C")) (Impl (Impl (Var "p4") (Var "C")) (Var "C")))) (Pi ("C", TProp, Impl (Impl (Var "p5") (Var "C")) (Impl (Impl (Var "p3") (Var "C")) (Var "C")))))))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("p5", TProp, Lam ("h", And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1"), Pair (Lam ("C", TProp, Lam ("fL", Impl (Var "p2") (Var "C"), Lam ("fR", Impl (Var "p4") (Var "C"), App (Var "fL", Fst (App (Fst (Var "h"), Snd (Var "h"))))))), Lam ("C", TProp, Lam ("gL", Impl (Var "p5") (Var "C"), Lam ("gR", Impl (Var "p3") (Var "C"), App (Var "gR", Snd (App (Fst (Var "h"), Snd (Var "h"))))))))))))))
-  }
-
-  val thm_impl_back_and_forth : TheoremRecord = {
-    id = 265,
-    name = "thm_impl_back_and_forth",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (And (Var "p1") (Var "p1")))) (Impl (Var "p1") (And (Var "p1") (Var "p2"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("hDiag", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (And (Var "p1") (Var "p1"))), Lam ("hxA", Var "p1", Pair (Fst (App (Snd (Var "hDiag"), App (Fst (Var "hDiag"), Var "hxA"))), App (Fst (Var "hDiag"), Var "hxA"))))))
-  }
-
-  val thm_transitive_common_upper_bound : TheoremRecord = {
-    id = 266,
-    name = "thm_transitive_common_upper_bound",
-    statement =
-      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("a", TClass, Pi ("b", TClass, Pi ("c", TClass, Pi ("d", TClass, Impl (Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z")))))) (Impl (And (And (App (App (Var "p1", Var "a"), Var "b")) (App (App (Var "p1", Var "c"), Var "b"))) (App (App (Var "p1", Var "b"), Var "d"))) (And (App (App (Var "p1", Var "a"), Var "d")) (App (App (Var "p1", Var "c"), Var "d"))))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("a", TClass, Lam ("b", TClass, Lam ("c", TClass, Lam ("d", TClass, Lam ("hTrans", Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z"))))), Lam ("hUB", And (And (App (App (Var "p1", Var "a"), Var "b")) (App (App (Var "p1", Var "c"), Var "b"))) (App (App (Var "p1", Var "b"), Var "d")), Pair (App (App (App (App (Var "hTrans", Var "a"), Var "b"), Var "d"), Pair (Fst (Fst (Var "hUB")), Snd (Var "hUB"))), App (App (App (App (Var "hTrans", Var "c"), Var "b"), Var "d"), Pair (Snd (Fst (Var "hUB")), Snd (Var "hUB")))))))))))
-  }
-
-  val thm_transitive_common_lower_bound : TheoremRecord = {
-    id = 267,
-    name = "thm_transitive_common_lower_bound",
-    statement =
-      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("a", TClass, Pi ("b", TClass, Pi ("c", TClass, Pi ("d", TClass, Impl (Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z")))))) (Impl (And (App (App (Var "p1", Var "d"), Var "b")) (And (App (App (Var "p1", Var "b"), Var "a")) (App (App (Var "p1", Var "b"), Var "c")))) (And (App (App (Var "p1", Var "d"), Var "a")) (App (App (Var "p1", Var "d"), Var "c"))))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("a", TClass, Lam ("b", TClass, Lam ("c", TClass, Lam ("d", TClass, Lam ("hTrans", Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass, Impl (And (App (App (Var "p1", Var "x"), Var "y")) (App (App (Var "p1", Var "y"), Var "z"))) (App (App (Var "p1", Var "x"), Var "z"))))), Lam ("hLB", And (App (App (Var "p1", Var "d"), Var "b")) (And (App (App (Var "p1", Var "b"), Var "a")) (App (App (Var "p1", Var "b"), Var "c"))), Pair (App (App (App (App (Var "hTrans", Var "d"), Var "b"), Var "a"), Pair (Fst (Var "hLB"), Fst (Snd (Var "hLB")))), App (App (App (App (Var "hTrans", Var "d"), Var "b"), Var "c"), Pair (Fst (Var "hLB"), Snd (Snd (Var "hLB"))))))))))))
-  }
-
-  val thm_not_conclusion_to_not_and : TheoremRecord = {
-    id = 268,
-    name = "thm_not_conclusion_to_not_and",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (Var "p3") (Const "False"))) (Impl (Var "p1") (Impl (Var "p2") (Const "False")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (Var "p3") (Const "False")), Lam ("h1", Var "p1", Lam ("h2", Var "p2", App (Snd (Var "h"), App (Fst (Var "h"), Pair (Var "h1", Var "h2")))))))))
-  }
-
-  (* 269. (((P -> Q) /\ (Q -> R)) /\ P) -> R
-     (general form of former records 156, 187) *)
-  val thm_impl_chain_apply : TheoremRecord = {
-    id = 269,
-    name = "thm_impl_chain_apply",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Var "p1")) (Var "p3")))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Var "p1"), App (Snd (Fst (Var "h")), App (Fst (Fst (Var "h")), Snd (Var "h")))))))
-  }
-
-  val thm_or_elim_common_goal : TheoremRecord = {
-    id = 270,
-    name = "thm_or_elim_common_goal",
-    statement =
-      Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p2", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p3", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("A", TClass, Impl (And (Impl (App (App (Var "p1", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))) (Impl (App (App (Var "p3", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A")))) (Impl (Pi ("C", TProp, Impl (Impl (App (App (Var "p1", Var "x"), Var "A")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "A")) (Var "C")) (Var "C")))) (App (App (Var "p2", Var "x"), Var "A")))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("A", TClass, Lam ("h", And (Impl (App (App (Var "p1", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))) (Impl (App (App (Var "p3", Var "x"), Var "A")) (App (App (Var "p2", Var "x"), Var "A"))), Lam ("hOr", Pi ("C", TProp, Impl (Impl (App (App (Var "p1", Var "x"), Var "A")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "A")) (Var "C")) (Var "C"))), App (App (App (Var "hOr", App (App (Var "p2", Var "x"), Var "A")), Fst (Var "h")), Snd (Var "h")))))))))
-  }
-
-  val thm_impl_and_intro : TheoremRecord = {
-    id = 271,
-    name = "thm_impl_and_intro",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (And (Var "p2") (Var "p3")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3")), Lam ("hx", Var "p1", Pair (App (Fst (Var "h"), Var "hx"), App (Snd (Var "h"), Var "hx")))))))
-  }
-
-  val thm_and_rule_then_rule : TheoremRecord = {
-    id = 272,
-    name = "thm_and_rule_then_rule",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Pi ("p5", TProp, Impl (And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (And (Var "p4") (Var "p3")) (Var "p5"))) (Impl (And (And (Var "p1") (Var "p2")) (Var "p4")) (Var "p5"))))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("p5", TProp, Lam ("h", And (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (And (Var "p4") (Var "p3")) (Var "p5")), Lam ("hIn", And (And (Var "p1") (Var "p2")) (Var "p4"), App (Snd (Var "h"), Pair (Snd (Var "hIn"), App (Fst (Var "h"), Fst (Var "hIn")))))))))))
-  }
-
-  (* 273. (P x /\ forall Z, (P Z -> Q Z)) -> Q x
-     (general form of former records 161, 162) *)
-  val thm_member_forall_apply : TheoremRecord = {
-    id = 273,
-    name = "thm_member_forall_apply",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("x", TClass, Impl (And (App (Var "p1", Var "x")) (Pi ("Z", TClass, Impl (App (Var "p1", Var "Z")) (App (Var "p2", Var "Z"))))) (App (Var "p2", Var "x"))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("h", And (App (Var "p1", Var "x")) (Pi ("Z", TClass, Impl (App (Var "p1", Var "Z")) (App (Var "p2", Var "Z")))), App (App (Snd (Var "h"), Var "x"), Fst (Var "h"))))))
-  }
-
-  val thm_impl_trans_keep_premise : TheoremRecord = {
-    id = 274,
-    name = "thm_impl_trans_keep_premise",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p1") (Var "p2")) (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Impl (And (Var "p1") (Var "p2")) (Var "p3")), Lam ("hxfx", Var "p1", App (Snd (Var "h"), Pair (Var "hxfx", App (Fst (Var "h"), Var "hxfx"))))))))
-  }
-
-  val thm_apply_hypothesis : TheoremRecord = {
-    id = 275,
-    name = "thm_apply_hypothesis",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", TProp, Impl (And (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Impl (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Var "p3"))) (Var "p3")))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", TProp, Lam ("h", And (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Impl (Pi ("Y", TClass, Impl (App (Var "p1", Var "Y")) (App (Var "p2", Var "Y")))) (Var "p3")), App (Snd (Var "h"), Fst (Var "h"))))))
-  }
-
-  val thm_impl_and_apply_swap : TheoremRecord = {
-    id = 276,
-    name = "thm_impl_and_apply_swap",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1")) (And (Var "p3") (Var "p2"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Var "p1"), Pair (Snd (App (Fst (Var "h"), Snd (Var "h"))), Fst (App (Fst (Var "h"), Snd (Var "h"))))))))
-  }
-
-  val thm_modus_ponens_then_impl : TheoremRecord = {
-    id = 277,
-    name = "thm_modus_ponens_then_impl",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (Impl (Var "p2") (Var "p3"))) (And (Var "p1") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Impl (Var "p1") (Var "p2"))) (Impl (Var "p2") (Var "p3")), Pair (Fst (Fst (Var "h")), App (Snd (Var "h"), App (Snd (Fst (Var "h")), Fst (Fst (Var "h")))))))))
-  }
-
-  val thm_curry : TheoremRecord = {
-    id = 278,
-    name = "thm_curry",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (Impl (And (Var "p1") (Var "p2")) (Var "p3")) (Impl (Var "p1") (Impl (Var "p2") (Var "p3")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (And (Var "p1") (Var "p2")) (Var "p3"), Lam ("hxA", Var "p1", Lam ("hxB", Var "p2", App (Var "h", Pair (Var "hxA", Var "hxB"))))))))
-  }
-
-  val thm_uncurry : TheoremRecord = {
-    id = 279,
-    name = "thm_uncurry",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (Impl (Var "p1") (Impl (Var "p2") (Var "p3"))) (Impl (And (Var "p1") (Var "p2")) (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (Var "p1") (Impl (Var "p2") (Var "p3")), Lam ("hAB", And (Var "p1") (Var "p2"), App (App (Var "h", Fst (Var "hAB")), Snd (Var "hAB")))))))
-  }
-
-  (* 280. (((P \/ (Q /\ R)) /\ ~P) /\ ~R) -> False
-     (general form of former records 171) *)
-  val thm_or_both_refuted : TheoremRecord = {
-    id = 280,
-    name = "thm_or_both_refuted",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (And (Var "p2") (Var "p3")) (Var "C")) (Var "C")))) (Impl (Var "p1") (Const "False"))) (Impl (Var "p3") (Const "False"))) (Const "False")))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Pi ("C", TProp, Impl (Impl (Var "p1") (Var "C")) (Impl (Impl (And (Var "p2") (Var "p3")) (Var "C")) (Var "C")))) (Impl (Var "p1") (Const "False"))) (Impl (Var "p3") (Const "False")), App (App (App (Fst (Fst (Var "h")), Const "False"), Snd (Fst (Var "h"))), Lam ("hR", And (Var "p2") (Var "p3"), App (Snd (Var "h"), Snd (Var "hR"))))))))
-  }
-
-  val thm_disjunctive_syllogism_under_impl : TheoremRecord = {
-    id = 281,
-    name = "thm_disjunctive_syllogism_under_impl",
-    statement =
-      Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("B2", TClass, Impl (And (Impl (App (Var "p1", Var "x")) (Pi ("C", TProp, Impl (Impl (App (Var "p2", Var "x")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "B2")) (Var "C")) (Var "C"))))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False"))) (Impl (App (Var "p1", Var "x")) (App (App (Var "p3", Var "x"), Var "B2")))))))),
-    proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B2", TClass, Lam ("h", And (Impl (App (Var "p1", Var "x")) (Pi ("C", TProp, Impl (Impl (App (Var "p2", Var "x")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "B2")) (Var "C")) (Var "C"))))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False")), Lam ("hxB1", App (Var "p1", Var "x"), App (App (App (App (Fst (Var "h"), Var "hxB1"), App (App (Var "p3", Var "x"), Var "B2")), Lam ("hxA", App (Var "p2", Var "x"), App (App (Const "pst_false_elim", App (App (Var "p3", Var "x"), Var "B2")), App (Snd (Var "h"), Pair (Var "hxB1", Var "hxA"))))), Lam ("hxB2", App (App (Var "p3", Var "x"), Var "B2"), Var "hxB2")))))))))
-  }
-
-  val thm_and3_drop_middle : TheoremRecord = {
-    id = 282,
-    name = "thm_and3_drop_middle",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Var "p3")) (And (Var "p1") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Var "p3"), Pair (Fst (Fst (Var "h")), Snd (Var "h"))))))
-  }
-
-  val thm_and3_drop_first : TheoremRecord = {
-    id = 283,
-    name = "thm_and3_drop_first",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Var "p3")) (And (Var "p2") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Var "p3"), Pair (Snd (Fst (Var "h")), Snd (Var "h"))))))
-  }
-
-  val thm_impl_and3_intro : TheoremRecord = {
-    id = 284,
-    name = "thm_impl_and3_intro",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (Var "p4"))) (Impl (Var "p1") (And (And (Var "p2") (Var "p3")) (Var "p4"))))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (Var "p4")), Lam ("huP", Var "p1", Pair (Pair (App (Fst (Fst (Var "h")), Var "huP"), App (Snd (Fst (Var "h")), Var "huP")), App (Snd (Var "h"), Var "huP"))))))))
-  }
-
-  val thm_impl_and_proj_right : TheoremRecord = {
-    id = 285,
-    name = "thm_impl_and_proj_right",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (Impl (Var "p1") (And (Var "p2") (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", Impl (Var "p1") (And (Var "p2") (Var "p3")), Lam ("hxEq", Var "p1", Snd (App (Var "h", Var "hxEq")))))))
-  }
-
-  val thm_impl_trans_three : TheoremRecord = {
-    id = 286,
-    name = "thm_impl_trans_three",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p3") (Var "p4"))) (Impl (Var "p1") (Var "p3"))) (Impl (Var "p1") (Var "p4")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p3") (Var "p4"))) (Impl (Var "p1") (Var "p3")), Lam ("huX", Var "p1", App (Snd (Fst (Var "h")), App (Snd (Var "h"), Var "huX"))))))))
-  }
-
-  val thm_and_right_impl : TheoremRecord = {
-    id = 287,
-    name = "thm_and_right_impl",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Impl (And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3"))) (Impl (Var "p1") (Var "p3"))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("h", And (And (Var "p1") (Var "p2")) (Impl (Var "p2") (Var "p3")), Lam ("hfHom", Var "p1", App (Snd (Var "h"), Snd (Fst (Var "h"))))))))
-  }
-
-  val thm_impl_and_intro_then_rule : TheoremRecord = {
-    id = 288,
-    name = "thm_impl_and_intro_then_rule",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Pi ("p3", TProp, Pi ("p4", TProp, Impl (And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (And (Var "p2") (Var "p3")) (Var "p4"))) (Impl (Var "p1") (Var "p4")))))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("p3", TProp, Lam ("p4", TProp, Lam ("h", And (And (Impl (Var "p1") (Var "p2")) (Impl (Var "p1") (Var "p3"))) (Impl (And (Var "p2") (Var "p3")) (Var "p4")), Lam ("hpOm", Var "p1", App (Snd (Var "h"), Pair (App (Fst (Fst (Var "h")), Var "hpOm"), App (Snd (Fst (Var "h")), Var "hpOm")))))))))
-  }
-
-  (* 289. ((P -> Q) /\ P) -> Q
-     (general form of former records 197) *)
-  val thm_modus_ponens_and : TheoremRecord = {
-    id = 289,
-    name = "thm_modus_ponens_and",
-    statement =
-      Pi ("p1", TProp, Pi ("p2", TProp, Impl (And (Impl (Var "p1") (Var "p2")) (Var "p1")) (Var "p2"))),
-    proofProgram =
-      Lam ("p1", TProp, Lam ("p2", TProp, Lam ("h", And (Impl (Var "p1") (Var "p2")) (Var "p1"), App (Fst (Var "h"), Snd (Var "h")))))
-  }
+  open LibraryRelations
 
   val thm_221_limit_ordinal_successor_closure_proj : TheoremRecord =
     let val a = Var "A" and b = Var "b"
@@ -8938,6 +10811,22 @@ struct
       end
   }
 
+end;
+
+(*** END MODULE: mktd3/library_recursion.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_families.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_families.ML
+  The graph model of dependent products (PiGraph).
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibraryFamilies =
+struct
+
+  open LibraryRecursion
+
   (* [WHY] #8157: Fst/Snd do not unfold a membership definition; a hypothesis
      h : f in PiGraph(B) is first ascribed its unfolded type by a typed let (as def_universal_class does
      for V), after which its four components can be projected. *)
@@ -9280,6 +11169,22 @@ struct
               Lam ("p", TClass, Pair (d1, d2)))))))))
     } end
 
+end;
+
+(*** END MODULE: mktd3/library_families.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_dunaev_pairs.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_dunaev_pairs.ML
+  The projections and the sethood of Dunaev pairs, from their definitions.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibraryDunaevPairs =
+struct
+
+  open LibraryFamilies
+
   (* ------------------------------------------------------------------------ *)
   (* #8114: the Dunaev projections derived from the MKTD3 definitions of       *)
   (* DOPair (MKTD1 def_dunaev_ordered_pair) and DunaevPr1/DunaevPr2 (dependent_eval.ML).      *)
@@ -9533,6 +11438,22 @@ struct
       proofProgram = proofFor "DunaevPr2" tag2 tag1 vB vA false
     }
   end
+
+end;
+
+(*** END MODULE: mktd3/library_dunaev_pairs.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_inductive_types.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_inductive_types.ML
+  Natural numbers, lists and trees encoded as W-types, and their comparison with the primitive types.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibraryInductiveTypes =
+struct
+
+  open LibraryDunaevPairs
 
   (* [WHY] #8226: the Peano laws and induction for the W-encoded natural numbers NatW
      (DependentEval.wDefinitions). zero <> succ and succ injective use no postulate: IsZeroW and
@@ -9901,6 +11822,38 @@ struct
     }
   end
 
+  (* Complete table of the theorem records (count: docs/MKTD3_AXIOM_FOOTPRINT.txt) *)
+  (* [WHY] #8231 (operator 2026-12-09): induction for the strict W data of MKTD2
+     (DependentEval.strictWDefinitions), derived from the MKTD3 records by renaming the W
+     constants and pst_funext (pst_funext_small, #8233); the proofs are the same terms over small arities. *)
+  local
+    (* #8233: the strict proofs use pst_funext_small; the arities are small, so it applies *)
+    val smallFunext = DependentSyntax.mapTerm (fn Const "pst_funext" => SOME (Const "pst_funext_small") | _ => NONE)
+    fun strictW (th : TheoremRecord) id name : TheoremRecord =
+      { id = id, name = name, statement = DependentEval.strictWRename (#statement th),
+        proofProgram = smallFunext (DependentEval.strictWRename (#proofProgram th)) }
+  in
+    val thm_330_natws_induction = strictW thm_303_natw_induction 330 "thm_natws_induction"
+    val thm_331_listws_induction = strictW thm_307_listw_induction 331 "thm_listws_induction"
+    val thm_332_treews_induction = strictW thm_312_treew_induction 332 "thm_treews_induction"
+  end
+
+end;
+
+(*** END MODULE: mktd3/library_inductive_types.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_definitions.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_definitions.ML
+  Small types and the definitional records of the class predicates.
+  The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
+**)
+
+structure LibraryDefinitions =
+struct
+
+  open LibraryInductiveTypes
+
   (* [WHY] #8227 (operator 2026-12-09: "justify, keep"): the primitive List and Tree are
      isomorphic to ListW and TreeW. Every round trip computes on constructors, so each proof is
      an induction whose step is congruence (one transport per recursive argument). *)
@@ -10157,21 +12110,1107 @@ struct
           proofProgram = Lam ("pre", pre Omega, App (App (noZero, zero), zeroInZero))} end
   end
 
-  (* Complete table of the theorem records (count: docs/MKTD3_AXIOM_FOOTPRINT.txt) *)
-  (* [WHY] #8231 (operator 2026-12-09): induction for the strict W data of MKTD2
-     (DependentEval.strictWDefinitions), derived from the MKTD3 records by renaming the W
-     constants and pst_funext (pst_funext_small, #8233); the proofs are the same terms over small arities. *)
-  local
-    (* #8233: the strict proofs use pst_funext_small; the arities are small, so it applies *)
-    val smallFunext = DependentSyntax.mapTerm (fn Const "pst_funext" => SOME (Const "pst_funext_small") | _ => NONE)
-    fun strictW (th : TheoremRecord) id name : TheoremRecord =
-      { id = id, name = name, statement = DependentEval.strictWRename (#statement th),
-        proofProgram = smallFunext (DependentEval.strictWRename (#proofProgram th)) }
-  in
-    val thm_330_natws_induction = strictW thm_303_natw_induction 330 "thm_natws_induction"
-    val thm_331_listws_induction = strictW thm_307_listw_induction 331 "thm_listws_induction"
-    val thm_332_treews_induction = strictW thm_312_treew_induction 332 "thm_treews_induction"
-  end
+end;
+
+(*** END MODULE: mktd3/library_definitions.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_class_algebra.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_class_algebra.ML
+  The algebra of classes: union, intersection, complement, difference, power, big union and big
+  intersection. Equations are proved by extensionality; `classEquation` and `routine` search for
+  the propositional part and return a proof term, which the checker checks like any other.
+**)
+
+structure LibraryClassAlgebra =
+struct
+
+  open LibraryDefinitions
+
+  val A = Var "A" and B = Var "B" and C = Var "C" and x = Var "x" and z = Var "z"
+  fun Complement a = Kappa "c" (Not (In (Var "c") a))
+  fun Difference a b = Kappa "d" (And (In (Var "d") a) (Not (In (Var "d") b)))
+
+  fun equation id name xs lhs rhs =
+    record id name (forallClasses xs (Eq lhs rhs)) (classEquation 3 xs lhs rhs)
+  fun provedBySearch id name depth xs statement =
+    record id name (forallClasses xs statement) (routine depth (forallClasses xs statement))
+
+  (* the lattice of classes *)
+  val thm_inter_comm = equation 400 "thm_inter_comm" ["A", "B"] (BinInter A B) (BinInter B A)
+  val thm_union_comm = equation 401 "thm_union_comm" ["A", "B"] (BinUnion A B) (BinUnion B A)
+  val thm_inter_assoc_eq = equation 402 "thm_inter_assoc_eq" ["A", "B", "C"] (BinInter (BinInter A B) C) (BinInter A (BinInter B C))
+  val thm_union_assoc = equation 403 "thm_union_assoc" ["A", "B", "C"] (BinUnion (BinUnion A B) C) (BinUnion A (BinUnion B C))
+  val thm_inter_idem = equation 404 "thm_inter_idem" ["A"] (BinInter A A) A
+  val thm_union_idem = equation 405 "thm_union_idem" ["A"] (BinUnion A A) A
+  val thm_inter_absorbs_union = equation 406 "thm_inter_absorbs_union" ["A", "B"] (BinInter A (BinUnion A B)) A
+  val thm_union_absorbs_inter = equation 407 "thm_union_absorbs_inter" ["A", "B"] (BinUnion A (BinInter A B)) A
+  val thm_inter_distrib_union = equation 408 "thm_inter_distrib_union" ["A", "B", "C"]
+    (BinInter A (BinUnion B C)) (BinUnion (BinInter A B) (BinInter A C))
+  val thm_union_distrib_inter_eq = equation 409 "thm_union_distrib_inter_eq" ["A", "B", "C"]
+    (BinUnion A (BinInter B C)) (BinInter (BinUnion A B) (BinUnion A C))
+  val thm_union_emptyset = equation 410 "thm_union_emptyset" ["A"] (BinUnion A EmptySet) A
+  val thm_inter_emptyset = equation 411 "thm_inter_emptyset" ["A"] (BinInter A EmptySet) EmptySet
+  val thm_inter_universal_class = equation 412 "thm_inter_universal_class" ["A"] (BinInter A UnivV) A
+  val thm_union_universal_class = equation 413 "thm_union_universal_class" ["A"] (BinUnion A UnivV) UnivV
+
+  (* complement and difference *)
+  val thm_complement_involutive = equation 414 "thm_complement_involutive" ["A"] (Complement (Complement A)) A
+  val thm_inter_complement = equation 415 "thm_inter_complement" ["A"] (BinInter A (Complement A)) EmptySet
+  val thm_union_complement = equation 416 "thm_union_complement" ["A"] (BinUnion A (Complement A)) UnivV
+  val thm_complement_union = equation 417 "thm_complement_union" ["A", "B"]
+    (Complement (BinUnion A B)) (BinInter (Complement A) (Complement B))
+  val thm_complement_inter = equation 418 "thm_complement_inter" ["A", "B"]
+    (Complement (BinInter A B)) (BinUnion (Complement A) (Complement B))
+  val thm_complement_emptyset = equation 419 "thm_complement_emptyset" [] (Complement EmptySet) UnivV
+  val thm_complement_universal_class = equation 420 "thm_complement_universal_class" [] (Complement UnivV) EmptySet
+  val thm_difference_as_inter = equation 421 "thm_difference_as_inter" ["A", "B"] (Difference A B) (BinInter A (Complement B))
+  val thm_difference_self = equation 422 "thm_difference_self" ["A"] (Difference A A) EmptySet
+  val thm_difference_union = equation 423 "thm_difference_union" ["A", "B", "C"]
+    (Difference A (BinUnion B C)) (BinInter (Difference A B) (Difference A C))
+  val thm_difference_inter = equation 424 "thm_difference_inter" ["A", "B", "C"]
+    (Difference A (BinInter B C)) (BinUnion (Difference A B) (Difference A C))
+  val thm_union_difference = equation 425 "thm_union_difference" ["A", "B"] (BinUnion (Difference A B) B) (BinUnion A B)
+  val thm_inter_difference_disjoint = equation 426 "thm_inter_difference_disjoint" ["A", "B"] (BinInter (Difference A B) B) EmptySet
+
+  (* pairs *)
+  val thm_upair_comm = equation 427 "thm_upair_comm" ["A", "B"] (UPair A B) (UPair B A)
+
+  (* the order by inclusion *)
+  val thm_subset_inter = provedBySearch 430 "thm_subset_inter" 3 ["A", "B", "C"]
+    (Iff (Subset C (BinInter A B)) (And (Subset C A) (Subset C B)))
+  val thm_union_subset = provedBySearch 431 "thm_union_subset" 3 ["A", "B", "C"]
+    (Iff (Subset (BinUnion A B) C) (And (Subset A C) (Subset B C)))
+  val thm_inter_monotone = provedBySearch 432 "thm_inter_monotone" 3 ["A", "B", "C"]
+    (Impl (Subset A B) (Subset (BinInter A C) (BinInter B C)))
+  val thm_union_monotone = provedBySearch 433 "thm_union_monotone" 3 ["A", "B", "C"]
+    (Impl (Subset A B) (Subset (BinUnion A C) (BinUnion B C)))
+  val thm_complement_antitone = provedBySearch 434 "thm_complement_antitone" 3 ["A", "B"]
+    (Impl (Subset A B) (Subset (Complement B) (Complement A)))
+  val thm_big_union_monotone = provedBySearch 435 "thm_big_union_monotone" 4 ["A", "B"]
+    (Impl (Subset A B) (Subset (UnionOf A) (UnionOf B)))
+  val thm_big_inter_antitone = provedBySearch 436 "thm_big_inter_antitone" 4 ["A", "B"]
+    (Impl (Subset A B) (Subset (InterOf B) (InterOf A)))
+  val thm_member_subset_big_union = provedBySearch 437 "thm_member_subset_big_union" 3 ["A", "x"]
+    (Impl (In x A) (Subset x (UnionOf A)))
+  val thm_big_inter_subset_member = provedBySearch 438 "thm_big_inter_subset_member" 3 ["A", "x"]
+    (Impl (In x A) (Subset (InterOf A) x))
+  val thm_power_monotone = provedBySearch 439 "thm_power_monotone" 4 ["A", "B"]
+    (Impl (Subset A B) (Subset (Power A) (Power B)))
+  val thm_big_union_least = provedBySearch 440 "thm_big_union_least" 4 ["A", "B"]
+    (Impl (Forall "x" TClass (Impl (In x A) (Subset x B))) (Subset (UnionOf A) B))
+
+  val setRecords : TheoremRecord list = [
+    thm_inter_comm, thm_union_comm, thm_inter_assoc_eq, thm_union_assoc, thm_inter_idem,
+    thm_union_idem, thm_inter_absorbs_union, thm_union_absorbs_inter, thm_inter_distrib_union,
+    thm_union_distrib_inter_eq, thm_union_emptyset, thm_inter_emptyset, thm_inter_universal_class,
+    thm_union_universal_class, thm_complement_involutive, thm_inter_complement,
+    thm_union_complement, thm_complement_union, thm_complement_inter, thm_complement_emptyset,
+    thm_complement_universal_class, thm_difference_as_inter, thm_difference_self,
+    thm_difference_union, thm_difference_inter, thm_union_difference,
+    thm_inter_difference_disjoint, thm_upair_comm,
+    thm_subset_inter, thm_union_subset, thm_inter_monotone, thm_union_monotone,
+    thm_complement_antitone, thm_big_union_monotone, thm_big_inter_antitone,
+    thm_member_subset_big_union, thm_big_inter_subset_member, thm_power_monotone,
+    thm_big_union_least
+  ]
+
+end;
+
+(*** END MODULE: mktd3/library_class_algebra.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_ordinals.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_ordinals.ML
+  Membership is well founded (from axm_regularity), and the order of the ordinals: trichotomy,
+  least elements, transfinite induction, successors, unions and intersections of ordinals.
+**)
+
+structure LibraryOrdinals =
+struct
+
+  open LibraryClassAlgebra
+
+  val a = Var "a" and b = Var "b" and c = Var "c" and m = Var "m" and y = Var "y"
+  val h = Var "h" and k = Var "k"
+  val classPredicate = Pi ("_", TClass, TProp)
+  val P = Var "P"
+  fun Or3 p q r = Or p (Or q r)
+  fun lam v ty body = Lam (v, ty, body)
+  (* classes x in a class: Pi x. x in c -> body *)
+  fun ForallIn v c body = Forall v TClass (Impl (In (Var v) c) body)
+  fun existsIn v c body = ("" ^ v, TClass, And (In (Var v) c) body)
+  fun ExistsIn v c body = Exists v TClass (And (In (Var v) c) body)
+
+  (* ta : Trans a, hb : b in a, hz : z in b give z in a *)
+  fun transMember a ta b hb z hz = useSubset b a (apply (unfolded (Trans a) ta) [b, hb]) z hz
+  (* ho : Ord a, hb : b in a give Trans b *)
+  fun memberTrans ho b hb = apply (Snd ho) [b, hb]
+  (* ho : Ord a, hb : b in a give Ord b *)
+  fun memberOrd a ho b hb =
+    asT (Ord b) (asT (And (Trans b) (ForallIn "B'" b (Trans (Var "B'"))))
+      (Pair (memberTrans ho b hb,
+        lam "B'" TClass (lam "hB'" (In (Var "B'") b)
+          (memberTrans ho (Var "B'") (transMember a (Fst ho) b hb (Var "B'") (Var "hB'")))))))
+  fun inOn a hs ho = asT (In a On) (asT (And (IsSet a) (Ord a)) (Pair (hs, ho)))
+  fun memberOn a ho b hb = inOn b (isSetBy b a hb) (memberOrd a ho b hb)
+
+  (* ---- well-foundedness of membership ---- *)
+
+  val hereditaryPredicate =
+    Forall "x" TClass (Impl (IsSet x) (Impl (ForallIn "y" x (App (P, y))) (App (P, x))))
+  val thm_membership_induction = record 500 "thm_membership_induction"
+    (Forall "P" classPredicate (Impl hereditaryPredicate (Forall "x" TClass (Impl (IsSet x) (App (P, x))))))
+    (let
+       val X = Kappa "k" (App (P, Var "k"))
+       val step = lam "z" TClass (lam "h" (In z (Power X))
+         (inClass z X (Fst h) (apply (Var "H") [z, Fst h,
+           lam "y" TClass (lam "hy" (In y z) (Snd (useSubset z X (Snd h) y (Var "hy"))))])))
+     in
+       lam "P" classPredicate (lam "H" hereditaryPredicate (lam "x" TClass (lam "hs" (IsSet x)
+         (Snd (useSubset UnivV X (apply (Const "axm_regularity") [X, asT (Subset (Power X) X) step]) x
+                 (inClass x UnivV (Var "hs") TrueIntro))))))
+     end)
+  (* induct (v, body) step x hs : body[x/v] *)
+  fun induct (v, body) step x hs = cite thm_membership_induction [lam v TClass body, step, x, hs]
+  fun at (v, body) t = eval [] (subst v t body)
+  (* the induction step: fix w with hs : Set w and ih : forall y in w. body[y] *)
+  fun inductionStep (v, body) w hs ih inner =
+    lam w TClass (lam hs (IsSet (Var w)) (lam ih (ForallIn "y" (Var w) (at (v, body) (Var "y"))) inner))
+
+  val thm_no_class_in_itself = record 501 "thm_no_class_in_itself"
+    (Forall "x" TClass (Not (In x x)))
+    (let val p = ("w", Not (In (Var "w") (Var "w")))
+     in lam "x" TClass (lam "h" (In x x) (App (induct p
+          (inductionStep p "v" "hs" "ih" (lam "e" (In (Var "v") (Var "v"))
+             (apply (Var "ih") [Var "v", Var "e", Var "e"]))) x (isSetBy x x h), h)))
+     end)
+
+  val thm_no_two_cycle = record 502 "thm_no_two_cycle"
+    (forallClasses ["x", "y"] (Impl (In x y) (Not (In y x))))
+    (let val p = ("w", Forall "u" TClass (Impl (In (Var "w") (Var "u")) (Not (In (Var "u") (Var "w")))))
+     in lam "x" TClass (lam "y" TClass (lam "h" (In x y)
+          (apply (induct p (inductionStep p "v" "hs" "ih" (lam "u" TClass (lam "e" (In (Var "v") (Var "u"))
+             (lam "f" (In (Var "u") (Var "v"))
+                (apply (Var "ih") [Var "u", Var "f", Var "v", Var "f", Var "e"])))))
+             x (isSetBy x y h)) [y, h])))
+     end)
+
+  val thm_no_three_cycle = record 503 "thm_no_three_cycle"
+    (forallClasses ["x", "y", "z"] (Impl (In x y) (Impl (In y z) (Not (In z x)))))
+    (let val w = Var "w" and u = Var "u" and t = Var "t" and v = Var "v"
+         val p = ("w", forallClasses ["u", "t"] (Impl (In w u) (Impl (In u t) (Not (In t w)))))
+     in lam "x" TClass (lam "y" TClass (lam "z" TClass (lam "h" (In x y)
+          (apply (induct p (inductionStep p "v" "hs" "ih" (lamClasses ["u", "t"]
+              (lam "e" (In v u) (lam "f" (In u t) (lam "g" (In t v)
+                 (apply (Var "ih") [t, Var "g", v, u, Var "g", Var "e", Var "f"])))))) x (isSetBy x y h)) [y, z, h]))))
+     end)
+
+  fun irreflexive x p = cite thm_no_class_in_itself [x, p]
+
+  val thm_universal_class_proper = record 504 "thm_universal_class_proper"
+    (IsProper UnivV)
+    (asT (IsProper UnivV) (lam "h" (IsSet UnivV) (irreflexive UnivV (inClass UnivV UnivV h TrueIntro))))
+
+  (* every nonempty class has a member that is minimal for membership *)
+  fun disjointFrom A m = ForallIn "y" m (Not (In y A))
+  val thm_minimal_member = record 505 "thm_minimal_member"
+    (Forall "A" TClass (Impl (Exists "x" TClass (In x A)) (ExistsIn "m" A (disjointFrom A m))))
+    (let val goal = ExistsIn "m" A (disjointFrom A m)
+         val p = ("w", Not (In (Var "w") A))
+     in lam "A" TClass (lam "h" (Exists "x" TClass (In x A)) (byContradiction goal "n"
+          (ExElim h (Const "False") ("x", TClass, In x A) "hx"
+            (App (induct p (inductionStep p "v" "hs" "ih" (lam "e" (In (Var "v") A)
+               (App (Var "n", ExIntro (existsIn "m" A (disjointFrom A m)) (Var "v") (asT (And (In (Var "v") A) (disjointFrom A (Var "v")))
+                   (Pair (Var "e", Var "ih")))))))
+               x (isSetBy x A (Var "hx")), Var "hx")))))
+     end)
+
+  (* ---- members, intersections and unions of ordinals ---- *)
+
+  val thm_member_of_ordinal = record 510 "thm_member_of_ordinal"
+    (forallClasses ["a", "b"] (Impl (Ord a) (Impl (In b a) (Ord b))))
+    (lamClasses ["a", "b"] (lam "h" (Ord a) (lam "k" (In b a) (memberOrd a h b k))))
+
+  val thm_ordinals_transitive = record 511 "thm_ordinals_transitive" (Trans On)
+    (asT (Trans On) (lam "a" TClass (lam "h" (In a On)
+      (asT (Subset a On) (lam "b" TClass (lam "k" (In b a) (memberOn a (Snd h) b k)))))))
+
+  val thm_ordinals_is_ordinal = record 512 "thm_ordinals_is_ordinal" (Ord On)
+    (asT (Ord On) (asT (And (Trans On) (ForallIn "B" On (Trans B))) (Pair (#proofProgram thm_ordinals_transitive,
+      lam "B" TClass (lam "h" (In B On) (Fst (Snd h)))))))
+
+  val thm_ordinals_proper = record 513 "thm_ordinals_proper" (IsProper On)
+    (asT (IsProper On) (lam "h" (IsSet On)
+      (irreflexive On (inOn On h (#proofProgram thm_ordinals_is_ordinal)))))
+
+  val thm_ordinal_iff_transitive_class_of_ordinals = record 514 "thm_ordinal_iff_transitive_class_of_ordinals"
+    (Forall "a" TClass (Iff (Ord a) (And (Trans a) (Subset a On))))
+    (lam "a" TClass (asT (Iff (Ord a) (And (Trans a) (Subset a On))) (Pair (
+      lam "h" (Ord a) (asT (And (Trans a) (Subset a On)) (Pair (Fst h,
+        asT (Subset a On) (lam "b" TClass (lam "k" (In b a) (memberOn a h b k)))))),
+      lam "h" (And (Trans a) (Subset a On))
+        (asT (Ord a) (asT (And (Trans a) (ForallIn "B" a (Trans B))) (Pair (Fst h,
+          lam "B" TClass (lam "k" (In B a) (Fst (Snd (useSubset a On (Snd h) B k)))))))))))) 
+
+  val allOrdinals = ForallIn "y" A (Ord y)
+  val thm_big_union_of_ordinals = record 515 "thm_big_union_of_ordinals"
+    (Forall "A" TClass (Impl allOrdinals (Ord (UnionOf A))))
+    (let
+       val member = ("y", TClass, And (In y A) (In (Var "B") y))
+       fun memberAt t = ("y", TClass, And (In y A) (In t y))
+       val U = UnionOf A
+       fun elim p t goal inner = apply (asT (Exists "y" TClass (#3 (memberAt t))) p) [goal, lam "y" TClass (lam "hy" (#3 (memberAt t)) inner)]
+       val trans = lam "B" TClass (lam "k" (In B U)
+         (elim (Var "k") B (Subset B U) (asT (Subset B U) (lam "z" TClass (lam "hz" (In z B)
+            (asT (In z U) (ExIntro (memberAt z) y (asT (And (In y A) (In z y)) (Pair (Fst (Var "hy"),
+               transMember y (Fst (apply h [y, Fst (Var "hy")])) B (Snd (Var "hy")) z (Var "hz")))))))))))
+       val members = lam "B" TClass (lam "k" (In B U)
+         (elim (Var "k") B (Trans B) (memberTrans (apply h [y, Fst (Var "hy")]) B (Snd (Var "hy")))))
+     in
+       lam "A" TClass (lam "h" allOrdinals (asT (Ord U) (asT (And (Trans U) (ForallIn "B" U (Trans B)))
+         (Pair (asT (Trans U) trans, members)))))
+     end)
+
+  val thm_big_inter_of_ordinals = record 516 "thm_big_inter_of_ordinals"
+    (forallClasses ["A", "c"] (Impl (In c A) (Impl allOrdinals (Ord (InterOf A)))))
+    (let
+       val I = InterOf A
+       val trans = lam "B" TClass (lam "k" (In B I) (asT (Subset B I) (lam "z" TClass (lam "hz" (In z B)
+         (inClass z I (isSetBy z B (Var "hz")) (lam "y" TClass (lam "hy" (In y A)
+            (transMember y (Fst (apply h [y, Var "hy"])) B (apply (Snd k) [y, Var "hy"]) z (Var "hz")))))))))
+       val members = lam "B" TClass (lam "k" (In B I)
+         (memberTrans (apply h [c, Var "hc"]) B (apply (Snd k) [c, Var "hc"])))
+     in
+       lamClasses ["A", "c"] (lam "hc" (In c A) (lam "h" allOrdinals (asT (Ord I)
+         (asT (And (Trans I) (ForallIn "B" I (Trans B))) (Pair (asT (Trans I) trans, members))))))
+     end)
+
+  (* ---- comparison of ordinals ---- *)
+
+  (* [WHY] Two inductions on membership: the outer one over a (for every b), the inner one over b.
+     If neither a in b nor b in a, then a and b have the same members by the two hypotheses. *)
+  val thm_ordinal_trichotomy = record 520 "thm_ordinal_trichotomy"
+    (forallClasses ["a", "b"] (Impl (In a On) (Impl (In b On) (Or3 (In a b) (Eq a b) (In b a)))))
+    (let
+       val u = Var "u" and v = Var "v"
+       fun tri s t = Or3 (In s t) (Eq s t) (In t s)
+       val outer = ("w", Impl (Ord (Var "w")) (ForallIn "b" On (tri (Var "w") b)))
+       val inner = ("w", Impl (Ord (Var "w")) (tri u (Var "w")))
+       val no = Var "no"
+       (* no : not (tri u v) *)
+       val notIn = lam "e" (In u v) (App (no, orIntro (In u v) (Or (Eq u v) (In v u)) true (Var "e")))
+       val notIn' = lam "e" (In v u) (App (no, orIntro (In u v) (Or (Eq u v) (In v u)) false (orIntro (Eq u v) (In v u) false (Var "e"))))
+       fun cases s t p goal l e r = orElim (In s t) (Or (Eq s t) (In t s)) p goal (lam "c1" (In s t) l)
+         (lam "c2" (Or (Eq s t) (In t s)) (orElim (Eq s t) (In t s) (Var "c2") goal (lam "c3" (Eq s t) e) (lam "c4" (In t s) r)))
+       val forward = lam "hx" (In x u)
+         (cases x v (apply (Var "ihu") [x, Var "hx", memberOrd u (Var "ou") x (Var "hx"), v, inOn v (Var "sv") (Var "ov")]) (In x v)
+            (Var "c1")
+            (exFalso (In x v) (App (notIn', rewrite ("q", In (Var "q") u) x v (Var "c3") (Var "hx"))))
+            (exFalso (In x v) (App (notIn', transMember u (Fst (Var "ou")) x (Var "hx") v (Var "c4")))))
+       val backward = lam "hx" (In x v)
+         (cases u x (apply (Var "ihv") [x, Var "hx", memberOrd v (Var "ov") x (Var "hx")]) (In x u)
+            (exFalso (In x u) (App (notIn, transMember v (Fst (Var "ov")) x (Var "hx") u (Var "c1"))))
+            (exFalso (In x u) (App (notIn, rewrite ("q", In (Var "q") v) x u (eqSym u x (Var "c3")) (Var "hx"))))
+            (Var "c4"))
+       val same = byExtensionality u v (lam "x" TClass (asT (Iff (In x u) (In x v)) (Pair (forward, backward))))
+       val innerStep = inductionStep inner "v" "sv" "ihv" (lam "ov" (Ord v)
+         (byContradiction (tri u v) "no"
+            (App (no, orIntro (In u v) (Or (Eq u v) (In v u)) false (orIntro (Eq u v) (In v u) true same)))))
+       val outerStep = inductionStep outer "u" "su" "ihu" (lam "ou" (Ord u) (lam "b" TClass (lam "hb" (In b On)
+         (App (induct inner innerStep b (Fst (Var "hb")), Snd (Var "hb"))))))
+     in
+       lamClasses ["a", "b"] (lam "h" (In a On) (lam "k" (In b On)
+         (apply (induct outer outerStep a (Fst h)) [Snd h, b, k])))
+     end)
+  (* cases on the order of a and b; the branches may use c1 : a in b, c3 : a = b, c4 : b in a *)
+  fun compareOrdinals s t hs ht goal l e r =
+    orElim (In s t) (Or (Eq s t) (In t s)) (cite thm_ordinal_trichotomy [s, t, hs, ht]) goal (lam "c1" (In s t) l)
+      (lam "c2" (Or (Eq s t) (In t s)) (orElim (Eq s t) (In t s) (Var "c2") goal (lam "c3" (Eq s t) e) (lam "c4" (In t s) r)))
+
+  val thm_ordinal_subset_is_less_or_equal = record 521 "thm_ordinal_subset_is_less_or_equal"
+    (forallClasses ["a", "b"] (Impl (In a On) (Impl (In b On) (Impl (Subset a b) (Or (In a b) (Eq a b))))))
+    (lamClasses ["a", "b"] (lam "ha" (In a On) (lam "hb" (In b On) (lam "s" (Subset a b)
+      (compareOrdinals a b (Var "ha") (Var "hb") (Or (In a b) (Eq a b))
+        (orIntro (In a b) (Eq a b) true (Var "c1"))
+        (orIntro (In a b) (Eq a b) false (Var "c3"))
+        (exFalso (Or (In a b) (Eq a b)) (irreflexive b (useSubset a b (Var "s") b (Var "c4")))))))))
+
+  val subsetRefl = fn t => asT (Subset t t) (lam "z" TClass (lam "hz" (In z t) (Var "hz")))
+  fun memberSubset a b hb k = (* hb : b in On, k : a in b *) apply (unfolded (Trans b) (Fst (Snd hb))) [a, k]
+
+  val thm_ordinals_comparable_by_inclusion = record 522 "thm_ordinals_comparable_by_inclusion"
+    (forallClasses ["a", "b"] (Impl (In a On) (Impl (In b On) (Or (Subset a b) (In b a)))))
+    (lamClasses ["a", "b"] (lam "ha" (In a On) (lam "hb" (In b On)
+      (compareOrdinals a b (Var "ha") (Var "hb") (Or (Subset a b) (In b a))
+        (orIntro (Subset a b) (In b a) true (memberSubset a b (Var "hb") (Var "c1")))
+        (orIntro (Subset a b) (In b a) true (rewrite ("q", Subset a (Var "q")) a b (Var "c3") (subsetRefl a)))
+        (orIntro (Subset a b) (In b a) false (Var "c4"))))))
+  fun subsetOrMember a b ha hb = cite thm_ordinals_comparable_by_inclusion [a, b, ha, hb]
+
+  val thm_least_ordinal = record 523 "thm_least_ordinal"
+    (Forall "A" TClass (Impl (Subset A On) (Impl (Exists "x" TClass (In x A))
+      (ExistsIn "m" A (ForallIn "y" A (Subset m y))))))
+    (let
+       val goal = ExistsIn "m" A (ForallIn "y" A (Subset m y))
+       fun on t p = useSubset A On (Var "s") t p
+     in
+       lam "A" TClass (lam "s" (Subset A On) (lam "h" (Exists "x" TClass (In x A))
+         (ExElim (cite thm_minimal_member [A, h]) goal (existsIn "m" A (disjointFrom A m)) "hm"
+           (ExIntro (existsIn "m" A (ForallIn "y" A (Subset m y))) m
+             (asT (And (In m A) (ForallIn "y" A (Subset m y))) (Pair (Fst (Var "hm"),
+               lam "y" TClass (lam "hy" (In y A)
+                 (orElim (Subset m y) (In y m) (subsetOrMember m y (on m (Fst (Var "hm"))) (on y (Var "hy"))) (Subset m y)
+                   (lam "l" (Subset m y) (Var "l"))
+                   (lam "r" (In y m) (exFalso (Subset m y) (apply (Snd (Var "hm")) [y, Var "r", Var "hy"])))))))))))) 
+     end)
+
+  val ordinalStep = ForallIn "a" On (Impl (ForallIn "b" a (App (P, b))) (App (P, a)))
+  val thm_transfinite_induction = record 524 "thm_transfinite_induction"
+    (Forall "P" classPredicate (Impl ordinalStep (ForallIn "a" On (App (P, a)))))
+    (let val p = ("w", Impl (In (Var "w") On) (App (P, Var "w")))
+     in lam "P" classPredicate (lam "H" ordinalStep (lam "a" TClass (lam "h" (In a On)
+          (App (induct p (inductionStep p "v" "hs" "ih" (lam "o" (In (Var "v") On)
+            (apply (Var "H") [Var "v", Var "o", lam "b" TClass (lam "hb" (In b (Var "v"))
+               (apply (Var "ih") [b, Var "hb", memberOn (Var "v") (Snd (Var "o")) b (Var "hb")]))])))
+            a (Fst h), h)))))
+     end)
+
+  val thm_ordinal_class_is_ordinal_or_on = record 525 "thm_ordinal_class_is_ordinal_or_on"
+    (Forall "a" TClass (Impl (Ord a) (Or (In a On) (Eq a On))))
+    (let
+       val goal = Or (In a On) (Eq a On)
+       val inOrdinals = lam "x" TClass (lam "hx" (In x a) (memberOn a (Var "o") x (Var "hx")))
+       val notOn = lam "e" (In a On) (App (Var "n", orIntro (In a On) (Eq a On) true (Var "e")))
+       (* x in On outside a would make a a subclass of the set x *)
+       val covers = lam "hx" (In x On) (byContradiction (In x a) "q"
+         (App (notOn, inOn a (apply (Const "axm_heredity") [a, x, asT (And (Subset a x) (IsSet x)) (Pair (
+            asT (Subset a x) (lam "z" TClass (lam "hz" (In z a)
+              (compareOrdinals z x (memberOn a (Var "o") z (Var "hz")) (Var "hx") (In z x)
+                (Var "c1")
+                (exFalso (In z x) (App (Var "q", rewrite ("p", In (Var "p") a) z x (Var "c3") (Var "hz"))))
+                (exFalso (In z x) (App (Var "q", transMember a (Fst (Var "o")) z (Var "hz") x (Var "c4"))))))),
+            Fst (Var "hx")))]) (Var "o"))))
+       val same = byExtensionality a On (lam "x" TClass (asT (Iff (In x a) (In x On)) (Pair (App (inOrdinals, x), covers))))
+     in
+       lam "a" TClass (lam "o" (Ord a) (byContradiction goal "n" (App (Var "n", orIntro (In a On) (Eq a On) false same))))
+     end)
+
+  (* ---- successors ---- *)
+
+  (* membership in a u {a}, introduction and elimination *)
+  fun succTy z a = Or (In z a) (And (IsSet a) (Eq z a))
+  fun inSuccLeft z a p = asT (In z (Successor a)) (asT (succTy z a) (orIntro (In z a) (And (IsSet a) (Eq z a)) true p))
+  fun inSuccSelf a hs = asT (In a (Successor a)) (asT (succTy a a)
+    (orIntro (In a a) (And (IsSet a) (Eq a a)) false (asT (And (IsSet a) (Eq a a)) (Pair (hs, Refl a)))))
+  fun succElimWith (n1, n2) z a p goal l r = orElim (In z a) (And (IsSet a) (Eq z a)) (asT (succTy z a) p) goal
+    (lam n1 (In z a) l) (lam n2 (And (IsSet a) (Eq z a)) r)
+  val succElim = succElimWith ("s1", "s2")
+
+  val thm_member_of_successor = record 530 "thm_member_of_successor"
+    (Forall "a" TClass (Impl (IsSet a) (In a (Successor a))))
+    (lam "a" TClass (lam "h" (IsSet a) (inSuccSelf a h)))
+
+  val thm_successor_not_equal = record 531 "thm_successor_not_equal"
+    (Forall "a" TClass (Impl (IsSet a) (Not (Eq (Successor a) a))))
+    (lam "a" TClass (lam "h" (IsSet a) (lam "e" (Eq (Successor a) a)
+      (irreflexive a (rewrite ("q", In a (Var "q")) (Successor a) a (Var "e") (inSuccSelf a h))))))
+
+  val thm_successor_injective = record 532 "thm_successor_injective"
+    (forallClasses ["a", "b"] (Impl (IsSet a) (Impl (IsSet b) (Impl (Eq (Successor a) (Successor b)) (Eq a b)))))
+    (lamClasses ["a", "b"] (lam "ha" (IsSet a) (lam "hb" (IsSet b) (lam "e" (Eq (Successor a) (Successor b))
+      (succElim a b (rewrite ("q", In a (Var "q")) (Successor a) (Successor b) (Var "e") (inSuccSelf a (Var "ha"))) (Eq a b)
+        (succElimWith ("t1", "t2") b a (rewrite ("q", In b (Var "q")) (Successor b) (Successor a) (eqSym (Successor a) (Successor b) (Var "e")) (inSuccSelf b (Var "hb"))) (Eq a b)
+          (exFalso (Eq a b) (cite thm_no_two_cycle [b, a, Var "t1", Var "s1"]))
+          (eqSym b a (Snd (Var "t2"))))
+        (Snd (Var "s2")))))))
+
+  val thm_successor_least = record 533 "thm_successor_least"
+    (forallClasses ["a", "b"] (Impl (Ord b) (Impl (In a b) (Subset (Successor a) b))))
+    (lamClasses ["a", "b"] (lam "o" (Ord b) (lam "h" (In a b) (asT (Subset (Successor a) b) (lam "z" TClass (lam "hz" (In z (Successor a))
+      (succElim z a (Var "hz") (In z b)
+        (transMember b (Fst (Var "o")) a h z (Var "s1"))
+        (rewrite ("q", In (Var "q") b) a z (eqSym z a (Snd (Var "s2"))) h))))))))
+
+  fun successorOn a ha =
+    inOn (Successor a) (apply (Const "pst_ord_succ_set") [a, Fst ha]) (apply (Const "pst_ord_succ_ord") [a, asT (And (IsSet a) (Ord a)) (Pair (Fst ha, Snd ha))])
+  val thm_successor_is_ordinal = record 534 "thm_successor_is_ordinal"
+    (ForallIn "a" On (In (Successor a) On))
+    (lam "a" TClass (lam "h" (In a On) (successorOn a h)))
+
+  val thm_successor_monotone = record 535 "thm_successor_monotone"
+    (forallClasses ["a", "b"] (Impl (In b On) (Impl (In a b) (In (Successor a) (Successor b)))))
+    (lamClasses ["a", "b"] (lam "hb" (In b On) (lam "h" (In a b)
+      (orElim (In (Successor a) b) (Eq (Successor a) b)
+        (cite thm_ordinal_subset_is_less_or_equal [Successor a, b, successorOn a (memberOn b (Snd (Var "hb")) a h), Var "hb",
+           cite thm_successor_least [a, b, Snd (Var "hb"), h]])
+        (In (Successor a) (Successor b))
+        (lam "l" (In (Successor a) b) (inSuccLeft (Successor a) b (Var "l")))
+        (lam "e" (Eq (Successor a) b) (rewrite ("q", In (Var "q") (Successor b)) b (Successor a) (eqSym (Successor a) b (Var "e"))
+           (inSuccSelf b (Fst (Var "hb")))))))))
+
+  val thm_union_of_successor = record 536 "thm_union_of_successor"
+    (Forall "a" TClass (Impl (IsSet a) (Impl (Trans a) (Eq (UnionOf (Successor a)) a))))
+    (let
+       val U = UnionOf (Successor a)
+       fun member t = And (In y (Successor a)) (In t y)
+     in
+       lam "a" TClass (lam "hs" (IsSet a) (lam "ta" (Trans a) (byExtensionality U a (lam "z" TClass
+         (asT (Iff (In z U) (In z a)) (Pair (
+           lam "h" (In z U) (apply (asT (Exists "y" TClass (member z)) h) [In z a, lam "y" TClass (lam "hy" (member z)
+             (succElim y a (Fst (Var "hy")) (In z a)
+               (transMember a (Var "ta") y (Var "s1") z (Snd (Var "hy")))
+               (rewrite ("q", In z (Var "q")) y a (Snd (Var "s2")) (Snd (Var "hy")))))]),
+           lam "h" (In z a) (asT (In z U) (ExIntro ("y", TClass, member z) a
+             (asT (And (In a (Successor a)) (In z a)) (Pair (inSuccSelf a (Var "hs"), h)))))))))))) 
+     end)
+
+  val thm_ordinal_successor_or_limit = record 537 "thm_ordinal_successor_or_limit"
+    (ForallIn "a" On (Or (ExistsIn "b" a (Eq a (Successor b))) (App (Const "LimitOrd", a))))
+    (let
+       val left = ExistsIn "b" a (Eq a (Successor b))
+       val limit = App (Const "LimitOrd", a)
+       val goal = Or left limit
+       val no = fn p => App (Var "n", orIntro left limit true p)
+       val closed = lam "b" TClass (lam "hb" (In b a)
+         (orElim (In (Successor b) a) (Eq (Successor b) a)
+           (cite thm_ordinal_subset_is_less_or_equal [Successor b, a, successorOn b (memberOn a (Snd h) b (Var "hb")), h,
+              cite thm_successor_least [b, a, Snd h, Var "hb"]])
+           (In (Successor b) a)
+           (lam "l" (In (Successor b) a) (Var "l"))
+           (lam "e" (Eq (Successor b) a) (exFalso (In (Successor b) a)
+             (no (ExIntro (existsIn "b" a (Eq a (Successor b))) b (asT (And (In b a) (Eq a (Successor b)))
+                (Pair (Var "hb", eqSym (Successor b) a (Var "e"))))))))))
+     in
+       lam "a" TClass (lam "h" (In a On) (byContradiction goal "n"
+         (App (Var "n", orIntro left limit false
+           (asT limit (asT (And (Ord a) (ForallIn "b" a (In (Successor b) a))) (Pair (Snd h, closed))))))))
+     end)
+
+  val ordinalRecords : TheoremRecord list = [
+    thm_membership_induction, thm_no_class_in_itself, thm_no_two_cycle, thm_no_three_cycle,
+    thm_universal_class_proper, thm_minimal_member, thm_member_of_ordinal, thm_ordinals_transitive,
+    thm_ordinals_is_ordinal, thm_ordinals_proper, thm_ordinal_iff_transitive_class_of_ordinals,
+    thm_big_union_of_ordinals, thm_big_inter_of_ordinals, thm_ordinal_trichotomy,
+    thm_ordinal_subset_is_less_or_equal, thm_ordinals_comparable_by_inclusion, thm_least_ordinal,
+    thm_transfinite_induction, thm_ordinal_class_is_ordinal_or_on, thm_member_of_successor,
+    thm_successor_not_equal, thm_successor_injective, thm_successor_least,
+    thm_successor_is_ordinal, thm_successor_monotone, thm_union_of_successor,
+    thm_ordinal_successor_or_limit
+  ]
+
+end;
+
+(*** END MODULE: mktd3/library_ordinals.ML ***)
+
+(*** BEGIN MODULE: mktd3/library_cardinals.ML ***)
+(**
+  set_theory_prover/program/mktd3/library_cardinals.ML
+  The order of cardinalities K <= L (an injection, CardLessEq), Cantor's theorem for it, and the
+  cardinality |K| = On n Inter{a | a in On and K <= a} of every class: |On| = On (#8246), every set
+  is bounded by an ordinal (from Tarski's universes), cardinals and induction on cardinals.
+**)
+
+structure LibraryCardinals =
+struct
+
+  open LibraryOrdinals
+
+  val A = Var "A" and B = Var "B" and C = Var "C" and K = Var "K" and R = Var "R" and U = Var "U"
+  val x = Var "x" and y = Var "y" and z = Var "z" and u = Var "u" and a = Var "a" and b = Var "b"
+  fun PairOf s t = App (App (Const "DOPair", s), t)
+  fun Edge s t f = In (PairOf s t) f
+  fun ClassMap f s t = App (App (App (Const "ClassMap", f), s), t)
+  fun Injective f = App (Const "Injective", f)
+  fun CardLess s t = App (App (Const "CardLess", s), t)
+  fun CardOf s = App (Const "CardOf", s)
+  fun Card s = App (Const "Card", s)
+  fun PowerOf s = App (Const "Power", s)
+  val relation = Pi ("_", TClass, Pi ("_", TClass, TProp))
+  fun rel r s t = App (App (r, s), t)
+  fun both s t p q = asT (And s t) (Pair (p, q))
+  fun lamHyps hyps body = List.foldr (fn ((v, t), e) => Lam (v, t, e)) body hyps
+
+  (* ---- injections given by a relation ---- *)
+
+  fun graphMember s t r p = Exists "x" TClass (And (In x s) (Exists "y" TClass (And (In y t) (And (Eq p (PairOf x y)) (rel r x y)))))
+  fun graphOf s t r = Kappa "p" (graphMember s t r (Var "p"))
+  val G = graphOf A B R
+  fun inner p = And (In y B) (And (Eq p (PairOf x y)) (rel R x y))
+  fun outer p = And (In x A) (Exists "y" TClass (inner p))
+  val D = Var "D" and s = Var "s" and t = Var "t"
+
+  val thm_relation_graph_edge = record 540 "thm_relation_graph_edge"
+    (forallClasses ["A", "B"] (Forall "R" relation (forallClasses ["s", "t"]
+      (Iff (Edge s t G) (And (In s A) (And (In t B) (rel R s t)))))))
+    (let
+       val st = PairOf s t
+       val rhs = And (In s A) (And (In t B) (rel R s t))
+       val same = cite thm_64_dunaev_pair_injectivity [s, t, x, y, Fst (Snd (Var "hy"))]
+       val sx = eqSym s x (Fst same) and ty = eqSym t y (Snd same)
+       val forward = lam "h" (Edge s t G)
+         (ExElim (asT (graphMember A B R st) (Snd (asT (And (IsSet st) (graphMember A B R st)) h))) rhs ("x", TClass, outer st) "hx"
+           (ExElim (Snd (Var "hx")) rhs ("y", TClass, inner st) "hy"
+             (both (In s A) (And (In t B) (rel R s t))
+               (rewrite ("q", In (Var "q") A) x s sx (Fst (Var "hx")))
+               (both (In t B) (rel R s t)
+                 (rewrite ("q", In (Var "q") B) y t ty (Fst (Var "hy")))
+                 (rewrite ("q", rel R s (Var "q")) y t ty (rewrite ("q", rel R (Var "q") y) x s sx (Snd (Snd (Var "hy")))))))))
+       val backward = lam "h" rhs (inClass st G
+         (cite thm_dunaev_pair_set [s, t, both (IsSet s) (IsSet t) (isSetBy s A (Fst h)) (isSetBy t B (Fst (Snd h)))])
+         (ExIntro ("x", TClass, outer st) s (both (In s A) (Exists "y" TClass (And (In y B) (And (Eq st (PairOf s y)) (rel R s y)))) (Fst h)
+           (ExIntro ("y", TClass, And (In y B) (And (Eq st (PairOf s y)) (rel R s y))) t
+             (both (In t B) (And (Eq st st) (rel R s t)) (Fst (Snd h)) (both (Eq st st) (rel R s t) (Refl st) (Snd (Snd h))))))))
+     in
+       lamClasses ["A", "B"] (lam "R" relation (lamClasses ["s", "t"]
+         (asT (Iff (Edge s t G) rhs) (Pair (forward, backward)))))
+     end)
+
+  (* a relation total on A with values in B, single-valued and injective, gives A <= B *)
+  val totalOn = ForallIn "x" A (Exists "y" TClass (And (In y B) (rel R x y)))
+  val singleValued = forallClasses ["x", "y", "z"] (Impl (rel R x y) (Impl (rel R x z) (Eq y z)))
+  val injectiveRelation = forallClasses ["x", "u", "y"] (Impl (rel R x y) (Impl (rel R u y) (Eq x u)))
+  val thm_card_less_eq_by_relation = record 541 "thm_card_less_eq_by_relation"
+    (forallClasses ["A", "B"] (Forall "R" relation (Impl totalOn (Impl singleValued (Impl injectiveRelation (CardLessEq A B))))))
+    (let
+       fun edge s t = cite thm_relation_graph_edge [A, B, R, s, t]
+       fun relOf s t p = Snd (Snd (App (Fst (edge s t), p)))
+       val function = asT (App (Const "Func", G)) (lamClasses ["x", "y", "z"] (lam "e" (And (Edge x y G) (Edge x z G))
+         (apply (Var "single") [x, y, z, relOf x y (Fst (Var "e")), relOf x z (Snd (Var "e"))])))
+       val values = Exists "y" TClass (And (In y B) (Eq (Var "p") (PairOf x y)))
+       val pairsTy = ForallIn "p" G (Exists "x" TClass (And (In x A) values))
+       val p = Var "p"
+       val pairs = lam "p" TClass (lam "hp" (In p G)
+         (ExElim (asT (graphMember A B R p) (Snd (asT (And (IsSet p) (graphMember A B R p)) (Var "hp")))) (Exists "x" TClass (And (In x A) values)) ("x", TClass, outer p) "hx"
+           (ExIntro ("x", TClass, And (In x A) values) x (both (In x A) values (Fst (Var "hx"))
+             (ExElim (Snd (Var "hx")) values ("y", TClass, inner p) "hy"
+               (ExIntro ("y", TClass, And (In y B) (Eq p (PairOf x y))) y
+                 (both (In y B) (Eq p (PairOf x y)) (Fst (Var "hy")) (Fst (Snd (Var "hy"))))))))))
+       val image = Exists "y" TClass (And (In y B) (Edge x y G))
+       val total = lam "x" TClass (lam "hx" (In x A)
+         (ExElim (apply (Var "total") [x, Var "hx"]) image ("y", TClass, And (In y B) (rel R x y)) "hy"
+           (ExIntro ("y", TClass, And (In y B) (Edge x y G)) y
+             (both (In y B) (Edge x y G) (Fst (Var "hy")) (App (Snd (edge x y),
+               both (In x A) (And (In y B) (rel R x y)) (Var "hx") (Var "hy")))))))
+       val map = asT (ClassMap G A B) (both (App (Const "Func", G)) (And pairsTy (ForallIn "x" A image)) function
+                   (both pairsTy (ForallIn "x" A image) pairs total))
+       val inj = asT (Injective G) (lam "y" TClass (asT (App (Const "AtMostOne", lam "x" TClass (Edge x y G)))
+         (lamClasses ["x", "u"] (lam "e" (Edge x y G) (lam "f" (Edge u y G)
+           (apply (Var "injective") [x, u, y, relOf x y (Var "e"), relOf u y (Var "f")]))))))
+       val g = Var "G"
+     in
+       lamClasses ["A", "B"] (lam "R" relation (lamHyps [("total", totalOn), ("single", singleValued), ("injective", injectiveRelation)]
+         (asT (CardLessEq A B) (ExIntro ("G", TClass, And (ClassMap g A B) (Injective g)) G (both (ClassMap G A B) (Injective G) map inj)))))
+     end)
+
+  val thm_subclass_implies_card_less_eq = record 542 "thm_subclass_implies_card_less_eq"
+    (forallClasses ["A", "B"] (Impl (Subset A B) (CardLessEq A B)))
+    (lamClasses ["A", "B"] (lam "s" (Subset A B) (cite thm_card_less_eq_by_relation [A, B, lamClasses ["v", "w"] (Eq (Var "v") (Var "w")),
+       lam "x" TClass (lam "hx" (In x A) (ExIntro ("y", TClass, And (In y B) (Eq x y)) x
+         (both (In x B) (Eq x x) (useSubset A B (Var "s") x (Var "hx")) (Refl x)))),
+       lamClasses ["x", "y", "z"] (lam "e" (Eq x y) (lam "f" (Eq x z) (eqTrans y x z (eqSym x y (Var "e")) (Var "f")))),
+       lamClasses ["x", "u", "y"] (lam "e" (Eq x y) (lam "f" (Eq u y) (eqTrans x y u (Var "e") (eqSym u y (Var "f")))))])))
+  fun leOfSubset s t p = cite thm_subclass_implies_card_less_eq [s, t, p]
+
+  val thm_card_less_eq_reflexive = record 543 "thm_card_less_eq_reflexive"
+    (Forall "A" TClass (CardLessEq A A))
+    (lam "A" TClass (leOfSubset A A (subsetRefl A)))
+
+  val thm_empty_class_card_less_eq = record 544 "thm_empty_class_card_less_eq"
+    (Forall "A" TClass (CardLessEq EmptySet A))
+    (lam "A" TClass (leOfSubset EmptySet A (apply (#proofProgram thm_95_emptyset_subset_all) [A])))
+
+  val thm_class_card_less_eq_universal_class = record 545 "thm_class_card_less_eq_universal_class"
+    (Forall "A" TClass (CardLessEq A UnivV))
+    (lam "A" TClass (leOfSubset A UnivV (asT (Subset A UnivV) (lam "z" TClass (lam "hz" (In z A)
+       (inClass z UnivV (isSetBy z A (Var "hz")) TrueIntro))))))
+
+  val f = Var "f" and g = Var "g"
+  fun injection v s t = ("G", TClass, And (ClassMap (Var "G") s t) (Injective (Var "G")))
+  fun openInjection p s t goal v h inner =
+    ExElim (asT (Exists v TClass (And (ClassMap (Var v) s t) (Injective (Var v)))) p) goal
+      (v, TClass, And (ClassMap (Var v) s t) (Injective (Var v))) h inner
+  (* facts of m : f maps s to t injectively *)
+  fun mapLaws f s t m =
+    let
+      val v = Var "p" and x = Var "x" and y = Var "y"
+      val pairs = ForallIn "p" f (Exists "x" TClass (And (In x s) (Exists "y" TClass (And (In y t) (Eq v (PairOf x y))))))
+      val total = ForallIn "x" s (Exists "y" TClass (And (In y t) (Edge x y f)))
+    in asT (And (App (Const "Func", f)) (And pairs total)) (Fst m) end
+  fun mapTotal f s t m e he = apply (Snd (Snd (mapLaws f s t m))) [e, he]
+  fun mapSingle f s t m e v w p q =
+    apply (asT (forallClasses ["x", "y", "z"] (Impl (And (Edge (Var "x") (Var "y") f) (Edge (Var "x") (Var "z") f)) (Eq (Var "y") (Var "z"))))
+      (Fst (mapLaws f s t m))) [e, v, w, both (Edge e v f) (Edge e w f) p q]
+  fun mapInjective f m e e' v p q =
+    apply (asT (forallClasses ["y", "x", "u"] (Impl (Edge (Var "x") (Var "y") f) (Impl (Edge (Var "u") (Var "y") f) (Eq (Var "x") (Var "u")))))
+      (Snd m)) [v, e, e', p, q]
+
+  val thm_card_less_eq_transitive = record 546 "thm_card_less_eq_transitive"
+    (forallClasses ["A", "B", "C"] (Impl (CardLessEq A B) (Impl (CardLessEq B C) (CardLessEq A C))))
+    (let
+       val v = Var "v" and w = Var "w" and m = Var "m"
+       fun via s t = ("m", TClass, And (Edge s m f) (Edge m t g))
+       fun Via s t = Exists "m" TClass (#3 (via s t))
+       val composite = lamClasses ["v", "w"] (Via v w)
+       val mf = Var "mf" and mg = Var "mg"
+       val goalAt = Exists "z" TClass (And (In z C) (Via x z))
+       val total = lam "x" TClass (lam "hx" (In x A)
+         (ExElim (mapTotal f A B mf x (Var "hx")) goalAt ("y", TClass, And (In y B) (Edge x y f)) "hy"
+           (ExElim (mapTotal g B C mg y (Fst (Var "hy"))) goalAt ("z", TClass, And (In z C) (Edge y z g)) "hz"
+             (ExIntro ("z", TClass, And (In z C) (Via x z)) z (both (In z C) (Via x z) (Fst (Var "hz"))
+               (ExIntro (via x z) y (both (Edge x y f) (Edge y z g) (Snd (Var "hy")) (Snd (Var "hz")))))))))
+       val n = Var "n"
+       fun twoVias (s, t) (s', t') goal inner =
+         lam "e" (Via s t) (lam "e'" (Via s' t') (ExElim (Var "e") goal (via s t) "hm"
+           (ExElim (Var "e'") goal ("n", TClass, And (Edge s' n f) (Edge n t' g)) "hn" inner)))
+       val single = lamClasses ["x", "y", "z"] (twoVias (x, y) (x, z) (Eq y z)
+         (mapSingle g B C mg n y z
+            (rewrite ("q", Edge (Var "q") y g) m n (mapSingle f A B mf x m n (Fst (Var "hm")) (Fst (Var "hn"))) (Snd (Var "hm")))
+            (Snd (Var "hn"))))
+       val injective = lamClasses ["x", "u", "y"] (twoVias (x, y) (u, y) (Eq x u)
+         (mapInjective f mf x u n
+            (rewrite ("q", Edge x (Var "q") f) m n (mapInjective g mg m n y (Snd (Var "hm")) (Snd (Var "hn"))) (Fst (Var "hm")))
+            (Fst (Var "hn"))))
+     in
+       lamClasses ["A", "B", "C"] (lam "h" (CardLessEq A B) (lam "k" (CardLessEq B C)
+         (openInjection h A B (CardLessEq A C) "f" "mf" (openInjection k B C (CardLessEq A C) "g" "mg"
+           (cite thm_card_less_eq_by_relation [A, C, composite, total, single, injective])))))
+     end)
+  fun leTrans s t r p q = cite thm_card_less_eq_transitive [s, t, r, p, q]
+
+  val thm_card_less_then_less_eq = record 547 "thm_card_less_then_less_eq"
+    (forallClasses ["A", "B", "C"] (Impl (CardLess A B) (Impl (CardLessEq B C) (CardLess A C))))
+    (lamClasses ["A", "B", "C"] (lam "h" (CardLess A B) (lam "k" (CardLessEq B C) (asT (CardLess A C) (lam "e" (CardLessEq C A)
+      (App (asT (Not (CardLessEq B A)) h, leTrans B C A k (Var "e"))))))))
+  val thm_card_less_eq_then_less = record 548 "thm_card_less_eq_then_less"
+    (forallClasses ["A", "B", "C"] (Impl (CardLessEq A B) (Impl (CardLess B C) (CardLess A C))))
+    (lamClasses ["A", "B", "C"] (lam "h" (CardLessEq A B) (lam "k" (CardLess B C) (asT (CardLess A C) (lam "e" (CardLessEq C A)
+      (App (asT (Not (CardLessEq C B)) k, leTrans C A B (Var "e") h)))))))
+
+  (* ---- Cantor's theorem ---- *)
+
+  val thm_power_not_card_less_eq = record 550 "thm_power_not_card_less_eq"
+    (Forall "A" TClass (Impl (IsSet A) (Not (CardLessEq (PowerOf A) A))))
+    (let
+       (* f maps the power of A into A; d = f(D) for D = {v in A | some w with f(w) = v and v not in w} *)
+       val v = Var "v" and w = Var "w" and d = Var "d"
+       val body = fn t => ("w", TClass, And (Edge w t f) (Not (In t w)))
+       fun bad t = Exists "w" TClass (#3 (body t))
+       val DD = Kappa "v" (And (In v A) (bad v))
+       fun openD t p = Snd (asT (And (IsSet t) (And (In t A) (bad t))) p)
+       val sub = asT (Subset DD A) (lam "z" TClass (lam "hz" (In z DD) (Fst (openD z (Var "hz")))))
+       val setD = apply (Const "axm_heredity") [DD, A, both (Subset DD A) (IsSet A) sub (Var "hs")]
+       val inPower = asT (In DD (PowerOf A)) (both (IsSet DD) (Subset DD A) setD sub)
+       val falsum = Const "False"
+       val m = Var "mf"
+       val notIn = lam "e" (In d DD) (ExElim (Snd (openD d (Var "e"))) falsum (body d) "hw"
+         (App (Snd (Var "hw"), rewrite ("q", In d (Var "q")) DD w
+            (mapInjective f m DD w d (Snd (Var "hd")) (Fst (Var "hw"))) (Var "e"))))
+       val member = inClass d DD (isSetBy d A (Fst (Var "hd"))) (both (In d A) (bad d) (Fst (Var "hd"))
+         (ExIntro (body d) DD (both (Edge DD d f) (Not (In d DD)) (Snd (Var "hd")) notIn)))
+     in
+       lam "A" TClass (lam "hs" (IsSet A) (lam "h" (CardLessEq (PowerOf A) A)
+         (openInjection h (PowerOf A) A falsum "f" "mf"
+           (ExElim (mapTotal f (PowerOf A) A m DD inPower) falsum ("d", TClass, And (In d A) (Edge DD d f)) "hd"
+             (App (notIn, member))))))
+     end)
+
+  val thm_set_card_less_than_power = record 551 "thm_set_card_less_than_power"
+    (Forall "A" TClass (Impl (IsSet A) (CardLess A (PowerOf A))))
+    (lam "A" TClass (lam "hs" (IsSet A) (asT (CardLess A (PowerOf A)) (cite thm_power_not_card_less_eq [A, Var "hs"]))))
+
+  val thm_set_less_than_universal_class = record 552 "thm_set_less_than_universal_class"
+    (Forall "A" TClass (Impl (IsSet A) (CardLess A UnivV)))
+    (lam "A" TClass (lam "hs" (IsSet A) (cite thm_card_less_then_less_eq [A, PowerOf A, UnivV,
+       cite thm_set_card_less_than_power [A, Var "hs"], cite thm_class_card_less_eq_universal_class [PowerOf A]])))
+
+  (* ---- the ordinals of a universe ---- *)
+
+  fun Preuniverse u = App (Const "ClassPreuniverse", u)
+  fun UniverseOf u = App (Const "Universe", u)
+  fun law name u = App (Const name, u)
+  fun laws u p = asT (And (law "Trans" u) (And (law "Hereditary" u) (And (law "Powerful" u) (And (law "Pairful" u) (law "Tight" u))))) p
+  fun preTrans u p = Fst (laws u p)
+  fun prePower u p b hb = apply (asT (Forall "B" TClass (Impl (In B u) (In (PowerOf B) u))) (Fst (Snd (Snd (laws u p))))) [b, hb]
+  fun preTight u p = Snd (Snd (Snd (Snd (laws u p))))
+  fun universePre u p = Snd (asT (And (In Omega u) (Preuniverse u)) (Fst (asT (And (App (Const "ClassUniverse", u)) (IsSet u)) p)))
+  fun universeSet u p = Snd (asT (And (App (Const "ClassUniverse", u)) (IsSet u)) p)
+
+  val thm_universe_not_card_less_eq_member = record 553 "thm_universe_not_card_less_eq_member"
+    (forallClasses ["U", "a"] (Impl (Preuniverse U) (Impl (In a U) (Not (CardLessEq U a)))))
+    (lamClasses ["U", "a"] (lam "pre" (Preuniverse U) (lam "ha" (In a U) (lam "h" (CardLessEq U a)
+      (cite thm_power_not_card_less_eq [a, isSetBy a U (Var "ha"),
+         leTrans (PowerOf a) U a
+           (leOfSubset (PowerOf a) U (apply (unfolded (Trans U) (preTrans U (Var "pre"))) [PowerOf a, prePower U (Var "pre") a (Var "ha")])) h])))))
+
+  fun heightOf u = BinInter u On
+  fun heightIn z u p q = asT (In z (heightOf u)) (both (In z u) (In z On) p q)
+  fun heightOut z u p = asT (And (In z u) (In z On)) p
+
+  val thm_universe_inter_on_is_ordinal = record 554 "thm_universe_inter_on_is_ordinal"
+    (Forall "U" TClass (Impl (Trans U) (Ord (heightOf U))))
+    (let val H = heightOf U
+     in lam "U" TClass (lam "t" (Trans U) (asT (Ord H) (both (Trans H) (ForallIn "B" H (Trans B))
+       (asT (Trans H) (lam "B" TClass (lam "k" (In B H) (asT (Subset B H) (lam "z" TClass (lam "hz" (In z B)
+         (heightIn z U (transMember U (Var "t") B (Fst (heightOut B U k)) z (Var "hz"))
+            (memberOn B (Snd (Snd (heightOut B U k))) z (Var "hz")))))))))
+       (lam "B" TClass (lam "k" (In B H) (Fst (Snd (Snd (heightOut B U k)))))))))
+     end)
+
+  val thm_universe_inter_on_not_member = record 555 "thm_universe_inter_on_not_member"
+    (Forall "U" TClass (Impl (Trans U) (Not (In (heightOf U) U))))
+    (let val H = heightOf U
+     in lam "U" TClass (lam "t" (Trans U) (lam "h" (In H U) (irreflexive H
+          (heightIn H U h (inOn H (isSetBy H U h) (cite thm_universe_inter_on_is_ordinal [U, Var "t"])))))) end)
+
+  (* tightness: a subclass of U that is not a member of U has the cardinality of U *)
+  val thm_universe_card_less_eq_its_ordinals = record 556 "thm_universe_card_less_eq_its_ordinals"
+    (Forall "U" TClass (Impl (Preuniverse U) (CardLessEq U (heightOf U))))
+    (let
+       val H = heightOf U
+       val goal = CardLessEq U H
+       val sub = asT (Subset H U) (lam "z" TClass (lam "hz" (In z H) (Fst (heightOut z U (Var "hz")))))
+       val less = CardLess H U
+       val notIn = Not (In H U)
+       val tight = apply (asT (Forall "B" TClass (Impl (Subset B U)
+           (And (Impl (Not (In B U)) (Not (CardLess B U))) (Impl (Not (CardLess B U)) (Not (In B U))))))
+         (preTight U (Var "pre"))) [H, sub]
+     in
+       lam "U" TClass (lam "pre" (Preuniverse U) (byContradiction goal "n"
+         (apply (Fst tight) [cite thm_universe_inter_on_not_member [U, preTrans U (Var "pre")], asT less (Var "n")])))
+     end)
+
+  val someUniverse = fn s => ("U", TClass, And (UniverseOf U) (In s U))
+  fun inUniverse s hs goal inner = ExElim (apply (Const "axm_tarski_universes") [s, hs]) goal (someUniverse s) "hU" inner
+
+  (* #8246: no ordinal that is a set dominates On *)
+  val thm_ordinals_not_card_less_eq_ordinal = record 557 "thm_ordinals_not_card_less_eq_ordinal"
+    (ForallIn "a" On (Not (CardLessEq On a)))
+    (let
+       val H = heightOf U
+       val pre = universePre U (Fst (Var "hU"))
+       val sub = asT (Subset H On) (lam "z" TClass (lam "hz" (In z H) (Snd (heightOut z U (Var "hz")))))
+     in
+       lam "a" TClass (lam "ha" (In a On) (lam "h" (CardLessEq On a) (inUniverse a (Fst (Var "ha")) (Const "False")
+         (cite thm_universe_not_card_less_eq_member [U, a, pre, Snd (Var "hU"),
+            leTrans U H a (cite thm_universe_card_less_eq_its_ordinals [U, pre]) (leTrans H On a (leOfSubset H On sub) h)]))))
+     end)
+
+  (* every set is dominated by an ordinal (the well-ordering theorem for sets, from the universes) *)
+  fun boundOf k = ("a", TClass, And (In a On) (CardLessEq k a))
+  fun Bounded k = Exists "a" TClass (#3 (boundOf k))
+  val thm_set_card_less_eq_some_ordinal = record 558 "thm_set_card_less_eq_some_ordinal"
+    (Forall "K" TClass (Impl (IsSet K) (Bounded K)))
+    (let
+       val H = heightOf U
+       val pre = universePre U (Fst (Var "hU"))
+       val sub = asT (Subset H U) (lam "z" TClass (lam "hz" (In z H) (Fst (heightOut z U (Var "hz")))))
+       val setH = apply (Const "axm_heredity") [H, U, both (Subset H U) (IsSet U) sub (universeSet U (Fst (Var "hU")))]
+       val subK = apply (unfolded (Trans U) (preTrans U pre)) [K, Snd (Var "hU")]
+     in
+       lam "K" TClass (lam "hs" (IsSet K) (inUniverse K (Var "hs") (Bounded K)
+         (ExIntro (boundOf K) H (both (In H On) (CardLessEq K H)
+            (inOn H setH (cite thm_universe_inter_on_is_ordinal [U, preTrans U pre]))
+            (leTrans K U H (leOfSubset K U subK) (cite thm_universe_card_less_eq_its_ordinals [U, pre]))))))
+     end)
+
+  (* ---- the cardinality of a class ---- *)
+
+  fun boundsOf k = Kappa "a" (And (In a On) (CardLessEq k a))
+  fun inBounds y k hy le = inClass y (boundsOf k) (Fst hy) (both (In y On) (CardLessEq k y) hy le)
+  fun aboveBounds z k = ForallIn "y" (boundsOf k) (In z y)
+  fun cardParts z k p = (* p : z in |k| *) asT (And (In z On) (And (IsSet z) (aboveBounds z k))) p
+  fun belowBound z k p y hy le = apply (Snd (Snd (cardParts z k p))) [y, inBounds y k hy le]
+  (* inner : z in y under y, hy : y in On and le : k <= y *)
+  fun inCardOf z k hz inner =
+    asT (In z (CardOf k)) (both (In z On) (And (IsSet z) (aboveBounds z k)) hz (both (IsSet z) (aboveBounds z k) (Fst hz)
+      (lam "y" TClass (lam "hb" (In y (boundsOf k))
+        (apply (lam "hy" (In y On) (lam "le" (CardLessEq k y) inner))
+          [Fst (Snd (asT (And (IsSet y) (And (In y On) (CardLessEq k y))) (Var "hb"))),
+           Snd (Snd (asT (And (IsSet y) (And (In y On) (CardLessEq k y))) (Var "hb")))])))))
+  (* equal by two inclusions *)
+  fun byInclusions s t p q = byExtensionality s t (lam "z" TClass (asT (Iff (In z s) (In z t))
+    (Pair (lam "hz" (In z s) (useSubset s t p z (Var "hz")), lam "hz" (In z t) (useSubset t s q z (Var "hz"))))))
+
+  val thm_cardinality_without_ordinal_bound = record 560 "thm_cardinality_without_ordinal_bound"
+    (Forall "K" TClass (Impl (ForallIn "a" On (Not (CardLessEq K a))) (Eq (CardOf K) On)))
+    (lam "K" TClass (lam "no" (ForallIn "a" On (Not (CardLessEq K a)))
+      (byExtensionality (CardOf K) On (lam "z" TClass (asT (Iff (In z (CardOf K)) (In z On)) (Pair (
+         lam "hz" (In z (CardOf K)) (Fst (cardParts z K (Var "hz"))),
+         lam "hz" (In z On) (inCardOf z K (Var "hz") (exFalso (In z y) (apply (Var "no") [y, Var "hy", Var "le"]))))))))))
+
+  val thm_cardinality_of_ordinals = record 561 "thm_cardinality_of_ordinals" (Eq (CardOf On) On)
+    (cite thm_cardinality_without_ordinal_bound [On, #proofProgram thm_ordinals_not_card_less_eq_ordinal])
+
+  val thm_cardinality_of_universal_class = record 562 "thm_cardinality_of_universal_class" (Eq (CardOf UnivV) On)
+    (cite thm_cardinality_without_ordinal_bound [UnivV, lam "a" TClass (lam "ha" (In a On)
+       (asT (Not (CardLessEq UnivV a)) (cite thm_set_less_than_universal_class [a, Fst (Var "ha")])))])
+
+  val thm_ordinals_is_cardinal = record 563 "thm_ordinals_is_cardinal" (Card On)
+    (asT (Card On) (ExIntro ("K", TClass, Eq (CardOf K) On) On (#proofProgram thm_cardinality_of_ordinals)))
+
+  val thm_cardinality_is_ordinal = record 564 "thm_cardinality_is_ordinal"
+    (Forall "K" TClass (Ord (CardOf K)))
+    (let
+       val N = CardOf K
+       val trans = lam "B" TClass (lam "k" (In B N) (asT (Subset B N) (lam "z" TClass (lam "hz" (In z B)
+         (inCardOf z K (memberOn B (Snd (Fst (cardParts B K k))) z (Var "hz"))
+           (transMember y (Fst (Snd (Var "hy"))) B (belowBound B K k y (Var "hy") (Var "le")) z (Var "hz")))))))
+     in
+       lam "K" TClass (asT (Ord N) (both (Trans N) (ForallIn "B" N (Trans B)) (asT (Trans N) trans)
+         (lam "B" TClass (lam "k" (In B N) (Fst (Snd (Fst (cardParts B K k))))))))
+     end)
+
+  val thm_cardinality_monotone = record 565 "thm_cardinality_monotone"
+    (forallClasses ["A", "B"] (Impl (CardLessEq A B) (Subset (CardOf A) (CardOf B))))
+    (lamClasses ["A", "B"] (lam "h" (CardLessEq A B) (asT (Subset (CardOf A) (CardOf B)) (lam "z" TClass (lam "hz" (In z (CardOf A))
+      (inCardOf z B (Fst (cardParts z A (Var "hz")))
+        (belowBound z A (Var "hz") y (Var "hy") (leTrans A B y h (Var "le")))))))))
+
+  val thm_equinumerous_classes_same_cardinality = record 566 "thm_equinumerous_classes_same_cardinality"
+    (forallClasses ["A", "B"] (Impl (CardLessEq A B) (Impl (CardLessEq B A) (Eq (CardOf A) (CardOf B)))))
+    (lamClasses ["A", "B"] (lam "h" (CardLessEq A B) (lam "k" (CardLessEq B A)
+      (byInclusions (CardOf A) (CardOf B) (cite thm_cardinality_monotone [A, B, h]) (cite thm_cardinality_monotone [B, A, k])))))
+
+  val thm_cardinality_below_ordinal_bound = record 567 "thm_cardinality_below_ordinal_bound"
+    (forallClasses ["K", "a"] (Impl (In a On) (Impl (CardLessEq K a) (Subset (CardOf K) a))))
+    (lamClasses ["K", "a"] (lam "ha" (In a On) (lam "h" (CardLessEq K a) (asT (Subset (CardOf K) a) (lam "z" TClass (lam "hz" (In z (CardOf K))
+      (belowBound z K (Var "hz") a (Var "ha") h)))))))
+
+  val attained = fn k => And (In (CardOf k) On) (CardLessEq k (CardOf k))
+  val thm_cardinality_is_least_bound = record 568 "thm_cardinality_is_least_bound"
+    (Forall "K" TClass (Impl (Bounded K) (attained K)))
+    (let
+       val S = boundsOf K and N = CardOf K and m = Var "m"
+       fun parts t p = Snd (asT (And (IsSet t) (And (In t On) (CardLessEq K t))) p)
+       val subS = asT (Subset S On) (lam "x" TClass (lam "hx" (In x S) (Fst (parts x (Var "hx")))))
+       val some = ExElim (Var "h") (Exists "x" TClass (In x S)) (boundOf K) "ha"
+         (ExIntro ("x", TClass, In x S) a (inBounds a K (Fst (Var "ha")) (Snd (Var "ha"))))
+       val hm = Var "hm"
+       val onM = Fst (parts m (Fst hm)) and leM = Snd (parts m (Fst hm))
+       val below = cite thm_cardinality_below_ordinal_bound [K, m, onM, leM]
+       val above = asT (Subset m N) (lam "z" TClass (lam "hz" (In z m) (inCardOf z K (memberOn m (Snd onM) z (Var "hz"))
+         (useSubset m y (apply (Snd hm) [y, inBounds y K (Var "hy") (Var "le")]) z (Var "hz")))))
+       val same = eqSym N m (byInclusions N m below above)
+       val goalAt = fn t => And (In t On) (CardLessEq K t)
+     in
+       lam "K" TClass (lam "h" (Bounded K) (ExElim (cite thm_least_ordinal [S, subS, some]) (attained K)
+         ("m", TClass, And (In m S) (ForallIn "y" S (Subset m y))) "hm"
+         (rewrite ("q", goalAt (Var "q")) m N same (both (In m On) (CardLessEq K m) onM leM))))
+     end)
+
+  val thm_set_card_less_eq_own_cardinality = record 569 "thm_set_card_less_eq_own_cardinality"
+    (Forall "K" TClass (Impl (IsSet K) (attained K)))
+    (lam "K" TClass (lam "hs" (IsSet K) (cite thm_cardinality_is_least_bound [K, cite thm_set_card_less_eq_some_ordinal [K, Var "hs"]])))
+
+  (* ---- cardinals ---- *)
+
+  val thm_cardinality_idempotent = record 570 "thm_cardinality_idempotent"
+    (Forall "K" TClass (Eq (CardOf (CardOf K)) (CardOf K)))
+    (let
+       val N = CardOf K
+       val goal = Eq (CardOf N) N
+       val at = cite thm_cardinality_is_least_bound [K, Var "b"]
+       val bounded = byInclusions (CardOf N) N
+         (cite thm_cardinality_below_ordinal_bound [N, N, Fst at, cite thm_card_less_eq_reflexive [N]])
+         (cite thm_cardinality_monotone [K, N, Snd at])
+       val isOn = cite thm_cardinality_without_ordinal_bound [K, lam "a" TClass (lam "ha" (In a On) (lam "le" (CardLessEq K a)
+         (App (Var "nb", ExIntro (boundOf K) a (both (In a On) (CardLessEq K a) (Var "ha") (Var "le"))))))]
+       val unbounded = rewrite ("q", Eq (CardOf (Var "q")) (Var "q")) On N (eqSym N On isOn) (#proofProgram thm_cardinality_of_ordinals)
+     in
+       lam "K" TClass (byContradiction goal "n" (App (lam "nb" (Not (Bounded K)) (App (Var "n", unbounded)),
+         lam "b" (Bounded K) (App (Var "n", bounded)))))
+     end)
+
+  val k = Var "k" and j = Var "j"
+  val thm_cardinal_iff_own_cardinality = record 571 "thm_cardinal_iff_own_cardinality"
+    (Forall "k" TClass (Iff (Card k) (Eq (CardOf k) k)))
+    (lam "k" TClass (asT (Iff (Card k) (Eq (CardOf k) k)) (Pair (
+      lam "h" (Card k) (ExElim (asT (Exists "K" TClass (Eq (CardOf K) k)) h) (Eq (CardOf k) k) ("K", TClass, Eq (CardOf K) k) "e"
+        (rewrite ("q", Eq (CardOf (Var "q")) (Var "q")) (CardOf K) k (Var "e") (cite thm_cardinality_idempotent [K]))),
+      lam "h" (Eq (CardOf k) k) (asT (Card k) (ExIntro ("K", TClass, Eq (CardOf K) k) k h))))))
+  fun ownCard t p = App (Fst (cite thm_cardinal_iff_own_cardinality [t]), p)
+  fun isCardinal t p = App (Snd (cite thm_cardinal_iff_own_cardinality [t]), p)
+
+  val thm_cardinality_is_cardinal = record 572 "thm_cardinality_is_cardinal"
+    (Forall "K" TClass (Card (CardOf K)))
+    (lam "K" TClass (isCardinal (CardOf K) (cite thm_cardinality_idempotent [K])))
+
+  val thm_cardinal_is_ordinal = record 573 "thm_cardinal_is_ordinal"
+    (Forall "k" TClass (Impl (Card k) (Ord k)))
+    (lam "k" TClass (lam "h" (Card k) (rewrite ("q", Ord (Var "q")) (CardOf k) k (ownCard k h) (cite thm_cardinality_is_ordinal [k]))))
+
+  fun initial t = ForallIn "b" t (Not (CardLessEq t b))
+  val thm_cardinal_is_initial_ordinal = record 574 "thm_cardinal_is_initial_ordinal"
+    (Forall "k" TClass (Impl (Card k) (initial k)))
+    (lam "k" TClass (lam "h" (Card k) (lam "b" TClass (lam "hb" (In b k) (lam "le" (CardLessEq k b)
+      (irreflexive b (useSubset (CardOf k) b
+         (cite thm_cardinality_below_ordinal_bound [k, b, memberOn k (cite thm_cardinal_is_ordinal [k, h]) b (Var "hb"), Var "le"]) b
+         (rewrite ("q", In b (Var "q")) k (CardOf k) (eqSym (CardOf k) k (ownCard k h)) (Var "hb")))))))))
+
+  val thm_initial_ordinal_is_cardinal = record 575 "thm_initial_ordinal_is_cardinal"
+    (let val a = Var "c" in Forall "c" TClass (Impl (Ord a) (Impl (initial a) (Card a))) end)
+    (let
+       val a = Var "c"  (* boundsOf binds the name a *)
+       val small = isCardinal a (byInclusions (CardOf a) a
+         (cite thm_cardinality_below_ordinal_bound [a, a, Var "on", cite thm_card_less_eq_reflexive [a]])
+         (asT (Subset a (CardOf a)) (lam "z" TClass (lam "hz" (In z a)
+           (inCardOf z a (memberOn a (Var "o") z (Var "hz"))
+             (compareOrdinals z y (memberOn a (Var "o") z (Var "hz")) (Var "hy") (In z y)
+               (Var "c1")
+               (exFalso (In z y) (apply (Var "i") [z, Var "hz", rewrite ("q", CardLessEq a (Var "q")) y z (eqSym z y (Var "c3")) (Var "le")]))
+               (exFalso (In z y) (apply (Var "i") [y, transMember a (Fst (Var "o")) z (Var "hz") y (Var "c4"), Var "le"]))))))))
+     in
+       lam "c" TClass (lam "o" (Ord a) (lam "i" (initial a)
+         (orElim (In a On) (Eq a On) (cite thm_ordinal_class_is_ordinal_or_on [a, Var "o"]) (Card a)
+           (lam "on" (In a On) small)
+           (lam "e" (Eq a On) (rewrite ("q", Card (Var "q")) On a (eqSym a On (Var "e")) (#proofProgram thm_ordinals_is_cardinal))))))
+     end)
+
+  val allCardinals = ForallIn "k" A (Card k)
+  val thm_union_of_cardinals_is_cardinal = record 576 "thm_union_of_cardinals_is_cardinal"
+    (Forall "A" TClass (Impl allCardinals (Card (UnionOf A))))
+    (let
+       val S = UnionOf A
+       fun member t = ("y", TClass, And (In y A) (In t y))
+       val cardY = apply h [y, Fst (Var "hy")]
+       val ords = lam "y" TClass (lam "hy" (In y A) (cite thm_cardinal_is_ordinal [y, apply h [y, Var "hy"]]))
+       val sub = asT (Subset y S) (lam "z" TClass (lam "hz" (In z y) (asT (In z S) (ExIntro (member z) y (both (In y A) (In z y) (Fst (Var "hy")) (Var "hz"))))))
+     in
+       lam "A" TClass (lam "h" allCardinals (cite thm_initial_ordinal_is_cardinal [S,
+         cite thm_big_union_of_ordinals [A, ords],
+         lam "b" TClass (lam "hb" (In b S) (lam "le" (CardLessEq S b)
+           (ExElim (asT (Exists "y" TClass (#3 (member b))) (Var "hb")) (Const "False") (member b) "hy"
+             (cite thm_cardinal_is_initial_ordinal [y, cardY, b, Snd (Var "hy"), leTrans y S b (leOfSubset y S sub) (Var "le")]))))]))
+     end)
+
+  val larger = ("k", TClass, And (And (In k On) (Card k)) (In a k))
+  val thm_cardinals_unbounded = record 577 "thm_cardinals_unbounded"
+    (ForallIn "a" On (Exists "k" TClass (#3 larger)))
+    (let
+       val q = PowerOf a
+       val N = CardOf q
+       val at = cite thm_set_card_less_eq_own_cardinality [q, apply (Const "axm_exponent") [a, Fst (Var "ha")]]
+       val above = orElim (Subset N a) (In a N) (subsetOrMember N a (Fst at) (Var "ha")) (In a N)
+         (lam "l" (Subset N a) (exFalso (In a N) (cite thm_power_not_card_less_eq [a, Fst (Var "ha"),
+            leTrans q N a (Snd at) (leOfSubset N a (Var "l"))])))
+         (lam "r" (In a N) (Var "r"))
+     in
+       lam "a" TClass (lam "ha" (In a On) (ExIntro larger N (both (And (In N On) (Card N)) (In a N)
+         (both (In N On) (Card N) (Fst at) (cite thm_cardinality_is_cardinal [q])) above)))
+     end)
+
+  (* ---- induction on cardinals ---- *)
+
+  val cardinalStep = ForallIn "k" On (Impl (Card k) (Impl (ForallIn "j" k (Impl (Card j) (App (P, j)))) (App (P, k))))
+  val thm_cardinal_induction = record 578 "thm_cardinal_induction"
+    (Forall "P" classPredicate (Impl cardinalStep (ForallIn "k" On (Impl (Card k) (App (P, k))))))
+    (lam "P" classPredicate (lam "H" cardinalStep
+      (cite thm_transfinite_induction [lam "w" TClass (Impl (Card (Var "w")) (App (P, Var "w"))),
+        lam "a" TClass (lam "ha" (In a On) (lam "ih" (ForallIn "b" a (Impl (Card b) (App (P, b)))) (lam "c" (Card a)
+          (apply (Var "H") [a, Var "ha", Var "c", Var "ih"]))))])))
+
+  val leastCardinal = ExistsIn "m" A (ForallIn "y" A (CardLessEq (Var "m") y))
+  val thm_least_cardinality_among_ordinals = record 579 "thm_least_cardinality_among_ordinals"
+    (Forall "A" TClass (Impl (Subset A On) (Impl (Exists "x" TClass (In x A)) leastCardinal)))
+    (let val m = Var "m"
+     in lam "A" TClass (lam "s" (Subset A On) (lam "h" (Exists "x" TClass (In x A))
+       (ExElim (cite thm_least_ordinal [A, Var "s", h]) leastCardinal ("m", TClass, And (In m A) (ForallIn "y" A (Subset m y))) "hm"
+         (ExIntro ("m", TClass, And (In m A) (ForallIn "y" A (CardLessEq m y))) m (both (In m A) (ForallIn "y" A (CardLessEq m y)) (Fst (Var "hm"))
+           (lam "y" TClass (lam "hy" (In y A) (leOfSubset m y (apply (Snd (Var "hm")) [y, Var "hy"])))))))))
+     end)
+
+  (* ---- the cardinality of a universe ---- *)
+
+  val thm_cardinality_of_universe = record 580 "thm_cardinality_of_universe"
+    (Forall "U" TClass (Impl (UniverseOf U) (Eq (CardOf U) (heightOf U))))
+    (let
+       val H = heightOf U
+       val pre = universePre U (Var "hu")
+       val sub = asT (Subset H U) (lam "z" TClass (lam "hz" (In z H) (Fst (heightOut z U (Var "hz")))))
+       val setH = apply (Const "axm_heredity") [H, U, both (Subset H U) (IsSet U) sub (universeSet U (Var "hu"))]
+       val onH = inOn H setH (cite thm_universe_inter_on_is_ordinal [U, preTrans U pre])
+       fun no t ht le = cite thm_universe_not_card_less_eq_member [U, t, pre, ht, le]
+       val zU = Fst (heightOut z U (Var "hz")) and zOn = Snd (heightOut z U (Var "hz"))
+     in
+       lam "U" TClass (lam "hu" (UniverseOf U) (byInclusions (CardOf U) H
+         (cite thm_cardinality_below_ordinal_bound [U, H, onH, cite thm_universe_card_less_eq_its_ordinals [U, pre]])
+         (asT (Subset H (CardOf U)) (lam "z" TClass (lam "hz" (In z H) (inCardOf z U zOn
+           (compareOrdinals z y zOn (Var "hy") (In z y)
+             (Var "c1")
+             (exFalso (In z y) (no z zU (rewrite ("q", CardLessEq U (Var "q")) y z (eqSym z y (Var "c3")) (Var "le"))))
+             (exFalso (In z y) (no y (transMember U (preTrans U pre) z zU y (Var "c4")) (Var "le"))))))))))
+     end)
+
+  val cardinalRecords : TheoremRecord list = [
+    thm_relation_graph_edge, thm_card_less_eq_by_relation, thm_subclass_implies_card_less_eq,
+    thm_card_less_eq_reflexive, thm_empty_class_card_less_eq, thm_class_card_less_eq_universal_class,
+    thm_card_less_eq_transitive, thm_card_less_then_less_eq, thm_card_less_eq_then_less,
+    thm_power_not_card_less_eq, thm_set_card_less_than_power, thm_set_less_than_universal_class,
+    thm_universe_not_card_less_eq_member, thm_universe_inter_on_is_ordinal,
+    thm_universe_inter_on_not_member, thm_universe_card_less_eq_its_ordinals,
+    thm_ordinals_not_card_less_eq_ordinal, thm_set_card_less_eq_some_ordinal,
+    thm_cardinality_without_ordinal_bound, thm_cardinality_of_ordinals,
+    thm_cardinality_of_universal_class, thm_ordinals_is_cardinal, thm_cardinality_is_ordinal,
+    thm_cardinality_monotone, thm_equinumerous_classes_same_cardinality,
+    thm_cardinality_below_ordinal_bound, thm_cardinality_is_least_bound,
+    thm_set_card_less_eq_own_cardinality, thm_cardinality_idempotent,
+    thm_cardinal_iff_own_cardinality, thm_cardinality_is_cardinal, thm_cardinal_is_ordinal,
+    thm_cardinal_is_initial_ordinal, thm_initial_ordinal_is_cardinal,
+    thm_union_of_cardinals_is_cardinal, thm_cardinals_unbounded, thm_cardinal_induction,
+    thm_least_cardinality_among_ordinals, thm_cardinality_of_universe
+  ]
+
+end;
+
+(*** END MODULE: mktd3/library_cardinals.ML ***)
+
+(*** BEGIN MODULE: mktd3/verified_theorems.ML ***)
+(**
+  set_theory_prover/program/mktd3/verified_theorems.ML
+  Verified Mathematical Theorems and Proof Programs in Obelisk Dependent Language
+  (MKTD3-framework / MKTD3-system / MKTD3-prover / MKTD3-theory).
+
+  FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD3-system Alignment):
+    - Primary Mathematical Definitions (MKTD1-theory): program/types/foundations.ML (Georgy Dunaev, Jul 28 2026)
+    - Sequent Calculus & Inference Rules (MKTD1-system): program/newchecker.ML (Georgy Dunaev, Mar 13 2026)
+    - Dependent Type Kernel (MKTD3-system): program/mktd3/dependent_eval.ML, program/mktd3/dependent_typechecker.ML
+
+  INVARIANT:
+    "Every theorem should have at least a mock (or a plan) of proof which your
+     new ai-developed checker will verify. It is not okay to say that something
+     is verified, unless you have a program with such type."
+
+    Every theorem in this MKTD3-theory index is paired with an explicit proof
+    program (term) that strictly type-checks against its theorem type using
+    DependentTypeChecker in MKTD3-system.
+
+    EPISTEMIC NOTE: a record whose whole proof is one postulate (`Const "pst_*"` or `Const "axm_*"`,
+    `Const "def_*"`) is not a derivation. `proofKind` classifies it as either
+    Definitional (conservative definitions of Set, Proper, EmptySet, V, Ord, union, ...)
+    or Axiomatic (the class-theory axioms of mktdAxiomTable: Extensionality, Heredity,
+    Power, Regularity, Infinity, Tarski universes, Global Choice).
+    `countProofKinds()` reports the three counts separately, and the module refuses
+    to load an unclassified one or any `plan_` postulate (#8114).
+**)
+
+(* The files of the library, in load order. [WHY] The list is written once, here: every loader loads
+   only this file, and the bundle exporter reads the list. The loader works from the repository
+   root and from program/. *)
+val mktd3LibraryParts : string list =
+  ["library_base.ML", "library_logic.ML", "library_set_axioms.ML", "library_naturals.ML",
+   "library_membership.ML", "library_relations.ML", "library_recursion.ML",
+   "library_families.ML", "library_dunaev_pairs.ML", "library_inductive_types.ML",
+   "library_definitions.ML", "library_class_algebra.ML", "library_ordinals.ML",
+   "library_cardinals.ML"];
+fun mktd3LibraryPath part =
+  case List.find (fn d => OS.FileSys.access (d ^ part, [])) ["mktd3/", "program/mktd3/", "/botworkspace/set_theory_prover/program/mktd3/"] of
+    SOME d => d ^ part
+  | NONE => raise Fail ("library file not found: " ^ part);
+
+structure VerifiedTheorems =
+struct
+  open LibraryCardinals
 
   val allTheorems : TheoremRecord list = [
     thm_01_A01,
@@ -10426,7 +13465,7 @@ struct
     def_injective,
     def_class_injection,
     def_card_less_eq
-  ]
+  ] @ setRecords @ ordinalRecords @ cardinalRecords
 
   (* #8213: a record number names one record (entry and outline enumeration must be unambiguous) *)
   val _ =
@@ -10602,8 +13641,31 @@ struct
       | _ => acc
     end
 
+  fun recordNamed (c: string) : TheoremRecord option =
+    List.find (fn (r: TheoremRecord) => #name r = c) allTheorems
+
+  (* the records that a term cites, directly or through other records, each once *)
+  fun recordsCitedIn (tm: Term) : TheoremRecord list =
+    let
+      fun close seen [] = List.rev seen
+        | close seen (c :: rest) =
+            if List.exists (fn (r: TheoremRecord) => #name r = c) seen then close seen rest
+            else case recordNamed c of
+                   SOME r => close (r :: seen) (DependentEval.constsOf (#proofProgram r) @ rest)
+                 | NONE => close seen rest
+    in close [] (DependentEval.constsOf tm) end
+
+  (* the context of a record's check: the postulates, then the records before it, as constants *)
+  fun citationContext (th: TheoremRecord) : Context =
+    let
+      fun before [] = []
+        | before ((r: TheoremRecord) :: rest) =
+            if #name r = #name th then [] else (#name r, #statement r) :: before rest
+    in globalTheoremContext @ before allTheorems end
+
   fun axiomsUsed (th: TheoremRecord) : string list =
-    axiomsUsedInTerm (#proofProgram th) []
+    List.foldl (fn (r: TheoremRecord, acc) => axiomsUsedInTerm (#proofProgram r) acc)
+      (axiomsUsedInTerm (#proofProgram th) []) (recordsCitedIn (#proofProgram th))
 
   fun proofKind (th: TheoremRecord) : ProofKind =
     if nameIn definitionalTheoremNames (#name th) then Definitional
@@ -10675,7 +13737,7 @@ struct
          Universe i or Prop) before the proof is checked against it; previously an
          ill-formed statement (e.g. one using an undeclared constant) could pass. *)
       val _ = sortOf globalTheoremContext (#statement th)
-      val _ = check globalTheoremContext (#proofProgram th) (#statement th)
+      val _ = check (citationContext th) (#proofProgram th) (#statement th)
     in
       Verified {
         id = #id th,
@@ -11016,7 +14078,15 @@ struct
   fun selectedName (n : string) : bool =
     case !mktd3CheckSelection of NONE => true | SOME w => w n
   val selectedRecords : TheoremRecord list =
-    List.filter (fn (r : TheoremRecord) => selectedName (#name r)) allTheorems
+    let
+      val named = List.filter (fn (r : TheoremRecord) => selectedName (#name r)) allTheorems
+      (* a proof that cites a record is no proof until that record is checked too *)
+      val cited = if not selectionActive then []
+                  else List.concat (List.map (fn (r : TheoremRecord) => recordsCitedIn (#proofProgram r)) named)
+      fun isIn l (r : TheoremRecord) = List.exists (fn (q : TheoremRecord) => #name q = #name r) l
+    in
+      List.filter (fn r => isIn named r orelse isIn cited r) allTheorems
+    end
   val usedConstants : string list =
     let
       fun addU (x, acc) = if List.exists (fn y => y = x) acc then acc else x :: acc
@@ -11210,7 +14280,7 @@ struct
 
   fun classifyRecord (th : VerifiedTheorems.TheoremRecord) : membership =
     let
-      val ctx = VerifiedTheorems.globalTheoremContext
+      val ctx = VerifiedTheorems.citationContext th
       val (ps1, v1) = strictSchema ctx (#statement th)
       val (ps2, v2) = strictSchema ctx (#proofProgram th)
     in

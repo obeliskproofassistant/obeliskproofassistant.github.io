@@ -16,7 +16,7 @@ Directly generated from `newchecker.ML` via `types/order_dependent_types.txt`.
 - **MKTD3-system JSON Database:** [MKTD3_library.json](MKTD3_library.json)
 - **Plain-Text Specification:** [MKTD1_entries.txt](MKTD1_entries.txt)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.216) (3.01-3.216)
+## 3. Set/Class-Theoretic Foundations (3.01-3.333) (3.01-3.333)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -751,7 +751,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_graph_agreement (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Conservative definition (def_graph_agreement, PKernelDef_prf): GraphAgree(G, H) holds iff G(pr1(z)) = H(pr1(z)) implies (z in G  z in H) for every z. Used in thm_class_function_agreement, thm_transfinite_approx_coherence and thm_transfinite_recursion_uniqueness.
+- **Kernel Note:** Conservative definition (def_graph_agreement, PKernelDef_prf): GraphAgree(G, H) holds iff G(pr1(z)) = H(pr1(z)) implies (z in G <-> z in H) for every z. Used in thm_class_function_agreement, thm_transfinite_approx_coherence and thm_transfinite_recursion_uniqueness.
 - **Standalone Certificate:** [proofs/def_graph_agreement.html](../MKTD1/definitions/def_graph_agreement.html)
 
 ### 3.132 `def_transfinite_recursion_graph` — Canonical transfinite recursion class-function graph on On (Definition)
