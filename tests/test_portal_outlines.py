@@ -12,6 +12,11 @@ HOME = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
 OUTLINES = (Path(__file__).resolve().parents[1] / "outlines/index.html").as_uri()
 
 
+def outline_frame(frame):
+    """The document of the shown outline (the hidden outlines have the same frame name)."""
+    return frame.locator("body").element_handle().owner_frame()
+
+
 @unittest.skipUnless(sync_playwright, "requires Playwright with Chromium")
 class TestPortalOutlines(unittest.TestCase):
     def test_outline_switch_and_full_page_entries(self):
@@ -59,7 +64,7 @@ class TestPortalOutlines(unittest.TestCase):
                             local_link.click()
                             target = frame.locator(f'[id="{target_id}"]')
                             self.assertTrue(target.is_visible())
-                            self.assertEqual(page.frame(name="portal-outline").url.split("#")[-1], target_id)
+                            self.assertEqual(outline_frame(frame).url.split("#")[-1], target_id)
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
                         self.assertTrue(viewer.locator("#outline-text").get_attribute("href").endswith(
@@ -77,9 +82,9 @@ class TestPortalOutlines(unittest.TestCase):
                     link = frame.locator('a.ol-name[href^="theorems/"]').first
                     link.evaluate("(a) => { for (let e = a; e; e = e.parentElement) "
                                   "if (e.tagName === 'DETAILS') e.open = true; }")
-                    destination = urljoin(page.frame(name="portal-outline").url, link.get_attribute("href"))
+                    destination = urljoin(outline_frame(frame).url, link.get_attribute("href"))
                     with browser.new_page(java_script_enabled=False) as standalone:
-                        standalone.goto(page.frame(name="portal-outline").url)
+                        standalone.goto(outline_frame(frame).url)
                         self.assertTrue(standalone.get_by_role("heading", name=theory + " outline").is_visible())
                         self.assertTrue(standalone.get_by_role("link", name="Plain text").is_visible())
                     link.click()
@@ -96,10 +101,41 @@ class TestPortalOutlines(unittest.TestCase):
             page.goto(OUTLINES)
             self.assertTrue(page.get_by_role("link", name="Obelisk home").is_visible())
             frame = page.frame_locator("#portal-outline")
-            frame.locator('body[data-theory="MKTD1"]').wait_for()
+            frame.locator('body[data-theory="NBGT"]').wait_for()
             page.get_by_role("button", name="MKTD3 outline", exact=True).click()
             frame.locator('body[data-theory="MKTD3"]').wait_for()
             self.assertTrue(page.url.endswith("#outline-mktd3"))
             page.reload()
             frame.locator('body[data-theory="MKTD3"]').wait_for()
             self.assertEqual(page.get_by_role("button", name="MKTD3 outline").get_attribute("aria-pressed"), "true")
+
+    def test_every_outline_keeps_its_position(self):
+        """Operator 2026-12-14: switching between the systems does not forget the vertical position."""
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            for start in (OUTLINES, HOME):
+                with self.subTest(start=start), browser.new_page(viewport={"width": 1280, "height": 800}) as page:
+                    page.route("https://**", lambda route: route.abort())
+                    page.goto(start)
+                    viewer = page if start == OUTLINES else page.frame_locator("#outlines-pane")
+                    viewer.locator("button[data-outline]").first.wait_for()
+                    systems = [b.inner_text().split()[0] for b in viewer.locator("button[data-outline]").all()]
+                    self.assertEqual(len(systems), 5)
+
+                    def show(system):
+                        viewer.get_by_role("button", name=system + " outline", exact=True).click()
+                        frame = viewer.frame_locator("#portal-outline")
+                        frame.locator(f'body[data-theory="{system}"]').wait_for()
+                        return outline_frame(frame)
+
+                    state = "() => [window.scrollY, [...document.querySelectorAll('details')].findIndex((d) => !d.open)]"
+                    left = {}
+                    for i, system in enumerate(systems):
+                        outline = show(system)
+                        outline.wait_for_load_state()
+                        outline.evaluate("(y) => { for (const d of document.querySelectorAll('details')) d.open = true; "
+                                         "document.querySelector('details').open = false; window.scrollTo(0, y); }",
+                                         300 + 100 * i)
+                        left[system] = outline.evaluate(state)
+                        self.assertEqual(left[system], [300 + 100 * i, 0])
+                    for system in systems[::-1] + systems[::2] + systems[1::2]:
+                        self.assertEqual(show(system).evaluate(state), left[system], system)

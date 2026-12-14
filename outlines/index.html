@@ -46,16 +46,21 @@
             color: #0c2538;
             border-color: #e0f2fe;
         }
-        .completeiframe {
+        #outline-frames {
+            flex: 1;
+            min-height: 0;
+            position: relative;
+        }
+        /* [WHY] Hidden outlines keep their size: with display: none a frame can lose its scroll position. */
+        #outline-frames iframe {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
             border: none;
-            display: block;
+            visibility: hidden;
         }
-        #portal-outline {
-            flex: 1;
-            min-height: 0;
-        }
+        #outline-frames #portal-outline { visibility: visible; }
     </style>
 </head>
 <body>
@@ -68,14 +73,14 @@
         <button type="button" aria-controls="portal-outline" aria-pressed="false" data-theory="mktd3" data-outline="../MKTD3/outline.html" data-text="../generated/MKTD3_outline.txt">MKTD3 outline</button>
         <a id="outline-text" href="../generated/MKTD1_outline.txt" download>Download .txt</a>
     </div>
-    <!-- name="portal-outline": js/formula_display.js keys on it to hide the outline's own heading
-         and to open reference links in the top window. -->
-    <iframe class="completeiframe" id="portal-outline" name="portal-outline" title="MKTD1 outline" src="../MKTD1/outline.html"></iframe>
+    <div id="outline-frames"></div>
+    <noscript><a href="../NBGT/outline.html">NBGT</a> <a href="../BASE/outline.html">BASE</a> <a href="../MKTD1/outline.html">MKTD1</a> <a href="../MKTD2/outline.html">MKTD2</a> <a href="../MKTD3/outline.html">MKTD3</a></noscript>
 
     <script>
     const embedded = window.parent !== window;
     document.getElementById('outlines-home').hidden = embedded;
     const outlineButtons = Array.from(document.querySelectorAll('button[data-outline]'));
+    const frames = new Map();  // button -> its frame, made when the outline is first shown
     let activeOutline;
 
     function showSelectedOutline() {
@@ -87,13 +92,22 @@
             choice.setAttribute('aria-pressed', String(choice === button));
         }
         document.getElementById('outline-text').href = button.dataset.text;
-        // A new frame has its own navigation history. Refresh and Back restore the
-        // parent URL without replaying a previous theory inside the child frame.
-        const oldFrame = document.getElementById('portal-outline');
-        const frame = oldFrame.cloneNode(false);
-        frame.title = button.textContent;
-        frame.src = button.dataset.outline;
-        oldFrame.replaceWith(frame);
+        // [WHY] Operator 2026-12-14: every outline keeps its vertical position (and its opened and
+        // closed sections) while another one is shown, so a frame is hidden, never reloaded.
+        // Only the shown frame has the id.
+        document.getElementById('portal-outline')?.removeAttribute('id');
+        let frame = frames.get(button);
+        if (!frame) {
+            frame = document.createElement('iframe');
+            // js/formula_display.js keys on this name to hide the outline's own heading and to open
+            // reference links in the top window; it reads it while the outline loads.
+            frame.name = 'portal-outline';
+            frame.title = button.textContent;
+            frame.src = button.dataset.outline;
+            frames.set(button, frame);
+        }
+        frame.id = 'portal-outline';
+        if (!frame.isConnected) document.getElementById('outline-frames').append(frame);
     }
 
     for (const button of outlineButtons) {
