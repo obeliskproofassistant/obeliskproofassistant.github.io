@@ -14,6 +14,29 @@
  *    is well-typed and its inferred Type is alpha-equivalent to the target Formula.
  */
 
+// Other spellings of the ASCII tokens: [type, value, spellings]. A LaTeX command is written
+// with its backslash; `\lambda` binds a hypothesis (`fn`) or a class (`Lam`), by its sort.
+const OBELISK_TOKEN_SPELLINGS = [
+  ['IFF', '<->', ['<-->', '\u2194', '\u27F7', '\\leftrightarrow', '\\longleftrightarrow']],
+  ['ARROW', '->', ['-->', '\u2192', '\u27F6', '\\to', '\\rightarrow', '\\longrightarrow']],
+  ['FATARROW', '=>', ['\u21D2', '\\Rightarrow']],
+  ['AND', '/\\', ['\u2227', '\\land', '\\wedge']],
+  ['OR', '\\/', ['\u2228', '\\lor', '\\vee']],
+  ['NEG', '~', ['\u00AC', '\\neg', '\\lnot']],
+  ['SUB', 'c=', ['\u2286', '\\subseteq']],
+  ['WORD', 'Bot', ['\u22A5', '\\bot']],
+  ['WORD', 'Top', ['\u22A4', '\\top']],
+  ['WORD', 'forall', ['\u2200', '\\forall']],
+  ['WORD', 'exists', ['\u2203', '\\exists']],
+  ['WORD', 'in', ['\u2208', '\\in']],
+  ['WORD', 'u', ['\u222A', '\\cup']],
+  ['WORD', 'n', ['\u2229', '\\cap']],
+  ['WORD', 'fn', ['\u03BB', '\\lambda']]
+];
+const OBELISK_SPELLING_TOKEN = new Map(
+  OBELISK_TOKEN_SPELLINGS.flatMap(([type, val, spellings]) => spellings.map(sp => [sp, { type, val }]))
+);
+
 class ObeliskNBGCompiler {
   constructor() {
     this.freshCounter = 0;
@@ -48,6 +71,12 @@ class ObeliskNBGCompiler {
         continue;
       }
       const rem = cleaned.slice(i);
+      const spelling = (rem.match(/^(?:\\[A-Za-z]+|<-->|-->)/) || [ch])[0];
+      if (OBELISK_SPELLING_TOKEN.has(spelling)) {
+        tokens.push({ ...OBELISK_SPELLING_TOKEN.get(spelling) });
+        i += spelling.length;
+        continue;
+      }
       if (rem.startsWith('<->')) { tokens.push({ type: 'IFF', val: '<->' }); i += 3; continue; }
       if (rem.startsWith('->')) { tokens.push({ type: 'ARROW', val: '->' }); i += 2; continue; }
       if (rem.startsWith('=>')) { tokens.push({ type: 'FATARROW', val: '=>' }); i += 2; continue; }
@@ -74,7 +103,7 @@ class ObeliskNBGCompiler {
         i = j;
         continue;
       }
-      throw new Error(`LexError: Unexpected character '${ch}'`);
+      throw new Error(`LexError: Unexpected ${spelling.length > 1 ? 'command' : 'character'} '${spelling}'`);
     }
     tokens.push({ type: 'EOF', val: 'EOF' });
     return tokens;
@@ -144,6 +173,12 @@ class ObeliskNBGCompiler {
       const t = next();
       if (t.type === 'WORD' && (t.val === 'Set' || t.val === 'Class')) return t.val;
       throw new Error(`ParseError: Expected sort 'Set' or 'Class', got '${t.val}'`);
+    };
+
+    // `forall (x:Class). P` or `forall (x:Class), P`; `fn (h : A) => e` or `\lambda (h : A), e`.
+    const expectBinderEnd = (type) => {
+      if (peek().type === 'COMMA') next();
+      else expect(type);
     };
 
     const parseTerm = () => {
@@ -277,7 +312,7 @@ class ObeliskNBGCompiler {
         expect('COLON');
         const sort = parseSort();
         if (hasParen) expect('RPAREN');
-        expect('DOT');
+        expectBinderEnd('DOT');
         const body = parseFormula();
         return { tag: q === 'forall' ? 'TPi' : 'TSigma', v, sort, body };
       }
@@ -363,9 +398,15 @@ class ObeliskNBGCompiler {
         if (peek().type === 'LPAREN') { next(); hasParen = true; }
         const x = expectIdent();
         expect('COLON');
+        if (peek().type === 'WORD' && (peek().val === 'Class' || peek().val === 'Set') && peek(1).type !== 'LPAREN') {
+          const sort = parseSort();
+          if (hasParen) expect('RPAREN');
+          expectBinderEnd('FATARROW');
+          return { tag: 'ETLam', x, sort, body: parseExpr() };
+        }
         const argTy = parseFormula();
         if (hasParen) expect('RPAREN');
-        expect('FATARROW');
+        expectBinderEnd('FATARROW');
         const body = parseExpr();
         return { tag: 'ELam', x, argTy, body };
       }
@@ -377,7 +418,7 @@ class ObeliskNBGCompiler {
         expect('COLON');
         const sort = parseSort();
         if (hasParen) expect('RPAREN');
-        expect('FATARROW');
+        expectBinderEnd('FATARROW');
         const body = parseExpr();
         return { tag: 'ETLam', x, sort, body };
       }
@@ -569,7 +610,13 @@ class ObeliskNBGCompiler {
         next();
         const name = expectIdent();
         expect('COLON');
-        const expectedFormula = parseFormula();
+        const start = pos;
+        let expectedFormula = parseFormula();
+        // In `theorem T : F = t;` the first reading takes `F = t` for an equality of classes.
+        if (peek().type !== 'EQ' && tokens[start].type === 'WORD' && tokens[start + 1].type === 'EQ') {
+          expectedFormula = { tag: 'TAlias', name: tokens[start].val };
+          pos = start + 1;
+        }
         expect('EQ');
         const proofTerm = parseExpr();
         expect('SEMI');
@@ -760,7 +807,7 @@ class ObeliskNBGCompiler {
       case 'TAlias': {
         const found = fMap.get(ty.name);
         if (!found) {
-          throw new Error(`ParseError: Expected relation ('in', '=', 'c=') after term '${ty.name}', or a defined formula name`);
+          throw new Error(`Unknown formula '${ty.name}': it is not defined here. Define it first (formula ${ty.name} = ...;), or complete the statement with a relation, e.g. ${ty.name} in B`);
         }
         return found;
       }
@@ -1055,23 +1102,38 @@ class ObeliskNBGCompiler {
     return s;
   }
 
-  compileSource(src) {
+  /** What is known before the first declaration: no formulas, three axioms. */
+  initialSession() {
+    return {
+      theory: 'NBG_Predicative',
+      formulas: new Map(),
+      theorems: [
+        ['ax_binary_union', this.parse(this.tokenize('formula _ = forall (A:Class). forall (B:Class). forall (z:Class). ((z in (A u B)) <-> (Set(z) /\\ ((z in A) \\/ (z in B))));'))[0].formula],
+        ['ax_binary_inter', this.parse(this.tokenize('formula _ = forall (A:Class). forall (B:Class). forall (z:Class). ((z in (A n B)) <-> (Set(z) /\\ ((z in A) /\\ (z in B))));'))[0].formula],
+        ['ax_singleton', this.parse(this.tokenize('formula _ = forall (a:Class). forall (z:Class). ((z in {a}) <-> (Set(z) /\\ (z = a)));'))[0].formula]
+      ]
+    };
+  }
+
+  /**
+   * Checks `src` on top of `session`. An accepted source returns the extended session in the
+   * report; a rejected one adds nothing (the given session is never changed).
+   */
+  compileSource(src, session = this.initialSession()) {
     const t0 = performance.now();
     try {
       const tokens = this.tokenize(src);
       const decls = this.parse(tokens);
-      let curTheory = 'NBG_Predicative';
-      const fMap = new Map();
+      let curTheory = session.theory;
+      const fMap = new Map(session.formulas);
+      let ctx = [...session.theorems];
       const definedFormulas = [];
       const verifiedTheorems = [];
-      const ctx = [
-        ['ax_binary_union', this.parse(this.tokenize('formula _ = forall (A:Class). forall (B:Class). forall (z:Class). ((z in (A u B)) <-> (Set(z) /\\ ((z in A) \\/ (z in B))));'))[0].formula],
-        ['ax_binary_inter', this.parse(this.tokenize('formula _ = forall (A:Class). forall (B:Class). forall (z:Class). ((z in (A n B)) <-> (Set(z) /\\ ((z in A) /\\ (z in B))));'))[0].formula],
-        ['ax_singleton', this.parse(this.tokenize('formula _ = forall (a:Class). forall (z:Class). ((z in {a}) <-> (Set(z) /\\ (z = a)));'))[0].formula]
-      ];
 
       for (const d of decls) {
         if (d.kind === 'Theory') {
+          // A theorem of one theory is not available in another one.
+          if (d.level !== curTheory) ctx = this.initialSession().theorems;
           curTheory = d.level;
         } else if (d.kind === 'Formula') {
           const resolved = this.resolveAliases(fMap, d.formula);
@@ -1110,6 +1172,7 @@ class ObeliskNBGCompiler {
         theory: curTheory,
         defined_formulas: definedFormulas,
         verified_theorems: verifiedTheorems,
+        session: { theory: curTheory, formulas: fMap, theorems: ctx },
         error: ''
       };
     } catch (err) {
@@ -1117,7 +1180,7 @@ class ObeliskNBGCompiler {
         status: 'REJECTED',
         engine: 'In-browser preview checker (JavaScript; not the Obelisk SML kernel)',
         elapsed_ms: Math.round((performance.now() - t0) * 10) / 10,
-        theory: 'NBG_Predicative',
+        theory: session.theory,
         defined_formulas: [],
         verified_theorems: [],
         error: err.message || String(err)

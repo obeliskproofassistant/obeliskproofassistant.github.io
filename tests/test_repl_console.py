@@ -84,6 +84,33 @@ class TestReplConsole(unittest.TestCase):
             self.enter(command)
             self.assertIn("ACCEPTED", self.output("innerText"), command)
 
+    def test_definitions_are_kept_between_commands(self):
+        self.enter(r"formula F1 = (\bot --> \bot);")
+        self.enter(r"theorem T1 : F1 = (\lambda (h:Bot), h);")
+        self.enter("theorem T2 : F1 = T1")
+        self.enter("theorem T3 : \u2200 (A:Class), A \u2208 A \u2192 A \u2208 A = \u03bb (A:Class), \u03bb (h : A \u2208 A), h;")
+        self.enter("context")
+        text = self.output("textContent")
+        self.assertNotIn("REJECTED", text)
+        for line in ("T1 : (Bot -> Bot)", "T2 : (Bot -> Bot)", "T3 : (forall (A:Class). (A in A -> A in A))"):
+            self.assertIn(line, text)
+
+    def test_a_rejected_or_forgotten_declaration_is_not_available(self):
+        self.enter("theorem Bad : Bot = fn (h:Bot) => h;")
+        self.enter("theorem Worse : Bot = Bad;")
+        self.assertIn("Unbound proof variable or hypothesis 'Bad'", self.output("textContent"))
+        self.enter("formula F1 = Top;")
+        self.enter("reset")
+        self.enter("theorem T : F1 = ();")
+        self.assertIn("Unknown formula 'F1'", self.output("textContent"))
+
+    def test_a_theorem_does_not_pass_to_another_theory(self):
+        self.enter("theory MK_Impredicative;")
+        self.enter("theorem T : Top = ();")
+        self.enter("theory NBG_Predicative;")
+        self.enter("theorem U : Top = T;")
+        self.assertIn("Unbound proof variable or hypothesis 'T'", self.output("textContent"))
+
     def test_output_is_large_enough_and_resizable(self):
         for width, height, least in ((1280, 640, 140), (1366, 768, 220), (1920, 1080, 400)):
             self.page.set_viewport_size({"width": width, "height": height})

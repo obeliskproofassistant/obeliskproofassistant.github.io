@@ -302,7 +302,8 @@ class ObeliskREPL {
     return this.compileSource(src, presetTitle);
   }
 
-  async compileSource(src, presetTitle = null) {
+  /** `session`: what the source may use; by default nothing, so an editor file stands alone. */
+  async compileSource(src, presetTitle = null, session = undefined) {
     if (!src || !src.trim()) {
       this.renderReport({
         status: 'REJECTED',
@@ -318,7 +319,8 @@ class ObeliskREPL {
 
     // Run client-side recursive-descent parser & bidirectional preview type-checker directly
     // (No server implements `/api/obelisk/compile`; removed dead fetch per GitLab #8091 item 7)
-    const finalReport = this.clientCompiler.compileSource(src);
+    const finalReport = this.clientCompiler.compileSource(src, session);
+    if (finalReport.session) this.session = finalReport.session;
 
     this.lastResult = finalReport;
     this.renderReport(finalReport, presetTitle);
@@ -564,8 +566,28 @@ class ObeliskREPL {
         '  primitives                   - List all closed kernel proof-term constructors',
         '  formula <Name> = <Formula>;  - Parse & check a well-formed MKTD3-theory formula definition (Type)',
         '  theorem <Name> : <F> = <E>;  - Typecheck a proof term directly',
-        '  clear                        - Clear terminal output'
+        '  context                      - List the formulas and theorems that the next command can use',
+        '  reset                        - Forget them (compiling the editor replaces them by those of the editor)',
+        '  clear                        - Clear terminal output',
+        '',
+        'Declarations accept ASCII, Unicode or LaTeX signs: Bot \u22A5 \\bot, -> --> \u2192 \\to, fn \u03BB \\lambda, forall \u2200 \\forall, in \u2208 \\in.',
+        'Example:  formula F1 = (\\bot --> \\bot);   then   theorem T1 : F1 = (\\lambda (h:Bot), h);'
       ].join('\n');
+    }
+
+    if (cmd === 'context') {
+      const { theory, formulas, theorems } = this.session || this.clientCompiler.initialSession();
+      const show = ([name, ty]) => `  ${name} : ${this.clientCompiler.typeToString(ty)}`;
+      return [
+        `Theory: ${theory}`,
+        'Formulas:', ...(formulas.size ? Array.from(formulas, show) : ['  (none)']),
+        'Axioms and accepted theorems:', ...theorems.map(show).reverse()
+      ].join('\n');
+    }
+
+    if (cmd === 'reset') {
+      this.session = undefined;
+      return 'Formulas and theorems of this session are forgotten.';
     }
 
     if (cmd === 'primitives') {
@@ -715,7 +737,8 @@ class ObeliskREPL {
     // Only compile inline if the input is an explicit `.nbg` declaration (`theory ...`, `formula ...`, `theorem ...`).
     // Never overwrite the main code editor on arbitrary or unrecognized REPL commands.
     if (/^(theory|formula|theorem)\b/.test(cmd)) {
-      this.compileSource(cmd, 'Interactive Command Declaration');
+      const source = cmd.endsWith(';') ? cmd : cmd + ';';
+      this.compileSource(source, 'Interactive Command Declaration', this.session);
       return '';
     }
 
