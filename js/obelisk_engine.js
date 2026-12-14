@@ -642,9 +642,11 @@ class ObeliskNBGCompiler {
       case 'CSucc': return { tag: 'CSucc', a: this.substTermInTerm(x, repl, target.a) };
       case 'CBinUnion': return { tag: 'CBinUnion', a: this.substTermInTerm(x, repl, target.a), b: this.substTermInTerm(x, repl, target.b) };
       case 'CBinInter': return { tag: 'CBinInter', a: this.substTermInTerm(x, repl, target.a), b: this.substTermInTerm(x, repl, target.b) };
-      case 'CKappa':
+      case 'CKappa': {
         if (target.x === x) return target;
-        return { tag: 'CKappa', x: target.x, phi: this.substTermInType(x, repl, target.phi) };
+        const [v, phi] = this.openBinder(target.x, x, repl, target.phi);
+        return { tag: 'CKappa', x: v, phi: this.substTermInType(x, repl, phi) };
+      }
       default: return target;
     }
   }
@@ -664,10 +666,35 @@ class ObeliskNBGCompiler {
       case 'TSum': return { tag: 'TSum', a: this.substTermInType(x, repl, ty.a), b: this.substTermInType(x, repl, ty.b) };
       case 'TIff': return { tag: 'TIff', a: this.substTermInType(x, repl, ty.a), b: this.substTermInType(x, repl, ty.b) };
       case 'TPi':
-      case 'TSigma':
+      case 'TSigma': {
         if (ty.v === x) return ty;
-        return { tag: ty.tag, v: ty.v, sort: ty.sort, body: this.substTermInType(x, repl, ty.body) };
+        const [v, body] = this.openBinder(ty.v, x, repl, ty.body);
+        return { tag: ty.tag, v, sort: ty.sort, body: this.substTermInType(x, repl, body) };
+      }
       default: return ty;
+    }
+  }
+
+  /** [variable, body] of a binder in which x can be replaced by repl: the variable is renamed if
+   *  it is free in repl, which would otherwise be captured. */
+  openBinder(v, x, repl, body) {
+    const outside = new Set(this.freeTermVarsInTerm(new Set(), repl));
+    if (!outside.has(v)) return [v, body];
+    const used = new Set([...outside, ...this.freeTermVarsInType(new Set(), body), x]);
+    let n = 1;
+    while (used.has(`${v}_${n}`)) n++;
+    const name = `${v}_${n}`;
+    return [name, this.substTermInType(v, { tag: 'FVar', name }, body)];
+  }
+
+  /** Lam and unpack introduce an arbitrary class: no hypothesis may speak about it already. */
+  requireNewVariable(ctx, v, rule) {
+    const used = ctx.find(([, ty]) => this.freeTermVarsInType(new Set(), ty).includes(v));
+    if (used) {
+      throw new Error(
+        `TypeError: ${rule} cannot introduce '${v}': the hypothesis '${used[0]} : ${this.typeToString(used[1])}' ` +
+        `already speaks about '${v}'. Choose another name.`
+      );
     }
   }
 
@@ -786,7 +813,8 @@ class ObeliskNBGCompiler {
       case 'COmega':
         return true;
       case 'FVar':
-        return sortCtx.some(([v, s]) => v === tm.name && s === 'Set');
+        // the innermost variable of this name
+        return (sortCtx.find(([v]) => v === tm.name) || [])[1] === 'Set';
       case 'CSingleton':
       case 'CPower':
       case 'CUnion':
@@ -910,6 +938,7 @@ class ObeliskNBGCompiler {
         return { tag: 'TSum', a: ty, b: { tag: 'TArrow', a: ty, b: { tag: 'TBottom' } } };
       }
       case 'ETLam': {
+        this.requireNewVariable(ctx, expr.x, 'Lam');
         const bodyTy = this.typeCheck(theory, [[expr.x, expr.sort], ...sortCtx], ctx, fMap, expr.body);
         return { tag: 'TPi', v: expr.x, sort: expr.sort, body: bodyTy };
       }
@@ -949,8 +978,13 @@ class ObeliskNBGCompiler {
         if (sTy.tag !== 'TSigma') {
           throw new Error(`TypeError: EUnpack expected existential (exists), got ${this.typeToString(sTy)}`);
         }
+        this.requireNewVariable([['(the unpacked statement)', sTy], ...ctx], expr.v, 'unpack');
         const opened = this.substTermInType(sTy.v, { tag: 'FVar', name: expr.v }, sTy.body);
-        return this.typeCheck(theory, [[expr.v, sTy.sort], ...sortCtx], [[expr.h, opened], ...ctx], fMap, expr.e2);
+        const result = this.typeCheck(theory, [[expr.v, sTy.sort], ...sortCtx], [[expr.h, opened], ...ctx], fMap, expr.e2);
+        if (this.freeTermVarsInType(new Set(), result).includes(expr.v)) {
+          throw new Error(`TypeError: unpack: the result '${this.typeToString(result)}' still speaks about the unpacked class '${expr.v}'`);
+        }
+        return result;
       }
       case 'ERefl':
         return { tag: 'TEq', a: expr.term, b: expr.term };
@@ -1005,10 +1039,13 @@ class ObeliskNBGCompiler {
         return { tag: 'TIff', a: lhs, b: rhs };
       }
       case 'EAxExt': {
-        const z = { tag: 'FVar', name: 'z' };
+        const used = [...this.freeTermVarsInTerm(new Set(), expr.a), ...this.freeTermVarsInTerm(new Set(), expr.b)];
+        let name = 'z';
+        for (let n = 1; used.includes(name); n++) name = `z_${n}`;
+        const z = { tag: 'FVar', name };
         return {
           tag: 'TArrow',
-          a: { tag: 'TPi', v: 'z', sort: 'Class', body: { tag: 'TIff', a: { tag: 'TIn', a: z, b: expr.a }, b: { tag: 'TIn', a: z, b: expr.b } } },
+          a: { tag: 'TPi', v: name, sort: 'Class', body: { tag: 'TIff', a: { tag: 'TIn', a: z, b: expr.a }, b: { tag: 'TIn', a: z, b: expr.b } } },
           b: { tag: 'TEq', a: expr.a, b: expr.b }
         };
       }

@@ -393,7 +393,7 @@ class ObeliskREPL {
         .map(t => `<div style="margin-top:6px;padding:6px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:4px;"><div style="color:#10b981;font-weight:700;"><code>[OK] ${this.escapeHtml(t.name)}</code> <span style="color:#94a3b8;font-weight:400;">(${t.proof_size} AST nodes)</span></div><div style="color:#e2e8f0;font-size:0.76rem;margin-top:2px;">${this.escapeHtml(t.formula)}</div></div>`)
         .join('');
       this.goalBoxEl.innerHTML =
-        `<div style="color:#10b981;font-weight:700;margin-bottom:6px;">[COMPILED &amp; VERIFIED IN MKTD3-SYSTEM]</div>` +
+        `<div style="color:#10b981;font-weight:700;margin-bottom:6px;">[ACCEPTED by the preview checker]</div>` +
         `<div><strong>Engine:</strong> ${this.escapeHtml(r.engine)}</div>` +
         `<div><strong>Theory Level:</strong> <code>${this.escapeHtml(r.theory)}</code></div>` +
         `<div style="margin-top:8px;"><strong>Defined Formula Types (Fm_Expre):</strong> ${fCount}</div>` +
@@ -402,7 +402,7 @@ class ObeliskREPL {
         tList;
     } else {
       this.goalBoxEl.innerHTML =
-        `<div style="color:#ef4444;font-weight:700;margin-bottom:6px;">[REJECTED BY KERNEL]</div>` +
+        `<div style="color:#ef4444;font-weight:700;margin-bottom:6px;">[REJECTED by the preview checker]</div>` +
         `<div><strong>Engine:</strong> ${this.escapeHtml(r.engine)}</div>` +
         `<div style="margin-top:8px;color:#fca5a5;white-space:pre-wrap;">${this.escapeHtml(r.error)}</div>`;
     }
