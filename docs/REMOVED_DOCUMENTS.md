@@ -16,7 +16,7 @@ Restore any of them with
 | `BUGREPORT.md`, `BUGREPORT.html` | October 2026 report of resolved items; unlinked |
 | `canvas.html` | unrelated HTML5 canvas demo |
 | `docs/axioms/`, `docs/audit/`, `docs/theorems/`, `docs/axioms_index.*`, `docs/DEMO_THEOREMS_COMPLETE_PROOFS.*` | unlinked hand-written copies of index entries with hand-written "Verified" labels; the generated pages under `generated/` are the source |
-| `docs/TERMINOLOGY_AND_SEMANTICS.*`, `docs/glossary.*` | copies of set_theory_prover documents; the glossary is published as `glossary/full.html` |
+| `docs/TERMINOLOGY_AND_SEMANTICS.*`, `docs/glossary.*` | copies of set_theory_prover documents; the glossary is published as `glossary/<part>.html` |
 | `docs/ORD_ON_STEP_BY_STEP_PROOF_AND_VERIFICATION.*` | hand-written verification status ("62/62") long out of date; the proof of Ord(On) is on its generated entry page |
 | `docs/ARGON_ARCHITECTURAL_BLUEPRINT_AND_ROADMAP.*` | an AI-written internal roadmap, not documentation for readers |
 
@@ -47,3 +47,9 @@ drifted from them. The `.html` pages are now rendered straight from the sources 
 | Path | Why |
 |---|---|
 | `tools/export_certificates.py`, `generated/certificates/nbg_propositions_as_types.lp`, the "LambdaPi / Dedukti export" row of `about.html` (2026-12-14) | texts in the syntax of Dedukti and CakeML that no such checker ever read; the generators in `set_theory_prover` are deleted too |
+
+## 2026-12-14: hand-written glossary and decision pages, and the pages about all systems
+
+| Path | Why |
+|---|---|
+| `glossary/full.html`, `decisions/full.html`, the hand-written `glossary/mktd[123].html` and `decisions/mktd[123].html` | one generated page for each part (mathematics and the five systems) from `set_theory_prover/docs/glossary.txt` and `docs/decisions.txt` |

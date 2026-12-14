@@ -586,12 +586,12 @@ class TestProofRegression(unittest.TestCase):
 
         # T6: Glossary artifact and page
         # The glossary source is set_theory_prover/docs/glossary.txt, built by
-        # program/glossary_page.ML into glossary/full.html (about all systems, 2026-12-10).
-        glossary_html = os.path.join(SITE_DIR, "glossary", "full.html")
-        self.assertTrue(os.path.isfile(glossary_html), "Missing glossary/full.html")
+        # program/glossary_page.ML into glossary/<part>.html (one page for each part, 2026-12-14).
+        glossary_html = os.path.join(SITE_DIR, "glossary", "mktd1.html")
+        self.assertTrue(os.path.isfile(glossary_html), "Missing glossary/mktd1.html")
         with open(glossary_html, "r", encoding="utf-8") as f:
             g_html = f.read()
-        for anchor in ('id="dunaev-pair"', 'id="class-list"', 'id="context"', 'id="mktd1"', 'id="status"'):
+        for anchor in ('id="sequent"', 'id="class-notions"', 'id="context"', 'id="mktd1"', 'id="status"'):
             self.assertIn(anchor, g_html)
 
         # T6 & T7: reading-a-proof/index.html definitions, typing rules, and 2nd worked example without bot (moved from index.html per user request)

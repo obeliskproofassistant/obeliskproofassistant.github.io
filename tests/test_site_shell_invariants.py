@@ -20,7 +20,8 @@ import unittest
 REPO_DIR = Path(__file__).resolve().parent.parent
 
 GENERATED_DIRS = {"generated", "MKTD1", "MKTD2", "MKTD3"}
-GENERATED_SHARED_PAGES = {REPO_DIR / name / "full.html" for name in ("glossary", "decisions")}
+GENERATED_SHARED_PAGES = {REPO_DIR / name / f"{part}.html" for name in ("glossary", "decisions")
+                          for part in ("math", "nbgt", "base", "mktd1", "mktd2", "mktd3")}
 
 SKIP_DIRS = {
     ".git",
