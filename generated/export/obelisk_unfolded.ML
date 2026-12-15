@@ -25711,7 +25711,7 @@ struct
     | V1TyPrf                 (* Prf: syntactic proof object *)
     | V1TyProofsOf of string  (* ProofsOf(Enc(s)): subcollection of Prf proving s *)
     | V1TyTheorems            (* Theorems: subcollection of Stmt having a valid proof *)
-    | V1TyPred                (* LPredicate: Class -> Bool semantic predicate *)
+    | V1TyPred                (* TyPredicate: Class -> Bool semantic predicate *)
 
   fun v1TypeToString (ty: V1Type) : string =
     case ty of
@@ -25803,7 +25803,7 @@ struct
     | V1FExists of string * V1Type * V1Fm     (* \exists (x:T), \phi *)
     | V1FPredApp of V1Pred * V1ClassTerm      (* Emb(T)(c): applying semantic predicate to class *)
 
-  (* Semantic Predicate on Classes: LPredicate = Class -> Bool (LTpDef / Emb in typetheory.ML) *)
+  (* Semantic Predicate on Classes: TyPredicate = Class -> Bool (TyTpDef / Emb in typetheory.ML) *)
   and V1Pred =
       V1PredLambda of string * V1Fm           (* \lambda (X:Class). \phi(X) *)
     | V1PredEmb of V1Type                     (* Emb(T) : Class -> Bool *)
@@ -26262,8 +26262,8 @@ struct
       | _ => false
 
     (* ----------------------------------------------------------------------- *)
-    (* Semantics B: Semantic Predicate-on-Classes Semantics (LTpDef / Emb)     *)
-    (*   Every type T embeds via Emb(T) into LPredicate = (Class -> Bool).     *)
+    (* Semantics B: Semantic Predicate-on-Classes Semantics (TyTpDef / Emb)     *)
+    (*   Every type T embeds via Emb(T) into TyPredicate = (Class -> Bool).     *)
     (*   No "class of all classes" is ever formed; instead:                    *)
     (*     Emb(Class)  = \lambda (X:Class). \top                               *)
     (*     Emb(Set)    = \lambda (X:Class). Set(X)                             *)
