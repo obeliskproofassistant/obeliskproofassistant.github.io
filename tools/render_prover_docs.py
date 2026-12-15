@@ -91,6 +91,7 @@ blockquote {{ border-left: 3px solid #aebdd2; padding-left: 1rem; margin-left: 0
 </style>
 <script>window.MathJax = {{tex: {{inlineMath: [['$', '$'], ['\\\\(', '\\\\)']]}}}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../css/scrollbar.css">
 </head><body><nav><a href="../index.html">Home</a> · <a href="BOOTSTRAP.html">Bootstrap</a> ·
 <a href="https://github.com/georgydunaev/set_theory_prover/blob/main/{source.relative_to(root).as_posix()}">Source</a> · <a href="BUILD.json">Documentation build</a></nav>
 {body}
