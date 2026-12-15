@@ -53,3 +53,13 @@ drifted from them. The `.html` pages are now rendered straight from the sources 
 | Path | Why |
 |---|---|
 | `glossary/full.html`, `decisions/full.html`, the hand-written `glossary/mktd[123].html` and `decisions/mktd[123].html` | one generated page for each part (mathematics and the five systems) from `set_theory_prover/docs/glossary.txt` and `docs/decisions.txt` |
+
+## 2026-12-15: two sections of the front page
+
+Archived by the operator's request. Restore with `git show c9f7f1cd8:about.html` (the last
+revision that has them).
+
+| Path | Why |
+|---|---|
+| `about.html#theory-at-a-glance` ("Theory at a Glance"), added in 755f71a82 (2026-11-08) | removed at the operator's request |
+| `about.html#soundness-reports` ("Checking a soundness claim"), added in cc57ed015 (2026-12-07) | removed at the operator's request |
