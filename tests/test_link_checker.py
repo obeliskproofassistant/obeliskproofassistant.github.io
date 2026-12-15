@@ -131,7 +131,6 @@ class LinkCheckerTests(unittest.TestCase):
         self.assertEqual(report["errors"], [("index.html", "#missing:~:text=hi", "missing anchor")])
 
     def test_archives_and_script_strings_are_not_scanned(self):
-        self.write("frozen/old.html", '<a href="gone.html">gone</a>')
         self.write("archive/old.html", '<a href="gone.html">gone</a>')
         self.write("index.html", '<script>const x = \'<a href="dynamic.html">\';</script>')
         self.assertTrue(self.report()["ok"])

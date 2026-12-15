@@ -3,12 +3,11 @@
 test_site_shell_invariants.py -- Automated Site-Shell Invariant Verification Suite.
 
 Systematically verifies Mode 1 (Cosmetic / Organisational Site-Shell) invariants
-across non-generated, non-frozen site-shell files in obeliskproofassistant.github.io:
-  1. Zero links or references into frozen/ from site-shell HTML/JS/CSS, and frozen/ excluded in _config.yml.
-  2. Zero informal first_order / 1st-Order terminology in site-shell HTML, and strict MKTD1 / MKTD3 taxonomy.
-  3. Zero emojis across site-shell HTML/JS/CSS/tests, and zero directional arrows in <a>, <button>, <title>, <h1>..<h4>.
-  4. Presence of .nojekyll and zero hardcoded private RFC1918 container IPs.
-  5. Zero CSS/JS formula-token swapping hacks (e.g. mode-membership / mode-typing).
+across non-generated site-shell files in obeliskproofassistant.github.io:
+  1. Zero informal first_order / 1st-Order terminology in site-shell HTML, and strict MKTD1 / MKTD3 taxonomy.
+  2. Zero emojis across site-shell HTML/JS/CSS/tests, and zero directional arrows in <a>, <button>, <title>, <h1>..<h4>.
+  3. Presence of .nojekyll and zero hardcoded private RFC1918 container IPs.
+  4. Zero CSS/JS formula-token swapping hacks (e.g. mode-membership / mode-typing).
 """
 
 from html.parser import HTMLParser
@@ -25,8 +24,8 @@ GENERATED_SHARED_PAGES = {REPO_DIR / name / f"{part}.html" for name in ("glossar
 
 SKIP_DIRS = {
     ".git",
+    ".claude",
     *GENERATED_DIRS,
-    "frozen",
     "archive",
     "tickets",
     "__pycache__",
@@ -169,22 +168,6 @@ class TestSiteShellInvariants(unittest.TestCase):
         nojekyll = REPO_DIR / ".nojekyll"
         self.assertTrue(nojekyll.is_file(), ".nojekyll must exist at repository root")
 
-
-    def test_zero_links_or_references_to_frozen_in_site_shell(self) -> None:
-        offenders = []
-        for path in self.html_files + self.js_files + self.css_files:
-            rel = str(path.relative_to(REPO_DIR))
-            text = path.read_text(encoding="utf-8")
-            if path.suffix == ".html":
-                parser = SiteShellHTMLTagParser()
-                parser.feed(text)
-                for tag, attr_name, target, line in parser.links:
-                    if "frozen" in target.lower():
-                        offenders.append(f"{rel}:{line} <{tag} {attr_name}={target!r}>")
-            for lineno, line_txt in enumerate(text.splitlines(), 1):
-                if re.search(r"\bfrozen/", line_txt, re.IGNORECASE):
-                    offenders.append(f"{rel}:{lineno}: {line_txt.strip()[:120]}")
-        self.assertEqual(offenders, [], f"Site-shell files must not link or point into frozen/: {offenders}")
 
     def test_zero_informal_first_order_terminology_and_strict_mktd_taxonomy(self) -> None:
         offenders = []

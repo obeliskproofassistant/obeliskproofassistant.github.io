@@ -2,7 +2,7 @@
 """Check local HTML links, files, anchors, and embedding section buttons.
 
 Run from any directory: python3 path/to/tools/check_html_links.py [--max N].
-Archived pages under frozen/ and archive/ are not scanned. External URL schemes
+Archived pages under archive/ are not scanned. External URL schemes
 are skipped; file: URLs and paths escaping the site root are rejected. HTML
 fragments are checked against id and legacy named anchors. PDF fragments and
 browser text-fragment directives are not HTML element IDs.
@@ -25,7 +25,7 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 SITE_DIR = str(Path(__file__).resolve().parent.parent)
-SKIP_DIRS = {".git", "frozen", "archive", "node_modules", "__pycache__"}
+SKIP_DIRS = {".git", ".claude", "archive", "node_modules", "__pycache__"}
 SYSTEMS = ("MKTD1", "MKTD2", "MKTD3")
 # The machine-readable report of each system, next to its plain-text outline in generated/.
 DATABASES = {"MKTD1": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3": "MKTD3_library.json"}
