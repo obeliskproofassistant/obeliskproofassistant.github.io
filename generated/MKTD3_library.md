@@ -1,15 +1,15 @@
 <!-- AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND.
-     Source files: set_theory_prover/program/mktd3/dependent_syntax.ML,
-                   set_theory_prover/program/mktd3/dependent_eval.ML,
-                   set_theory_prover/program/mktd3/dependent_typechecker.ML,
-                   set_theory_prover/program/mktd3/verified_theorems.ML
-     Generator:    set_theory_prover/program/site/MKTD3_html_generator.ML
+     Source files: set_theory_prover/program/mktd3/kernel/dependent_syntax.ML,
+                   set_theory_prover/program/mktd3/kernel/dependent_eval.ML,
+                   set_theory_prover/program/mktd3/kernel/dependent_typechecker.ML,
+                   set_theory_prover/program/mktd3/library/verified_theorems.ML
+     Generator:    set_theory_prover/program/mktd3/site/MKTD3_html_generator.ML
      Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use MKTD3_html_generator.ML
 -->
 
 # MKTD3 library
 
-Agent-friendly Markdown edition generated directly from `set_theory_prover/program/mktd3/verified_theorems.ML` via `MKTD3_html_generator.ML` for **MKTD3**.
+Agent-friendly Markdown edition generated directly from `set_theory_prover/program/mktd3/library/verified_theorems.ML` via `MKTD3_html_generator.ML` for **MKTD3**.
 
 - **At generation time:** 373/373 Mechanically Type-Checked Records (320 Derived Theorems, 46 Conservative Definitions, 7 Irreducible MK/NBG Axioms).
 - **Machine-Readable JSON Database:** [MKTD3_library.json](MKTD3_library.json)

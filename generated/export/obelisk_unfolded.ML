@@ -11,15 +11,15 @@
  *   poly -q --error-exit < generated/export/obelisk_unfolded.ML
  *)
 
-(*** BEGIN MODULE: libs/unicodedefs.ML ***)
-(* libs/unicodedefs.ML: every non-ASCII or control character the SML sources use, by name.
+(*** BEGIN MODULE: shared/libs/unicodedefs.ML ***)
+(* shared/libs/unicodedefs.ML: every non-ASCII or control character the SML sources use, by name.
 
    [WHY] This is the only SML file that writes characters as \ddd codes. Every other file
    joins these names into its strings, e.g. "text " ^ g_right_tack ^ " more", so a string
    never contains a raw character or a code (tests/test_unicode_in_source.py).
    Names follow the Unicode name of the character in snake_case with prefix g_ (glyph layer;
    operator 2026-12-09: no camelCase, which reads like a case-sensitive LaTeX command). What a symbol MEANS (for
-   example s_derives = g_right_tack) is defined once in libs/notation.ML (role layer): to use a
+   example s_derives = g_right_tack) is defined once in shared/libs/notation.ML (role layer): to use a
    different symbol for a role, change that one line there.
    This file has no dependencies and may be loaded more than once. *)
 
@@ -179,32 +179,32 @@ val g_math_double_struck_digit_one               = "\240\157\159\153"; (* U+1D7D
 (* Characters for #"c" literals and character comparisons. *)
 val c_esc                                        = #"\027";
 
-(*** END MODULE: libs/unicodedefs.ML ***)
+(*** END MODULE: shared/libs/unicodedefs.ML ***)
 
-(*** BEGIN MODULE: libs/system_names.ML ***)
-(* libs/system_names.ML: the names of the five proof assistants, written once.
+(*** BEGIN MODULE: shared/libs/system_names.ML ***)
+(* shared/libs/system_names.ML: the names of the five proof assistants, written once.
 
    [WHY] Operator 2026-12-09 (#8229): the dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
    follows. SML strings join these names instead of spelling a system, so a renaming is one
-   change in this file (AGENTS.md principle 7). Loaded right after libs/unicodedefs.ML by every
+   change in this file (AGENTS.md principle 7). Loaded right after shared/libs/unicodedefs.ML by every
    loader. This file has no dependencies and may be loaded more than once. *)
 
-val nameNBGT = "NBGT";  (* finitely axiomatised NBG + Tarski, minimal and frozen (program/nbgt/) *)
-val nameBASE = "BASE";  (* Morse-Kelley + Tarski, single axioms with metavariables, minimal and frozen (program/base/) *)
+val nameNBGT = "NBGT";  (* finitely axiomatised NBG + Tarski, minimal (program/nbgt/) *)
+val nameBASE = "BASE";  (* Morse-Kelley + Tarski, single axioms with metavariables, minimal (program/base/) *)
 val nameMKTD1 = "MKTD1";  (* Morse-Kelley + Tarski + Dunaev, sequent calculus with reflection *)
 val nameMKTD2 = "MKTD2";  (* strict dependent types: every type a predicate on classes *)
 val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType i, Class -> Class *)
 
-(*** END MODULE: libs/system_names.ML ***)
+(*** END MODULE: shared/libs/system_names.ML ***)
 
-(*** BEGIN MODULE: site/htmltags.ML ***)
-(* program/site/htmltags.ML: the only SML file that spells HTML tags and attributes.
+(*** BEGIN MODULE: shared/html/htmltags.ML ***)
+(* program/shared/html/htmltags.ML: the only SML file that spells HTML tags and attributes.
 
    [WHY] Rule "one change in one file": a generator never writes "<code>" or "</strong>"; it calls
    the functions below. To change how something is marked up (another tag, a CSS class, an
    attribute) everywhere, change its one definition here.
-   Two layers, as for characters (libs/unicodedefs.ML glyphs, libs/notation.ML roles):
+   Two layers, as for characters (shared/libs/unicodedefs.ML glyphs, shared/libs/notation.ML roles):
      - element layer: htElem / htOpen / htClose and one function per tag (htCode, htStrong, ...);
      - role layer, at the end: what a piece of a page IS (an entry reference, a field name, ...),
        mapped to its markup. Generators should prefer role functions where one exists.
@@ -526,11 +526,11 @@ fun htCompactSymTips (page : string) : string =
           end
   end;
 
-(*** END MODULE: site/htmltags.ML ***)
+(*** END MODULE: shared/html/htmltags.ML ***)
 
-(*** BEGIN MODULE: mktd3/dependent_syntax.ML ***)
+(*** BEGIN MODULE: mktd3/kernel/dependent_syntax.ML ***)
 (**
-  set_theory_prover/program/mktd3/dependent_syntax.ML
+  set_theory_prover/program/mktd3/kernel/dependent_syntax.ML
   Abstract Syntax Tree for the Obelisk Dependent Functional Language.
 
   A functional programming language with Standard ML concrete syntax,
@@ -541,7 +541,7 @@ fun htCompactSymTips (page : string) : string =
     - Sorts:      LargeType i, SmallType i, Set, Class, Prop (FACTBOOK, "Four meanings of Type")
 **)
 
-(* [WHY] Selected checking (tools/check_selected.sh, libs/check_selection.ML): the driver sets
+(* [WHY] Selected checking (tools/check_selected.sh, shared/libs/check_selection.ML): the driver sets
    this hook to CheckSelection.wants before loading verified_theorems.ML, which then checks only
    the selected records and what they use. Every other loader leaves it NONE: full check. *)
 val mktd3CheckSelection : (string -> bool) option ref = ref NONE;
@@ -550,7 +550,7 @@ structure DependentSyntax =
 struct
 
   (* [WHY] The words for the type hierarchies are written once, here: the lexer reads them, the
-     printer writes them and libs/notation.ML names them (principle 7). "Type" alone is the sort of
+     printer writes them and shared/libs/notation.ML names them (principle 7). "Type" alone is the sort of
      all types (FACTBOOK, "Four meanings of Type"); it is not a sort of the calculus. *)
   val largeTypeWord = "LargeType"
   val smallTypeWord = "SmallType"
@@ -699,11 +699,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/dependent_syntax.ML ***)
+(*** END MODULE: mktd3/kernel/dependent_syntax.ML ***)
 
-(*** BEGIN MODULE: odl/dependent_lexer.ML ***)
+(*** BEGIN MODULE: mktd3/odl/dependent_lexer.ML ***)
 (**
-  set_theory_prover/program/odl/dependent_lexer.ML
+  set_theory_prover/program/mktd3/odl/dependent_lexer.ML
   Lexer for the Obelisk Dependent Language (Standard ML concrete syntax).
 **)
 
@@ -847,11 +847,11 @@ struct
 
 end;
 
-(*** END MODULE: odl/dependent_lexer.ML ***)
+(*** END MODULE: mktd3/odl/dependent_lexer.ML ***)
 
-(*** BEGIN MODULE: odl/dependent_parser.ML ***)
+(*** BEGIN MODULE: mktd3/odl/dependent_parser.ML ***)
 (**
-  set_theory_prover/program/odl/dependent_parser.ML
+  set_theory_prover/program/mktd3/odl/dependent_parser.ML
   Recursive Descent Parser for Obelisk Dependent Functional Language.
 **)
 
@@ -1247,11 +1247,11 @@ struct
 
 end;
 
-(*** END MODULE: odl/dependent_parser.ML ***)
+(*** END MODULE: mktd3/odl/dependent_parser.ML ***)
 
-(*** BEGIN MODULE: mktd3/dependent_eval.ML ***)
+(*** BEGIN MODULE: mktd3/kernel/dependent_eval.ML ***)
 (**
-  set_theory_prover/program/mktd3/dependent_eval.ML
+  set_theory_prover/program/mktd3/kernel/dependent_eval.ML
   Substitution, Normalization, and Definitional Equality for Dependent Terms.
 
   FEATURES & GUARANTEES:
@@ -2117,7 +2117,7 @@ struct
 
   (* [WHY] #8231 (operator 2026-12-09: "add strict variants"): the W data of MKTD3 computes its
      arities by large elimination (motives into LargeType 0), which breaks R4 of the strict MKTD2
-     (docs/rules/mktd2_rules.tex). The strict variants are derived from the same definitions:
+     (docs/reference/rules/mktd2_rules.tex). The strict variants are derived from the same definitions:
      every W constant c becomes c ^ strictWSuffix, the arity motives go into SmallType 0 (a type
      parameter w_A stays large), and NatWS is a small type. Unit, Tt, Empty, EmptyElim and Bool are
      shared; the bridges to the primitive formers are not derived. *)
@@ -2432,7 +2432,7 @@ struct
     | definitionParams (DefOperator (_, n, _)) = List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
     | definitionParams (DefType (_, tys, _)) = List.tabulate (List.length tys, fn i => "%" ^ Int.toString (i + 1))
 
-  (* [WHY] #8193 (from #8155, docs/models/mktd3_model.tex, "Constants and registered
+  (* [WHY] #8193 (from #8155, docs/reference/models/mktd3_model.tex, "Constants and registered
      definitions"): a membership rewrite  z in c(args) == body  is sound in the class model only
      if body is false whenever z is a proper class, because a proper class belongs to no class.
      properClassFalse m body is a syntactic sufficient condition: body is (a conjunction with)
@@ -2731,11 +2731,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/dependent_eval.ML ***)
+(*** END MODULE: mktd3/kernel/dependent_eval.ML ***)
 
-(*** BEGIN MODULE: mktd3/dependent_typechecker.ML ***)
+(*** BEGIN MODULE: mktd3/kernel/dependent_typechecker.ML ***)
 (**
-  set_theory_prover/program/mktd3/dependent_typechecker.ML
+  set_theory_prover/program/mktd3/kernel/dependent_typechecker.ML
   Bidirectional Dependent Type Checker for Obelisk.
 
   FOUNDATIONAL SEMANTICS:
@@ -3311,7 +3311,7 @@ struct
     end
 
 
-  (* [WHY] #8231, docs/rules/mktd2_rules.tex (approved 2026-12-09): a type is set-elemented when
+  (* [WHY] #8231, docs/reference/rules/mktd2_rules.tex (approved 2026-12-09): a type is set-elemented when
      every element of it is a set. Data function types of the strict MKTD2 need such a domain,
      because their elements are families (def_family), whose domain is a class of sets. *)
   fun setElementedIn (signatureCtx: Context) (ctx: Context) (a0: Term) : bool =
@@ -3356,7 +3356,7 @@ struct
     (case sortOfIn signatureCtx ctx t of TProp => true | _ => false)
     handle TypeError _ => false
 
-  (* [WHY] #8231: the strict rules of MKTD2 (docs/rules/mktd2_rules.tex, R1, R4, R5, R7) as a
+  (* [WHY] #8231: the strict rules of MKTD2 (docs/reference/rules/mktd2_rules.tex, R1, R4, R5, R7) as a
      pass over a term the liberal checker has accepted. Strict is a restriction of liberal, and
      every type a term forms occurs in the term or in a definition it uses (checked separately), so
      "liberal check + no violation" is the strict check, and the liberal rules stay unchanged.
@@ -3646,9 +3646,9 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/dependent_typechecker.ML ***)
+(*** END MODULE: mktd3/kernel/dependent_typechecker.ML ***)
 
-(*** BEGIN MODULE: odl/dependent_computation.ML ***)
+(*** BEGIN MODULE: mktd3/odl/dependent_computation.ML ***)
 (* Checked inspection of computational normal forms. This reports an observed
    result, not a proof of termination/canonicity for every term in the calculus. *)
 structure DependentComputation =
@@ -3714,9 +3714,9 @@ struct
   fun inspect fuel ctx term = inspectAs fuel ctx term (DependentTypeChecker.infer ctx term)
 end;
 
-(*** END MODULE: odl/dependent_computation.ML ***)
+(*** END MODULE: mktd3/odl/dependent_computation.ML ***)
 
-(*** BEGIN MODULE: odl/odl_module.ML ***)
+(*** BEGIN MODULE: mktd3/odl/odl_module.ML ***)
 (* Stage-zero ODL module loader. Untrusted elaboration: every closed declaration
    is checked by DependentTypeChecker before it enters the opaque module value.
    Earlier definitions are transparent; recursion and postulates are unsupported. *)
@@ -3734,7 +3734,7 @@ sig
   val interpretNats : int -> module -> string -> int list -> IntInf.int
   val names : module -> string list
   (* Name, closed checked type, and the body as written: earlier names still occur in it.
-     The compiler (program/compiler/) reads these, so it sees only checked definitions. *)
+     The compiler (program/mktd3/compiler/) reads these, so it sees only checked definitions. *)
   val definitions : module -> (string * DependentSyntax.Term * DependentSyntax.Term) list
 end;
 structure ODLModule :> ODL_MODULE =
@@ -3835,11 +3835,11 @@ struct
     in List.foldl add [] decls end
 end;
 
-(*** END MODULE: odl/odl_module.ML ***)
+(*** END MODULE: mktd3/odl/odl_module.ML ***)
 
-(*** BEGIN MODULE: odl/obelisk_compiler.ML ***)
+(*** BEGIN MODULE: mktd3/odl/obelisk_compiler.ML ***)
 (**
-  set_theory_prover/program/odl/obelisk_compiler.ML
+  set_theory_prover/program/mktd3/odl/obelisk_compiler.ML
   Top-Level Verification Compiler for the Obelisk Dependent Language.
 
   This facade checks a complete ODL module and reports its checked declarations.
@@ -3985,11 +3985,11 @@ struct
 
 end;
 
-(*** END MODULE: odl/obelisk_compiler.ML ***)
+(*** END MODULE: mktd3/odl/obelisk_compiler.ML ***)
 
-(*** BEGIN MODULE: compiler/compiler_ir.ML ***)
+(*** BEGIN MODULE: mktd3/compiler/compiler_ir.ML ***)
 (**
-  set_theory_prover/program/compiler/compiler_ir.ML
+  set_theory_prover/program/mktd3/compiler/compiler_ir.ML
   The intermediate language of the compiler from ODL to Standard ML.
 
   Types, propositions and proofs are gone. What remains is a simply typed lambda calculus with
@@ -4314,11 +4314,11 @@ struct
 
 end;
 
-(*** END MODULE: compiler/compiler_ir.ML ***)
+(*** END MODULE: mktd3/compiler/compiler_ir.ML ***)
 
-(*** BEGIN MODULE: compiler/compiler_erasure.ML ***)
+(*** BEGIN MODULE: mktd3/compiler/compiler_erasure.ML ***)
 (**
-  set_theory_prover/program/compiler/compiler_erasure.ML
+  set_theory_prover/program/mktd3/compiler/compiler_erasure.ML
   From checked ODL definitions to the intermediate language: types and proofs are erased.
 
   Input: ODLModule.definitions, that is, definitions that DependentTypeChecker has accepted.
@@ -4844,11 +4844,11 @@ struct
 
 end;
 
-(*** END MODULE: compiler/compiler_erasure.ML ***)
+(*** END MODULE: mktd3/compiler/compiler_erasure.ML ***)
 
-(*** BEGIN MODULE: compiler/compiler_lifting.ML ***)
+(*** BEGIN MODULE: mktd3/compiler/compiler_lifting.ML ***)
 (**
-  set_theory_prover/program/compiler/compiler_lifting.ML
+  set_theory_prover/program/mktd3/compiler/compiler_lifting.ML
   Structural recursors become recursive global functions; then dead code is removed.
 
   A recursor NatRec (b, (k, i, s), n) inside the definition f becomes
@@ -5122,11 +5122,11 @@ struct
 
 end;
 
-(*** END MODULE: compiler/compiler_lifting.ML ***)
+(*** END MODULE: mktd3/compiler/compiler_lifting.ML ***)
 
-(*** BEGIN MODULE: compiler/compiler_printer.ML ***)
+(*** BEGIN MODULE: mktd3/compiler/compiler_printer.ML ***)
 (**
-  set_theory_prover/program/compiler/compiler_printer.ML
+  set_theory_prover/program/mktd3/compiler/compiler_printer.ML
   Prints programs of the intermediate language as Standard ML or as CakeML.
 
   Both targets get the same program: only functions, case distinctions, datatypes and integer
@@ -5451,11 +5451,11 @@ struct
 
 end;
 
-(*** END MODULE: compiler/compiler_printer.ML ***)
+(*** END MODULE: mktd3/compiler/compiler_printer.ML ***)
 
-(*** BEGIN MODULE: compiler/compiler_driver.ML ***)
+(*** BEGIN MODULE: mktd3/compiler/compiler_driver.ML ***)
 (**
-  set_theory_prover/program/compiler/compiler_driver.ML
+  set_theory_prover/program/mktd3/compiler/compiler_driver.ML
   The compiler from checked ODL modules to Standard ML or CakeML: all passes in order.
 
     ODLModule.definitions -> CompilerErasure -> CompilerLifting -> CompilerPrinter
@@ -5534,18 +5534,18 @@ struct
 
 end;
 
-(*** END MODULE: compiler/compiler_driver.ML ***)
+(*** END MODULE: mktd3/compiler/compiler_driver.ML ***)
 
-(*** BEGIN MODULE: mktd3/demo_types.ML ***)
+(*** BEGIN MODULE: mktd3/library/demo_types.ML ***)
 (**
-  set_theory_prover/program/mktd3/demo_types.ML
+  set_theory_prover/program/mktd3/library/demo_types.ML
   Axioms, Definitions, and Theorems from the Obelisk Demonstration as Types.
 
   Source: Demonstration of the "Obelisk" proof assistant
           Variant: higher-order logic
           Author: Georgy Dunaev
           Date: Tue Sep 29 10:46:56 2026
-          program/types/demo.ML & program/types/foundations.ML
+          program/mktd1/library/demo.ML & program/mktd1/library/foundations.ML
 
   In the Obelisk Dependent Functional Language, all formal statements from the
   demonstration are encoded as TYPES OF OBJECTS. A proof or axiom is an object
@@ -5852,7 +5852,7 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/demo_types.ML ***)
+(*** END MODULE: mktd3/library/demo_types.ML ***)
 
 (*** BEGIN MODULE: experiments/nat_prover.ML ***)
 (**
@@ -6202,9 +6202,9 @@ end;
 
 (*** END MODULE: experiments/nat_prover.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_base.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_base.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_base.ML
+  set_theory_prover/program/mktd3/library/library_base.ML
   The common part of the MKTD3 library: term constructors, the typing context with the axioms and
   postulates, the record type, and the functions that build proof terms.
 
@@ -6339,7 +6339,7 @@ struct
     (* [WHY] Prop is the sort of propositions, not a type of truth values: atoms are
        Prop-valued (In x y : Prop), and True / False are the only truth constants (top and
        bottom).  The lower-case true / false, used only to write atoms as Id(Prop, a, true),
-       were removed on 2026-11-24 (docs/models/mktd3_model.tex, M1). *)
+       were removed on 2026-11-24 (docs/reference/models/mktd3_model.tex, M1). *)
     ("True", TProp),
     ("False", TProp),
     ("EmptySet", TClass),
@@ -6369,7 +6369,7 @@ struct
     ("DunaevPr1", Pi ("_", TClass, TClass)),
     ("DunaevPr2", Pi ("_", TClass, TClass)),
 
-    (* Foundational axioms and irreducible MK/NBG axiomatic witnesses aligned with foundations.ML & newchecker.ML *)
+    (* Foundational axioms and irreducible MK/NBG axiomatic witnesses aligned with foundations.ML & mktd1/main/newchecker.ML *)
     ("pst_false_elim", Pi ("P", TProp, Pi ("_", Const "False", Var "P"))),
     ("pst_dneg_elim", Pi ("P", TProp, Pi ("_", Impl (Impl (Var "P") (Const "False")) (Const "False"), Var "P"))),
     ("pst_peirce", Pi ("P", TProp, Pi ("Q", TProp, Pi ("_", Impl (Impl (Var "P") (Var "Q")) (Var "P"), Var "P")))),
@@ -6728,11 +6728,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_base.ML ***)
+(*** END MODULE: mktd3/library/library_base.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_logic.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_logic.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_logic.ML
+  set_theory_prover/program/mktd3/library/library_logic.ML
   Propositional and predicate logic.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -7556,11 +7556,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_logic.ML ***)
+(*** END MODULE: mktd3/library/library_logic.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_set_axioms.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_set_axioms.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_set_axioms.ML
+  set_theory_prover/program/mktd3/library/library_set_axioms.ML
   The definitions of set theory and the set axioms as records.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -7918,11 +7918,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_set_axioms.ML ***)
+(*** END MODULE: mktd3/library/library_set_axioms.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_naturals.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_naturals.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_naturals.ML
+  set_theory_prover/program/mktd3/library/library_naturals.ML
   The natural numbers, omega, On and the cardinality postulates on them.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -8246,11 +8246,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_naturals.ML ***)
+(*** END MODULE: mktd3/library/library_naturals.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_membership.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_membership.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_membership.ML
+  set_theory_prover/program/mktd3/library/library_membership.ML
   Membership, inclusion, singletons, unordered pairs, unions and intersections.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -9203,7 +9203,7 @@ struct
   (* or equality facts keep their ids with accurate names; the rest became   *)
   (* the general lemmas 240-289 below (generated by abstracting atoms to      *)
   (* proposition and predicate variables, each re-checked by the MKTD3       *)
-  (* checker). Old names: docs/REMOVED_DOCUMENTS.md.                          *)
+  (* checker).                                                              *)
   (* ---------------------------------------------------------------------- *)
 
   val thm_dunaev_pair_refl_conj : TheoremRecord = {
@@ -9543,11 +9543,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_membership.ML ***)
+(*** END MODULE: mktd3/library/library_membership.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_relations.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_relations.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_relations.ML
+  set_theory_prover/program/mktd3/library/library_relations.ML
   Relations as classes of Dunaev pairs, Cantor's theorem, fixed points.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -9972,11 +9972,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_relations.ML ***)
+(*** END MODULE: mktd3/library/library_relations.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_recursion.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_recursion.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_recursion.ML
+  set_theory_prover/program/mktd3/library/library_recursion.ML
   Steps of transfinite recursion and the families of the ideal model.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -10765,11 +10765,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_recursion.ML ***)
+(*** END MODULE: mktd3/library/library_recursion.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_families.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_families.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_families.ML
+  set_theory_prover/program/mktd3/library/library_families.ML
   The graph model of dependent products (PiGraph).
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -11123,11 +11123,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_families.ML ***)
+(*** END MODULE: mktd3/library/library_families.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_dunaev_pairs.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_dunaev_pairs.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_dunaev_pairs.ML
+  set_theory_prover/program/mktd3/library/library_dunaev_pairs.ML
   The projections and the sethood of Dunaev pairs, from their definitions.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -11393,11 +11393,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_dunaev_pairs.ML ***)
+(*** END MODULE: mktd3/library/library_dunaev_pairs.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_inductive_types.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_inductive_types.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_inductive_types.ML
+  set_theory_prover/program/mktd3/library/library_inductive_types.ML
   Natural numbers, lists and trees encoded as W-types, and their comparison with the primitive types.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -11774,7 +11774,7 @@ struct
     }
   end
 
-  (* Complete table of the theorem records (count: docs/MKTD3_AXIOM_FOOTPRINT.txt) *)
+  (* Complete table of the theorem records (count: docs/generated/MKTD3_AXIOM_FOOTPRINT.txt) *)
   (* [WHY] #8231 (operator 2026-12-09): induction for the strict W data of MKTD2
      (DependentEval.strictWDefinitions), derived from the MKTD3 records by renaming the W
      constants and pst_funext (pst_funext_small, #8233); the proofs are the same terms over small arities. *)
@@ -11792,11 +11792,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_inductive_types.ML ***)
+(*** END MODULE: mktd3/library/library_inductive_types.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_definitions.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_definitions.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_definitions.ML
+  set_theory_prover/program/mktd3/library/library_definitions.ML
   Small types and the definitional records of the class predicates.
   The records are listed in VerifiedTheorems.allTheorems (verified_theorems.ML).
 **)
@@ -12081,11 +12081,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_definitions.ML ***)
+(*** END MODULE: mktd3/library/library_definitions.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_class_algebra.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_class_algebra.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_class_algebra.ML
+  set_theory_prover/program/mktd3/library/library_class_algebra.ML
   The algebra of classes: union, intersection, complement, difference, power, big union and big
   intersection. Equations are proved by extensionality; `classEquation` and `routine` search for
   the propositional part and return a proof term, which the checker checks like any other.
@@ -12186,11 +12186,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_class_algebra.ML ***)
+(*** END MODULE: mktd3/library/library_class_algebra.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_ordinals.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_ordinals.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_ordinals.ML
+  set_theory_prover/program/mktd3/library/library_ordinals.ML
   Membership is well founded (from axm_regularity), and the order of the ordinals: trichotomy,
   least elements, transfinite induction, successors, unions and intersections of ordinals.
 **)
@@ -12570,11 +12570,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_ordinals.ML ***)
+(*** END MODULE: mktd3/library/library_ordinals.ML ***)
 
-(*** BEGIN MODULE: mktd3/library_cardinals.ML ***)
+(*** BEGIN MODULE: mktd3/library/library_cardinals.ML ***)
 (**
-  set_theory_prover/program/mktd3/library_cardinals.ML
+  set_theory_prover/program/mktd3/library/library_cardinals.ML
   The order of cardinalities K <= L (an injection, CardLessEq), Cantor's theorem for it, and the
   cardinality |K| = On n Inter{a | a in On and K <= a} of every class: |On| = On (#8246), every set
   is bounded by an ordinal (from Tarski's universes), cardinals and induction on cardinals.
@@ -13279,18 +13279,18 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/library_cardinals.ML ***)
+(*** END MODULE: mktd3/library/library_cardinals.ML ***)
 
-(*** BEGIN MODULE: mktd3/verified_theorems.ML ***)
+(*** BEGIN MODULE: mktd3/library/verified_theorems.ML ***)
 (**
-  set_theory_prover/program/mktd3/verified_theorems.ML
+  set_theory_prover/program/mktd3/library/verified_theorems.ML
   Verified Mathematical Theorems and Proof Programs in Obelisk Dependent Language
   (MKTD3-framework / MKTD3-system / MKTD3-prover / MKTD3-theory).
 
   FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD3-system Alignment):
-    - Primary Mathematical Definitions (MKTD1-theory): program/types/foundations.ML (Georgy Dunaev, Jul 28 2026)
-    - Sequent Calculus & Inference Rules (MKTD1-system): program/newchecker.ML (Georgy Dunaev, Mar 13 2026)
-    - Dependent Type Kernel (MKTD3-system): program/mktd3/dependent_eval.ML, program/mktd3/dependent_typechecker.ML
+    - Primary Mathematical Definitions (MKTD1-theory): program/mktd1/library/foundations.ML (Georgy Dunaev, Jul 28 2026)
+    - Sequent Calculus & Inference Rules (MKTD1-system): program/mktd1/main/newchecker.ML (Georgy Dunaev, Mar 13 2026)
+    - Dependent Type Kernel (MKTD3-system): program/mktd3/kernel/dependent_eval.ML, program/mktd3/kernel/dependent_typechecker.ML
 
   INVARIANT:
     "Every theorem should have at least a mock (or a plan) of proof which your
@@ -13320,7 +13320,7 @@ val mktd3LibraryParts : string list =
    "library_definitions.ML", "library_class_algebra.ML", "library_ordinals.ML",
    "library_cardinals.ML"];
 fun mktd3LibraryPath part =
-  case List.find (fn d => OS.FileSys.access (d ^ part, [])) ["mktd3/", "program/mktd3/", "/botworkspace/set_theory_prover/program/mktd3/"] of
+  case List.find (fn d => OS.FileSys.access (d ^ part, [])) ["mktd3/library/", "program/mktd3/library/", "/botworkspace/set_theory_prover/program/mktd3/library/"] of
     SOME d => d ^ part
   | NONE => raise Fail ("library file not found: " ^ part);
 
@@ -13659,9 +13659,9 @@ struct
   (* [WHY] #8114: the class-theory axioms postulated in MKTD3, written once. Each postulate has the
      name of the record that states it; the second column is the MKTD1 index entry with the
      same content; all belong to the core (MK with global choice and Tarski's axiom,
-     docs/extensions.txt). The laws of logic (pst_false_elim, pst_dneg_elim, pst_peirce) and the
+     docs/reference/extensions.txt). The laws of logic (pst_false_elim, pst_dneg_elim, pst_peirce) and the
      facts about particular classes (pst_cardof_never_v, pst_on_*, pst_ind_*, ...) are not in this table;
-     they are classified by the footprint report (docs/MKTD3_AXIOM_FOOTPRINT.txt). *)
+     they are classified by the footprint report (docs/generated/MKTD3_AXIOM_FOOTPRINT.txt). *)
   val mktdAxiomTable : (string * string * string) list = [
     ("axm_extensionality", "thm_extensionality", (nameMKTD1 ^ " proves it; " ^ nameMKTD3 ^ " postulates it")),
     ("axm_heredity", "axm_heredity", "axiom in both"),
@@ -13677,7 +13677,7 @@ struct
   val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
 
   (* [WHY] #8114: every primitive axiom rule of the MKTD1 kernel (a row of Thm.rule_principle in
-     newchecker/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD3 counterpart: an
+     mktd1/kernel/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD3 counterpart: an
      class-theory axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
      checked by tests/test_mktd_axiom_table.py (gate step 5e). *)
   val mktd1AxiomRules : (string * string) list = [
@@ -13690,6 +13690,7 @@ struct
     ("TarskiAx", "axm_tarski_universes"),
     ("EpsChoiceAx", "axm_global_choice"),
     ("EpsClassAx", "none: extension 'Class epsilon'"),
+    ("EncAx", "none: extension 'Coding of syntax by classes'"),
     ("EqElemAx", "logic: the identity type Id and its transport"),
     ("SizeLimElimAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
     ("SizeLimIntroAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
@@ -14371,13 +14372,13 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/verified_theorems.ML ***)
+(*** END MODULE: mktd3/library/verified_theorems.ML ***)
 
-(*** BEGIN MODULE: mktd3/mktd2_classification.ML ***)
+(*** BEGIN MODULE: mktd2/mktd2_classification.ML ***)
 (**
-  set_theory_prover/program/mktd3/mktd2_classification.ML
+  set_theory_prover/program/mktd2/mktd2_classification.ML
   Which records and signature constants of the shared kernel belong to MKTD2
-  (docs/rules/mktd2_rules.tex, GitLab #8231). Used by the strict report
+  (docs/reference/rules/mktd2_rules.tex, GitLab #8231). Used by the strict report
   (tools/mktd2_strict_report.ML), by the page references (mktd3_symbol_references.ML: a record of
   MKTD2 has its page under MKTD2/) and by the MKTD2 outline (MKTD2_html_generator.ML).
   Loaded after verified_theorems.ML.
@@ -14493,11 +14494,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/mktd2_classification.ML ***)
+(*** END MODULE: mktd2/mktd2_classification.ML ***)
 
-(*** BEGIN MODULE: mktd3/ordinal_theorems.ML ***)
+(*** BEGIN MODULE: mktd3/library/ordinal_theorems.ML ***)
 (**
-  set_theory_prover/program/mktd3/ordinal_theorems.ML
+  set_theory_prover/program/mktd3/library/ordinal_theorems.ML
   FORMALLY VERIFIED THEOREMS ON ORDINALS IN NBG / MK CLASS THEORY
 
   Contains explicit proof programs and typed representations for the 12 core
@@ -14883,11 +14884,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/ordinal_theorems.ML ***)
+(*** END MODULE: mktd3/library/ordinal_theorems.ML ***)
 
-(*** BEGIN MODULE: mktd3/peano_inductive_recursion.ML ***)
+(*** BEGIN MODULE: mktd3/library/peano_inductive_recursion.ML ***)
 (**
-  set_theory_prover/program/mktd3/peano_inductive_recursion.ML
+  set_theory_prover/program/mktd3/library/peano_inductive_recursion.ML
   ARITHMETIC AND INDUCTION CHECKS OVER PRIMITIVE NAT
   
   Theorem 1: Base Step of Addition: (0 + m) = m
@@ -15176,7 +15177,7 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/peano_inductive_recursion.ML ***)
+(*** END MODULE: mktd3/library/peano_inductive_recursion.ML ***)
 
 (*** BEGIN MODULE: experiments/unification.ML ***)
 (**
@@ -15934,7 +15935,7 @@ struct
   fun impl_intro p (Thm (h, q)) =
       Thm (List.filter (fn x => not (form_eq (x, p))) h, Impl (p, q))
 
-  (* Biconditional Introduction & Elimination (IffI from newchecker.ML:9071) *)
+  (* Biconditional Introduction & Elimination (IffI from mktd1/main/newchecker.ML:9071) *)
   fun iff_intro (Thm (h1, Impl (p1, q1))) (Thm (h2, Impl (q2, p2))) =
       if form_eq (p1, p2) andalso form_eq (q1, q2) then
         Thm (h1 @ h2, Iff (p1, q1))
@@ -16008,7 +16009,7 @@ struct
 end;
 
 (* EXPERIMENT, not a trusted kernel (GitLab #8081): sealed Milner LCF
-   Theorem-Without-Proof prototype.  The trusted MKTD1 kernel is program/newchecker/. *)
+   Theorem-Without-Proof prototype.  The trusted MKTD1 kernel is program/mktd1/kernel/. *)
 structure ThmWithoutPrf :> sig
   type form = LCFKernel.form
   type thm
@@ -16042,9 +16043,9 @@ end;
 
 (*** END MODULE: experiments/lcf.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_compiler.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_compiler.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_compiler.ML
+  set_theory_prover/program/mktd3/nbg/nbg_compiler.ML
   The Obelisk NBG Propositions-as-Types Compiler & Type Checker (Stages I & II).
   Architected & Implemented by Gemini 4 Argon.
 
@@ -17276,7 +17277,7 @@ struct
     | _ => false
 
   (* [WHY] #8234: MKTD3 defines binary intersection and union by membership (DefMember in
-     mktd3/dependent_eval.ML): z in (X n Y) is definitionally (z in X) /\ (z in Y), and
+     mktd3/kernel/dependent_eval.ML): z in (X n Y) is definitionally (z in X) /\ (z in Y), and
      z in (X u Y) is (z in X) \/ (z in Y). This rewrite gives NBG the same conversion, so a
      proof that unfolds a membership this way passes both checkers. *)
   fun memberType (ty: Type) : Type =
@@ -18648,11 +18649,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_compiler.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_compiler.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_tactics.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_tactics.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_tactics.ML
+  set_theory_prover/program/mktd3/nbg/nbg_tactics.ML
   First-Order Tactic Combinators, Boolean Algebra & Dunaev Relational Algebra
   built on top of `NBGCompiler` (Stages I & II).
   Architected & Implemented by Gemini 4 Argon (Ticket TKT-625).
@@ -18900,11 +18901,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_tactics.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_tactics.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_set_algebra.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_set_algebra.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_set_algebra.ML
+  set_theory_prover/program/mktd3/nbg/nbg_set_algebra.ML
   Standard Library NBG Set & Class Boolean Algebra Lemmas (Stage I Predicative).
   Architected & Implemented by Gemini 4 Argon (Ticket TKT-025).
 
@@ -19438,11 +19439,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_set_algebra.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_set_algebra.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_functions.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_functions.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_functions.ML
+  set_theory_prover/program/mktd3/nbg/nbg_functions.ML
   Single-Valued Functions, Injections & Endpoint Equality Combinators in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-627).
 **)
@@ -19933,11 +19934,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_functions.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_functions.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_relational_algebra.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_relational_algebra.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_relational_algebra.ML
+  set_theory_prover/program/mktd3/nbg/nbg_relational_algebra.ML
   Morse-Kelley Class Relations Algebra & Dunaev Tagged Pair Operations.
   Architected & Implemented by Antigravity (Tickets TKT-027, TKT-028).
 
@@ -20540,11 +20541,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_relational_algebra.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_relational_algebra.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_function_spaces.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_function_spaces.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_function_spaces.ML
+  set_theory_prover/program/mktd3/nbg/nbg_function_spaces.ML
   Morse-Kelley Class Function Spaces, Bijections & Inverse Compositions.
   Architected & Implemented by Antigravity (Tickets TKT-035, TKT-036).
 
@@ -21221,11 +21222,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_function_spaces.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_function_spaces.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_power_theorems.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_power_theorems.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_power_theorems.ML
+  set_theory_prover/program/mktd3/nbg/nbg_power_theorems.ML
   Power Class (CPower) Self-Membership & Subclass Elimination Theorems.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-628).
 **)
@@ -21324,11 +21325,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_power_theorems.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_power_theorems.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_quotients.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_quotients.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_quotients.ML
+  set_theory_prover/program/mktd3/nbg/nbg_quotients.ML
   Morse-Kelley Class Equivalence Relations, Quotients & Homomorphism Theorems.
   Architected & Implemented by Antigravity (Tickets TKT-038, TKT-039, TKT-040).
 
@@ -22281,11 +22282,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_quotients.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_quotients.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_orders.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_orders.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_orders.ML
+  set_theory_prover/program/mktd3/nbg/nbg_orders.ML
   Morse-Kelley Class Orders, Bounds, Extremal Elements & Well-Foundations.
   Architected & Implemented by Antigravity (Tickets TKT-041, TKT-042, TKT-043).
 
@@ -23138,11 +23139,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_orders.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_orders.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_regularity.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_regularity.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_regularity.ML
+  set_theory_prover/program/mktd3/nbg/nbg_regularity.ML
   No Self-Membership & Foundation/Regularity Axiom Applications in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-629).
 **)
@@ -23256,11 +23257,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_regularity.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_regularity.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_choice_theorems.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_choice_theorems.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_choice_theorems.ML
+  set_theory_prover/program/mktd3/nbg/nbg_choice_theorems.ML
   Global Choice (Hilbert Epsilon) and Definite Description Theorems in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-636).
 **)
@@ -23294,11 +23295,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_choice_theorems.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_choice_theorems.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_limitation_of_size.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_limitation_of_size.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_limitation_of_size.ML
+  set_theory_prover/program/mktd3/nbg/nbg_limitation_of_size.ML
   Von Neumann's Axiom of Limitation of Size & Russell Injection Theorems.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-637).
 **)
@@ -23345,11 +23346,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_limitation_of_size.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_limitation_of_size.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_ordinal_properties.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_ordinal_properties.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_ordinal_properties.ML
+  set_theory_prover/program/mktd3/nbg/nbg_ordinal_properties.ML
   Empty Class Transitivity & Infinity Axiom Omega Properties in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-638).
 **)
@@ -23463,11 +23464,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_ordinal_properties.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_ordinal_properties.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_quat_stage3.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_quat_stage3.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_quat_stage3.ML
+  set_theory_prover/program/mktd3/nbg/nbg_quat_stage3.ML
   Stage III of the Obelisk Architecture:
   2-Stage Stabilized Quotation (<<...>>) & Antiquotation ([[...]]) with Tarski Metalevel Stratification.
   Architected & Implemented by Gemini 4 Argon.
@@ -23930,11 +23931,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_quat_stage3.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_quat_stage3.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_quat_ext.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_quat_ext.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_quat_ext.ML
+  set_theory_prover/program/mktd3/nbg/nbg_quat_ext.ML
   Stage III Quotation & Antiquotation Meta-Schemas: Equality & Syllogism.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-630).
 **)
@@ -24014,11 +24015,11 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_quat_ext.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_quat_ext.ML ***)
 
-(*** BEGIN MODULE: nbg/nbg_surface_compiler.ML ***)
+(*** BEGIN MODULE: mktd3/nbg/nbg_surface_compiler.ML ***)
 (**
-  set_theory_prover/program/nbg/nbg_surface_compiler.ML
+  set_theory_prover/program/mktd3/nbg/nbg_surface_compiler.ML
   The Obelisk NBG Surface-Language Lexer, Parser & Verification Compiler.
   Architected & Implemented by Gemini 4 Argon (Ticket TKT-622).
 
@@ -25584,17 +25585,17 @@ struct
 
 end;
 
-(*** END MODULE: nbg/nbg_surface_compiler.ML ***)
+(*** END MODULE: mktd3/nbg/nbg_surface_compiler.ML ***)
 
-(*** BEGIN MODULE: variant_bridge.ML ***)
+(*** BEGIN MODULE: bridge/variant_bridge.ML ***)
 (**
-  set_theory_prover/program/variant_bridge.ML
+  set_theory_prover/program/bridge/variant_bridge.ML
   Dual Semantics of typetheory.ML, Decoupled Brackets (Enc / Dec / Emb vs <|...|> / [|...|]),
   and Bidirectional Translation Bridge between:
     - MKTD1: MKTD1-system / MKTD1-prover (MKTD1-framework, MKTD1-theory: Fm, Ctx, Theory, Stmt, Prf, ProofsOf, Theorems)
     - MKTD3: MKTD3-system / MKTD3-prover (MKTD3-framework, MKTD3-theory: Formulas-as-Types / NBGCompiler Curry-Howard)
 
-  (by AGENTS.md section 7: SML portable between Poly/ML and CakeML)
+  (by AGENTS.md principle 7: SML portable between Poly/ML and CakeML)
 **)
 
 structure VariantBridge =
@@ -28478,7 +28479,7 @@ struct
 
 end;
 
-(*** END MODULE: variant_bridge.ML ***)
+(*** END MODULE: bridge/variant_bridge.ML ***)
 
 (*** BEGIN MODULE: experiments/hol_definitions.ML ***)
 (**
@@ -29574,9 +29575,9 @@ end;
 
 (*** END MODULE: experiments/hol_universe_definitions.ML ***)
 
-(*** BEGIN MODULE: types/ast_formatter.ML ***)
+(*** BEGIN MODULE: mktd1/library/ast_formatter.ML ***)
 (* ========================================================================= *)
-(* program/types/ast_formatter.ML                                            *)
+(* program/mktd1/library/ast_formatter.ML                                            *)
 (*                                                                           *)
 (* Pure Standard ML AST to Unicode & LaTeX Formatter                         *)
 (* Replaces tools/sml_ast_to_unicode_latex.py with a native, verified        *)
@@ -30414,7 +30415,7 @@ struct
 
 end;
 
-(*** END MODULE: types/ast_formatter.ML ***)
+(*** END MODULE: mktd1/library/ast_formatter.ML ***)
 
 (*** BEGIN MONOLITHIC VERIFICATION ENTRYPOINT ***)
 structure ObeliskMonolithicMain = struct
