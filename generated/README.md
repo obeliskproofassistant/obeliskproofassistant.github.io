@@ -1,5 +1,5 @@
 <!--
-  AUTO-GENERATED FILE — DO NOT EDIT BY HAND (User Directives #6 & #17).
+  AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
   Source: set_theory_prover/program/site/export_certificates_and_bundles.ML
   Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
   Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null

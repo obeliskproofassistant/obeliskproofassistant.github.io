@@ -1,5 +1,5 @@
 (**
- * AUTO-GENERATED FILE -- DO NOT EDIT BY HAND (User Directives #6 & #17).
+ * AUTO-GENERATED FILE -- DO NOT EDIT BY HAND.
  * Source: set_theory_prover/program/site/export_certificates_and_bundles.ML (unfolding the kernel/prover modules in set_theory_prover/program/)
  * Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
  * Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
@@ -13676,7 +13676,7 @@ struct
 
   val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
 
-  (* [WHY] #8114: every primitive axiom rule of the MKTD1 kernel (a row of Thm.rule_extension in
+  (* [WHY] #8114: every primitive axiom rule of the MKTD1 kernel (a row of Thm.rule_principle in
      newchecker/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD3 counterpart: an
      class-theory axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
      checked by tests/test_mktd_axiom_table.py (gate step 5e). *)
@@ -13694,10 +13694,10 @@ struct
     ("SizeLimElimAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
     ("SizeLimIntroAx", ("none: " ^ nameMKTD3 ^ " does not postulate limitation of size; no " ^ nameMKTD3 ^ " theorem needs it")),
     ("PairSetAx", "axm_pair_set"),
-    ("SigmaAx", "none: extension 'Four let and substitution constructs'"),
-    ("SigmaClassAx", "none: extension 'Four let and substitution constructs'"),
-    ("ZetaAx", "none: extension 'Four let and substitution constructs'"),
-    ("ZetaClassAx", "none: extension 'Four let and substitution constructs'")
+    ("SigmaAx", "logic: substitution, carried out by the evaluator"),
+    ("SigmaClassAx", "logic: substitution, carried out by the evaluator"),
+    ("ZetaAx", "logic: the let term and its reduction"),
+    ("ZetaClassAx", "logic: the let term and its reduction")
   ]
 
   fun nameIn (names: string list) (name: string) : bool =
@@ -16074,30 +16074,7 @@ struct
     | MK_TarskiUniverses
     | StageIII_MetaQuotation
 
-  (* ======================================================================= *)
-  (* 12+6 Canonical Theory & Proof Assistant Variants (User Directive #12)   *)
-  (*                                                                         *)
-  (* Default Active Theory:                                                  *)
-  (*   "MKTD" = "Morse-Kelley + Tarski + Dunaev"                             *)
-  (*     - Morse-Kelley class theory (MK)                                    *)
-  (*     - Axiom of Tarski / Grothendieck universes (T)                      *)
-  (*     - Refined axioms and constructions by Dunaev (D): explicit          *)
-  (*       quotation and antiquotation, coding and decoding, embedding,      *)
-  (*       conglomerates-as-types, Dunaev tagged pairs/lists, etc.           *)
-  (*                                                                         *)
-  (* Proof Assistant Suffixes (User Directives #15 & #19):                   *)
-  (*   "1" = MKTD1-system / MKTD1-prover (MKTD1-framework: Sequent / Typed AST) *)
-  (*   "2" = MKTD3-system / MKTD3-prover (MKTD3-framework: Formulas-as-Types)   *)
-  (*   "*" = Reserved for content shared across MKTD1-system and MKTD3-system   *)
-  (*                                                                         *)
-  (* 12 Specific Variants:                                                   *)
-  (*   MKTD1: "NBG1", "NBGT1", "NBGTD1", "MK1", "MKT1", "MKTD1"          *)
-  (*   MKTD3: "NBG2", "NBGT2", "NBGTD2", "MK2", "MKT2", "MKTD3"          *)
-  (* 6 Reserved Shared Variants:                                             *)
-  (*   Shared * : "NBG*", "NBGT*", "NBGTD*", "MK*", "MKT*", "MKTD*"          *)
-  (*                                                                         *)
-  (* Active development concentrates on "MKTD1" and "MKTD3".                 *)
-  (* ======================================================================= *)
+  (* Variant names; the systems are defined in FACTBOOK section 1. *)
   val canonicalTheoryVariants1 : string list =
     ["NBG1", "NBGT1", "NBGTD1", "MK1", "MKT1", nameMKTD1]
   val canonicalTheoryVariants2 : string list =
@@ -18931,8 +18908,7 @@ end;
   Standard Library NBG Set & Class Boolean Algebra Lemmas (Stage I Predicative).
   Architected & Implemented by Gemini 4 Argon (Ticket TKT-025).
 
-  All proofs are written in the portable SML'97 core subset (CakeML & Poly/ML
-  compatible, zero raw non-ASCII bytes) and verified by NBGCompiler.typeCheck [].
+  Verified by NBGCompiler.typeCheck [].
 **)
 
 structure NBGSetAlgebra =
@@ -19965,9 +19941,7 @@ end;
   Morse-Kelley Class Relations Algebra & Dunaev Tagged Pair Operations.
   Architected & Implemented by Antigravity (Tickets TKT-027, TKT-028).
 
-  All proofs are written in the portable SML'97 core subset (CakeML & Poly/ML
-  compatible, zero raw non-ASCII bytes) and verified by
-  NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
 **)
 
 structure NBGRelationalAlgebra =
@@ -20574,9 +20548,7 @@ end;
   Morse-Kelley Class Function Spaces, Bijections & Inverse Compositions.
   Architected & Implemented by Antigravity (Tickets TKT-035, TKT-036).
 
-  All proofs are written in the portable SML'97 core subset (CakeML & Poly/ML
-  compatible, zero raw non-ASCII bytes) and verified by
-  NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
 **)
 
 structure NBGFunctionSpaces =
@@ -21360,9 +21332,7 @@ end;
   Morse-Kelley Class Equivalence Relations, Quotients & Homomorphism Theorems.
   Architected & Implemented by Antigravity (Tickets TKT-038, TKT-039, TKT-040).
 
-  All proofs are written in the portable SML'97 core subset (CakeML & Poly/ML
-  compatible, zero raw non-ASCII bytes) and verified by
-  NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
 **)
 
 structure NBGQuotients =
@@ -22319,9 +22289,7 @@ end;
   Morse-Kelley Class Orders, Bounds, Extremal Elements & Well-Foundations.
   Architected & Implemented by Antigravity (Tickets TKT-041, TKT-042, TKT-043).
 
-  All proofs are written in the portable SML'97 core subset (CakeML & Poly/ML
-  compatible, zero raw non-ASCII bytes) and verified by
-  NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
 **)
 
 structure NBGOrders =
@@ -25626,9 +25594,7 @@ end;
     - MKTD1: MKTD1-system / MKTD1-prover (MKTD1-framework, MKTD1-theory: Fm, Ctx, Theory, Stmt, Prf, ProofsOf, Theorems)
     - MKTD3: MKTD3-system / MKTD3-prover (MKTD3-framework, MKTD3-theory: Formulas-as-Types / NBGCompiler Curry-Howard)
 
-  PORTABILITY INVARIANT (User Directive #16):
-    Written in strict portable Standard ML (SML'97) compatible with both
-    CakeML (v2000+) and Poly/ML (v5.7.1+). Zero raw non-ASCII bytes.
+  (by AGENTS.md section 7: SML portable between Poly/ML and CakeML)
 **)
 
 structure VariantBridge =
@@ -29614,17 +29580,7 @@ end;
 (*                                                                           *)
 (* Pure Standard ML AST to Unicode & LaTeX Formatter                         *)
 (* Replaces tools/sml_ast_to_unicode_latex.py with a native, verified        *)
-(* SML\03997 implementation adhering to CakeML & Poly/ML dual compatibility.   *)
-(*                                                                           *)
-(* USER DIRECTIVE #17 MANDATE:                                               *)
-(*   All formula presentations, Unicode symbols, and LaTeX transforms must   *)
-(*   be emitted natively from Standard ML.                                   *)
-(*                                                                           *)
-(* DUAL CAKEML & POLY/ML COMPATIBILITY MANDATE (USER DIRECTIVE #16):          *)
-(*   - Pure Standard ML (\03997 core).                                         *)
-(*   - ZERO raw non-ASCII UTF-8 bytes in SML string literals.                 *)
-(*   - All non-ASCII characters strictly escaped using \ddd decimal escapes. *)
-(*   - No compiler-specific pragmas in library modules.                      *)
+(* (by AGENTS.md principle 2, define then generate; section 7, portable SML) *)
 (*   - Zero emojis anywhere.                                                 *)
 (* ========================================================================= *)
 
