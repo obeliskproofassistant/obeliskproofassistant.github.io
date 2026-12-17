@@ -12,11 +12,12 @@
 # The rules of the types that .nbg files use. Not written yet: Nat, SetSort, Sum, List, Tree, W and the universes.
 # MKTD2 restricts these rules further (docs/reference/rules/mktd2_rules.tex); the blocks do not show it.
 
-# A proposition is a type; its elements are its proofs.
-Type Prop
+# An element of prop is a type; its elements are its proofs.
+Type prop
   Formation
-    Prop : type ;
-    (P : Prop) |- P : type ;
+    prop : type ;
+  Elimination
+    (P : prop) |- P : type ;
 End ;
 
 Type Class
@@ -27,9 +28,9 @@ End ;
 # for all, implies: B is a family of propositions.
 # Forall stands before Pi: every proposition is a type, so the rules of Pi also fit a function whose
 # values are proofs. The checker takes the first rules that fit, and these give it the type Forall.
-Type Forall (A : type) (B(x : A) : Prop)
+Type Forall (A : type) (B(x : A) : prop)
   Formation
-    (Forall (x : A) -> (B x)) : Prop ;
+    (Forall (x : A) -> (B x)) : prop ;
   Introduction
     (b(x : A) : (B x))
       |- (fn (x : A) => (b x)) : (Forall (x : A) -> (B x)) ;
@@ -38,10 +39,10 @@ Type Forall (A : type) (B(x : A) : Prop)
       |- (f a) : (B a) ;
   Computation
     (b(x : A) : (B x)) (a : A)
-      |- ((fn (x : A) => (b x)) a) = (b a) : (B a) ;
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
   Uniqueness
     (f : (Forall (x : A) -> (B x)))
-      |- (fn (x : A) => (f x)) = f : (Forall (x : A) -> (B x)) ;
+      |- (fn (x : A) => (f x)) =COMP= f : (Forall (x : A) -> (B x)) ;
 End ;
 
 # functions: B is a family of types
@@ -56,16 +57,16 @@ Type Pi (A : type) (B(x : A) : type)
       |- (f a) : (B a) ;
   Computation
     (b(x : A) : (B x)) (a : A)
-      |- ((fn (x : A) => (b x)) a) = (b a) : (B a) ;
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
   Uniqueness
     (f : (Pi (x : A) -> (B x)))
-      |- (fn (x : A) => (f x)) = f : (Pi (x : A) -> (B x)) ;
+      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
 End ;
 
 # and: both parts are propositions. And stands before Sigma, as Forall before Pi.
-Type And (A : Prop) (B(x : A) : Prop)
+Type And (A : prop) (B(x : A) : prop)
   Formation
-    (And (x : A) * (B x)) : Prop ;
+    (And (x : A) * (B x)) : prop ;
   Introduction
     (a : A) (b : (B a))
       |- (pair (x. (B x)) a b) : (And (x : A) * (B x)) ;
@@ -73,8 +74,20 @@ Type And (A : Prop) (B(x : A) : Prop)
     (p : (And (x : A) * (B x))) |- (fst p) : A ;
     (p : (And (x : A) * (B x))) |- (snd p) : (B (fst p)) ;
   Computation
-    (a : A) (b : (B a)) |- (fst (pair (x. (B x)) a b)) = a : A ;
-    (a : A) (b : (B a)) |- (snd (pair (x. (B x)) a b)) = b : (B a) ;
+    (a : A) (b : (B a)) |- (fst (pair (x. (B x)) a b)) =COMP= a : A ;
+    (a : A) (b : (B a)) |- (snd (pair (x. (B x)) a b)) =COMP= b : (B a) ;
+End ;
+
+# there is: A is a type, B a family of propositions. An element of Exists is not a pair: from a proof
+# follow only the propositions that follow from every x with a proof of (B x). With fst into A it
+# would make the rules inconsistent. The kernel defines it by the computation rule; the rules to
+# introduce and to eliminate follow from that: they are those of Forall.
+Type Exists (A : type) (B(x : A) : prop)
+  Formation
+    (Exists (x : A) * (B x)) : prop ;
+  Computation
+    (Exists (x : A) * (B x))
+      =COMP= (Forall (C : prop) -> (Forall (k : (Forall (x : A) -> (Forall (h : (B x)) -> C))) -> C)) : prop ;
 End ;
 
 # pairs: the parts are types
@@ -88,22 +101,22 @@ Type Sigma (A : type) (B(x : A) : type)
     (p : (Sigma (x : A) * (B x))) |- (fst p) : A ;
     (p : (Sigma (x : A) * (B x))) |- (snd p) : (B (fst p)) ;
   Computation
-    (a : A) (b : (B a)) |- (fst (pair (x. (B x)) a b)) = a : A ;
-    (a : A) (b : (B a)) |- (snd (pair (x. (B x)) a b)) = b : (B a) ;
+    (a : A) (b : (B a)) |- (fst (pair (x. (B x)) a b)) =COMP= a : A ;
+    (a : A) (b : (B a)) |- (snd (pair (x. (B x)) a b)) =COMP= b : (B a) ;
 End ;
 
 # equality
 Type Id (A : type)
   Formation
-    (x : A) (y : A) |- (Id A x y) : Prop ;
+    (x : A) (y : A) |- (Id A x y) : prop ;
   Introduction
     (x : A) |- (refl x) : (Id A x x) ;
   Elimination
-    (P(z : A) : Prop) (x : A) (y : A) (e : (Id A x y)) (p : (P x))
+    (P(z : A) : prop) (x : A) (y : A) (e : (Id A x y)) (p : (P x))
       |- (transport A (z. (P z)) x y e p) : (P y) ;
   Computation
-    (P(z : A) : Prop) (x : A) (p : (P x))
-      |- (transport A (z. (P z)) x x (refl x) p) = p : (P x) ;
+    (P(z : A) : prop) (x : A) (p : (P x))
+      |- (transport A (z. (P z)) x x (refl x) p) =COMP= p : (P x) ;
 End ;
 
 # = Judgements
@@ -112,9 +125,9 @@ Judgement typing-colon   # Typing colon (:)
 
 # = Notation
 
-Notation mktd3-application   # Function application
-Notation exists-binder   # Existential quantification
-Notation lambda-binder   # Lambda abstraction
+Notation mktd3-application mixfix "_ _"   # Function application
+Notation exists-binder binder "∃"   # Existential quantification
+Notation lambda-binder binder "λ"   # Lambda abstraction
 Notation func-arrow   # Function type (→)
 Notation prod-type   # Binary product
 Notation pi-binder   # Dependent product (Π)
@@ -152,137 +165,137 @@ Symb EmptySet : Class
 Symb V : Class
 Symb omega : Class
 Symb In : (Class → (Class → Prop))
-  Notation In   (x ∈ y)
+  Notation In infix "∈"   # (x ∈ y)
 Symb Subset : (Class → (Class → Prop))
-  Notation Subset   (x ⊆ y)
+  Notation Subset infix "⊆"   # (x ⊆ y)
 Symb Iff : (Prop → (Prop → Prop))
-  Notation Iff   (x ↔ y)
+  Notation Iff infix "↔"   # (x ↔ y)
 Symb Or : (Prop → (Prop → Prop))
-  Notation Or   (x ∨ y)
+  Notation Or infix "∨"   # (x ∨ y)
 Symb Set : (Class → Prop)
-  Notation Set   set(x)
+  Notation Set call "set"   # set(x)
 Symb Proper : (Class → Prop)
-  Notation Proper   proper(x)
+  Notation Proper call "proper"   # proper(x)
 Symb Power : (Class → Class)
-  Notation Power   𝒫(x)
+  Notation Power call "𝒫"   # 𝒫(x)
 Symb Ind : (Class → Prop)
-  Notation Ind   Ind(x)
+  Notation Ind call "Ind"   # Ind(x)
 Symb Trans : (Class → Prop)
-  Notation Trans   Tr(x)
+  Notation Trans call "Tr"   # Tr(x)
 Symb Ord : (Class → Prop)
-  Notation Ord   Ord(x)
+  Notation Ord call "Ord"   # Ord(x)
 Symb Func : (Class → Prop)
-  Notation Func   function(x)
+  Notation Func call "function"   # function(x)
 Symb On : Class
 Symb choice : (Class → Class)
-  Notation choice   choice(x)
+  Notation choice call "choice"   # choice(x)
 Symb UPair : (Class → (Class → Class))
-  Notation UPair   {x, y}
+  Notation UPair brackets "{" "}"   # {x, y}
 Symb Pair : (Class → (Class → Class))
-  Notation Pair   Pair(x, y)
+  Notation Pair call "Pair"   # Pair(x, y)
 Symb TaggedElement : (Class → (Class → Class))
-  Notation TaggedElement   TaggedElement(x, y)
+  Notation TaggedElement call "TaggedElement"   # TaggedElement(x, y)
 Symb Mark : (Class → (Class → Class))
-  Notation Mark   mark(x, y)
+  Notation Mark call "mark"   # mark(x, y)
 Symb DOPair : (Class → (Class → Class))
-  Notation DOPair   DOPair(x, y)
+  Notation DOPair call "DOPair"   # DOPair(x, y)
 Symb set1 : Class
 Symb set2 : Class
 Symb pr : (Class → (Class → Class))
-  Notation pr   pr(x)(y)
+  Notation pr mixfix "pr(_)(_)"   # pr(x)(y)
 Symb DunaevPr1 : (Class → Class)
-  Notation DunaevPr1   pr1(x)
+  Notation DunaevPr1 call "pr1"   # pr1(x)
 Symb DunaevPr2 : (Class → Class)
-  Notation DunaevPr2   pr2(x)
+  Notation DunaevPr2 call "pr2"   # pr2(x)
 Symb SuccOrd : (Class → Class)
-  Notation SuccOrd   SuccOrd(x)
+  Notation SuccOrd call "SuccOrd"   # SuccOrd(x)
 Symb Card : (Class → Prop)
-  Notation Card   Card(x)
+  Notation Card call "Card"   # Card(x)
 Symb CardOf : (Class → Class)
-  Notation CardOf   CardOf(x)
+  Notation CardOf call "CardOf"   # CardOf(x)
 Symb ClassMap : (Class → (Class → (Class → Prop)))
-  Notation ClassMap   (x : y → z)
+  Notation ClassMap mixfix "_ : _ → _"   # (x : y → z)
 Symb AtMostOne : ((Class → Prop) → Prop)
-  Notation AtMostOne   AtMostOne(x)
+  Notation AtMostOne call "AtMostOne"   # AtMostOne(x)
 Symb Injective : (Class → Prop)
-  Notation Injective   Injective(x)
+  Notation Injective call "Injective"   # Injective(x)
 Symb ClassInjection : (Class → Prop)
-  Notation ClassInjection   ClassInjection(x)
+  Notation ClassInjection call "ClassInjection"   # ClassInjection(x)
 Symb CardLessEq : (Class → (Class → Prop))
-  Notation CardLessEq   (x ≼ y)
+  Notation CardLessEq infix "≼"   # (x ≼ y)
 Symb ClassPreuniverse : (Class → Prop)
-  Notation ClassPreuniverse   class-preuniverse(x)
+  Notation ClassPreuniverse call "class-preuniverse"   # class-preuniverse(x)
 Symb LimitOrd : (Class → Prop)
-  Notation LimitOrd   LimitOrd(x)
+  Notation LimitOrd call "LimitOrd"   # LimitOrd(x)
 Symb NonemptyLimitOrd : (Class → Prop)
-  Notation NonemptyLimitOrd   NonemptyLimitOrd(x)
+  Notation NonemptyLimitOrd call "NonemptyLimitOrd"   # NonemptyLimitOrd(x)
 Symb ClassUniverse : (Class → Prop)
-  Notation ClassUniverse   class-universe(x)
+  Notation ClassUniverse call "class-universe"   # class-universe(x)
 Symb Hereditary : (Class → Prop)
-  Notation Hereditary   Hereditary(x)
+  Notation Hereditary call "Hereditary"   # Hereditary(x)
 Symb Powerful : (Class → Prop)
-  Notation Powerful   Powerful(x)
+  Notation Powerful call "Powerful"   # Powerful(x)
 Symb Pairful : (Class → Prop)
-  Notation Pairful   Pairful(x)
+  Notation Pairful call "Pairful"   # Pairful(x)
 Symb Tight : (Class → Prop)
-  Notation Tight   Tight(x)
+  Notation Tight call "Tight"   # Tight(x)
 Symb CardLess : (Class → (Class → Prop))
-  Notation CardLess   (x ≺ y)
+  Notation CardLess infix "≺"   # (x ≺ y)
 Symb Universe : (Class → Prop)
-  Notation Universe   universe(x)
+  Notation Universe call "universe"   # universe(x)
 Symb BinUnion : (Class → (Class → Class))
-  Notation BinUnion   (x ∪ y)
+  Notation BinUnion infix "∪"   # (x ∪ y)
 Symb BinInter : (Class → (Class → Class))
-  Notation BinInter   (x ∩ y)
+  Notation BinInter infix "∩"   # (x ∩ y)
 Symb Union : (Class → Class)
-  Notation Union   ⋃(x)
+  Notation Union call "⋃"   # ⋃(x)
 Symb Inter : (Class → Class)
-  Notation Inter   ⋂(x)
+  Notation Inter call "⋂"   # ⋂(x)
 Symb Complement : (Class → Class)
-  Notation Complement   Complement(x)
+  Notation Complement call "Complement"   # Complement(x)
 Symb Difference : (Class → (Class → Class))
-  Notation Difference   Difference(x, y)
+  Notation Difference call "Difference"   # Difference(x, y)
 Symb Singleton : (Class → Class)
-  Notation Singleton   {x}
+  Notation Singleton brackets "{" "}"   # {x}
 Symb Kappa : ((Class → Prop) → Class)
-  Notation Kappa   Kappa(x)
+  Notation Kappa call "Kappa"   # Kappa(x)
 Symb mu_A : (Class → Class)
-  Notation mu_A   mu_A(x)
+  Notation mu_A call "mu_A"   # mu_A(x)
 Symb ValOf : (Class → (Class → Class))
-  Notation ValOf   ValOf(x, y)
+  Notation ValOf call "ValOf"   # ValOf(x, y)
 Symb ClassFunction : (Class → Prop)
-  Notation ClassFunction   ClassFunction(x)
+  Notation ClassFunction call "ClassFunction"   # ClassFunction(x)
 Symb IdentityClassFunction : Class
 Symb IndexedUnionClosed : (Class → Prop)
-  Notation IndexedUnionClosed   IndexedUnionClosed(x)
+  Notation IndexedUnionClosed call "IndexedUnionClosed"   # IndexedUnionClosed(x)
 Symb FamEqOver : (Class → (Class → (Class → Prop)))
-  Notation FamEqOver   (FamEqOver(x, y) z)
+  Notation FamEqOver mixfix "FamEqOver(_, _) _"   # (FamEqOver(x, y) z)
 Symb FamInOver : (Class → (Class → (Class → Prop)))
-  Notation FamInOver   (FamInOver(x, y) z)
+  Notation FamInOver mixfix "FamInOver(_, _) _"   # (FamInOver(x, y) z)
 Symb FamEq : (Class → (Class → Prop))
-  Notation FamEq   FamEq(x, y)
+  Notation FamEq call "FamEq"   # FamEq(x, y)
 Symb FamIn : (Class → (Class → Prop))
-  Notation FamIn   FamIn(x, y)
+  Notation FamIn call "FamIn"   # FamIn(x, y)
 Symb Image : (Class → (Class → Class))
-  Notation Image   Image(x, y)
+  Notation Image call "Image"   # Image(x, y)
 Symb RelConverse : (Class → Class)
-  Notation RelConverse   RelConverse(x)
+  Notation RelConverse call "RelConverse"   # RelConverse(x)
 Symb Dom : (Class → Class)
-  Notation Dom   Dom(x)
+  Notation Dom call "Dom"   # Dom(x)
 Symb IdMor : (Class → Class)
-  Notation IdMor   IdMor(x)
+  Notation IdMor call "IdMor"   # IdMor(x)
 Symb SigmaModel : (Class → Class)
-  Notation SigmaModel   SigmaModel(x)
+  Notation SigmaModel call "SigmaModel"   # SigmaModel(x)
 Symb PiModel : (Class → Class)
-  Notation PiModel   PiModel(x)
+  Notation PiModel call "PiModel"   # PiModel(x)
 Symb PiGraph : (Class → Class)
-  Notation PiGraph   PiGraph(x)
+  Notation PiGraph call "PiGraph"   # PiGraph(x)
 Symb Restrict : (Class → (Class → Class))
-  Notation Restrict   Restrict(x, y)
+  Notation Restrict call "Restrict"   # Restrict(x, y)
 Symb VonNeumannStepG : (Class → Class)
-  Notation VonNeumannStepG   VonNeumannStepG(x)
+  Notation VonNeumannStepG call "VonNeumannStepG"   # VonNeumannStepG(x)
 Symb SubstVar : (Class → (Class → (Class → Class)))
-  Notation SubstVar   (SubstVar(x, y) z)
+  Notation SubstVar mixfix "SubstVar(_, _) _"   # (SubstVar(x, y) z)
 
 # = Definitions
 
@@ -861,48 +874,48 @@ Typ TreeW   # WData__TreeW
   Π(w_A:LargeType_0), LargeType_0
 Symb Tt : Unit   # WData__Tt
 Symb EmptyElim : Π(w_A:LargeType_0), Π(w_e:Empty), w_A   # WData__EmptyElim
-  Notation EmptyElim   EmptyElim(x, y)
+  Notation EmptyElim call "EmptyElim"   # EmptyElim(x, y)
 Symb ZeroW : NatW   # WData__ZeroW
 Symb SuccW : Π(w_n:NatW), NatW   # WData__SuccW
-  Notation SuccW   SuccW(x)
+  Notation SuccW call "SuccW"   # SuccW(x)
 Symb IsZeroW : Π(w_n:NatW), Prop   # WData__IsZeroW
-  Notation IsZeroW   IsZeroW(x)
+  Notation IsZeroW call "IsZeroW"   # IsZeroW(x)
 Symb PredW : Π(w_n:NatW), NatW   # WData__PredW
-  Notation PredW   PredW(x)
+  Notation PredW call "PredW"   # PredW(x)
 Symb NilW : Π(w_A:LargeType_0), ListW(w_A)   # WData__NilW
-  Notation NilW   NilW(x)
+  Notation NilW call "NilW"   # NilW(x)
 Symb ConsW : Π(w_A:LargeType_0), Π(w_h:w_A), Π(w_t:ListW(w_A)), ListW(w_A)   # WData__ConsW
-  Notation ConsW   (ConsW(x, y) z)
+  Notation ConsW mixfix "ConsW(_, _) _"   # (ConsW(x, y) z)
 Symb IsNilW : Π(w_A:LargeType_0), Π(w_l:ListW(w_A)), Prop   # WData__IsNilW
-  Notation IsNilW   IsNilW(x, y)
+  Notation IsNilW call "IsNilW"   # IsNilW(x, y)
 Symb HeadOrW : Π(w_A:LargeType_0), Π(w_d:w_A), Π(w_l:ListW(w_A)), w_A   # WData__HeadOrW
-  Notation HeadOrW   (HeadOrW(x, y) z)
+  Notation HeadOrW mixfix "HeadOrW(_, _) _"   # (HeadOrW(x, y) z)
 Symb TailW : Π(w_A:LargeType_0), Π(w_l:ListW(w_A)), ListW(w_A)   # WData__TailW
-  Notation TailW   TailW(x, y)
+  Notation TailW call "TailW"   # TailW(x, y)
 Symb LeafW : Π(w_A:LargeType_0), Π(w_a:w_A), TreeW(w_A)   # WData__LeafW
-  Notation LeafW   LeafW(x, y)
+  Notation LeafW call "LeafW"   # LeafW(x, y)
 Symb BranchW : Π(w_A:LargeType_0), Π(w_l:TreeW(w_A)), Π(w_r:TreeW(w_A)), TreeW(w_A)   # WData__BranchW
-  Notation BranchW   (BranchW(x, y) z)
+  Notation BranchW mixfix "BranchW(_, _) _"   # (BranchW(x, y) z)
 Symb IsLeafW : Π(w_A:LargeType_0), Π(w_t:TreeW(w_A)), Prop   # WData__IsLeafW
-  Notation IsLeafW   IsLeafW(x, y)
+  Notation IsLeafW call "IsLeafW"   # IsLeafW(x, y)
 Symb LabelOrW : Π(w_A:LargeType_0), Π(w_d:w_A), Π(w_t:TreeW(w_A)), w_A   # WData__LabelOrW
-  Notation LabelOrW   (LabelOrW(x, y) z)
+  Notation LabelOrW mixfix "LabelOrW(_, _) _"   # (LabelOrW(x, y) z)
 Symb LeftW : Π(w_A:LargeType_0), Π(w_t:TreeW(w_A)), TreeW(w_A)   # WData__LeftW
-  Notation LeftW   LeftW(x, y)
+  Notation LeftW call "LeftW"   # LeftW(x, y)
 Symb RightW : Π(w_A:LargeType_0), Π(w_t:TreeW(w_A)), TreeW(w_A)   # WData__RightW
-  Notation RightW   RightW(x, y)
+  Notation RightW call "RightW"   # RightW(x, y)
 Symb NatToW : Π(w_n:Nat), NatW   # WData__NatToW
-  Notation NatToW   NatToW(x)
+  Notation NatToW call "NatToW"   # NatToW(x)
 Symb NatFromW : Π(w_n:NatW), Nat   # WData__NatFromW
-  Notation NatFromW   NatFromW(x)
+  Notation NatFromW call "NatFromW"   # NatFromW(x)
 Symb ListToW : Π(w_A:LargeType_0), Π(w_l:List(w_A)), ListW(w_A)   # WData__ListToW
-  Notation ListToW   ListToW(x, y)
+  Notation ListToW call "ListToW"   # ListToW(x, y)
 Symb ListFromW : Π(w_A:LargeType_0), Π(w_l:ListW(w_A)), List(w_A)   # WData__ListFromW
-  Notation ListFromW   ListFromW(x, y)
+  Notation ListFromW call "ListFromW"   # ListFromW(x, y)
 Symb TreeToW : Π(w_A:LargeType_0), Π(w_t:Tree(w_A)), TreeW(w_A)   # WData__TreeToW
-  Notation TreeToW   TreeToW(x, y)
+  Notation TreeToW call "TreeToW"   # TreeToW(x, y)
 Symb TreeFromW : Π(w_A:LargeType_0), Π(w_t:TreeW(w_A)), Tree(w_A)   # WData__TreeFromW
-  Notation TreeFromW   TreeFromW(x, y)
+  Notation TreeFromW call "TreeFromW"   # TreeFromW(x, y)
 Thm thm_unit_eta   # WData__thm_unit_eta
   Π(u:Unit), (Tt = u)
 Thm thm_natw_zero_not_succ   # WData__thm_natw_zero_not_succ
@@ -946,33 +959,33 @@ Typ TreeWS   # WDataStrict__TreeWS
   Π(w_A:LargeType_0), LargeType_0
 Symb ZeroWS : NatWS   # WDataStrict__ZeroWS
 Symb SuccWS : Π(w_n:NatWS), NatWS   # WDataStrict__SuccWS
-  Notation SuccWS   SuccWS(x)
+  Notation SuccWS call "SuccWS"   # SuccWS(x)
 Symb IsZeroWS : Π(w_n:NatWS), Prop   # WDataStrict__IsZeroWS
-  Notation IsZeroWS   IsZeroWS(x)
+  Notation IsZeroWS call "IsZeroWS"   # IsZeroWS(x)
 Symb PredWS : Π(w_n:NatWS), NatWS   # WDataStrict__PredWS
-  Notation PredWS   PredWS(x)
+  Notation PredWS call "PredWS"   # PredWS(x)
 Symb NilWS : Π(w_A:LargeType_0), ListWS(w_A)   # WDataStrict__NilWS
-  Notation NilWS   NilWS(x)
+  Notation NilWS call "NilWS"   # NilWS(x)
 Symb ConsWS : Π(w_A:LargeType_0), Π(w_h:w_A), Π(w_t:ListWS(w_A)), ListWS(w_A)   # WDataStrict__ConsWS
-  Notation ConsWS   (ConsWS(x, y) z)
+  Notation ConsWS mixfix "ConsWS(_, _) _"   # (ConsWS(x, y) z)
 Symb IsNilWS : Π(w_A:LargeType_0), Π(w_l:ListWS(w_A)), Prop   # WDataStrict__IsNilWS
-  Notation IsNilWS   IsNilWS(x, y)
+  Notation IsNilWS call "IsNilWS"   # IsNilWS(x, y)
 Symb HeadOrWS : Π(w_A:LargeType_0), Π(w_d:w_A), Π(w_l:ListWS(w_A)), w_A   # WDataStrict__HeadOrWS
-  Notation HeadOrWS   (HeadOrWS(x, y) z)
+  Notation HeadOrWS mixfix "HeadOrWS(_, _) _"   # (HeadOrWS(x, y) z)
 Symb TailWS : Π(w_A:LargeType_0), Π(w_l:ListWS(w_A)), ListWS(w_A)   # WDataStrict__TailWS
-  Notation TailWS   TailWS(x, y)
+  Notation TailWS call "TailWS"   # TailWS(x, y)
 Symb LeafWS : Π(w_A:LargeType_0), Π(w_a:w_A), TreeWS(w_A)   # WDataStrict__LeafWS
-  Notation LeafWS   LeafWS(x, y)
+  Notation LeafWS call "LeafWS"   # LeafWS(x, y)
 Symb BranchWS : Π(w_A:LargeType_0), Π(w_l:TreeWS(w_A)), Π(w_r:TreeWS(w_A)), TreeWS(w_A)   # WDataStrict__BranchWS
-  Notation BranchWS   (BranchWS(x, y) z)
+  Notation BranchWS mixfix "BranchWS(_, _) _"   # (BranchWS(x, y) z)
 Symb IsLeafWS : Π(w_A:LargeType_0), Π(w_t:TreeWS(w_A)), Prop   # WDataStrict__IsLeafWS
-  Notation IsLeafWS   IsLeafWS(x, y)
+  Notation IsLeafWS call "IsLeafWS"   # IsLeafWS(x, y)
 Symb LabelOrWS : Π(w_A:LargeType_0), Π(w_d:w_A), Π(w_t:TreeWS(w_A)), w_A   # WDataStrict__LabelOrWS
-  Notation LabelOrWS   (LabelOrWS(x, y) z)
+  Notation LabelOrWS mixfix "LabelOrWS(_, _) _"   # (LabelOrWS(x, y) z)
 Symb LeftWS : Π(w_A:LargeType_0), Π(w_t:TreeWS(w_A)), TreeWS(w_A)   # WDataStrict__LeftWS
-  Notation LeftWS   LeftWS(x, y)
+  Notation LeftWS call "LeftWS"   # LeftWS(x, y)
 Symb RightWS : Π(w_A:LargeType_0), Π(w_t:TreeWS(w_A)), TreeWS(w_A)   # WDataStrict__RightWS
-  Notation RightWS   RightWS(x, y)
+  Notation RightWS call "RightWS"   # RightWS(x, y)
 Thm thm_natws_induction   # WDataStrict__thm_natws_induction
   Π(P:(NatWS → Prop)), Π(pz:(P ZeroWS)), Π(ps:Π(n:NatWS), ((P n) → (P SuccWS(n)))), Π(n:NatWS), (P n)
 Thm Schema thm_listws_induction   # WDataStrict__thm_listws_induction
