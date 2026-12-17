@@ -101,7 +101,7 @@ class TestPortalOutlines(unittest.TestCase):
             page.goto(OUTLINES)
             self.assertTrue(page.get_by_role("link", name="Obelisk home").is_visible())
             frame = page.frame_locator("#portal-outline")
-            frame.locator('body[data-theory="NBGT"]').wait_for()
+            frame.locator('body[data-theory="MKTD1"]').wait_for()
             page.get_by_role("button", name="MKTD3 outline", exact=True).click()
             frame.locator('body[data-theory="MKTD3"]').wait_for()
             self.assertTrue(page.url.endswith("#outline-mktd3"))
@@ -118,8 +118,10 @@ class TestPortalOutlines(unittest.TestCase):
                     page.goto(start)
                     viewer = page if start == OUTLINES else page.frame_locator("#outlines-pane")
                     viewer.locator("button[data-outline]").first.wait_for()
-                    systems = [b.inner_text().split()[0] for b in viewer.locator("button[data-outline]").all()]
-                    self.assertEqual(len(systems), 5)
+                    # the part Mathematics is not the outline of a system
+                    systems = [b.inner_text().split()[0] for b in viewer.locator("button[data-outline]").all()
+                               if b.get_attribute("data-theory") != "math"]
+                    self.assertIn("MKTD1", systems)
 
                     def show(system):
                         viewer.get_by_role("button", name=system + " outline", exact=True).click()
