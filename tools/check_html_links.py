@@ -27,8 +27,11 @@ from urllib.parse import unquote, urlsplit
 SITE_DIR = str(Path(__file__).resolve().parent.parent)
 SKIP_DIRS = {".git", ".claude", "archive", "node_modules", "__pycache__"}
 SYSTEMS = ("MKTD1", "MKTD2", "MKTD3")
-# The machine-readable report of each system, next to its plain-text outline in generated/.
+# The machine-readable report of each system, next to its outline as a theory file in generated/.
 DATABASES = {"MKTD1": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3": "MKTD3_library.json"}
+# The first word of an outline row; a row starts its line or, for a lemma, is indented by four.
+ROW_RE = re.compile(r"(?:    )?(Sort|Var|Metavar|Param|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
+                    r"( Schema)? +(\S+)")
 SCROLL_RE = re.compile(r"\bscrollToText\(\s*(['\"])(.*?)\1\s*\)")
 
 
@@ -78,22 +81,19 @@ class OutlineNames(HTMLParser):
 
 
 def outline_errors(path):
-    """Compare the HTML outline MKTDn/outline.html with generated/MKTDn_outline.txt."""
+    """Compare the HTML outline MKTDn/outline.html with generated/MKTDn.obt."""
     system = path.parent.name
     parser = OutlineNames()
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
-    plain = path.parent.parent / "generated" / f"{system}_outline.txt"
+    plain = path.parent.parent / "generated" / f"{system}.obt"
     if not plain.is_file():
-        return [(plain.name, "missing plain-text outline")]
+        return [(plain.name, "missing theory file of the outline")]
     rows = []
     for line in plain.read_text(encoding="utf-8").splitlines():
-        line = line.lstrip()  # lemma rows are indented under their entry
-        if line[:1].isdigit():
-            num, kind, name, *rest = line.split()
-            if name == "Schema" and rest:
-                kind, name = f"{kind} {name}", rest[0]
-            rows.append((num, kind, name))
+        row = ROW_RE.match(line)
+        if row:
+            rows.append((row[1] + (row[2] or ""), row[3]))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
     index = path.parent / "symbols/index.html"
@@ -107,9 +107,7 @@ def outline_errors(path):
         symbols = {label: prefix + href for tag, href, label in links.entries if tag == "a"}
     errors = []
     destinations = {}
-    for position, ((number, kind, name), (tag, href, label)) in enumerate(zip(rows, parser.entries), 1):
-        if number != str(position):
-            errors.append((name, f"expected outline position {position}, found {number}"))
+    for (kind, name), (tag, href, label) in zip(rows, parser.entries):
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
@@ -192,7 +190,7 @@ def run_verification(root=SITE_DIR):
     for system, database in DATABASES.items():
         data = root / "generated"
         outline = root / system / "outline.html"
-        if ((data / f"{system}_outline.txt").is_file() or (data / database).is_file()) and not outline.is_file():
+        if ((data / f"{system}.obt").is_file() or (data / database).is_file()) and not outline.is_file():
             errors.append((str(outline.relative_to(root)), system, "missing HTML outline"))
         elif outline.is_file():
             errors.extend((str(outline.relative_to(root)), name, reason) for name, reason in outline_errors(outline))

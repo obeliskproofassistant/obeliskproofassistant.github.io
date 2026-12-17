@@ -127,7 +127,7 @@ class TestProofRegression(unittest.TestCase):
                 html = f.read()
             if rel == "MKTD2/outline.html":
                 self.assertIn('data-theory="MKTD2" class="outline-page"', html)
-                self.assertIn('href="../generated/MKTD2_outline.txt"', html)
+                self.assertIn('href="../generated/MKTD2.obt"', html)
                 self.assertIn('class="ol-name"', html)
             else:
                 self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", html, rel)
