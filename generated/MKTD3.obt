@@ -9,7 +9,7 @@
 
 # = Rules
 
-# The rules of the types that .nbg files use. Not written yet: Nat, SetSort, Sum, List, Tree, W and the universes.
+# The rules of the types. Not written yet: the universes.
 
 # An element of prop is a type; its elements are its proofs.
 Type prop
@@ -116,6 +116,125 @@ Type Id (A : type)
   Computation
     (P(z : A) : prop) (x : A) (p : (P x))
       |- (transport A (z. (P z)) x x (refl x) p) =COMP= p : (P x) ;
+End ;
+
+# the sort of sets
+Type SetSort
+  Formation
+    SetSort : type ;
+End ;
+
+# the natural numbers: 0, 1 = (succ 0), 2, ...
+Type Nat
+  Formation
+    Nat : type ;
+  Introduction
+    0 : Nat ;
+    (n : Nat) |- (succ n) : Nat ;
+  Elimination
+    (P(n : Nat) : type) (z : (P 0)) (s(k : Nat) (h : (P k)) : (P (succ k))) (n : Nat)
+      |- (nat_rec (k. (P k)) z (k. h. (s k h)) n) : (P n) ;
+  Computation
+    (P(n : Nat) : type) (z : (P 0)) (s(k : Nat) (h : (P k)) : (P (succ k)))
+      |- (nat_rec (k. (P k)) z (k. h. (s k h)) 0) =COMP= z : (P 0) ;
+    (P(n : Nat) : type) (z : (P 0)) (s(k : Nat) (h : (P k)) : (P (succ k))) (n : Nat)
+      |- (nat_rec (k. (P k)) z (k. h. (s k h)) (succ n))
+         =COMP= (s n (nat_rec (k. (P k)) z (k. h. (s k h)) n)) : (P (succ n)) ;
+End ;
+
+# one of two types
+Type Sum (A : type) (B : type)
+  Formation
+    (Sum A B) : type ;
+  Introduction
+    (a : A) |- (inl A B a) : (Sum A B) ;
+    (b : B) |- (inr A B b) : (Sum A B) ;
+  Elimination
+    (P(s : (Sum A B)) : type) (l(a : A) : (P (inl A B a))) (r(b : B) : (P (inr A B b))) (s : (Sum A B))
+      |- (sum_rec (w. (P w)) (a. (l a)) (b. (r b)) s) : (P s) ;
+  Computation
+    (P(s : (Sum A B)) : type) (l(a : A) : (P (inl A B a))) (r(b : B) : (P (inr A B b))) (a : A)
+      |- (sum_rec (w. (P w)) (a. (l a)) (b. (r b)) (inl A B a)) =COMP= (l a) : (P (inl A B a)) ;
+    (P(s : (Sum A B)) : type) (l(a : A) : (P (inl A B a))) (r(b : B) : (P (inr A B b))) (b : B)
+      |- (sum_rec (w. (P w)) (a. (l a)) (b. (r b)) (inr A B b)) =COMP= (r b) : (P (inr A B b)) ;
+End ;
+
+# lists
+Type List (A : type)
+  Formation
+    (List A) : type ;
+  Introduction
+    (nil A) : (List A) ;
+    (a : A) (t : (List A)) |- (cons A a t) : (List A) ;
+  Elimination
+    (P(t : (List A)) : type) (z : (P (nil A)))
+    (s(a : A) (t : (List A)) (h : (P t)) : (P (cons A a t))) (t : (List A))
+      |- (list_rec (w. (P w)) z (a. t. h. (s a t h)) t) : (P t) ;
+  Computation
+    (P(t : (List A)) : type) (z : (P (nil A)))
+    (s(a : A) (t : (List A)) (h : (P t)) : (P (cons A a t)))
+      |- (list_rec (w. (P w)) z (a. t. h. (s a t h)) (nil A)) =COMP= z : (P (nil A)) ;
+    (P(t : (List A)) : type) (z : (P (nil A)))
+    (s(a : A) (t : (List A)) (h : (P t)) : (P (cons A a t))) (a : A) (t : (List A))
+      |- (list_rec (w. (P w)) z (a. t. h. (s a t h)) (cons A a t))
+         =COMP= (s a t (list_rec (w. (P w)) z (a. t. h. (s a t h)) t)) : (P (cons A a t)) ;
+End ;
+
+# binary trees with an element of A at each leaf
+Type Tree (A : type)
+  Formation
+    (Tree A) : type ;
+  Introduction
+    (a : A) |- (leaf A a) : (Tree A) ;
+    (l : (Tree A)) (r : (Tree A)) |- (branch A l r) : (Tree A) ;
+  Elimination
+    (P(t : (Tree A)) : type) (z(a : A) : (P (leaf A a)))
+    (s(l : (Tree A)) (r : (Tree A)) (h : (P l)) (k : (P r)) : (P (branch A l r))) (t : (Tree A))
+      |- (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) t) : (P t) ;
+  Computation
+    (P(t : (Tree A)) : type) (z(a : A) : (P (leaf A a)))
+    (s(l : (Tree A)) (r : (Tree A)) (h : (P l)) (k : (P r)) : (P (branch A l r))) (a : A)
+      |- (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) (leaf A a)) =COMP= (z a) : (P (leaf A a)) ;
+    (P(t : (Tree A)) : type) (z(a : A) : (P (leaf A a)))
+    (s(l : (Tree A)) (r : (Tree A)) (h : (P l)) (k : (P r)) : (P (branch A l r))) (l : (Tree A)) (r : (Tree A))
+      |- (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) (branch A l r))
+         =COMP= (s l r (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) l)
+                       (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) r)) : (P (branch A l r)) ;
+End ;
+
+# trees whose nodes have a label a : A and one subtree for each element of (B a). The value at a node may
+# use the values at its subtrees: a function, so w_rec is for a family of types (Pi) and w_ind for one of
+# propositions (Forall).
+Type W (A : type) (B(x : A) : type)
+  Formation
+    (W (x : A) * (B x)) : type ;
+  Introduction
+    (a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x))))
+      |- (sup (x. (B x)) a s) : (W (x : A) * (B x)) ;
+  Elimination
+    (P(t : (W (x : A) * (B x))) : type)
+    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x)))) (h : (Pi (y : (B a)) -> (P (s y))))
+      : (P (sup (x. (B x)) a s)))
+    (t : (W (x : A) * (B x)))
+      |- (w_rec (w. (P w)) (a. s. h. (e a s h)) t) : (P t) ;
+    (P(t : (W (x : A) * (B x))) : prop)
+    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x)))) (h : (Forall (y : (B a)) -> (P (s y))))
+      : (P (sup (x. (B x)) a s)))
+    (t : (W (x : A) * (B x)))
+      |- (w_ind (w. (P w)) (a. s. h. (e a s h)) t) : (P t) ;
+  Computation
+    (P(t : (W (x : A) * (B x))) : type)
+    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x)))) (h : (Pi (y : (B a)) -> (P (s y))))
+      : (P (sup (x. (B x)) a s)))
+    (a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x))))
+      |- (w_rec (w. (P w)) (a. s. h. (e a s h)) (sup (x. (B x)) a s))
+         =COMP= (e a s (fn (y : (B a)) => (w_rec (w. (P w)) (a. s. h. (e a s h)) (s y)))) : (P (sup (x. (B x)) a s)) ;
+    (P(t : (W (x : A) * (B x))) : prop)
+    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x)))) (h : (Forall (y : (B a)) -> (P (s y))))
+      : (P (sup (x. (B x)) a s)))
+    (a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x))))
+      |- (w_ind (w. (P w)) (a. s. h. (e a s h)) (sup (x. (B x)) a s))
+         =COMP= (e a s (fn (y : (B a)) => (w_ind (w. (P w)) (a. s. h. (e a s h)) (s y)))) : (P (sup (x. (B x)) a s)) ;
 End ;
 
 # = Judgements
