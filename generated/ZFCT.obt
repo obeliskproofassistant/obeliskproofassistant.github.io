@@ -1,0 +1,290 @@
+# program/obt/zfct.obt
+# ZFCT: the set theory ZFC with Tarski's axiom of universes, as a theory file.
+# Check:  ./obelisk compile program/obt/zfct.obt     Show:  ./obelisk view program/obt/zfct.obt
+#
+# The axioms are those of docs/reference/rules/zfct_axioms.tex, with the same names. The logic is
+# classical first-order logic with equality, in natural deduction. Quantifiers range over sets only,
+# so the formulas are the formulas of ZFCT: no rule forms a variable for a formula. A schema has a
+# formula as a premise: (P(x : Set) : Prop).
+
+# ==== logic ====
+
+# A formula is a type; its elements are its proofs.
+Type Prop
+  Formation
+    Prop : type ;
+    (P : Prop) |- P : type ;
+End ;
+
+Type Set
+  Formation
+    Set : type ;
+End ;
+
+Type False
+  Formation
+    False : Prop ;
+End ;
+
+Type Implies (A : Prop) (B : Prop)
+  Formation
+    (Implies A B) : Prop ;
+  Introduction
+    (b(h : A) : B) |- (assume A (h. (b h))) : (Implies A B) ;
+  Elimination
+    (f : (Implies A B)) (a : A) |- (mp f a) : B ;
+End ;
+
+Type And (A : Prop) (B : Prop)
+  Formation
+    (And A B) : Prop ;
+  Introduction
+    (a : A) (b : B) |- (both a b) : (And A B) ;
+  Elimination
+    (p : (And A B)) |- (left p) : A ;
+    (p : (And A B)) |- (right p) : B ;
+End ;
+
+Type Or (A : Prop) (B : Prop)
+  Formation
+    (Or A B) : Prop ;
+  Introduction
+    (a : A) |- (inl B a) : (Or A B) ;
+    (b : B) |- (inr A b) : (Or A B) ;
+  Elimination
+    (C : Prop) (p : (Or A B)) (a(h : A) : C) (b(h : B) : C)
+      |- (cases p (h. (a h)) (h. (b h))) : C ;
+End ;
+
+# for every set x, (P x)
+Type All (P(x : Set) : Prop)
+  Formation
+    (All (x. (P x))) : Prop ;
+  Introduction
+    (p(x : Set) : (P x)) |- (all (x. (p x))) : (All (x. (P x))) ;
+  Elimination
+    (p : (All (x. (P x)))) (a : Set) |- (at p a) : (P a) ;
+End ;
+
+# there is a set x with (P x)
+Type Ex (P(x : Set) : Prop)
+  Formation
+    (Ex (x. (P x))) : Prop ;
+  Introduction
+    (a : Set) (p : (P a)) |- (some (x. (P x)) a p) : (Ex (x. (P x))) ;
+  Elimination
+    (C : Prop) (e : (Ex (x. (P x)))) (c(x : Set) (h : (P x)) : C)
+      |- (open e (x. h. (c x h))) : C ;
+End ;
+
+Type Eq
+  Formation
+    (a : Set) (b : Set) |- (Eq a b) : Prop ;
+  Introduction
+    (a : Set) |- (refl a) : (Eq a a) ;
+  Elimination
+    (P(x : Set) : Prop) (a : Set) (b : Set) (e : (Eq a b)) (p : (P a))
+      |- (replace (x. (P x)) e p) : (P b) ;
+End ;
+
+Type Not
+  Formation
+    (A : Prop) |- (Not A) : Prop ;
+  Computation
+    (A : Prop) |- (Not A) = (Implies A False) : Prop ;
+End ;
+
+# classical logic: what is not false is true
+Type Classical
+  Elimination
+    (A : Prop) (p : (Not (Not A))) |- (classical p) : A ;
+End ;
+
+Type Iff
+  Formation
+    (A : Prop) (B : Prop) |- (Iff A B) : Prop ;
+  Computation
+    (A : Prop) (B : Prop) |- (Iff A B) = (And (Implies A B) (Implies B A)) : Prop ;
+End ;
+
+# ==== membership and abbreviations ====
+
+Type In
+  Formation
+    (x : Set) (a : Set) |- (In x a) : Prop ;
+End ;
+
+# quantifiers over the elements of a
+Type Bounded (a : Set) (P(x : Set) : Prop)
+  Formation
+    (AllIn a (x. (P x))) : Prop ;
+    (ExIn a (x. (P x))) : Prop ;
+  Computation
+    (AllIn a (x. (P x))) = (All (x. (Implies (In x a) (P x)))) : Prop ;
+    (ExIn a (x. (P x))) = (Ex (x. (And (In x a) (P x)))) : Prop ;
+End ;
+
+Type Sub
+  Formation
+    (a : Set) (b : Set) |- (Sub a b) : Prop ;
+  Computation
+    (a : Set) (b : Set) |- (Sub a b) = (AllIn a (x. (In x b))) : Prop ;
+End ;
+
+Type Empty
+  Formation
+    (e : Set) |- (Empty e) : Prop ;
+  Computation
+    (e : Set) |- (Empty e) = (All (z. (Not (In z e)))) : Prop ;
+End ;
+
+# p is the set with the elements x and y
+Type IsPair
+  Formation
+    (p : Set) (x : Set) (y : Set) |- (IsPair p x y) : Prop ;
+  Computation
+    (p : Set) (x : Set) (y : Set)
+      |- (IsPair p x y) = (All (z. (Iff (In z p) (Or (Eq z x) (Eq z y))))) : Prop ;
+End ;
+
+# p is the ordered pair of x and y (Kuratowski)
+Type IsOPair
+  Formation
+    (p : Set) (x : Set) (y : Set) |- (IsOPair p x y) : Prop ;
+  Computation
+    (p : Set) (x : Set) (y : Set)
+      |- (IsOPair p x y)
+         = (Ex (s. (Ex (t. (And (IsPair s x x) (And (IsPair t x y) (IsPair p s t))))))) : Prop ;
+End ;
+
+# the ordered pair of x and y is an element of g
+Type OPairIn
+  Formation
+    (x : Set) (y : Set) (g : Set) |- (OPairIn x y g) : Prop ;
+  Computation
+    (x : Set) (y : Set) (g : Set) |- (OPairIn x y g) = (ExIn g (p. (IsOPair p x y))) : Prop ;
+End ;
+
+# s is x with x itself as one more element
+Type IsSucc
+  Formation
+    (s : Set) (x : Set) |- (IsSucc s x) : Prop ;
+  Computation
+    (s : Set) (x : Set) |- (IsSucc s x) = (All (z. (Iff (In z s) (Or (In z x) (Eq z x))))) : Prop ;
+End ;
+
+Type Inductive
+  Formation
+    (w : Set) |- (Inductive w) : Prop ;
+  Computation
+    (w : Set)
+      |- (Inductive w)
+         = (And (ExIn w (e. (Empty e))) (AllIn w (x. (ExIn w (s. (IsSucc s x)))))) : Prop ;
+End ;
+
+Type IsOmega
+  Formation
+    (w : Set) |- (IsOmega w) : Prop ;
+  Computation
+    (w : Set)
+      |- (IsOmega w) = (And (Inductive w) (All (v. (Implies (Inductive v) (Sub w v))))) : Prop ;
+End ;
+
+# there is an injection from a to b
+Type Injects
+  Formation
+    (a : Set) (b : Set) |- (Injects a b) : Prop ;
+  Computation
+    (a : Set) (b : Set)
+      |- (Injects a b)
+         = (Ex (g. (And (AllIn a (x. (ExIn b (y. (OPairIn x y g)))))
+             (And (All (x. (All (y. (All (z. (Implies (And (OPairIn x y g) (OPairIn x z g)) (Eq y z))))))))
+                  (All (x. (All (y. (All (z. (Implies (And (OPairIn x z g) (OPairIn y z g)) (Eq x y))))))))))))
+         : Prop ;
+End ;
+
+# ==== universes ====
+
+Type Universe (u : Set)
+  Formation
+    (Transitive u) : Prop ;
+    (Hereditary u) : Prop ;
+    (Powerful u) : Prop ;
+    (Pairful u) : Prop ;
+    (Tight u) : Prop ;
+    (HasOmega u) : Prop ;
+    (Universe u) : Prop ;
+  Computation
+    (Transitive u) = (AllIn u (x. (Sub x u))) : Prop ;
+    (Hereditary u) = (AllIn u (x. (All (y. (Implies (Sub y x) (In y u)))))) : Prop ;
+    (Powerful u) = (AllIn u (x. (ExIn u (p. (All (y. (Iff (In y p) (Sub y x)))))))) : Prop ;
+    (Pairful u) = (AllIn u (x. (AllIn u (y. (ExIn u (p. (IsPair p x y))))))) : Prop ;
+    (Tight u) = (All (b. (Implies (Sub b u) (Iff (Not (Injects u b)) (In b u))))) : Prop ;
+    (HasOmega u) = (ExIn u (w. (IsOmega w))) : Prop ;
+    (Universe u)
+         = (And (HasOmega u) (And (Transitive u) (And (Hereditary u)
+             (And (Powerful u) (And (Tight u) (Pairful u)))))) : Prop ;
+End ;
+
+# ==== axioms ====
+
+Axm extensionality :
+  (All (a. (All (b. (Implies (All (x. (Iff (In x a) (In x b)))) (Eq a b)))))) ;
+
+Axm foundation :
+  (All (a. (Implies (Ex (u. (In u a)))
+    (ExIn a (u. (Not (Ex (x. (And (In x u) (In x a)))))))))) ;
+
+Axm pairing :
+  (All (x. (All (y. (Ex (p. (And (In x p) (In y p)))))))) ;
+
+Axm union :
+  (All (a. (Ex (w. (AllIn a (y. (AllIn y (x. (In x w))))))))) ;
+
+Axm power_set :
+  (All (a. (Ex (p. (All (x. (Implies (Sub x a) (In x p)))))))) ;
+
+Axm infinity :
+  (Ex (w. (Inductive w))) ;
+
+# The two schemas, one axiom for every formula P. The sets that P mentions are its parameters.
+Type Schemas
+  Introduction
+    (P(x : Set) : Prop) (a : Set)
+      |- (separation (x. (P x)) a)
+         : (Ex (b. (All (x. (Iff (In x b) (And (In x a) (P x))))))) ;
+    (P(x : Set) (y : Set) : Prop) (a : Set)
+      |- (replacement (x. y. (P x y)) a)
+         : (Implies (AllIn a (x. (Ex (y. (All (z. (Iff (P x z) (Eq z y))))))))
+             (Ex (b. (AllIn a (x. (ExIn b (y. (P x y)))))))) ;
+End ;
+
+Axm choice :
+  (All (a. (Implies
+    (And (AllIn a (x. (Ex (z. (In z x)))))
+         (AllIn a (x. (AllIn a (y. (Implies (Not (Eq x y)) (Not (Ex (z. (And (In z x) (In z y)))))))))))
+    (Ex (c. (AllIn a (x. (Ex (z. (All (t. (Iff (And (In t x) (In t c)) (Eq t z))))))))))))) ;
+
+Axm tarski :
+  (All (x. (Ex (u. (And (In x u) (Universe u)))))) ;
+
+# ==== theorems ====
+
+Thm empty_set_exists : (Ex (e. (Empty e)))
+  := (open infinity (w. _.
+       (open (separation (x. False) w) (e. h.
+         (some (e. (Empty e)) e
+           (all (z. (assume (In z e) (i. (right (mp (left (at h z)) i))))))))))) ;
+
+# no set contains every set (Russell)
+Thm no_set_of_all_sets : (Not (Ex (v. (All (x. (In x v))))))
+  := (assume (Ex (v. (All (x. (In x v))))) (e.
+       (open e (v. all_in.
+         (open (separation (x. (Not (In x x))) v) (r. h.
+           (mp (assume (In r r) (i. (mp (right (mp (left (at h r)) i)) i)))
+               (mp (right (at h r))
+                 (both (at all_in r)
+                       (assume (In r r) (i. (mp (right (mp (left (at h r)) i)) i)))))))))))) ;
+
+Thm every_set_is_an_element : (All (x. (Ex (u. (In x u)))))
+  := (all (x. (open (at tarski x) (u. h. (some (u. (In x u)) u (left h)))))) ;

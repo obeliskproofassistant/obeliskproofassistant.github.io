@@ -1,0 +1,173 @@
+# program/obt/rocq.obt
+# ROCQ: the type theory of the proof assistant Rocq (called Coq until 2025), as a theory file.
+# Check:  ./obelisk compile program/obt/rocq.obt     Show:  ./obelisk view program/obt/rocq.obt
+#
+# The rules are those of docs/reference/rules/rocq_rules.tex, with the same names. Rocq has one rule
+# scheme for all inductive types, with match and fix; this file has the instances False, eq, ex and nat,
+# each with an eliminator that match and fix define. The C of eq_rect and ex_ind may depend on the
+# proof; in the library of Rocq it does not. Rocq uses a type of one universe silently in the next one;
+# here this step is written (lift A), and (lift A) computes to A.
+
+# ==== universes ====
+
+# 0, 1, 2, ... and the level variables; a number is a level
+Type Level
+  Formation
+    Level : type ;
+  Introduction
+    0 : Level ;
+    (i : Level) |- (succ i) : Level ;
+End ;
+
+Type Max
+  Elimination
+    (i : Level) (j : Level) |- (max i j) : Level ;
+  Computation
+    (i : Level) |- (max i 0) = i : Level ;
+    (i : Level) |- (max 0 i) = i : Level ;
+    (i : Level) |- (max i i) = i : Level ;
+    (i : Level) (j : Level) |- (max (succ i) (succ j)) = (succ (max i j)) : Level ;
+End ;
+
+# The sorts: prop, and (typ i) for each level i. Rocq writes Prop, Set for (typ 0), and Type.
+Type Sort
+  Formation
+    Sort : type ;
+  Introduction
+    prop : Sort ;
+    (i : Level) |- (typ i) : Sort ;
+End ;
+
+Type SortFunctions
+  Elimination
+    # the sort of the universe of s
+    (s : Sort) |- (above s) : Sort ;
+    # the next larger sort
+    (s : Sort) |- (next s) : Sort ;
+    # the sort of a function type
+    (s : Sort) (t : Sort) |- (product s t) : Sort ;
+  Computation
+    (above prop) = (typ 1) : Sort ;
+    (i : Level) |- (above (typ i)) = (typ (succ i)) : Sort ;
+    (next prop) = (typ 0) : Sort ;
+    (i : Level) |- (next (typ i)) = (typ (succ i)) : Sort ;
+    (s : Sort) |- (product s prop) = prop : Sort ;
+    (i : Level) |- (product prop (typ i)) = (typ i) : Sort ;
+    (i : Level) (j : Level) |- (product (typ i) (typ j)) = (typ (max i j)) : Sort ;
+End ;
+
+# (U s) is the universe of the types of the sort s; (U prop) has the propositions.
+Type U
+  Formation
+    (s : Sort) |- (U s) : type ;
+    (s : Sort) (A : (U s)) |- A : type ;
+    (s : Sort) |- (U s) : (U (above s)) ;
+End ;
+
+# cumulativity: a type of one universe is a type of the next
+Type Lift (s : Sort) (A : (U s))
+  Formation
+    (lift A) : (U (next s)) ;
+  Computation
+    (lift A) = A : type ;
+End ;
+
+# ==== functions ====
+
+# for all, implies, functions
+Type Pi (s : Sort) (t : Sort) (A : (U s)) (B(x : A) : (U t))
+  Formation
+    (Pi (x : A) -> (B x)) : (U (product s t)) ;
+  Introduction
+    (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) = (b a) : (B a) ;
+  Uniqueness
+    (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) = f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# ==== inductive types ====
+
+# no proofs; from one, anything
+Type False
+  Formation
+    False : (U prop) ;
+  Elimination
+    (s : Sort) (C : (U s)) (h : False) |- (False_rect C h) : C ;
+End ;
+
+# The computation needs the proof eq_refl: two proofs of one equality need not be equal.
+Type eq (s : Sort) (A : (U s))
+  Formation
+    (a : A) (b : A) |- (eq A a b) : (U prop) ;
+  Introduction
+    (a : A) |- (eq_refl a) : (eq A a a) ;
+  Elimination
+    (t : Sort) (a : A) (C(y : A) (e : (eq A a y)) : (U t)) (m : (C a (eq_refl a))) (b : A) (h : (eq A a b))
+      |- (eq_rect (y. e. (C y e)) m h) : (C b h) ;
+  Computation
+    (t : Sort) (a : A) (C(y : A) (e : (eq A a y)) : (U t)) (m : (C a (eq_refl a)))
+      |- (eq_rect (y. e. (C y e)) m (eq_refl a)) = m : (C a (eq_refl a)) ;
+End ;
+
+# there is an x with (P x). It is eliminated only into propositions: a proof does not give out its x.
+Type ex (s : Sort) (A : (U s)) (P(x : A) : (U prop))
+  Formation
+    (ex A (x. (P x))) : (U prop) ;
+  Introduction
+    (a : A) (p : (P a)) |- (ex_intro (x. (P x)) a p) : (ex A (x. (P x))) ;
+  Elimination
+    (C(e : (ex A (x. (P x)))) : (U prop)) (c(x : A) (h : (P x)) : (C (ex_intro (x. (P x)) x h)))
+    (e : (ex A (x. (P x))))
+      |- (ex_ind (e. (C e)) (x. h. (c x h)) e) : (C e) ;
+  Computation
+    (C(e : (ex A (x. (P x)))) : (U prop)) (c(x : A) (h : (P x)) : (C (ex_intro (x. (P x)) x h)))
+    (a : A) (p : (P a))
+      |- (ex_ind (e. (C e)) (x. h. (c x h)) (ex_intro (x. (P x)) a p)) = (c a p)
+         : (C (ex_intro (x. (P x)) a p)) ;
+End ;
+
+Type nat
+  Formation
+    nat : (U (typ 0)) ;
+  Introduction
+    O : nat ;
+    (n : nat) |- (S n) : nat ;
+  Elimination
+    (s : Sort) (C(n : nat) : (U s)) (z : (C O)) (f(n : nat) (h : (C n)) : (C (S n))) (n : nat)
+      |- (nat_rect (n. (C n)) z (n. h. (f n h)) n) : (C n) ;
+  Computation
+    (s : Sort) (C(n : nat) : (U s)) (z : (C O)) (f(n : nat) (h : (C n)) : (C (S n)))
+      |- (nat_rect (n. (C n)) z (n. h. (f n h)) O) = z : (C O) ;
+    (s : Sort) (C(n : nat) : (U s)) (z : (C O)) (f(n : nat) (h : (C n)) : (C (S n))) (n : nat)
+      |- (nat_rect (n. (C n)) z (n. h. (f n h)) (S n))
+         = (f n (nat_rect (n. (C n)) z (n. h. (f n h)) n)) : (C (S n)) ;
+End ;
+
+# ==== theorems ====
+
+# A statement about all propositions is a proposition.
+Thm identity : (Pi (P : (U prop)) -> (Pi (h : P) -> P))
+  := (fn (P : (U prop)) => (fn (h : P) => h)) ;
+
+Thm identity_of_itself : (Pi (P : (U prop)) -> (Pi (h : P) -> P))
+  := (identity (Pi (P : (U prop)) -> (Pi (h : P) -> P)) identity) ;
+
+# 1 + 1 = 2, by computing
+Thm one_plus_one : (eq nat (nat_rect (n. nat) (S O) (n. h. (S h)) (S O)) (S (S O)))
+  := (eq_refl (S (S O))) ;
+
+# a number is an element of nat, also where nat is used as a type of the next universe
+Thm cumulativity : (Pi (F : (Pi (A : (U (typ 1))) -> (U prop))) -> (Pi (h : (F (lift nat))) -> (Pi (n : (lift nat)) -> (eq nat n n))))
+  := (fn (F : (Pi (A : (U (typ 1))) -> (U prop))) => (fn (h : (F (lift nat))) => (fn (n : nat) => (eq_refl n)))) ;
+
+Thm eq_sym :
+  (Pi (A : (U (typ 0))) -> (Pi (a : A) -> (Pi (b : A) -> (Pi (h : (eq A a b)) -> (eq A b a)))))
+  := (fn (A : (U (typ 0))) => (fn (a : A) => (fn (b : A) => (fn (h : (eq A a b)) =>
+       (eq_rect (y. e. (eq A y a)) (eq_refl a) h))))) ;
