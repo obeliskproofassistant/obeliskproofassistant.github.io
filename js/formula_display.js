@@ -99,3 +99,29 @@ document.addEventListener('click', event => {
     link.click();
   }).finally(() => { delete link.dataset.loading; });
 });
+
+// Derivation pages: a name such as §12 links to its entry (#f12) in the list at the end. A click opens the
+// text of the entry after the name, a second click folds it. Without this script, or with a modifier key,
+// the name is an ordinary link to the entry.
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('pre a[href^="#"]');
+  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const id = link.getAttribute('href').slice(1);
+  if (!/(^|--)f\d+$/.test(id)) return;
+  const text = document.getElementById(id)?.querySelector('pre');
+  if (!text) return;
+  event.preventDefault();
+  if (link.nextElementSibling?.dataset.formula === id) {
+    link.nextElementSibling.remove();
+    link.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  const open = document.createElement('span');
+  open.className = 'formula-open';
+  open.dataset.formula = id;
+  for (const node of text.childNodes) {
+    if (!node.classList?.contains('formula-open')) open.append(node.cloneNode(true));
+  }
+  link.after(open);
+  link.setAttribute('aria-expanded', 'true');
+});
