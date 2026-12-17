@@ -63,6 +63,24 @@ Type Pi (A : type) (B(x : A) : type)
       |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
 End ;
 
+# the empty proposition: a proof of it is a proof of every proposition, and is used only with false_elim
+Type False
+  Formation
+    False : prop ;
+  Introduction
+    (f : (Forall (P : prop) -> P))
+      |- (false_intro f) : False ;
+  Elimination
+    (P : prop) (e : False)
+      |- (false_elim P e) : P ;
+  Computation
+    (P : prop) (f : (Forall (P : prop) -> P))
+      |- (false_elim P (false_intro f)) =COMP= (f P) : P ;
+  Uniqueness
+    (e : False)
+      |- (false_intro (fn (P : prop) => (false_elim P e))) =COMP= e : False ;
+End ;
+
 # and: both parts are propositions. And stands before Sigma, as Forall before Pi.
 Type And (A : prop) (B(x : A) : prop)
   Formation
@@ -77,7 +95,6 @@ Type And (A : prop) (B(x : A) : prop)
     (a : A) (b : (B a)) |- (fst (pair (x. (B x)) a b)) =COMP= a : A ;
     (a : A) (b : (B a)) |- (snd (pair (x. (B x)) a b)) =COMP= b : (B a) ;
   Uniqueness
-    # holds in the model; the conversion of the MKTD3 kernel does not have it
     (p : (And (x : A) * (B x)))
       |- (pair (x. (B x)) (fst p) (snd p)) =COMP= p : (And (x : A) * (B x)) ;
 End ;
@@ -100,7 +117,6 @@ Type Exists (A : type) (B(x : A) : prop)
     (Exists (x : A) * (B x))
       =COMP= (Forall (C : prop) -> (Forall (k : (Forall (x : A) -> (Forall (h : (B x)) -> C))) -> C)) : prop ;
   Uniqueness
-    # holds in the model, where a proposition has at most one proof; the conversion of the MKTD3 kernel does not have it
     (e : (Exists (x : A) * (B x)))
       |- (exists_elim (x. h. (exists_intro (x. (B x)) x h)) e) =COMP= e : (Exists (x : A) * (B x)) ;
 End ;
@@ -119,7 +135,6 @@ Type Sigma (A : type) (B(x : A) : type)
     (a : A) (b : (B a)) |- (fst (pair (x. (B x)) a b)) =COMP= a : A ;
     (a : A) (b : (B a)) |- (snd (pair (x. (B x)) a b)) =COMP= b : (B a) ;
   Uniqueness
-    # holds in the model; the conversion of the MKTD3 kernel does not have it
     (p : (Sigma (x : A) * (B x)))
       |- (pair (x. (B x)) (fst p) (snd p)) =COMP= p : (Sigma (x : A) * (B x)) ;
 End ;
@@ -136,6 +151,9 @@ Type Id (A : type)
   Computation
     (P(z : A) : prop) (x : A) (p : (P x))
       |- (transport A (z. (P z)) x x (refl x) p) =COMP= p : (P x) ;
+  Uniqueness
+    (x : A) (y : A) (e : (Id A x y))
+      |- (transport A (z. (Id A x z)) x y e (refl x)) =COMP= e : (Id A x y) ;
 End ;
 
 # the sort of sets
@@ -160,6 +178,8 @@ Type Nat
     (P(n : Nat) : type) (z : (P 0)) (s(k : Nat) (h : (P k)) : (P (succ k))) (n : Nat)
       |- (nat_rec (k. (P k)) z (k. h. (s k h)) (succ n))
          =COMP= (s n (nat_rec (k. (P k)) z (k. h. (s k h)) n)) : (P (succ n)) ;
+  Uniqueness
+    (n : Nat) |- (nat_rec (k. Nat) 0 (k. h. (succ h)) n) =COMP= n : Nat ;
 End ;
 
 # one of two types
@@ -177,6 +197,9 @@ Type Sum (A : type) (B : type)
       |- (sum_rec (w. (P w)) (a. (l a)) (b. (r b)) (inl A B a)) =COMP= (l a) : (P (inl A B a)) ;
     (P(s : (Sum A B)) : type) (l(a : A) : (P (inl A B a))) (r(b : B) : (P (inr A B b))) (b : B)
       |- (sum_rec (w. (P w)) (a. (l a)) (b. (r b)) (inr A B b)) =COMP= (r b) : (P (inr A B b)) ;
+  Uniqueness
+    (s : (Sum A B))
+      |- (sum_rec (w. (Sum A B)) (a. (inl A B a)) (b. (inr A B b)) s) =COMP= s : (Sum A B) ;
 End ;
 
 # lists
@@ -198,6 +221,9 @@ Type List (A : type)
     (s(a : A) (t : (List A)) (h : (P t)) : (P (cons A a t))) (a : A) (t : (List A))
       |- (list_rec (w. (P w)) z (a. t. h. (s a t h)) (cons A a t))
          =COMP= (s a t (list_rec (w. (P w)) z (a. t. h. (s a t h)) t)) : (P (cons A a t)) ;
+  Uniqueness
+    (t : (List A))
+      |- (list_rec (w. (List A)) (nil A) (a. t. h. (cons A a h)) t) =COMP= t : (List A) ;
 End ;
 
 # binary trees with an element of A at each leaf
@@ -220,6 +246,9 @@ Type Tree (A : type)
       |- (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) (branch A l r))
          =COMP= (s l r (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) l)
                        (tree_rec (w. (P w)) (a. (z a)) (l. r. h. k. (s l r h k)) r)) : (P (branch A l r)) ;
+  Uniqueness
+    (t : (Tree A))
+      |- (tree_rec (w. (Tree A)) (a. (leaf A a)) (l. r. h. k. (branch A h k)) t) =COMP= t : (Tree A) ;
 End ;
 
 # trees whose nodes have a label a : A and one subtree for each element of (B a). The value at a node may
@@ -255,6 +284,75 @@ Type W (A : type) (B(x : A) : type)
     (a : A) (s : (Pi (y : (B a)) -> (W (x : A) * (B x))))
       |- (w_ind (w. (P w)) (a. s. h. (e a s h)) (sup (x. (B x)) a s))
          =COMP= (e a s (fn (y : (B a)) => (w_ind (w. (P w)) (a. s. h. (e a s h)) (s y)))) : (P (sup (x. (B x)) a s)) ;
+  Uniqueness
+    (t : (W (x : A) * (B x)))
+      |- (w_rec (w. (W (x : A) * (B x))) (a. s. h. (sup (x. (B x)) a h)) t) =COMP= t : (W (x : A) * (B x)) ;
+End ;
+
+# The levels of the universes: 0, 1 = (succ 0), 2, ... They are written as the numbers of Nat are, and they are
+# no elements of Nat; there is no elimination. The kernel has only the numerals, no variable for a level.
+Type Level
+  Formation
+    Level : type ;
+  Introduction
+    0 : Level ;
+    (u : Level) |- (succ u) : Level ;
+End ;
+
+# the larger of two levels
+Type Max
+  Elimination
+    (u : Level) (v : Level) |- (max u v) : Level ;
+  Computation
+    (u : Level) |- (max u 0) =COMP= u : Level ;
+    (u : Level) |- (max 0 u) =COMP= u : Level ;
+    (u : Level) |- (max u u) =COMP= u : Level ;
+    (u : Level) (v : Level) |- (max (succ u) (succ v)) =COMP= (succ (max u v)) : Level ;
+End ;
+
+# The small types of level u. A rule (P : S) |- P : T says that every element of S is an element of T.
+# The kernel also takes an element of (SmallType u) for one of (SmallType v) with u < v; this file does not.
+Type SmallType
+  Formation
+    (u : Level) |- (SmallType u) : type ;
+    (u : Level) |- (SmallType u) : (SmallType (succ u)) ;
+  Elimination
+    (u : Level) (A : (SmallType u)) |- A : type ;
+  Introduction
+    (P : prop) |- P : (SmallType 0) ;
+    prop : (SmallType 0) ;
+    Nat : (SmallType 0) ;
+    (u : Level) (v : Level) (A : (SmallType u)) (B(x : A) : (SmallType v))
+      |- (Pi (x : A) -> (B x)) : (SmallType (max u v)) ;
+    (u : Level) (v : Level) (A : (SmallType u)) (B(x : A) : (SmallType v))
+      |- (Sigma (x : A) * (B x)) : (SmallType (max u v)) ;
+    (u : Level) (v : Level) (A : (SmallType u)) (B(x : A) : (SmallType v))
+      |- (W (x : A) * (B x)) : (SmallType (max u v)) ;
+    (u : Level) (v : Level) (A : (SmallType u)) (B : (SmallType v)) |- (Sum A B) : (SmallType (max u v)) ;
+    (u : Level) (A : (SmallType u)) |- (List A) : (SmallType u) ;
+    (u : Level) (A : (SmallType u)) |- (Tree A) : (SmallType u) ;
+End ;
+
+# The large types of level u. Every small type is one of level 0; no large type is in two levels.
+Type LargeType
+  Formation
+    (u : Level) |- (LargeType u) : type ;
+    (u : Level) |- (LargeType u) : (LargeType (succ u)) ;
+  Elimination
+    (u : Level) (A : (LargeType u)) |- A : type ;
+  Introduction
+    (u : Level) (A : (SmallType u)) |- A : (LargeType 0) ;
+    SetSort : (LargeType 0) ;
+    Class : (LargeType 1) ;
+    (u : Level) (v : Level) (A : (LargeType u)) (B(x : A) : (LargeType v))
+      |- (Pi (x : A) -> (B x)) : (LargeType (max u v)) ;
+    (u : Level) (v : Level) (A : (LargeType u)) (B(x : A) : (LargeType v))
+      |- (Sigma (x : A) * (B x)) : (LargeType (max u v)) ;
+    (u : Level) (v : Level) (A : (LargeType u)) (B(x : A) : (LargeType v))
+      |- (W (x : A) * (B x)) : (LargeType (max u v)) ;
+    (u : Level) (v : Level) (A : (LargeType u)) (B : (LargeType v)) |- (Sum A B) : (LargeType (max u v)) ;
+    (u : Level) (A : (LargeType u)) |- (List A) : (LargeType u) ;
+    (u : Level) (A : (LargeType u)) |- (Tree A) : (LargeType u) ;
 End ;
 
 # = Judgements
@@ -299,6 +397,10 @@ Typ False
 
 # = Constants
 
+Symb false_intro : ((Π(P:Prop), P) → 𝟘)
+  Notation false_intro call "false_intro"   # false_intro(x)
+Symb false_elim : Π(P:Prop), (𝟘 → P)
+  Notation false_elim call "false_elim"   # false_elim(x, y)
 Symb EmptySet : Class
 Symb V : Class
 Symb omega : Class
@@ -1357,8 +1459,6 @@ Thm thm_cardinality_of_universe
 
 # = Postulates
 
-Pst pst_false_elim   # eliminable
-  Π(P:Prop), (𝟘 → P)
 Pst pst_dneg_elim   # logic
   Π(P:Prop), (((P → 𝟘) → 𝟘) → P)
 Pst pst_peirce   # logic
