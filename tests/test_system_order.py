@@ -17,8 +17,7 @@ class TestSystemOrder(unittest.TestCase):
             named = [m for m in re.findall(r"<(?:h2|h3|button|a)\b[^>]*>(?:<a[^>]*>)?\s*(\w+)", main) if m in ORDER]
             first = list(dict.fromkeys(named))
             with self.subTest(page=page):
-                self.assertGreater(len(first), 1)
-                self.assertEqual(first, [s for s in ORDER if s in first])
+                self.assertEqual(first, ORDER)
 
     def test_the_outlines_page_opens_mktd1(self):
         text = (ROOT / "outlines/index.html").read_text(encoding="utf-8")
