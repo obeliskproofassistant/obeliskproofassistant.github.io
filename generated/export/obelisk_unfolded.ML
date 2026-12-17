@@ -6436,7 +6436,6 @@ struct
     ("Difference", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Singleton", Pi ("_", TClass, TClass)),
     ("Kappa", Pi ("_", Pi ("_", TClass, TProp), TClass)),  (* class comprehension; membership: definitionTable *)
-    ("Model", Pi ("_", TClass, TClass)),
     ("mu_A", Pi ("_", TClass, TClass)),
     ("ValOf", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("ClassFunction", Pi ("_", TClass, TProp)),
@@ -6449,7 +6448,6 @@ struct
     ("Image", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("RelConverse", Pi ("_", TClass, TClass)),
     ("Dom", Pi ("_", TClass, TClass)),
-    ("Ran", Pi ("_", TClass, TClass)),
     ("IdMor", Pi ("_", TClass, TClass)),
     ("axm_extensionality", Forall "X" TClass (Forall "Y" TClass (Impl (Forall "z" TClass (Iff (In (Var "z") (Var "X")) (In (Var "z") (Var "Y"))))
                                                                      (Eq (Var "X") (Var "Y"))))),
