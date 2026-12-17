@@ -176,7 +176,7 @@ Classical propositional calculus axioms (A01-A13), each one closed statement ove
 - **Axioms Used:** `axm_prop_iff_forward (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** With axm_prop_iff_backward and axm_prop_iff_intro it governs the biconditional using implication only (kernel axiom IffFwd, operator 2026-12-10).
+- **Kernel Note:** With axm_prop_iff_backward and axm_prop_iff_intro it governs the biconditional using implication only (kernel axiom IffFwd).
 - **Standalone Certificate:** [proofs/axm_prop_iff_forward.html](../MKTD1/axioms/axm_prop_iff_forward.html)
 
 ### 1.15 `axm_prop_iff_backward` — Biconditional elimination, backward (Axiom)

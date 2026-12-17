@@ -18,7 +18,7 @@
    joins these names into its strings, e.g. "text " ^ g_right_tack ^ " more", so a string
    never contains a raw character or a code (tests/test_unicode_in_source.py).
    Names follow the Unicode name of the character in snake_case with prefix g_ (glyph layer;
-   operator 2026-12-09: no camelCase, which reads like a case-sensitive LaTeX command). What a symbol MEANS (for
+   no camelCase, which reads like a case-sensitive LaTeX command). What a symbol MEANS (for
    example s_derives = g_right_tack) is defined once in shared/libs/notation.ML (role layer): to use a
    different symbol for a role, change that one line there.
    This file has no dependencies and may be loaded more than once. *)
@@ -185,7 +185,7 @@ val c_esc                                        = #"\027";
 (* shared/libs/system_names.ML: the names of the five proof assistants and of the theories
    ZFCT, ROCQ and LEAN, written once.
 
-   [WHY] Operator 2026-12-09 (#8229): the dependent-type system called MKTD2 until then became
+   [WHY] (by #8229) The dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
    follows. SML strings join these names instead of spelling a system, so a renaming is one
    change in this file (AGENTS.md principle 7). Loaded right after shared/libs/unicodedefs.ML by every
@@ -577,7 +577,7 @@ struct
     | Branch of Term * Term * Term
     | TreeRec of Term * Term * Term * Term * Term
       (* tree_rec A P leafCase branchCase tree; branch case receives l,r,IHl,IHr *)
-    (* W-types (operator 2026-12-09, #8226; foundations, rules of W-types): W A B with the
+    (* W-types (#8226; foundations, rules of W-types): W A B with the
        family B : A -> Type given as a term; sup A B a s; wrec A B P e t *)
     | TW of Term * Term
     | Sup of Term * Term * Term * Term
@@ -1446,7 +1446,7 @@ struct
               Let (y, subst x replacement ty, subst x replacement e1, subst x replacement e2)
           end
 
-  (* [WHY] M5 (operator 2026-12-03, ticket #8136): running out of steps is an error.  Until then
+  (* [WHY] M5 (ticket #8136): running out of steps is an error.  Until then
      evaluation returned the term reached, so a conversion check could compare a partly
      evaluated term without saying so.  Raising keeps conv sound and makes the limit visible. *)
   exception EvalFuelExhausted of int
@@ -1994,7 +1994,7 @@ struct
     ]
   end
 
-  (* [WHY] #8227 (operator 2026-12-09: "justify, keep"): the primitive List and Tree are kept as
+  (* [WHY] #8227: the primitive List and Tree are kept as
      fast representations and justified by isomorphisms with ListW and TreeW (thm_list_*_round_trip,
      thm_tree_*_round_trip), as Nat is with NatW. Each conversion is a structural recursion. *)
   local
@@ -2070,8 +2070,7 @@ struct
                  Var "w_n")))
   ] @ dataBridge
 
-  (* [WHY] #8226 (operator 2026-12-09: "define some types via a W-type, which definitely has a
-     model"): data types defined from W, Sum and the propositions True and False. Unit lives in
+  (* [WHY] #8226: data types defined from W, Sum and the propositions True and False. Unit lives in
      Type 0 (Sum of two propositions); its only element is tt up to pst_proof_irrelevance. Empty
      is W over Unit with one child per node, so it has no well-founded element, and wrec gives
      ex falso into every type. Nat has the labels Bool = Unit + Unit: inl is zero (children
@@ -2122,7 +2121,7 @@ struct
     ] @ listDefinitions @ treeDefinitions @ natBridge
   end
 
-  (* [WHY] #8231 (operator 2026-12-09: "add strict variants"): the W data of MKTD3 computes its
+  (* [WHY] #8231: the W data of MKTD3 computes its
      arities by large elimination (motives into LargeType 0), which breaks R4 of the strict MKTD2
      (docs/reference/rules/mktd2_rules.tex). The strict variants are derived from the same definitions:
      every W constant c becomes c ^ strictWSuffix, the arity motives go into SmallType 0 (a type
@@ -2196,7 +2195,7 @@ struct
       in Pi (d,TClass,Pi (f,TClass,impl (indexedUnionPremises u (Var d) (Var f),
                                         inT (App (Const "Union",image)) u))) end
 
-    (* [WHY] Operator 2026-12-10: "at most one" is a defined quantifier, AtMostOne P, on a
+    (* [WHY] "at most one" is a defined quantifier, AtMostOne P, on a
        predicate P : Class -> Prop; Injective says that every y has at most one preimage, and
        a class-injection is a class-function that is injective. *)
     fun atMostOneBody p =
@@ -2275,7 +2274,7 @@ struct
       DefOperator ("pr", 2, taggedProjectionBody (v 1) (v 2)),
       DefOperator ("DunaevPr1", 1, taggedProjection (Const "set1") (v 1)),
       DefOperator ("DunaevPr2", 1, taggedProjection (Const "set2") (v 1)),
-      (* [WHY] Operator 2026-12-08: A <--> B is a type of its own, with the single constructor
+      (* [WHY] A <--> B is a type of its own, with the single constructor
          (A -> B) x (B -> A); a statement names A and B once instead of twice. *)
       DefType ("Iff", [TProp, TProp], andP (impl (v 1, v 2), impl (v 2, v 1))),
       (* the weakest proposition that follows from A and from B *)
@@ -2332,7 +2331,7 @@ struct
                        Id (TClass, Var "y", Var "z")))))),
       DefPred ("Card", 1, existsP ("K", TClass, Id (TClass, App (Const "CardOf", Var "K"), v 1))),
       DefPred ("True", 0, Pi ("P", TProp, Pi ("_", Var "P", Var "P"))),
-      (* [WHY] Operator 2026-12-09 ("define some types"): False is the proposition that implies
+      (* [WHY] False is the proposition that implies
          every proposition, as True is defined above; ex falso (pst_false_elim) is then the
          eliminable postulate fn P h => h P. *)
       DefPred ("False", 0, Pi ("P", TProp, Var "P")),
@@ -2826,8 +2825,7 @@ struct
     in unfold 1000 u0 end
 
   (* Bidirectional checking: infer type of term *)
-  (* [WHY] A defined type (DependentEval.definitionTable, e.g. Iff A B := (A -> B) x (B -> A),
-     operator 2026-12-08) is an abbreviation: before a rule matches a type former, unfold
+  (* [WHY] A defined type (DependentEval.definitionTable, e.g. Iff A B := (A -> B) x (B -> A)) is an abbreviation: before a rule matches a type former, unfold
      defined heads (delta, as conv does) until the head is not a defined constant. Bounded,
      though the table is acyclic (checked at load, M1). *)
   fun unfoldDefinedHead (t: Term) : Term =
@@ -2967,7 +2965,7 @@ struct
         end
 
     (* Fixed positive sums and trees live in Type, including Prop carriers. *)
-    (* [WHY] W-types (operator 2026-12-09, #8226): the rules of foundations
+    (* [WHY] W-types (#8226): the rules of foundations
        (130_classes_as_types.tex, "Rules of W-types and M-types"). The family B : A -> Type
        is a term, so W binds nothing. Model: the least class closed under sup (MKTD1
        def_w_type, thm_w_type_introduction / induction / inversion); for a set signature it is
@@ -3369,7 +3367,7 @@ struct
      "liberal check + no violation" is the strict check, and the liberal rules stay unchanged.
      Motives of recursors and W arities are parts of their formers, not data values: they are
      walked, but R1 does not apply to them. Returns the violations, empty when strict.
-     R7 (operator, 2026-12-09): a symbol type Pi (x1 : A1) ... B with strict B (and each Ai strict
+     R7: a symbol type Pi (x1 : A1) ... B with strict B (and each Ai strict
      or itself a symbol type) is the type of an MKTD1 symbol. A term of such a type is never a
      value: it is applied until its type is strict, or it instantiates a symbol parameter. *)
   fun r1In signatureCtx ctx a what =
@@ -6339,9 +6337,6 @@ struct
 
   (* Typing context establishing foundational constants and axiomatic witnesses *)
   val globalTheoremContext : Context = [
-    ("Nat", Universe 0),
-    ("Prop", Universe 0),
-    ("Class", Universe 1),
     (* [WHY] Prop is the sort of propositions, not a type of truth values: atoms are
        Prop-valued (In x y : Prop), and True / False are the only truth constants (top and
        bottom).  The lower-case true / false, used only to write atoms as Id(Prop, a, true),
@@ -6379,7 +6374,7 @@ struct
     ("pst_false_elim", Pi ("P", TProp, Pi ("_", Const "False", Var "P"))),
     ("pst_dneg_elim", Pi ("P", TProp, Pi ("_", Impl (Impl (Var "P") (Const "False")) (Const "False"), Var "P"))),
     ("pst_peirce", Pi ("P", TProp, Pi ("Q", TProp, Pi ("_", Impl (Impl (Var "P") (Var "Q")) (Var "P"), Var "P")))),
-    (* [WHY] #8226 (operator 2026-12-09): with W-types, Nat, List and Tree are definitions; their
+    (* [WHY] #8226: with W-types, Nat, List and Tree are definitions; their
        induction principles need function extensionality (a node is sup(a, s) for every family
        s) and the uniqueness of the proof of True (the unit label). Both hold in the set model:
        Pi types are sets of functions (graphs), and Prop = {false, true}. *)
@@ -6388,7 +6383,7 @@ struct
         Pi ("f", Pi ("x", Var "A", App (Var "B", Var "x")), Pi ("g", Pi ("x", Var "A", App (Var "B", Var "x")),
           Pi ("_", Pi ("x", Var "A", Id (App (Var "B", Var "x"), App (Var "f", Var "x"), App (Var "g", Var "x"))),
             Id (Pi ("x", Var "A", App (Var "B", Var "x")), Var "f", Var "g"))))))),
-    (* [WHY] #8233 (operator 2026-12-10): pst_funext ranges over LargeType 0 and is not strict
+    (* [WHY] #8233: pst_funext ranges over LargeType 0 and is not strict
        (R1), so MKTD2 cannot use it. This is the same law for functions with a small domain (the
        values may be large: ListWS A has a type parameter A); the MKTD2 proofs of W induction
        (thm_natws_induction and its siblings) use it. It holds in the model of MKTD2: such a
@@ -11781,7 +11776,7 @@ struct
   end
 
   (* Complete table of the theorem records (count: docs/generated/MKTD3_AXIOM_FOOTPRINT.txt) *)
-  (* [WHY] #8231 (operator 2026-12-09): induction for the strict W data of MKTD2
+  (* [WHY] #8231: induction for the strict W data of MKTD2
      (DependentEval.strictWDefinitions), derived from the MKTD3 records by renaming the W
      constants and pst_funext (pst_funext_small, #8233); the proofs are the same terms over small arities. *)
   local
@@ -11812,7 +11807,7 @@ struct
 
   open LibraryInductiveTypes
 
-  (* [WHY] #8227 (operator 2026-12-09: "justify, keep"): the primitive List and Tree are
+  (* [WHY] #8227: the primitive List and Tree are
      isomorphic to ListW and TreeW. Every round trip computes on constructors, so each proof is
      an induction whose step is congruence (one transport per recursive argument). *)
   local
@@ -13716,7 +13711,7 @@ struct
   fun startsWithDef (c: string) : bool =
     String.size c >= 4 andalso String.substring (c, 0, 4) = "def_"
 
-  (* [WHY] Operator 2026-12-05: a postulated constant is pst_<name> (context postulate) or
+  (* [WHY] A postulated constant is pst_<name> (context postulate) or
      axm_<name> (the postulate of an axiomatic record); until then ax_<name>. *)
   fun startsWithAx (c: string) : bool =
     String.isPrefix "pst_" c orelse String.isPrefix "axm_" c
@@ -14188,7 +14183,7 @@ struct
 
   (* ------------------------------------------------------------------------ *)
   (* Selected checking (tools/check_selected.sh; hook in dependent_syntax.ML). *)
-  (* [WHY] Operator 2026-12-05: checking a list of records loads and checks    *)
+  (* [WHY] Checking a list of records loads and checks    *)
   (* only what the list uses: the selected records, the definitions whose     *)
   (* heads occur in them (closed under definition bodies) and the eliminable   *)
   (* postulates they mention. Conversion still sees the whole definitionTable, *)
@@ -14317,7 +14312,7 @@ struct
              | _ => raise Fail ("definition " ^ DependentEval.definitionName d ^ " is not a proposition"))
       end) checkedDefinitions
 
-  (* [WHY] M1 (operator 2026-12-03, ticket #8133): the definitions are declared constants with
+  (* [WHY] M1 (ticket #8133): the definitions are declared constants with
      checked bodies.  Besides the typing above: each definition has its own name; a body uses no
      free variable except its template parameters; and no definition depends on itself, directly
      or through other definitions (the heads are partly ordered), so unfolding terminates and
@@ -14395,8 +14390,8 @@ struct
   open DependentSyntax DependentTypeChecker
 
   (* Strict: no parameters; Schema: type parameters (R5) or symbol parameters (R7), labelled
-     "Schema" (operator 2026-12-09: "Axm" becomes "Axm Schema"); MKTD3 only, with the first
-     violation. The records of the first three kinds are MKTD2 records (operator 2026-12-09). *)
+     "Schema" ("Axm" becomes "Axm Schema"); MKTD3 only, with the first
+     violation. The records of the first three kinds are MKTD2 records. *)
   datatype membership = Strict | Schema | MKTD3Only of string
 
   fun classifyRecord (th : VerifiedTheorems.TheoremRecord) : membership =
@@ -14439,7 +14434,7 @@ struct
   fun usedNames (th : VerifiedTheorems.TheoremRecord) =
     dedup (DependentEval.constsOf (#statement th) @ DependentEval.constsOf (#proofProgram th))
 
-  (* [WHY] #8233 (operator 2026-12-10): membership is closed under dependencies. The strict pass
+  (* [WHY] #8233: membership is closed under dependencies. The strict pass
      looks only at a record's own statement and proof program; a record whose proof uses a
      declaration that is not strict (pst_funext) or a record that is MKTD3 only is MKTD3 only
      itself, and the reason names what it uses. *)
@@ -26116,7 +26111,7 @@ struct
                     handle IO.Io _ => raise ParseError ("Cannot read the file \"" ^ full ^ "\"")
                   val after = compileSource emit (full, file :: including) text here
                 in
-                  (* [WHY] Operator 2026-12-17: for simplicity a file uses only files of its own theory;
+                  (* [WHY] For simplicity a file uses only files of its own theory;
                      nothing is carried from one theory to another. The names are
                      compared, because two theories may have one level here. *)
                   if #theoryName after <> theoryName then
@@ -26162,7 +26157,7 @@ struct
         let val decl = parse chunk
         in located (case chunk of (_, n) :: _ => n | [] => 0) (fn () => declare st decl) end
     in
-      (* [WHY] Operator 2026-12-17: the formulas and proofs of a .nbg file mean what its theory says,
+      (* [WHY] The formulas and proofs of a .nbg file mean what its theory says,
          so the file names the theory first; there is no default. *)
       case splitDeclarations (tokenizeLines src) of
         (first as (TokTheory, _) :: _) :: rest =>
