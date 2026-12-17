@@ -7,6 +7,135 @@
 # The statements are written in the notation of the outline and have no proofs here;
 # ./obelisk compile does not read this notation.
 
+# = Rules of the kernel
+
+# In a rule the premises stand before the double arrow and the conclusion after it. C and D are lists of assumptions.
+# The axioms of the kernel are in the section Axioms.
+# Every formula, term and context given to a rule must satisfy restriction R (docs/reference/models/mktd1_model.tex).
+
+# == Structural rules
+
+Rul PWeakening_prf
+  𝒲, C ⊢ B ⇒ 𝒲, A, C ⊢ B
+  # Prepend a formula to the assumption list of an existing proof.
+Rul PWeak_prf
+  𝒲, C ⊢ B ⇒ 𝒲, D, C ⊢ B
+  # Reuse the proof with a list of extra assumptions before its original context.
+Rul PInCtx_prf
+  𝒲, C ⊢ B ⇒ 𝒲, C, D ⊢ B
+  # Reuse the proof after appending assumptions in order.
+Rul PIdent_prf
+  𝒲, A ⊢ A
+  # Start a proof by taking its sole assumption as its conclusion. For example, 𝒲, P ∧ Q ⊢ P ∧ Q needs no earlier step.
+Rul PCut_prf
+  𝒲, C ⊢ A and 𝒲, D ⊢ B ⇒ 𝒲, C, (D minus A) ⊢ B
+  # Use the first proof to discharge A wherever it occurs in the second context. The kernel requires at least one match and removes all matching occurrences.
+
+# == Connectives
+
+Rul PMP_prf
+  𝒲, C ⊢ A and 𝒲, C ⊢ A → B ⇒ 𝒲, C ⊢ B
+  # Apply a proved implication to a proof of its antecedent in the same theory and context. The two contexts must have the same formulas; their order and repetitions do not matter. The conclusion keeps the first context.
+Rul PImplL_prf
+  𝒲, C ⊢ A and 𝒲, B, C ⊢ R ⇒ 𝒲, (A → B), C ⊢ R
+  # Use an implication as an assumption. Prove its antecedent, then use its consequent to obtain the desired conclusion. The contexts are compared as in MP; the conclusion keeps the second.
+Rul PImplR_prf
+  𝒲, A, C ⊢ B ⇒ 𝒲, C ⊢ A → B
+  # Discharge the first assumption, A. For example, applying this rule to 𝒲, P ⊢ P gives 𝒲, [] ⊢ P → P.
+Rul PAnd1L_prf
+  𝒲, A, C ⊢ R ⇒ 𝒲, (A ∧ B), C ⊢ R
+  # Replace the first assumption by a conjunction whose first conjunct supplies it.
+Rul PAnd2L_prf
+  𝒲, B, C ⊢ R ⇒ 𝒲, (A ∧ B), C ⊢ R
+  # Replace the first assumption by a conjunction whose second conjunct supplies it.
+Rul PAndR_prf
+  𝒲, C ⊢ A and 𝒲, C ⊢ B ⇒ 𝒲, C ⊢ A ∧ B
+  # Combine two proofs with the same theory and assumptions. The contexts are compared as in MP; the conclusion keeps the first.
+Rul POr1R_prf
+  𝒲, C ⊢ A ⇒ 𝒲, C ⊢ A ∨ B
+  # A proof of the first disjunct suffices for the disjunction.
+Rul POr2R_prf
+  𝒲, C ⊢ B ⇒ 𝒲, C ⊢ A ∨ B
+  # A proof of the second disjunct suffices for the disjunction.
+Rul POrL_prf
+  𝒲, A, C ⊢ R and 𝒲, B, C ⊢ R ⇒ 𝒲, (A ∨ B), C ⊢ R
+  # Prove the same conclusion in both cases, with the remaining assumptions shared. The contexts are compared as in MP; the conclusion keeps the first.
+Rul PNegL_prf
+  𝒲, C ⊢ A ⇒ 𝒲, ¬A, C ⊢ B
+  # Add the negation of the proved formula as an assumption. The contradiction allows any chosen conclusion B.
+Rul PNegR_prf
+  𝒲, A, C ⊢ ⊥ ⇒ 𝒲, C ⊢ ¬A
+  # Discharge an assumption after deriving falsity from it.
+
+# == Quantifiers
+
+Rul PForaL_prf
+  𝒲, C, A[t/x], D ⊢ B ⇒ 𝒲, C, ∀x A, D ⊢ B
+  # Replace the first matching instance by the universal assumption at the same position. The sort of the bound variable is the sort of t, and t must be free for x in A. If the only reflective parts of A are antiquoted variables, the same must hold of a class term t, and no variable antiquoted in t may have a reserved eigenvariable name. For a variable over formulas, class terms or contexts, t is a variable, a quotation of an object-level expression (a quoted formula may antiquote variables) or a literal context of variables and such quotations without antiquotations, and no reserved eigenvariable name is free in it. For a variable over theories, t is 𝒯, ℱ or a variable.
+Rul PExisR_prf
+  𝒲, C ⊢ A[t/x] ⇒ 𝒲, C ⊢ ∃x A
+  # The term t supplies the witness. The sort of the bound variable is the sort of t, and t must be free for x in A. The conditions on t are those of ForaL.
+Rul PForaR_prf
+  𝒲, C ⊢ A[y/x] ⇒ 𝒲, C ⊢ ∀x A
+  # Generalize from an eigenvariable y of the bound sort. It must be free for x in A and must not be free in the theory, in the context or in the quantified conclusion.
+Rul PExisL_prf
+  𝒲, C, A[y/x], D ⊢ B ⇒ 𝒲, C, ∃x A, D ⊢ B
+  # Replace the first matching instance. The eigenvariable y has the bound sort and must be free for x in A. It must not be free in the theory, in the conclusion, in the quantified formula or in the other assumptions.
+
+# == Theories and derivability
+
+Rul POmnis_prf
+  S ⇒ ℱ, [] ⊢ Holds(S)
+  # Take a proof of a statement S and form a theorem of the full theory asserting its derivability. The kernel refuses an S with a free variable over names or types, with a part whose free variables it cannot see, or with one name used at two sorts.
+Rul PCredo_prf
+  ℱ, [] ⊢ Holds(S) ⇒ S
+  # Use an empty-context proof in the full theory to recover the statement inside Holds. If the theory of S is not ℱ, S must pass the check of Omnis and have no free variable over formulas, class terms, contexts or theories.
+Rul PInT_prf
+  ℱ, C ⊢ A ⇒ 𝒯, C ⊢ A
+  # Replay a derivation in the effective base theory when it uses neither Omnis nor Credo, no axiom about Enc and no unchecked postulate.
+
+# == Definitions, explicit substitution and let
+
+Rul PKernelDef_prf
+  Look up the defining statement by name and instantiate its parameters.
+  # The name printed after the constructor selects the definition. Its assumption status depends on the named entry.
+Rul PBinderDef_prf
+  Instantiate the named binder schema at its variable, body and auxiliary variables.
+  # Use the defining statement of a registered binding operator with the variables chosen for this occurrence.
+Rul PIfDef_prf
+  (if φ then A else B) = {z | (φ ∧ z ∈ A) ∨ (¬φ ∧ z ∈ B)}
+  # Expand the conditional into class comprehension using a fresh bound variable z. The formula, A and B are object-level, and z is free in none of them.
+Rul PSigmaAx_prf
+  φ(|t/x|) ↔ φ[t/x]
+  # Relate an explicit substitution to the formula obtained by capture-free substitution. The formula and t are object-level, and t is free for x in the formula.
+Rul PSigmaClassAx_prf
+  A(|t/x|) = A[t/x]
+  # Relate an explicit substitution to the class term obtained by capture-free substitution. Both class terms are object-level, and t is free for x in A.
+Rul PZetaAx_prf
+  ∀(𝛗:Fm) ∀t ((let x = t in ⟦𝛗⟧) ↔ ∃x (x = t ∧ ⟦𝛗⟧))
+  # Express a local binding as a quantified formula. The arguments are the bound names x and t. An instance whose value contains x free is refused.
+Rul PZetaClassAx_prf
+  (let x = t in A) = {z | ∃x (x = t ∧ z ∈ A)}
+  # Express a local binding by class comprehension using a fresh variable z and a let-variable absent from t. A and t are object-level.
+
+# == Syntactic judgements
+
+Rul PReflDec_prf
+  ℱ, [] ⊢ p or ℱ, [] ⊢ ¬p, for p one of IFV(v, ‹e›), CtxIFV(v, [‹φ₁›, …, ‹φₙ›]), FFI(‹t›, x, ‹e›).
+  # The kernel computes whether a variable occurs free, or whether a class term is free for a variable, on literal object-level codes and concludes the judgement or its negation. An argument that is not literal is refused.
+
+# == Citations and proof aliases
+
+Rul PThm_prf
+  Look up the statement checked under the name.
+  # The name printed after the constructor selects a theorem the kernel checked earlier (Thm.name_theorem). The citation concludes exactly its statement, and its axioms, definitions and assumptions are those of the named proof.
+Rul PAlias_prf
+  The body with slot i given the conclusion of premise i.
+  # The name selects a derived rule (Thm.alias), a proof abbreviation defined once by an SML function. The body is that rule's proof with its premises left as slots; the kernel checks it at every use, and derivation pages show the use as one step that cites its premises and links to the page of the alias.
+Rul PSlot_prf
+  Stands for premise i of the nearest enclosing alias.
+  # Occurs only in the body of a proof alias; the kernel rejects a slot anywhere else. It concludes the conclusion of premise i of that alias.
+
 # = Types
 
 Sort Class
@@ -620,7 +749,7 @@ Axm axm_enc_iff
 Axm axm_enc_in
   (∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧∈⟦𝛃⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(Enc(𝛂),Enc(𝛃)))))
 
-# = Inference rules
+# = Rules as entries
 
 Rul rul_modus_ponens
   (⟦𝛂⟧, (⟦𝛂⟧⟶⟦𝛃⟧) ─── ⟦𝛃⟧)
