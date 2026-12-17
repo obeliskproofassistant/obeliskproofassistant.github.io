@@ -8021,7 +8021,7 @@ struct
     proofProgram =
       let
         (* vChar : forall z:Class. (z in V -> Set(z)) /\ (Set(z) -> z in V) *)
-        val vChar = App (Fst (App (#proofProgram def_24_universal_class, UnivV)), Refl UnivV)
+        val vChar = App (Fst (App (cite def_24_universal_class [], UnivV)), Refl UnivV)
         val emptyInV = App (Snd (App (vChar, EmptySet)), Const "pst_empty_set")
         val stepInV =
           Lam ("y", TClass,
@@ -8064,18 +8064,18 @@ struct
     proofProgram =
       let
         val emptyInOmega =
-          App (Snd (App (#proofProgram def_44_omega, EmptySet)),
+          App (Snd (App (cite def_44_omega [], EmptySet)),
             Lam ("Q", TClass,
               Lam ("hIndQ", Ind (Var "Q"),
                 Fst (App (App (Const "pst_ind_elim", Var "Q"), Var "hIndQ")))))
         val stepInOmega =
           Lam ("y", TClass,
             Lam ("hyInOmega", In (Var "y") Omega,
-              App (Snd (App (#proofProgram def_44_omega, App (Const "SuccOrd", Var "y"))),
+              App (Snd (App (cite def_44_omega [], App (Const "SuccOrd", Var "y"))),
                 Lam ("Q", TClass,
                   Lam ("hIndQ", Ind (Var "Q"),
                     let
-                      val hyInQ = App (App (Fst (App (#proofProgram def_44_omega, Var "y")), Var "hyInOmega"), Var "Q")
+                      val hyInQ = App (App (Fst (App (cite def_44_omega [], Var "y")), Var "hyInOmega"), Var "Q")
                       val hyInQProof = App (hyInQ, Var "hIndQ")
                       val hStepQ = Snd (App (App (Const "pst_ind_elim", Var "Q"), Var "hIndQ"))
                     in
@@ -8092,7 +8092,7 @@ struct
     name = "thm_tr_omega",
     statement = Trans Omega,
     proofProgram =
-      App (App (Const "pst_omega_trans_from_ind", #proofProgram thm_46_omega_ind),
+      App (App (Const "pst_omega_trans_from_ind", cite thm_46_omega_ind []),
         Const "pst_omega_elements_trans")
   }
 
@@ -8102,8 +8102,8 @@ struct
     name = "thm_ord_omega",
     statement = Ord Omega,
     proofProgram =
-      App (Snd (App (#proofProgram def_31_ord, Omega)),
-        Pair (#proofProgram thm_47_tr_omega, Const "pst_omega_elements_trans"))
+      App (Snd (App (cite def_31_ord [], Omega)),
+        Pair (cite thm_47_tr_omega [], Const "pst_omega_elements_trans"))
   }
 
   (* 49. Omega in On: Omega in On -- Derived from Set(Omega) and Ord(Omega) *)
@@ -8113,7 +8113,7 @@ struct
     statement = In Omega (Const "On"),
     proofProgram =
       App (App (Const "pst_on_intro", Omega),
-        Pair (#proofProgram thm_45_omega_set, #proofProgram thm_48_ord_omega))
+        Pair (cite thm_45_omega_set [], cite thm_48_ord_omega []))
   }
 
   (* 50. Class of Ordinals is Inductive: Ind(On) *)
@@ -8224,7 +8224,7 @@ struct
         apps (Const "axm_extensionality") [cardV,on,Lam ("z%", TClass, Pair (forward,backward))])
     in
       {id = 53, name = "thm_on_card", statement = App (Const "Card", on),
-       proofProgram = App (Snd (App (#proofProgram def_51_is_card, on)),
+       proofProgram = App (Snd (App (cite def_51_is_card [], on)),
          ExIntro ("K", TClass, Eq (App (Const "CardOf", Var "K")) on) UnivV cardEq)}
     end
 
@@ -8236,7 +8236,7 @@ struct
     proofProgram =
       Lam ("hCardV", App (Const "Card", UnivV),
         let
-          val hEx = App (Fst (App (#proofProgram def_51_is_card, UnivV)), Var "hCardV")
+          val hEx = App (Fst (App (cite def_51_is_card [], UnivV)), Var "hCardV")
         in
           ExElim hEx (Const "False") ("K", TClass, Eq (App (Const "CardOf", Var "K")) UnivV) "hEqV"
             (App (App (Const "pst_cardof_never_v", Var "K"), Var "hEqV"))
@@ -8335,8 +8335,8 @@ struct
               in
                 Lam ("hEq", Eq pAB pCD,
                   let
-                    val projAB = App (App (#proofProgram thm_63_dunaev_tagged_pair_proj, Var "A"), Var "B")
-                    val projCD = App (App (#proofProgram thm_63_dunaev_tagged_pair_proj, Var "C"), Var "D")
+                    val projAB = App (App (cite thm_63_dunaev_tagged_pair_proj [], Var "A"), Var "B")
+                    val projCD = App (App (cite thm_63_dunaev_tagged_pair_proj [], Var "C"), Var "D")
                     val pr1AB = Fst projAB
                     val pr1CD = Fst projCD
                     val symPr1AB = App (App (App (equalityProof "pst_eq_sym", App (Const "DunaevPr1", pAB)), Var "A"), pr1AB)
@@ -8392,7 +8392,7 @@ struct
     statement = Forall "x" TClass (Impl (IsSet (Var "x")) (In (Var "x") UnivV)),
     proofProgram =
       Lam ("x", TClass,
-        Snd (App (App (Fst (App (#proofProgram def_24_universal_class, UnivV)), Refl UnivV), Var "x")))
+        Snd (App (App (Fst (App (cite def_24_universal_class [], UnivV)), Refl UnivV), Var "x")))
   }
 
   val thm_67_in_v_is_set : TheoremRecord = {
@@ -8401,7 +8401,7 @@ struct
     statement = Forall "x" TClass (Impl (In (Var "x") UnivV) (IsSet (Var "x"))),
     proofProgram =
       Lam ("x", TClass,
-        Fst (App (App (Fst (App (#proofProgram def_24_universal_class, UnivV)), Refl UnivV), Var "x")))
+        Fst (App (App (Fst (App (cite def_24_universal_class [], UnivV)), Refl UnivV), Var "x")))
   }
 
   (* 68. The Empty Set belongs to the Universal Class V:
@@ -8412,7 +8412,7 @@ struct
     name = "thm_emptyset_in_v",
     statement = In EmptySet UnivV,
     proofProgram =
-      App (App (#proofProgram thm_66_every_set_in_v, EmptySet), Const "pst_empty_set")
+      App (App (cite thm_66_every_set_in_v [], EmptySet), Const "pst_empty_set")
   }
 
   (* 69. Omega belongs to the Universal Class V:
@@ -8423,7 +8423,7 @@ struct
     name = "thm_omega_in_v",
     statement = In Omega UnivV,
     proofProgram =
-      App (App (#proofProgram thm_66_every_set_in_v, Omega), #proofProgram thm_45_omega_set)
+      App (App (cite thm_66_every_set_in_v [], Omega), cite thm_45_omega_set [])
   }
 
   (* 70. The Powerset of Omega is a Set:
@@ -8434,7 +8434,7 @@ struct
     name = "thm_power_omega_is_set",
     statement = IsSet (Power Omega),
     proofProgram =
-      App (App (#proofProgram axm_29_exponent, Omega), #proofProgram thm_45_omega_set)
+      App (App (#proofProgram axm_29_exponent, Omega), cite thm_45_omega_set [])
   }
 
   (* 71. Every Set Belongs to its Singleton Class:
@@ -8447,7 +8447,7 @@ struct
     proofProgram =
       Lam ("a", TClass,
         Lam ("hSetA", IsSet (Var "a"),
-          App (Snd (App (App (#proofProgram def_60_singleton, Var "a"), Var "a")),
+          App (Snd (App (App (cite def_60_singleton [], Var "a"), Var "a")),
                Pair (Var "hSetA", Refl (Var "a")))))
   }
 
@@ -8459,7 +8459,7 @@ struct
     statement = Forall "a" TClass (Forall "b" TClass
       (Impl (IsSet (Var "a")) (In (Var "a") (UPair (Var "a") (Var "b"))))),
     proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("hSetA", IsSet (Var "a"),
-      App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "a")),
+      App (Snd (App (App (App (cite def_61_upair [], Var "a"), Var "b"), Var "a")),
         Pair (Var "hSetA", Lam ("C", TProp,
           Lam ("fa", Impl (Eq (Var "a") (Var "a")) (Var "C"),
             Lam ("fb", Impl (Eq (Var "a") (Var "b")) (Var "C"),
@@ -8472,7 +8472,7 @@ struct
     statement = Forall "a" TClass (Forall "b" TClass
       (Impl (IsSet (Var "b")) (In (Var "b") (UPair (Var "a") (Var "b"))))),
     proofProgram = Lam ("a", TClass, Lam ("b", TClass, Lam ("hSetB", IsSet (Var "b"),
-      App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "b")),
+      App (Snd (App (App (App (cite def_61_upair [], Var "a"), Var "b"), Var "b")),
         Pair (Var "hSetB", Lam ("C", TProp,
           Lam ("fa", Impl (Eq (Var "b") (Var "a")) (Var "C"),
             Lam ("fb", Impl (Eq (Var "b") (Var "b")) (Var "C"),
@@ -8492,10 +8492,10 @@ struct
           let
             val interAB = App (App (Const "BinInter", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram def_25_subclass, interAB), Var "A")),
+            App (Snd (App (App (cite def_25_subclass [], interAB), Var "A")),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") interAB,
-                     Fst (App (Fst (App (App (App (#proofProgram def_57_binary_inter, Var "A"), Var "B"), Var "z")), Var "hz")))))
+                     Fst (App (Fst (App (App (App (cite def_57_binary_inter [], Var "A"), Var "B"), Var "z")), Var "hz")))))
           end))
   }
 
@@ -8512,10 +8512,10 @@ struct
           let
             val interAB = App (App (Const "BinInter", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram def_25_subclass, interAB), Var "B")),
+            App (Snd (App (App (cite def_25_subclass [], interAB), Var "B")),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") interAB,
-                     Snd (App (Fst (App (App (App (#proofProgram def_57_binary_inter, Var "A"), Var "B"), Var "z")), Var "hz")))))
+                     Snd (App (Fst (App (App (App (cite def_57_binary_inter [], Var "A"), Var "B"), Var "z")), Var "hz")))))
           end))
   }
 
@@ -8532,10 +8532,10 @@ struct
           let
             val unionAB = App (App (Const "BinUnion", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram def_25_subclass, Var "A"), unionAB)),
+            App (Snd (App (App (cite def_25_subclass [], Var "A"), unionAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") (Var "A"),
-                     App (Snd (App (App (App (#proofProgram def_56_binary_union, Var "A"), Var "B"), Var "z")),
+                     App (Snd (App (App (App (cite def_56_binary_union [], Var "A"), Var "B"), Var "z")),
                           Lam ("C", TProp,
                             Lam ("fa", Impl (In (Var "z") (Var "A")) (Var "C"),
                               Lam ("fb", Impl (In (Var "z") (Var "B")) (Var "C"),
@@ -8556,10 +8556,10 @@ struct
           let
             val unionAB = App (App (Const "BinUnion", Var "A"), Var "B")
           in
-            App (Snd (App (App (#proofProgram def_25_subclass, Var "B"), unionAB)),
+            App (Snd (App (App (cite def_25_subclass [], Var "B"), unionAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") (Var "B"),
-                     App (Snd (App (App (App (#proofProgram def_56_binary_union, Var "A"), Var "B"), Var "z")),
+                     App (Snd (App (App (App (cite def_56_binary_union [], Var "A"), Var "B"), Var "z")),
                           Lam ("C", TProp,
                             Lam ("fa", Impl (In (Var "z") (Var "A")) (Var "C"),
                               Lam ("fb", Impl (In (Var "z") (Var "B")) (Var "C"),
@@ -8576,7 +8576,7 @@ struct
     statement = Forall "A" TClass (Subset (App (App (Const "BinInter", Var "A"), Var "A")) (Var "A")),
     proofProgram =
       Lam ("A", TClass,
-        App (App (#proofProgram thm_74_inter_subset_left, Var "A"), Var "A"))
+        App (App (cite thm_74_inter_subset_left [], Var "A"), Var "A"))
   }
 
   (* 79. Self is a Subclass of Self-Union:
@@ -8588,7 +8588,7 @@ struct
     statement = Forall "A" TClass (Subset (Var "A") (App (App (Const "BinUnion", Var "A"), Var "A"))),
     proofProgram =
       Lam ("A", TClass,
-        App (App (#proofProgram thm_76_union_subset_left, Var "A"), Var "A"))
+        App (App (cite thm_76_union_subset_left [], Var "A"), Var "A"))
   }
 
   (* 80. Intersection of a Set with Any Class is a Set:
@@ -8606,7 +8606,7 @@ struct
               val interAB = App (App (Const "BinInter", Var "A"), Var "B")
             in
               App (App (App (#proofProgram axm_28_heredity, interAB), Var "A"),
-                   Pair (App (App (#proofProgram thm_74_inter_subset_left, Var "A"), Var "B"), Var "hSetA"))
+                   Pair (App (App (cite thm_74_inter_subset_left [], Var "A"), Var "B"), Var "hSetA"))
             end)))
   }
 
@@ -8644,7 +8644,7 @@ struct
                   let
                     val hSub = Fst (Var "hSSS")
                     val hUniq = Snd (Var "hSSS")
-                    val hSubDef = Fst (App (App (#proofProgram def_25_subclass, Var "s"), Var "A"))
+                    val hSubDef = Fst (App (App (cite def_25_subclass [], Var "s"), Var "A"))
                     val hXinA = App (App (hSubDef, hSub), Var "x")
                   in
                     Pair (App (hXinA, Fst (Var "hXY")),
@@ -8671,7 +8671,7 @@ struct
       val member = Let ("m", And (IsSet u) (Or inFibre absent), Var "hu", Var "m")
       val domain = Let ("d", And (IsSet x) hasValue, Var "hx", Var "d")
       val sub = App (App (Var "bound", s), Fst (Var "hs"))
-      val below = App (Fst (App (App (#proofProgram def_25_subclass, s), z)), sub)
+      val below = App (Fst (App (App (cite def_25_subclass [], s), z)), sub)
       val fromFibre = Lam ("e", inFibre, ExElim (Var "e") target ("s", TClass, witness) "hs"
                         (App (App (below, u), Snd (Var "hs"))))
       val contradiction = App (Var "absent", Snd domain)
@@ -8685,7 +8685,7 @@ struct
         (Impl inDomain (Impl bound (Subset value z))))),
       proofProgram = Lam ("F", TClass, Lam ("x", TClass, Lam ("z", TClass,
         Lam ("hx", inDomain, Lam ("bound", bound,
-          App (Snd (App (App (#proofProgram def_25_subclass, value), z)), intoZ))))))
+          App (Snd (App (App (cite def_25_subclass [], value), z)), intoZ))))))
     } end
 
   (* 83. Membership of a Dunaev pair in SigmaModel(F) computes to the two
@@ -8800,10 +8800,10 @@ struct
                 val mE = App (Const "mu_A", Var "E")
                 val mT = App (Const "mu_A", Var "T")
                 val mF = App (Const "mu_A", Var "F")
-                val subElimWE = Fst (App (App (#proofProgram def_25_subclass, mW), mE))
-                val subElimET = Fst (App (App (#proofProgram def_25_subclass, mE), mT))
-                val subElimTF = Fst (App (App (#proofProgram def_25_subclass, mT), mF))
-                val subIntroWF = Snd (App (App (#proofProgram def_25_subclass, mW), mF))
+                val subElimWE = Fst (App (App (cite def_25_subclass [], mW), mE))
+                val subElimET = Fst (App (App (cite def_25_subclass [], mE), mT))
+                val subElimTF = Fst (App (App (cite def_25_subclass [], mT), mF))
+                val subIntroWF = Snd (App (App (cite def_25_subclass [], mW), mF))
               in
                 Lam ("hStrat", And (Subset mW mE) (And (Subset mE mT) (Subset mT mF)),
                   App (subIntroWF,
@@ -8866,7 +8866,7 @@ struct
       Lam ("a", TClass,
         Lam ("z", TClass,
           Lam ("hz", In (Var "z") (App (Const "Singleton", Var "a")),
-            Snd (App (Fst (App (App (#proofProgram def_60_singleton, Var "a"), Var "z")), Var "hz")))))
+            Snd (App (Fst (App (App (cite def_60_singleton [], Var "a"), Var "z")), Var "hz")))))
   }
 
   (* 91. Singleton Left Subclass of Unordered Pair:
@@ -8886,18 +8886,18 @@ struct
             val singA = App (Const "Singleton", Var "a")
             val upAB = UPair (Var "a") (Var "b")
           in
-            App (Snd (App (App (#proofProgram def_25_subclass, singA), upAB)),
+            App (Snd (App (App (cite def_25_subclass [], singA), upAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") singA,
                      let
-                       val hEq = App (App (App (#proofProgram thm_90_singleton_elem_eq, Var "a"), Var "z"), Var "hz")
+                       val hEq = App (App (App (cite thm_90_singleton_elem_eq [], Var "a"), Var "z"), Var "hz")
                        val hOr =
                          Lam ("C", TProp,
                            Lam ("fa", Impl (Eq (Var "z") (Var "a")) (Var "C"),
                              Lam ("fb", Impl (Eq (Var "z") (Var "b")) (Var "C"),
                                App (Var "fa", hEq))))
                      in
-                       App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "z")),
+                       App (Snd (App (App (App (cite def_61_upair [], Var "a"), Var "b"), Var "z")),
                          Pair (ExIntro ("Y", TClass, In (Var "z") (Var "Y")) singA (Var "hz"), hOr))
                      end)))
           end))
@@ -8920,18 +8920,18 @@ struct
             val singB = App (Const "Singleton", Var "b")
             val upAB = UPair (Var "a") (Var "b")
           in
-            App (Snd (App (App (#proofProgram def_25_subclass, singB), upAB)),
+            App (Snd (App (App (cite def_25_subclass [], singB), upAB)),
                  Lam ("z", TClass,
                    Lam ("hz", In (Var "z") singB,
                      let
-                       val hEq = App (App (App (#proofProgram thm_90_singleton_elem_eq, Var "b"), Var "z"), Var "hz")
+                       val hEq = App (App (App (cite thm_90_singleton_elem_eq [], Var "b"), Var "z"), Var "hz")
                        val hOr =
                          Lam ("C", TProp,
                            Lam ("fa", Impl (Eq (Var "z") (Var "a")) (Var "C"),
                              Lam ("fb", Impl (Eq (Var "z") (Var "b")) (Var "C"),
                                App (Var "fb", hEq))))
                      in
-                       App (Snd (App (App (App (#proofProgram def_61_upair, Var "a"), Var "b"), Var "z")),
+                       App (Snd (App (App (App (cite def_61_upair [], Var "a"), Var "b"), Var "z")),
                          Pair (ExIntro ("Y", TClass, In (Var "z") (Var "Y")) singB (Var "hz"), hOr))
                      end)))
           end))
@@ -8954,14 +8954,14 @@ struct
           let
             val interAB = App (App (Const "BinInter", Var "A"), Var "B")
             val unionAB = App (App (Const "BinUnion", Var "A"), Var "B")
-            val hSubLeft = App (App (#proofProgram thm_74_inter_subset_left, Var "A"), Var "B")
-            val hSubUnion = App (App (#proofProgram thm_76_union_subset_left, Var "A"), Var "B")
-            val hInterToA = App (Fst (App (App (#proofProgram def_25_subclass, interAB), Var "A")), hSubLeft)
-            val hAToUnion = App (Fst (App (App (#proofProgram def_25_subclass, Var "A"), unionAB)), hSubUnion)
+            val hSubLeft = App (App (cite thm_74_inter_subset_left [], Var "A"), Var "B")
+            val hSubUnion = App (App (cite thm_76_union_subset_left [], Var "A"), Var "B")
+            val hInterToA = App (Fst (App (App (cite def_25_subclass [], interAB), Var "A")), hSubLeft)
+            val hAToUnion = App (Fst (App (App (cite def_25_subclass [], Var "A"), unionAB)), hSubUnion)
             val hTrans =
-              App (App (App (App (App (#proofProgram thm_34_subset_trans, interAB), Var "A"), unionAB), hInterToA), hAToUnion)
+              App (App (App (App (App (cite thm_34_subset_trans [], interAB), Var "A"), unionAB), hInterToA), hAToUnion)
           in
-            App (Snd (App (App (#proofProgram def_25_subclass, interAB), unionAB)), hTrans)
+            App (Snd (App (App (cite def_25_subclass [], interAB), unionAB)), hTrans)
           end))
   }
 
@@ -8984,7 +8984,7 @@ struct
               val interAB = App (App (Const "BinInter", Var "A"), Var "B")
             in
               App (App (App (#proofProgram axm_28_heredity, interAB), Var "B"),
-                   Pair (App (App (#proofProgram thm_75_inter_subset_right, Var "A"), Var "B"), Var "hSetB"))
+                   Pair (App (App (cite thm_75_inter_subset_right [], Var "A"), Var "B"), Var "hSetB"))
             end)))
   }
 
@@ -8997,8 +8997,8 @@ struct
     statement = Forall "X" TClass (Subset EmptySet (Var "X")),
     proofProgram =
       Lam ("X", TClass,
-        App (Snd (App (App (#proofProgram def_25_subclass, EmptySet), Var "X")),
-             App (#proofProgram thm_26_emptyset_is_subclass, Var "X")))
+        App (Snd (App (App (cite def_25_subclass [], EmptySet), Var "X")),
+             App (cite thm_26_emptyset_is_subclass [], Var "X")))
   }
 
   (* 96. Subclass Antisymmetry via Extensionality:
@@ -9017,8 +9017,8 @@ struct
         Lam ("Y", TClass,
           Lam ("hSubPair", And (Subset (Var "X") (Var "Y")) (Subset (Var "Y") (Var "X")),
             let
-              val hXY = App (Fst (App (App (#proofProgram def_25_subclass, Var "X"), Var "Y")), Fst (Var "hSubPair"))
-              val hYX = App (Fst (App (App (#proofProgram def_25_subclass, Var "Y"), Var "X")), Snd (Var "hSubPair"))
+              val hXY = App (Fst (App (App (cite def_25_subclass [], Var "X"), Var "Y")), Fst (Var "hSubPair"))
+              val hYX = App (Fst (App (App (cite def_25_subclass [], Var "Y"), Var "X")), Snd (Var "hSubPair"))
             in
               App (App (App (#proofProgram axm_27_extensionality, Var "X"), Var "Y"),
                    Lam ("z", TClass,
@@ -9039,10 +9039,10 @@ struct
     proofProgram =
       Lam ("A", TClass,
         Lam ("hElemSet", Forall "z" TClass (Impl (In (Var "z") (Var "A")) (IsSet (Var "z"))),
-          App (Snd (App (App (#proofProgram def_25_subclass, Var "A"), UnivV)),
+          App (Snd (App (App (cite def_25_subclass [], Var "A"), UnivV)),
                Lam ("z", TClass,
                  Lam ("hz", In (Var "z") (Var "A"),
-                   App (App (#proofProgram thm_66_every_set_in_v, Var "z"),
+                   App (App (cite thm_66_every_set_in_v [], Var "z"),
                         App (App (Var "hElemSet", Var "z"), Var "hz")))))))
   }
 
@@ -9059,7 +9059,7 @@ struct
     proofProgram =
       Lam ("a", TClass,
         Lam ("hSetSing", IsSet (App (Const "Singleton", Var "a")),
-          App (App (#proofProgram thm_66_every_set_in_v, App (Const "Singleton", Var "a")), Var "hSetSing")))
+          App (App (cite thm_66_every_set_in_v [], App (Const "Singleton", Var "a")), Var "hSetSing")))
   }
 
   (* 99. The Powerset of Omega belongs to the Universal Class V:
@@ -9070,7 +9070,7 @@ struct
     name = "thm_power_omega_in_v",
     statement = In (Power Omega) UnivV,
     proofProgram =
-      App (App (#proofProgram thm_66_every_set_in_v, Power Omega), #proofProgram thm_70_power_omega_is_set)
+      App (App (cite thm_66_every_set_in_v [], Power Omega), cite thm_70_power_omega_is_set [])
   }
 
   (* 100. Binary Intersection is a Common Lower Bound for Subclass Inclusion:
@@ -9087,8 +9087,8 @@ struct
     proofProgram =
       Lam ("A", TClass,
         Lam ("B", TClass,
-          Pair (App (App (#proofProgram thm_74_inter_subset_left, Var "A"), Var "B"),
-                App (App (#proofProgram thm_75_inter_subset_right, Var "A"), Var "B"))))
+          Pair (App (App (cite thm_74_inter_subset_left [], Var "A"), Var "B"),
+                App (App (cite thm_75_inter_subset_right [], Var "A"), Var "B"))))
   }
 
   (* 101. def_semi_singleton Elimination / Characterization:
@@ -9285,7 +9285,7 @@ struct
               val uB = App (Const "Union", Var "B")
               val cl1 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C1")) (In (App (Const "Union", Var "D")) (Var "C1")))
               val cl2 = Forall "D" TClass (Impl (Subset (Var "D") (Var "C2")) (In (App (Const "Union", Var "D")) (Var "C2")))
-              val interIntro = Snd (App (App (App (#proofProgram def_57_binary_inter, Var "C1"), Var "C2"), uB))
+              val interIntro = Snd (App (App (App (cite def_57_binary_inter [], Var "C1"), Var "C2"), uB))
             in
               Lam ("hClub",
                 And (And (Subset (Var "B") (Var "C1")) (Subset (Var "B") (Var "C2")))
@@ -9344,8 +9344,8 @@ struct
     proofProgram =
       Lam ("L", TClass,
         Pair (
-          App (App (#proofProgram thm_76_union_subset_left, Var "L"), EmptySet),
-          App (#proofProgram thm_26_emptyset_is_subclass, Var "L")))
+          App (App (cite thm_76_union_subset_left [], Var "L"), EmptySet),
+          App (cite thm_26_emptyset_is_subclass [], Var "L")))
   }
 
   val thm_subclass_transfer_pair_member : TheoremRecord = {
@@ -9370,7 +9370,7 @@ struct
             Lam ("y", TClass,
               let
                 val dp = App (App (Const "DOPair", Var "x"), Var "y")
-                val subElimFB = Fst (App (App (#proofProgram def_25_subclass, Var "F"), Var "B"))
+                val subElimFB = Fst (App (App (cite def_25_subclass [], Var "F"), Var "B"))
               in
                 Lam ("hFam",
                   And (Subset (Var "F") (Var "B"))
@@ -9566,8 +9566,8 @@ struct
     fun asType ty proof = Let ("p%", ty, proof, Var "p%")
     fun sym a b proof = App (App (App (equalityProof "pst_eq_sym", a), b), proof)
     fun setFromMember a b proof = ExIntro ("A", TClass, In a (Var "A")) b proof
-    fun selfIn a proof = App (App (#proofProgram thm_71_singleton_self_in, a), proof)
-    fun elemEq a b proof = App (App (App (#proofProgram thm_90_singleton_elem_eq, a), b), proof)
+    fun selfIn a proof = App (App (cite thm_71_singleton_self_in [], a), proof)
+    fun elemEq a b proof = App (App (App (cite thm_90_singleton_elem_eq [], a), b), proof)
     fun bindFx constructor body = constructor ("F", TClass, constructor ("x", TClass, body))
   in
     val thm_image_of_singleton : TheoremRecord =
@@ -9610,8 +9610,8 @@ struct
 
     val thm_104_family_value_vs_image : TheoremRecord =
       let val v = value x
-          val imageEq = App (App (App (#proofProgram thm_image_of_singleton, f), x), Var "hx")
-          val collapse = App (App (#proofProgram thm_union_singleton, v), Var "hv")
+          val imageEq = App (App (App (cite thm_image_of_singleton [], f), x), Var "hx")
+          val collapse = App (App (cite thm_union_singleton [], v), Var "hv")
       in {id = 104, name = "thm_family_value_vs_image",
           statement = bindFx Pi (Impl (IsSet x) (Impl (IsSet v) (Eq v (union image)))),
           proofProgram = bindFx Lam (Lam ("hx", IsSet x, Lam ("hv", IsSet v,
@@ -9636,8 +9636,8 @@ struct
     fun inter x y = App (App (Const "BinInter", x), y)
     fun union x y = App (App (Const "BinUnion", x), y)
     fun membership def x y = App (App (App (def, x), y), z)
-    fun meet x y = membership (#proofProgram def_57_binary_inter) x y
-    fun join x y = membership (#proofProgram def_56_binary_union) x y
+    fun meet x y = membership (cite def_57_binary_inter []) x y
+    fun join x y = membership (cite def_56_binary_union []) x y
     fun use law h = App (Fst law, h)
     fun intro law h = App (Snd law, h)
     fun inJoin x y side h =
@@ -9700,7 +9700,7 @@ struct
         Lam ("b", TClass,
           Lam ("c", TClass,
             Lam ("d", TClass,
-              App (App (App (App (#proofProgram thm_64_dunaev_pair_injectivity, Var "a"), Var "b"), Var "c"), Var "d")))))
+              App (App (App (App (cite thm_64_dunaev_pair_injectivity [], Var "a"), Var "b"), Var "c"), Var "d")))))
   }
 
   (* 110. Constructive Cantor Diagonalization on Class Subclasses:
@@ -9838,9 +9838,9 @@ struct
                     Impl (Subset (Var "B") (Var "C"))
                          (Subset (App (App (Const "ValOf", Var "F"), Var "B"))
                                  (App (App (Const "ValOf", Var "F"), Var "C")))))
-              val subElimFAX = Fst (App (App (#proofProgram def_25_subclass, fA), fX))
-              val subElimFXX = Fst (App (App (#proofProgram def_25_subclass, fX), Var "X"))
-              val subIntroFAX = Snd (App (App (#proofProgram def_25_subclass, fA), Var "X"))
+              val subElimFAX = Fst (App (App (cite def_25_subclass [], fA), fX))
+              val subElimFXX = Fst (App (App (cite def_25_subclass [], fX), Var "X"))
+              val subIntroFAX = Snd (App (App (cite def_25_subclass [], fA), Var "X"))
             in
               Lam ("hMono", mono,
                 Lam ("hPost", And (Subset (Var "A") (Var "X")) (Subset fX (Var "X")),
@@ -10934,7 +10934,7 @@ struct
       val x1 = Var "x1"
       val y1 = Var "y1"
       val sym = equalityProof "pst_eq_sym"
-      val inj = App (App (App (App (App (#proofProgram thm_64_dunaev_pair_injectivity, a), b), x1), y1),
+      val inj = App (App (App (App (App (cite thm_64_dunaev_pair_injectivity [], a), b), x1), y1),
                      Fst (Var "e2"))
       val ax = App (App (App (sym, a), x1), Fst inj)      (* x1 = a *)
       val by = App (App (App (sym, b), y1), Snd inj)      (* y1 = b *)
@@ -11031,10 +11031,10 @@ struct
       val sym = equalityProof "pst_eq_sym"
       val memb = In f (App (Const "PiGraph", bB))
       val gu = In (valOf f u) (valOf bB u)
-      val eqVY = App (App (App (App (App (#proofProgram thm_value_of_graph_pair, f), u), y),
+      val eqVY = App (App (App (App (App (cite thm_value_of_graph_pair [], f), u), y),
                                Snd (Snd (Snd hPG))), Var "hy")
       val eqYV = App (App (App (sym, valOf f u), y), eqVY)
-      val valLaw = App (App (App (App (App (App (#proofProgram thm_319_pigraph_value, bB), f), u), y),
+      val valLaw = App (App (App (App (App (App (cite thm_319_pigraph_value [], bB), f), u), y),
                              Var "h"), Var "hy")
       val mainY = Transport (TClass, Lam ("w", TClass, In (Var "w") (valOf bB u)), y, valOf f u,
                              eqYV, Snd valLaw)
@@ -11093,7 +11093,7 @@ struct
         end
       val onDomain = Let ("h", familyEqualityOver f g (dom g), Var "hH", Var "h")
       fun atEdge graph hg y edge =
-        App (App (App (App (App (#proofProgram thm_value_of_graph_pair, graph), x), y),
+        App (App (App (App (App (cite thm_value_of_graph_pair [], graph), x), y),
                             Snd (Snd (Snd (asPiGraph bB graph (Var hg))))), edge)
       fun hApp a b inF inG =
         let val setX = ExIntro ("A", TClass, In x (Var "A")) (dom bB) (Fst (Snd (Var "e2")))
@@ -11165,7 +11165,7 @@ struct
     (* Set a -> Set {a}: {a} is a subclass of the set {a, a} (heredity) *)
     fun setSng a h =
       App (App (App (Const "axm_heredity", sng a), UPair a a),
-        Pair (App (App (#proofProgram thm_91_singleton_subset_upair_left, a), a),
+        Pair (App (App (cite thm_91_singleton_subset_upair_left [], a), a),
               App (App (App (Const "axm_pair_set", a), a), Pair (h, h))))
     fun setSS z hz = setSng (sng z) (setSng z hz)
     fun setSSS z hz = setSng (sng (sng z)) (setSS z hz)
@@ -11178,12 +11178,12 @@ struct
         Lam ("C", TProp, Lam ("k", Pi ("Y", TClass, Pi ("_", In x (Var "Y"), Var "C")),
           App (App (Var "k", cls), h))),
         Var "_sm")
-    fun selfIn a h = App (App (#proofProgram thm_71_singleton_self_in, a), h)          (* a in {a} *)
-    fun elemEq a z h = App (App (App (#proofProgram thm_90_singleton_elem_eq, a), z), h) (* z = a *)
-    fun upL a b h = App (App (App (#proofProgram thm_72_upair_left_in, a), b), h)
-    fun upR a b h = App (App (App (#proofProgram thm_73_upair_right_in, a), b), h)
+    fun selfIn a h = App (App (cite thm_71_singleton_self_in [], a), h)          (* a in {a} *)
+    fun elemEq a z h = App (App (App (cite thm_90_singleton_elem_eq [], a), z), h) (* z = a *)
+    fun upL a b h = App (App (App (cite thm_72_upair_left_in [], a), b), h)
+    fun upR a b h = App (App (App (cite thm_73_upair_right_in [], a), b), h)
     (* w in {p, q} -> w = p \/ w = q *)
-    fun upCases p q w h = Snd (App (Fst (App (App (App (#proofProgram def_61_upair, p), q), w)), h))
+    fun upCases p q w h = Snd (App (Fst (App (App (App (cite def_61_upair [], p), q), w)), h))
     fun orElim ov goal (na, ta, fa) (nb, tb, fb) =
       LibraryBase.orElim ta tb ov goal (Lam (na, ta, fa)) (Lam (nb, tb, fb))
     fun orL a b pa = Lam ("C", TProp, Lam ("l", Impl a (Var "C"), Lam ("r", Impl b (Var "C"), App (Var "l", pa))))
@@ -11295,7 +11295,7 @@ struct
       fun pairSet x y hx hy = apply (Const "axm_pair_set") [x,y,Pair (hx,hy)]
       fun hereditary x y sub hy = apply (Const "axm_heredity") [x,y,Pair (sub,hy)]
       fun powerSet x hx = apply (Const "axm_exponent") [x,hx]
-      fun law x y = apply (#proofProgram def_25_subclass) [x,y]
+      fun law x y = cite def_25_subclass [x,y]
       fun restrict x y z hsub hz = apply (Fst (law x y)) [hsub,z,hz]
       fun memberFromEq t cls z eq h = tr (Lam ("k",TClass,In (Var "k") cls)) t z (sym z t eq) h
       val y = Var "y" and n = Var "n"
@@ -11334,9 +11334,9 @@ struct
           val h1 = liftSingleton a vA (Fst (Var "ha"))
           val h2 = liftSingleton (sng a) (Power vA) h1
           val h3 = liftSingleton (sng (sng a)) p2 h2
-          val emptyInP3 = asT (In e0 p3) (Pair (setE0,App (#proofProgram thm_95_emptyset_subset_all,p2)))
-          fun inBase t h = restrict p3 base t (apply (#proofProgram thm_76_union_subset_left) [p3,sng n]) h
-          val nInBase = restrict (sng n) base n (apply (#proofProgram thm_77_union_subset_right) [p3,sng n]) (selfIn n setN)
+          val emptyInP3 = asT (In e0 p3) (Pair (setE0,App (cite thm_95_emptyset_subset_all [],p2)))
+          fun inBase t h = restrict p3 base t (cite thm_76_union_subset_left [p3,sng n]) h
+          val nInBase = restrict (sng n) base n (cite thm_77_union_subset_right [p3,sng n]) (selfIn n setN)
           fun below t ht =
             let val ty = In y base
                 val byCases = orElim (upCases t n y (Var "hy")) ty
@@ -11356,7 +11356,7 @@ struct
             ("hdr",header z n,headerCase) ("pay",payload z vA n,payloadCase)
           val sub = App (Snd (law (mark vA n) bound),Lam ("z",TClass,Lam ("hz",In z (mark vA n),into)))
           val p3Set = powerSet p2 (powerSet (Power vA) (powerSet vA (Var "hA")))
-          val baseSet = apply (#proofProgram thm_binary_union_set) [p3,sng n,p3Set,setSng n setN]
+          val baseSet = cite thm_binary_union_set [p3,sng n,p3Set,setSng n setN]
           fun bind k t = k ("A",TClass,k ("n",TClass,t))
         in {id = 360,name = "thm_mark_set",
             statement = bind Pi (Impl (IsSet vA) (Impl (IsSet n) (IsSet (mark vA n)))),
@@ -11365,13 +11365,13 @@ struct
 
       val thm_dunaev_pair_set : TheoremRecord =
         let val first = mark vA tag1 and second = mark vB tag2
-            val firstSet = apply (#proofProgram thm_mark_set) [vA,tag1,Fst (Var "h"),setTag1]
-            val secondSet = apply (#proofProgram thm_mark_set) [vB,tag2,Snd (Var "h"),setTag2]
+            val firstSet = cite thm_mark_set [vA,tag1,Fst (Var "h"),setTag1]
+            val secondSet = cite thm_mark_set [vB,tag2,Snd (Var "h"),setTag2]
             val input = And (IsSet vA) (IsSet vB)
         in {id = 361,name = "thm_dunaev_pair_set",
             statement = Forall "A" TClass (Forall "B" TClass (Impl input (IsSet (dpr vA vB)))),
             proofProgram = Lam ("A",TClass,Lam ("B",TClass,Lam ("h",input,
-              apply (#proofProgram thm_binary_union_set) [first,second,firstSet,secondSet])))} end
+              cite thm_binary_union_set [first,second,firstSet,secondSet])))} end
     end
 
     (* 322. #8114 MKTD1 thm_dunaev_first_projection in MKTD3: pr1((A, B)) = A, from the definitions (was pst_dunaev_pr1). *)
@@ -11540,7 +11540,7 @@ struct
         id = 314, name = "thm_natw_to_nat_round_trip",
         statement = Pi ("n", natW, Id (natW, toW (fromW (Var "n")), Var "n")),
         proofProgram =
-          Lam ("n", natW, App (App (App (App (#proofProgram thm_303_natw_induction, motive), Refl (Const "ZeroW")), step), Var "n"))
+          Lam ("n", natW, App (App (App (App (cite thm_303_natw_induction [], motive), Refl (Const "ZeroW")), step), Var "n"))
       } end
   end
 
@@ -11847,7 +11847,7 @@ struct
         id = 325, name = "thm_listw_to_list_round_trip",
         statement = forallA (Pi ("l", listW, Id (listW, wRoundL (Var "l"), Var "l"))),
         proofProgram = lamA (Lam ("l", listW,
-          apps (#proofProgram thm_307_listw_induction) [A, motive, Refl (App (Const "NilW", A)), step, Var "l"]))
+          apps (cite thm_307_listw_induction []) [A, motive, Refl (App (Const "NilW", A)), step, Var "l"]))
       } end
     val thm_326_tree_to_treew_round_trip : TheoremRecord =
       let
@@ -11874,7 +11874,7 @@ struct
         id = 327, name = "thm_treew_to_tree_round_trip",
         statement = forallA (Pi ("t", treeW, eqW (Var "t"))),
         proofProgram = lamA (Lam ("t", treeW,
-          apps (#proofProgram thm_312_treew_induction)
+          apps (cite thm_312_treew_induction [])
             [A, Lam ("w_m", treeW, eqW (Var "w_m")), Lam ("w_a", A, Refl (App (App (Const "LeafW", A), Var "w_a"))), step, Var "t"]))
       } end
   end
@@ -12015,8 +12015,8 @@ struct
     fun pairfulLaw u =
       Forall "x" TClass (Forall "y" TClass
         (Impl (And (In (Var "x") u) (In (Var "y") u)) (In (UPair (Var "x") (Var "y")) u)))
-    fun memberSubset a b proof = App (Fst (App (App (#proofProgram def_25_subclass, a), b)), proof)
-    fun omegaInd () = App (App (Const "pst_ind_elim", Omega), #proofProgram thm_46_omega_ind)
+    fun memberSubset a b proof = App (Fst (App (App (cite def_25_subclass [], a), b)), proof)
+    fun omegaInd () = App (App (Const "pst_ind_elim", Omega), cite thm_46_omega_ind [])
     val noZero = Const "pst_empty_no_elements"
   in
     val thm_class_preuniverse_pair_closed : TheoremRecord =
@@ -12039,7 +12039,7 @@ struct
                                     Omega, EmptySet, Var "equal", zeroInOmega)
       in {id = 351, name = "thm_omega_nonempty_limit_ordinal",
           statement = App (Const "NonemptyLimitOrd", Omega),
-          proofProgram = Pair (Pair (#proofProgram thm_48_ord_omega, Snd (omegaInd ())),
+          proofProgram = Pair (Pair (cite thm_48_ord_omega [], Snd (omegaInd ())),
             Lam ("equal", eq, App (App (noZero, EmptySet), inEmpty)))} end
 
     (* If omega were pairful, {1,1} would belong to omega and hence be transitive.
@@ -12054,20 +12054,20 @@ struct
         val oneIn = App (App (Snd ind, zero), zeroIn)
         val oneSet = ExIntro ("A", TClass, In one (Var "A")) Omega oneIn
         val pairful = asType (pairfulLaw Omega)
-          (App (App (#proofProgram thm_class_preuniverse_pair_closed, Omega), Var "pre"))
+          (App (App (cite thm_class_preuniverse_pair_closed [], Omega), Var "pre"))
         val pairIn = App (App (App (pairful, one), one), Pair (oneIn, oneIn))
-        val membersTrans = Snd (App (Fst (App (#proofProgram def_31_ord, Omega)),
-                                             #proofProgram thm_48_ord_omega))
+        val membersTrans = Snd (App (Fst (App (cite def_31_ord [], Omega)),
+                                             cite thm_48_ord_omega []))
         val pairTrans = asType (Forall "b" TClass (Impl (In b pair) (Subset b pair)))
                                (App (App (membersTrans, pair), pairIn))
-        val oneInPair = App (App (App (#proofProgram thm_72_upair_left_in, one), one), oneSet)
+        val oneInPair = App (App (App (cite thm_72_upair_left_in [], one), one), oneSet)
         val oneSubset = App (App (pairTrans, one), oneInPair)
         val single = App (Const "Singleton", zero)
-        val sub = App (App (#proofProgram thm_77_union_subset_right, zero), single)
-        val selfIn = App (App (#proofProgram thm_71_singleton_self_in, zero), Const "pst_empty_set")
+        val sub = App (App (cite thm_77_union_subset_right [], zero), single)
+        val selfIn = App (App (cite thm_71_singleton_self_in [], zero), Const "pst_empty_set")
         val zeroInOne = App (App (memberSubset single one sub, zero), selfIn)
         val zeroInPair = App (App (memberSubset one pair oneSubset, zero), zeroInOne)
-        val choices = Snd (App (Fst (App (App (App (#proofProgram def_61_upair, one), one), zero)), zeroInPair))
+        val choices = Snd (App (Fst (App (App (App (cite def_61_upair [], one), one), zero)), zeroInPair))
         val eqProof = orElim (Eq zero one) (Eq zero one) choices (Eq zero one)
                         (Lam ("h", Eq zero one, Var "h")) (Lam ("h", Eq zero one, Var "h"))
         val oneEqZero = App (App (App (equalityProof "pst_eq_sym", zero), one), eqProof)
@@ -12305,12 +12305,12 @@ struct
       (asT (Subset a On) (lam "b" TClass (lam "k" (In b a) (memberOn a (Snd h) b k)))))))
 
   val thm_ordinals_is_ordinal = record 512 "thm_ordinals_is_ordinal" (Ord On)
-    (asT (Ord On) (asT (And (Trans On) (ForallIn "B" On (Trans B))) (Pair (#proofProgram thm_ordinals_transitive,
+    (asT (Ord On) (asT (And (Trans On) (ForallIn "B" On (Trans B))) (Pair (cite thm_ordinals_transitive [],
       lam "B" TClass (lam "h" (In B On) (Fst (Snd h)))))))
 
   val thm_ordinals_proper = record 513 "thm_ordinals_proper" (IsProper On)
     (asT (IsProper On) (lam "h" (IsSet On)
-      (irreflexive On (inOn On h (#proofProgram thm_ordinals_is_ordinal)))))
+      (irreflexive On (inOn On h (cite thm_ordinals_is_ordinal [])))))
 
   val thm_ordinal_iff_transitive_class_of_ordinals = record 514 "thm_ordinal_iff_transitive_class_of_ordinals"
     (Forall "a" TClass (Iff (Ord a) (And (Trans a) (Subset a On))))
@@ -12725,7 +12725,7 @@ struct
 
   val thm_empty_class_card_less_eq = record 544 "thm_empty_class_card_less_eq"
     (Forall "A" TClass (CardLessEq EmptySet A))
-    (lam "A" TClass (leOfSubset EmptySet A (apply (#proofProgram thm_95_emptyset_subset_all) [A])))
+    (lam "A" TClass (leOfSubset EmptySet A (cite thm_95_emptyset_subset_all [A])))
 
   val thm_class_card_less_eq_universal_class = record 545 "thm_class_card_less_eq_universal_class"
     (Forall "A" TClass (CardLessEq A UnivV))
@@ -12947,14 +12947,14 @@ struct
          lam "hz" (In z On) (inCardOf z K (Var "hz") (exFalso (In z y) (apply (Var "no") [y, Var "hy", Var "le"]))))))))))
 
   val thm_cardinality_of_ordinals = record 561 "thm_cardinality_of_ordinals" (Eq (CardOf On) On)
-    (cite thm_cardinality_without_ordinal_bound [On, #proofProgram thm_ordinals_not_card_less_eq_ordinal])
+    (cite thm_cardinality_without_ordinal_bound [On, cite thm_ordinals_not_card_less_eq_ordinal []])
 
   val thm_cardinality_of_universal_class = record 562 "thm_cardinality_of_universal_class" (Eq (CardOf UnivV) On)
     (cite thm_cardinality_without_ordinal_bound [UnivV, lam "a" TClass (lam "ha" (In a On)
        (asT (Not (CardLessEq UnivV a)) (cite thm_set_less_than_universal_class [a, Fst (Var "ha")])))])
 
   val thm_ordinals_is_cardinal = record 563 "thm_ordinals_is_cardinal" (Card On)
-    (asT (Card On) (ExIntro ("K", TClass, Eq (CardOf K) On) On (#proofProgram thm_cardinality_of_ordinals)))
+    (asT (Card On) (ExIntro ("K", TClass, Eq (CardOf K) On) On (cite thm_cardinality_of_ordinals [])))
 
   val thm_cardinality_is_ordinal = record 564 "thm_cardinality_is_ordinal"
     (Forall "K" TClass (Ord (CardOf K)))
@@ -13023,7 +13023,7 @@ struct
          (cite thm_cardinality_monotone [K, N, Snd at])
        val isOn = cite thm_cardinality_without_ordinal_bound [K, lam "a" TClass (lam "ha" (In a On) (lam "le" (CardLessEq K a)
          (App (Var "nb", ExIntro (boundOf K) a (both (In a On) (CardLessEq K a) (Var "ha") (Var "le"))))))]
-       val unbounded = rewrite ("q", Eq (CardOf (Var "q")) (Var "q")) On N (eqSym N On isOn) (#proofProgram thm_cardinality_of_ordinals)
+       val unbounded = rewrite ("q", Eq (CardOf (Var "q")) (Var "q")) On N (eqSym N On isOn) (cite thm_cardinality_of_ordinals [])
      in
        lam "K" TClass (byContradiction goal "n" (App (lam "nb" (Not (Bounded K)) (App (Var "n", unbounded)),
          lam "b" (Bounded K) (App (Var "n", bounded)))))
@@ -13071,7 +13071,7 @@ struct
        lam "c" TClass (lam "o" (Ord a) (lam "i" (initial a)
          (orElim (In a On) (Eq a On) (cite thm_ordinal_class_is_ordinal_or_on [a, Var "o"]) (Card a)
            (lam "on" (In a On) small)
-           (lam "e" (Eq a On) (rewrite ("q", Card (Var "q")) On a (eqSym a On (Var "e")) (#proofProgram thm_ordinals_is_cardinal))))))
+           (lam "e" (Eq a On) (rewrite ("q", Card (Var "q")) On a (eqSym a On (Var "e")) (cite thm_ordinals_is_cardinal []))))))
      end)
 
   val allCardinals = ForallIn "k" A (Card k)
@@ -13152,7 +13152,7 @@ struct
   (* ---- omega is a cardinal ---- *)
 
   val n = Var "n"
-  val omegaIsInductive = App (App (Const "pst_ind_elim", Omega), #proofProgram thm_46_omega_ind)
+  val omegaIsInductive = App (App (Const "pst_ind_elim", Omega), cite thm_46_omega_ind [])
   val zeroInOmega = Fst omegaIsInductive
   fun successorInOmega k hk = apply (Snd omegaIsInductive) [k, hk]
   fun emptyElim goal k p = exFalso goal (apply (Const "pst_empty_no_elements") [k, p])
@@ -13233,17 +13233,17 @@ struct
        val inductive = apply (Const "pst_ind_intro") [Y, Pair (atZero, atSuccessor)]
      in
        lam "n" TClass (lam "hn" (In n Omega)
-         (Snd (partsY n (apply (Fst (App (#proofProgram def_44_omega, n))) [Var "hn", Y, inductive]))))
+         (Snd (partsY n (apply (Fst (App (cite def_44_omega [], n))) [Var "hn", Y, inductive]))))
      end)
 
   val thm_cardinality_of_omega = record 583 "thm_cardinality_of_omega" (Eq (CardOf Omega) Omega)
     (let
-       val ordOmega = #proofProgram thm_48_ord_omega
-       fun no k hk p = apply (#proofProgram thm_omega_not_card_less_eq_member) [k, hk, p]
+       val ordOmega = cite thm_48_ord_omega []
+       fun no k hk p = cite thm_omega_not_card_less_eq_member [k, hk, p]
        val zOn = memberOn Omega ordOmega z (Var "hz")
      in
        byInclusions (CardOf Omega) Omega
-         (cite thm_cardinality_below_ordinal_bound [Omega, Omega, #proofProgram thm_49_omega_in_on, cite thm_card_less_eq_reflexive [Omega]])
+         (cite thm_cardinality_below_ordinal_bound [Omega, Omega, cite thm_49_omega_in_on [], cite thm_card_less_eq_reflexive [Omega]])
          (asT (Subset Omega (CardOf Omega)) (lam "z" TClass (lam "hz" (In z Omega) (inCardOf z Omega zOn
            (compareOrdinals z y zOn (Var "hy") (In z y)
              (Var "c1")
@@ -13252,7 +13252,7 @@ struct
      end)
 
   val thm_omega_card = record 52 "thm_omega_card" (Card Omega)
-    (asT (Card Omega) (ExIntro ("K", TClass, Eq (CardOf K) Omega) Omega (#proofProgram thm_cardinality_of_omega)))
+    (asT (Card Omega) (ExIntro ("K", TClass, Eq (CardOf K) Omega) Omega (cite thm_cardinality_of_omega [])))
 
   val cardinalRecords : TheoremRecord list = [
     thm_relation_graph_edge, thm_rel_converse_edge, thm_106_dunaev_rel_inverse_involutive,
@@ -13714,6 +13714,10 @@ struct
   fun startsWithAx (c: string) : bool =
     String.isPrefix "pst_" c orelse String.isPrefix "axm_" c
 
+  (* a record with a proof: its name in a term is a citation, not a postulate, also when it begins with def_ *)
+  fun isProved (c: string) : bool =
+    List.exists (fn (r: TheoremRecord) => #name r = c andalso (case #proofProgram r of Const d => d <> c | _ => true)) allTheorems
+
   fun axiomsUsedInTerm (tm: Term) (acc: string list) : string list =
     let
       fun addUnique s xs =
@@ -13721,7 +13725,7 @@ struct
     in
       case tm of
         Const c =>
-          if startsWithAx c orelse startsWithPlan c orelse startsWithDef c
+          if (startsWithAx c orelse startsWithPlan c orelse startsWithDef c) andalso not (isProved c)
           then addUnique c acc
           else acc
       | Succ u => axiomsUsedInTerm u acc
@@ -13780,9 +13784,11 @@ struct
             if #name r = #name th then [] else (#name r, #statement r) :: earlier rest
     in globalTheoremContext @ earlier allTheorems end
 
-  fun axiomsUsed (th: TheoremRecord) : string list =
+  (* the postulates in a proof and in the records it cites *)
+  fun axiomsBehind (proof: Term) : string list =
     List.foldl (fn (r: TheoremRecord, acc) => axiomsUsedInTerm (#proofProgram r) acc)
-      (axiomsUsedInTerm (#proofProgram th) []) (recordsCitedIn (#proofProgram th))
+      (axiomsUsedInTerm proof []) (recordsCitedIn proof)
+  fun axiomsUsed (th: TheoremRecord) : string list = axiomsBehind (#proofProgram th)
 
   fun proofKind (th: TheoremRecord) : ProofKind =
     if nameIn definitionalTheoremNames (#name th) then Definitional
@@ -14196,7 +14202,8 @@ struct
       val named = List.filter (fn (r : TheoremRecord) => selectedName (#name r)) allTheorems
       (* a proof that cites a record is no proof until that record is checked too *)
       val cited = if not selectionActive then []
-                  else List.concat (List.map (fn (r : TheoremRecord) => recordsCitedIn (#proofProgram r)) named)
+                  else List.concat (List.map recordsCitedIn
+                         (List.map (fn (r : TheoremRecord) => #proofProgram r) named @ List.map #2 eliminablePostulates))
       fun isIn l (r : TheoremRecord) = List.exists (fn (q : TheoremRecord) => #name q = #name r) l
     in
       List.filter (fn r => isIn named r orelse isIn cited r) allTheorems
@@ -14239,6 +14246,15 @@ struct
     List.filter (fn (n, _) => not (List.exists (fn (m, _) => m = n) eliminablePostulates))
                 globalTheoremContext
 
+  (* The records a justification may cite. [WHY] Only those that rest on no eliminable postulate: so no
+     justification depends on a postulate that it, or another justification, is to eliminate. *)
+  val citableInJustification : Context =
+    let
+      fun isEliminable c = List.exists (fn (m, _) => m = c) eliminablePostulates
+      val cited = List.concat (List.map (recordsCitedIn o #2) checkedEliminable)
+    in List.mapPartial (fn r : TheoremRecord =>
+         if List.exists isEliminable (axiomsUsed r) then NONE else SOME (#name r, #statement r)) cited end
+
   val _ =
     List.app
       (fn (name, prf) =>
@@ -14247,7 +14263,7 @@ struct
                       SOME (_, t) => t
                     | NONE => raise Fail ("eliminablePostulates: unknown postulate " ^ name)
          in
-           check contextWithoutEliminable (inlineFalseElim prf) ty
+           check (contextWithoutEliminable @ citableInJustification) (inlineFalseElim prf) ty
            handle TypeError msg =>
              raise Fail ("eliminablePostulates: justification of " ^ name ^ " failed: " ^ msg)
          end)
@@ -14261,7 +14277,7 @@ struct
       val viaElim =
         List.concat (List.map (fn (n, prf) =>
           if List.exists (fn d => d = n) direct
-          then axiomsUsedInTerm prf [] else []) eliminablePostulates)
+          then axiomsBehind prf else []) eliminablePostulates)
       fun isElim c = List.exists (fn (n, _) => n = c) eliminablePostulates
       fun addU (c, acc) = if List.exists (fn x => x = c) acc then acc else acc @ [c]
     in
@@ -14603,7 +14619,7 @@ struct
     statement = Ord EmptySet,
     proofProgram =
       Pair (
-        #proofProgram thm_O1_empty_trans,
+        cite thm_O1_empty_trans [],
         Lam ("B", TClass,
           Lam ("hIn", In (Var "B") EmptySet,
             App (App (Const "pst_false_elim", Trans (Var "B")),
@@ -14645,7 +14661,7 @@ struct
       let
         val a = Var "a" and b = Var "b" and c = Var "c"
         fun unpack ty proof = Let ("unfolded", ty, proof, Var "unfolded")
-        val facts = App (Fst (App (#proofProgram def_31_ord, a)), Var "ordinal")
+        val facts = App (Fst (App (cite def_31_ord [], a)), Var "ordinal")
         val transA = unpack (Forall "t" TClass (Impl (In (Var "t") a) (Subset (Var "t") a)))
                             (Fst (Var "facts"))
         val bSubsetA = App (App (transA, b), Var "member")
@@ -14712,8 +14728,8 @@ struct
     name = "lem_ord_elem_linearity",
     statement = stmt_L1_linearity_type,
     proofProgram =
-      App (App (Const "pst_class_reg_elem_linearity", #proofProgram thm_O5_ord_heredity),
-           #proofProgram thm_O6_ord_irreflexive)
+      App (App (Const "pst_class_reg_elem_linearity", cite thm_O5_ord_heredity []),
+           cite thm_O6_ord_irreflexive [])
   }
 
   (* -------------------------------------------------------------------------
@@ -14730,8 +14746,8 @@ struct
       Lam ("a", TClass,
         Lam ("b", TClass,
           Lam ("hSSub", And (Ord (Var "a")) (And (Ord (Var "b")) (App (App (Const "StrictSub", Var "a"), Var "b"))),
-            App (App (App (App ( App (Const "pst_ord_ssub_in_from_l1", #proofProgram thm_O5_ord_heredity),
-                                 #proofProgram lem_ord_elem_linearity),
+            App (App (App (App ( App (Const "pst_ord_ssub_in_from_l1", cite thm_O5_ord_heredity []),
+                                 cite lem_ord_elem_linearity []),
                            Var "a"),
                       Var "b"),
                  Var "hSSub"))))
@@ -14756,7 +14772,7 @@ struct
           Lam ("hSetSSub", And (IsSet (Var "a"))
                                (And (IsSet (Var "b"))
                                     (And (Ord (Var "a")) (And (Ord (Var "b")) (App (App (Const "StrictSub", Var "a"), Var "b"))))),
-            App (App (App (#proofProgram thm_O9_ord_ssub_in, Var "a"), Var "b"),
+            App (App (App (cite thm_O9_ord_ssub_in [], Var "a"), Var "b"),
                  Snd (Snd (Var "hSetSSub"))))))
   }
 
@@ -14767,11 +14783,11 @@ struct
       val on = Const "On" and a = Var "a" and b = Var "b"
       val ordinalA = Snd (Let ("member", And (IsSet a) (Ord a), Var "ha", Var "member"))
       val setB = ExIntro ("container", TClass, In b (Var "container")) a (Var "hb")
-      val ordinalB = App (App (App (App (#proofProgram thm_O5_ord_heredity, a), b),
+      val ordinalB = App (App (App (App (cite thm_O5_ord_heredity [], a), b),
                                ordinalA), Var "hb")
       val transOn = Lam ("a", TClass, Lam ("ha", In a on,
         Lam ("b", TClass, Lam ("hb", In b a, Pair (setB, ordinalB)))))
-      val transA = Fst (App (Fst (App (#proofProgram def_31_ord, a)), ordinalA))
+      val transA = Fst (App (Fst (App (cite def_31_ord [], a)), ordinalA))
     in {
       id = 111,
       name = "thm_o11_on_ord_class",
@@ -14795,8 +14811,8 @@ struct
     proofProgram =
       Lam ("a", TClass,
         Lam ("hHyp", And (Ord (Var "a")) (App (App (Const "StrictSub", Var "a"), Const "On")),
-          App (App (App (#proofProgram thm_O9_ord_ssub_in, Var "a"), Const "On"),
-               Pair (Fst (Var "hHyp"), Pair (#proofProgram thm_O11_on_ord_class, Snd (Var "hHyp"))))))
+          App (App (App (cite thm_O9_ord_ssub_in [], Var "a"), Const "On"),
+               Pair (Fst (Var "hHyp"), Pair (cite thm_O11_on_ord_class [], Snd (Var "hHyp"))))))
   }
 
   (* -------------------------------------------------------------------------
@@ -14813,9 +14829,9 @@ struct
         Lam ("b", TClass,
           Lam ("hHyp", And (IsSet (Var "a")) (And (IsSet (Var "b")) (And (Ord (Var "a")) (Ord (Var "b")))),
             App (App (App (App (App (App (Const "pst_ord_trichotomy_from_o8_o9_o6",
-                                          #proofProgram thm_O8_ord_inter),
-                                     #proofProgram thm_O9_ord_ssub_in),
-                                #proofProgram thm_O6_ord_irreflexive),
+                                          cite thm_O8_ord_inter []),
+                                     cite thm_O9_ord_ssub_in []),
+                                cite thm_O6_ord_irreflexive []),
                            Var "a"),
                       Var "b"),
                  Var "hHyp"))))
@@ -14826,13 +14842,13 @@ struct
   val thm_O12_burali_forti : TheoremRecord =
     let
       val on = Const "On"
-      val self = Let ("self", In on on, Pair (Var "small", #proofProgram thm_O11_on_ord_class), Var "self")
+      val self = Let ("self", In on on, Pair (Var "small", cite thm_O11_on_ord_class []), Var "self")
     in {
       id = 112,
       name = "thm_o12_burali_forti",
       statement = IsProper on,
       proofProgram = Lam ("small", IsSet on,
-        App (App (App (#proofProgram thm_O6_ord_irreflexive, on), Var "small"), self))
+        App (App (App (cite thm_O6_ord_irreflexive [], on), Var "small"), self))
     } end
 
   (* List of the 12 primary Ordinal Theorems listed below *)
@@ -14858,13 +14874,25 @@ struct
     thm_O9_proper_on_instance
   ]
 
+  (* The context of a record's check, as VerifiedTheorems.citationContext: the library, then the records before it
+     in this order. So a proof cannot cite itself or a later record. *)
+  val inOrderOfCitation : TheoremRecord list =
+    List.take (allOrdinalTheorems, 8) @ [lem_ord_elem_linearity] @
+    List.take (List.drop (allOrdinalTheorems, 8), 3) @ [thm_O9_set_instance, thm_O9_proper_on_instance, thm_O12_burali_forti]
+  fun contextOf (th: TheoremRecord) : Context =
+    let
+      fun entry (r: TheoremRecord) = (#name r, #statement r)
+      fun earlier [] = raise Fail (#name th ^ " is not in inOrderOfCitation")
+        | earlier ((r: TheoremRecord) :: rest) = if #name r = #name th then [] else entry r :: earlier rest
+    in ordinalContext @ List.map entry allTheorems @ earlier inOrderOfCitation end
+
   (* Check each ordinal theorem individually with detailed reporting *)
   fun runVerification () : int * int * (string * string) list =
     let
       val total = List.length allOrdinalTheorems
       fun checkThm (th: TheoremRecord) : (string * bool * string) =
         let
-          val ok = (check ordinalContext (#proofProgram th) (#statement th); true)
+          val ok = (check (contextOf th) (#proofProgram th) (#statement th); true)
                    handle TypeError msg => false
                         | exn => false
         in
