@@ -1477,6 +1477,10 @@ struct
     | TreeRec (a, p, l, b, Branch (_, x, y)) =>
         SOME (App (App (App (App (b, x), y),
           TreeRec (a, p, l, b, x)), TreeRec (a, p, l, b, y)))
+    (* [WHY] False is a type of its own, not a name for (Pi (P : Prop) -> P): one constructor,
+       false_intro : (Pi (P : Prop) -> P) -> False, and the eliminator false_elim : Pi (P : Prop) -> False -> P.
+       Their types are DependentTypeChecker.falseRules; this is the computation rule. *)
+    | App (App (Const "false_elim", goal), App (Const "false_intro", f)) => SOME (App (f, goal))
     | _ => NONE
 
   (* Bounded eager evaluation; full normal-order normalization is separate. *)
@@ -1518,7 +1522,9 @@ struct
                   (* [WHY] Membership in EmptySet and V is no longer built in here: it is the
                      registered definitions In_EmptySet and In_V (definitionTable, #8096 step 2),
                      unfolded by conv like every other definition. *)
-                  | _ => App (e1', e2')
+                  | _ =>
+                      let val reduced = App (e1', e2')
+                      in case iotaStep reduced of SOME result => step result | NONE => reduced end
                 end
 
             | Fst e =>
@@ -1630,7 +1636,9 @@ struct
             (case h f of Lam (x, _, body) => h (subst x arg body)
              | Const "fst" => h (Fst arg)
              | Const "snd" => h (Snd arg)
-             | f' => App (f', arg))
+             | f' =>
+                 let val reduced = App (f', case f' of App (Const "false_elim", _) => h arg | _ => arg)
+                 in case iotaStep reduced of SOME result => h result | NONE => reduced end)
         | Let (x, _, value, body) => h (subst x value body)
         | Fst p =>
             let val reduced = Fst (h p)
@@ -1693,7 +1701,9 @@ struct
                  Lam (x, _, body) => n (subst x arg body)
                | Const "fst" => n (Fst arg)
                | Const "snd" => n (Snd arg)
-               | f' => App (f', n arg))
+               | f' =>
+                   let val reduced = App (f', n arg)
+                   in case iotaStep reduced of SOME result => n result | NONE => reduced end)
           | Let (x, _, value, body) => n (subst x value body)
           | Pair (a, b) => Pair (n a, n b)
           | Fst p =>
@@ -2331,10 +2341,6 @@ struct
                        Id (TClass, Var "y", Var "z")))))),
       DefPred ("Card", 1, existsP ("K", TClass, Id (TClass, App (Const "CardOf", Var "K"), v 1))),
       DefPred ("True", 0, Pi ("P", TProp, Pi ("_", Var "P", Var "P"))),
-      (* [WHY] False is the proposition that implies
-         every proposition, as True is defined above; ex falso (pst_false_elim) is then the
-         eliminable postulate fn P h => h P. *)
-      DefPred ("False", 0, Pi ("P", TProp, Var "P")),
       (* [WHY] The empty class and the universal class are the comprehensions {x | False} and
          {x | True} (as in NBGCompiler), so membership in them is the Kappa definition. *)
       DefClass ("EmptySet", App (Const "Kappa", Lam ("x", TClass, Const "False"))),
@@ -2686,12 +2692,21 @@ struct
           fun binders x a1 b1 y a2 b2 =
             let val z = fresh "%conv" (x :: y :: freeVars b1 @ freeVars b2)
             in loop a1 a2 andalso loop (subst x (Var z) b1) (subst y (Var z) b2) end
+          (* Uniqueness of pairs: p and (fst p, snd p) are the same element of a Sigma.
+             [WHY] Only for a p that computes no further, so that no comparison goes back to itself: each step
+             takes one Pair away. In the model an element of a Sigma is a pair, and all proofs of an And are one. *)
+          fun neutral t = case t of
+              Var _ => true | App _ => true | Fst _ => true | Snd _ => true | SumRec _ => true | TreeRec _ => true
+            | WRec _ => true | ListRec _ => true | NatRec _ => true | Transport _ => true | _ => false
+          fun parts x y p = loop x (normal (Fst p)) andalso loop y (normal (Snd p))
           fun structural () = case (a, b) of
               (Pi (x, a1, b1), Pi (y, a2, b2)) => binders x a1 b1 y a2 b2
             | (Sigma (x, a1, b1), Sigma (y, a2, b2)) => binders x a1 b1 y a2 b2
             | (Lam (x, a1, b1), Lam (y, a2, b2)) => binders x a1 b1 y a2 b2
             | (App (f, x), App (g, y)) => both [f, x] [g, y]
             | (Pair (x, y), Pair (u, v)) => both [x, y] [u, v]
+            | (Pair (x, y), p) => neutral p andalso parts x y p
+            | (p, Pair (x, y)) => neutral p andalso parts x y p
             | (Id (t, x, y), Id (u, v, w)) => both [t, x, y] [u, v, w]
             | (TSum (a, b), TSum (a2, b2)) => both [a, b] [a2, b2]
             | (InL (a, b, x), InL (a2, b2, x2)) => both [a, b, x] [a2, b2, x2]
@@ -2779,7 +2794,23 @@ struct
     if projectionName name then
       raise TypeError ("Reserved projection constant: " ^ name)
     else ()
-  fun projectionSignature ctx = List.app (fn (name, _) => declarationName name) ctx
+
+  (* The type False: its formation, its one constructor and its eliminator. The computation rule is in
+     DependentEval.iotaStep.
+     [WHY] They are known in every context, and a context may declare them only with these types: with
+     another type for false_elim, the computation rule would give a term of another type (as for fst, snd). *)
+  val falseRules : Context = [
+    ("False", TProp),
+    ("false_intro", Pi ("_", Pi ("P", TProp, Var "P"), Const "False")),
+    ("false_elim", Pi ("P", TProp, Pi ("_", Const "False", Var "P")))
+  ]
+  fun falseRule name = Option.map #2 (List.find (fn (n, _) => n = name) falseRules)
+  fun declared (name, ty) =
+    (declarationName name;
+     case falseRule name of
+         SOME ty' => if ty = ty' then () else raise TypeError ("A rule of False declared with another type: " ^ name)
+       | NONE => ())
+  fun projectionSignature ctx = List.app declared ctx
 
   fun lookup (ctx: Context) (x: string) : Term =
     case List.find (fn (v, _) => v = x) ctx of
@@ -2789,7 +2820,9 @@ struct
   (* [WHY] Constants resolve only in the signature supplied at the public entry
      point. Local binders extend a separate variable context, never this list. *)
   fun lookupConst (signatureCtx: Context) (c: string) : Term =
-    case List.foldl (fn ((v, ty), acc) => if v = c then SOME ty else acc) NONE signatureCtx of
+    case (case falseRule c of
+            NONE => List.foldl (fn ((v, ty), acc) => if v = c then SOME ty else acc) NONE signatureCtx
+          | known => known) of
       SOME ty => ty
     | NONE => raise TypeError ("Unknown constant: " ^ c)
 
@@ -3583,7 +3616,7 @@ struct
     case d of
       ValDecl (name, ty, expr) =>
         let
-          val _ = declarationName name
+          val _ = declared (name, ty)
           val _ = sortOf ctx ty
           val _ = check ctx expr ty
         in
@@ -3595,6 +3628,7 @@ struct
           val _ = declarationName name
           (* Construct dependent Pi type from parameters *)
           val fullTy = List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) retTy params
+          val _ = declared (name, fullTy)
           val _ = sortOf ctx fullTy
           val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
           val _ = check ctx fullBody fullTy
@@ -3612,6 +3646,7 @@ struct
              ordinary term; building a raw bodyCtx would expose locals as constants. *)
           val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
           val fullTy = infer ctx fullBody
+          val _ = declared (name, fullTy)
           fun requireSort [] result =
                 (case eval [] result of Universe _ => () | SmallUniverse _ => () | TProp => ()
                  | _ => raise TypeError "TypeDecl body is not a type")
@@ -3640,7 +3675,7 @@ struct
                 then (name, "declared twice") :: acc
                 else acc
               val acc2 =
-                (declarationName name; ignore (sortOf (List.rev prev) ty); acc1)
+                (declared (name, ty); ignore (sortOf (List.rev prev) ty); acc1)
                 handle TypeError msg => (name, msg) :: acc1
             in
               go ((name, ty) :: prev, rest, acc2)
@@ -6341,8 +6376,8 @@ struct
        Prop-valued (In x y : Prop), and True / False are the only truth constants (top and
        bottom).  The lower-case true / false, used only to write atoms as Id(Prop, a, true),
        were removed on 2026-11-24 (docs/reference/models/mktd3_model.tex, M1). *)
-    ("True", TProp),
-    ("False", TProp),
+    ("True", TProp)
+    ] @ DependentTypeChecker.falseRules @ [
     ("EmptySet", TClass),
     ("V", TClass),
     ("omega", TClass),
@@ -6371,7 +6406,6 @@ struct
     ("DunaevPr2", Pi ("_", TClass, TClass)),
 
     (* Foundational axioms and irreducible MK/NBG axiomatic witnesses aligned with foundations.ML & mktd1/main/newchecker.ML *)
-    ("pst_false_elim", Pi ("P", TProp, Pi ("_", Const "False", Var "P"))),
     ("pst_dneg_elim", Pi ("P", TProp, Pi ("_", Impl (Impl (Var "P") (Const "False")) (Const "False"), Var "P"))),
     ("pst_peirce", Pi ("P", TProp, Pi ("Q", TProp, Pi ("_", Impl (Impl (Var "P") (Var "Q")) (Var "P"), Var "P")))),
     (* [WHY] #8226: with W-types, Nat, List and Tree are definitions; their
@@ -6542,7 +6576,7 @@ struct
          App (Var (if left then "l%" else "r%"), t)))) end
   (* p : a or b, from which l : a -> goal and r : b -> goal give goal *)
   fun orElim a b p goal l r = apply (unfolded (Or a b) p) [goal, l, r]
-  fun exFalso goal p = App (App (Const "pst_false_elim", goal), p)
+  fun exFalso goal p = App (App (Const "false_elim", goal), p)
   (* body : False under h : not goal *)
   fun byContradiction goal h body = App (App (Const "pst_dneg_elim", goal), Lam (h, Not goal, body))
   fun inClass z a p q = asT (In z a) (asT (unfoldStatement (In z a)) (Pair (p, q)))
@@ -6941,7 +6975,7 @@ struct
     proofProgram =
       Lam ("A", TProp,
         Lam ("falsum", Const "False",
-          App (App (Const "pst_false_elim", Var "A"), Var "falsum")))
+          App (App (Const "false_elim", Var "A"), Var "falsum")))
   }
 
   (* 12. A12: ((A -> B) -> A) -> A (Peirce's Law) *)
@@ -7232,7 +7266,7 @@ struct
     statement =
       Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("B", TClass, Impl (And (Or (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False")))) (Impl (App (Var "p1", Var "x")) (Const "False"))) (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))))))),
     proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p1", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p2", Var "x"), Var "B")), Lam ("hL", And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False")), App (App (Const "pst_false_elim", App (App (Var "p2", Var "x"), Var "B")), App (Snd (Var "h"), Fst (Var "hL"))))), Lam ("hR", And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False")), Fst (Var "hR"))), Snd (Var "h")))))))
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p1", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p2", Var "x"), Var "B")), Lam ("hL", And (App (Var "p1", Var "x")) (Impl (App (App (Var "p2", Var "x"), Var "B")) (Const "False")), App (App (Const "false_elim", App (App (Var "p2", Var "x"), Var "B")), App (Snd (Var "h"), Fst (Var "hL"))))), Lam ("hR", And (App (App (Var "p2", Var "x"), Var "B")) (Impl (App (Var "p1", Var "x")) (Const "False")), Fst (Var "hR"))), Snd (Var "h")))))))
   }
 
   val thm_xor_elim_right : TheoremRecord = {
@@ -7241,7 +7275,7 @@ struct
     statement =
       Pi ("p1", Impl (TClass) (Impl (TClass) (TProp)), Pi ("p2", Impl (TClass) (TProp), Pi ("x", TClass, Pi ("A", TClass, Impl (And (Or (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False")))) (Impl (App (Var "p2", Var "x")) (Const "False"))) (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))))))),
     proofProgram =
-      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("A", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p2", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p1", Var "x"), Var "A")), Lam ("hL", And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False")), Fst (Var "hL"))), Lam ("hR", And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False")), App (App (Const "pst_false_elim", App (App (Var "p1", Var "x"), Var "A")), App (Snd (Var "h"), Fst (Var "hR"))))), Snd (Var "h")))))))
+      Lam ("p1", Impl (TClass) (Impl (TClass) (TProp)), Lam ("p2", Impl (TClass) (TProp), Lam ("x", TClass, Lam ("A", TClass, Lam ("h", And (Pi ("C", TProp, Impl (Impl (And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False"))) (Var "C")) (Impl (Impl (And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False"))) (Var "C")) (Var "C")))) (Impl (App (Var "p2", Var "x")) (Const "False")), Pair (App (App (App (Fst (Var "h"), App (App (Var "p1", Var "x"), Var "A")), Lam ("hL", And (App (App (Var "p1", Var "x"), Var "A")) (Impl (App (Var "p2", Var "x")) (Const "False")), Fst (Var "hL"))), Lam ("hR", And (App (Var "p2", Var "x")) (Impl (App (App (Var "p1", Var "x"), Var "A")) (Const "False")), App (App (Const "false_elim", App (App (Var "p1", Var "x"), Var "A")), App (Snd (Var "h"), Fst (Var "hR"))))), Snd (Var "h")))))))
   }
 
   (* 257. ((P /\ (P -> Q)) /\ (R /\ ~Q)) -> False
@@ -7476,7 +7510,7 @@ struct
     statement =
       Pi ("p1", Impl (TClass) (TProp), Pi ("p2", Impl (TClass) (TProp), Pi ("p3", Impl (TClass) (Impl (TClass) (TProp)), Pi ("x", TClass, Pi ("B2", TClass, Impl (And (Impl (App (Var "p1", Var "x")) (Or (App (Var "p2", Var "x")) (App (App (Var "p3", Var "x"), Var "B2")))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False"))) (Impl (App (Var "p1", Var "x")) (App (App (Var "p3", Var "x"), Var "B2")))))))),
     proofProgram =
-      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B2", TClass, Lam ("h", And (Impl (App (Var "p1", Var "x")) (Pi ("C", TProp, Impl (Impl (App (Var "p2", Var "x")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "B2")) (Var "C")) (Var "C"))))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False")), Lam ("hxB1", App (Var "p1", Var "x"), App (App (App (App (Fst (Var "h"), Var "hxB1"), App (App (Var "p3", Var "x"), Var "B2")), Lam ("hxA", App (Var "p2", Var "x"), App (App (Const "pst_false_elim", App (App (Var "p3", Var "x"), Var "B2")), App (Snd (Var "h"), Pair (Var "hxB1", Var "hxA"))))), Lam ("hxB2", App (App (Var "p3", Var "x"), Var "B2"), Var "hxB2")))))))))
+      Lam ("p1", Impl (TClass) (TProp), Lam ("p2", Impl (TClass) (TProp), Lam ("p3", Impl (TClass) (Impl (TClass) (TProp)), Lam ("x", TClass, Lam ("B2", TClass, Lam ("h", And (Impl (App (Var "p1", Var "x")) (Pi ("C", TProp, Impl (Impl (App (Var "p2", Var "x")) (Var "C")) (Impl (Impl (App (App (Var "p3", Var "x"), Var "B2")) (Var "C")) (Var "C"))))) (Impl (And (App (Var "p1", Var "x")) (App (Var "p2", Var "x"))) (Const "False")), Lam ("hxB1", App (Var "p1", Var "x"), App (App (App (App (Fst (Var "h"), Var "hxB1"), App (App (Var "p3", Var "x"), Var "B2")), Lam ("hxA", App (Var "p2", Var "x"), App (App (Const "false_elim", App (App (Var "p3", Var "x"), Var "B2")), App (Snd (Var "h"), Pair (Var "hxB1", Var "hxA"))))), Lam ("hxB2", App (App (Var "p3", Var "x"), Var "B2"), Var "hxB2")))))))))
   }
 
   val thm_and3_drop_middle : TheoremRecord = {
@@ -7624,10 +7658,10 @@ struct
               Lam ("z", TClass,
                 Pair (
                   Lam ("hzX", In (Var "z") (Var "X"),
-                    App (App (Const "pst_false_elim", In (Var "z") EmptySet),
+                    App (App (Const "false_elim", In (Var "z") EmptySet),
                          App (App (Var "hNoElts", Var "z"), Var "hzX"))),
                   Lam ("hzE", In (Var "z") EmptySet,
-                    App (App (Const "pst_false_elim", In (Var "z") (Var "X")),
+                    App (App (Const "false_elim", In (Var "z") (Var "X")),
                          App (App (Const "pst_empty_no_elements", Var "z"), Var "hzE")))))))))
   }
 
@@ -7702,7 +7736,7 @@ struct
             let
               val falsum = App (App (Const "pst_empty_no_elements", Var "z"), Var "h")
             in
-              App (App (Const "pst_false_elim", In (Var "z") (Var "X")), falsum)
+              App (App (Const "false_elim", In (Var "z") (Var "X")), falsum)
             end)))
   }
 
@@ -8216,7 +8250,7 @@ struct
       val inter = App (Const "Inter", eligible)
       val forward = Lam ("h%", In z cardV, Fst (asType (And (In z on) (In z inter)) (Var "h%")))
       val allMembers = Lam ("a%", TClass, Lam ("ha%", In a eligible,
-        apps (Const "pst_false_elim") [In z a, apps (Var "emptyFamily%") [a,Var "ha%"]]))
+        apps (Const "false_elim") [In z a, apps (Var "emptyFamily%") [a,Var "ha%"]]))
       val backward = Lam ("h%", In z on, asType (And (In z on) (In z inter))
         (Pair (Var "h%", asType (And (IsSet z) (Forall "a%" TClass (Impl (In a eligible) (In z a))))
           (Pair (memberSet z on (Var "h%"), allMembers)))))
@@ -8375,10 +8409,10 @@ struct
             Lam ("z", TClass,
               Pair (
                 Lam ("hz", In (Var "z") (Var "X"),
-                  App (App (Const "pst_false_elim", In (Var "z") EmptySet),
+                  App (App (Const "false_elim", In (Var "z") EmptySet),
                        App (App (Var "h", Var "z"), Var "hz"))),
                 Lam ("hz", In (Var "z") EmptySet,
-                  App (App (Const "pst_false_elim", In (Var "z") (Var "X")),
+                  App (App (Const "false_elim", In (Var "z") (Var "X")),
                        App (App (Const "pst_empty_no_elements", Var "z"), Var "hz")))
               )))))
   }
@@ -8676,7 +8710,7 @@ struct
                         (App (App (below, u), Snd (Var "hs"))))
       val contradiction = App (Var "absent", Snd domain)
       val fromAbsent = Lam ("absent", absent,
-        Let ("bottom", Pi ("P", TProp, Var "P"), contradiction, App (Var "bottom", target)))
+        App (App (Const "false_elim", target), contradiction))
       val intoZ = Lam ("u", TClass, Lam ("hu", In u value,
                     orElim inFibre absent (Snd member) target fromFibre fromAbsent))
     in {
@@ -10810,7 +10844,7 @@ struct
       val emptyDomain = Eq domain EmptySet
       val section = In EmptySet (App (Const "PiGraph", b))
       fun noElem z h = App (App (Const "pst_empty_no_elements", z), h)
-      fun exFalso prop h = App (App (Const "pst_false_elim", prop), h)
+      fun exFalso prop h = App (App (Const "false_elim", prop), h)
       val pureGoal =
         Exists "x" TClass (Exists "y" TClass
           (And (Id (TClass, Var "p", dp (Var "x") (Var "y")))
@@ -10988,7 +11022,7 @@ struct
             App (App (Var "k", y), Var "hy"))),
           Var "_e")
       val case2 =
-        Lam ("nex", caseB, App (App (Const "pst_false_elim", In z y), App (Var "nex", exUY)))
+        Lam ("nex", caseB, App (App (Const "false_elim", In z y), App (Var "nex", exUY)))
       (* z in ValOf(f, u) ascribed its unfolded type (Set(z) and the two cases), as asPiGraph *)
       val hzU = Let ("_hz", And (IsSet z) (Or caseA caseB), Var "hz", Var "_hz")
       val dir1 = Lam ("hz", In z (valOf f u), orElim caseA caseB (Snd hzU) (In z y) case1 case2)
@@ -11158,7 +11192,7 @@ struct
     fun memDP a b m = Or (memMark m a tag1) (memMark m b tag2)
     fun asT ty h = Let ("_as", ty, h, Var "_as")
     fun sym x y e = App (App (App (equalityProof "pst_eq_sym", x), y), e)
-    fun exFalso goal f = App (App (Const "pst_false_elim", goal), f)
+    fun exFalso goal f = App (App (Const "false_elim", goal), f)
     fun tr motive x y e px = Transport (TClass, motive, x, y, e, px)
     fun inMotive y = Lam ("w", TClass, In y (Var "w"))
     fun ext x y f = App (App (App (Const "axm_extensionality", x), y), f)
@@ -11422,7 +11456,6 @@ struct
     fun succ n = App (Const "SuccW", n)
     fun apps f xs = List.foldl (fn (x, acc) => App (acc, x)) f xs
     val trueT = Pi ("w_P", TProp, Pi ("_", Var "w_P", Var "w_P"))
-    val falseT = Pi ("w_P", TProp, Var "w_P")
     val trueI = Lam ("w_P", TProp, Lam ("w_h", Var "w_P", Var "w_h"))
     fun kTy lab cod = Pi ("w_y", App (arity, lab), cod)
     val n = Var "n"
@@ -11433,7 +11466,7 @@ struct
         Lam ("w_p", Const "True",
           Transport (Const "True", Lam ("w_p2", Const "True", Id (unitT, tt, InL (Const "True", Const "False", Var "w_p2"))),
                      trueI, Var "w_p", apps (Const "pst_proof_irrelevance") [Const "True", trueI, Var "w_p"], Refl tt)),
-        Lam ("w_q", falseT, App (Var "w_q", Id (unitT, tt, InR (Const "True", Const "False", Var "w_q")))),
+        Lam ("w_q", Const "False", apps (Const "false_elim") [Id (unitT, tt, InR (Const "True", Const "False", Var "w_q")), Var "w_q"]),
         Var "u"))
     fun eta u = App (unitEta, u)
     fun funext (a, f, g, h) = apps (Const "pst_funext") [a, Lam ("w_fx", a, natT), f, g, h]
@@ -11593,13 +11626,12 @@ struct
         fun kOf lab = Pi ("w_y", App (ar, lab), Pof (App (Var "s", Var "w_y")))
         fun motiveFor x2 = Pi ("s", kTy x2 listT, Pi ("k", kOf x2, Pof (node x2 (Var "s"))))
         val trueC = Const "True"
-        val falseT = Pi ("w_P", TProp, Var "w_P")
         val unitEta =   (* as thm_unit_eta *)
           Lam ("u", unitT, SumRec (trueC, Const "False", Lam ("w_u2", unitT, Id (unitT, tt, Var "w_u2")),
             Lam ("w_p", trueC,
               Transport (trueC, Lam ("w_p2", trueC, Id (unitT, tt, InL (trueC, Const "False", Var "w_p2"))),
                          trueI, Var "w_p", apps (Const "pst_proof_irrelevance") [trueC, trueI, Var "w_p"], Refl tt)),
-            Lam ("w_q", falseT, App (Var "w_q", Id (unitT, tt, InR (trueC, Const "False", Var "w_q")))),
+            Lam ("w_q", Const "False", apps (Const "false_elim") [Id (unitT, tt, InR (trueC, Const "False", Var "w_q")), Var "w_q"]),
             Var "u"))
         fun funext (dom, f, g, h) = apps (Const "pst_funext") [dom, Lam ("w_fx", dom, listT), f, g, h]
         val z0 = Lam ("w_e", emptyT, apps (Const "EmptyElim") [listT, Var "w_e"])
@@ -11703,13 +11735,12 @@ struct
         fun kOf lab = Pi ("w_y", App (ar, lab), Pof (App (Var "s", Var "w_y")))
         fun motiveFor x2 = Pi ("s", kTy x2 treeT, Pi ("k", kOf x2, Pof (node x2 (Var "s"))))
         val trueC = Const "True"
-        val falseT = Pi ("w_P", TProp, Var "w_P")
         val unitEta =   (* as thm_unit_eta *)
           Lam ("u", unitT, SumRec (trueC, Const "False", Lam ("w_u2", unitT, Id (unitT, tt, Var "w_u2")),
             Lam ("w_p", trueC,
               Transport (trueC, Lam ("w_p2", trueC, Id (unitT, tt, InL (trueC, Const "False", Var "w_p2"))),
                          trueI, Var "w_p", apps (Const "pst_proof_irrelevance") [trueC, trueI, Var "w_p"], Refl tt)),
-            Lam ("w_q", falseT, App (Var "w_q", Id (unitT, tt, InR (trueC, Const "False", Var "w_q")))),
+            Lam ("w_q", Const "False", apps (Const "false_elim") [Id (unitT, tt, InR (trueC, Const "False", Var "w_q")), Var "w_q"]),
             Var "u"))
         fun funext (dom, f, g, h) = apps (Const "pst_funext") [dom, Lam ("w_fx", dom, treeT), f, g, h]
         val z0 = Lam ("w_e", emptyT, apps (Const "EmptyElim") [treeT, Var "w_e"])
@@ -12028,7 +12059,7 @@ struct
     val thm_empty_limit_ordinal : TheoremRecord =
       let val contradiction = App (App (noZero, b), Var "hb")
           val closure = Lam ("b", TClass, Lam ("hb", In b EmptySet,
-            App (App (Const "pst_false_elim", In (succ b) EmptySet), contradiction)))
+            App (App (Const "false_elim", In (succ b) EmptySet), contradiction)))
       in {id = 350, name = "thm_empty_limit_ordinal", statement = limit EmptySet,
           proofProgram = Pair (Const "pst_empty_ord", closure)} end
 
@@ -13658,7 +13689,7 @@ struct
   (* [WHY] #8114: the class-theory axioms postulated in MKTD3, written once. Each postulate has the
      name of the record that states it; the second column is the MKTD1 index entry with the
      same content; all belong to the core (MK with global choice and Tarski's axiom,
-     docs/reference/extensions.txt). The laws of logic (pst_false_elim, pst_dneg_elim, pst_peirce) and the
+     docs/reference/extensions.txt). The laws of logic (pst_dneg_elim, pst_peirce) and the
      facts about particular classes (pst_cardof_never_v, pst_on_*, pst_ind_*, ...) are not in this table;
      they are classified by the footprint report (docs/generated/MKTD3_AXIOM_FOOTPRINT.txt). *)
   val mktdAxiomTable : (string * string * string) list = [
@@ -13904,7 +13935,7 @@ struct
     val emptyNoElements =
       Lam ("z", TClass, Lam ("h", In (Var "z") EmptySet,
         Let ("h2", And (IsSet (Var "z")) (Const "False"), Var "h", Snd (Var "h2"))))
-    fun absurd z h p = App (App (Const "pst_false_elim", p), App (App (emptyNoElements, z), h))
+    fun absurd z h p = App (App (Const "false_elim", p), App (App (emptyNoElements, z), h))
     fun fromEmpty p = Lam ("B", TClass, Lam ("h", In (Var "B") EmptySet, absurd (Var "B") (Var "h") (p (Var "B"))))
     val emptySubOmega = Lam ("z", TClass, Lam ("h", In (Var "z") EmptySet, absurd (Var "z") (Var "h") (In (Var "z") Omega)))
     val indBody = And (In EmptySet (Var "X"))
@@ -14104,8 +14135,6 @@ struct
     val successorTransitivityProof = Lam ("a", TClass, Lam ("h", Trans (Var "a"),
       transSucc (Var "a") (Var "h")))
 
-    (* [WHY] ex falso is eliminable and its justification uses no postulate, so the other
-       justifications may cite it: it is replaced by its proof before they are checked *)
     (* [WHY] #8226: NatRec eliminates into Type, so IsZero and Pred are definable on the primitive
        Nat and the two Peano laws hold by computation (as for NatW). *)
     fun isZeroNat t = NatRec (Lam ("w_m", TNat, TProp), Const "True", Lam ("w_n", TNat, Lam ("w_ih", TProp, Const "False")), t)
@@ -14119,12 +14148,7 @@ struct
       Lam ("n", TNat, Lam ("m", TNat, Lam ("h", Id (TNat, Succ (Var "n"), Succ (Var "m")),
         Transport (TNat, Lam ("w_q", TNat, Id (TNat, Var "n", predNat (Var "w_q"))),
                    Succ (Var "n"), Succ (Var "m"), Var "h", Refl (Var "n")))))
-    val inlineFalseElim =
-      inlineConsts [("pst_false_elim", Lam ("P", TProp, Lam ("h", Pi ("Q", TProp, Var "Q"), App (Var "h", Var "P"))))]
     val eliminablePostulates : (string * Term) list = [
-      (* h is annotated with the definiens of False: application does not unfold definitions,
-         conversion against the declared type does *)
-      ("pst_false_elim", Lam ("P", TProp, Lam ("h", Pi ("Q", TProp, Var "Q"), App (Var "h", Var "P")))),
       ("pst_peano_zero_not_succ", peanoZeroNotSucc),
       ("pst_peano_succ_inj", peanoSuccInj),
       ("pst_empty_no_elements", emptyNoElements),
@@ -14263,7 +14287,7 @@ struct
                       SOME (_, t) => t
                     | NONE => raise Fail ("eliminablePostulates: unknown postulate " ^ name)
          in
-           check (contextWithoutEliminable @ citableInJustification) (inlineFalseElim prf) ty
+           check (contextWithoutEliminable @ citableInJustification) prf ty
            handle TypeError msg =>
              raise Fail ("eliminablePostulates: justification of " ^ name ^ " failed: " ^ msg)
          end)
@@ -14605,7 +14629,7 @@ struct
     proofProgram =
       Lam ("B", TClass,
         Lam ("hIn", In (Var "B") EmptySet,
-          App (App (Const "pst_false_elim", Subset (Var "B") EmptySet),
+          App (App (Const "false_elim", Subset (Var "B") EmptySet),
             App (App (Const "pst_empty_no_elements", Var "B"), Var "hIn"))))
   }
 
@@ -14622,7 +14646,7 @@ struct
         cite thm_O1_empty_trans [],
         Lam ("B", TClass,
           Lam ("hIn", In (Var "B") EmptySet,
-            App (App (Const "pst_false_elim", Trans (Var "B")),
+            App (App (Const "false_elim", Trans (Var "B")),
               App (App (Const "pst_empty_no_elements", Var "B"), Var "hIn"))))
       )
   }
