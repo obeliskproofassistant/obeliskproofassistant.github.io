@@ -2,7 +2,7 @@
   AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
   Source: set_theory_prover/program/site/export_certificates_and_bundles.ML
   Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
-  Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
+  Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use site/export_certificates_and_bundles.ML </dev/null
 -->
 
 # Generated Formal Reference, Proof Certificates & Export Bundles (`generated/`)
@@ -30,7 +30,7 @@ Run from `/botworkspace/set_theory_prover/program`:
 bash ../tools/export_site.sh
 
 # 2. Generate proof certificates, Lean 4 export, unfolded SML'97 bundle, and this README.md
-poly -q --use export_certificates_and_bundles.ML </dev/null
+poly -q --use site/export_certificates_and_bundles.ML </dev/null
 ```
 
 ## Directory Contents
