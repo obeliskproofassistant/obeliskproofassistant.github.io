@@ -23,7 +23,7 @@ class ObeliskREPL {
     this.mktd3Entries = [];
     this.mktd1Map = new Map();
     this.mktd3Map = new Map();
-    this.systemMode = 'mktd3'; // 'mktd1' | 'mktd3' | 'bridge'
+    this.systemMode = 'mktd1'; // 'mktd1' | 'mktd3' | 'bridge'
     this.activeCategory = 'all';
     this.searchQuery = '';
     this.lastFocusedInput = editorEl || null;
@@ -168,7 +168,7 @@ class ObeliskREPL {
       this.systemMode === 'mktd1' ? 'MKTD1-system (Sequent / Typed AST)' :
       this.systemMode === 'bridge' ? 'Dual Bridge (MKTD1 + MKTD3)' :
       'MKTD3-system (Formulas-as-Types)';
-    badgeEl.textContent = `Active: ${modeLabel} | MKTD1: ${c1 || 106} | MKTD3: ${c2 || 100}`;
+    badgeEl.textContent = `Active: ${modeLabel} | MKTD1: ${c1} | MKTD3: ${c2}`;
   }
 
   setSystemMode(mode) {

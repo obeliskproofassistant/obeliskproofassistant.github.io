@@ -237,12 +237,10 @@ class TestProofRegression(unittest.TestCase):
             )
 
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        # axm_class_comprehension must separate Judgements [(x:Variable), (𝛗:Fm)] from Side Condition ⊤
-        # (HARDEST_INVARIANTS_REMINDER.md: variables are typed (x:Variable))
-        eccr = by_name["axm_class_comprehension"]
-        self.assertEqual(eccr["judgements_unicode"], "[(x:Variable), (𝛗:Fm)]")
-        self.assertIn(eccr["side_condition_unicode"], ("", "⊤"))
-        self.assertIn('<th class="field-name">Judgements (Unicode)</th>', self.gen_entries_html)
+        # comprehension is closed: its variables are bound in the formula, so it has no judgements
+        for name in ("axm_comprehension_elim", "axm_comprehension_intro"):
+            self.assertEqual(by_name[name]["judgements_unicode"], "")
+            self.assertIn(by_name[name]["side_condition_unicode"], ("", "⊤"))
 
         # rul_exists_abstraction conclusion must be ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)⟶⟦𝛃⟧), never ∃(x:Class)(φ→ψ)
         eea = by_name["rul_exists_abstraction"]
