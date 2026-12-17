@@ -68,7 +68,7 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
                         self.assertTrue(viewer.locator("#outline-text").get_attribute("href").endswith(
-                            selected + "_outline.txt"))
+                            selected + ".obt"))
                     viewer.get_by_role("button", name="MKTD3 outline", exact=True).click()
                     frame.locator('body[data-theory="MKTD3"]').wait_for()
                     page.wait_for_function("location.hash === '#outline-mktd3'")
@@ -86,7 +86,7 @@ class TestPortalOutlines(unittest.TestCase):
                     with browser.new_page(java_script_enabled=False) as standalone:
                         standalone.goto(outline_frame(frame).url)
                         self.assertTrue(standalone.get_by_role("heading", name=theory + " outline").is_visible())
-                        self.assertTrue(standalone.get_by_role("link", name="Plain text").is_visible())
+                        self.assertTrue(standalone.get_by_role("link", name="Download").is_visible())
                     link.click()
                     page.wait_for_url(destination)
                     self.assertEqual(len(page.frames), 1)
