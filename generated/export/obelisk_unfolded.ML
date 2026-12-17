@@ -2,7 +2,7 @@
  * AUTO-GENERATED FILE -- DO NOT EDIT BY HAND.
  * Source: set_theory_prover/program/site/export_certificates_and_bundles.ML (unfolding the kernel/prover modules in set_theory_prover/program/)
  * Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
- * Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
+ * Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use site/export_certificates_and_bundles.ML </dev/null
  *
  * Obelisk Proof Assistant -- Unfolded Monolithic Standard ML (SML'97) Source
  * Compatible with both Poly/ML (v5.7.1+) and CakeML (v2000+).

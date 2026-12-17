@@ -4,7 +4,7 @@
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
      Generator:    set_theory_prover/program/mktd1/site/MKTD1_html_generator.ML
-     Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use export_MKTD1.ML
+     Regenerate:   cd /botworkspace/set_theory_prover && bash tools/export_site.sh --only MKTD1
 -->
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)

@@ -4,7 +4,7 @@
                    set_theory_prover/program/mktd3/kernel/dependent_typechecker.ML,
                    set_theory_prover/program/mktd3/library/verified_theorems.ML
      Generator:    set_theory_prover/program/mktd3/site/MKTD3_html_generator.ML
-     Regenerate:   cd /botworkspace/set_theory_prover/program && poly -q --use MKTD3_html_generator.ML
+     Regenerate:   cd /botworkspace/set_theory_prover && bash tools/export_site.sh --only MKTD3
 -->
 
 # MKTD3 library

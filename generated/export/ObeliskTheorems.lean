@@ -1,7 +1,7 @@
 -- AUTO-GENERATED FILE — DO NOT EDIT BY HAND.
 -- Source: set_theory_prover/program/site/export_certificates_and_bundles.ML & set_theory_prover/program/mktd3/library/verified_theorems.ML
 -- Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
--- Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use export_certificates_and_bundles.ML </dev/null
+-- Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use site/export_certificates_and_bundles.ML </dev/null
 --
 -- Obelisk Proof Assistant — Lean 4 Exported Theorem Library
 -- The generator emits the Lean proofs below from fixed templates. Its SML preflight separately checked 373 MKTD3 library records.
