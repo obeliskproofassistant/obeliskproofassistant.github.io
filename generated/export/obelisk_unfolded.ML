@@ -182,7 +182,8 @@ val c_esc                                        = #"\027";
 (*** END MODULE: shared/libs/unicodedefs.ML ***)
 
 (*** BEGIN MODULE: shared/libs/system_names.ML ***)
-(* shared/libs/system_names.ML: the names of the five proof assistants and of ZFCT, written once.
+(* shared/libs/system_names.ML: the names of the five proof assistants and of the theories
+   ZFCT, ROCQ and LEAN, written once.
 
    [WHY] Operator 2026-12-09 (#8229): the dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
@@ -196,6 +197,8 @@ val nameMKTD1 = "MKTD1";  (* Morse-Kelley + Tarski + Dunaev, sequent calculus wi
 val nameMKTD2 = "MKTD2";  (* strict dependent types: every type a predicate on classes *)
 val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType i, Class -> Class *)
 val nameZFCT = "ZFCT";  (* the set theory ZFC + Tarski; a theory without a kernel of its own (program/obt/zfct.obt) *)
+val nameROCQ = "ROCQ";  (* the type theory of the proof assistant Rocq; no kernel here (program/obt/rocq.obt) *)
+val nameLEAN = "LEAN";  (* the type theory of the proof assistant Lean 4; no kernel here (program/obt/lean.obt) *)
 
 (*** END MODULE: shared/libs/system_names.ML ***)
 
