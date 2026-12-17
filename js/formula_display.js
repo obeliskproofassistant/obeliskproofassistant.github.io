@@ -41,3 +41,61 @@ for (const button of document.querySelectorAll('button[data-hide-format]')) {
     syncButton();
   });
 }
+
+// Outlines: a click on (...) in "Proof. (...) QED." loads the page with the proof and shows its
+// element #proof in place; "Proof." folds it again. Without this script, with a modifier key, from a
+// local file and for a very long proof, (...) is an ordinary link to that page.
+const LONG_PROOF = 500000;  // characters of the page
+
+async function unfoldProof(link) {
+  const response = await fetch(link.href);
+  if (!response.ok) throw new Error(response.statusText);
+  const text = await response.text();
+  if (text.length > LONG_PROOF) throw new Error('long proof');
+  const page = new DOMParser().parseFromString(text, 'text/html');
+  const proof = page.getElementById('proof');
+  if (!proof) throw new Error('no proof on the page');
+  const row = link.closest('.ol-proof');
+  const prefix = row.parentElement.id + '--';
+  const tips = page.querySelectorAll('.sym-tips span');
+  for (const anchor of proof.querySelectorAll('a[href]')) {
+    const href = anchor.getAttribute('href');
+    if (anchor.dataset.tip) anchor.title = tips[anchor.dataset.tip]?.textContent ?? '';
+    if (href.startsWith('#') && proof.querySelector('#' + CSS.escape(href.slice(1)))) {
+      anchor.setAttribute('href', '#' + prefix + href.slice(1));
+      anchor.target = '_self';
+    } else {
+      anchor.href = new URL(href, response.url).href;
+    }
+  }
+  for (const element of proof.querySelectorAll('[id]')) element.id = prefix + element.id;
+  proof.removeAttribute('id');
+  const body = document.createElement('div');
+  body.className = 'ol-proof-body';
+  // QED. and the proof stand under Proof.: the same margin as the row
+  const margin = / *$/.exec(row.previousSibling?.textContent ?? '')[0];
+  body.style.marginLeft = margin.length + 'ch';
+  body.append(document.importNode(proof, true));
+  const fold = document.createElement('button');
+  fold.type = 'button';
+  fold.textContent = 'Proof.';
+  fold.title = 'Fold the proof';
+  const open = document.createElement('span');
+  open.className = 'ol-proof';
+  open.append(fold, body, margin + 'QED.\n');
+  fold.addEventListener('click', () => { open.replaceWith(row); link.focus(); });
+  row.replaceWith(open);
+  fold.focus();
+}
+
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('a.ol-dots');
+  if (!link || link.dataset.page || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (link.dataset.loading) return;
+  link.dataset.loading = 'yes';
+  unfoldProof(link).catch(() => {
+    link.dataset.page = 'yes';
+    link.click();
+  }).finally(() => { delete link.dataset.loading; });
+});
