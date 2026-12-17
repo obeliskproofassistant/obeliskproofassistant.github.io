@@ -542,7 +542,7 @@ fun htCompactSymTips (page : string) : string =
     - Pi types:   Pi (x : A) -> B(x)    (Dependent function type)
     - Sigma types: Sigma (x : A) * B(x)   (Dependent pair type)
     - Equality:   Id A x y              (Type depending on values x and y)
-    - Sorts:      LargeType i, SmallType i, Set, Class, Prop (FACTBOOK, "Four meanings of Type")
+    - Sorts:      LargeType i, SmallType i, SetSort, Class, Prop (FACTBOOK, "Four meanings of Type")
 **)
 
 (* [WHY] Selected checking (tools/check_selected.sh, shared/libs/check_selection.ML): the driver sets
@@ -553,11 +553,14 @@ val mktd3CheckSelection : (string -> bool) option ref = ref NONE;
 structure DependentSyntax =
 struct
 
-  (* [WHY] The words for the type hierarchies are written once, here: the lexer reads them, the
+  (* [WHY] The words for the type hierarchies and for the sort of sets are written once, here: the lexer reads them, the
      printer writes them and shared/libs/notation.ML names them (principle 7). "Type" alone is the sort of
-     all types (FACTBOOK, "Four meanings of Type"); it is not a sort of the calculus. *)
+     all types (FACTBOOK, "Four meanings of Type"); it is not a sort of the calculus.
+     The sort TSet is not written Set: that is the predicate Const "Set" ("is a set"), and printed
+     text must say which of the two is meant (#8431). *)
   val largeTypeWord = "LargeType"
   val smallTypeWord = "SmallType"
+  val setSortWord = "SetSort"
 
   datatype Term =
       Universe of int                        (* large types LargeType 0, LargeType 1, ...; checker rejects negative indices *)
@@ -655,7 +658,7 @@ struct
       Universe i => largeTypeWord ^ " " ^ Int.toString i
     | SmallUniverse i => smallTypeWord ^ " " ^ Int.toString i
     | TProp => "Prop"
-    | TSet => "Set"
+    | TSet => setSortWord
     | TClass => "Class"
     | TNat => "Nat"
     | TSum (a, b) => "(Sum " ^ termToString a ^ " " ^ termToString b ^ ")"
@@ -720,7 +723,7 @@ struct
     | KW_Sum | KW_inl | KW_inr | KW_sum_rec | KW_Tree | KW_leaf | KW_branch | KW_tree_rec
     | KW_List | KW_nil | KW_cons | KW_list_rec
     | KW_transport | KW_nat_rec
-    | KW_Type | KW_SmallType | KW_Set | KW_Class | KW_Prop | KW_Nat | KW_succ | KW_fst | KW_snd | KW_pair
+    | KW_Type | KW_SmallType | KW_SetSort | KW_Class | KW_Prop | KW_Nat | KW_succ | KW_fst | KW_snd | KW_pair
     | COLON | EQUALS | DARROW | ARROW | STAR | LPAREN | RPAREN | LBRACE | RBRACE | BAR | COMMA | SEMICOLON
     | IDENT of string
     | INT_LIT of int
@@ -802,6 +805,7 @@ struct
                 let val (id, rest) = lexIdent (c :: cs) in
                   if id = DependentSyntax.largeTypeWord then loop rest (KW_Type :: acc) else
                   if id = DependentSyntax.smallTypeWord then loop rest (KW_SmallType :: acc) else
+                  if id = DependentSyntax.setSortWord then loop rest (KW_SetSort :: acc) else
                   case id of
                     "val" => loop rest (KW_val :: acc)
                   | "fun" => loop rest (KW_fun :: acc)
@@ -818,7 +822,6 @@ struct
                   | "exists" => loop rest (KW_exists :: acc)
                   | "Id" => loop rest (KW_Id :: acc)
                   | "refl" => loop rest (KW_refl :: acc)
-                  | "Set" => loop rest (KW_Set :: acc)
                   | "Class" => loop rest (KW_Class :: acc)
                   | "Prop" => loop rest (KW_Prop :: acc)
                   | "Nat" => loop rest (KW_Nat :: acc)
@@ -961,7 +964,7 @@ struct
           INT_LIT i =>
             let val (_, rest) = advance ts in (SmallUniverse i, rest) end
         | _ => (SmallUniverse 0, ts))
-    | KW_Set :: ts => (TSet, ts)
+    | KW_SetSort :: ts => (TSet, ts)
     | KW_Class :: ts => (TClass, ts)
     | KW_Prop :: ts => (TProp, ts)
     | KW_Nat :: ts => (TNat, ts)
@@ -4546,7 +4549,7 @@ struct
         (case findLocal env x of
            SOME {tyvar = SOME v, ...} => I.TyVar v
          | _ => reject ("the type variable " ^ x ^ " is not a parameter of the definition"))
-    | TSet => reject "Set has no run-time representation"
+    | TSet => reject (setSortWord ^ " has no run-time representation")
     | TClass => reject "Class has no run-time representation"
     | TW _ => reject "W-types are not supported"
     | t => reject ("a type that is computed from a value: " ^ show t)
@@ -6338,7 +6341,6 @@ struct
   val globalTheoremContext : Context = [
     ("Nat", Universe 0),
     ("Prop", Universe 0),
-    ("SetSort", Universe 0),
     ("Class", Universe 1),
     (* [WHY] Prop is the sort of propositions, not a type of truth values: atoms are
        Prop-valued (In x y : Prop), and True / False are the only truth constants (top and
