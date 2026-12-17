@@ -116,6 +116,9 @@ def outline_errors(path):
             destination = href if href.startswith("symbols/") else "symbols/"
         elif system == "MKTD1" and kind in ("Notation", "Judgement"):
             destination = f"symbols/{name}.html"
+        elif system == "MKTD1" and kind == "Rul" and name.startswith("P"):
+            # a constructor of the kernel's proof type; PInCtx_prf has a page name of its own
+            destination = href if href.startswith("proofs/rule_") else "proofs/rule_"
         elif system == "MKTD1":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
