@@ -18,9 +18,9 @@ it only when the user names it or approves.
 ## Rules for this repository
 
 - Use one URL per resource. When a path changes, update every caller and remove the old file, redirect, and sitemap entry. Add backward compatibility only when explicitly requested.
-- Name each calculus explicitly as MKTD1, MKTD2, MKTD3, and name all that apply. Every page that offers a choice of system (outlines, entries, syntaxes, rules, models, catmodels, decisions, glossary, tutorials, database, references) lists all three; NBGT and BASE (frozen) are listed on the outlines, entries, syntaxes, rules, models and database pages (`formalisations/` is the exception: it offers Rocq and Lean, not a system); the theories ZFCT, ROCQ and LEAN, which have no kernel here and so no outline, entries or database page, are listed last, in this order, on the syntaxes, rules, models, catmodels, glossary and decisions pages; MKTD2 pages are under `MKTD2/` (the MKTD3 generator writes them, `tools/publish_pages.py` places them).
+- Name each calculus explicitly as MKTD1, MKTD2, MKTD3, and name all that apply. Every page that offers a choice of system (outlines, entries, syntaxes, rules, models, catmodels, decisions, glossary, tutorials, database, references) lists all three; NBGT and BASE (frozen) are listed on the outlines, entries, syntaxes, rules, models and database pages (`formalisations/` is the exception: it offers Rocq and Lean, not a system); the theories ZFCT, ROCQ and LEAN, which have no kernel here, are listed last, in this order, on the syntaxes, rules, models, catmodels, glossary and decisions pages, and ZFCT also on the outlines, entries and database pages; MKTD2 pages are under `MKTD2/` (the MKTD3 generator writes them, `tools/publish_pages.py` places them).
 
-- Never edit `NBGT/`, `BASE/`, `MKTD1/`, `MKTD2/`, `MKTD3/` or `generated/` by hand.
+- Never edit `NBGT/`, `BASE/`, `MKTD1/`, `MKTD2/`, `MKTD3/`, `ZFCT/` or `generated/` by hand.
 - When reading formulas, prefer the text mirrors `generated/*.txt` over the multi-megabyte HTML
   pages.
 - Hand-written pages must not state counts or "verified" status; link to generated pages instead.
