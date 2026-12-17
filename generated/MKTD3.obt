@@ -7,6 +7,90 @@
 # The statements are written in the notation of the outline and have no proofs here;
 # ./obelisk compile does not read this notation.
 
+# = Rules
+
+# The rules of the types that .nbg files use. Not written yet: Nat, SetSort, Sum, List, Tree, W and the universes.
+
+# A proposition is a type; its elements are its proofs.
+Type Prop
+  Formation
+    Prop : type ;
+    (P : Prop) |- P : type ;
+End ;
+
+Type Class
+  Formation
+    Class : type ;
+End ;
+
+# for all, implies: B is a family of propositions.
+# Forall stands before Pi: every proposition is a type, so the rules of Pi also fit a function whose
+# values are proofs. The checker takes the first rules that fit, and these give it the type Forall.
+Type Forall (A : type) (B(x : A) : Prop)
+  Formation
+    (Forall (x : A) -> (B x)) : Prop ;
+  Introduction
+    (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Forall (x : A) -> (B x)) ;
+  Elimination
+    (f : (Forall (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) = (b a) : (B a) ;
+  Uniqueness
+    (f : (Forall (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) = f : (Forall (x : A) -> (B x)) ;
+End ;
+
+# functions: B is a family of types
+Type Pi (A : type) (B(x : A) : type)
+  Formation
+    (Pi (x : A) -> (B x)) : type ;
+  Introduction
+    (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) = (b a) : (B a) ;
+  Uniqueness
+    (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) = f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# and, pairs
+Type Sigma
+  Formation
+    (A : Prop) (B(x : A) : Prop) |- (Sigma (x : A) * (B x)) : Prop ;
+    (A : type) (B(x : A) : type) |- (Sigma (x : A) * (B x)) : type ;
+  Introduction
+    (A : type) (B(x : A) : type) (a : A) (b : (B a))
+      |- (pair (x. (B x)) a b) : (Sigma (x : A) * (B x)) ;
+  Elimination
+    (A : type) (B(x : A) : type) (p : (Sigma (x : A) * (B x))) |- (fst p) : A ;
+    (A : type) (B(x : A) : type) (p : (Sigma (x : A) * (B x))) |- (snd p) : (B (fst p)) ;
+  Computation
+    (A : type) (B(x : A) : type) (a : A) (b : (B a)) |- (fst (pair (x. (B x)) a b)) = a : A ;
+    (A : type) (B(x : A) : type) (a : A) (b : (B a)) |- (snd (pair (x. (B x)) a b)) = b : (B a) ;
+End ;
+
+# equality
+Type Id (A : type)
+  Formation
+    (x : A) (y : A) |- (Id A x y) : Prop ;
+  Introduction
+    (x : A) |- (refl x) : (Id A x x) ;
+  Elimination
+    (P(z : A) : Prop) (x : A) (y : A) (e : (Id A x y)) (p : (P x))
+      |- (transport A (z. (P z)) x y e p) : (P y) ;
+  Computation
+    (P(z : A) : Prop) (x : A) (p : (P x))
+      |- (transport A (z. (P z)) x x (refl x) p) = p : (P x) ;
+End ;
+
 # = Judgements
 
 Judgement typing-colon   # Typing colon (:)
