@@ -27,6 +27,7 @@ val g_esc                                        = "\027"; (* U+001B control cha
 val g_copyright_sign                             = "\194\169"; (* U+00A9 COPYRIGHT SIGN *)
 val g_left_pointing_double_angle_quotation_mark  = "\194\171"; (* U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK *)
 val g_not_sign                                   = "\194\172"; (* U+00AC NOT SIGN *)
+val g_section_sign                               = "\194\167"; (* U+00A7 SECTION SIGN *)
 val g_middle_dot                                 = "\194\183"; (* U+00B7 MIDDLE DOT *)
 val g_right_pointing_double_angle_quotation_mark = "\194\187"; (* U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK *)
 val g_multiplication_sign                        = "\195\151"; (* U+00D7 MULTIPLICATION SIGN *)
