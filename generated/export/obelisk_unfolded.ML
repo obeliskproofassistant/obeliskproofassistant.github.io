@@ -6580,7 +6580,11 @@ struct
   fun inClass z a p q = asT (In z a) (asT (unfoldStatement (In z a)) (Pair (p, q)))
   (* s : Subset a b and h : z in a give z in b *)
   fun useSubset a b s z h = App (App (unfolded (Subset a b) s, z), h)
-  fun isSetBy z a h = asT (IsSet z) (ExIntro ("Y", TClass, In z (Var "Y")) a h)
+  (* [WHY] The search cites the named facts instead of proving them again in each proof: thm_a06 and
+     thm_a07 (a or b from a, from b) of logic.nbg, thm_member_is_set (an element is a set) of
+     set_axioms.nbg; every file with a tactic proof comes after both. *)
+  fun citeOrIntro a b left t = apply (Const (if left then "thm_a06" else "thm_a07")) [a, b, t]
+  fun citeMemberIsSet z a h = apply (Const "thm_member_is_set") [z, a, h]
   (* equal members: p proves forall z. z in x <-> z in y *)
   fun byExtensionality x y p = apply (Const "axm_extensionality") [x, y, p]
 
@@ -6693,7 +6697,7 @@ struct
                     IsOr (a1, a2) =>
                       let
                         val h = new "h"
-                        fun through left a' = (Lam (h, a', App (open' t p, asT a (orIntro a1 a2 left (Var h)))), Impl a' b)
+                        fun through left a' = (Lam (h, a', App (open' t p, asT a (citeOrIntro a1 a2 left (Var h)))), Impl a' b)
                       in SOME (go n cs (through true a1 :: through false a2 :: rest) g) end
                   | IsAnd (a1, a2) =>
                       let
@@ -6707,8 +6711,8 @@ struct
       and goalSteps n cs hs g shape =
         case shape of
           IsOr (a, b) =>
-            [fn () => Option.map (fn p => asT g (orIntro a b true p)) (go (n - 1) cs hs a),
-             fn () => Option.map (fn p => asT g (orIntro a b false p)) (go (n - 1) cs hs b)]
+            [fn () => Option.map (fn p => asT g (citeOrIntro a b true p)) (go (n - 1) cs hs a),
+             fn () => Option.map (fn p => asT g (citeOrIntro a b false p)) (go (n - 1) cs hs b)]
         | IsExists (x, s, b) =>
             if s = TClass then
               List.map (fn c => fn () =>
@@ -6717,7 +6721,7 @@ struct
         | _ => (case g of
                   App (Const "Set", z) =>
                     [fn () => case List.find (fn (_, t) => case t of App (App (Const "In", z'), _) => z' = z | _ => false) hs of
-                                SOME (p, App (App (Const "In", _), a)) => SOME (isSetBy z a p)
+                                SOME (p, App (App (Const "In", _), a)) => SOME (citeMemberIsSet z a p)
                               | _ => NONE]
                 | _ => [])
       and hypSteps n cs hs g =
