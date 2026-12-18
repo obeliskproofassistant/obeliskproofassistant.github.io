@@ -11,7 +11,7 @@
 
 Agent-friendly Markdown edition generated directly from `set_theory_prover/program/mktd3/library/verified_theorems.ML` via `MKTD3_html_generator.ML` for **MKTD3**.
 
-- **At generation time:** 374/374 Mechanically Type-Checked Records (321 Derived Theorems, 46 Conservative Definitions, 7 Irreducible MK/NBG Axioms).
+- **At generation time:** 379/379 Mechanically Type-Checked Records (326 Derived Theorems, 46 Conservative Definitions, 7 Irreducible MK/NBG Axioms).
 - **Machine-Readable JSON Database:** [MKTD3_library.json](MKTD3_library.json)
 - **MKTD1: all entries (Markdown):** [MKTD1_entries.md](MKTD1_entries.md)
 
@@ -1035,8 +1035,8 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-114 `thm_dunaev_rel_comp_assoc_proj` (Derived)
 
 - **Identifier:** `thm_dunaev_rel_comp_assoc_proj` (`NBG-114`, kind: `Derived`)
-- **Statement (Unicode):** `Π(R:Class), Π(S:Class), Π(T:Class), Π(x:Class), Π(w:Class), ((∃(v:Class)(((∃(u:Class)(((DOPair(x, u) ∈ R) × (DOPair(u, v) ∈ S)))) × (DOPair(v, w) ∈ T)))) → ∃(u:Class)(((DOPair(x, u) ∈ R) × (∃(v:Class)(((DOPair(u, v) ∈ S) × (DOPair(v, w) ∈ T)))))))`
-- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), Pi(T:Class), Pi(x:Class), Pi(w:Class), ((exists(v:Class)(((exists(u:Class)(((DOPair(x, u) in R) * (DOPair(u, v) in S)))) * (DOPair(v, w) in T)))) -> exists(u:Class)(((DOPair(x, u) in R) * (exists(v:Class)(((DOPair(u, v) in S) * (DOPair(v, w) in T)))))))`
+- **Statement (Unicode):** `Π(R:Class), Π(S:Class), Π(T:Class), Π(x:Class), Π(w:Class), ((∃(v:Class)(((∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, v) ∈ S)))) × (DOPair(v, w) ∈ T)))) → ∃(u:Class)(((DOPair(x, u) ∈ R) × (∃(x:Class)(((DOPair(u, x) ∈ S) × (DOPair(x, w) ∈ T)))))))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), Pi(T:Class), Pi(x:Class), Pi(w:Class), ((exists(v:Class)(((exists(x1:Class)(((DOPair(x, x1) in R) * (DOPair(x1, v) in S)))) * (DOPair(v, w) in T)))) -> exists(u:Class)(((DOPair(x, u) in R) * (exists(x:Class)(((DOPair(u, x) in S) * (DOPair(x, w) in T)))))))`
 - **Proof Term:** `(λ(R:Class). (λ(S:Class). (λ(T:Class). (λ(x:Class). (λ(w:Class). (λ(hComp:∃(v:Class)(((∃(u:Class)(((DOPair(x, u) ∈ R) × (DOPair(u, v) ∈ S)))) × (DOPair(v, w) ∈ T)))). ((hComp ∃(u:Class)(((DOPair(x, u) ∈ R) × (∃(v:Class)(((DOPair(u, v) ∈ S) × (DOPair(v, w) ∈ T))))))) (λ(v:Class). (λ(hv:((∃(u:Class)(((DOPair(x, u) ∈ R) × (DOPair(u, v) ∈ S)))) × (DOPair(v, w) ∈ T))). ((fst(hv) ∃(u:Class)(((DOPair(x, u) ∈ R) × (∃(v:Class)(((DOPair(u, v) ∈ S) × (DOPair(v, w) ∈ T))))))) (λ(u:Class). (λ(hu:((DOPair(x, u) ∈ R) × (DOPair(u, v) ∈ S))). (λ(C:Prop). (λ(k:Π(x1:Class), (((DOPair(x, x1) ∈ R) × (∃(v:Class)(((DOPair(x1, v) ∈ S) × (DOPair(v, w) ∈ T))))) → C)). ((k u) ⟨fst(hu), (λ(C:Prop). (λ(k:Π(x:Class), (((DOPair(u, x) ∈ S) × (DOPair(x, w) ∈ T)) → C)). ((k v) ⟨snd(hu), snd(hv)⟩)))⟩)))))))))))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
@@ -2310,1071 +2310,1116 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-256 `def_at_most_one` (Definitional)
+### NBG-256 `thm_class_map_func` (Derived)
 
-- **Identifier:** `def_at_most_one` (`NBG-256`, kind: `Definitional`)
+- **Identifier:** `thm_class_map_func` (`NBG-256`, kind: `Derived`)
+- **Statement (Unicode):** `Π(f:Class), Π(A:Class), Π(B:Class), ((f : A → B) → function(f))`
+- **Statement (ASCII):** `Pi(f:Class), Pi(A:Class), Pi(B:Class), ((f : A -> B) -> function(f))`
+- **Proof Term:** `(λ(f:Class). (λ(A:Class). (λ(B:Class). (λ(m:(f : A → B)). fst(let asT:(function(f) × ((∀(p∈f)(∃(x∈A)(∃(y∈B)((p = DOPair(x, y)))))) × (∀(x∈A)(∃(y∈B)((DOPair(x, y) ∈ f)))))) = m in asT)))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-257 `thm_class_map_total` (Derived)
+
+- **Identifier:** `thm_class_map_total` (`NBG-257`, kind: `Derived`)
+- **Statement (Unicode):** `Π(f:Class), Π(A:Class), Π(B:Class), ((f : A → B) → ∀(x∈A)(∃(y∈B)((DOPair(x, y) ∈ f))))`
+- **Statement (ASCII):** `Pi(f:Class), Pi(A:Class), Pi(B:Class), ((f : A -> B) -> forall(x in A)(exists(y in B)((DOPair(x, y) in f))))`
+- **Proof Term:** `(λ(f:Class). (λ(A:Class). (λ(B:Class). (λ(m:(f : A → B)). snd(snd(let asT:(function(f) × ((∀(p∈f)(∃(x∈A)(∃(y∈B)((p = DOPair(x, y)))))) × (∀(x∈A)(∃(y∈B)((DOPair(x, y) ∈ f)))))) = m in asT))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-258 `def_at_most_one` (Definitional)
+
+- **Identifier:** `def_at_most_one` (`NBG-258`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(P:(Class → Prop)), (AtMostOne(P) ↔ (Π(x:Class), Π(u:Class), ((P x) → ((P u) → (x = u)))))`
 - **Statement (ASCII):** `Pi(P:(Class -> Prop)), (AtMostOne(P) <-> (Pi(x:Class), Pi(u:Class), ((P x) -> ((P u) -> (x = u)))))`
 - **Proof Term:** `(λ(P:(Class → Prop)). ⟨(λ(h:AtMostOne(P)). h), (λ(h:AtMostOne(P)). h)⟩)`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-257 `def_injective` (Definitional)
+### NBG-259 `def_injective` (Definitional)
 
-- **Identifier:** `def_injective` (`NBG-257`, kind: `Definitional`)
+- **Identifier:** `def_injective` (`NBG-259`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(F:Class), (Injective(F) ↔ (Π(y:Class), AtMostOne((λ(x:Class). (DOPair(x, y) ∈ F)))))`
 - **Statement (ASCII):** `Pi(F:Class), (Injective(F) <-> (Pi(y:Class), AtMostOne((fun (x:Class). (DOPair(x, y) in F)))))`
 - **Proof Term:** `(λ(F:Class). ⟨(λ(h:Injective(F)). h), (λ(h:Injective(F)). h)⟩)`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-258 `def_class_injection` (Definitional)
+### NBG-260 `def_class_injection` (Definitional)
 
-- **Identifier:** `def_class_injection` (`NBG-258`, kind: `Definitional`)
+- **Identifier:** `def_class_injection` (`NBG-260`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(F:Class), (ClassInjection(F) ↔ (ClassFunction(F) × Injective(F)))`
 - **Statement (ASCII):** `Pi(F:Class), (ClassInjection(F) <-> (ClassFunction(F) * Injective(F)))`
 - **Proof Term:** `(λ(F:Class). ⟨(λ(h:ClassInjection(F)). h), (λ(h:ClassInjection(F)). h)⟩)`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-259 `def_card_less_eq` (Definitional)
+### NBG-261 `def_card_less_eq` (Definitional)
 
-- **Identifier:** `def_card_less_eq` (`NBG-259`, kind: `Definitional`)
+- **Identifier:** `def_card_less_eq` (`NBG-261`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ≼ B) ↔ (∃(G:Class)(((G : A → B) × Injective(G)))))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A <= B) <-> (exists(G:Class)(((G : A -> B) * Injective(G)))))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). ⟨(λ(h:(A ≼ B)). h), (λ(h:(A ≼ B)). h)⟩))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-260 `def_or` (Definitional)
+### NBG-262 `def_or` (Definitional)
 
-- **Identifier:** `def_or` (`NBG-260`, kind: `Definitional`)
+- **Identifier:** `def_or` (`NBG-262`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(A:Prop), Π(B:Prop), ((A ∨ B) ↔ (Π(C:Prop), ((A → C) → ((B → C) → C))))`
 - **Statement (ASCII):** `Pi(A:Prop), Pi(B:Prop), ((A \/ B) <-> (Pi(C:Prop), ((A -> C) -> ((B -> C) -> C))))`
 - **Proof Term:** `(λ(A:Prop). (λ(B:Prop). ⟨(λ(h:(A ∨ B)). h), (λ(h:(A ∨ B)). h)⟩))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-261 `def_complement` (Definitional)
+### NBG-263 `def_complement` (Definitional)
 
-- **Identifier:** `def_complement` (`NBG-261`, kind: `Definitional`)
+- **Identifier:** `def_complement` (`NBG-263`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(A:Class), (Complement(A) = Kappa((λ(c:Class). ((c ∈ A) → 𝟘))))`
 - **Statement (ASCII):** `Pi(A:Class), (Complement(A) = Kappa((fun (c:Class). ((c in A) -> Void))))`
 - **Proof Term:** `(λ(A:Class). refl(Complement(A)))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-262 `def_difference` (Definitional)
+### NBG-264 `def_difference` (Definitional)
 
-- **Identifier:** `def_difference` (`NBG-262`, kind: `Definitional`)
+- **Identifier:** `def_difference` (`NBG-264`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), (Difference(A, B) = Kappa((λ(d:Class). ((d ∈ A) × ((d ∈ B) → 𝟘)))))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), (Difference(A, B) = Kappa((fun (d:Class). ((d in A) * ((d in B) -> Void)))))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). refl(Difference(A, B))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-263 `def_rel_converse` (Definitional)
+### NBG-265 `def_rel_converse` (Definitional)
 
-- **Identifier:** `def_rel_converse` (`NBG-263`, kind: `Definitional`)
+- **Identifier:** `def_rel_converse` (`NBG-265`, kind: `Definitional`)
 - **Statement (Unicode):** `Π(R:Class), (RelConverse(R) = Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (DOPair(y, x) ∈ R)))))))`
 - **Statement (ASCII):** `Pi(R:Class), (RelConverse(R) = Kappa((fun (p:Class). exists(x:Class)(exists(y:Class)(((p = DOPair(x, y)) * (DOPair(y, x) in R)))))))`
 - **Proof Term:** `(λ(R:Class). refl(RelConverse(R)))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-264 `thm_inter_comm` (Derived)
+### NBG-266 `thm_inter_comm` (Derived)
 
-- **Identifier:** `thm_inter_comm` (`NBG-264`, kind: `Derived`)
+- **Identifier:** `thm_inter_comm` (`NBG-266`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ∩ B) = (B ∩ A))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A n* B) = (B n* A))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality((A ∩ B), (B ∩ A)) let asT:Π(z:Class), ((z ∈ (A ∩ B)) ↔ (z ∈ (B ∩ A))) = let asT:Π(z:Class), ((z ∈ (A ∩ B)) ↔ (z ∈ (B ∩ A))) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∩ B)) ↔ (z_1 ∈ (B ∩ A))) = let asT:(((z_1 ∈ (A ∩ B)) → (z_1 ∈ (B ∩ A))) × ((z_1 ∈ (B ∩ A)) → (z_1 ∈ (A ∩ B)))) = ⟨let asT:((z_1 ∈ (A ∩ B)) → (z_1 ∈ (B ∩ A))) = (λ(h_2:(z_1 ∈ (A ∩ B))). let asT:(z_1 ∈ (B ∩ A)) = let asT:((z_1 ∈ B) × (z_1 ∈ A)) = ⟨snd(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = h_2 in asT), fst(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = h_2 in asT)⟩ in asT in asT) in asT, let asT:((z_1 ∈ (B ∩ A)) → (z_1 ∈ (A ∩ B))) = (λ(h_3:(z_1 ∈ (B ∩ A))). let asT:(z_1 ∈ (A ∩ B)) = let asT:((z_1 ∈ A) × (z_1 ∈ B)) = ⟨snd(let asT:((z_1 ∈ B) × (z_1 ∈ A)) = h_3 in asT), fst(let asT:((z_1 ∈ B) × (z_1 ∈ A)) = h_3 in asT)⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-265 `thm_union_comm` (Derived)
+### NBG-267 `thm_union_comm` (Derived)
 
-- **Identifier:** `thm_union_comm` (`NBG-265`, kind: `Derived`)
+- **Identifier:** `thm_union_comm` (`NBG-267`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ∪ B) = (B ∪ A))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A u+ B) = (B u+ A))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality((A ∪ B), (B ∪ A)) let asT:Π(z:Class), ((z ∈ (A ∪ B)) ↔ (z ∈ (B ∪ A))) = let asT:Π(z:Class), ((z ∈ (A ∪ B)) ↔ (z ∈ (B ∪ A))) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∪ B)) ↔ (z_1 ∈ (B ∪ A))) = let asT:(((z_1 ∈ (A ∪ B)) → (z_1 ∈ (B ∪ A))) × ((z_1 ∈ (B ∪ A)) → (z_1 ∈ (A ∪ B)))) = ⟨let asT:((z_1 ∈ (A ∪ B)) → (z_1 ∈ (B ∪ A))) = (λ(h_2:(z_1 ∈ (A ∪ B))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ B) → C) → C)) = h_2 in asT (z_1 ∈ (B ∪ A))) (λ(h_3:(z_1 ∈ A)). let asT:(z_1 ∈ (B ∪ A)) = (λ(C:Prop). (λ(l%:((z_1 ∈ B) → C)). (λ(r%:((z_1 ∈ A) → C)). (r% h_3)))) in asT)) (λ(h_4:(z_1 ∈ B)). let asT:(z_1 ∈ (B ∪ A)) = (λ(C:Prop). (λ(l%:((z_1 ∈ B) → C)). (λ(r%:((z_1 ∈ A) → C)). (l% h_4)))) in asT))) in asT, let asT:((z_1 ∈ (B ∪ A)) → (z_1 ∈ (A ∪ B))) = (λ(h_7:(z_1 ∈ (B ∪ A))). (((let asT:Π(C:Prop), (((z_1 ∈ B) → C) → (((z_1 ∈ A) → C) → C)) = h_7 in asT (z_1 ∈ (A ∪ B))) (λ(h_8:(z_1 ∈ B)). let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (r% h_8)))) in asT)) (λ(h_9:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (l% h_9)))) in asT))) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-266 `thm_inter_assoc_eq` (Derived)
+### NBG-268 `thm_inter_assoc_eq` (Derived)
 
-- **Identifier:** `thm_inter_assoc_eq` (`NBG-266`, kind: `Derived`)
+- **Identifier:** `thm_inter_assoc_eq` (`NBG-268`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), (((A ∩ B) ∩ C) = (A ∩ (B ∩ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), (((A n* B) n* C) = (A n* (B n* C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (axm_extensionality(((A ∩ B) ∩ C), (A ∩ (B ∩ C))) let asT:Π(z:Class), ((z ∈ ((A ∩ B) ∩ C)) ↔ (z ∈ (A ∩ (B ∩ C)))) = let asT:Π(z:Class), ((z ∈ ((A ∩ B) ∩ C)) ↔ (z ∈ (A ∩ (B ∩ C)))) = (λ(z_1:Class). let asT:((z_1 ∈ ((A ∩ B) ∩ C)) ↔ (z_1 ∈ (A ∩ (B ∩ C)))) = let asT:(((z_1 ∈ ((A ∩ B) ∩ C)) → (z_1 ∈ (A ∩ (B ∩ C)))) × ((z_1 ∈ (A ∩ (B ∩ C))) → (z_1 ∈ ((A ∩ B) ∩ C)))) = ⟨let asT:((z_1 ∈ ((A ∩ B) ∩ C)) → (z_1 ∈ (A ∩ (B ∩ C)))) = (λ(h_2:(z_1 ∈ ((A ∩ B) ∩ C))). let asT:(z_1 ∈ (A ∩ (B ∩ C))) = let asT:((z_1 ∈ A) × (z_1 ∈ (B ∩ C))) = ⟨fst(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = fst(let asT:((z_1 ∈ (A ∩ B)) × (z_1 ∈ C)) = h_2 in asT) in asT), let asT:(z_1 ∈ (B ∩ C)) = let asT:((z_1 ∈ B) × (z_1 ∈ C)) = ⟨snd(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = fst(let asT:((z_1 ∈ (A ∩ B)) × (z_1 ∈ C)) = h_2 in asT) in asT), snd(let asT:((z_1 ∈ (A ∩ B)) × (z_1 ∈ C)) = h_2 in asT)⟩ in asT in asT⟩ in asT in asT) in asT, let asT:((z_1 ∈ (A ∩ (B ∩ C))) → (z_1 ∈ ((A ∩ B) ∩ C))) = (λ(h_3:(z_1 ∈ (A ∩ (B ∩ C)))). let asT:(z_1 ∈ ((A ∩ B) ∩ C)) = let asT:((z_1 ∈ (A ∩ B)) × (z_1 ∈ C)) = ⟨let asT:(z_1 ∈ (A ∩ B)) = let asT:((z_1 ∈ A) × (z_1 ∈ B)) = ⟨fst(let asT:((z_1 ∈ A) × (z_1 ∈ (B ∩ C))) = h_3 in asT), fst(let asT:((z_1 ∈ B) × (z_1 ∈ C)) = snd(let asT:((z_1 ∈ A) × (z_1 ∈ (B ∩ C))) = h_3 in asT) in asT)⟩ in asT in asT, snd(let asT:((z_1 ∈ B) × (z_1 ∈ C)) = snd(let asT:((z_1 ∈ A) × (z_1 ∈ (B ∩ C))) = h_3 in asT) in asT)⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT))))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-267 `thm_union_assoc` (Derived)
+### NBG-269 `thm_union_assoc` (Derived)
 
-- **Identifier:** `thm_union_assoc` (`NBG-267`, kind: `Derived`)
+- **Identifier:** `thm_union_assoc` (`NBG-269`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), (((A ∪ B) ∪ C) = (A ∪ (B ∪ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), (((A u+ B) u+ C) = (A u+ (B u+ C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (axm_extensionality(((A ∪ B) ∪ C), (A ∪ (B ∪ C))) let asT:Π(z:Class), ((z ∈ ((A ∪ B) ∪ C)) ↔ (z ∈ (A ∪ (B ∪ C)))) = let asT:Π(z:Class), ((z ∈ ((A ∪ B) ∪ C)) ↔ (z ∈ (A ∪ (B ∪ C)))) = (λ(z_1:Class). let asT:((z_1 ∈ ((A ∪ B) ∪ C)) ↔ (z_1 ∈ (A ∪ (B ∪ C)))) = let asT:(((z_1 ∈ ((A ∪ B) ∪ C)) → (z_1 ∈ (A ∪ (B ∪ C)))) × ((z_1 ∈ (A ∪ (B ∪ C))) → (z_1 ∈ ((A ∪ B) ∪ C)))) = ⟨let asT:((z_1 ∈ ((A ∪ B) ∪ C)) → (z_1 ∈ (A ∪ (B ∪ C)))) = (λ(h_2:(z_1 ∈ ((A ∪ B) ∪ C))). (((let asT:Π(C1:Prop), (((z_1 ∈ (A ∪ B)) → C1) → (((z_1 ∈ C) → C1) → C1)) = h_2 in asT (z_1 ∈ (A ∪ (B ∪ C)))) (λ(h_3:(z_1 ∈ (A ∪ B))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ B) → C) → C)) = h_3 in asT (z_1 ∈ (A ∪ (B ∪ C)))) (λ(h_5:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∪ (B ∪ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ (B ∪ C)) → C1)). (l% h_5)))) in asT)) (λ(h_6:(z_1 ∈ B)). let asT:(z_1 ∈ (A ∪ (B ∪ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ (B ∪ C)) → C1)). (r% let asT:(z_1 ∈ (B ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ B) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (l% h_6)))) in asT)))) in asT)))) (λ(h_4:(z_1 ∈ C)). let asT:(z_1 ∈ (A ∪ (B ∪ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ (B ∪ C)) → C1)). (r% let asT:(z_1 ∈ (B ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ B) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (r% h_4)))) in asT)))) in asT))) in asT, let asT:((z_1 ∈ (A ∪ (B ∪ C))) → (z_1 ∈ ((A ∪ B) ∪ C))) = (λ(h_12:(z_1 ∈ (A ∪ (B ∪ C)))). (((let asT:Π(C1:Prop), (((z_1 ∈ A) → C1) → (((z_1 ∈ (B ∪ C)) → C1) → C1)) = h_12 in asT (z_1 ∈ ((A ∪ B) ∪ C))) (λ(h_13:(z_1 ∈ A)). let asT:(z_1 ∈ ((A ∪ B) ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ (A ∪ B)) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (l% let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (l% h_13)))) in asT)))) in asT)) (λ(h_14:(z_1 ∈ (B ∪ C))). (((let asT:Π(C1:Prop), (((z_1 ∈ B) → C1) → (((z_1 ∈ C) → C1) → C1)) = h_14 in asT (z_1 ∈ ((A ∪ B) ∪ C))) (λ(h_15:(z_1 ∈ B)). let asT:(z_1 ∈ ((A ∪ B) ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ (A ∪ B)) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (l% let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (r% h_15)))) in asT)))) in asT)) (λ(h_16:(z_1 ∈ C)). let asT:(z_1 ∈ ((A ∪ B) ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ (A ∪ B)) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (r% h_16)))) in asT))))) in asT⟩ in asT in asT) in asT in asT))))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-268 `thm_inter_idem` (Derived)
+### NBG-270 `thm_inter_idem` (Derived)
 
-- **Identifier:** `thm_inter_idem` (`NBG-268`, kind: `Derived`)
+- **Identifier:** `thm_inter_idem` (`NBG-270`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∩ A) = A)`
 - **Statement (ASCII):** `Pi(A:Class), ((A n* A) = A)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∩ A), A) let asT:Π(z:Class), ((z ∈ (A ∩ A)) ↔ (z ∈ A)) = let asT:Π(z:Class), ((z ∈ (A ∩ A)) ↔ (z ∈ A)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∩ A)) ↔ (z_1 ∈ A)) = let asT:(((z_1 ∈ (A ∩ A)) → (z_1 ∈ A)) × ((z_1 ∈ A) → (z_1 ∈ (A ∩ A)))) = ⟨let asT:((z_1 ∈ (A ∩ A)) → (z_1 ∈ A)) = (λ(h_2:(z_1 ∈ (A ∩ A))). fst(let asT:((z_1 ∈ A) × (z_1 ∈ A)) = h_2 in asT)) in asT, let asT:((z_1 ∈ A) → (z_1 ∈ (A ∩ A))) = (λ(h_3:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∩ A)) = let asT:((z_1 ∈ A) × (z_1 ∈ A)) = ⟨h_3, h_3⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-269 `thm_union_idem` (Derived)
+### NBG-271 `thm_union_idem` (Derived)
 
-- **Identifier:** `thm_union_idem` (`NBG-269`, kind: `Derived`)
+- **Identifier:** `thm_union_idem` (`NBG-271`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∪ A) = A)`
 - **Statement (ASCII):** `Pi(A:Class), ((A u+ A) = A)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∪ A), A) let asT:Π(z:Class), ((z ∈ (A ∪ A)) ↔ (z ∈ A)) = let asT:Π(z:Class), ((z ∈ (A ∪ A)) ↔ (z ∈ A)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∪ A)) ↔ (z_1 ∈ A)) = let asT:(((z_1 ∈ (A ∪ A)) → (z_1 ∈ A)) × ((z_1 ∈ A) → (z_1 ∈ (A ∪ A)))) = ⟨let asT:((z_1 ∈ (A ∪ A)) → (z_1 ∈ A)) = (λ(h_2:(z_1 ∈ (A ∪ A))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ A) → C) → C)) = h_2 in asT (z_1 ∈ A)) (λ(h_3:(z_1 ∈ A)). h_3)) (λ(h_4:(z_1 ∈ A)). h_4))) in asT, let asT:((z_1 ∈ A) → (z_1 ∈ (A ∪ A))) = (λ(h_5:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∪ A)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ A) → C)). (l% h_5)))) in asT) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-270 `thm_inter_absorbs_union` (Derived)
+### NBG-272 `thm_inter_absorbs_union` (Derived)
 
-- **Identifier:** `thm_inter_absorbs_union` (`NBG-270`, kind: `Derived`)
+- **Identifier:** `thm_inter_absorbs_union` (`NBG-272`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ∩ (A ∪ B)) = A)`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A n* (A u+ B)) = A)`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality((A ∩ (A ∪ B)), A) let asT:Π(z:Class), ((z ∈ (A ∩ (A ∪ B))) ↔ (z ∈ A)) = let asT:Π(z:Class), ((z ∈ (A ∩ (A ∪ B))) ↔ (z ∈ A)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∩ (A ∪ B))) ↔ (z_1 ∈ A)) = let asT:(((z_1 ∈ (A ∩ (A ∪ B))) → (z_1 ∈ A)) × ((z_1 ∈ A) → (z_1 ∈ (A ∩ (A ∪ B))))) = ⟨let asT:((z_1 ∈ (A ∩ (A ∪ B))) → (z_1 ∈ A)) = (λ(h_2:(z_1 ∈ (A ∩ (A ∪ B)))). fst(let asT:((z_1 ∈ A) × (z_1 ∈ (A ∪ B))) = h_2 in asT)) in asT, let asT:((z_1 ∈ A) → (z_1 ∈ (A ∩ (A ∪ B)))) = (λ(h_3:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∩ (A ∪ B))) = let asT:((z_1 ∈ A) × (z_1 ∈ (A ∪ B))) = ⟨h_3, let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (l% h_3)))) in asT⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-271 `thm_union_absorbs_inter` (Derived)
+### NBG-273 `thm_union_absorbs_inter` (Derived)
 
-- **Identifier:** `thm_union_absorbs_inter` (`NBG-271`, kind: `Derived`)
+- **Identifier:** `thm_union_absorbs_inter` (`NBG-273`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ∪ (A ∩ B)) = A)`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A u+ (A n* B)) = A)`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality((A ∪ (A ∩ B)), A) let asT:Π(z:Class), ((z ∈ (A ∪ (A ∩ B))) ↔ (z ∈ A)) = let asT:Π(z:Class), ((z ∈ (A ∪ (A ∩ B))) ↔ (z ∈ A)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∪ (A ∩ B))) ↔ (z_1 ∈ A)) = let asT:(((z_1 ∈ (A ∪ (A ∩ B))) → (z_1 ∈ A)) × ((z_1 ∈ A) → (z_1 ∈ (A ∪ (A ∩ B))))) = ⟨let asT:((z_1 ∈ (A ∪ (A ∩ B))) → (z_1 ∈ A)) = (λ(h_2:(z_1 ∈ (A ∪ (A ∩ B)))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ (A ∩ B)) → C) → C)) = h_2 in asT (z_1 ∈ A)) (λ(h_3:(z_1 ∈ A)). h_3)) (λ(h_4:(z_1 ∈ (A ∩ B))). fst(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = h_4 in asT)))) in asT, let asT:((z_1 ∈ A) → (z_1 ∈ (A ∪ (A ∩ B)))) = (λ(h_5:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∪ (A ∩ B))) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ (A ∩ B)) → C)). (l% h_5)))) in asT) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-272 `thm_inter_distrib_union` (Derived)
+### NBG-274 `thm_inter_distrib_union` (Derived)
 
-- **Identifier:** `thm_inter_distrib_union` (`NBG-272`, kind: `Derived`)
+- **Identifier:** `thm_inter_distrib_union` (`NBG-274`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((A ∩ (B ∪ C)) = ((A ∩ B) ∪ (A ∩ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((A n* (B u+ C)) = ((A n* B) u+ (A n* C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (axm_extensionality((A ∩ (B ∪ C)), ((A ∩ B) ∪ (A ∩ C))) let asT:Π(z:Class), ((z ∈ (A ∩ (B ∪ C))) ↔ (z ∈ ((A ∩ B) ∪ (A ∩ C)))) = let asT:Π(z:Class), ((z ∈ (A ∩ (B ∪ C))) ↔ (z ∈ ((A ∩ B) ∪ (A ∩ C)))) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∩ (B ∪ C))) ↔ (z_1 ∈ ((A ∩ B) ∪ (A ∩ C)))) = let asT:(((z_1 ∈ (A ∩ (B ∪ C))) → (z_1 ∈ ((A ∩ B) ∪ (A ∩ C)))) × ((z_1 ∈ ((A ∩ B) ∪ (A ∩ C))) → (z_1 ∈ (A ∩ (B ∪ C))))) = ⟨let asT:((z_1 ∈ (A ∩ (B ∪ C))) → (z_1 ∈ ((A ∩ B) ∪ (A ∩ C)))) = (λ(h_2:(z_1 ∈ (A ∩ (B ∪ C)))). (((let asT:Π(C1:Prop), (((z_1 ∈ B) → C1) → (((z_1 ∈ C) → C1) → C1)) = snd(let asT:((z_1 ∈ A) × (z_1 ∈ (B ∪ C))) = h_2 in asT) in asT (z_1 ∈ ((A ∩ B) ∪ (A ∩ C)))) (λ(h_3:(z_1 ∈ B)). let asT:(z_1 ∈ ((A ∩ B) ∪ (A ∩ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ (A ∩ B)) → C1)). (λ(r%:((z_1 ∈ (A ∩ C)) → C1)). (l% let asT:(z_1 ∈ (A ∩ B)) = let asT:((z_1 ∈ A) × (z_1 ∈ B)) = ⟨fst(let asT:((z_1 ∈ A) × (z_1 ∈ (B ∪ C))) = h_2 in asT), h_3⟩ in asT in asT)))) in asT)) (λ(h_4:(z_1 ∈ C)). let asT:(z_1 ∈ ((A ∩ B) ∪ (A ∩ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ (A ∩ B)) → C1)). (λ(r%:((z_1 ∈ (A ∩ C)) → C1)). (r% let asT:(z_1 ∈ (A ∩ C)) = let asT:((z_1 ∈ A) × (z_1 ∈ C)) = ⟨fst(let asT:((z_1 ∈ A) × (z_1 ∈ (B ∪ C))) = h_2 in asT), h_4⟩ in asT in asT)))) in asT))) in asT, let asT:((z_1 ∈ ((A ∩ B) ∪ (A ∩ C))) → (z_1 ∈ (A ∩ (B ∪ C)))) = (λ(h_7:(z_1 ∈ ((A ∩ B) ∪ (A ∩ C)))). (((let asT:Π(C1:Prop), (((z_1 ∈ (A ∩ B)) → C1) → (((z_1 ∈ (A ∩ C)) → C1) → C1)) = h_7 in asT (z_1 ∈ (A ∩ (B ∪ C)))) (λ(h_8:(z_1 ∈ (A ∩ B))). let asT:(z_1 ∈ (A ∩ (B ∪ C))) = let asT:((z_1 ∈ A) × (z_1 ∈ (B ∪ C))) = ⟨fst(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = h_8 in asT), let asT:(z_1 ∈ (B ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ B) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (l% snd(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = h_8 in asT))))) in asT⟩ in asT in asT)) (λ(h_9:(z_1 ∈ (A ∩ C))). let asT:(z_1 ∈ (A ∩ (B ∪ C))) = let asT:((z_1 ∈ A) × (z_1 ∈ (B ∪ C))) = ⟨fst(let asT:((z_1 ∈ A) × (z_1 ∈ C)) = h_9 in asT), let asT:(z_1 ∈ (B ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ B) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (r% snd(let asT:((z_1 ∈ A) × (z_1 ∈ C)) = h_9 in asT))))) in asT⟩ in asT in asT))) in asT⟩ in asT in asT) in asT in asT))))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-273 `thm_union_distrib_inter_eq` (Derived)
+### NBG-275 `thm_union_distrib_inter_eq` (Derived)
 
-- **Identifier:** `thm_union_distrib_inter_eq` (`NBG-273`, kind: `Derived`)
+- **Identifier:** `thm_union_distrib_inter_eq` (`NBG-275`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((A ∪ (B ∩ C)) = ((A ∪ B) ∩ (A ∪ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((A u+ (B n* C)) = ((A u+ B) n* (A u+ C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (axm_extensionality((A ∪ (B ∩ C)), ((A ∪ B) ∩ (A ∪ C))) let asT:Π(z:Class), ((z ∈ (A ∪ (B ∩ C))) ↔ (z ∈ ((A ∪ B) ∩ (A ∪ C)))) = let asT:Π(z:Class), ((z ∈ (A ∪ (B ∩ C))) ↔ (z ∈ ((A ∪ B) ∩ (A ∪ C)))) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∪ (B ∩ C))) ↔ (z_1 ∈ ((A ∪ B) ∩ (A ∪ C)))) = let asT:(((z_1 ∈ (A ∪ (B ∩ C))) → (z_1 ∈ ((A ∪ B) ∩ (A ∪ C)))) × ((z_1 ∈ ((A ∪ B) ∩ (A ∪ C))) → (z_1 ∈ (A ∪ (B ∩ C))))) = ⟨let asT:((z_1 ∈ (A ∪ (B ∩ C))) → (z_1 ∈ ((A ∪ B) ∩ (A ∪ C)))) = (λ(h_2:(z_1 ∈ (A ∪ (B ∩ C)))). (((let asT:Π(C1:Prop), (((z_1 ∈ A) → C1) → (((z_1 ∈ (B ∩ C)) → C1) → C1)) = h_2 in asT (z_1 ∈ ((A ∪ B) ∩ (A ∪ C)))) (λ(h_3:(z_1 ∈ A)). let asT:(z_1 ∈ ((A ∪ B) ∩ (A ∪ C))) = let asT:((z_1 ∈ (A ∪ B)) × (z_1 ∈ (A ∪ C))) = ⟨let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (l% h_3)))) in asT, let asT:(z_1 ∈ (A ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (l% h_3)))) in asT⟩ in asT in asT)) (λ(h_4:(z_1 ∈ (B ∩ C))). let asT:(z_1 ∈ ((A ∪ B) ∩ (A ∪ C))) = let asT:((z_1 ∈ (A ∪ B)) × (z_1 ∈ (A ∪ C))) = ⟨let asT:(z_1 ∈ (A ∪ B)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ B) → C1)). (r% fst(let asT:((z_1 ∈ B) × (z_1 ∈ C)) = h_4 in asT))))) in asT, let asT:(z_1 ∈ (A ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (r% snd(let asT:((z_1 ∈ B) × (z_1 ∈ C)) = h_4 in asT))))) in asT⟩ in asT in asT))) in asT, let asT:((z_1 ∈ ((A ∪ B) ∩ (A ∪ C))) → (z_1 ∈ (A ∪ (B ∩ C)))) = (λ(h_9:(z_1 ∈ ((A ∪ B) ∩ (A ∪ C)))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ B) → C) → C)) = fst(let asT:((z_1 ∈ (A ∪ B)) × (z_1 ∈ (A ∪ C))) = h_9 in asT) in asT (z_1 ∈ (A ∪ (B ∩ C)))) (λ(h_10:(z_1 ∈ A)). (((let asT:Π(C1:Prop), (((z_1 ∈ A) → C1) → (((z_1 ∈ C) → C1) → C1)) = snd(let asT:((z_1 ∈ (A ∪ B)) × (z_1 ∈ (A ∪ C))) = h_9 in asT) in asT (z_1 ∈ (A ∪ (B ∩ C)))) (λ(h_12:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∪ (B ∩ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ (B ∩ C)) → C1)). (l% h_12)))) in asT)) (λ(h_13:(z_1 ∈ C)). let asT:(z_1 ∈ (A ∪ (B ∩ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ (B ∩ C)) → C1)). (l% h_10)))) in asT)))) (λ(h_11:(z_1 ∈ B)). (((let asT:Π(C1:Prop), (((z_1 ∈ A) → C1) → (((z_1 ∈ C) → C1) → C1)) = snd(let asT:((z_1 ∈ (A ∪ B)) × (z_1 ∈ (A ∪ C))) = h_9 in asT) in asT (z_1 ∈ (A ∪ (B ∩ C)))) (λ(h_14:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∪ (B ∩ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ (B ∩ C)) → C1)). (l% h_14)))) in asT)) (λ(h_15:(z_1 ∈ C)). let asT:(z_1 ∈ (A ∪ (B ∩ C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ A) → C1)). (λ(r%:((z_1 ∈ (B ∩ C)) → C1)). (r% let asT:(z_1 ∈ (B ∩ C)) = let asT:((z_1 ∈ B) × (z_1 ∈ C)) = ⟨h_11, h_15⟩ in asT in asT)))) in asT))))) in asT⟩ in asT in asT) in asT in asT))))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-274 `thm_union_emptyset` (Derived)
+### NBG-276 `thm_union_emptyset` (Derived)
 
-- **Identifier:** `thm_union_emptyset` (`NBG-274`, kind: `Derived`)
+- **Identifier:** `thm_union_emptyset` (`NBG-276`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∪ ∅) = A)`
 - **Statement (ASCII):** `Pi(A:Class), ((A u+ EmptySet) = A)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∪ ∅), A) let asT:Π(z:Class), ((z ∈ (A ∪ ∅)) ↔ (z ∈ A)) = let asT:Π(z:Class), ((z ∈ (A ∪ ∅)) ↔ (z ∈ A)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∪ ∅)) ↔ (z_1 ∈ A)) = let asT:(((z_1 ∈ (A ∪ ∅)) → (z_1 ∈ A)) × ((z_1 ∈ A) → (z_1 ∈ (A ∪ ∅)))) = ⟨let asT:((z_1 ∈ (A ∪ ∅)) → (z_1 ∈ A)) = (λ(h_2:(z_1 ∈ (A ∪ ∅))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ ∅) → C) → C)) = h_2 in asT (z_1 ∈ A)) (λ(h_3:(z_1 ∈ A)). h_3)) (λ(h_4:(z_1 ∈ ∅)). false_elim((z_1 ∈ A), snd(let asT:(set(z_1) × 𝟘) = h_4 in asT))))) in asT, let asT:((z_1 ∈ A) → (z_1 ∈ (A ∪ ∅))) = (λ(h_5:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∪ ∅)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ ∅) → C)). (l% h_5)))) in asT) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-275 `thm_inter_emptyset` (Derived)
+### NBG-277 `thm_inter_emptyset` (Derived)
 
-- **Identifier:** `thm_inter_emptyset` (`NBG-275`, kind: `Derived`)
+- **Identifier:** `thm_inter_emptyset` (`NBG-277`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∩ ∅) = ∅)`
 - **Statement (ASCII):** `Pi(A:Class), ((A n* EmptySet) = EmptySet)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∩ ∅), ∅) let asT:Π(z:Class), ((z ∈ (A ∩ ∅)) ↔ (z ∈ ∅)) = let asT:Π(z:Class), ((z ∈ (A ∩ ∅)) ↔ (z ∈ ∅)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∩ ∅)) ↔ (z_1 ∈ ∅)) = let asT:(((z_1 ∈ (A ∩ ∅)) → (z_1 ∈ ∅)) × ((z_1 ∈ ∅) → (z_1 ∈ (A ∩ ∅)))) = ⟨let asT:((z_1 ∈ (A ∩ ∅)) → (z_1 ∈ ∅)) = (λ(h_2:(z_1 ∈ (A ∩ ∅))). snd(let asT:((z_1 ∈ A) × (z_1 ∈ ∅)) = h_2 in asT)) in asT, let asT:((z_1 ∈ ∅) → (z_1 ∈ (A ∩ ∅))) = (λ(h_3:(z_1 ∈ ∅)). false_elim((z_1 ∈ (A ∩ ∅)), snd(let asT:(set(z_1) × 𝟘) = h_3 in asT))) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-276 `thm_inter_universal_class` (Derived)
+### NBG-278 `thm_inter_universal_class` (Derived)
 
-- **Identifier:** `thm_inter_universal_class` (`NBG-276`, kind: `Derived`)
+- **Identifier:** `thm_inter_universal_class` (`NBG-278`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∩ V) = A)`
 - **Statement (ASCII):** `Pi(A:Class), ((A n* V) = A)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∩ V), A) let asT:Π(z:Class), ((z ∈ (A ∩ V)) ↔ (z ∈ A)) = let asT:Π(z:Class), ((z ∈ (A ∩ V)) ↔ (z ∈ A)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∩ V)) ↔ (z_1 ∈ A)) = let asT:(((z_1 ∈ (A ∩ V)) → (z_1 ∈ A)) × ((z_1 ∈ A) → (z_1 ∈ (A ∩ V)))) = ⟨let asT:((z_1 ∈ (A ∩ V)) → (z_1 ∈ A)) = (λ(h_2:(z_1 ∈ (A ∩ V))). fst(let asT:((z_1 ∈ A) × (z_1 ∈ V)) = h_2 in asT)) in asT, let asT:((z_1 ∈ A) → (z_1 ∈ (A ∩ V))) = (λ(h_3:(z_1 ∈ A)). let asT:(z_1 ∈ (A ∩ V)) = let asT:((z_1 ∈ A) × (z_1 ∈ V)) = ⟨h_3, let asT:(z_1 ∈ V) = let asT:(set(z_1) × 𝟙) = ⟨let asT:set(z_1) = (λ(C:Prop). (λ(k:Π(Y:Class), ((z_1 ∈ Y) → C)). ((k A) h_3))) in asT, (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-277 `thm_union_universal_class` (Derived)
+### NBG-279 `thm_union_universal_class` (Derived)
 
-- **Identifier:** `thm_union_universal_class` (`NBG-277`, kind: `Derived`)
+- **Identifier:** `thm_union_universal_class` (`NBG-279`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∪ V) = V)`
 - **Statement (ASCII):** `Pi(A:Class), ((A u+ V) = V)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∪ V), V) let asT:Π(z:Class), ((z ∈ (A ∪ V)) ↔ (z ∈ V)) = let asT:Π(z:Class), ((z ∈ (A ∪ V)) ↔ (z ∈ V)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∪ V)) ↔ (z_1 ∈ V)) = let asT:(((z_1 ∈ (A ∪ V)) → (z_1 ∈ V)) × ((z_1 ∈ V) → (z_1 ∈ (A ∪ V)))) = ⟨let asT:((z_1 ∈ (A ∪ V)) → (z_1 ∈ V)) = (λ(h_2:(z_1 ∈ (A ∪ V))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ V) → C) → C)) = h_2 in asT (z_1 ∈ V)) (λ(h_3:(z_1 ∈ A)). let asT:(z_1 ∈ V) = let asT:(set(z_1) × 𝟙) = ⟨let asT:set(z_1) = (λ(C:Prop). (λ(k:Π(Y:Class), ((z_1 ∈ Y) → C)). ((k A) h_3))) in asT, (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT)) (λ(h_4:(z_1 ∈ V)). h_4))) in asT, let asT:((z_1 ∈ V) → (z_1 ∈ (A ∪ V))) = (λ(h_5:(z_1 ∈ V)). let asT:(z_1 ∈ (A ∪ V)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ V) → C)). (r% let asT:(z_1 ∈ V) = let asT:(set(z_1) × 𝟙) = ⟨fst(let asT:(set(z_1) × 𝟙) = h_5 in asT), (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT)))) in asT) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-278 `thm_complement_involutive` (Derived)
+### NBG-280 `thm_complement_involutive` (Derived)
 
-- **Identifier:** `thm_complement_involutive` (`NBG-278`, kind: `Derived`)
+- **Identifier:** `thm_complement_involutive` (`NBG-280`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (Complement(Complement(A)) = A)`
 - **Statement (ASCII):** `Pi(A:Class), (Complement(Complement(A)) = A)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality(Complement(Complement(A)), A) let asT:Π(z:Class), ((z ∈ Complement(Complement(A))) ↔ (z ∈ A)) = let asT:Π(z:Class), ((z ∈ Complement(Complement(A))) ↔ (z ∈ A)) = (λ(z_1:Class). let asT:((z_1 ∈ Complement(Complement(A))) ↔ (z_1 ∈ A)) = let asT:(((z_1 ∈ Complement(Complement(A))) → (z_1 ∈ A)) × ((z_1 ∈ A) → (z_1 ∈ Complement(Complement(A))))) = ⟨let asT:((z_1 ∈ Complement(Complement(A))) → (z_1 ∈ A)) = (λ(h_2:(z_1 ∈ Complement(Complement(A)))). pst_dneg_elim((z_1 ∈ A), (λ(h_6:((z_1 ∈ A) → 𝟘)). (let asT:(((z_1 ∈ A) → 𝟘) → 𝟘) = (let asT:(set(z_1) → (((z_1 ∈ A) → 𝟘) → 𝟘)) = (λ(h_3:set(z_1)). (λ(h_4:((z_1 ∈ A) → 𝟘)). (let asT:((z_1 ∈ Complement(A)) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ Complement(A)) → 𝟘)) = h_2 in asT) in asT let asT:(z_1 ∈ Complement(A)) = let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = ⟨h_3, h_4⟩ in asT in asT))) in asT fst(let asT:(set(z_1) × ((z_1 ∈ Complement(A)) → 𝟘)) = h_2 in asT)) in asT h_6)))) in asT, let asT:((z_1 ∈ A) → (z_1 ∈ Complement(Complement(A)))) = (λ(h_7:(z_1 ∈ A)). let asT:(z_1 ∈ Complement(Complement(A))) = let asT:(set(z_1) × ((z_1 ∈ Complement(A)) → 𝟘)) = ⟨let asT:set(z_1) = (λ(C:Prop). (λ(k:Π(Y:Class), ((z_1 ∈ Y) → C)). ((k A) h_7))) in asT, let asT:((z_1 ∈ Complement(A)) → 𝟘) = (λ(h_8:(z_1 ∈ Complement(A))). (let asT:((z_1 ∈ A) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = h_8 in asT) in asT h_7)) in asT⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim`
 - **Definitions Used:** `(none)`
 
-### NBG-279 `thm_inter_complement` (Derived)
+### NBG-281 `thm_inter_complement` (Derived)
 
-- **Identifier:** `thm_inter_complement` (`NBG-279`, kind: `Derived`)
+- **Identifier:** `thm_inter_complement` (`NBG-281`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∩ Complement(A)) = ∅)`
 - **Statement (ASCII):** `Pi(A:Class), ((A n* Complement(A)) = EmptySet)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∩ Complement(A)), ∅) let asT:Π(z:Class), ((z ∈ (A ∩ Complement(A))) ↔ (z ∈ ∅)) = let asT:Π(z:Class), ((z ∈ (A ∩ Complement(A))) ↔ (z ∈ ∅)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∩ Complement(A))) ↔ (z_1 ∈ ∅)) = let asT:(((z_1 ∈ (A ∩ Complement(A))) → (z_1 ∈ ∅)) × ((z_1 ∈ ∅) → (z_1 ∈ (A ∩ Complement(A))))) = ⟨let asT:((z_1 ∈ (A ∩ Complement(A))) → (z_1 ∈ ∅)) = (λ(h_2:(z_1 ∈ (A ∩ Complement(A)))). false_elim((z_1 ∈ ∅), (let asT:((z_1 ∈ A) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = snd(let asT:((z_1 ∈ A) × (z_1 ∈ Complement(A))) = h_2 in asT) in asT) in asT fst(let asT:((z_1 ∈ A) × (z_1 ∈ Complement(A))) = h_2 in asT)))) in asT, let asT:((z_1 ∈ ∅) → (z_1 ∈ (A ∩ Complement(A)))) = (λ(h_3:(z_1 ∈ ∅)). false_elim((z_1 ∈ (A ∩ Complement(A))), snd(let asT:(set(z_1) × 𝟘) = h_3 in asT))) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-280 `thm_union_complement` (Derived)
+### NBG-282 `thm_union_complement` (Derived)
 
-- **Identifier:** `thm_union_complement` (`NBG-280`, kind: `Derived`)
+- **Identifier:** `thm_union_complement` (`NBG-282`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ∪ Complement(A)) = V)`
 - **Statement (ASCII):** `Pi(A:Class), ((A u+ Complement(A)) = V)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality((A ∪ Complement(A)), V) let asT:Π(z:Class), ((z ∈ (A ∪ Complement(A))) ↔ (z ∈ V)) = let asT:Π(z:Class), ((z ∈ (A ∪ Complement(A))) ↔ (z ∈ V)) = (λ(z_1:Class). let asT:((z_1 ∈ (A ∪ Complement(A))) ↔ (z_1 ∈ V)) = let asT:(((z_1 ∈ (A ∪ Complement(A))) → (z_1 ∈ V)) × ((z_1 ∈ V) → (z_1 ∈ (A ∪ Complement(A))))) = ⟨let asT:((z_1 ∈ (A ∪ Complement(A))) → (z_1 ∈ V)) = (λ(h_2:(z_1 ∈ (A ∪ Complement(A)))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ Complement(A)) → C) → C)) = h_2 in asT (z_1 ∈ V)) (λ(h_3:(z_1 ∈ A)). let asT:(z_1 ∈ V) = let asT:(set(z_1) × 𝟙) = ⟨let asT:set(z_1) = (λ(C:Prop). (λ(k:Π(Y:Class), ((z_1 ∈ Y) → C)). ((k A) h_3))) in asT, (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT)) (λ(h_4:(z_1 ∈ Complement(A))). let asT:(z_1 ∈ V) = let asT:(set(z_1) × 𝟙) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = h_4 in asT), (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT))) in asT, let asT:((z_1 ∈ V) → (z_1 ∈ (A ∪ Complement(A)))) = (λ(h_5:(z_1 ∈ V)). pst_dneg_elim((z_1 ∈ (A ∪ Complement(A))), (λ(h_9:((z_1 ∈ (A ∪ Complement(A))) → 𝟘)). (let asT:(((z_1 ∈ A) → 𝟘) → 𝟘) = (let asT:(set(z_1) → (((z_1 ∈ A) → 𝟘) → 𝟘)) = (λ(h_11:set(z_1)). (λ(h_12:((z_1 ∈ A) → 𝟘)). (let asT:((z_1 ∈ Complement(A)) → 𝟘) = (λ(h_10:(z_1 ∈ Complement(A))). (let asT:((z_1 ∈ (A ∪ Complement(A))) → 𝟘) = h_9 in asT let asT:(z_1 ∈ (A ∪ Complement(A))) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ Complement(A)) → C)). (r% h_10)))) in asT)) in asT let asT:(z_1 ∈ Complement(A)) = let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = ⟨h_11, h_12⟩ in asT in asT))) in asT fst(let asT:(set(z_1) × 𝟙) = h_5 in asT)) in asT (λ(h_10:(z_1 ∈ A)). (let asT:((z_1 ∈ (A ∪ Complement(A))) → 𝟘) = h_9 in asT let asT:(z_1 ∈ (A ∪ Complement(A))) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ Complement(A)) → C)). (l% h_10)))) in asT)))))) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim`
 - **Definitions Used:** `(none)`
 
-### NBG-281 `thm_complement_union` (Derived)
+### NBG-283 `thm_complement_union` (Derived)
 
-- **Identifier:** `thm_complement_union` (`NBG-281`, kind: `Derived`)
+- **Identifier:** `thm_complement_union` (`NBG-283`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), (Complement((A ∪ B)) = (Complement(A) ∩ Complement(B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), (Complement((A u+ B)) = (Complement(A) n* Complement(B)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality(Complement((A ∪ B)), (Complement(A) ∩ Complement(B))) let asT:Π(z:Class), ((z ∈ Complement((A ∪ B))) ↔ (z ∈ (Complement(A) ∩ Complement(B)))) = let asT:Π(z:Class), ((z ∈ Complement((A ∪ B))) ↔ (z ∈ (Complement(A) ∩ Complement(B)))) = (λ(z_1:Class). let asT:((z_1 ∈ Complement((A ∪ B))) ↔ (z_1 ∈ (Complement(A) ∩ Complement(B)))) = let asT:(((z_1 ∈ Complement((A ∪ B))) → (z_1 ∈ (Complement(A) ∩ Complement(B)))) × ((z_1 ∈ (Complement(A) ∩ Complement(B))) → (z_1 ∈ Complement((A ∪ B))))) = ⟨let asT:((z_1 ∈ Complement((A ∪ B))) → (z_1 ∈ (Complement(A) ∩ Complement(B)))) = (λ(h_2:(z_1 ∈ Complement((A ∪ B)))). let asT:(z_1 ∈ (Complement(A) ∩ Complement(B))) = let asT:((z_1 ∈ Complement(A)) × (z_1 ∈ Complement(B))) = ⟨let asT:(z_1 ∈ Complement(A)) = let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ (A ∪ B)) → 𝟘)) = h_2 in asT), (λ(h_3:(z_1 ∈ A)). (let asT:((z_1 ∈ (A ∪ B)) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ (A ∪ B)) → 𝟘)) = h_2 in asT) in asT let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (l% h_3)))) in asT))⟩ in asT in asT, let asT:(z_1 ∈ Complement(B)) = let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ (A ∪ B)) → 𝟘)) = h_2 in asT), (λ(h_3:(z_1 ∈ B)). (let asT:((z_1 ∈ (A ∪ B)) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ (A ∪ B)) → 𝟘)) = h_2 in asT) in asT let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (r% h_3)))) in asT))⟩ in asT in asT⟩ in asT in asT) in asT, let asT:((z_1 ∈ (Complement(A) ∩ Complement(B))) → (z_1 ∈ Complement((A ∪ B)))) = (λ(h_4:(z_1 ∈ (Complement(A) ∩ Complement(B)))). let asT:(z_1 ∈ Complement((A ∪ B))) = let asT:(set(z_1) × ((z_1 ∈ (A ∪ B)) → 𝟘)) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:((z_1 ∈ Complement(A)) × (z_1 ∈ Complement(B))) = h_4 in asT) in asT), let asT:((z_1 ∈ (A ∪ B)) → 𝟘) = (λ(h_5:(z_1 ∈ (A ∪ B))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ B) → C) → C)) = h_5 in asT 𝟘) (λ(h_6:(z_1 ∈ A)). (let asT:((z_1 ∈ A) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = fst(let asT:((z_1 ∈ Complement(A)) × (z_1 ∈ Complement(B))) = h_4 in asT) in asT) in asT h_6))) (λ(h_7:(z_1 ∈ B)). (let asT:((z_1 ∈ B) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:((z_1 ∈ Complement(A)) × (z_1 ∈ Complement(B))) = h_4 in asT) in asT) in asT h_7)))) in asT⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-282 `thm_complement_inter` (Derived)
+### NBG-284 `thm_complement_inter` (Derived)
 
-- **Identifier:** `thm_complement_inter` (`NBG-282`, kind: `Derived`)
+- **Identifier:** `thm_complement_inter` (`NBG-284`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), (Complement((A ∩ B)) = (Complement(A) ∪ Complement(B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), (Complement((A n* B)) = (Complement(A) u+ Complement(B)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality(Complement((A ∩ B)), (Complement(A) ∪ Complement(B))) let asT:Π(z:Class), ((z ∈ Complement((A ∩ B))) ↔ (z ∈ (Complement(A) ∪ Complement(B)))) = let asT:Π(z:Class), ((z ∈ Complement((A ∩ B))) ↔ (z ∈ (Complement(A) ∪ Complement(B)))) = (λ(z_1:Class). let asT:((z_1 ∈ Complement((A ∩ B))) ↔ (z_1 ∈ (Complement(A) ∪ Complement(B)))) = let asT:(((z_1 ∈ Complement((A ∩ B))) → (z_1 ∈ (Complement(A) ∪ Complement(B)))) × ((z_1 ∈ (Complement(A) ∪ Complement(B))) → (z_1 ∈ Complement((A ∩ B))))) = ⟨let asT:((z_1 ∈ Complement((A ∩ B))) → (z_1 ∈ (Complement(A) ∪ Complement(B)))) = (λ(h_2:(z_1 ∈ Complement((A ∩ B)))). pst_dneg_elim((z_1 ∈ (Complement(A) ∪ Complement(B))), (λ(h_11:((z_1 ∈ (Complement(A) ∪ Complement(B))) → 𝟘)). (let asT:(((z_1 ∈ B) → 𝟘) → 𝟘) = (let asT:(set(z_1) → (((z_1 ∈ B) → 𝟘) → 𝟘)) = (λ(h_15:set(z_1)). (λ(h_16:((z_1 ∈ B) → 𝟘)). (let asT:((z_1 ∈ Complement(B)) → 𝟘) = (λ(h_12:(z_1 ∈ Complement(B))). (let asT:((z_1 ∈ (Complement(A) ∪ Complement(B))) → 𝟘) = h_11 in asT let asT:(z_1 ∈ (Complement(A) ∪ Complement(B))) = (λ(C:Prop). (λ(l%:((z_1 ∈ Complement(A)) → C)). (λ(r%:((z_1 ∈ Complement(B)) → C)). (r% h_12)))) in asT)) in asT let asT:(z_1 ∈ Complement(B)) = let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = ⟨h_15, h_16⟩ in asT in asT))) in asT fst(let asT:(set(z_1) × ((z_1 ∈ (A ∩ B)) → 𝟘)) = h_2 in asT)) in asT let asT:((z_1 ∈ B) → 𝟘) = (λ(h_17:(z_1 ∈ B)). (let asT:(((z_1 ∈ A) → 𝟘) → 𝟘) = (let asT:(set(z_1) → (((z_1 ∈ A) → 𝟘) → 𝟘)) = (λ(h_13:set(z_1)). (λ(h_14:((z_1 ∈ A) → 𝟘)). (let asT:((z_1 ∈ Complement(A)) → 𝟘) = (λ(h_12:(z_1 ∈ Complement(A))). (let asT:((z_1 ∈ (Complement(A) ∪ Complement(B))) → 𝟘) = h_11 in asT let asT:(z_1 ∈ (Complement(A) ∪ Complement(B))) = (λ(C:Prop). (λ(l%:((z_1 ∈ Complement(A)) → C)). (λ(r%:((z_1 ∈ Complement(B)) → C)). (l% h_12)))) in asT)) in asT let asT:(z_1 ∈ Complement(A)) = let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = ⟨h_13, h_14⟩ in asT in asT))) in asT fst(let asT:(set(z_1) × ((z_1 ∈ (A ∩ B)) → 𝟘)) = h_2 in asT)) in asT let asT:((z_1 ∈ A) → 𝟘) = (λ(h_18:(z_1 ∈ A)). (let asT:((z_1 ∈ B) → 𝟘) = (let asT:((z_1 ∈ A) → ((z_1 ∈ B) → 𝟘)) = (λ(h_3:(z_1 ∈ A)). (λ(h_4:(z_1 ∈ B)). (let asT:((z_1 ∈ (A ∩ B)) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ (A ∩ B)) → 𝟘)) = h_2 in asT) in asT let asT:(z_1 ∈ (A ∩ B)) = let asT:((z_1 ∈ A) × (z_1 ∈ B)) = ⟨h_3, h_4⟩ in asT in asT))) in asT h_18) in asT h_17)) in asT)) in asT)))) in asT, let asT:((z_1 ∈ (Complement(A) ∪ Complement(B))) → (z_1 ∈ Complement((A ∩ B)))) = (λ(h_19:(z_1 ∈ (Complement(A) ∪ Complement(B)))). (((let asT:Π(C:Prop), (((z_1 ∈ Complement(A)) → C) → (((z_1 ∈ Complement(B)) → C) → C)) = h_19 in asT (z_1 ∈ Complement((A ∩ B)))) (λ(h_20:(z_1 ∈ Complement(A))). let asT:(z_1 ∈ Complement((A ∩ B))) = let asT:(set(z_1) × ((z_1 ∈ (A ∩ B)) → 𝟘)) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = h_20 in asT), let asT:((z_1 ∈ (A ∩ B)) → 𝟘) = (λ(h_22:(z_1 ∈ (A ∩ B))). (let asT:((z_1 ∈ A) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ A) → 𝟘)) = h_20 in asT) in asT fst(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = h_22 in asT))) in asT⟩ in asT in asT)) (λ(h_21:(z_1 ∈ Complement(B))). let asT:(z_1 ∈ Complement((A ∩ B))) = let asT:(set(z_1) × ((z_1 ∈ (A ∩ B)) → 𝟘)) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = h_21 in asT), let asT:((z_1 ∈ (A ∩ B)) → 𝟘) = (λ(h_23:(z_1 ∈ (A ∩ B))). (let asT:((z_1 ∈ B) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = h_21 in asT) in asT snd(let asT:((z_1 ∈ A) × (z_1 ∈ B)) = h_23 in asT))) in asT⟩ in asT in asT))) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim`
 - **Definitions Used:** `(none)`
 
-### NBG-283 `thm_complement_emptyset` (Derived)
+### NBG-285 `thm_complement_emptyset` (Derived)
 
-- **Identifier:** `thm_complement_emptyset` (`NBG-283`, kind: `Derived`)
+- **Identifier:** `thm_complement_emptyset` (`NBG-285`, kind: `Derived`)
 - **Statement (Unicode):** `(Complement(∅) = V)`
 - **Statement (ASCII):** `(Complement(EmptySet) = V)`
 - **Proof Term:** `(axm_extensionality(Complement(∅), V) let asT:Π(z:Class), ((z ∈ Complement(∅)) ↔ (z ∈ V)) = let asT:Π(z:Class), ((z ∈ Complement(∅)) ↔ (z ∈ V)) = (λ(z_1:Class). let asT:((z_1 ∈ Complement(∅)) ↔ (z_1 ∈ V)) = let asT:(((z_1 ∈ Complement(∅)) → (z_1 ∈ V)) × ((z_1 ∈ V) → (z_1 ∈ Complement(∅)))) = ⟨let asT:((z_1 ∈ Complement(∅)) → (z_1 ∈ V)) = (λ(h_2:(z_1 ∈ Complement(∅))). let asT:(z_1 ∈ V) = let asT:(set(z_1) × 𝟙) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ ∅) → 𝟘)) = h_2 in asT), (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT) in asT, let asT:((z_1 ∈ V) → (z_1 ∈ Complement(∅))) = (λ(h_5:(z_1 ∈ V)). let asT:(z_1 ∈ Complement(∅)) = let asT:(set(z_1) × ((z_1 ∈ ∅) → 𝟘)) = ⟨fst(let asT:(set(z_1) × 𝟙) = h_5 in asT), let asT:((z_1 ∈ ∅) → 𝟘) = (λ(h_6:(z_1 ∈ ∅)). snd(let asT:(set(z_1) × 𝟘) = h_6 in asT)) in asT⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT)`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-284 `thm_complement_universal_class` (Derived)
+### NBG-286 `thm_complement_universal_class` (Derived)
 
-- **Identifier:** `thm_complement_universal_class` (`NBG-284`, kind: `Derived`)
+- **Identifier:** `thm_complement_universal_class` (`NBG-286`, kind: `Derived`)
 - **Statement (Unicode):** `(Complement(V) = ∅)`
 - **Statement (ASCII):** `(Complement(V) = EmptySet)`
 - **Proof Term:** `(axm_extensionality(Complement(V), ∅) let asT:Π(z:Class), ((z ∈ Complement(V)) ↔ (z ∈ ∅)) = let asT:Π(z:Class), ((z ∈ Complement(V)) ↔ (z ∈ ∅)) = (λ(z_1:Class). let asT:((z_1 ∈ Complement(V)) ↔ (z_1 ∈ ∅)) = let asT:(((z_1 ∈ Complement(V)) → (z_1 ∈ ∅)) × ((z_1 ∈ ∅) → (z_1 ∈ Complement(V)))) = ⟨let asT:((z_1 ∈ Complement(V)) → (z_1 ∈ ∅)) = (λ(h_2:(z_1 ∈ Complement(V))). let asT:(z_1 ∈ ∅) = let asT:(set(z_1) × 𝟘) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ V) → 𝟘)) = h_2 in asT), (let asT:(𝟙 → 𝟘) = (let asT:(set(z_1) → (𝟙 → 𝟘)) = (λ(h_3:set(z_1)). (λ(h_4:𝟙). (let asT:((z_1 ∈ V) → 𝟘) = snd(let asT:(set(z_1) × ((z_1 ∈ V) → 𝟘)) = h_2 in asT) in asT let asT:(z_1 ∈ V) = let asT:(set(z_1) × 𝟙) = ⟨h_3, h_4⟩ in asT in asT))) in asT fst(let asT:(set(z_1) × ((z_1 ∈ V) → 𝟘)) = h_2 in asT)) in asT (λ(P:Prop). (λ(h:P). h)))⟩ in asT in asT) in asT, let asT:((z_1 ∈ ∅) → (z_1 ∈ Complement(V))) = (λ(h_5:(z_1 ∈ ∅)). false_elim((z_1 ∈ Complement(V)), snd(let asT:(set(z_1) × 𝟘) = h_5 in asT))) in asT⟩ in asT in asT) in asT in asT)`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-285 `thm_difference_as_inter` (Derived)
+### NBG-287 `thm_difference_as_inter` (Derived)
 
-- **Identifier:** `thm_difference_as_inter` (`NBG-285`, kind: `Derived`)
+- **Identifier:** `thm_difference_as_inter` (`NBG-287`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), (Difference(A, B) = (A ∩ Complement(B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), (Difference(A, B) = (A n* Complement(B)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality(Difference(A, B), (A ∩ Complement(B))) let asT:Π(z:Class), ((z ∈ Difference(A, B)) ↔ (z ∈ (A ∩ Complement(B)))) = let asT:Π(z:Class), ((z ∈ Difference(A, B)) ↔ (z ∈ (A ∩ Complement(B)))) = (λ(z_1:Class). let asT:((z_1 ∈ Difference(A, B)) ↔ (z_1 ∈ (A ∩ Complement(B)))) = let asT:(((z_1 ∈ Difference(A, B)) → (z_1 ∈ (A ∩ Complement(B)))) × ((z_1 ∈ (A ∩ Complement(B))) → (z_1 ∈ Difference(A, B)))) = ⟨let asT:((z_1 ∈ Difference(A, B)) → (z_1 ∈ (A ∩ Complement(B)))) = (λ(h_2:(z_1 ∈ Difference(A, B))). let asT:(z_1 ∈ (A ∩ Complement(B))) = let asT:((z_1 ∈ A) × (z_1 ∈ Complement(B))) = ⟨fst(let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = h_2 in asT) in asT), let asT:(z_1 ∈ Complement(B)) = let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = h_2 in asT), snd(let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = h_2 in asT) in asT)⟩ in asT in asT⟩ in asT in asT) in asT, let asT:((z_1 ∈ (A ∩ Complement(B))) → (z_1 ∈ Difference(A, B))) = (λ(h_3:(z_1 ∈ (A ∩ Complement(B)))). let asT:(z_1 ∈ Difference(A, B)) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:((z_1 ∈ A) × (z_1 ∈ Complement(B))) = h_3 in asT) in asT), let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = ⟨fst(let asT:((z_1 ∈ A) × (z_1 ∈ Complement(B))) = h_3 in asT), snd(let asT:(set(z_1) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:((z_1 ∈ A) × (z_1 ∈ Complement(B))) = h_3 in asT) in asT)⟩ in asT in asT⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-286 `thm_difference_self` (Derived)
+### NBG-288 `thm_difference_self` (Derived)
 
-- **Identifier:** `thm_difference_self` (`NBG-286`, kind: `Derived`)
+- **Identifier:** `thm_difference_self` (`NBG-288`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (Difference(A, A) = ∅)`
 - **Statement (ASCII):** `Pi(A:Class), (Difference(A, A) = EmptySet)`
 - **Proof Term:** `(λ(A:Class). (axm_extensionality(Difference(A, A), ∅) let asT:Π(z:Class), ((z ∈ Difference(A, A)) ↔ (z ∈ ∅)) = let asT:Π(z:Class), ((z ∈ Difference(A, A)) ↔ (z ∈ ∅)) = (λ(z_1:Class). let asT:((z_1 ∈ Difference(A, A)) ↔ (z_1 ∈ ∅)) = let asT:(((z_1 ∈ Difference(A, A)) → (z_1 ∈ ∅)) × ((z_1 ∈ ∅) → (z_1 ∈ Difference(A, A)))) = ⟨let asT:((z_1 ∈ Difference(A, A)) → (z_1 ∈ ∅)) = (λ(h_2:(z_1 ∈ Difference(A, A))). false_elim((z_1 ∈ ∅), (let asT:((z_1 ∈ A) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ A) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ A) → 𝟘))) = h_2 in asT) in asT) in asT fst(let asT:((z_1 ∈ A) × ((z_1 ∈ A) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ A) → 𝟘))) = h_2 in asT) in asT)))) in asT, let asT:((z_1 ∈ ∅) → (z_1 ∈ Difference(A, A))) = (λ(h_3:(z_1 ∈ ∅)). false_elim((z_1 ∈ Difference(A, A)), snd(let asT:(set(z_1) × 𝟘) = h_3 in asT))) in asT⟩ in asT in asT) in asT in asT))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-287 `thm_difference_union` (Derived)
+### NBG-289 `thm_difference_union` (Derived)
 
-- **Identifier:** `thm_difference_union` (`NBG-287`, kind: `Derived`)
+- **Identifier:** `thm_difference_union` (`NBG-289`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), (Difference(A, (B ∪ C)) = (Difference(A, B) ∩ Difference(A, C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), (Difference(A, (B u+ C)) = (Difference(A, B) n* Difference(A, C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (axm_extensionality(Difference(A, (B ∪ C)), (Difference(A, B) ∩ Difference(A, C))) let asT:Π(z:Class), ((z ∈ Difference(A, (B ∪ C))) ↔ (z ∈ (Difference(A, B) ∩ Difference(A, C)))) = let asT:Π(z:Class), ((z ∈ Difference(A, (B ∪ C))) ↔ (z ∈ (Difference(A, B) ∩ Difference(A, C)))) = (λ(z_1:Class). let asT:((z_1 ∈ Difference(A, (B ∪ C))) ↔ (z_1 ∈ (Difference(A, B) ∩ Difference(A, C)))) = let asT:(((z_1 ∈ Difference(A, (B ∪ C))) → (z_1 ∈ (Difference(A, B) ∩ Difference(A, C)))) × ((z_1 ∈ (Difference(A, B) ∩ Difference(A, C))) → (z_1 ∈ Difference(A, (B ∪ C))))) = ⟨let asT:((z_1 ∈ Difference(A, (B ∪ C))) → (z_1 ∈ (Difference(A, B) ∩ Difference(A, C)))) = (λ(h_2:(z_1 ∈ Difference(A, (B ∪ C)))). let asT:(z_1 ∈ (Difference(A, B) ∩ Difference(A, C))) = let asT:((z_1 ∈ Difference(A, B)) × (z_1 ∈ Difference(A, C))) = ⟨let asT:(z_1 ∈ Difference(A, B)) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘))) = h_2 in asT), let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = ⟨fst(let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘))) = h_2 in asT) in asT), (λ(h_3:(z_1 ∈ B)). (let asT:((z_1 ∈ (B ∪ C)) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘))) = h_2 in asT) in asT) in asT let asT:(z_1 ∈ (B ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ B) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (l% h_3)))) in asT))⟩ in asT in asT⟩ in asT in asT, let asT:(z_1 ∈ Difference(A, C)) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘))) = h_2 in asT), let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = ⟨fst(let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘))) = h_2 in asT) in asT), (λ(h_3:(z_1 ∈ C)). (let asT:((z_1 ∈ (B ∪ C)) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘))) = h_2 in asT) in asT) in asT let asT:(z_1 ∈ (B ∪ C)) = (λ(C1:Prop). (λ(l%:((z_1 ∈ B) → C1)). (λ(r%:((z_1 ∈ C) → C1)). (r% h_3)))) in asT))⟩ in asT in asT⟩ in asT in asT⟩ in asT in asT) in asT, let asT:((z_1 ∈ (Difference(A, B) ∩ Difference(A, C))) → (z_1 ∈ Difference(A, (B ∪ C)))) = (λ(h_4:(z_1 ∈ (Difference(A, B) ∩ Difference(A, C)))). let asT:(z_1 ∈ Difference(A, (B ∪ C))) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘))) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = snd(let asT:((z_1 ∈ Difference(A, B)) × (z_1 ∈ Difference(A, C))) = h_4 in asT) in asT), let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∪ C)) → 𝟘)) = ⟨fst(let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = snd(let asT:((z_1 ∈ Difference(A, B)) × (z_1 ∈ Difference(A, C))) = h_4 in asT) in asT) in asT), let asT:((z_1 ∈ (B ∪ C)) → 𝟘) = (λ(h_5:(z_1 ∈ (B ∪ C))). (((let asT:Π(C1:Prop), (((z_1 ∈ B) → C1) → (((z_1 ∈ C) → C1) → C1)) = h_5 in asT 𝟘) (λ(h_6:(z_1 ∈ B)). (let asT:((z_1 ∈ B) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = fst(let asT:((z_1 ∈ Difference(A, B)) × (z_1 ∈ Difference(A, C))) = h_4 in asT) in asT) in asT) in asT h_6))) (λ(h_7:(z_1 ∈ C)). (let asT:((z_1 ∈ C) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = snd(let asT:((z_1 ∈ Difference(A, B)) × (z_1 ∈ Difference(A, C))) = h_4 in asT) in asT) in asT) in asT h_7)))) in asT⟩ in asT in asT⟩ in asT in asT) in asT⟩ in asT in asT) in asT in asT))))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-288 `thm_difference_inter` (Derived)
+### NBG-290 `thm_difference_inter` (Derived)
 
-- **Identifier:** `thm_difference_inter` (`NBG-288`, kind: `Derived`)
+- **Identifier:** `thm_difference_inter` (`NBG-290`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), (Difference(A, (B ∩ C)) = (Difference(A, B) ∪ Difference(A, C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), (Difference(A, (B n* C)) = (Difference(A, B) u+ Difference(A, C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (axm_extensionality(Difference(A, (B ∩ C)), (Difference(A, B) ∪ Difference(A, C))) let asT:Π(z:Class), ((z ∈ Difference(A, (B ∩ C))) ↔ (z ∈ (Difference(A, B) ∪ Difference(A, C)))) = let asT:Π(z:Class), ((z ∈ Difference(A, (B ∩ C))) ↔ (z ∈ (Difference(A, B) ∪ Difference(A, C)))) = (λ(z_1:Class). let asT:((z_1 ∈ Difference(A, (B ∩ C))) ↔ (z_1 ∈ (Difference(A, B) ∪ Difference(A, C)))) = let asT:(((z_1 ∈ Difference(A, (B ∩ C))) → (z_1 ∈ (Difference(A, B) ∪ Difference(A, C)))) × ((z_1 ∈ (Difference(A, B) ∪ Difference(A, C))) → (z_1 ∈ Difference(A, (B ∩ C))))) = ⟨let asT:((z_1 ∈ Difference(A, (B ∩ C))) → (z_1 ∈ (Difference(A, B) ∪ Difference(A, C)))) = (λ(h_2:(z_1 ∈ Difference(A, (B ∩ C)))). pst_dneg_elim((z_1 ∈ (Difference(A, B) ∪ Difference(A, C))), (λ(h_11:((z_1 ∈ (Difference(A, B) ∪ Difference(A, C))) → 𝟘)). (let asT:(((z_1 ∈ C) → 𝟘) → 𝟘) = (let asT:((z_1 ∈ A) → (((z_1 ∈ C) → 𝟘) → 𝟘)) = (λ(h_19:(z_1 ∈ A)). (λ(h_20:((z_1 ∈ C) → 𝟘)). (let asT:(((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) → 𝟘) = (let asT:(set(z_1) → (((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) → 𝟘)) = (λ(h_17:set(z_1)). (λ(h_18:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))). (let asT:((z_1 ∈ Difference(A, C)) → 𝟘) = (λ(h_12:(z_1 ∈ Difference(A, C))). (let asT:((z_1 ∈ (Difference(A, B) ∪ Difference(A, C))) → 𝟘) = h_11 in asT let asT:(z_1 ∈ (Difference(A, B) ∪ Difference(A, C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ Difference(A, B)) → C1)). (λ(r%:((z_1 ∈ Difference(A, C)) → C1)). (r% h_12)))) in asT)) in asT let asT:(z_1 ∈ Difference(A, C)) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = ⟨h_17, h_18⟩ in asT in asT))) in asT fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘))) = h_2 in asT)) in asT let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = ⟨h_19, h_20⟩ in asT in asT))) in asT fst(let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘))) = h_2 in asT) in asT)) in asT let asT:((z_1 ∈ C) → 𝟘) = (λ(h_21:(z_1 ∈ C)). (let asT:(((z_1 ∈ B) → 𝟘) → 𝟘) = (let asT:((z_1 ∈ A) → (((z_1 ∈ B) → 𝟘) → 𝟘)) = (λ(h_15:(z_1 ∈ A)). (λ(h_16:((z_1 ∈ B) → 𝟘)). (let asT:(((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) → 𝟘) = (let asT:(set(z_1) → (((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) → 𝟘)) = (λ(h_13:set(z_1)). (λ(h_14:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))). (let asT:((z_1 ∈ Difference(A, B)) → 𝟘) = (λ(h_12:(z_1 ∈ Difference(A, B))). (let asT:((z_1 ∈ (Difference(A, B) ∪ Difference(A, C))) → 𝟘) = h_11 in asT let asT:(z_1 ∈ (Difference(A, B) ∪ Difference(A, C))) = (λ(C1:Prop). (λ(l%:((z_1 ∈ Difference(A, B)) → C1)). (λ(r%:((z_1 ∈ Difference(A, C)) → C1)). (l% h_12)))) in asT)) in asT let asT:(z_1 ∈ Difference(A, B)) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = ⟨h_13, h_14⟩ in asT in asT))) in asT fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘))) = h_2 in asT)) in asT let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = ⟨h_15, h_16⟩ in asT in asT))) in asT fst(let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘))) = h_2 in asT) in asT)) in asT let asT:((z_1 ∈ B) → 𝟘) = (λ(h_22:(z_1 ∈ B)). (let asT:((z_1 ∈ C) → 𝟘) = (let asT:((z_1 ∈ B) → ((z_1 ∈ C) → 𝟘)) = (λ(h_3:(z_1 ∈ B)). (λ(h_4:(z_1 ∈ C)). (let asT:((z_1 ∈ (B ∩ C)) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘))) = h_2 in asT) in asT) in asT let asT:(z_1 ∈ (B ∩ C)) = let asT:((z_1 ∈ B) × (z_1 ∈ C)) = ⟨h_3, h_4⟩ in asT in asT))) in asT h_22) in asT h_21)) in asT)) in asT)))) in asT, let asT:((z_1 ∈ (Difference(A, B) ∪ Difference(A, C))) → (z_1 ∈ Difference(A, (B ∩ C)))) = (λ(h_23:(z_1 ∈ (Difference(A, B) ∪ Difference(A, C)))). (((let asT:Π(C1:Prop), (((z_1 ∈ Difference(A, B)) → C1) → (((z_1 ∈ Difference(A, C)) → C1) → C1)) = h_23 in asT (z_1 ∈ Difference(A, (B ∩ C)))) (λ(h_24:(z_1 ∈ Difference(A, B))). let asT:(z_1 ∈ Difference(A, (B ∩ C))) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘))) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = h_24 in asT), let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘)) = ⟨fst(let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = h_24 in asT) in asT), let asT:((z_1 ∈ (B ∩ C)) → 𝟘) = (λ(h_26:(z_1 ∈ (B ∩ C))). (let asT:((z_1 ∈ B) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = h_24 in asT) in asT) in asT fst(let asT:((z_1 ∈ B) × (z_1 ∈ C)) = h_26 in asT))) in asT⟩ in asT in asT⟩ in asT in asT)) (λ(h_25:(z_1 ∈ Difference(A, C))). let asT:(z_1 ∈ Difference(A, (B ∩ C))) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘))) = ⟨fst(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = h_25 in asT), let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ (B ∩ C)) → 𝟘)) = ⟨fst(let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = h_25 in asT) in asT), let asT:((z_1 ∈ (B ∩ C)) → 𝟘) = (λ(h_27:(z_1 ∈ (B ∩ C))). (let asT:((z_1 ∈ C) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ C) → 𝟘))) = h_25 in asT) in asT) in asT snd(let asT:((z_1 ∈ B) × (z_1 ∈ C)) = h_27 in asT))) in asT⟩ in asT in asT⟩ in asT in asT))) in asT⟩ in asT in asT) in asT in asT))))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim`
 - **Definitions Used:** `(none)`
 
-### NBG-289 `thm_union_difference` (Derived)
+### NBG-291 `thm_union_difference` (Derived)
 
-- **Identifier:** `thm_union_difference` (`NBG-289`, kind: `Derived`)
+- **Identifier:** `thm_union_difference` (`NBG-291`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((Difference(A, B) ∪ B) = (A ∪ B))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((Difference(A, B) u+ B) = (A u+ B))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality((Difference(A, B) ∪ B), (A ∪ B)) let asT:Π(z:Class), ((z ∈ (Difference(A, B) ∪ B)) ↔ (z ∈ (A ∪ B))) = let asT:Π(z:Class), ((z ∈ (Difference(A, B) ∪ B)) ↔ (z ∈ (A ∪ B))) = (λ(z_1:Class). let asT:((z_1 ∈ (Difference(A, B) ∪ B)) ↔ (z_1 ∈ (A ∪ B))) = let asT:(((z_1 ∈ (Difference(A, B) ∪ B)) → (z_1 ∈ (A ∪ B))) × ((z_1 ∈ (A ∪ B)) → (z_1 ∈ (Difference(A, B) ∪ B)))) = ⟨let asT:((z_1 ∈ (Difference(A, B) ∪ B)) → (z_1 ∈ (A ∪ B))) = (λ(h_2:(z_1 ∈ (Difference(A, B) ∪ B))). (((let asT:Π(C:Prop), (((z_1 ∈ Difference(A, B)) → C) → (((z_1 ∈ B) → C) → C)) = h_2 in asT (z_1 ∈ (A ∪ B))) (λ(h_3:(z_1 ∈ Difference(A, B))). let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (l% fst(let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = h_3 in asT) in asT))))) in asT)) (λ(h_4:(z_1 ∈ B)). let asT:(z_1 ∈ (A ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ A) → C)). (λ(r%:((z_1 ∈ B) → C)). (r% h_4)))) in asT))) in asT, let asT:((z_1 ∈ (A ∪ B)) → (z_1 ∈ (Difference(A, B) ∪ B))) = (λ(h_7:(z_1 ∈ (A ∪ B))). (((let asT:Π(C:Prop), (((z_1 ∈ A) → C) → (((z_1 ∈ B) → C) → C)) = h_7 in asT (z_1 ∈ (Difference(A, B) ∪ B))) (λ(h_8:(z_1 ∈ A)). pst_dneg_elim((z_1 ∈ (Difference(A, B) ∪ B)), (λ(h_13:((z_1 ∈ (Difference(A, B) ∪ B)) → 𝟘)). (let asT:(((z_1 ∈ B) → 𝟘) → 𝟘) = (let asT:((z_1 ∈ A) → (((z_1 ∈ B) → 𝟘) → 𝟘)) = (λ(h_17:(z_1 ∈ A)). (λ(h_18:((z_1 ∈ B) → 𝟘)). (let asT:(((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) → 𝟘) = (let asT:(set(z_1) → (((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) → 𝟘)) = (λ(h_15:set(z_1)). (λ(h_16:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))). (let asT:((z_1 ∈ Difference(A, B)) → 𝟘) = (λ(h_14:(z_1 ∈ Difference(A, B))). (let asT:((z_1 ∈ (Difference(A, B) ∪ B)) → 𝟘) = h_13 in asT let asT:(z_1 ∈ (Difference(A, B) ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ Difference(A, B)) → C)). (λ(r%:((z_1 ∈ B) → C)). (l% h_14)))) in asT)) in asT let asT:(z_1 ∈ Difference(A, B)) = let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = ⟨h_15, h_16⟩ in asT in asT))) in asT let asT:set(z_1) = (λ(C:Prop). (λ(k:Π(Y:Class), ((z_1 ∈ Y) → C)). ((k A) h_8))) in asT) in asT let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = ⟨h_17, h_18⟩ in asT in asT))) in asT h_8) in asT (λ(h_14:(z_1 ∈ B)). (let asT:((z_1 ∈ (Difference(A, B) ∪ B)) → 𝟘) = h_13 in asT let asT:(z_1 ∈ (Difference(A, B) ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ Difference(A, B)) → C)). (λ(r%:((z_1 ∈ B) → C)). (r% h_14)))) in asT))))))) (λ(h_9:(z_1 ∈ B)). let asT:(z_1 ∈ (Difference(A, B) ∪ B)) = (λ(C:Prop). (λ(l%:((z_1 ∈ Difference(A, B)) → C)). (λ(r%:((z_1 ∈ B) → C)). (r% h_9)))) in asT))) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim`
 - **Definitions Used:** `(none)`
 
-### NBG-290 `thm_inter_difference_disjoint` (Derived)
+### NBG-292 `thm_inter_difference_disjoint` (Derived)
 
-- **Identifier:** `thm_inter_difference_disjoint` (`NBG-290`, kind: `Derived`)
+- **Identifier:** `thm_inter_difference_disjoint` (`NBG-292`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((Difference(A, B) ∩ B) = ∅)`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((Difference(A, B) n* B) = EmptySet)`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality((Difference(A, B) ∩ B), ∅) let asT:Π(z:Class), ((z ∈ (Difference(A, B) ∩ B)) ↔ (z ∈ ∅)) = let asT:Π(z:Class), ((z ∈ (Difference(A, B) ∩ B)) ↔ (z ∈ ∅)) = (λ(z_1:Class). let asT:((z_1 ∈ (Difference(A, B) ∩ B)) ↔ (z_1 ∈ ∅)) = let asT:(((z_1 ∈ (Difference(A, B) ∩ B)) → (z_1 ∈ ∅)) × ((z_1 ∈ ∅) → (z_1 ∈ (Difference(A, B) ∩ B)))) = ⟨let asT:((z_1 ∈ (Difference(A, B) ∩ B)) → (z_1 ∈ ∅)) = (λ(h_2:(z_1 ∈ (Difference(A, B) ∩ B))). false_elim((z_1 ∈ ∅), (let asT:((z_1 ∈ B) → 𝟘) = snd(let asT:((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘)) = snd(let asT:(set(z_1) × ((z_1 ∈ A) × ((z_1 ∈ B) → 𝟘))) = fst(let asT:((z_1 ∈ Difference(A, B)) × (z_1 ∈ B)) = h_2 in asT) in asT) in asT) in asT snd(let asT:((z_1 ∈ Difference(A, B)) × (z_1 ∈ B)) = h_2 in asT)))) in asT, let asT:((z_1 ∈ ∅) → (z_1 ∈ (Difference(A, B) ∩ B))) = (λ(h_3:(z_1 ∈ ∅)). false_elim((z_1 ∈ (Difference(A, B) ∩ B)), snd(let asT:(set(z_1) × 𝟘) = h_3 in asT))) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-291 `thm_upair_comm` (Derived)
+### NBG-293 `thm_upair_comm` (Derived)
 
-- **Identifier:** `thm_upair_comm` (`NBG-291`, kind: `Derived`)
+- **Identifier:** `thm_upair_comm` (`NBG-293`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ({A, B} = {B, A})`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ({A, B} = {B, A})`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (axm_extensionality({A, B}, {B, A}) let asT:Π(z:Class), ((z ∈ {A, B}) ↔ (z ∈ {B, A})) = let asT:Π(z:Class), ((z ∈ {A, B}) ↔ (z ∈ {B, A})) = (λ(z_1:Class). let asT:((z_1 ∈ {A, B}) ↔ (z_1 ∈ {B, A})) = let asT:(((z_1 ∈ {A, B}) → (z_1 ∈ {B, A})) × ((z_1 ∈ {B, A}) → (z_1 ∈ {A, B}))) = ⟨let asT:((z_1 ∈ {A, B}) → (z_1 ∈ {B, A})) = (λ(h_2:(z_1 ∈ {A, B})). (((let asT:Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)) = snd(let asT:(set(z_1) × (Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)))) = h_2 in asT) in asT (z_1 ∈ {B, A})) (λ(h_3:(z_1 = A)). let asT:(z_1 ∈ {B, A}) = let asT:(set(z_1) × (Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)))) = ⟨fst(let asT:(set(z_1) × (Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)))) = h_2 in asT), let asT:Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)) = (λ(C:Prop). (λ(l%:((z_1 = B) → C)). (λ(r%:((z_1 = A) → C)). (r% h_3)))) in asT⟩ in asT in asT)) (λ(h_4:(z_1 = B)). let asT:(z_1 ∈ {B, A}) = let asT:(set(z_1) × (Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)))) = ⟨fst(let asT:(set(z_1) × (Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)))) = h_2 in asT), let asT:Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)) = (λ(C:Prop). (λ(l%:((z_1 = B) → C)). (λ(r%:((z_1 = A) → C)). (l% h_4)))) in asT⟩ in asT in asT))) in asT, let asT:((z_1 ∈ {B, A}) → (z_1 ∈ {A, B})) = (λ(h_7:(z_1 ∈ {B, A})). (((let asT:Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)) = snd(let asT:(set(z_1) × (Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)))) = h_7 in asT) in asT (z_1 ∈ {A, B})) (λ(h_8:(z_1 = B)). let asT:(z_1 ∈ {A, B}) = let asT:(set(z_1) × (Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)))) = ⟨fst(let asT:(set(z_1) × (Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)))) = h_7 in asT), let asT:Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)) = (λ(C:Prop). (λ(l%:((z_1 = A) → C)). (λ(r%:((z_1 = B) → C)). (r% h_8)))) in asT⟩ in asT in asT)) (λ(h_9:(z_1 = A)). let asT:(z_1 ∈ {A, B}) = let asT:(set(z_1) × (Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)))) = ⟨fst(let asT:(set(z_1) × (Π(C:Prop), (((z_1 = B) → C) → (((z_1 = A) → C) → C)))) = h_7 in asT), let asT:Π(C:Prop), (((z_1 = A) → C) → (((z_1 = B) → C) → C)) = (λ(C:Prop). (λ(l%:((z_1 = A) → C)). (λ(r%:((z_1 = B) → C)). (l% h_9)))) in asT⟩ in asT in asT))) in asT⟩ in asT in asT) in asT in asT)))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-292 `thm_subset_inter` (Derived)
+### NBG-294 `thm_subset_inter` (Derived)
 
-- **Identifier:** `thm_subset_inter` (`NBG-292`, kind: `Derived`)
+- **Identifier:** `thm_subset_inter` (`NBG-294`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((C ⊆ (A ∩ B)) ↔ ((C ⊆ A) × (C ⊆ B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((C c= (A n* B)) <-> ((C c= A) * (C c= B)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), Π(C:Class), ((C ⊆ (A ∩ B)) ↔ ((C ⊆ A) × (C ⊆ B))) = let asT:Π(A:Class), Π(B:Class), Π(C:Class), ((C ⊆ (A ∩ B)) ↔ ((C ⊆ A) × (C ⊆ B))) = (λ(A_1:Class). let asT:Π(B:Class), Π(C:Class), ((C ⊆ (A_1 ∩ B)) ↔ ((C ⊆ A_1) × (C ⊆ B))) = (λ(B_2:Class). let asT:Π(C:Class), ((C ⊆ (A_1 ∩ B_2)) ↔ ((C ⊆ A_1) × (C ⊆ B_2))) = (λ(C_3:Class). let asT:((C_3 ⊆ (A_1 ∩ B_2)) ↔ ((C_3 ⊆ A_1) × (C_3 ⊆ B_2))) = let asT:(((C_3 ⊆ (A_1 ∩ B_2)) → ((C_3 ⊆ A_1) × (C_3 ⊆ B_2))) × (((C_3 ⊆ A_1) × (C_3 ⊆ B_2)) → (C_3 ⊆ (A_1 ∩ B_2)))) = ⟨let asT:((C_3 ⊆ (A_1 ∩ B_2)) → ((C_3 ⊆ A_1) × (C_3 ⊆ B_2))) = (λ(h_4:(C_3 ⊆ (A_1 ∩ B_2))). let asT:((C_3 ⊆ A_1) × (C_3 ⊆ B_2)) = let asT:((C_3 ⊆ A_1) × (C_3 ⊆ B_2)) = ⟨let asT:(C_3 ⊆ A_1) = (λ(z_5:Class). let asT:((z_5 ∈ C_3) → (z_5 ∈ A_1)) = (λ(h_6:(z_5 ∈ C_3)). fst(let asT:((z_5 ∈ A_1) × (z_5 ∈ B_2)) = (let asT:((z_5 ∈ C_3) → (z_5 ∈ (A_1 ∩ B_2))) = (let asT:∀(z∈C_3)((z ∈ (A_1 ∩ B_2))) = h_4 in asT z_5) in asT h_6) in asT)) in asT) in asT, let asT:(C_3 ⊆ B_2) = (λ(z_7:Class). let asT:((z_7 ∈ C_3) → (z_7 ∈ B_2)) = (λ(h_8:(z_7 ∈ C_3)). snd(let asT:((z_7 ∈ A_1) × (z_7 ∈ B_2)) = (let asT:((z_7 ∈ C_3) → (z_7 ∈ (A_1 ∩ B_2))) = (let asT:∀(z∈C_3)((z ∈ (A_1 ∩ B_2))) = h_4 in asT z_7) in asT h_8) in asT)) in asT) in asT⟩ in asT in asT) in asT, let asT:(((C_3 ⊆ A_1) × (C_3 ⊆ B_2)) → (C_3 ⊆ (A_1 ∩ B_2))) = (λ(h_9:((C_3 ⊆ A_1) × (C_3 ⊆ B_2))). let asT:(C_3 ⊆ (A_1 ∩ B_2)) = (λ(z_10:Class). let asT:((z_10 ∈ C_3) → (z_10 ∈ (A_1 ∩ B_2))) = (λ(h_11:(z_10 ∈ C_3)). let asT:(z_10 ∈ (A_1 ∩ B_2)) = let asT:((z_10 ∈ A_1) × (z_10 ∈ B_2)) = ⟨(let asT:((z_10 ∈ C_3) → (z_10 ∈ A_1)) = (let asT:∀(z∈C_3)((z ∈ A_1)) = fst(let asT:((C_3 ⊆ A_1) × (C_3 ⊆ B_2)) = h_9 in asT) in asT z_10) in asT h_11), (let asT:((z_10 ∈ C_3) → (z_10 ∈ B_2)) = (let asT:∀(z∈C_3)((z ∈ B_2)) = snd(let asT:((C_3 ⊆ A_1) × (C_3 ⊆ B_2)) = h_9 in asT) in asT z_10) in asT h_11)⟩ in asT in asT) in asT) in asT) in asT⟩ in asT in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-293 `thm_union_subset` (Derived)
+### NBG-295 `thm_union_subset` (Derived)
 
-- **Identifier:** `thm_union_subset` (`NBG-293`, kind: `Derived`)
+- **Identifier:** `thm_union_subset` (`NBG-295`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), (((A ∪ B) ⊆ C) ↔ ((A ⊆ C) × (B ⊆ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), (((A u+ B) c= C) <-> ((A c= C) * (B c= C)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), Π(C:Class), (((A ∪ B) ⊆ C) ↔ ((A ⊆ C) × (B ⊆ C))) = let asT:Π(A:Class), Π(B:Class), Π(C:Class), (((A ∪ B) ⊆ C) ↔ ((A ⊆ C) × (B ⊆ C))) = (λ(A_1:Class). let asT:Π(B:Class), Π(C:Class), (((A_1 ∪ B) ⊆ C) ↔ ((A_1 ⊆ C) × (B ⊆ C))) = (λ(B_2:Class). let asT:Π(C:Class), (((A_1 ∪ B_2) ⊆ C) ↔ ((A_1 ⊆ C) × (B_2 ⊆ C))) = (λ(C_3:Class). let asT:(((A_1 ∪ B_2) ⊆ C_3) ↔ ((A_1 ⊆ C_3) × (B_2 ⊆ C_3))) = let asT:((((A_1 ∪ B_2) ⊆ C_3) → ((A_1 ⊆ C_3) × (B_2 ⊆ C_3))) × (((A_1 ⊆ C_3) × (B_2 ⊆ C_3)) → ((A_1 ∪ B_2) ⊆ C_3))) = ⟨let asT:(((A_1 ∪ B_2) ⊆ C_3) → ((A_1 ⊆ C_3) × (B_2 ⊆ C_3))) = (λ(h_4:((A_1 ∪ B_2) ⊆ C_3)). let asT:((A_1 ⊆ C_3) × (B_2 ⊆ C_3)) = let asT:((A_1 ⊆ C_3) × (B_2 ⊆ C_3)) = ⟨let asT:(A_1 ⊆ C_3) = (λ(z_5:Class). let asT:((z_5 ∈ A_1) → (z_5 ∈ C_3)) = (λ(h_6:(z_5 ∈ A_1)). (let asT:((z_5 ∈ A_1) → (z_5 ∈ C_3)) = (λ(h_7:(z_5 ∈ A_1)). (let asT:((z_5 ∈ (A_1 ∪ B_2)) → (z_5 ∈ C_3)) = (let asT:∀(z∈(A_1 ∪ B_2))((z ∈ C_3)) = h_4 in asT z_5) in asT let asT:(z_5 ∈ (A_1 ∪ B_2)) = (λ(C:Prop). (λ(l%:((z_5 ∈ A_1) → C)). (λ(r%:((z_5 ∈ B_2) → C)). (l% h_7)))) in asT)) in asT h_6)) in asT) in asT, let asT:(B_2 ⊆ C_3) = (λ(z_8:Class). let asT:((z_8 ∈ B_2) → (z_8 ∈ C_3)) = (λ(h_9:(z_8 ∈ B_2)). (let asT:((z_8 ∈ B_2) → (z_8 ∈ C_3)) = (λ(h_10:(z_8 ∈ B_2)). (let asT:((z_8 ∈ (A_1 ∪ B_2)) → (z_8 ∈ C_3)) = (let asT:∀(z∈(A_1 ∪ B_2))((z ∈ C_3)) = h_4 in asT z_8) in asT let asT:(z_8 ∈ (A_1 ∪ B_2)) = (λ(C:Prop). (λ(l%:((z_8 ∈ A_1) → C)). (λ(r%:((z_8 ∈ B_2) → C)). (r% h_10)))) in asT)) in asT h_9)) in asT) in asT⟩ in asT in asT) in asT, let asT:(((A_1 ⊆ C_3) × (B_2 ⊆ C_3)) → ((A_1 ∪ B_2) ⊆ C_3)) = (λ(h_11:((A_1 ⊆ C_3) × (B_2 ⊆ C_3))). let asT:((A_1 ∪ B_2) ⊆ C_3) = (λ(z_12:Class). let asT:((z_12 ∈ (A_1 ∪ B_2)) → (z_12 ∈ C_3)) = (λ(h_13:(z_12 ∈ (A_1 ∪ B_2))). (((let asT:Π(C:Prop), (((z_12 ∈ A_1) → C) → (((z_12 ∈ B_2) → C) → C)) = h_13 in asT (z_12 ∈ C_3)) (λ(h_14:(z_12 ∈ A_1)). (let asT:((z_12 ∈ A_1) → (z_12 ∈ C_3)) = (let asT:∀(z∈A_1)((z ∈ C_3)) = fst(let asT:((A_1 ⊆ C_3) × (B_2 ⊆ C_3)) = h_11 in asT) in asT z_12) in asT h_14))) (λ(h_15:(z_12 ∈ B_2)). (let asT:((z_12 ∈ B_2) → (z_12 ∈ C_3)) = (let asT:∀(z∈B_2)((z ∈ C_3)) = snd(let asT:((A_1 ⊆ C_3) × (B_2 ⊆ C_3)) = h_11 in asT) in asT z_12) in asT h_15)))) in asT) in asT) in asT⟩ in asT in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-294 `thm_inter_monotone` (Derived)
+### NBG-296 `thm_inter_monotone` (Derived)
 
-- **Identifier:** `thm_inter_monotone` (`NBG-294`, kind: `Derived`)
+- **Identifier:** `thm_inter_monotone` (`NBG-296`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((A ⊆ B) → ((A ∩ C) ⊆ (B ∩ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((A c= B) -> ((A n* C) c= (B n* C)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), Π(C:Class), ((A ⊆ B) → ((A ∩ C) ⊆ (B ∩ C))) = let asT:Π(A:Class), Π(B:Class), Π(C:Class), ((A ⊆ B) → ((A ∩ C) ⊆ (B ∩ C))) = (λ(A_1:Class). let asT:Π(B:Class), Π(C:Class), ((A_1 ⊆ B) → ((A_1 ∩ C) ⊆ (B ∩ C))) = (λ(B_2:Class). let asT:Π(C:Class), ((A_1 ⊆ B_2) → ((A_1 ∩ C) ⊆ (B_2 ∩ C))) = (λ(C_3:Class). let asT:((A_1 ⊆ B_2) → ((A_1 ∩ C_3) ⊆ (B_2 ∩ C_3))) = (λ(h_4:(A_1 ⊆ B_2)). let asT:((A_1 ∩ C_3) ⊆ (B_2 ∩ C_3)) = (λ(z_5:Class). let asT:((z_5 ∈ (A_1 ∩ C_3)) → (z_5 ∈ (B_2 ∩ C_3))) = (λ(h_6:(z_5 ∈ (A_1 ∩ C_3))). let asT:(z_5 ∈ (B_2 ∩ C_3)) = let asT:((z_5 ∈ B_2) × (z_5 ∈ C_3)) = ⟨(let asT:((z_5 ∈ A_1) → (z_5 ∈ B_2)) = (let asT:∀(z∈A_1)((z ∈ B_2)) = h_4 in asT z_5) in asT fst(let asT:((z_5 ∈ A_1) × (z_5 ∈ C_3)) = h_6 in asT)), snd(let asT:((z_5 ∈ A_1) × (z_5 ∈ C_3)) = h_6 in asT)⟩ in asT in asT) in asT) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-295 `thm_union_monotone` (Derived)
+### NBG-297 `thm_union_monotone` (Derived)
 
-- **Identifier:** `thm_union_monotone` (`NBG-295`, kind: `Derived`)
+- **Identifier:** `thm_union_monotone` (`NBG-297`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((A ⊆ B) → ((A ∪ C) ⊆ (B ∪ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((A c= B) -> ((A u+ C) c= (B u+ C)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), Π(C:Class), ((A ⊆ B) → ((A ∪ C) ⊆ (B ∪ C))) = let asT:Π(A:Class), Π(B:Class), Π(C:Class), ((A ⊆ B) → ((A ∪ C) ⊆ (B ∪ C))) = (λ(A_1:Class). let asT:Π(B:Class), Π(C:Class), ((A_1 ⊆ B) → ((A_1 ∪ C) ⊆ (B ∪ C))) = (λ(B_2:Class). let asT:Π(C:Class), ((A_1 ⊆ B_2) → ((A_1 ∪ C) ⊆ (B_2 ∪ C))) = (λ(C_3:Class). let asT:((A_1 ⊆ B_2) → ((A_1 ∪ C_3) ⊆ (B_2 ∪ C_3))) = (λ(h_4:(A_1 ⊆ B_2)). let asT:((A_1 ∪ C_3) ⊆ (B_2 ∪ C_3)) = (λ(z_5:Class). let asT:((z_5 ∈ (A_1 ∪ C_3)) → (z_5 ∈ (B_2 ∪ C_3))) = (λ(h_6:(z_5 ∈ (A_1 ∪ C_3))). (((let asT:Π(C:Prop), (((z_5 ∈ A_1) → C) → (((z_5 ∈ C_3) → C) → C)) = h_6 in asT (z_5 ∈ (B_2 ∪ C_3))) (λ(h_7:(z_5 ∈ A_1)). let asT:(z_5 ∈ (B_2 ∪ C_3)) = (λ(C:Prop). (λ(l%:((z_5 ∈ B_2) → C)). (λ(r%:((z_5 ∈ C_3) → C)). (l% (let asT:((z_5 ∈ A_1) → (z_5 ∈ B_2)) = (let asT:∀(z∈A_1)((z ∈ B_2)) = h_4 in asT z_5) in asT h_7))))) in asT)) (λ(h_8:(z_5 ∈ C_3)). let asT:(z_5 ∈ (B_2 ∪ C_3)) = (λ(C:Prop). (λ(l%:((z_5 ∈ B_2) → C)). (λ(r%:((z_5 ∈ C_3) → C)). (r% h_8)))) in asT))) in asT) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-296 `thm_complement_antitone` (Derived)
+### NBG-298 `thm_complement_antitone` (Derived)
 
-- **Identifier:** `thm_complement_antitone` (`NBG-296`, kind: `Derived`)
+- **Identifier:** `thm_complement_antitone` (`NBG-298`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ⊆ B) → (Complement(B) ⊆ Complement(A)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A c= B) -> (Complement(B) c= Complement(A)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (Complement(B) ⊆ Complement(A))) = let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (Complement(B) ⊆ Complement(A))) = (λ(A_1:Class). let asT:Π(B:Class), ((A_1 ⊆ B) → (Complement(B) ⊆ Complement(A_1))) = (λ(B_2:Class). let asT:((A_1 ⊆ B_2) → (Complement(B_2) ⊆ Complement(A_1))) = (λ(h_3:(A_1 ⊆ B_2)). let asT:(Complement(B_2) ⊆ Complement(A_1)) = (λ(z_4:Class). let asT:((z_4 ∈ Complement(B_2)) → (z_4 ∈ Complement(A_1))) = (λ(h_5:(z_4 ∈ Complement(B_2))). let asT:(z_4 ∈ Complement(A_1)) = let asT:(set(z_4) × ((z_4 ∈ A_1) → 𝟘)) = ⟨fst(let asT:(set(z_4) × ((z_4 ∈ B_2) → 𝟘)) = h_5 in asT), let asT:((z_4 ∈ A_1) → 𝟘) = (λ(h_6:(z_4 ∈ A_1)). (let asT:((z_4 ∈ B_2) → 𝟘) = snd(let asT:(set(z_4) × ((z_4 ∈ B_2) → 𝟘)) = h_5 in asT) in asT (let asT:((z_4 ∈ A_1) → (z_4 ∈ B_2)) = (let asT:∀(z∈A_1)((z ∈ B_2)) = h_3 in asT z_4) in asT h_6))) in asT⟩ in asT in asT) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-297 `thm_big_union_monotone` (Derived)
+### NBG-299 `thm_big_union_monotone` (Derived)
 
-- **Identifier:** `thm_big_union_monotone` (`NBG-297`, kind: `Derived`)
+- **Identifier:** `thm_big_union_monotone` (`NBG-299`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ⊆ B) → (⋃(A) ⊆ ⋃(B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A c= B) -> (Union(A) c= Union(B)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (⋃(A) ⊆ ⋃(B))) = let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (⋃(A) ⊆ ⋃(B))) = (λ(A_1:Class). let asT:Π(B:Class), ((A_1 ⊆ B) → (⋃(A_1) ⊆ ⋃(B))) = (λ(B_2:Class). let asT:((A_1 ⊆ B_2) → (⋃(A_1) ⊆ ⋃(B_2))) = (λ(h_3:(A_1 ⊆ B_2)). let asT:(⋃(A_1) ⊆ ⋃(B_2)) = (λ(z_4:Class). let asT:((z_4 ∈ ⋃(A_1)) → (z_4 ∈ ⋃(B_2))) = (λ(h_5:(z_4 ∈ ⋃(A_1))). ((let asT:∃(y∈A_1)((z_4 ∈ y)) = h_5 in asT (z_4 ∈ ⋃(B_2))) (λ(y_6:Class). (λ(h_7:((y_6 ∈ A_1) × (z_4 ∈ y_6))). let asT:(z_4 ∈ ⋃(B_2)) = (λ(C:Prop). (λ(k:Π(y:Class), (((y ∈ B_2) × (z_4 ∈ y)) → C)). ((k y_6) let asT:((y_6 ∈ B_2) × (z_4 ∈ y_6)) = let asT:((y_6 ∈ B_2) × (z_4 ∈ y_6)) = ⟨(let asT:((y_6 ∈ A_1) → (y_6 ∈ B_2)) = (let asT:∀(z∈A_1)((z ∈ B_2)) = h_3 in asT y_6) in asT fst(let asT:((y_6 ∈ A_1) × (z_4 ∈ y_6)) = h_7 in asT)), snd(let asT:((y_6 ∈ A_1) × (z_4 ∈ y_6)) = h_7 in asT)⟩ in asT in asT))) in asT)))) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-298 `thm_big_inter_antitone` (Derived)
+### NBG-300 `thm_big_inter_antitone` (Derived)
 
-- **Identifier:** `thm_big_inter_antitone` (`NBG-298`, kind: `Derived`)
+- **Identifier:** `thm_big_inter_antitone` (`NBG-300`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ⊆ B) → (⋂(B) ⊆ ⋂(A)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A c= B) -> (Inter(B) c= Inter(A)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (⋂(B) ⊆ ⋂(A))) = let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (⋂(B) ⊆ ⋂(A))) = (λ(A_1:Class). let asT:Π(B:Class), ((A_1 ⊆ B) → (⋂(B) ⊆ ⋂(A_1))) = (λ(B_2:Class). let asT:((A_1 ⊆ B_2) → (⋂(B_2) ⊆ ⋂(A_1))) = (λ(h_3:(A_1 ⊆ B_2)). let asT:(⋂(B_2) ⊆ ⋂(A_1)) = (λ(z_4:Class). let asT:((z_4 ∈ ⋂(B_2)) → (z_4 ∈ ⋂(A_1))) = (λ(h_5:(z_4 ∈ ⋂(B_2))). let asT:(z_4 ∈ ⋂(A_1)) = let asT:(set(z_4) × (∀(y∈A_1)((z_4 ∈ y)))) = ⟨fst(let asT:(set(z_4) × (∀(y∈B_2)((z_4 ∈ y)))) = h_5 in asT), let asT:∀(y∈A_1)((z_4 ∈ y)) = (λ(y_6:Class). let asT:((y_6 ∈ A_1) → (z_4 ∈ y_6)) = (λ(h_7:(y_6 ∈ A_1)). (let asT:((y_6 ∈ B_2) → (z_4 ∈ y_6)) = (let asT:∀(y∈B_2)((z_4 ∈ y)) = snd(let asT:(set(z_4) × (∀(y∈B_2)((z_4 ∈ y)))) = h_5 in asT) in asT y_6) in asT (let asT:((y_6 ∈ A_1) → (y_6 ∈ B_2)) = (let asT:∀(z∈A_1)((z ∈ B_2)) = h_3 in asT y_6) in asT h_7))) in asT) in asT⟩ in asT in asT) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-299 `thm_member_subset_big_union` (Derived)
+### NBG-301 `thm_member_subset_big_union` (Derived)
 
-- **Identifier:** `thm_member_subset_big_union` (`NBG-299`, kind: `Derived`)
+- **Identifier:** `thm_member_subset_big_union` (`NBG-301`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ∀(x∈A)((x ⊆ ⋃(A)))`
 - **Statement (ASCII):** `Pi(A:Class), forall(x in A)((x c= Union(A)))`
 - **Proof Term:** `let asT:Π(A:Class), ∀(x∈A)((x ⊆ ⋃(A))) = let asT:Π(A:Class), ∀(x∈A)((x ⊆ ⋃(A))) = (λ(A_1:Class). let asT:∀(x∈A_1)((x ⊆ ⋃(A_1))) = (λ(x_2:Class). let asT:((x_2 ∈ A_1) → (x_2 ⊆ ⋃(A_1))) = (λ(h_3:(x_2 ∈ A_1)). let asT:(x_2 ⊆ ⋃(A_1)) = (λ(z_4:Class). let asT:((z_4 ∈ x_2) → (z_4 ∈ ⋃(A_1))) = (λ(h_5:(z_4 ∈ x_2)). let asT:(z_4 ∈ ⋃(A_1)) = (λ(C:Prop). (λ(k:Π(y:Class), (((y ∈ A_1) × (z_4 ∈ y)) → C)). ((k x_2) let asT:((x_2 ∈ A_1) × (z_4 ∈ x_2)) = let asT:((x_2 ∈ A_1) × (z_4 ∈ x_2)) = ⟨h_3, h_5⟩ in asT in asT))) in asT) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-300 `thm_big_inter_subset_member` (Derived)
+### NBG-302 `thm_big_inter_subset_member` (Derived)
 
-- **Identifier:** `thm_big_inter_subset_member` (`NBG-300`, kind: `Derived`)
+- **Identifier:** `thm_big_inter_subset_member` (`NBG-302`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ∀(x∈A)((⋂(A) ⊆ x))`
 - **Statement (ASCII):** `Pi(A:Class), forall(x in A)((Inter(A) c= x))`
 - **Proof Term:** `let asT:Π(A:Class), ∀(x∈A)((⋂(A) ⊆ x)) = let asT:Π(A:Class), ∀(x∈A)((⋂(A) ⊆ x)) = (λ(A_1:Class). let asT:∀(x∈A_1)((⋂(A_1) ⊆ x)) = (λ(x_2:Class). let asT:((x_2 ∈ A_1) → (⋂(A_1) ⊆ x_2)) = (λ(h_3:(x_2 ∈ A_1)). let asT:(⋂(A_1) ⊆ x_2) = (λ(z_4:Class). let asT:((z_4 ∈ ⋂(A_1)) → (z_4 ∈ x_2)) = (λ(h_5:(z_4 ∈ ⋂(A_1))). (let asT:((x_2 ∈ A_1) → (z_4 ∈ x_2)) = (let asT:∀(y∈A_1)((z_4 ∈ y)) = snd(let asT:(set(z_4) × (∀(y∈A_1)((z_4 ∈ y)))) = h_5 in asT) in asT x_2) in asT h_3)) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-301 `thm_power_monotone` (Derived)
+### NBG-303 `thm_power_monotone` (Derived)
 
-- **Identifier:** `thm_power_monotone` (`NBG-301`, kind: `Derived`)
+- **Identifier:** `thm_power_monotone` (`NBG-303`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ⊆ B) → (𝒫(A) ⊆ 𝒫(B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A c= B) -> (Power(A) c= Power(B)))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (𝒫(A) ⊆ 𝒫(B))) = let asT:Π(A:Class), Π(B:Class), ((A ⊆ B) → (𝒫(A) ⊆ 𝒫(B))) = (λ(A_1:Class). let asT:Π(B:Class), ((A_1 ⊆ B) → (𝒫(A_1) ⊆ 𝒫(B))) = (λ(B_2:Class). let asT:((A_1 ⊆ B_2) → (𝒫(A_1) ⊆ 𝒫(B_2))) = (λ(h_3:(A_1 ⊆ B_2)). let asT:(𝒫(A_1) ⊆ 𝒫(B_2)) = (λ(z_4:Class). let asT:((z_4 ∈ 𝒫(A_1)) → (z_4 ∈ 𝒫(B_2))) = (λ(h_5:(z_4 ∈ 𝒫(A_1))). let asT:(z_4 ∈ 𝒫(B_2)) = let asT:(set(z_4) × (z_4 ⊆ B_2)) = ⟨fst(let asT:(set(z_4) × (z_4 ⊆ A_1)) = h_5 in asT), let asT:(z_4 ⊆ B_2) = (λ(z_6:Class). let asT:((z_6 ∈ z_4) → (z_6 ∈ B_2)) = (λ(h_7:(z_6 ∈ z_4)). (let asT:((z_6 ∈ A_1) → (z_6 ∈ B_2)) = (let asT:∀(z∈A_1)((z ∈ B_2)) = h_3 in asT z_6) in asT (let asT:((z_6 ∈ z_4) → (z_6 ∈ A_1)) = (let asT:∀(z∈z_4)((z ∈ A_1)) = snd(let asT:(set(z_4) × (z_4 ⊆ A_1)) = h_5 in asT) in asT z_6) in asT h_7))) in asT) in asT⟩ in asT in asT) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-302 `thm_big_union_least` (Derived)
+### NBG-304 `thm_big_union_least` (Derived)
 
-- **Identifier:** `thm_big_union_least` (`NBG-302`, kind: `Derived`)
+- **Identifier:** `thm_big_union_least` (`NBG-304`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((∀(x∈A)((x ⊆ B))) → (⋃(A) ⊆ B))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((forall(x in A)((x c= B))) -> (Union(A) c= B))`
 - **Proof Term:** `let asT:Π(A:Class), Π(B:Class), ((∀(x∈A)((x ⊆ B))) → (⋃(A) ⊆ B)) = let asT:Π(A:Class), Π(B:Class), ((∀(x∈A)((x ⊆ B))) → (⋃(A) ⊆ B)) = (λ(A_1:Class). let asT:Π(B:Class), ((∀(x∈A_1)((x ⊆ B))) → (⋃(A_1) ⊆ B)) = (λ(B_2:Class). let asT:((∀(x∈A_1)((x ⊆ B_2))) → (⋃(A_1) ⊆ B_2)) = (λ(h_3:∀(x∈A_1)((x ⊆ B_2))). let asT:(⋃(A_1) ⊆ B_2) = (λ(z_4:Class). let asT:((z_4 ∈ ⋃(A_1)) → (z_4 ∈ B_2)) = (λ(h_5:(z_4 ∈ ⋃(A_1))). ((let asT:∃(y∈A_1)((z_4 ∈ y)) = h_5 in asT (z_4 ∈ B_2)) (λ(y_6:Class). (λ(h_7:((y_6 ∈ A_1) × (z_4 ∈ y_6))). (let asT:((z_4 ∈ y_6) → (z_4 ∈ B_2)) = (let asT:∀(z∈y_6)((z ∈ B_2)) = (let asT:((y_6 ∈ A_1) → (y_6 ⊆ B_2)) = (let asT:∀(x∈A_1)((x ⊆ B_2)) = h_3 in asT y_6) in asT fst(let asT:((y_6 ∈ A_1) × (z_4 ∈ y_6)) = h_7 in asT)) in asT z_4) in asT snd(let asT:((y_6 ∈ A_1) × (z_4 ∈ y_6)) = h_7 in asT)))))) in asT) in asT) in asT) in asT) in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-303 `thm_membership_induction` (Derived)
+### NBG-305 `thm_membership_induction` (Derived)
 
-- **Identifier:** `thm_membership_induction` (`NBG-303`, kind: `Derived`)
+- **Identifier:** `thm_membership_induction` (`NBG-305`, kind: `Derived`)
 - **Statement (Unicode):** `Π(P:(Class → Prop)), ((Π(x:Class), (set(x) → ((∀(y∈x)((P y))) → (P x)))) → Π(x:Class), (set(x) → (P x)))`
 - **Statement (ASCII):** `Pi(P:(Class -> Prop)), ((Pi(x:Class), (set(x) -> ((forall(y in x)((P y))) -> (P x)))) -> Pi(x:Class), (set(x) -> (P x)))`
 - **Proof Term:** `(λ(P:(Class → Prop)). (λ(H:Π(x:Class), (set(x) → ((∀(y∈x)((P y))) → (P x)))). (λ(x:Class). (λ(hs:set(x)). snd(((let asT:∀(z∈V)((z ∈ Kappa((λ(k:Class). (P k))))) = axm_regularity(Kappa((λ(k:Class). (P k))), let asT:(𝒫(Kappa((λ(k:Class). (P k)))) ⊆ Kappa((λ(k:Class). (P k)))) = (λ(z:Class). (λ(h:(z ∈ 𝒫(Kappa((λ(k:Class). (P k)))))). let asT:(z ∈ Kappa((λ(k:Class). (P k)))) = let asT:(set(z) × (P z)) = ⟨fst(h), (((H z) fst(h)) (λ(y:Class). (λ(hy:(y ∈ z)). snd(((let asT:∀(z1∈z)((z1 ∈ Kappa((λ(k:Class). (P k))))) = snd(h) in asT y) hy)))))⟩ in asT in asT)) in asT) in asT x) let asT:(x ∈ V) = let asT:(set(x) × 𝟙) = ⟨hs, (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT))))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-304 `thm_no_class_in_itself` (Derived)
+### NBG-306 `thm_no_class_in_itself` (Derived)
 
-- **Identifier:** `thm_no_class_in_itself` (`NBG-304`, kind: `Derived`)
+- **Identifier:** `thm_no_class_in_itself` (`NBG-306`, kind: `Derived`)
 - **Statement (Unicode):** `Π(x:Class), ((x ∈ x) → 𝟘)`
 - **Statement (ASCII):** `Pi(x:Class), ((x in x) -> Void)`
 - **Proof Term:** `(λ(x:Class). (λ(h:(x ∈ x)). (((thm_membership_induction((λ(w:Class). ((w ∈ w) → 𝟘)), (λ(v:Class). (λ(hs:set(v)). (λ(ih:∀(y∈v)(((y ∈ y) → 𝟘))). (λ(e:(v ∈ v)). (((ih v) e) e)))))) x) (thm_member_is_set(x, x) h)) h)))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-305 `thm_no_two_cycle` (Derived)
+### NBG-307 `thm_no_two_cycle` (Derived)
 
-- **Identifier:** `thm_no_two_cycle` (`NBG-305`, kind: `Derived`)
+- **Identifier:** `thm_no_two_cycle` (`NBG-307`, kind: `Derived`)
 - **Statement (Unicode):** `Π(x:Class), Π(y:Class), ((x ∈ y) → ((y ∈ x) → 𝟘))`
 - **Statement (ASCII):** `Pi(x:Class), Pi(y:Class), ((x in y) -> ((y in x) -> Void))`
 - **Proof Term:** `(λ(x:Class). (λ(y:Class). (λ(h:(x ∈ y)). ((((thm_membership_induction((λ(w:Class). Π(u:Class), ((w ∈ u) → ((u ∈ w) → 𝟘))), (λ(v:Class). (λ(hs:set(v)). (λ(ih:∀(y∈v)(Π(u:Class), ((y ∈ u) → ((u ∈ y) → 𝟘)))). (λ(u:Class). (λ(e:(v ∈ u)). (λ(f:(u ∈ v)). (((((ih u) f) v) f) e)))))))) x) (thm_member_is_set(x, y) h)) y) h))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-306 `thm_no_three_cycle` (Derived)
+### NBG-308 `thm_no_three_cycle` (Derived)
 
-- **Identifier:** `thm_no_three_cycle` (`NBG-306`, kind: `Derived`)
+- **Identifier:** `thm_no_three_cycle` (`NBG-308`, kind: `Derived`)
 - **Statement (Unicode):** `Π(x:Class), Π(y:Class), Π(z:Class), ((x ∈ y) → ((y ∈ z) → ((z ∈ x) → 𝟘)))`
 - **Statement (ASCII):** `Pi(x:Class), Pi(y:Class), Pi(z:Class), ((x in y) -> ((y in z) -> ((z in x) -> Void)))`
 - **Proof Term:** `(λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h:(x ∈ y)). (((((thm_membership_induction((λ(w:Class). Π(u:Class), Π(t:Class), ((w ∈ u) → ((u ∈ t) → ((t ∈ w) → 𝟘)))), (λ(v:Class). (λ(hs:set(v)). (λ(ih:∀(y∈v)(Π(u:Class), Π(t:Class), ((y ∈ u) → ((u ∈ t) → ((t ∈ y) → 𝟘))))). (λ(u:Class). (λ(t:Class). (λ(e:(v ∈ u)). (λ(f:(u ∈ t)). (λ(g:(t ∈ v)). (((((((ih t) g) v) u) g) e) f)))))))))) x) (thm_member_is_set(x, y) h)) y) z) h)))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-307 `thm_universal_class_proper` (Derived)
+### NBG-309 `thm_universal_class_proper` (Derived)
 
-- **Identifier:** `thm_universal_class_proper` (`NBG-307`, kind: `Derived`)
+- **Identifier:** `thm_universal_class_proper` (`NBG-309`, kind: `Derived`)
 - **Statement (Unicode):** `proper(V)`
 - **Statement (ASCII):** `proper(V)`
 - **Proof Term:** `let asT:proper(V) = (λ(h:set(V)). thm_no_class_in_itself(V, let asT:(V ∈ V) = let asT:(set(V) × 𝟙) = ⟨h, (λ(P:Prop). (λ(h:P). h))⟩ in asT in asT)) in asT`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-308 `thm_minimal_member` (Derived)
+### NBG-310 `thm_minimal_member` (Derived)
 
-- **Identifier:** `thm_minimal_member` (`NBG-308`, kind: `Derived`)
+- **Identifier:** `thm_minimal_member` (`NBG-310`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((∃(x:Class)((x ∈ A))) → ∃(m∈A)(∀(y∈m)(((y ∈ A) → 𝟘))))`
 - **Statement (ASCII):** `Pi(A:Class), ((exists(x:Class)((x in A))) -> exists(m in A)(forall(y in m)(((y in A) -> Void))))`
 - **Proof Term:** `(λ(A:Class). (λ(h:∃(x:Class)((x ∈ A))). pst_dneg_elim(∃(m∈A)(∀(y∈m)(((y ∈ A) → 𝟘))), (λ(n:((∃(m∈A)(∀(y∈m)(((y ∈ A) → 𝟘)))) → 𝟘)). ((h 𝟘) (λ(x:Class). (λ(hx:(x ∈ A)). (((thm_membership_induction((λ(w:Class). ((w ∈ A) → 𝟘)), (λ(v:Class). (λ(hs:set(v)). (λ(ih:∀(y∈v)(((y ∈ A) → 𝟘))). (λ(e:(v ∈ A)). (n (λ(C:Prop). (λ(k:Π(m:Class), (((m ∈ A) × (∀(y∈m)(((y ∈ A) → 𝟘)))) → C)). ((k v) let asT:((v ∈ A) × (∀(y∈v)(((y ∈ A) → 𝟘)))) = ⟨e, ih⟩ in asT))))))))) x) (thm_member_is_set(x, A) hx)) hx))))))))`
 - **Axioms Used:** `pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-309 `thm_member_of_ordinal` (Derived)
+### NBG-311 `thm_member_of_ordinal` (Derived)
 
-- **Identifier:** `thm_member_of_ordinal` (`NBG-309`, kind: `Derived`)
+- **Identifier:** `thm_member_of_ordinal` (`NBG-311`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), (Ord(a) → ((b ∈ a) → Ord(b)))`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), (Ord(a) -> ((b in a) -> Ord(b)))`
 - **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(h:Ord(a)). (λ(k:(b ∈ a)). let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(h) b) k), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(h) B') ((let asT:∀(z∈b)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(h) in asT b) k) in asT B') hB'))))⟩ in asT in asT))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-310 `thm_ordinals_transitive` (Derived)
+### NBG-312 `thm_ordinals_transitive` (Derived)
 
-- **Identifier:** `thm_ordinals_transitive` (`NBG-310`, kind: `Derived`)
+- **Identifier:** `thm_ordinals_transitive` (`NBG-312`, kind: `Derived`)
 - **Statement (Unicode):** `Tr(On)`
 - **Statement (ASCII):** `Tr(On)`
 - **Proof Term:** `let asT:Tr(On) = (λ(a:Class). (λ(h:(a ∈ On)). let asT:(a ⊆ On) = (λ(b:Class). (λ(k:(b ∈ a)). let asT:(b ∈ On) = let asT:(set(b) × Ord(b)) = ⟨(thm_member_is_set(b, a) k), let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(snd(h)) b) k), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(snd(h)) B') ((let asT:∀(z∈b)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(snd(h)) in asT b) k) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT)) in asT)) in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-311 `thm_ordinals_is_ordinal` (Derived)
+### NBG-313 `thm_ordinals_is_ordinal` (Derived)
 
-- **Identifier:** `thm_ordinals_is_ordinal` (`NBG-311`, kind: `Derived`)
+- **Identifier:** `thm_ordinals_is_ordinal` (`NBG-313`, kind: `Derived`)
 - **Statement (Unicode):** `Ord(On)`
 - **Statement (ASCII):** `Ord(On)`
 - **Proof Term:** `let asT:Ord(On) = let asT:(Tr(On) × (∀(B∈On)(Tr(B)))) = ⟨thm_ordinals_transitive, (λ(B:Class). (λ(h:(B ∈ On)). fst(snd(h))))⟩ in asT in asT`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-312 `thm_ordinals_proper` (Derived)
+### NBG-314 `thm_ordinals_proper` (Derived)
 
-- **Identifier:** `thm_ordinals_proper` (`NBG-312`, kind: `Derived`)
+- **Identifier:** `thm_ordinals_proper` (`NBG-314`, kind: `Derived`)
 - **Statement (Unicode):** `proper(On)`
 - **Statement (ASCII):** `proper(On)`
 - **Proof Term:** `let asT:proper(On) = (λ(h:set(On)). thm_no_class_in_itself(On, let asT:(On ∈ On) = let asT:(set(On) × Ord(On)) = ⟨h, thm_ordinals_is_ordinal⟩ in asT in asT)) in asT`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-313 `thm_ordinal_iff_transitive_class_of_ordinals` (Derived)
+### NBG-315 `thm_ordinal_iff_transitive_class_of_ordinals` (Derived)
 
-- **Identifier:** `thm_ordinal_iff_transitive_class_of_ordinals` (`NBG-313`, kind: `Derived`)
+- **Identifier:** `thm_ordinal_iff_transitive_class_of_ordinals` (`NBG-315`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), (Ord(a) ↔ (Tr(a) × (a ⊆ On)))`
 - **Statement (ASCII):** `Pi(a:Class), (Ord(a) <-> (Tr(a) * (a c= On)))`
 - **Proof Term:** `(λ(a:Class). let asT:(Ord(a) ↔ (Tr(a) × (a ⊆ On))) = ⟨(λ(h:Ord(a)). let asT:(Tr(a) × (a ⊆ On)) = ⟨fst(h), let asT:(a ⊆ On) = (λ(b:Class). (λ(k:(b ∈ a)). let asT:(b ∈ On) = let asT:(set(b) × Ord(b)) = ⟨(thm_member_is_set(b, a) k), let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(h) b) k), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(h) B') ((let asT:∀(z∈b)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(h) in asT b) k) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT)) in asT⟩ in asT), (λ(h:(Tr(a) × (a ⊆ On))). let asT:Ord(a) = let asT:(Tr(a) × (∀(B∈a)(Tr(B)))) = ⟨fst(h), (λ(B:Class). (λ(k:(B ∈ a)). fst(snd(((let asT:∀(z∈a)((z ∈ On)) = snd(h) in asT B) k)))))⟩ in asT in asT)⟩ in asT)`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-314 `thm_big_union_of_ordinals` (Derived)
+### NBG-316 `thm_big_union_of_ordinals` (Derived)
 
-- **Identifier:** `thm_big_union_of_ordinals` (`NBG-314`, kind: `Derived`)
+- **Identifier:** `thm_big_union_of_ordinals` (`NBG-316`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((∀(y∈A)(Ord(y))) → Ord(⋃(A)))`
 - **Statement (ASCII):** `Pi(A:Class), ((forall(y in A)(Ord(y))) -> Ord(Union(A)))`
 - **Proof Term:** `(λ(A:Class). (λ(h:∀(y∈A)(Ord(y))). let asT:Ord(⋃(A)) = let asT:(Tr(⋃(A)) × (∀(B∈⋃(A))(Tr(B)))) = ⟨let asT:Tr(⋃(A)) = (λ(B:Class). (λ(k:(B ∈ ⋃(A))). ((let asT:∃(y∈A)((B ∈ y)) = k in asT (B ⊆ ⋃(A))) (λ(y:Class). (λ(hy:((y ∈ A) × (B ∈ y))). let asT:(B ⊆ ⋃(A)) = (λ(z:Class). (λ(hz:(z ∈ B)). let asT:(z ∈ ⋃(A)) = (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ A) × (z ∈ x)) → C)). ((k y) let asT:((y ∈ A) × (z ∈ y)) = ⟨fst(hy), ((let asT:∀(z∈B)((z ∈ y)) = ((let asT:∀(B∈y)((B ⊆ y)) = fst(((h y) fst(hy))) in asT B) snd(hy)) in asT z) hz)⟩ in asT))) in asT)) in asT))))) in asT, (λ(B:Class). (λ(k:(B ∈ ⋃(A))). ((let asT:∃(y∈A)((B ∈ y)) = k in asT Tr(B)) (λ(y:Class). (λ(hy:((y ∈ A) × (B ∈ y))). ((snd(((h y) fst(hy))) B) snd(hy)))))))⟩ in asT in asT))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-315 `thm_big_inter_of_ordinals` (Derived)
+### NBG-317 `thm_big_inter_of_ordinals` (Derived)
 
-- **Identifier:** `thm_big_inter_of_ordinals` (`NBG-315`, kind: `Derived`)
+- **Identifier:** `thm_big_inter_of_ordinals` (`NBG-317`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ∀(c∈A)(((∀(y∈A)(Ord(y))) → Ord(⋂(A))))`
 - **Statement (ASCII):** `Pi(A:Class), forall(c in A)(((forall(y in A)(Ord(y))) -> Ord(Inter(A))))`
 - **Proof Term:** `(λ(A:Class). (λ(c:Class). (λ(hc:(c ∈ A)). (λ(h:∀(y∈A)(Ord(y))). let asT:Ord(⋂(A)) = let asT:(Tr(⋂(A)) × (∀(B∈⋂(A))(Tr(B)))) = ⟨let asT:Tr(⋂(A)) = (λ(B:Class). (λ(k:(B ∈ ⋂(A))). let asT:(B ⊆ ⋂(A)) = (λ(z:Class). (λ(hz:(z ∈ B)). let asT:(z ∈ ⋂(A)) = let asT:(set(z) × (∀(y∈A)((z ∈ y)))) = ⟨(thm_member_is_set(z, B) hz), (λ(y:Class). (λ(hy:(y ∈ A)). ((let asT:∀(z∈B)((z ∈ y)) = ((let asT:∀(B∈y)((B ⊆ y)) = fst(((h y) hy)) in asT B) ((snd(k) y) hy)) in asT z) hz)))⟩ in asT in asT)) in asT)) in asT, (λ(B:Class). (λ(k:(B ∈ ⋂(A))). ((snd(((h c) hc)) B) ((snd(k) c) hc))))⟩ in asT in asT))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-316 `thm_ordinal_trichotomy` (Derived)
+### NBG-318 `thm_ordinal_trichotomy` (Derived)
 
-- **Identifier:** `thm_ordinal_trichotomy` (`NBG-316`, kind: `Derived`)
+- **Identifier:** `thm_ordinal_trichotomy` (`NBG-318`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), ((a ∈ On) → ((b ∈ On) → ((a ∈ b) ∨ ((a = b) ∨ (b ∈ a)))))`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), ((a in On) -> ((b in On) -> ((a in b) \/ ((a = b) \/ (b in a)))))`
 - **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(h:(a ∈ On)). (λ(k:(b ∈ On)). (((((thm_membership_induction((λ(w:Class). (Ord(w) → ∀(b∈On)(((w ∈ b) ∨ ((w = b) ∨ (b ∈ w)))))), (λ(u:Class). (λ(su:set(u)). (λ(ihu:∀(y∈u)((Ord(y) → ∀(b∈On)(((y ∈ b) ∨ ((y = b) ∨ (b ∈ y))))))). (λ(ou:Ord(u)). (λ(b:Class). (λ(hb:(b ∈ On)). (((thm_membership_induction((λ(w:Class). (Ord(w) → ((u ∈ w) ∨ ((u = w) ∨ (w ∈ u))))), (λ(v:Class). (λ(sv:set(v)). (λ(ihv:∀(y∈v)((Ord(y) → ((u ∈ y) ∨ ((u = y) ∨ (y ∈ u)))))). (λ(ov:Ord(v)). pst_dneg_elim(((u ∈ v) ∨ ((u = v) ∨ (v ∈ u))), (λ(no:(((u ∈ v) ∨ ((u = v) ∨ (v ∈ u))) → 𝟘)). (no (λ(C:Prop). (λ(l:((u ∈ v) → C)). (λ(r:(((u = v) ∨ (v ∈ u)) → C)). (r (λ(C:Prop). (λ(l:((u = v) → C)). (λ(r:((v ∈ u) → C)). (l (axm_extensionality(u, v) (λ(x:Class). let asT:((x ∈ u) ↔ (x ∈ v)) = ⟨(λ(hx:(x ∈ u)). (((let asT:Π(C:Prop), (((x ∈ v) → C) → ((((x = v) ∨ (v ∈ x)) → C) → C)) = (((((ihu x) hx) let asT:Ord(x) = let asT:(Tr(x) × (∀(B'∈x)(Tr(B')))) = ⟨((snd(ou) x) hx), (λ(B':Class). (λ(hB':(B' ∈ x)). ((snd(ou) B') ((let asT:∀(z∈x)((z ∈ u)) = ((let asT:∀(B∈u)((B ⊆ u)) = fst(ou) in asT x) hx) in asT B') hB'))))⟩ in asT in asT) v) let asT:(v ∈ On) = let asT:(set(v) × Ord(v)) = ⟨sv, ov⟩ in asT in asT) in asT (x ∈ v)) (λ(c1:(x ∈ v)). c1)) (λ(c2:((x = v) ∨ (v ∈ x))). (((let asT:Π(C:Prop), (((x = v) → C) → (((v ∈ x) → C) → C)) = c2 in asT (x ∈ v)) (λ(c3:(x = v)). false_elim((x ∈ v), ((λ(e:(v ∈ u)). (no (λ(C:Prop). (λ(l:((u ∈ v) → C)). (λ(r:(((u = v) ∨ (v ∈ u)) → C)). (r (λ(C:Prop). (λ(l:((u = v) → C)). (λ(r:((v ∈ u) → C)). (r e)))))))))) transport(Class, (λ(q:Class). (q ∈ u)), x, v, c3, hx))))) (λ(c4:(v ∈ x)). false_elim((x ∈ v), ((λ(e:(v ∈ u)). (no (λ(C:Prop). (λ(l:((u ∈ v) → C)). (λ(r:(((u = v) ∨ (v ∈ u)) → C)). (r (λ(C:Prop). (λ(l:((u = v) → C)). (λ(r:((v ∈ u) → C)). (r e)))))))))) ((let asT:∀(z∈x)((z ∈ u)) = ((let asT:∀(B∈u)((B ⊆ u)) = fst(ou) in asT x) hx) in asT v) c4)))))))), (λ(hx:(x ∈ v)). (((let asT:Π(C:Prop), (((u ∈ x) → C) → ((((u = x) ∨ (x ∈ u)) → C) → C)) = (((ihv x) hx) let asT:Ord(x) = let asT:(Tr(x) × (∀(B'∈x)(Tr(B')))) = ⟨((snd(ov) x) hx), (λ(B':Class). (λ(hB':(B' ∈ x)). ((snd(ov) B') ((let asT:∀(z∈x)((z ∈ v)) = ((let asT:∀(B∈v)((B ⊆ v)) = fst(ov) in asT x) hx) in asT B') hB'))))⟩ in asT in asT) in asT (x ∈ u)) (λ(c1:(u ∈ x)). false_elim((x ∈ u), ((λ(e:(u ∈ v)). (no (λ(C:Prop). (λ(l:((u ∈ v) → C)). (λ(r:(((u = v) ∨ (v ∈ u)) → C)). (l e)))))) ((let asT:∀(z∈x)((z ∈ v)) = ((let asT:∀(B∈v)((B ⊆ v)) = fst(ov) in asT x) hx) in asT u) c1))))) (λ(c2:((u = x) ∨ (x ∈ u))). (((let asT:Π(C:Prop), (((u = x) → C) → (((x ∈ u) → C) → C)) = c2 in asT (x ∈ u)) (λ(c3:(u = x)). false_elim((x ∈ u), ((λ(e:(u ∈ v)). (no (λ(C:Prop). (λ(l:((u ∈ v) → C)). (λ(r:(((u = v) ∨ (v ∈ u)) → C)). (l e)))))) transport(Class, (λ(q:Class). (q ∈ v)), x, u, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) u) x) c3), hx))))) (λ(c4:(x ∈ u)). c4)))))⟩ in asT)))))))))))))))))) b) fst(hb)) snd(hb))))))))) a) fst(h)) snd(h)) b) k)))))`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-317 `thm_ordinal_subset_is_less_or_equal` (Derived)
+### NBG-319 `thm_ordinal_subset_is_less_or_equal` (Derived)
 
-- **Identifier:** `thm_ordinal_subset_is_less_or_equal` (`NBG-317`, kind: `Derived`)
+- **Identifier:** `thm_ordinal_subset_is_less_or_equal` (`NBG-319`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), ((a ∈ On) → ((b ∈ On) → ((a ⊆ b) → ((a ∈ b) ∨ (a = b)))))`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), ((a in On) -> ((b in On) -> ((a c= b) -> ((a in b) \/ (a = b)))))`
 - **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(ha:(a ∈ On)). (λ(hb:(b ∈ On)). (λ(s:(a ⊆ b)). (((let asT:Π(C:Prop), (((a ∈ b) → C) → ((((a = b) ∨ (b ∈ a)) → C) → C)) = ((thm_ordinal_trichotomy(a, b) ha) hb) in asT ((a ∈ b) ∨ (a = b))) (λ(c1:(a ∈ b)). (λ(C:Prop). (λ(l:((a ∈ b) → C)). (λ(r:((a = b) → C)). (l c1)))))) (λ(c2:((a = b) ∨ (b ∈ a))). (((let asT:Π(C:Prop), (((a = b) → C) → (((b ∈ a) → C) → C)) = c2 in asT ((a ∈ b) ∨ (a = b))) (λ(c3:(a = b)). (λ(C:Prop). (λ(l:((a ∈ b) → C)). (λ(r:((a = b) → C)). (r c3)))))) (λ(c4:(b ∈ a)). false_elim(((a ∈ b) ∨ (a = b)), thm_no_class_in_itself(b, ((let asT:∀(z∈a)((z ∈ b)) = s in asT b) c4))))))))))))`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-318 `thm_ordinals_comparable_by_inclusion` (Derived)
+### NBG-320 `thm_ordinals_comparable_by_inclusion` (Derived)
 
-- **Identifier:** `thm_ordinals_comparable_by_inclusion` (`NBG-318`, kind: `Derived`)
+- **Identifier:** `thm_ordinals_comparable_by_inclusion` (`NBG-320`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), ((a ∈ On) → ((b ∈ On) → ((a ⊆ b) ∨ (b ∈ a))))`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), ((a in On) -> ((b in On) -> ((a c= b) \/ (b in a))))`
 - **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(ha:(a ∈ On)). (λ(hb:(b ∈ On)). (((let asT:Π(C:Prop), (((a ∈ b) → C) → ((((a = b) ∨ (b ∈ a)) → C) → C)) = ((thm_ordinal_trichotomy(a, b) ha) hb) in asT ((a ⊆ b) ∨ (b ∈ a))) (λ(c1:(a ∈ b)). (λ(C:Prop). (λ(l:((a ⊆ b) → C)). (λ(r:((b ∈ a) → C)). (l ((let asT:∀(B∈b)((B ⊆ b)) = fst(snd(hb)) in asT a) c1))))))) (λ(c2:((a = b) ∨ (b ∈ a))). (((let asT:Π(C:Prop), (((a = b) → C) → (((b ∈ a) → C) → C)) = c2 in asT ((a ⊆ b) ∨ (b ∈ a))) (λ(c3:(a = b)). (λ(C:Prop). (λ(l:((a ⊆ b) → C)). (λ(r:((b ∈ a) → C)). (l transport(Class, (λ(q:Class). (a ⊆ q)), a, b, c3, let asT:(a ⊆ a) = (λ(z:Class). (λ(hz:(z ∈ a)). hz)) in asT))))))) (λ(c4:(b ∈ a)). (λ(C:Prop). (λ(l:((a ⊆ b) → C)). (λ(r:((b ∈ a) → C)). (r c4))))))))))))`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-319 `thm_least_ordinal` (Derived)
+### NBG-321 `thm_least_ordinal` (Derived)
 
-- **Identifier:** `thm_least_ordinal` (`NBG-319`, kind: `Derived`)
+- **Identifier:** `thm_least_ordinal` (`NBG-321`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ⊆ On) → ((∃(x:Class)((x ∈ A))) → ∃(m∈A)(∀(y∈A)((m ⊆ y)))))`
 - **Statement (ASCII):** `Pi(A:Class), ((A c= On) -> ((exists(x:Class)((x in A))) -> exists(m in A)(forall(y in A)((m c= y)))))`
 - **Proof Term:** `(λ(A:Class). (λ(s:(A ⊆ On)). (λ(h:∃(x:Class)((x ∈ A))). ((thm_minimal_member(A, h) ∃(m∈A)(∀(y∈A)((m ⊆ y)))) (λ(m:Class). (λ(hm:((m ∈ A) × (∀(y∈m)(((y ∈ A) → 𝟘))))). (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ A) × (∀(y∈A)((x ⊆ y)))) → C)). ((k m) let asT:((m ∈ A) × (∀(y∈A)((m ⊆ y)))) = ⟨fst(hm), (λ(y:Class). (λ(hy:(y ∈ A)). (((let asT:Π(C:Prop), (((m ⊆ y) → C) → (((y ∈ m) → C) → C)) = ((thm_ordinals_comparable_by_inclusion(m, y) ((let asT:∀(z∈A)((z ∈ On)) = s in asT m) fst(hm))) ((let asT:∀(z∈A)((z ∈ On)) = s in asT y) hy)) in asT (m ⊆ y)) (λ(l:(m ⊆ y)). l)) (λ(r:(y ∈ m)). false_elim((m ⊆ y), (((snd(hm) y) r) hy))))))⟩ in asT)))))))))`
 - **Axioms Used:** `pst_dneg_elim, axm_regularity, axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-320 `thm_transfinite_induction` (Derived)
+### NBG-322 `thm_transfinite_induction` (Derived)
 
-- **Identifier:** `thm_transfinite_induction` (`NBG-320`, kind: `Derived`)
+- **Identifier:** `thm_transfinite_induction` (`NBG-322`, kind: `Derived`)
 - **Statement (Unicode):** `Π(P:(Class → Prop)), ((∀(a∈On)(((∀(b∈a)((P b))) → (P a)))) → ∀(a∈On)((P a)))`
 - **Statement (ASCII):** `Pi(P:(Class -> Prop)), ((forall(a in On)(((forall(b in a)((P b))) -> (P a)))) -> forall(a in On)((P a)))`
 - **Proof Term:** `(λ(P:(Class → Prop)). (λ(H:∀(a∈On)(((∀(b∈a)((P b))) → (P a)))). (λ(a:Class). (λ(h:(a ∈ On)). (((thm_membership_induction((λ(w:Class). ((w ∈ On) → (P w))), (λ(v:Class). (λ(hs:set(v)). (λ(ih:∀(y∈v)(((y ∈ On) → (P y)))). (λ(o:(v ∈ On)). (((H v) o) (λ(b:Class). (λ(hb:(b ∈ v)). (((ih b) hb) let asT:(b ∈ On) = let asT:(set(b) × Ord(b)) = ⟨(thm_member_is_set(b, v) hb), let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(snd(o)) b) hb), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(snd(o)) B') ((let asT:∀(z∈b)((z ∈ v)) = ((let asT:∀(B∈v)((B ⊆ v)) = fst(snd(o)) in asT b) hb) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT))))))))) a) fst(h)) h)))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-321 `thm_ordinal_class_is_ordinal_or_on` (Derived)
+### NBG-323 `thm_ordinal_class_is_ordinal_or_on` (Derived)
 
-- **Identifier:** `thm_ordinal_class_is_ordinal_or_on` (`NBG-321`, kind: `Derived`)
+- **Identifier:** `thm_ordinal_class_is_ordinal_or_on` (`NBG-323`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), (Ord(a) → ((a ∈ On) ∨ (a = On)))`
 - **Statement (ASCII):** `Pi(a:Class), (Ord(a) -> ((a in On) \/ (a = On)))`
 - **Proof Term:** `(λ(a:Class). (λ(o:Ord(a)). pst_dneg_elim(((a ∈ On) ∨ (a = On)), (λ(n:(((a ∈ On) ∨ (a = On)) → 𝟘)). (n (λ(C:Prop). (λ(l:((a ∈ On) → C)). (λ(r:((a = On) → C)). (r (axm_extensionality(a, On) (λ(x:Class). let asT:((x ∈ a) ↔ (x ∈ On)) = ⟨((λ(x:Class). (λ(hx:(x ∈ a)). let asT:(x ∈ On) = let asT:(set(x) × Ord(x)) = ⟨(thm_member_is_set(x, a) hx), let asT:Ord(x) = let asT:(Tr(x) × (∀(B'∈x)(Tr(B')))) = ⟨((snd(o) x) hx), (λ(B':Class). (λ(hB':(B' ∈ x)). ((snd(o) B') ((let asT:∀(z∈x)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(o) in asT x) hx) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT)) x), (λ(hx:(x ∈ On)). pst_dneg_elim((x ∈ a), (λ(q:((x ∈ a) → 𝟘)). ((λ(e:(a ∈ On)). (n (λ(C:Prop). (λ(l:((a ∈ On) → C)). (λ(r:((a = On) → C)). (l e)))))) let asT:(a ∈ On) = let asT:(set(a) × Ord(a)) = ⟨(axm_heredity(a, x) let asT:((a ⊆ x) × set(x)) = ⟨let asT:(a ⊆ x) = (λ(z:Class). (λ(hz:(z ∈ a)). (((let asT:Π(C:Prop), (((z ∈ x) → C) → ((((z = x) ∨ (x ∈ z)) → C) → C)) = ((thm_ordinal_trichotomy(z, x) let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, a) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(o) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(o) B') ((let asT:∀(z1∈z)((z1 ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(o) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT) hx) in asT (z ∈ x)) (λ(c1:(z ∈ x)). c1)) (λ(c2:((z = x) ∨ (x ∈ z))). (((let asT:Π(C:Prop), (((z = x) → C) → (((x ∈ z) → C) → C)) = c2 in asT (z ∈ x)) (λ(c3:(z = x)). false_elim((z ∈ x), (q transport(Class, (λ(p:Class). (p ∈ a)), z, x, c3, hz))))) (λ(c4:(x ∈ z)). false_elim((z ∈ x), (q ((let asT:∀(z1∈z)((z1 ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(o) in asT z) hz) in asT x) c4))))))))) in asT, fst(hx)⟩ in asT), o⟩ in asT in asT))))⟩ in asT)))))))))))`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_heredity, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-322 `thm_member_of_successor` (Derived)
+### NBG-324 `thm_member_of_successor` (Derived)
 
-- **Identifier:** `thm_member_of_successor` (`NBG-322`, kind: `Derived`)
+- **Identifier:** `thm_member_of_successor` (`NBG-324`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), (set(a) → (a ∈ SuccOrd(a)))`
 - **Statement (ASCII):** `Pi(a:Class), (set(a) -> (a in SuccOrd(a)))`
 - **Proof Term:** `(λ(a:Class). (λ(h:set(a)). let asT:(a ∈ SuccOrd(a)) = let asT:((a ∈ a) ∨ (set(a) × (a = a))) = (λ(C:Prop). (λ(l:((a ∈ a) → C)). (λ(r:((set(a) × (a = a)) → C)). (r let asT:(set(a) × (a = a)) = ⟨h, refl(a)⟩ in asT)))) in asT in asT))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-323 `thm_successor_not_equal` (Derived)
+### NBG-325 `thm_successor_not_equal` (Derived)
 
-- **Identifier:** `thm_successor_not_equal` (`NBG-323`, kind: `Derived`)
+- **Identifier:** `thm_successor_not_equal` (`NBG-325`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), (set(a) → ((SuccOrd(a) = a) → 𝟘))`
 - **Statement (ASCII):** `Pi(a:Class), (set(a) -> ((SuccOrd(a) = a) -> Void))`
 - **Proof Term:** `(λ(a:Class). (λ(h:set(a)). (λ(e:(SuccOrd(a) = a)). thm_no_class_in_itself(a, transport(Class, (λ(q:Class). (a ∈ q)), SuccOrd(a), a, e, let asT:(a ∈ SuccOrd(a)) = let asT:((a ∈ a) ∨ (set(a) × (a = a))) = (λ(C:Prop). (λ(l:((a ∈ a) → C)). (λ(r:((set(a) × (a = a)) → C)). (r let asT:(set(a) × (a = a)) = ⟨h, refl(a)⟩ in asT)))) in asT in asT)))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-324 `thm_successor_injective` (Derived)
+### NBG-326 `thm_successor_injective` (Derived)
 
-- **Identifier:** `thm_successor_injective` (`NBG-324`, kind: `Derived`)
+- **Identifier:** `thm_successor_injective` (`NBG-326`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), (set(a) → (set(b) → ((SuccOrd(a) = SuccOrd(b)) → (a = b))))`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), (set(a) -> (set(b) -> ((SuccOrd(a) = SuccOrd(b)) -> (a = b))))`
 - **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(ha:set(a)). (λ(hb:set(b)). (λ(e:(SuccOrd(a) = SuccOrd(b))). (((let asT:Π(C:Prop), (((a ∈ b) → C) → (((set(b) × (a = b)) → C) → C)) = let asT:((a ∈ b) ∨ (set(b) × (a = b))) = transport(Class, (λ(w:Class). (a ∈ w)), SuccOrd(a), SuccOrd(b), e, let asT:(a ∈ SuccOrd(a)) = let asT:((a ∈ a) ∨ (set(a) × (a = a))) = (λ(C:Prop). (λ(l:((a ∈ a) → C)). (λ(r:((set(a) × (a = a)) → C)). (r let asT:(set(a) × (a = a)) = ⟨ha, refl(a)⟩ in asT)))) in asT in asT) in asT in asT (a = b)) (λ(s1:(a ∈ b)). (((let asT:Π(C:Prop), (((b ∈ a) → C) → (((set(a) × (b = a)) → C) → C)) = let asT:((b ∈ a) ∨ (set(a) × (b = a))) = transport(Class, (λ(w:Class). (b ∈ w)), SuccOrd(b), SuccOrd(a), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) SuccOrd(a)) SuccOrd(b)) e), let asT:(b ∈ SuccOrd(b)) = let asT:((b ∈ b) ∨ (set(b) × (b = b))) = (λ(C:Prop). (λ(l:((b ∈ b) → C)). (λ(r:((set(b) × (b = b)) → C)). (r let asT:(set(b) × (b = b)) = ⟨hb, refl(b)⟩ in asT)))) in asT in asT) in asT in asT (a = b)) (λ(t1:(b ∈ a)). false_elim((a = b), ((thm_no_two_cycle(b, a) t1) s1)))) (λ(t2:(set(a) × (b = a))). ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) b) a) snd(t2)))))) (λ(s2:(set(b) × (a = b))). snd(s2))))))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-325 `thm_successor_least` (Derived)
+### NBG-327 `thm_successor_least` (Derived)
 
-- **Identifier:** `thm_successor_least` (`NBG-325`, kind: `Derived`)
+- **Identifier:** `thm_successor_least` (`NBG-327`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), Π(b:Class), (Ord(b) → ((a ∈ b) → (SuccOrd(a) ⊆ b)))`
 - **Statement (ASCII):** `Pi(a:Class), Pi(b:Class), (Ord(b) -> ((a in b) -> (SuccOrd(a) c= b)))`
 - **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(o:Ord(b)). (λ(h:(a ∈ b)). let asT:(SuccOrd(a) ⊆ b) = (λ(z:Class). (λ(hz:(z ∈ SuccOrd(a))). (((let asT:Π(C:Prop), (((z ∈ a) → C) → (((set(a) × (z = a)) → C) → C)) = let asT:((z ∈ a) ∨ (set(a) × (z = a))) = hz in asT in asT (z ∈ b)) (λ(s1:(z ∈ a)). ((let asT:∀(z∈a)((z ∈ b)) = ((let asT:∀(B∈b)((B ⊆ b)) = fst(o) in asT a) h) in asT z) s1))) (λ(s2:(set(a) × (z = a))). transport(Class, (λ(k:Class). (k ∈ b)), a, z, ((((λ(x:Class). (λ(y:Class). (λ(h1:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h1, refl(x))))) z) a) snd(s2)), h))))) in asT))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-326 `thm_successor_is_ordinal` (Derived)
+### NBG-328 `thm_successor_is_ordinal` (Derived)
 
-- **Identifier:** `thm_successor_is_ordinal` (`NBG-326`, kind: `Derived`)
+- **Identifier:** `thm_successor_is_ordinal` (`NBG-328`, kind: `Derived`)
 - **Statement (Unicode):** `∀(a∈On)((SuccOrd(a) ∈ On))`
 - **Statement (ASCII):** `forall(a in On)((SuccOrd(a) in On))`
 - **Proof Term:** `(λ(a:Class). (λ(h:(a ∈ On)). let asT:(SuccOrd(a) ∈ On) = let asT:(set(SuccOrd(a)) × Ord(SuccOrd(a))) = ⟨pst_ord_succ_set(a, fst(h)), pst_ord_succ_ord(a, let asT:(set(a) × Ord(a)) = ⟨fst(h), snd(h)⟩ in asT)⟩ in asT in asT))`
 - **Axioms Used:** `pst_ord_succ_set, pst_ord_succ_ord`
 - **Definitions Used:** `(none)`
 
-### NBG-327 `thm_successor_monotone` (Derived)
+### NBG-329 `thm_successor_monotone` (Derived)
 
-- **Identifier:** `thm_successor_monotone` (`NBG-327`, kind: `Derived`)
+- **Identifier:** `thm_successor_monotone` (`NBG-329`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), ∀(b∈On)(((a ∈ b) → (SuccOrd(a) ∈ SuccOrd(b))))`
 - **Statement (ASCII):** `Pi(a:Class), forall(b in On)(((a in b) -> (SuccOrd(a) in SuccOrd(b))))`
 - **Proof Term:** `(λ(a:Class). (λ(b:Class). (λ(hb:(b ∈ On)). (λ(h:(a ∈ b)). (((let asT:Π(C:Prop), (((SuccOrd(a) ∈ b) → C) → (((SuccOrd(a) = b) → C) → C)) = (((thm_ordinal_subset_is_less_or_equal(SuccOrd(a), b) let asT:(SuccOrd(a) ∈ On) = let asT:(set(SuccOrd(a)) × Ord(SuccOrd(a))) = ⟨pst_ord_succ_set(a, fst(let asT:(a ∈ On) = let asT:(set(a) × Ord(a)) = ⟨(thm_member_is_set(a, b) h), let asT:Ord(a) = let asT:(Tr(a) × (∀(B'∈a)(Tr(B')))) = ⟨((snd(snd(hb)) a) h), (λ(B':Class). (λ(hB':(B' ∈ a)). ((snd(snd(hb)) B') ((let asT:∀(z∈a)((z ∈ b)) = ((let asT:∀(B∈b)((B ⊆ b)) = fst(snd(hb)) in asT a) h) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT)), pst_ord_succ_ord(a, let asT:(set(a) × Ord(a)) = ⟨fst(let asT:(a ∈ On) = let asT:(set(a) × Ord(a)) = ⟨(thm_member_is_set(a, b) h), let asT:Ord(a) = let asT:(Tr(a) × (∀(B'∈a)(Tr(B')))) = ⟨((snd(snd(hb)) a) h), (λ(B':Class). (λ(hB':(B' ∈ a)). ((snd(snd(hb)) B') ((let asT:∀(z∈a)((z ∈ b)) = ((let asT:∀(B∈b)((B ⊆ b)) = fst(snd(hb)) in asT a) h) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT), snd(let asT:(a ∈ On) = let asT:(set(a) × Ord(a)) = ⟨(thm_member_is_set(a, b) h), let asT:Ord(a) = let asT:(Tr(a) × (∀(B'∈a)(Tr(B')))) = ⟨((snd(snd(hb)) a) h), (λ(B':Class). (λ(hB':(B' ∈ a)). ((snd(snd(hb)) B') ((let asT:∀(z∈a)((z ∈ b)) = ((let asT:∀(B∈b)((B ⊆ b)) = fst(snd(hb)) in asT a) h) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT)⟩ in asT)⟩ in asT in asT) hb) ((thm_successor_least(a, b) snd(hb)) h)) in asT (SuccOrd(a) ∈ SuccOrd(b))) (λ(l:(SuccOrd(a) ∈ b)). let asT:(SuccOrd(a) ∈ SuccOrd(b)) = let asT:((SuccOrd(a) ∈ b) ∨ (set(b) × (SuccOrd(a) = b))) = (λ(C:Prop). (λ(l1:((SuccOrd(a) ∈ b) → C)). (λ(r:((set(b) × (SuccOrd(a) = b)) → C)). (l1 l)))) in asT in asT)) (λ(e:(SuccOrd(a) = b)). transport(Class, (λ(k:Class). (k ∈ SuccOrd(b))), b, SuccOrd(a), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) SuccOrd(a)) b) e), let asT:(b ∈ SuccOrd(b)) = let asT:((b ∈ b) ∨ (set(b) × (b = b))) = (λ(C:Prop). (λ(l:((b ∈ b) → C)). (λ(r:((set(b) × (b = b)) → C)). (r let asT:(set(b) × (b = b)) = ⟨fst(hb), refl(b)⟩ in asT)))) in asT in asT)))))))`
 - **Axioms Used:** `pst_ord_succ_set, pst_ord_succ_ord, pst_dneg_elim, axm_extensionality, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-328 `thm_union_of_successor` (Derived)
+### NBG-330 `thm_union_of_successor` (Derived)
 
-- **Identifier:** `thm_union_of_successor` (`NBG-328`, kind: `Derived`)
+- **Identifier:** `thm_union_of_successor` (`NBG-330`, kind: `Derived`)
 - **Statement (Unicode):** `Π(a:Class), (set(a) → (Tr(a) → (⋃(SuccOrd(a)) = a)))`
 - **Statement (ASCII):** `Pi(a:Class), (set(a) -> (Tr(a) -> (Union(SuccOrd(a)) = a)))`
 - **Proof Term:** `(λ(a:Class). (λ(hs:set(a)). (λ(ta:Tr(a)). (axm_extensionality(⋃(SuccOrd(a)), a) (λ(z:Class). let asT:((z ∈ ⋃(SuccOrd(a))) ↔ (z ∈ a)) = ⟨(λ(h:(z ∈ ⋃(SuccOrd(a)))). ((let asT:∃(x∈SuccOrd(a))((z ∈ x)) = h in asT (z ∈ a)) (λ(y:Class). (λ(hy:((y ∈ SuccOrd(a)) × (z ∈ y))). (((let asT:Π(C:Prop), (((y ∈ a) → C) → (((set(a) × (y = a)) → C) → C)) = let asT:((y ∈ a) ∨ (set(a) × (y = a))) = fst(hy) in asT in asT (z ∈ a)) (λ(s1:(y ∈ a)). ((let asT:∀(z∈y)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = ta in asT y) s1) in asT z) snd(hy)))) (λ(s2:(set(a) × (y = a))). transport(Class, (λ(w:Class). (z ∈ w)), y, a, snd(s2), snd(hy)))))))), (λ(h:(z ∈ a)). let asT:(z ∈ ⋃(SuccOrd(a))) = (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ SuccOrd(a)) × (z ∈ x)) → C)). ((k a) let asT:((a ∈ SuccOrd(a)) × (z ∈ a)) = ⟨let asT:(a ∈ SuccOrd(a)) = let asT:((a ∈ a) ∨ (set(a) × (a = a))) = (λ(C:Prop). (λ(l:((a ∈ a) → C)). (λ(r:((set(a) × (a = a)) → C)). (r let asT:(set(a) × (a = a)) = ⟨hs, refl(a)⟩ in asT)))) in asT in asT, h⟩ in asT))) in asT)⟩ in asT)))))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-329 `thm_ordinal_successor_or_limit` (Derived)
+### NBG-331 `thm_ordinal_successor_or_limit` (Derived)
 
-- **Identifier:** `thm_ordinal_successor_or_limit` (`NBG-329`, kind: `Derived`)
+- **Identifier:** `thm_ordinal_successor_or_limit` (`NBG-331`, kind: `Derived`)
 - **Statement (Unicode):** `∀(a∈On)(((∃(b∈a)((a = SuccOrd(b)))) ∨ LimitOrd(a)))`
 - **Statement (ASCII):** `forall(a in On)(((exists(b in a)((a = SuccOrd(b)))) \/ LimitOrd(a)))`
 - **Proof Term:** `(λ(a:Class). (λ(h:(a ∈ On)). pst_dneg_elim(((∃(x∈a)((a = SuccOrd(x)))) ∨ LimitOrd(a)), (λ(n:(((∃(x∈a)((a = SuccOrd(x)))) ∨ LimitOrd(a)) → 𝟘)). (n (λ(C:Prop). (λ(l:((∃(x∈a)((a = SuccOrd(x)))) → C)). (λ(r:(LimitOrd(a) → C)). (r let asT:LimitOrd(a) = let asT:(Ord(a) × (∀(b∈a)((SuccOrd(b) ∈ a)))) = ⟨snd(h), (λ(b:Class). (λ(hb:(b ∈ a)). (((let asT:Π(C:Prop), (((SuccOrd(b) ∈ a) → C) → (((SuccOrd(b) = a) → C) → C)) = (((thm_ordinal_subset_is_less_or_equal(SuccOrd(b), a) let asT:(SuccOrd(b) ∈ On) = let asT:(set(SuccOrd(b)) × Ord(SuccOrd(b))) = ⟨pst_ord_succ_set(b, fst(let asT:(b ∈ On) = let asT:(set(b) × Ord(b)) = ⟨(thm_member_is_set(b, a) hb), let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(snd(h)) b) hb), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(snd(h)) B') ((let asT:∀(z∈b)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(snd(h)) in asT b) hb) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT)), pst_ord_succ_ord(b, let asT:(set(b) × Ord(b)) = ⟨fst(let asT:(b ∈ On) = let asT:(set(b) × Ord(b)) = ⟨(thm_member_is_set(b, a) hb), let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(snd(h)) b) hb), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(snd(h)) B') ((let asT:∀(z∈b)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(snd(h)) in asT b) hb) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT), snd(let asT:(b ∈ On) = let asT:(set(b) × Ord(b)) = ⟨(thm_member_is_set(b, a) hb), let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(snd(h)) b) hb), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(snd(h)) B') ((let asT:∀(z∈b)((z ∈ a)) = ((let asT:∀(B∈a)((B ⊆ a)) = fst(snd(h)) in asT b) hb) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT)⟩ in asT)⟩ in asT in asT) h) ((thm_successor_least(b, a) snd(h)) hb)) in asT (SuccOrd(b) ∈ a)) (λ(l:(SuccOrd(b) ∈ a)). l)) (λ(e:(SuccOrd(b) = a)). false_elim((SuccOrd(b) ∈ a), (n (λ(C:Prop). (λ(l:((∃(x∈a)((a = SuccOrd(x)))) → C)). (λ(r:(LimitOrd(a) → C)). (l (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ a) × (a = SuccOrd(x))) → C)). ((k b) let asT:((b ∈ a) × (a = SuccOrd(b))) = ⟨hb, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) SuccOrd(b)) a) e)⟩ in asT)))))))))))))⟩ in asT in asT)))))))))`
 - **Axioms Used:** `pst_dneg_elim, pst_ord_succ_set, pst_ord_succ_ord, axm_extensionality, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-330 `thm_relation_graph_edge` (Derived)
+### NBG-332 `thm_relation_graph_edge` (Derived)
 
-- **Identifier:** `thm_relation_graph_edge` (`NBG-330`, kind: `Derived`)
+- **Identifier:** `thm_relation_graph_edge` (`NBG-332`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(R:(Class → (Class → Prop))), Π(s:Class), Π(t:Class), ((DOPair(s, t) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) ↔ ((s ∈ A) × ((t ∈ B) × ((R s) t))))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(R:(Class -> (Class -> Prop))), Pi(s:Class), Pi(t:Class), ((DOPair(s, t) in Kappa((fun (p:Class). exists(x in A)(exists(y in B)(((p = DOPair(x, y)) * ((R x) y))))))) <-> ((s in A) * ((t in B) * ((R s) t))))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(R:(Class → (Class → Prop))). (λ(s:Class). (λ(t:Class). let asT:((DOPair(s, t) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) ↔ ((s ∈ A) × ((t ∈ B) × ((R s) t)))) = ⟨(λ(h:(DOPair(s, t) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))). ((let asT:∃(x∈A)(∃(x1∈B)(((DOPair(s, t) = DOPair(x, x1)) × ((R x) x1)))) = snd(let asT:(set(DOPair(s, t)) × (∃(x∈A)(∃(x1∈B)(((DOPair(s, t) = DOPair(x, x1)) × ((R x) x1)))))) = h in asT) in asT ((s ∈ A) × ((t ∈ B) × ((R s) t)))) (λ(x:Class). (λ(hx:((x ∈ A) × (∃(x1∈B)(((DOPair(s, t) = DOPair(x, x1)) × ((R x) x1)))))). ((snd(hx) ((s ∈ A) × ((t ∈ B) × ((R s) t)))) (λ(y:Class). (λ(hy:((y ∈ B) × ((DOPair(s, t) = DOPair(x, y)) × ((R x) y)))). let asT:((s ∈ A) × ((t ∈ B) × ((R s) t))) = ⟨transport(Class, (λ(k:Class). (k ∈ A)), x, s, ((((λ(x1:Class). (λ(y1:Class). (λ(h:(x1 = y1)). transport(Class, (λ(w:Class). (w = x1)), x1, y1, h, refl(x1))))) s) x) fst((((thm_dunaev_pair_injectivity(s, t) x) y) fst(snd(hy))))), fst(hx)), let asT:((t ∈ B) × ((R s) t)) = ⟨transport(Class, (λ(k:Class). (k ∈ B)), y, t, ((((λ(x1:Class). (λ(y1:Class). (λ(h:(x1 = y1)). transport(Class, (λ(w:Class). (w = x1)), x1, y1, h, refl(x1))))) t) y) snd((((thm_dunaev_pair_injectivity(s, t) x) y) fst(snd(hy))))), fst(hy)), transport(Class, (λ(q:Class). ((R s) q)), y, t, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) t) y) snd((((thm_dunaev_pair_injectivity(s, t) x) y) fst(snd(hy))))), transport(Class, (λ(q:Class). ((R q) y)), x, s, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) s) x) fst((((thm_dunaev_pair_injectivity(s, t) x) y) fst(snd(hy))))), snd(snd(hy))))⟩ in asT⟩ in asT))))))), (λ(h:((s ∈ A) × ((t ∈ B) × ((R s) t)))). let asT:(DOPair(s, t) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) = let asT:(set(DOPair(s, t)) × (∃(x∈A)(∃(x1∈B)(((DOPair(s, t) = DOPair(x, x1)) × ((R x) x1)))))) = ⟨(thm_dunaev_pair_set(s, t) let asT:(set(s) × set(t)) = ⟨let asT:set(s) = (λ(C:Prop). (λ(k:Π(x:Class), ((s ∈ x) → C)). ((k A) fst(h)))) in asT, let asT:set(t) = (λ(C:Prop). (λ(k:Π(x:Class), ((t ∈ x) → C)). ((k B) fst(snd(h))))) in asT⟩ in asT), (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ A) × (∃(x1∈B)(((DOPair(s, t) = DOPair(x, x1)) × ((R x) x1))))) → C)). ((k s) let asT:((s ∈ A) × (∃(x∈B)(((DOPair(s, t) = DOPair(s, x)) × ((R s) x))))) = ⟨fst(h), (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ B) × ((DOPair(s, t) = DOPair(s, x)) × ((R s) x))) → C)). ((k t) let asT:((t ∈ B) × ((DOPair(s, t) = DOPair(s, t)) × ((R s) t))) = ⟨fst(snd(h)), let asT:((DOPair(s, t) = DOPair(s, t)) × ((R s) t)) = ⟨refl(DOPair(s, t)), snd(snd(h))⟩ in asT⟩ in asT)))⟩ in asT)))⟩ in asT in asT)⟩ in asT)))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-331 `thm_rel_converse_edge` (Derived)
+### NBG-333 `thm_rel_converse_edge` (Derived)
 
-- **Identifier:** `thm_rel_converse_edge` (`NBG-331`, kind: `Derived`)
+- **Identifier:** `thm_rel_converse_edge` (`NBG-333`, kind: `Derived`)
 - **Statement (Unicode):** `Π(R:Class), Π(s:Class), Π(t:Class), (set(s) → (set(t) → ((DOPair(s, t) ∈ RelConverse(R)) ↔ (DOPair(t, s) ∈ R))))`
 - **Statement (ASCII):** `Pi(R:Class), Pi(s:Class), Pi(t:Class), (set(s) -> (set(t) -> ((DOPair(s, t) in RelConverse(R)) <-> (DOPair(t, s) in R))))`
 - **Proof Term:** `(λ(R:Class). (λ(s:Class). (λ(t:Class). (λ(hs:set(s)). (λ(ht:set(t)). let asT:((DOPair(s, t) ∈ RelConverse(R)) ↔ (DOPair(t, s) ∈ R)) = ⟨(λ(h:(DOPair(s, t) ∈ RelConverse(R))). ((snd(let asT:(set(DOPair(s, t)) × (∃(x:Class)(∃(y:Class)(((DOPair(s, t) = DOPair(x, y)) × (DOPair(y, x) ∈ R)))))) = h in asT) (DOPair(t, s) ∈ R)) (λ(x:Class). (λ(hx:∃(y:Class)(((DOPair(s, t) = DOPair(x, y)) × (DOPair(y, x) ∈ R)))). ((hx (DOPair(t, s) ∈ R)) (λ(y:Class). (λ(hy:((DOPair(s, t) = DOPair(x, y)) × (DOPair(y, x) ∈ R))). transport(Class, (λ(q:Class). (DOPair(t, q) ∈ R)), x, s, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) s) x) fst((((thm_dunaev_pair_injectivity(s, t) x) y) fst(hy)))), transport(Class, (λ(q:Class). (DOPair(q, x) ∈ R)), y, t, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) t) y) snd((((thm_dunaev_pair_injectivity(s, t) x) y) fst(hy)))), snd(hy)))))))))), (λ(h:(DOPair(t, s) ∈ R)). let asT:(DOPair(s, t) ∈ RelConverse(R)) = let asT:(set(DOPair(s, t)) × (∃(x:Class)(∃(y:Class)(((DOPair(s, t) = DOPair(x, y)) × (DOPair(y, x) ∈ R)))))) = ⟨(thm_dunaev_pair_set(s, t) let asT:(set(s) × set(t)) = ⟨hs, ht⟩ in asT), (λ(C:Prop). (λ(k:Π(x:Class), ((∃(y:Class)(((DOPair(s, t) = DOPair(x, y)) × (DOPair(y, x) ∈ R)))) → C)). ((k s) (λ(C:Prop). (λ(k:Π(y:Class), (((DOPair(s, t) = DOPair(s, y)) × (DOPair(y, s) ∈ R)) → C)). ((k t) let asT:((DOPair(s, t) = DOPair(s, t)) × (DOPair(t, s) ∈ R)) = ⟨refl(DOPair(s, t)), h⟩ in asT))))))⟩ in asT in asT)⟩ in asT)))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-332 `thm_dunaev_rel_inverse_involutive` (Derived)
+### NBG-334 `thm_dunaev_rel_inverse_involutive` (Derived)
 
-- **Identifier:** `thm_dunaev_rel_inverse_involutive` (`NBG-332`, kind: `Derived`)
+- **Identifier:** `thm_dunaev_rel_inverse_involutive` (`NBG-334`, kind: `Derived`)
 - **Statement (Unicode):** `Π(R:Class), Π(s:Class), Π(t:Class), (set(s) → (set(t) → ((DOPair(s, t) ∈ RelConverse(RelConverse(R))) ↔ (DOPair(s, t) ∈ R))))`
 - **Statement (ASCII):** `Pi(R:Class), Pi(s:Class), Pi(t:Class), (set(s) -> (set(t) -> ((DOPair(s, t) in RelConverse(RelConverse(R))) <-> (DOPair(s, t) in R))))`
 - **Proof Term:** `(λ(R:Class). (λ(s:Class). (λ(t:Class). (λ(hs:set(s)). (λ(ht:set(t)). let asT:((DOPair(s, t) ∈ RelConverse(RelConverse(R))) ↔ (DOPair(s, t) ∈ R)) = ⟨(λ(h:(DOPair(s, t) ∈ RelConverse(RelConverse(R)))). (fst((((thm_rel_converse_edge(R, t) s) ht) hs)) (fst((((thm_rel_converse_edge(RelConverse(R), s) t) hs) ht)) h))), (λ(h:(DOPair(s, t) ∈ R)). (snd((((thm_rel_converse_edge(RelConverse(R), s) t) hs) ht)) (snd((((thm_rel_converse_edge(R, t) s) ht) hs)) h)))⟩ in asT)))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-333 `thm_card_less_eq_by_relation` (Derived)
+### NBG-335 `thm_card_less_eq_by_relation` (Derived)
 
-- **Identifier:** `thm_card_less_eq_by_relation` (`NBG-333`, kind: `Derived`)
+- **Identifier:** `thm_card_less_eq_by_relation` (`NBG-335`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(R:(Class → (Class → Prop))), ((∀(x∈A)(∃(y∈B)(((R x) y)))) → ((Π(x:Class), AtMostOne((λ(y:Class). ((R x) y)))) → ((Π(y:Class), AtMostOne((λ(x:Class). ((R x) y)))) → (A ≼ B))))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(R:(Class -> (Class -> Prop))), ((forall(x in A)(exists(y in B)(((R x) y)))) -> ((Pi(x:Class), AtMostOne((fun (y:Class). ((R x) y)))) -> ((Pi(y:Class), AtMostOne((fun (x:Class). ((R x) y)))) -> (A <= B))))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(R:(Class → (Class → Prop))). (λ(total:∀(x∈A)(∃(x1∈B)(((R x) x1)))). (λ(single:Π(x:Class), AtMostOne((λ(y:Class). ((R x) y)))). (λ(injective:Π(y:Class), AtMostOne((λ(x:Class). ((R x) y)))). let asT:(A ≼ B) = (λ(C:Prop). (λ(k:Π(x:Class), (((x : A → B) × Injective(x)) → C)). ((k Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) let asT:((Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))) : A → B) × Injective(Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))) = ⟨let asT:(Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))) : A → B) = let asT:(function(Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) × ((∀(p∈Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))(∃(x∈A)(∃(y∈B)((p = DOPair(x, y)))))) × (∀(x∈A)(∃(y∈B)((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))))))) = ⟨let asT:function(Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) = (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(e:((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) × (DOPair(x, z) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))))). ((((let asT:Π(x1:Class), Π(u:Class), (((R x) x1) → (((R x) u) → (x1 = u))) = (single x) in asT y) z) snd(snd((fst((((thm_relation_graph_edge(A, B) R) x) y)) fst(e))))) snd(snd((fst((((thm_relation_graph_edge(A, B) R) x) z)) snd(e))))))))) in asT, let asT:((∀(p∈Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))(∃(x∈A)(∃(x1∈B)((p = DOPair(x, x1)))))) × (∀(x∈A)(∃(x1∈B)((DOPair(x, x1) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))))))) = ⟨(λ(p:Class). (λ(hp:(p ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))). ((let asT:∃(x∈A)(∃(x1∈B)(((p = DOPair(x, x1)) × ((R x) x1)))) = snd(let asT:(set(p) × (∃(x∈A)(∃(x1∈B)(((p = DOPair(x, x1)) × ((R x) x1)))))) = hp in asT) in asT ∃(x∈A)(∃(x1∈B)((p = DOPair(x, x1))))) (λ(x:Class). (λ(hx:((x ∈ A) × (∃(x1∈B)(((p = DOPair(x, x1)) × ((R x) x1)))))). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ A) × (∃(x11∈B)((p = DOPair(x1, x11))))) → C)). ((k x) let asT:((x ∈ A) × (∃(x1∈B)((p = DOPair(x, x1))))) = ⟨fst(hx), ((snd(hx) ∃(x1∈B)((p = DOPair(x, x1)))) (λ(y:Class). (λ(hy:((y ∈ B) × ((p = DOPair(x, y)) × ((R x) y)))). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ B) × (p = DOPair(x, x1))) → C)). ((k y) let asT:((y ∈ B) × (p = DOPair(x, y))) = ⟨fst(hy), fst(snd(hy))⟩ in asT))))))⟩ in asT)))))))), (λ(x:Class). (λ(hx:(x ∈ A)). ((((total x) hx) ∃(x1∈B)((DOPair(x, x1) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))))) (λ(y:Class). (λ(hy:((y ∈ B) × ((R x) y))). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ B) × (DOPair(x, x1) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))) → C)). ((k y) let asT:((y ∈ B) × (DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))) = ⟨fst(hy), (snd((((thm_relation_graph_edge(A, B) R) x) y)) let asT:((x ∈ A) × ((y ∈ B) × ((R x) y))) = ⟨hx, hy⟩ in asT)⟩ in asT))))))))⟩ in asT⟩ in asT in asT, let asT:Injective(Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))) = (λ(y:Class). let asT:AtMostOne((λ(x:Class). (DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y))))))))) = (λ(x:Class). (λ(u:Class). (λ(e:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))). (λ(f:(DOPair(u, y) ∈ Kappa((λ(p:Class). ∃(x∈A)(∃(y∈B)(((p = DOPair(x, y)) × ((R x) y)))))))). ((((let asT:Π(x:Class), Π(u:Class), (((R x) y) → (((R u) y) → (x = u))) = (injective y) in asT x) u) snd(snd((fst((((thm_relation_graph_edge(A, B) R) x) y)) e)))) snd(snd((fst((((thm_relation_graph_edge(A, B) R) u) y)) f)))))))) in asT) in asT⟩ in asT))) in asT))))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-334 `thm_subclass_implies_card_less_eq` (Derived)
+### NBG-336 `thm_subclass_implies_card_less_eq` (Derived)
 
-- **Identifier:** `thm_subclass_implies_card_less_eq` (`NBG-334`, kind: `Derived`)
+- **Identifier:** `thm_subclass_implies_card_less_eq` (`NBG-336`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ⊆ B) → (A ≼ B))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A c= B) -> (A <= B))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(s:(A ⊆ B)). ((((thm_card_less_eq_by_relation(A, B) (λ(v:Class). (λ(w:Class). (v = w)))) (λ(x:Class). (λ(hx:(x ∈ A)). (λ(C:Prop). (λ(k:Π(y:Class), (((y ∈ B) × (x = y)) → C)). ((k x) let asT:((x ∈ B) × (x = x)) = ⟨((let asT:∀(z∈A)((z ∈ B)) = s in asT x) hx), refl(x)⟩ in asT)))))) (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(e:(x = y)). (λ(f:(x = z)). ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) y) x) z) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) x) y) e)) f))))))) (λ(y:Class). (λ(x:Class). (λ(u:Class). (λ(e:(x = y)). (λ(f:(u = y)). ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) x) y) u) e) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) u) y) f)))))))))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-335 `thm_card_less_eq_reflexive` (Derived)
+### NBG-337 `thm_card_less_eq_reflexive` (Derived)
 
-- **Identifier:** `thm_card_less_eq_reflexive` (`NBG-335`, kind: `Derived`)
+- **Identifier:** `thm_card_less_eq_reflexive` (`NBG-337`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (A ≼ A)`
 - **Statement (ASCII):** `Pi(A:Class), (A <= A)`
 - **Proof Term:** `(λ(A:Class). (thm_subclass_implies_card_less_eq(A, A) let asT:(A ⊆ A) = (λ(z:Class). (λ(hz:(z ∈ A)). hz)) in asT))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-336 `thm_empty_class_card_less_eq` (Derived)
+### NBG-338 `thm_empty_class_card_less_eq` (Derived)
 
-- **Identifier:** `thm_empty_class_card_less_eq` (`NBG-336`, kind: `Derived`)
+- **Identifier:** `thm_empty_class_card_less_eq` (`NBG-338`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (∅ ≼ A)`
 - **Statement (ASCII):** `Pi(A:Class), (EmptySet <= A)`
 - **Proof Term:** `(λ(A:Class). (thm_subclass_implies_card_less_eq(∅, A) thm_emptyset_subset_all(A)))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-337 `thm_class_card_less_eq_universal_class` (Derived)
+### NBG-339 `thm_class_card_less_eq_universal_class` (Derived)
 
-- **Identifier:** `thm_class_card_less_eq_universal_class` (`NBG-337`, kind: `Derived`)
+- **Identifier:** `thm_class_card_less_eq_universal_class` (`NBG-339`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (A ≼ V)`
 - **Statement (ASCII):** `Pi(A:Class), (A <= V)`
 - **Proof Term:** `(λ(A:Class). (thm_subclass_implies_card_less_eq(A, V) thm_subset_v(A)))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-338 `thm_card_less_eq_transitive` (Derived)
+### NBG-340 `thm_rel_comp_total` (Derived)
 
-- **Identifier:** `thm_card_less_eq_transitive` (`NBG-338`, kind: `Derived`)
+- **Identifier:** `thm_rel_comp_total` (`NBG-340`, kind: `Derived`)
+- **Statement (Unicode):** `Π(f:Class), Π(g:Class), Π(A:Class), Π(B:Class), Π(C:Class), ((f : A → B) → ((g : B → C) → ∀(x∈A)(∃(z∈C)(∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g)))))))`
+- **Statement (ASCII):** `Pi(f:Class), Pi(g:Class), Pi(A:Class), Pi(B:Class), Pi(C:Class), ((f : A -> B) -> ((g : B -> C) -> forall(x in A)(exists(z in C)(exists(x1:Class)(((DOPair(x, x1) in f) * (DOPair(x1, z) in g)))))))`
+- **Proof Term:** `(λ(f:Class). (λ(g:Class). (λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(mf:(f : A → B)). (λ(mg:(g : B → C)). (λ(x:Class). (λ(hx:(x ∈ A)). ((((((thm_class_map_total(f, A) B) mf) x) hx) ∃(z∈C)(∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g))))) (λ(y:Class). (λ(hy:((y ∈ B) × (DOPair(x, y) ∈ f))). ((((((thm_class_map_total(g, B) C) mg) y) fst(hy)) ∃(z∈C)(∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g))))) (λ(z:Class). (λ(hz:((z ∈ C) × (DOPair(y, z) ∈ g))). (λ(C1:Prop). (λ(k:Π(z1:Class), (((z1 ∈ C) × (∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z1) ∈ g))))) → C1)). ((k z) let asT:((z ∈ C) × (∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g))))) = ⟨fst(hz), (λ(C:Prop). (λ(k:Π(x1:Class), (((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g)) → C)). ((k y) let asT:((DOPair(x, y) ∈ f) × (DOPair(y, z) ∈ g)) = ⟨snd(hy), snd(hz)⟩ in asT)))⟩ in asT))))))))))))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-341 `thm_rel_comp_functional` (Derived)
+
+- **Identifier:** `thm_rel_comp_functional` (`NBG-341`, kind: `Derived`)
+- **Statement (Unicode):** `Π(f:Class), Π(g:Class), (function(f) → (function(g) → Π(x:Class), AtMostOne((λ(y:Class). ∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g)))))))`
+- **Statement (ASCII):** `Pi(f:Class), Pi(g:Class), (function(f) -> (function(g) -> Pi(x:Class), AtMostOne((fun (y:Class). exists(x1:Class)(((DOPair(x, x1) in f) * (DOPair(x1, y) in g)))))))`
+- **Proof Term:** `(λ(f:Class). (λ(g:Class). (λ(ff:function(f)). (λ(fg:function(g)). (λ(x:Class). let asT:AtMostOne((λ(y:Class). ∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g))))) = (λ(y:Class). (λ(z:Class). (λ(e:∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g)))). (λ(e':∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g)))). ((let asT:∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g))) = e in asT (y = z)) (λ(m:Class). (λ(hm:((DOPair(x, m) ∈ f) × (DOPair(m, y) ∈ g))). ((let asT:∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g))) = e' in asT (y = z)) (λ(n:Class). (λ(hn:((DOPair(x, n) ∈ f) × (DOPair(n, z) ∈ g))). ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ g) × (DOPair(x, z) ∈ g)) → (y = z)) = fg in asT n) y) z) let asT:((DOPair(n, y) ∈ g) × (DOPair(n, z) ∈ g)) = ⟨transport(Class, (λ(q:Class). (DOPair(q, y) ∈ g)), m, n, ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = ff in asT x) m) n) let asT:((DOPair(x, m) ∈ f) × (DOPair(x, n) ∈ f)) = ⟨fst(hm), fst(hn)⟩ in asT), snd(hm)), snd(hn)⟩ in asT))))))))))) in asT)))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-342 `thm_rel_comp_injective` (Derived)
+
+- **Identifier:** `thm_rel_comp_injective` (`NBG-342`, kind: `Derived`)
+- **Statement (Unicode):** `Π(f:Class), Π(g:Class), (Injective(f) → (Injective(g) → Π(y:Class), AtMostOne((λ(x:Class). ∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g)))))))`
+- **Statement (ASCII):** `Pi(f:Class), Pi(g:Class), (Injective(f) -> (Injective(g) -> Pi(y:Class), AtMostOne((fun (x:Class). exists(x1:Class)(((DOPair(x, x1) in f) * (DOPair(x1, y) in g)))))))`
+- **Proof Term:** `(λ(f:Class). (λ(g:Class). (λ(jf:Injective(f)). (λ(jg:Injective(g)). (λ(y:Class). let asT:AtMostOne((λ(x:Class). ∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g))))) = (λ(x:Class). (λ(u:Class). (λ(e:∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g)))). (λ(e':∃(x:Class)(((DOPair(u, x) ∈ f) × (DOPair(x, y) ∈ g)))). ((let asT:∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g))) = e in asT (x = u)) (λ(m:Class). (λ(hm:((DOPair(x, m) ∈ f) × (DOPair(m, y) ∈ g))). ((let asT:∃(x1:Class)(((DOPair(u, x1) ∈ f) × (DOPair(x1, y) ∈ g))) = e' in asT (x = u)) (λ(n:Class). (λ(hn:((DOPair(u, n) ∈ f) × (DOPair(n, y) ∈ g))). (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = jf in asT n) x) u) transport(Class, (λ(q:Class). (DOPair(x, q) ∈ f)), m, n, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ g) → ((DOPair(u, y) ∈ g) → (x = u))) = jg in asT y) m) n) snd(hm)) snd(hn)), fst(hm))) fst(hn)))))))))))) in asT)))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-343 `thm_card_less_eq_transitive` (Derived)
+
+- **Identifier:** `thm_card_less_eq_transitive` (`NBG-343`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((A ≼ B) → ((B ≼ C) → (A ≼ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((A <= B) -> ((B <= C) -> (A <= C)))`
-- **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(h:(A ≼ B)). (λ(k:(B ≼ C)). ((let asT:∃(x:Class)(((x : A → B) × Injective(x))) = h in asT (A ≼ C)) (λ(f:Class). (λ(mf:((f : A → B) × Injective(f))). ((let asT:∃(x:Class)(((x : B → C) × Injective(x))) = k in asT (A ≼ C)) (λ(g:Class). (λ(mg:((g : B → C) × Injective(g))). ((((thm_card_less_eq_by_relation(A, C) (λ(v:Class). (λ(w:Class). ∃(x:Class)(((DOPair(v, x) ∈ f) × (DOPair(x, w) ∈ g)))))) (λ(x:Class). (λ(hx:(x ∈ A)). ((((snd(snd(let asT:(function(f) × ((∀(p∈f)(∃(x∈A)(∃(y∈B)((p = DOPair(x, y)))))) × (∀(x∈A)(∃(y∈B)((DOPair(x, y) ∈ f)))))) = fst(mf) in asT)) x) hx) ∃(x1∈C)(∃(x2:Class)(((DOPair(x, x2) ∈ f) × (DOPair(x2, x1) ∈ g))))) (λ(y:Class). (λ(hy:((y ∈ B) × (DOPair(x, y) ∈ f))). ((((snd(snd(let asT:(function(g) × ((∀(p∈g)(∃(x∈B)(∃(y∈C)((p = DOPair(x, y)))))) × (∀(x∈B)(∃(y∈C)((DOPair(x, y) ∈ g)))))) = fst(mg) in asT)) y) fst(hy)) ∃(x1∈C)(∃(x2:Class)(((DOPair(x, x2) ∈ f) × (DOPair(x2, x1) ∈ g))))) (λ(z:Class). (λ(hz:((z ∈ C) × (DOPair(y, z) ∈ g))). (λ(C1:Prop). (λ(k:Π(x1:Class), (((x1 ∈ C) × (∃(x2:Class)(((DOPair(x, x2) ∈ f) × (DOPair(x2, x1) ∈ g))))) → C1)). ((k z) let asT:((z ∈ C) × (∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g))))) = ⟨fst(hz), (λ(C:Prop). (λ(k:Π(x1:Class), (((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g)) → C)). ((k y) let asT:((DOPair(x, y) ∈ f) × (DOPair(y, z) ∈ g)) = ⟨snd(hy), snd(hz)⟩ in asT)))⟩ in asT)))))))))))) (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(e:∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g)))). (λ(e':∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, z) ∈ g)))). ((e (y = z)) (λ(m:Class). (λ(hm:((DOPair(x, m) ∈ f) × (DOPair(m, y) ∈ g))). ((e' (y = z)) (λ(n:Class). (λ(hn:((DOPair(x, n) ∈ f) × (DOPair(n, z) ∈ g))). ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ g) × (DOPair(x, z) ∈ g)) → (y = z)) = fst(let asT:(function(g) × ((∀(p∈g)(∃(x∈B)(∃(y∈C)((p = DOPair(x, y)))))) × (∀(x∈B)(∃(y∈C)((DOPair(x, y) ∈ g)))))) = fst(mg) in asT) in asT n) y) z) let asT:((DOPair(n, y) ∈ g) × (DOPair(n, z) ∈ g)) = ⟨transport(Class, (λ(q:Class). (DOPair(q, y) ∈ g)), m, n, ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = fst(let asT:(function(f) × ((∀(p∈f)(∃(x∈A)(∃(y∈B)((p = DOPair(x, y)))))) × (∀(x∈A)(∃(y∈B)((DOPair(x, y) ∈ f)))))) = fst(mf) in asT) in asT x) m) n) let asT:((DOPair(x, m) ∈ f) × (DOPair(x, n) ∈ f)) = ⟨fst(hm), fst(hn)⟩ in asT), snd(hm)), snd(hn)⟩ in asT))))))))))))) (λ(y:Class). (λ(x:Class). (λ(u:Class). (λ(e:∃(x1:Class)(((DOPair(x, x1) ∈ f) × (DOPair(x1, y) ∈ g)))). (λ(e':∃(x:Class)(((DOPair(u, x) ∈ f) × (DOPair(x, y) ∈ g)))). ((e (x = u)) (λ(m:Class). (λ(hm:((DOPair(x, m) ∈ f) × (DOPair(m, y) ∈ g))). ((e' (x = u)) (λ(n:Class). (λ(hn:((DOPair(u, n) ∈ f) × (DOPair(n, y) ∈ g))). (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT n) x) u) transport(Class, (λ(q:Class). (DOPair(x, q) ∈ f)), m, n, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ g) → ((DOPair(u, y) ∈ g) → (x = u))) = snd(mg) in asT y) m) n) snd(hm)) snd(hn)), fst(hm))) fst(hn)))))))))))))))))))))))))`
+- **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(h:(A ≼ B)). (λ(k:(B ≼ C)). ((let asT:∃(x:Class)(((x : A → B) × Injective(x))) = h in asT (A ≼ C)) (λ(f:Class). (λ(mf:((f : A → B) × Injective(f))). ((let asT:∃(x:Class)(((x : B → C) × Injective(x))) = k in asT (A ≼ C)) (λ(g:Class). (λ(mg:((g : B → C) × Injective(g))). ((((thm_card_less_eq_by_relation(A, C) (λ(v:Class). (λ(w:Class). ∃(x:Class)(((DOPair(v, x) ∈ f) × (DOPair(x, w) ∈ g)))))) (((((thm_rel_comp_total(f, g) A) B) C) fst(mf)) fst(mg))) ((thm_rel_comp_functional(f, g) ((thm_class_map_func(f, A) B) fst(mf))) ((thm_class_map_func(g, B) C) fst(mg)))) ((thm_rel_comp_injective(f, g) snd(mf)) snd(mg))))))))))))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-339 `thm_card_less_then_less_eq` (Derived)
+### NBG-344 `thm_card_less_then_less_eq` (Derived)
 
-- **Identifier:** `thm_card_less_then_less_eq` (`NBG-339`, kind: `Derived`)
+- **Identifier:** `thm_card_less_then_less_eq` (`NBG-344`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((A ≺ B) → ((B ≼ C) → (A ≺ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((A < B) -> ((B <= C) -> (A < C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(h:(A ≺ B)). (λ(k:(B ≼ C)). let asT:(A ≺ C) = (λ(e:(C ≼ A)). (let asT:((B ≼ A) → 𝟘) = h in asT (((thm_card_less_eq_transitive(B, C) A) k) e))) in asT)))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-340 `thm_card_less_eq_then_less` (Derived)
+### NBG-345 `thm_card_less_eq_then_less` (Derived)
 
-- **Identifier:** `thm_card_less_eq_then_less` (`NBG-340`, kind: `Derived`)
+- **Identifier:** `thm_card_less_eq_then_less` (`NBG-345`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), Π(C:Class), ((A ≼ B) → ((B ≺ C) → (A ≺ C)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), Pi(C:Class), ((A <= B) -> ((B < C) -> (A < C)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(h:(A ≼ B)). (λ(k:(B ≺ C)). let asT:(A ≺ C) = (λ(e:(C ≼ A)). (let asT:((C ≼ B) → 𝟘) = k in asT (((thm_card_less_eq_transitive(C, A) B) e) h))) in asT)))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-341 `thm_power_not_card_less_eq` (Derived)
+### NBG-346 `thm_power_not_card_less_eq` (Derived)
 
-- **Identifier:** `thm_power_not_card_less_eq` (`NBG-341`, kind: `Derived`)
+- **Identifier:** `thm_power_not_card_less_eq` (`NBG-346`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (set(A) → ((𝒫(A) ≼ A) → 𝟘))`
 - **Statement (ASCII):** `Pi(A:Class), (set(A) -> ((Power(A) <= A) -> Void))`
-- **Proof Term:** `(λ(A:Class). (λ(hs:set(A)). (λ(h:(𝒫(A) ≼ A)). ((let asT:∃(x:Class)(((x : 𝒫(A) → A) × Injective(x))) = h in asT 𝟘) (λ(f:Class). (λ(mf:((f : 𝒫(A) → A) × Injective(f))). ((((snd(snd(let asT:(function(f) × ((∀(p∈f)(∃(x∈𝒫(A))(∃(y∈A)((p = DOPair(x, y)))))) × (∀(x∈𝒫(A))(∃(y∈A)((DOPair(x, y) ∈ f)))))) = fst(mf) in asT)) Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) let asT:(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ∈ 𝒫(A)) = let asT:(set(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) × (Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A)) = ⟨(axm_heredity(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), A) let asT:((Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A) × set(A)) = ⟨let asT:(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A) = (λ(z:Class). (λ(hz:(z ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). fst(snd(let asT:(set(z) × ((z ∈ A) × (∃(x:Class)(((DOPair(x, z) ∈ f) × ((z ∈ x) → 𝟘)))))) = hz in asT)))) in asT, hs⟩ in asT), let asT:(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A) = (λ(z:Class). (λ(hz:(z ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). fst(snd(let asT:(set(z) × ((z ∈ A) × (∃(x:Class)(((DOPair(x, z) ∈ f) × ((z ∈ x) → 𝟘)))))) = hz in asT)))) in asT⟩ in asT in asT) 𝟘) (λ(d:Class). (λ(hd:((d ∈ A) × (DOPair(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), d) ∈ f))). ((λ(e:(d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). ((snd(snd(let asT:(set(d) × ((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)))))) = e in asT)) 𝟘) (λ(w:Class). (λ(hw:((DOPair(w, d) ∈ f) × ((d ∈ w) → 𝟘))). (snd(hw) transport(Class, (λ(w:Class). (d ∈ w)), Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), w, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT d) Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) w) snd(hd)) fst(hw)), e)))))) let asT:(d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) = let asT:(set(d) × ((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)))))) = ⟨let asT:set(d) = (λ(C:Prop). (λ(k:Π(x:Class), ((d ∈ x) → C)). ((k A) fst(hd)))) in asT, let asT:((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘))))) = ⟨fst(hd), (λ(C:Prop). (λ(k:Π(x:Class), (((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)) → C)). ((k Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) let asT:((DOPair(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), d) ∈ f) × ((d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) → 𝟘)) = ⟨snd(hd), (λ(e:(d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). ((snd(snd(let asT:(set(d) × ((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)))))) = e in asT)) 𝟘) (λ(w:Class). (λ(hw:((DOPair(w, d) ∈ f) × ((d ∈ w) → 𝟘))). (snd(hw) transport(Class, (λ(w:Class). (d ∈ w)), Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), w, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT d) Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) w) snd(hd)) fst(hw)), e))))))⟩ in asT)))⟩ in asT⟩ in asT in asT))))))))))`
+- **Proof Term:** `(λ(A:Class). (λ(hs:set(A)). (λ(h:(𝒫(A) ≼ A)). ((let asT:∃(x:Class)(((x : 𝒫(A) → A) × Injective(x))) = h in asT 𝟘) (λ(f:Class). (λ(mf:((f : 𝒫(A) → A) × Injective(f))). ((((((thm_class_map_total(f, 𝒫(A)) A) fst(mf)) Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) let asT:(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ∈ 𝒫(A)) = let asT:(set(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) × (Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A)) = ⟨(axm_heredity(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), A) let asT:((Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A) × set(A)) = ⟨let asT:(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A) = (λ(z:Class). (λ(hz:(z ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). fst(snd(let asT:(set(z) × ((z ∈ A) × (∃(x:Class)(((DOPair(x, z) ∈ f) × ((z ∈ x) → 𝟘)))))) = hz in asT)))) in asT, hs⟩ in asT), let asT:(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))) ⊆ A) = (λ(z:Class). (λ(hz:(z ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). fst(snd(let asT:(set(z) × ((z ∈ A) × (∃(x:Class)(((DOPair(x, z) ∈ f) × ((z ∈ x) → 𝟘)))))) = hz in asT)))) in asT⟩ in asT in asT) 𝟘) (λ(d:Class). (λ(hd:((d ∈ A) × (DOPair(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), d) ∈ f))). ((λ(e:(d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). ((snd(snd(let asT:(set(d) × ((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)))))) = e in asT)) 𝟘) (λ(w:Class). (λ(hw:((DOPair(w, d) ∈ f) × ((d ∈ w) → 𝟘))). (snd(hw) transport(Class, (λ(w:Class). (d ∈ w)), Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), w, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT d) Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) w) snd(hd)) fst(hw)), e)))))) let asT:(d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) = let asT:(set(d) × ((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)))))) = ⟨let asT:set(d) = (λ(C:Prop). (λ(k:Π(x:Class), ((d ∈ x) → C)). ((k A) fst(hd)))) in asT, let asT:((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘))))) = ⟨fst(hd), (λ(C:Prop). (λ(k:Π(x:Class), (((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)) → C)). ((k Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) let asT:((DOPair(Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), d) ∈ f) × ((d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) → 𝟘)) = ⟨snd(hd), (λ(e:(d ∈ Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))))). ((snd(snd(let asT:(set(d) × ((d ∈ A) × (∃(x:Class)(((DOPair(x, d) ∈ f) × ((d ∈ x) → 𝟘)))))) = e in asT)) 𝟘) (λ(w:Class). (λ(hw:((DOPair(w, d) ∈ f) × ((d ∈ w) → 𝟘))). (snd(hw) transport(Class, (λ(w:Class). (d ∈ w)), Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘))))))), w, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT d) Kappa((λ(v:Class). ((v ∈ A) × (∃(w:Class)(((DOPair(w, v) ∈ f) × ((v ∈ w) → 𝟘)))))))) w) snd(hd)) fst(hw)), e))))))⟩ in asT)))⟩ in asT⟩ in asT in asT))))))))))`
 - **Axioms Used:** `axm_heredity`
 - **Definitions Used:** `(none)`
 
-### NBG-342 `thm_set_card_less_than_power` (Derived)
+### NBG-347 `thm_set_card_less_than_power` (Derived)
 
-- **Identifier:** `thm_set_card_less_than_power` (`NBG-342`, kind: `Derived`)
+- **Identifier:** `thm_set_card_less_than_power` (`NBG-347`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (set(A) → (A ≺ 𝒫(A)))`
 - **Statement (ASCII):** `Pi(A:Class), (set(A) -> (A < Power(A)))`
 - **Proof Term:** `(λ(A:Class). (λ(hs:set(A)). let asT:(A ≺ 𝒫(A)) = thm_power_not_card_less_eq(A, hs) in asT))`
 - **Axioms Used:** `axm_heredity`
 - **Definitions Used:** `(none)`
 
-### NBG-343 `thm_set_less_than_universal_class` (Derived)
+### NBG-348 `thm_set_less_than_universal_class` (Derived)
 
-- **Identifier:** `thm_set_less_than_universal_class` (`NBG-343`, kind: `Derived`)
+- **Identifier:** `thm_set_less_than_universal_class` (`NBG-348`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), (set(A) → (A ≺ V))`
 - **Statement (ASCII):** `Pi(A:Class), (set(A) -> (A < V))`
 - **Proof Term:** `(λ(A:Class). (λ(hs:set(A)). (((thm_card_less_then_less_eq(A, 𝒫(A)) V) thm_set_card_less_than_power(A, hs)) thm_class_card_less_eq_universal_class(𝒫(A)))))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-344 `thm_universe_not_card_less_eq_member` (Derived)
+### NBG-349 `thm_universe_not_card_less_eq_member` (Derived)
 
-- **Identifier:** `thm_universe_not_card_less_eq_member` (`NBG-344`, kind: `Derived`)
+- **Identifier:** `thm_universe_not_card_less_eq_member` (`NBG-349`, kind: `Derived`)
 - **Statement (Unicode):** `Π(U:Class), Π(a:Class), (class-preuniverse(U) → ((a ∈ U) → ((U ≼ a) → 𝟘)))`
 - **Statement (ASCII):** `Pi(U:Class), Pi(a:Class), (class-preuniverse(U) -> ((a in U) -> ((U <= a) -> Void)))`
 - **Proof Term:** `(λ(U:Class). (λ(a:Class). (λ(pre:class-preuniverse(U)). (λ(ha:(a ∈ U)). (λ(h:(U ≼ a)). (thm_power_not_card_less_eq(a, let asT:set(a) = (λ(C:Prop). (λ(k:Π(x:Class), ((a ∈ x) → C)). ((k U) ha))) in asT) (((thm_card_less_eq_transitive(𝒫(a), U) a) (thm_subclass_implies_card_less_eq(𝒫(a), U) ((let asT:∀(B∈U)((B ⊆ U)) = fst(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = pre in asT) in asT 𝒫(a)) ((let asT:∀(B∈U)((𝒫(B) ∈ U)) = fst(snd(snd(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = pre in asT))) in asT a) ha)))) h)))))))`
 - **Axioms Used:** `axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-345 `thm_universe_inter_on_is_ordinal` (Derived)
+### NBG-350 `thm_universe_inter_on_is_ordinal` (Derived)
 
-- **Identifier:** `thm_universe_inter_on_is_ordinal` (`NBG-345`, kind: `Derived`)
+- **Identifier:** `thm_universe_inter_on_is_ordinal` (`NBG-350`, kind: `Derived`)
 - **Statement (Unicode):** `Π(U:Class), (Tr(U) → Ord((U ∩ On)))`
 - **Statement (ASCII):** `Pi(U:Class), (Tr(U) -> Ord((U n* On)))`
 - **Proof Term:** `(λ(U:Class). (λ(t:Tr(U)). let asT:Ord((U ∩ On)) = let asT:(Tr((U ∩ On)) × (∀(B∈(U ∩ On))(Tr(B)))) = ⟨let asT:Tr((U ∩ On)) = (λ(B:Class). (λ(k:(B ∈ (U ∩ On))). let asT:(B ⊆ (U ∩ On)) = (λ(z:Class). (λ(hz:(z ∈ B)). let asT:(z ∈ (U ∩ On)) = let asT:((z ∈ U) × (z ∈ On)) = ⟨((let asT:∀(z∈B)((z ∈ U)) = ((let asT:∀(B∈U)((B ⊆ U)) = t in asT B) fst(let asT:((B ∈ U) × (B ∈ On)) = k in asT)) in asT z) hz), let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, B) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(snd(snd(let asT:((B ∈ U) × (B ∈ On)) = k in asT))) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(snd(snd(let asT:((B ∈ U) × (B ∈ On)) = k in asT))) B') ((let asT:∀(z1∈z)((z1 ∈ B)) = ((let asT:∀(B1∈B)((B1 ⊆ B)) = fst(snd(snd(let asT:((B ∈ U) × (B ∈ On)) = k in asT))) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT⟩ in asT in asT)) in asT)) in asT, (λ(B:Class). (λ(k:(B ∈ (U ∩ On))). fst(snd(snd(let asT:((B ∈ U) × (B ∈ On)) = k in asT)))))⟩ in asT in asT))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-346 `thm_universe_inter_on_not_member` (Derived)
+### NBG-351 `thm_universe_inter_on_not_member` (Derived)
 
-- **Identifier:** `thm_universe_inter_on_not_member` (`NBG-346`, kind: `Derived`)
+- **Identifier:** `thm_universe_inter_on_not_member` (`NBG-351`, kind: `Derived`)
 - **Statement (Unicode):** `Π(U:Class), (Tr(U) → (((U ∩ On) ∈ U) → 𝟘))`
 - **Statement (ASCII):** `Pi(U:Class), (Tr(U) -> (((U n* On) in U) -> Void))`
 - **Proof Term:** `(λ(U:Class). (λ(t:Tr(U)). (λ(h:((U ∩ On) ∈ U)). thm_no_class_in_itself((U ∩ On), let asT:((U ∩ On) ∈ (U ∩ On)) = let asT:(((U ∩ On) ∈ U) × ((U ∩ On) ∈ On)) = ⟨h, let asT:((U ∩ On) ∈ On) = let asT:(set((U ∩ On)) × Ord((U ∩ On))) = ⟨(thm_member_is_set((U ∩ On), U) h), thm_universe_inter_on_is_ordinal(U, t)⟩ in asT in asT⟩ in asT in asT))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-347 `thm_universe_card_less_eq_its_ordinals` (Derived)
+### NBG-352 `thm_universe_card_less_eq_its_ordinals` (Derived)
 
-- **Identifier:** `thm_universe_card_less_eq_its_ordinals` (`NBG-347`, kind: `Derived`)
+- **Identifier:** `thm_universe_card_less_eq_its_ordinals` (`NBG-352`, kind: `Derived`)
 - **Statement (Unicode):** `Π(U:Class), (class-preuniverse(U) → (U ≼ (U ∩ On)))`
 - **Statement (ASCII):** `Pi(U:Class), (class-preuniverse(U) -> (U <= (U n* On)))`
 - **Proof Term:** `(λ(U:Class). (λ(pre:class-preuniverse(U)). pst_dneg_elim((U ≼ (U ∩ On)), (λ(n:((U ≼ (U ∩ On)) → 𝟘)). ((fst(((let asT:Π(B:Class), ((B ⊆ U) → ((((B ∈ U) → 𝟘) → ((B ≺ U) → 𝟘)) × (((B ≺ U) → 𝟘) → ((B ∈ U) → 𝟘)))) = snd(snd(snd(snd(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = pre in asT)))) in asT (U ∩ On)) let asT:((U ∩ On) ⊆ U) = (λ(z:Class). (λ(hz:(z ∈ (U ∩ On))). fst(let asT:((z ∈ U) × (z ∈ On)) = hz in asT))) in asT)) thm_universe_inter_on_not_member(U, fst(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = pre in asT))) let asT:((U ∩ On) ≺ U) = n in asT)))))`
 - **Axioms Used:** `pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-348 `thm_ordinals_not_card_less_eq_ordinal` (Derived)
+### NBG-353 `thm_ordinals_not_card_less_eq_ordinal` (Derived)
 
-- **Identifier:** `thm_ordinals_not_card_less_eq_ordinal` (`NBG-348`, kind: `Derived`)
+- **Identifier:** `thm_ordinals_not_card_less_eq_ordinal` (`NBG-353`, kind: `Derived`)
 - **Statement (Unicode):** `∀(a∈On)(((On ≼ a) → 𝟘))`
 - **Statement (ASCII):** `forall(a in On)(((On <= a) -> Void))`
 - **Proof Term:** `(λ(a:Class). (λ(ha:(a ∈ On)). (λ(h:(On ≼ a)). ((axm_tarski_universes(a, fst(ha)) 𝟘) (λ(U:Class). (λ(hU:(universe(U) × (a ∈ U))). (((thm_universe_not_card_less_eq_member(U, a) snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = fst(hU) in asT) in asT)) snd(hU)) (((thm_card_less_eq_transitive(U, (U ∩ On)) a) thm_universe_card_less_eq_its_ordinals(U, snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = fst(hU) in asT) in asT))) (((thm_card_less_eq_transitive((U ∩ On), On) a) (thm_subclass_implies_card_less_eq((U ∩ On), On) let asT:((U ∩ On) ⊆ On) = (λ(z:Class). (λ(hz:(z ∈ (U ∩ On))). snd(let asT:((z ∈ U) × (z ∈ On)) = hz in asT))) in asT)) h)))))))))`
 - **Axioms Used:** `axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-349 `thm_set_card_less_eq_some_ordinal` (Derived)
+### NBG-354 `thm_set_card_less_eq_some_ordinal` (Derived)
 
-- **Identifier:** `thm_set_card_less_eq_some_ordinal` (`NBG-349`, kind: `Derived`)
+- **Identifier:** `thm_set_card_less_eq_some_ordinal` (`NBG-354`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), (set(K) → ∃(a∈On)((K ≼ a)))`
 - **Statement (ASCII):** `Pi(K:Class), (set(K) -> exists(a in On)((K <= a)))`
 - **Proof Term:** `(λ(K:Class). (λ(hs:set(K)). ((axm_tarski_universes(K, hs) ∃(x∈On)((K ≼ x))) (λ(U:Class). (λ(hU:(universe(U) × (K ∈ U))). (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ On) × (K ≼ x)) → C)). ((k (U ∩ On)) let asT:(((U ∩ On) ∈ On) × (K ≼ (U ∩ On))) = ⟨let asT:((U ∩ On) ∈ On) = let asT:(set((U ∩ On)) × Ord((U ∩ On))) = ⟨(axm_heredity((U ∩ On), U) let asT:(((U ∩ On) ⊆ U) × set(U)) = ⟨let asT:((U ∩ On) ⊆ U) = (λ(z:Class). (λ(hz:(z ∈ (U ∩ On))). fst(let asT:((z ∈ U) × (z ∈ On)) = hz in asT))) in asT, snd(let asT:(class-universe(U) × set(U)) = fst(hU) in asT)⟩ in asT), thm_universe_inter_on_is_ordinal(U, fst(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = fst(hU) in asT) in asT) in asT))⟩ in asT in asT, (((thm_card_less_eq_transitive(K, U) (U ∩ On)) (thm_subclass_implies_card_less_eq(K, U) ((let asT:∀(B∈U)((B ⊆ U)) = fst(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = fst(hU) in asT) in asT) in asT) in asT K) snd(hU)))) thm_universe_card_less_eq_its_ordinals(U, snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = fst(hU) in asT) in asT)))⟩ in asT))))))))`
 - **Axioms Used:** `axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-350 `thm_cardinality_without_ordinal_bound` (Derived)
+### NBG-355 `thm_cardinality_without_ordinal_bound` (Derived)
 
-- **Identifier:** `thm_cardinality_without_ordinal_bound` (`NBG-350`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_without_ordinal_bound` (`NBG-355`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), ((∀(a∈On)(((K ≼ a) → 𝟘))) → (CardOf(K) = On))`
 - **Statement (ASCII):** `Pi(K:Class), ((forall(a in On)(((K <= a) -> Void))) -> (CardOf(K) = On))`
 - **Proof Term:** `(λ(K:Class). (λ(no:∀(a∈On)(((K ≼ a) → 𝟘))). (axm_extensionality(CardOf(K), On) (λ(z:Class). let asT:((z ∈ CardOf(K)) ↔ (z ∈ On)) = ⟨(λ(hz:(z ∈ CardOf(K))). fst(let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y))))) = hz in asT)), (λ(hz:(z ∈ On)). let asT:(z ∈ CardOf(K)) = let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y))))) = ⟨hz, let asT:(set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y)))) = ⟨fst(hz), (λ(y:Class). (λ(hb:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))). (((λ(hy:(y ∈ On)). (λ(le:(K ≼ y)). false_elim((z ∈ y), (((no y) hy) le)))) fst(snd(let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = hb in asT))) snd(snd(let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = hb in asT)))))⟩ in asT⟩ in asT in asT)⟩ in asT))))`
 - **Axioms Used:** `axm_extensionality`
 - **Definitions Used:** `(none)`
 
-### NBG-351 `thm_cardinality_of_ordinals` (Derived)
+### NBG-356 `thm_cardinality_of_ordinals` (Derived)
 
-- **Identifier:** `thm_cardinality_of_ordinals` (`NBG-351`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_of_ordinals` (`NBG-356`, kind: `Derived`)
 - **Statement (Unicode):** `(CardOf(On) = On)`
 - **Statement (ASCII):** `(CardOf(On) = On)`
 - **Proof Term:** `thm_cardinality_without_ordinal_bound(On, thm_ordinals_not_card_less_eq_ordinal)`
 - **Axioms Used:** `axm_extensionality, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-352 `thm_cardinality_of_universal_class` (Derived)
+### NBG-357 `thm_cardinality_of_universal_class` (Derived)
 
-- **Identifier:** `thm_cardinality_of_universal_class` (`NBG-352`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_of_universal_class` (`NBG-357`, kind: `Derived`)
 - **Statement (Unicode):** `(CardOf(V) = On)`
 - **Statement (ASCII):** `(CardOf(V) = On)`
 - **Proof Term:** `thm_cardinality_without_ordinal_bound(V, (λ(a:Class). (λ(ha:(a ∈ On)). let asT:((V ≼ a) → 𝟘) = thm_set_less_than_universal_class(a, fst(ha)) in asT)))`
 - **Axioms Used:** `axm_extensionality, pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-353 `thm_ordinals_is_cardinal` (Derived)
+### NBG-358 `thm_ordinals_is_cardinal` (Derived)
 
-- **Identifier:** `thm_ordinals_is_cardinal` (`NBG-353`, kind: `Derived`)
+- **Identifier:** `thm_ordinals_is_cardinal` (`NBG-358`, kind: `Derived`)
 - **Statement (Unicode):** `Card(On)`
 - **Statement (ASCII):** `Card(On)`
 - **Proof Term:** `let asT:Card(On) = (λ(C:Prop). (λ(k:Π(K:Class), ((CardOf(K) = On) → C)). ((k On) thm_cardinality_of_ordinals))) in asT`
 - **Axioms Used:** `axm_extensionality, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-354 `thm_cardinality_is_ordinal` (Derived)
+### NBG-359 `thm_cardinality_is_ordinal` (Derived)
 
-- **Identifier:** `thm_cardinality_is_ordinal` (`NBG-354`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_is_ordinal` (`NBG-359`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), Ord(CardOf(K))`
 - **Statement (ASCII):** `Pi(K:Class), Ord(CardOf(K))`
 - **Proof Term:** `(λ(K:Class). let asT:Ord(CardOf(K)) = let asT:(Tr(CardOf(K)) × (∀(B∈CardOf(K))(Tr(B)))) = ⟨let asT:Tr(CardOf(K)) = (λ(B:Class). (λ(k:(B ∈ CardOf(K))). let asT:(B ⊆ CardOf(K)) = (λ(z:Class). (λ(hz:(z ∈ B)). let asT:(z ∈ CardOf(K)) = let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y))))) = ⟨let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, B) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(snd(fst(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT))) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(snd(fst(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT))) B') ((let asT:∀(z1∈z)((z1 ∈ B)) = ((let asT:∀(B1∈B)((B1 ⊆ B)) = fst(snd(fst(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT))) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT, let asT:(set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y)))) = ⟨fst(let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, B) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(snd(fst(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT))) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(snd(fst(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT))) B') ((let asT:∀(z1∈z)((z1 ∈ B)) = ((let asT:∀(B1∈B)((B1 ⊆ B)) = fst(snd(fst(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT))) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT), (λ(y:Class). (λ(hb:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))). (((λ(hy:(y ∈ On)). (λ(le:(K ≼ y)). ((let asT:∀(z∈B)((z ∈ y)) = ((let asT:∀(B∈y)((B ⊆ y)) = fst(snd(hy)) in asT B) ((snd(snd(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT)) y) let asT:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a))))) = let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = ⟨fst(hy), let asT:((y ∈ On) × (K ≼ y)) = ⟨hy, le⟩ in asT⟩ in asT in asT)) in asT z) hz))) fst(snd(let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = hb in asT))) snd(snd(let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = hb in asT)))))⟩ in asT⟩ in asT in asT)) in asT)) in asT, (λ(B:Class). (λ(k:(B ∈ CardOf(K))). fst(snd(fst(let asT:((B ∈ On) × (set(B) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((B ∈ y))))) = k in asT)))))⟩ in asT in asT)`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-355 `thm_cardinality_monotone` (Derived)
+### NBG-360 `thm_cardinality_monotone` (Derived)
 
-- **Identifier:** `thm_cardinality_monotone` (`NBG-355`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_monotone` (`NBG-360`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ≼ B) → (CardOf(A) ⊆ CardOf(B)))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A <= B) -> (CardOf(A) c= CardOf(B)))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(h:(A ≼ B)). let asT:(CardOf(A) ⊆ CardOf(B)) = (λ(z:Class). (λ(hz:(z ∈ CardOf(A))). let asT:(z ∈ CardOf(B)) = let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (B ≼ a)))))((z ∈ y))))) = ⟨fst(let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (A ≼ a)))))((z ∈ y))))) = hz in asT), let asT:(set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (B ≼ a)))))((z ∈ y)))) = ⟨fst(fst(let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (A ≼ a)))))((z ∈ y))))) = hz in asT)), (λ(y:Class). (λ(hb:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (B ≼ a)))))). (((λ(hy:(y ∈ On)). (λ(le:(B ≼ y)). ((snd(snd(let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (A ≼ a)))))((z ∈ y))))) = hz in asT)) y) let asT:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (A ≼ a))))) = let asT:(set(y) × ((y ∈ On) × (A ≼ y))) = ⟨fst(hy), let asT:((y ∈ On) × (A ≼ y)) = ⟨hy, (((thm_card_less_eq_transitive(A, B) y) h) le)⟩ in asT⟩ in asT in asT))) fst(snd(let asT:(set(y) × ((y ∈ On) × (B ≼ y))) = hb in asT))) snd(snd(let asT:(set(y) × ((y ∈ On) × (B ≼ y))) = hb in asT)))))⟩ in asT⟩ in asT in asT)) in asT)))`
 - **Axioms Used:** `pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-356 `thm_equinumerous_classes_same_cardinality` (Derived)
+### NBG-361 `thm_equinumerous_classes_same_cardinality` (Derived)
 
-- **Identifier:** `thm_equinumerous_classes_same_cardinality` (`NBG-356`, kind: `Derived`)
+- **Identifier:** `thm_equinumerous_classes_same_cardinality` (`NBG-361`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), Π(B:Class), ((A ≼ B) → ((B ≼ A) → (CardOf(A) = CardOf(B))))`
 - **Statement (ASCII):** `Pi(A:Class), Pi(B:Class), ((A <= B) -> ((B <= A) -> (CardOf(A) = CardOf(B))))`
 - **Proof Term:** `(λ(A:Class). (λ(B:Class). (λ(h:(A ≼ B)). (λ(k:(B ≼ A)). (axm_extensionality(CardOf(A), CardOf(B)) (λ(z:Class). let asT:((z ∈ CardOf(A)) ↔ (z ∈ CardOf(B))) = ⟨(λ(hz:(z ∈ CardOf(A))). ((let asT:∀(z∈CardOf(A))((z ∈ CardOf(B))) = (thm_cardinality_monotone(A, B) h) in asT z) hz)), (λ(hz:(z ∈ CardOf(B))). ((let asT:∀(z∈CardOf(B))((z ∈ CardOf(A))) = (thm_cardinality_monotone(B, A) k) in asT z) hz))⟩ in asT))))))`
 - **Axioms Used:** `axm_extensionality, pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-357 `thm_cardinality_below_ordinal_bound` (Derived)
+### NBG-362 `thm_cardinality_below_ordinal_bound` (Derived)
 
-- **Identifier:** `thm_cardinality_below_ordinal_bound` (`NBG-357`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_below_ordinal_bound` (`NBG-362`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), ∀(a∈On)(((K ≼ a) → (CardOf(K) ⊆ a)))`
 - **Statement (ASCII):** `Pi(K:Class), forall(a in On)(((K <= a) -> (CardOf(K) c= a)))`
 - **Proof Term:** `(λ(K:Class). (λ(a:Class). (λ(ha:(a ∈ On)). (λ(h:(K ≼ a)). let asT:(CardOf(K) ⊆ a) = (λ(z:Class). (λ(hz:(z ∈ CardOf(K))). ((snd(snd(let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y))))) = hz in asT)) a) let asT:(a ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a))))) = let asT:(set(a) × ((a ∈ On) × (K ≼ a))) = ⟨fst(ha), let asT:((a ∈ On) × (K ≼ a)) = ⟨ha, h⟩ in asT⟩ in asT in asT))) in asT))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
-### NBG-358 `thm_cardinality_is_least_bound` (Derived)
+### NBG-363 `thm_cardinality_is_least_bound` (Derived)
 
-- **Identifier:** `thm_cardinality_is_least_bound` (`NBG-358`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_is_least_bound` (`NBG-363`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), ((∃(a∈On)((K ≼ a))) → ((CardOf(K) ∈ On) × (K ≼ CardOf(K))))`
 - **Statement (ASCII):** `Pi(K:Class), ((exists(a in On)((K <= a))) -> ((CardOf(K) in On) * (K <= CardOf(K))))`
 - **Proof Term:** `(λ(K:Class). (λ(h:∃(x∈On)((K ≼ x))). (((thm_least_ordinal(Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))), let asT:(Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))) ⊆ On) = (λ(x:Class). (λ(hx:(x ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))). fst(snd(let asT:(set(x) × ((x ∈ On) × (K ≼ x))) = hx in asT)))) in asT) ((h ∃(x:Class)((x ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a))))))) (λ(a:Class). (λ(ha:((a ∈ On) × (K ≼ a))). (λ(C:Prop). (λ(k:∀(x∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))(C)). ((k a) let asT:(a ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a))))) = let asT:(set(a) × ((a ∈ On) × (K ≼ a))) = ⟨fst(fst(ha)), let asT:((a ∈ On) × (K ≼ a)) = ⟨fst(ha), snd(ha)⟩ in asT⟩ in asT in asT))))))) ((CardOf(K) ∈ On) × (K ≼ CardOf(K)))) (λ(m:Class). (λ(hm:((m ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a))))) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((m ⊆ y))))). transport(Class, (λ(q:Class). ((q ∈ On) × (K ≼ q))), m, CardOf(K), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) CardOf(K)) m) (axm_extensionality(CardOf(K), m) (λ(z:Class). let asT:((z ∈ CardOf(K)) ↔ (z ∈ m)) = ⟨(λ(hz:(z ∈ CardOf(K))). ((let asT:∀(z∈CardOf(K))((z ∈ m)) = ((thm_cardinality_below_ordinal_bound(K, m) fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT))) snd(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT))) in asT z) hz)), (λ(hz:(z ∈ m)). ((let asT:∀(z∈m)((z ∈ CardOf(K))) = let asT:(m ⊆ CardOf(K)) = (λ(z:Class). (λ(hz:(z ∈ m)). let asT:(z ∈ CardOf(K)) = let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y))))) = ⟨let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, m) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(snd(fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT)))) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(snd(fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT)))) B') ((let asT:∀(z1∈z)((z1 ∈ m)) = ((let asT:∀(B∈m)((B ⊆ m)) = fst(snd(fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT)))) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT, let asT:(set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))((z ∈ y)))) = ⟨fst(let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, m) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(snd(fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT)))) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(snd(fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT)))) B') ((let asT:∀(z1∈z)((z1 ∈ m)) = ((let asT:∀(B∈m)((B ⊆ m)) = fst(snd(fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT)))) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT), (λ(y:Class). (λ(hb:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a)))))). (((λ(hy:(y ∈ On)). (λ(le:(K ≼ y)). ((let asT:∀(z∈m)((z ∈ y)) = ((snd(hm) y) let asT:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (K ≼ a))))) = let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = ⟨fst(hy), let asT:((y ∈ On) × (K ≼ y)) = ⟨hy, le⟩ in asT⟩ in asT in asT) in asT z) hz))) fst(snd(let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = hb in asT))) snd(snd(let asT:(set(y) × ((y ∈ On) × (K ≼ y))) = hb in asT)))))⟩ in asT⟩ in asT in asT)) in asT in asT z) hz))⟩ in asT))), let asT:((m ∈ On) × (K ≼ m)) = ⟨fst(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT)), snd(snd(let asT:(set(m) × ((m ∈ On) × (K ≼ m))) = fst(hm) in asT))⟩ in asT))))))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-359 `thm_set_card_less_eq_own_cardinality` (Derived)
+### NBG-364 `thm_set_card_less_eq_own_cardinality` (Derived)
 
-- **Identifier:** `thm_set_card_less_eq_own_cardinality` (`NBG-359`, kind: `Derived`)
+- **Identifier:** `thm_set_card_less_eq_own_cardinality` (`NBG-364`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), (set(K) → ((CardOf(K) ∈ On) × (K ≼ CardOf(K))))`
 - **Statement (ASCII):** `Pi(K:Class), (set(K) -> ((CardOf(K) in On) * (K <= CardOf(K))))`
 - **Proof Term:** `(λ(K:Class). (λ(hs:set(K)). thm_cardinality_is_least_bound(K, thm_set_card_less_eq_some_ordinal(K, hs))))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim, axm_regularity, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-360 `thm_cardinality_idempotent` (Derived)
+### NBG-365 `thm_cardinality_idempotent` (Derived)
 
-- **Identifier:** `thm_cardinality_idempotent` (`NBG-360`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_idempotent` (`NBG-365`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), (CardOf(CardOf(K)) = CardOf(K))`
 - **Statement (ASCII):** `Pi(K:Class), (CardOf(CardOf(K)) = CardOf(K))`
 - **Proof Term:** `(λ(K:Class). pst_dneg_elim((CardOf(CardOf(K)) = CardOf(K)), (λ(n:((CardOf(CardOf(K)) = CardOf(K)) → 𝟘)). ((λ(nb:((∃(a∈On)((K ≼ a))) → 𝟘)). (n transport(Class, (λ(q:Class). (CardOf(q) = q)), On, CardOf(K), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) CardOf(K)) On) thm_cardinality_without_ordinal_bound(K, (λ(a:Class). (λ(ha:(a ∈ On)). (λ(le:(K ≼ a)). (nb (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ On) × (K ≼ x)) → C)). ((k a) let asT:((a ∈ On) × (K ≼ a)) = ⟨ha, le⟩ in asT))))))))), thm_cardinality_of_ordinals))) (λ(b:∃(a∈On)((K ≼ a))). (n (axm_extensionality(CardOf(CardOf(K)), CardOf(K)) (λ(z:Class). let asT:((z ∈ CardOf(CardOf(K))) ↔ (z ∈ CardOf(K))) = ⟨(λ(hz:(z ∈ CardOf(CardOf(K)))). ((let asT:∀(z∈CardOf(CardOf(K)))((z ∈ CardOf(K))) = ((thm_cardinality_below_ordinal_bound(CardOf(K), CardOf(K)) fst(thm_cardinality_is_least_bound(K, b))) thm_card_less_eq_reflexive(CardOf(K))) in asT z) hz)), (λ(hz:(z ∈ CardOf(K))). ((let asT:∀(z∈CardOf(K))((z ∈ CardOf(CardOf(K)))) = (thm_cardinality_monotone(K, CardOf(K)) snd(thm_cardinality_is_least_bound(K, b))) in asT z) hz))⟩ in asT))))))))`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-361 `thm_cardinal_iff_own_cardinality` (Derived)
+### NBG-366 `thm_cardinal_iff_own_cardinality` (Derived)
 
-- **Identifier:** `thm_cardinal_iff_own_cardinality` (`NBG-361`, kind: `Derived`)
+- **Identifier:** `thm_cardinal_iff_own_cardinality` (`NBG-366`, kind: `Derived`)
 - **Statement (Unicode):** `Π(k:Class), (Card(k) ↔ (CardOf(k) = k))`
 - **Statement (ASCII):** `Pi(k:Class), (Card(k) <-> (CardOf(k) = k))`
 - **Proof Term:** `(λ(k:Class). let asT:(Card(k) ↔ (CardOf(k) = k)) = ⟨(λ(h:Card(k)). ((let asT:∃(K:Class)((CardOf(K) = k)) = h in asT (CardOf(k) = k)) (λ(K:Class). (λ(e:(CardOf(K) = k)). transport(Class, (λ(q:Class). (CardOf(q) = q)), CardOf(K), k, e, thm_cardinality_idempotent(K)))))), (λ(h:(CardOf(k) = k)). let asT:Card(k) = (λ(C:Prop). (λ(k1:Π(K:Class), ((CardOf(K) = k) → C)). ((k1 k) h))) in asT)⟩ in asT)`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-362 `thm_cardinality_is_cardinal` (Derived)
+### NBG-367 `thm_cardinality_is_cardinal` (Derived)
 
-- **Identifier:** `thm_cardinality_is_cardinal` (`NBG-362`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_is_cardinal` (`NBG-367`, kind: `Derived`)
 - **Statement (Unicode):** `Π(K:Class), Card(CardOf(K))`
 - **Statement (ASCII):** `Pi(K:Class), Card(CardOf(K))`
 - **Proof Term:** `(λ(K:Class). (snd(thm_cardinal_iff_own_cardinality(CardOf(K))) thm_cardinality_idempotent(K)))`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-363 `thm_cardinal_is_ordinal` (Derived)
+### NBG-368 `thm_cardinal_is_ordinal` (Derived)
 
-- **Identifier:** `thm_cardinal_is_ordinal` (`NBG-363`, kind: `Derived`)
+- **Identifier:** `thm_cardinal_is_ordinal` (`NBG-368`, kind: `Derived`)
 - **Statement (Unicode):** `Π(k:Class), (Card(k) → Ord(k))`
 - **Statement (ASCII):** `Pi(k:Class), (Card(k) -> Ord(k))`
 - **Proof Term:** `(λ(k:Class). (λ(h:Card(k)). transport(Class, (λ(q:Class). Ord(q)), CardOf(k), k, (fst(thm_cardinal_iff_own_cardinality(k)) h), thm_cardinality_is_ordinal(k))))`
 - **Axioms Used:** `pst_dneg_elim, axm_extensionality, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-364 `thm_cardinal_is_initial_ordinal` (Derived)
+### NBG-369 `thm_cardinal_is_initial_ordinal` (Derived)
 
-- **Identifier:** `thm_cardinal_is_initial_ordinal` (`NBG-364`, kind: `Derived`)
+- **Identifier:** `thm_cardinal_is_initial_ordinal` (`NBG-369`, kind: `Derived`)
 - **Statement (Unicode):** `Π(k:Class), (Card(k) → ∀(b∈k)(((k ≼ b) → 𝟘)))`
 - **Statement (ASCII):** `Pi(k:Class), (Card(k) -> forall(b in k)(((k <= b) -> Void)))`
 - **Proof Term:** `(λ(k:Class). (λ(h:Card(k)). (λ(b:Class). (λ(hb:(b ∈ k)). (λ(le:(k ≼ b)). thm_no_class_in_itself(b, ((let asT:∀(z∈CardOf(k))((z ∈ b)) = ((thm_cardinality_below_ordinal_bound(k, b) let asT:(b ∈ On) = let asT:(set(b) × Ord(b)) = ⟨(thm_member_is_set(b, k) hb), let asT:Ord(b) = let asT:(Tr(b) × (∀(B'∈b)(Tr(B')))) = ⟨((snd(thm_cardinal_is_ordinal(k, h)) b) hb), (λ(B':Class). (λ(hB':(B' ∈ b)). ((snd(thm_cardinal_is_ordinal(k, h)) B') ((let asT:∀(z∈b)((z ∈ k)) = ((let asT:∀(B∈k)((B ⊆ k)) = fst(thm_cardinal_is_ordinal(k, h)) in asT b) hb) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT) le) in asT b) transport(Class, (λ(w:Class). (b ∈ w)), k, CardOf(k), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) CardOf(k)) k) (fst(thm_cardinal_iff_own_cardinality(k)) h)), hb))))))))`
 - **Axioms Used:** `axm_regularity, pst_dneg_elim, axm_extensionality, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-365 `thm_initial_ordinal_is_cardinal` (Derived)
+### NBG-370 `thm_initial_ordinal_is_cardinal` (Derived)
 
-- **Identifier:** `thm_initial_ordinal_is_cardinal` (`NBG-365`, kind: `Derived`)
+- **Identifier:** `thm_initial_ordinal_is_cardinal` (`NBG-370`, kind: `Derived`)
 - **Statement (Unicode):** `Π(c:Class), (Ord(c) → ((∀(b∈c)(((c ≼ b) → 𝟘))) → Card(c)))`
 - **Statement (ASCII):** `Pi(c:Class), (Ord(c) -> ((forall(b in c)(((c <= b) -> Void))) -> Card(c)))`
 - **Proof Term:** `(λ(c:Class). (λ(o:Ord(c)). (λ(i:∀(b∈c)(((c ≼ b) → 𝟘))). (((let asT:Π(C:Prop), (((c ∈ On) → C) → (((c = On) → C) → C)) = thm_ordinal_class_is_ordinal_or_on(c, o) in asT Card(c)) (λ(on:(c ∈ On)). (snd(thm_cardinal_iff_own_cardinality(c)) (axm_extensionality(CardOf(c), c) (λ(z:Class). let asT:((z ∈ CardOf(c)) ↔ (z ∈ c)) = ⟨(λ(hz:(z ∈ CardOf(c))). ((let asT:∀(z∈CardOf(c))((z ∈ c)) = ((thm_cardinality_below_ordinal_bound(c, c) on) thm_card_less_eq_reflexive(c)) in asT z) hz)), (λ(hz:(z ∈ c)). ((let asT:∀(z∈c)((z ∈ CardOf(c))) = let asT:(c ⊆ CardOf(c)) = (λ(z:Class). (λ(hz:(z ∈ c)). let asT:(z ∈ CardOf(c)) = let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (c ≼ a)))))((z ∈ y))))) = ⟨let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, c) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(o) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(o) B') ((let asT:∀(z1∈z)((z1 ∈ c)) = ((let asT:∀(B∈c)((B ⊆ c)) = fst(o) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT, let asT:(set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (c ≼ a)))))((z ∈ y)))) = ⟨fst(let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, c) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(o) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(o) B') ((let asT:∀(z1∈z)((z1 ∈ c)) = ((let asT:∀(B∈c)((B ⊆ c)) = fst(o) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT), (λ(y:Class). (λ(hb:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (c ≼ a)))))). (((λ(hy:(y ∈ On)). (λ(le:(c ≼ y)). (((let asT:Π(C:Prop), (((z ∈ y) → C) → ((((z = y) ∨ (y ∈ z)) → C) → C)) = ((thm_ordinal_trichotomy(z, y) let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, c) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(o) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(o) B') ((let asT:∀(z1∈z)((z1 ∈ c)) = ((let asT:∀(B∈c)((B ⊆ c)) = fst(o) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT) hy) in asT (z ∈ y)) (λ(c1:(z ∈ y)). c1)) (λ(c2:((z = y) ∨ (y ∈ z))). (((let asT:Π(C:Prop), (((z = y) → C) → (((y ∈ z) → C) → C)) = c2 in asT (z ∈ y)) (λ(c3:(z = y)). false_elim((z ∈ y), (((i z) hz) transport(Class, (λ(q:Class). (c ≼ q)), y, z, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) z) y) c3), le))))) (λ(c4:(y ∈ z)). false_elim((z ∈ y), (((i y) ((let asT:∀(z1∈z)((z1 ∈ c)) = ((let asT:∀(B∈c)((B ⊆ c)) = fst(o) in asT z) hz) in asT y) c4)) le)))))))) fst(snd(let asT:(set(y) × ((y ∈ On) × (c ≼ y))) = hb in asT))) snd(snd(let asT:(set(y) × ((y ∈ On) × (c ≼ y))) = hb in asT)))))⟩ in asT⟩ in asT in asT)) in asT in asT z) hz))⟩ in asT))))) (λ(e:(c = On)). transport(Class, (λ(q:Class). Card(q)), On, c, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) c) On) e), thm_ordinals_is_cardinal))))))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim, axm_heredity, axm_regularity, axm_tarski_universes, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-366 `thm_union_of_cardinals_is_cardinal` (Derived)
+### NBG-371 `thm_union_of_cardinals_is_cardinal` (Derived)
 
-- **Identifier:** `thm_union_of_cardinals_is_cardinal` (`NBG-366`, kind: `Derived`)
+- **Identifier:** `thm_union_of_cardinals_is_cardinal` (`NBG-371`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((∀(k∈A)(Card(k))) → Card(⋃(A)))`
 - **Statement (ASCII):** `Pi(A:Class), ((forall(k in A)(Card(k))) -> Card(Union(A)))`
 - **Proof Term:** `(λ(A:Class). (λ(h:∀(k∈A)(Card(k))). (thm_initial_ordinal_is_cardinal(⋃(A), thm_big_union_of_ordinals(A, (λ(y:Class). (λ(hy:(y ∈ A)). thm_cardinal_is_ordinal(y, ((h y) hy)))))) (λ(b:Class). (λ(hb:(b ∈ ⋃(A))). (λ(le:(⋃(A) ≼ b)). ((let asT:∃(y∈A)((b ∈ y)) = hb in asT 𝟘) (λ(y:Class). (λ(hy:((y ∈ A) × (b ∈ y))). (((thm_cardinal_is_initial_ordinal(y, ((h y) fst(hy))) b) snd(hy)) (((thm_card_less_eq_transitive(y, ⋃(A)) b) (thm_subclass_implies_card_less_eq(y, ⋃(A)) let asT:(y ⊆ ⋃(A)) = (λ(z:Class). (λ(hz:(z ∈ y)). let asT:(z ∈ ⋃(A)) = (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ A) × (z ∈ x)) → C)). ((k y) let asT:((y ∈ A) × (z ∈ y)) = ⟨fst(hy), hz⟩ in asT))) in asT)) in asT)) le)))))))))))`
 - **Axioms Used:** `axm_extensionality, pst_dneg_elim, axm_heredity, axm_regularity, axm_tarski_universes, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-367 `thm_cardinals_unbounded` (Derived)
+### NBG-372 `thm_cardinals_unbounded` (Derived)
 
-- **Identifier:** `thm_cardinals_unbounded` (`NBG-367`, kind: `Derived`)
+- **Identifier:** `thm_cardinals_unbounded` (`NBG-372`, kind: `Derived`)
 - **Statement (Unicode):** `∀(a∈On)(∃(k:Class)((((k ∈ On) × Card(k)) × (a ∈ k))))`
 - **Statement (ASCII):** `forall(a in On)(exists(k:Class)((((k in On) * Card(k)) * (a in k))))`
 - **Proof Term:** `(λ(a:Class). (λ(ha:(a ∈ On)). (λ(C:Prop). (λ(k:Π(k:Class), ((((k ∈ On) × Card(k)) × (a ∈ k)) → C)). ((k CardOf(𝒫(a))) let asT:(((CardOf(𝒫(a)) ∈ On) × Card(CardOf(𝒫(a)))) × (a ∈ CardOf(𝒫(a)))) = ⟨let asT:((CardOf(𝒫(a)) ∈ On) × Card(CardOf(𝒫(a)))) = ⟨fst(thm_set_card_less_eq_own_cardinality(𝒫(a), axm_exponent(a, fst(ha)))), thm_cardinality_is_cardinal(𝒫(a))⟩ in asT, (((let asT:Π(C:Prop), (((CardOf(𝒫(a)) ⊆ a) → C) → (((a ∈ CardOf(𝒫(a))) → C) → C)) = ((thm_ordinals_comparable_by_inclusion(CardOf(𝒫(a)), a) fst(thm_set_card_less_eq_own_cardinality(𝒫(a), axm_exponent(a, fst(ha))))) ha) in asT (a ∈ CardOf(𝒫(a)))) (λ(l:(CardOf(𝒫(a)) ⊆ a)). false_elim((a ∈ CardOf(𝒫(a))), (thm_power_not_card_less_eq(a, fst(ha)) (((thm_card_less_eq_transitive(𝒫(a), CardOf(𝒫(a))) a) snd(thm_set_card_less_eq_own_cardinality(𝒫(a), axm_exponent(a, fst(ha))))) (thm_subclass_implies_card_less_eq(CardOf(𝒫(a)), a) l)))))) (λ(r:(a ∈ CardOf(𝒫(a)))). r))⟩ in asT)))))`
 - **Axioms Used:** `axm_exponent, axm_extensionality, pst_dneg_elim, axm_regularity, axm_tarski_universes, axm_heredity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-368 `thm_cardinal_induction` (Derived)
+### NBG-373 `thm_cardinal_induction` (Derived)
 
-- **Identifier:** `thm_cardinal_induction` (`NBG-368`, kind: `Derived`)
+- **Identifier:** `thm_cardinal_induction` (`NBG-373`, kind: `Derived`)
 - **Statement (Unicode):** `Π(P:(Class → Prop)), ((∀(k∈On)((Card(k) → ((∀(j∈k)((Card(j) → (P j)))) → (P k))))) → ∀(k∈On)((Card(k) → (P k))))`
 - **Statement (ASCII):** `Pi(P:(Class -> Prop)), ((forall(k in On)((Card(k) -> ((forall(j in k)((Card(j) -> (P j)))) -> (P k))))) -> forall(k in On)((Card(k) -> (P k))))`
 - **Proof Term:** `(λ(P:(Class → Prop)). (λ(H:∀(k∈On)((Card(k) → ((∀(j∈k)((Card(j) → (P j)))) → (P k))))). thm_transfinite_induction((λ(w:Class). (Card(w) → (P w))), (λ(a:Class). (λ(ha:(a ∈ On)). (λ(ih:∀(b∈a)((Card(b) → (P b)))). (λ(c:Card(a)). ((((H a) ha) c) ih))))))))`
 - **Axioms Used:** `axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-369 `thm_least_cardinality_among_ordinals` (Derived)
+### NBG-374 `thm_least_cardinality_among_ordinals` (Derived)
 
-- **Identifier:** `thm_least_cardinality_among_ordinals` (`NBG-369`, kind: `Derived`)
+- **Identifier:** `thm_least_cardinality_among_ordinals` (`NBG-374`, kind: `Derived`)
 - **Statement (Unicode):** `Π(A:Class), ((A ⊆ On) → ((∃(x:Class)((x ∈ A))) → ∃(m∈A)(∀(y∈A)((m ≼ y)))))`
 - **Statement (ASCII):** `Pi(A:Class), ((A c= On) -> ((exists(x:Class)((x in A))) -> exists(m in A)(forall(y in A)((m <= y)))))`
 - **Proof Term:** `(λ(A:Class). (λ(s:(A ⊆ On)). (λ(h:∃(x:Class)((x ∈ A))). (((thm_least_ordinal(A, s) h) ∃(m∈A)(∀(y∈A)((m ≼ y)))) (λ(m:Class). (λ(hm:((m ∈ A) × (∀(y∈A)((m ⊆ y))))). (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ A) × (∀(y∈A)((x ≼ y)))) → C)). ((k m) let asT:((m ∈ A) × (∀(y∈A)((m ≼ y)))) = ⟨fst(hm), (λ(y:Class). (λ(hy:(y ∈ A)). (thm_subclass_implies_card_less_eq(m, y) ((snd(hm) y) hy))))⟩ in asT)))))))))`
 - **Axioms Used:** `pst_dneg_elim, axm_regularity, axm_extensionality, pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-370 `thm_cardinality_of_universe` (Derived)
+### NBG-375 `thm_cardinality_of_universe` (Derived)
 
-- **Identifier:** `thm_cardinality_of_universe` (`NBG-370`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_of_universe` (`NBG-375`, kind: `Derived`)
 - **Statement (Unicode):** `Π(U:Class), (universe(U) → (CardOf(U) = (U ∩ On)))`
 - **Statement (ASCII):** `Pi(U:Class), (universe(U) -> (CardOf(U) = (U n* On)))`
 - **Proof Term:** `(λ(U:Class). (λ(hu:universe(U)). (axm_extensionality(CardOf(U), (U ∩ On)) (λ(z:Class). let asT:((z ∈ CardOf(U)) ↔ (z ∈ (U ∩ On))) = ⟨(λ(hz:(z ∈ CardOf(U))). ((let asT:∀(z∈CardOf(U))((z ∈ (U ∩ On))) = ((thm_cardinality_below_ordinal_bound(U, (U ∩ On)) let asT:((U ∩ On) ∈ On) = let asT:(set((U ∩ On)) × Ord((U ∩ On))) = ⟨(axm_heredity((U ∩ On), U) let asT:(((U ∩ On) ⊆ U) × set(U)) = ⟨let asT:((U ∩ On) ⊆ U) = (λ(z:Class). (λ(hz:(z ∈ (U ∩ On))). fst(let asT:((z ∈ U) × (z ∈ On)) = hz in asT))) in asT, snd(let asT:(class-universe(U) × set(U)) = hu in asT)⟩ in asT), thm_universe_inter_on_is_ordinal(U, fst(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = hu in asT) in asT) in asT))⟩ in asT in asT) thm_universe_card_less_eq_its_ordinals(U, snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = hu in asT) in asT))) in asT z) hz)), (λ(hz:(z ∈ (U ∩ On))). ((let asT:∀(z∈(U ∩ On))((z ∈ CardOf(U))) = let asT:((U ∩ On) ⊆ CardOf(U)) = (λ(z:Class). (λ(hz:(z ∈ (U ∩ On))). let asT:(z ∈ CardOf(U)) = let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (U ≼ a)))))((z ∈ y))))) = ⟨snd(let asT:((z ∈ U) × (z ∈ On)) = hz in asT), let asT:(set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (U ≼ a)))))((z ∈ y)))) = ⟨fst(snd(let asT:((z ∈ U) × (z ∈ On)) = hz in asT)), (λ(y:Class). (λ(hb:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (U ≼ a)))))). (((λ(hy:(y ∈ On)). (λ(le:(U ≼ y)). (((let asT:Π(C:Prop), (((z ∈ y) → C) → ((((z = y) ∨ (y ∈ z)) → C) → C)) = ((thm_ordinal_trichotomy(z, y) snd(let asT:((z ∈ U) × (z ∈ On)) = hz in asT)) hy) in asT (z ∈ y)) (λ(c1:(z ∈ y)). c1)) (λ(c2:((z = y) ∨ (y ∈ z))). (((let asT:Π(C:Prop), (((z = y) → C) → (((y ∈ z) → C) → C)) = c2 in asT (z ∈ y)) (λ(c3:(z = y)). false_elim((z ∈ y), (((thm_universe_not_card_less_eq_member(U, z) snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = hu in asT) in asT)) fst(let asT:((z ∈ U) × (z ∈ On)) = hz in asT)) transport(Class, (λ(q:Class). (U ≼ q)), y, z, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) z) y) c3), le))))) (λ(c4:(y ∈ z)). false_elim((z ∈ y), (((thm_universe_not_card_less_eq_member(U, y) snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = hu in asT) in asT)) ((let asT:∀(z1∈z)((z1 ∈ U)) = ((let asT:∀(B∈U)((B ⊆ U)) = fst(let asT:(Tr(U) × (Hereditary(U) × (Powerful(U) × (Pairful(U) × Tight(U))))) = snd(let asT:((ω ∈ U) × class-preuniverse(U)) = fst(let asT:(class-universe(U) × set(U)) = hu in asT) in asT) in asT) in asT z) fst(let asT:((z ∈ U) × (z ∈ On)) = hz in asT)) in asT y) c4)) le)))))))) fst(snd(let asT:(set(y) × ((y ∈ On) × (U ≼ y))) = hb in asT))) snd(snd(let asT:(set(y) × ((y ∈ On) × (U ≼ y))) = hb in asT)))))⟩ in asT⟩ in asT in asT)) in asT in asT z) hz))⟩ in asT))))`
 - **Axioms Used:** `axm_extensionality, axm_heredity, pst_dneg_elim, axm_regularity, pst_dunaev_pr1, pst_dunaev_pr2, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements`
 - **Definitions Used:** `(none)`
 
-### NBG-371 `thm_omega_injection_shrinks` (Derived)
+### NBG-376 `thm_omega_injection_shrinks` (Derived)
 
-- **Identifier:** `thm_omega_injection_shrinks` (`NBG-371`, kind: `Derived`)
+- **Identifier:** `thm_omega_injection_shrinks` (`NBG-376`, kind: `Derived`)
 - **Statement (Unicode):** `Π(n:Class), ((ω ≼ SuccOrd(n)) → (ω ≼ n))`
 - **Statement (ASCII):** `Pi(n:Class), ((omega <= SuccOrd(n)) -> (omega <= n))`
-- **Proof Term:** `(λ(n:Class). (λ(h:(ω ≼ SuccOrd(n))). ((let asT:∃(x:Class)(((x : ω → SuccOrd(n)) × Injective(x))) = h in asT (ω ≼ n)) (λ(f:Class). (λ(mf:((f : ω → SuccOrd(n)) × Injective(f))). ((((thm_card_less_eq_by_relation(ω, n) (λ(v:Class). (λ(w:Class). ((v ∈ ω) × (((DOPair(SuccOrd(v), w) ∈ f) × ((w = n) → 𝟘)) ∨ ((DOPair(SuccOrd(v), n) ∈ f) × (DOPair(∅, w) ∈ f))))))) (λ(x:Class). (λ(hx:(x ∈ ω)). ((((snd(snd(let asT:(function(f) × ((∀(p∈f)(∃(x∈ω)(∃(y∈SuccOrd(n))((p = DOPair(x, y)))))) × (∀(x∈ω)(∃(y∈SuccOrd(n))((DOPair(x, y) ∈ f)))))) = fst(mf) in asT)) SuccOrd(x)) ((snd(pst_ind_elim(ω, thm_omega_ind)) x) hx)) ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(y:Class). (λ(hy:((y ∈ SuccOrd(n)) × (DOPair(SuccOrd(x), y) ∈ f))). (((let asT:Π(C:Prop), (((y ∈ n) → C) → (((set(n) × (y = n)) → C) → C)) = let asT:((y ∈ n) ∨ (set(n) × (y = n))) = fst(hy) in asT in asT ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(s1:(y ∈ n)). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f))))) → C)). ((k y) let asT:((y ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))))) = ⟨s1, let asT:((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)))) = ⟨hx, (λ(C:Prop). (λ(l:(((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) → C)). (λ(r:(((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C)). (l let asT:((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) = ⟨snd(hy), (λ(e:(y = n)). thm_no_class_in_itself(n, transport(Class, (λ(q:Class). (q ∈ n)), y, n, e, s1)))⟩ in asT))))⟩ in asT⟩ in asT))))) (λ(s2:(set(n) × (y = n))). ((((snd(snd(let asT:(function(f) × ((∀(p∈f)(∃(x∈ω)(∃(y∈SuccOrd(n))((p = DOPair(x, y)))))) × (∀(x∈ω)(∃(y∈SuccOrd(n))((DOPair(x, y) ∈ f)))))) = fst(mf) in asT)) ∅) fst(pst_ind_elim(ω, thm_omega_ind))) ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(z:Class). (λ(hz:((z ∈ SuccOrd(n)) × (DOPair(∅, z) ∈ f))). (((let asT:Π(C:Prop), (((z ∈ n) → C) → (((set(n) × (z = n)) → C) → C)) = let asT:((z ∈ n) ∨ (set(n) × (z = n))) = fst(hz) in asT in asT ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(t1:(z ∈ n)). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f))))) → C)). ((k z) let asT:((z ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))))) = ⟨t1, let asT:((x ∈ ω) × (((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)))) = ⟨hx, (λ(C:Prop). (λ(l:(((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) → C)). (λ(r:(((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) → C)). (r let asT:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) = ⟨transport(Class, (λ(q:Class). (DOPair(SuccOrd(x), q) ∈ f)), y, n, snd(s2), snd(hy)), snd(hz)⟩ in asT))))⟩ in asT⟩ in asT))))) (λ(t2:(set(n) × (z = n))). false_elim(∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f))))), pst_empty_no_elements(x, transport(Class, (λ(w:Class). (x ∈ w)), SuccOrd(x), ∅, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT n) SuccOrd(x)) ∅) transport(Class, (λ(q:Class). (DOPair(SuccOrd(x), q) ∈ f)), y, n, snd(s2), snd(hy))) transport(Class, (λ(q:Class). (DOPair(∅, q) ∈ f)), z, n, snd(t2), snd(hz))), let asT:(x ∈ SuccOrd(x)) = let asT:((x ∈ x) ∨ (set(x) × (x = x))) = (λ(C:Prop). (λ(l:((x ∈ x) → C)). (λ(r:((set(x) × (x = x)) → C)). (r let asT:(set(x) × (x = x)) = ⟨let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) hx))) in asT, refl(x)⟩ in asT)))) in asT in asT)))))))))))))))) (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(e1:((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))))). (λ(e2:((x ∈ ω) × (((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e1) in asT (y = z)) (λ(l1:((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) → C) → C)) = snd(e2) in asT (y = z)) (λ(l2:((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘))). ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = fst(let asT:(function(f) × ((∀(p∈f)(∃(x∈ω)(∃(y∈SuccOrd(n))((p = DOPair(x, y)))))) × (∀(x∈ω)(∃(y∈SuccOrd(n))((DOPair(x, y) ∈ f)))))) = fst(mf) in asT) in asT SuccOrd(x)) y) z) let asT:((DOPair(SuccOrd(x), y) ∈ f) × (DOPair(SuccOrd(x), z) ∈ f)) = ⟨fst(l1), fst(l2)⟩ in asT))) (λ(r2:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))). false_elim((y = z), (snd(l1) ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = fst(let asT:(function(f) × ((∀(p∈f)(∃(x∈ω)(∃(y∈SuccOrd(n))((p = DOPair(x, y)))))) × (∀(x∈ω)(∃(y∈SuccOrd(n))((DOPair(x, y) ∈ f)))))) = fst(mf) in asT) in asT SuccOrd(x)) y) n) let asT:((DOPair(SuccOrd(x), y) ∈ f) × (DOPair(SuccOrd(x), n) ∈ f)) = ⟨fst(l1), fst(r2)⟩ in asT))))))) (λ(r1:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) → C) → C)) = snd(e2) in asT (y = z)) (λ(l2:((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘))). false_elim((y = z), (snd(l2) ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = fst(let asT:(function(f) × ((∀(p∈f)(∃(x∈ω)(∃(y∈SuccOrd(n))((p = DOPair(x, y)))))) × (∀(x∈ω)(∃(y∈SuccOrd(n))((DOPair(x, y) ∈ f)))))) = fst(mf) in asT) in asT SuccOrd(x)) z) n) let asT:((DOPair(SuccOrd(x), z) ∈ f) × (DOPair(SuccOrd(x), n) ∈ f)) = ⟨fst(l2), fst(r1)⟩ in asT))))) (λ(r2:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))). ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = fst(let asT:(function(f) × ((∀(p∈f)(∃(x∈ω)(∃(y∈SuccOrd(n))((p = DOPair(x, y)))))) × (∀(x∈ω)(∃(y∈SuccOrd(n))((DOPair(x, y) ∈ f)))))) = fst(mf) in asT) in asT ∅) y) z) let asT:((DOPair(∅, y) ∈ f) × (DOPair(∅, z) ∈ f)) = ⟨snd(r1), snd(r2)⟩ in asT))))))))))) (λ(y:Class). (λ(x:Class). (λ(u:Class). (λ(e1:((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))))). (λ(e2:((u ∈ ω) × (((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f))))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e1) in asT (x = u)) (λ(l1:((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e2) in asT (x = u)) (λ(l2:((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘))). (((thm_successor_injective(x, u) let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) fst(e1)))) in asT) let asT:set(u) = (λ(C:Prop). (λ(k:Π(x:Class), ((u ∈ x) → C)). ((k ω) fst(e2)))) in asT) (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT y) SuccOrd(x)) SuccOrd(u)) fst(l1)) fst(l2))))) (λ(r2:((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f))). false_elim((x = u), pst_empty_no_elements(x, transport(Class, (λ(w:Class). (x ∈ w)), SuccOrd(x), ∅, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT y) SuccOrd(x)) ∅) fst(l1)) snd(r2)), let asT:(x ∈ SuccOrd(x)) = let asT:((x ∈ x) ∨ (set(x) × (x = x))) = (λ(C:Prop). (λ(l:((x ∈ x) → C)). (λ(r:((set(x) × (x = x)) → C)). (r let asT:(set(x) × (x = x)) = ⟨let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) fst(e1)))) in asT, refl(x)⟩ in asT)))) in asT in asT))))))) (λ(r1:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e2) in asT (x = u)) (λ(l2:((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘))). false_elim((x = u), pst_empty_no_elements(u, transport(Class, (λ(w:Class). (u ∈ w)), SuccOrd(u), ∅, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT y) SuccOrd(u)) ∅) fst(l2)) snd(r1)), let asT:(u ∈ SuccOrd(u)) = let asT:((u ∈ u) ∨ (set(u) × (u = u))) = (λ(C:Prop). (λ(l:((u ∈ u) → C)). (λ(r:((set(u) × (u = u)) → C)). (r let asT:(set(u) × (u = u)) = ⟨let asT:set(u) = (λ(C:Prop). (λ(k:Π(x:Class), ((u ∈ x) → C)). ((k ω) fst(e2)))) in asT, refl(u)⟩ in asT)))) in asT in asT))))) (λ(r2:((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f))). (((thm_successor_injective(x, u) let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) fst(e1)))) in asT) let asT:set(u) = (λ(C:Prop). (λ(k:Π(x:Class), ((u ∈ x) → C)). ((k ω) fst(e2)))) in asT) (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT n) SuccOrd(x)) SuccOrd(u)) fst(r1)) fst(r2))))))))))))))))))`
+- **Proof Term:** `(λ(n:Class). (λ(h:(ω ≼ SuccOrd(n))). ((let asT:∃(x:Class)(((x : ω → SuccOrd(n)) × Injective(x))) = h in asT (ω ≼ n)) (λ(f:Class). (λ(mf:((f : ω → SuccOrd(n)) × Injective(f))). ((((thm_card_less_eq_by_relation(ω, n) (λ(v:Class). (λ(w:Class). ((v ∈ ω) × (((DOPair(SuccOrd(v), w) ∈ f) × ((w = n) → 𝟘)) ∨ ((DOPair(SuccOrd(v), n) ∈ f) × (DOPair(∅, w) ∈ f))))))) (λ(x:Class). (λ(hx:(x ∈ ω)). ((((((thm_class_map_total(f, ω) SuccOrd(n)) fst(mf)) SuccOrd(x)) ((snd(pst_ind_elim(ω, thm_omega_ind)) x) hx)) ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(y:Class). (λ(hy:((y ∈ SuccOrd(n)) × (DOPair(SuccOrd(x), y) ∈ f))). (((let asT:Π(C:Prop), (((y ∈ n) → C) → (((set(n) × (y = n)) → C) → C)) = let asT:((y ∈ n) ∨ (set(n) × (y = n))) = fst(hy) in asT in asT ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(s1:(y ∈ n)). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f))))) → C)). ((k y) let asT:((y ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))))) = ⟨s1, let asT:((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)))) = ⟨hx, (λ(C:Prop). (λ(l:(((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) → C)). (λ(r:(((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C)). (l let asT:((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) = ⟨snd(hy), (λ(e:(y = n)). thm_no_class_in_itself(n, transport(Class, (λ(q:Class). (q ∈ n)), y, n, e, s1)))⟩ in asT))))⟩ in asT⟩ in asT))))) (λ(s2:(set(n) × (y = n))). ((((((thm_class_map_total(f, ω) SuccOrd(n)) fst(mf)) ∅) fst(pst_ind_elim(ω, thm_omega_ind))) ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(z:Class). (λ(hz:((z ∈ SuccOrd(n)) × (DOPair(∅, z) ∈ f))). (((let asT:Π(C:Prop), (((z ∈ n) → C) → (((set(n) × (z = n)) → C) → C)) = let asT:((z ∈ n) ∨ (set(n) × (z = n))) = fst(hz) in asT in asT ∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f)))))) (λ(t1:(z ∈ n)). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f))))) → C)). ((k z) let asT:((z ∈ n) × ((x ∈ ω) × (((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))))) = ⟨t1, let asT:((x ∈ ω) × (((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)))) = ⟨hx, (λ(C:Prop). (λ(l:(((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) → C)). (λ(r:(((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) → C)). (r let asT:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) = ⟨transport(Class, (λ(q:Class). (DOPair(SuccOrd(x), q) ∈ f)), y, n, snd(s2), snd(hy)), snd(hz)⟩ in asT))))⟩ in asT⟩ in asT))))) (λ(t2:(set(n) × (z = n))). false_elim(∃(x1∈n)(((x ∈ ω) × (((DOPair(SuccOrd(x), x1) ∈ f) × ((x1 = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, x1) ∈ f))))), pst_empty_no_elements(x, transport(Class, (λ(w:Class). (x ∈ w)), SuccOrd(x), ∅, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT n) SuccOrd(x)) ∅) transport(Class, (λ(q:Class). (DOPair(SuccOrd(x), q) ∈ f)), y, n, snd(s2), snd(hy))) transport(Class, (λ(q:Class). (DOPair(∅, q) ∈ f)), z, n, snd(t2), snd(hz))), let asT:(x ∈ SuccOrd(x)) = let asT:((x ∈ x) ∨ (set(x) × (x = x))) = (λ(C:Prop). (λ(l:((x ∈ x) → C)). (λ(r:((set(x) × (x = x)) → C)). (r let asT:(set(x) × (x = x)) = ⟨let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) hx))) in asT, refl(x)⟩ in asT)))) in asT in asT)))))))))))))))) (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(e1:((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))))). (λ(e2:((x ∈ ω) × (((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e1) in asT (y = z)) (λ(l1:((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) → C) → C)) = snd(e2) in asT (y = z)) (λ(l2:((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘))). ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = ((thm_class_map_func(f, ω) SuccOrd(n)) fst(mf)) in asT SuccOrd(x)) y) z) let asT:((DOPair(SuccOrd(x), y) ∈ f) × (DOPair(SuccOrd(x), z) ∈ f)) = ⟨fst(l1), fst(l2)⟩ in asT))) (λ(r2:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))). false_elim((y = z), (snd(l1) ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = ((thm_class_map_func(f, ω) SuccOrd(n)) fst(mf)) in asT SuccOrd(x)) y) n) let asT:((DOPair(SuccOrd(x), y) ∈ f) × (DOPair(SuccOrd(x), n) ∈ f)) = ⟨fst(l1), fst(r2)⟩ in asT))))))) (λ(r1:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f)) → C) → C)) = snd(e2) in asT (y = z)) (λ(l2:((DOPair(SuccOrd(x), z) ∈ f) × ((z = n) → 𝟘))). false_elim((y = z), (snd(l2) ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = ((thm_class_map_func(f, ω) SuccOrd(n)) fst(mf)) in asT SuccOrd(x)) z) n) let asT:((DOPair(SuccOrd(x), z) ∈ f) × (DOPair(SuccOrd(x), n) ∈ f)) = ⟨fst(l2), fst(r1)⟩ in asT))))) (λ(r2:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, z) ∈ f))). ((((let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ f) × (DOPair(x, z) ∈ f)) → (y = z)) = ((thm_class_map_func(f, ω) SuccOrd(n)) fst(mf)) in asT ∅) y) z) let asT:((DOPair(∅, y) ∈ f) × (DOPair(∅, z) ∈ f)) = ⟨snd(r1), snd(r2)⟩ in asT))))))))))) (λ(y:Class). (λ(x:Class). (λ(u:Class). (λ(e1:((x ∈ ω) × (((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))))). (λ(e2:((u ∈ ω) × (((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘)) ∨ ((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f))))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e1) in asT (x = u)) (λ(l1:((DOPair(SuccOrd(x), y) ∈ f) × ((y = n) → 𝟘))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e2) in asT (x = u)) (λ(l2:((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘))). (((thm_successor_injective(x, u) let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) fst(e1)))) in asT) let asT:set(u) = (λ(C:Prop). (λ(k:Π(x:Class), ((u ∈ x) → C)). ((k ω) fst(e2)))) in asT) (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT y) SuccOrd(x)) SuccOrd(u)) fst(l1)) fst(l2))))) (λ(r2:((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f))). false_elim((x = u), pst_empty_no_elements(x, transport(Class, (λ(w:Class). (x ∈ w)), SuccOrd(x), ∅, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT y) SuccOrd(x)) ∅) fst(l1)) snd(r2)), let asT:(x ∈ SuccOrd(x)) = let asT:((x ∈ x) ∨ (set(x) × (x = x))) = (λ(C:Prop). (λ(l:((x ∈ x) → C)). (λ(r:((set(x) × (x = x)) → C)). (r let asT:(set(x) × (x = x)) = ⟨let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) fst(e1)))) in asT, refl(x)⟩ in asT)))) in asT in asT))))))) (λ(r1:((DOPair(SuccOrd(x), n) ∈ f) × (DOPair(∅, y) ∈ f))). (((let asT:Π(C:Prop), ((((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘)) → C) → ((((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f)) → C) → C)) = snd(e2) in asT (x = u)) (λ(l2:((DOPair(SuccOrd(u), y) ∈ f) × ((y = n) → 𝟘))). false_elim((x = u), pst_empty_no_elements(u, transport(Class, (λ(w:Class). (u ∈ w)), SuccOrd(u), ∅, (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT y) SuccOrd(u)) ∅) fst(l2)) snd(r1)), let asT:(u ∈ SuccOrd(u)) = let asT:((u ∈ u) ∨ (set(u) × (u = u))) = (λ(C:Prop). (λ(l:((u ∈ u) → C)). (λ(r:((set(u) × (u = u)) → C)). (r let asT:(set(u) × (u = u)) = ⟨let asT:set(u) = (λ(C:Prop). (λ(k:Π(x:Class), ((u ∈ x) → C)). ((k ω) fst(e2)))) in asT, refl(u)⟩ in asT)))) in asT in asT))))) (λ(r2:((DOPair(SuccOrd(u), n) ∈ f) × (DOPair(∅, y) ∈ f))). (((thm_successor_injective(x, u) let asT:set(x) = (λ(C:Prop). (λ(k:Π(x1:Class), ((x ∈ x1) → C)). ((k ω) fst(e1)))) in asT) let asT:set(u) = (λ(C:Prop). (λ(k:Π(x:Class), ((u ∈ x) → C)). ((k ω) fst(e2)))) in asT) (((((let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ f) → ((DOPair(u, y) ∈ f) → (x = u))) = snd(mf) in asT n) SuccOrd(x)) SuccOrd(u)) fst(r1)) fst(r2))))))))))))))))))`
 - **Axioms Used:** `pst_ind_elim, pst_empty_no_elements, pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_ind_intro, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-372 `thm_omega_not_card_less_eq_member` (Derived)
+### NBG-377 `thm_omega_not_card_less_eq_member` (Derived)
 
-- **Identifier:** `thm_omega_not_card_less_eq_member` (`NBG-372`, kind: `Derived`)
+- **Identifier:** `thm_omega_not_card_less_eq_member` (`NBG-377`, kind: `Derived`)
 - **Statement (Unicode):** `∀(n∈ω)(((ω ≼ n) → 𝟘))`
 - **Statement (ASCII):** `forall(n in omega)(((omega <= n) -> Void))`
-- **Proof Term:** `(λ(n:Class). (λ(hn:(n ∈ ω)). snd(snd(let asT:(set(n) × ((n ∈ ω) × ((ω ≼ n) → 𝟘))) = (((fst(def_omega(n)) hn) Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘))))) pst_ind_intro(Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘)))), ⟨let asT:(∅ ∈ Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘))))) = let asT:(set(∅) × ((∅ ∈ ω) × ((ω ≼ ∅) → 𝟘))) = ⟨let asT:set(∅) = (λ(C:Prop). (λ(k:Π(x:Class), ((∅ ∈ x) → C)). ((k ω) fst(pst_ind_elim(ω, thm_omega_ind))))) in asT, let asT:((∅ ∈ ω) × ((ω ≼ ∅) → 𝟘)) = ⟨fst(pst_ind_elim(ω, thm_omega_ind)), (λ(h:(ω ≼ ∅)). ((let asT:∃(x:Class)(((x : ω → ∅) × Injective(x))) = h in asT 𝟘) (λ(f:Class). (λ(mf:((f : ω → ∅) × Injective(f))). ((((snd(snd(let asT:(function(f) × ((∀(p∈f)(∃(x∈ω)(∃(y∈∅)((p = DOPair(x, y)))))) × (∀(x∈ω)(∃(y∈∅)((DOPair(x, y) ∈ f)))))) = fst(mf) in asT)) ∅) fst(pst_ind_elim(ω, thm_omega_ind))) 𝟘) (λ(y:Class). (λ(hy:((y ∈ ∅) × (DOPair(∅, y) ∈ f))). false_elim(𝟘, pst_empty_no_elements(y, fst(hy))))))))))⟩ in asT⟩ in asT in asT, (λ(y:Class). (λ(hy:(y ∈ Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘)))))). let asT:(SuccOrd(y) ∈ Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘))))) = let asT:(set(SuccOrd(y)) × ((SuccOrd(y) ∈ ω) × ((ω ≼ SuccOrd(y)) → 𝟘))) = ⟨let asT:set(SuccOrd(y)) = (λ(C:Prop). (λ(k:Π(x:Class), ((SuccOrd(y) ∈ x) → C)). ((k ω) ((snd(pst_ind_elim(ω, thm_omega_ind)) y) fst(snd(let asT:(set(y) × ((y ∈ ω) × ((ω ≼ y) → 𝟘))) = hy in asT)))))) in asT, let asT:((SuccOrd(y) ∈ ω) × ((ω ≼ SuccOrd(y)) → 𝟘)) = ⟨((snd(pst_ind_elim(ω, thm_omega_ind)) y) fst(snd(let asT:(set(y) × ((y ∈ ω) × ((ω ≼ y) → 𝟘))) = hy in asT))), (λ(h:(ω ≼ SuccOrd(y))). (snd(snd(let asT:(set(y) × ((y ∈ ω) × ((ω ≼ y) → 𝟘))) = hy in asT)) thm_omega_injection_shrinks(y, h)))⟩ in asT⟩ in asT in asT))⟩)) in asT))))`
+- **Proof Term:** `(λ(n:Class). (λ(hn:(n ∈ ω)). snd(snd(let asT:(set(n) × ((n ∈ ω) × ((ω ≼ n) → 𝟘))) = (((fst(def_omega(n)) hn) Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘))))) pst_ind_intro(Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘)))), ⟨let asT:(∅ ∈ Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘))))) = let asT:(set(∅) × ((∅ ∈ ω) × ((ω ≼ ∅) → 𝟘))) = ⟨let asT:set(∅) = (λ(C:Prop). (λ(k:Π(x:Class), ((∅ ∈ x) → C)). ((k ω) fst(pst_ind_elim(ω, thm_omega_ind))))) in asT, let asT:((∅ ∈ ω) × ((ω ≼ ∅) → 𝟘)) = ⟨fst(pst_ind_elim(ω, thm_omega_ind)), (λ(h:(ω ≼ ∅)). ((let asT:∃(x:Class)(((x : ω → ∅) × Injective(x))) = h in asT 𝟘) (λ(f:Class). (λ(mf:((f : ω → ∅) × Injective(f))). ((((((thm_class_map_total(f, ω) ∅) fst(mf)) ∅) fst(pst_ind_elim(ω, thm_omega_ind))) 𝟘) (λ(y:Class). (λ(hy:((y ∈ ∅) × (DOPair(∅, y) ∈ f))). false_elim(𝟘, pst_empty_no_elements(y, fst(hy))))))))))⟩ in asT⟩ in asT in asT, (λ(y:Class). (λ(hy:(y ∈ Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘)))))). let asT:(SuccOrd(y) ∈ Kappa((λ(n:Class). ((n ∈ ω) × ((ω ≼ n) → 𝟘))))) = let asT:(set(SuccOrd(y)) × ((SuccOrd(y) ∈ ω) × ((ω ≼ SuccOrd(y)) → 𝟘))) = ⟨let asT:set(SuccOrd(y)) = (λ(C:Prop). (λ(k:Π(x:Class), ((SuccOrd(y) ∈ x) → C)). ((k ω) ((snd(pst_ind_elim(ω, thm_omega_ind)) y) fst(snd(let asT:(set(y) × ((y ∈ ω) × ((ω ≼ y) → 𝟘))) = hy in asT)))))) in asT, let asT:((SuccOrd(y) ∈ ω) × ((ω ≼ SuccOrd(y)) → 𝟘)) = ⟨((snd(pst_ind_elim(ω, thm_omega_ind)) y) fst(snd(let asT:(set(y) × ((y ∈ ω) × ((ω ≼ y) → 𝟘))) = hy in asT))), (λ(h:(ω ≼ SuccOrd(y))). (snd(snd(let asT:(set(y) × ((y ∈ ω) × ((ω ≼ y) → 𝟘))) = hy in asT)) thm_omega_injection_shrinks(y, h)))⟩ in asT⟩ in asT in asT))⟩)) in asT))))`
 - **Axioms Used:** `pst_ind_intro, pst_ind_elim, pst_empty_no_elements, pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-373 `thm_cardinality_of_omega` (Derived)
+### NBG-378 `thm_cardinality_of_omega` (Derived)
 
-- **Identifier:** `thm_cardinality_of_omega` (`NBG-373`, kind: `Derived`)
+- **Identifier:** `thm_cardinality_of_omega` (`NBG-378`, kind: `Derived`)
 - **Statement (Unicode):** `(CardOf(ω) = ω)`
 - **Statement (ASCII):** `(CardOf(omega) = omega)`
 - **Proof Term:** `(axm_extensionality(CardOf(ω), ω) (λ(z:Class). let asT:((z ∈ CardOf(ω)) ↔ (z ∈ ω)) = ⟨(λ(hz:(z ∈ CardOf(ω))). ((let asT:∀(z∈CardOf(ω))((z ∈ ω)) = ((thm_cardinality_below_ordinal_bound(ω, ω) thm_omega_in_on) thm_card_less_eq_reflexive(ω)) in asT z) hz)), (λ(hz:(z ∈ ω)). ((let asT:∀(z∈ω)((z ∈ CardOf(ω))) = let asT:(ω ⊆ CardOf(ω)) = (λ(z:Class). (λ(hz:(z ∈ ω)). let asT:(z ∈ CardOf(ω)) = let asT:((z ∈ On) × (set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (ω ≼ a)))))((z ∈ y))))) = ⟨let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, ω) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(thm_ord_omega) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(thm_ord_omega) B') ((let asT:∀(z1∈z)((z1 ∈ ω)) = ((let asT:∀(B∈ω)((B ⊆ ω)) = fst(thm_ord_omega) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT, let asT:(set(z) × (∀(y∈Kappa((λ(a:Class). ((a ∈ On) × (ω ≼ a)))))((z ∈ y)))) = ⟨fst(let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, ω) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(thm_ord_omega) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(thm_ord_omega) B') ((let asT:∀(z1∈z)((z1 ∈ ω)) = ((let asT:∀(B∈ω)((B ⊆ ω)) = fst(thm_ord_omega) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT), (λ(y:Class). (λ(hb:(y ∈ Kappa((λ(a:Class). ((a ∈ On) × (ω ≼ a)))))). (((λ(hy:(y ∈ On)). (λ(le:(ω ≼ y)). (((let asT:Π(C:Prop), (((z ∈ y) → C) → ((((z = y) ∨ (y ∈ z)) → C) → C)) = ((thm_ordinal_trichotomy(z, y) let asT:(z ∈ On) = let asT:(set(z) × Ord(z)) = ⟨(thm_member_is_set(z, ω) hz), let asT:Ord(z) = let asT:(Tr(z) × (∀(B'∈z)(Tr(B')))) = ⟨((snd(thm_ord_omega) z) hz), (λ(B':Class). (λ(hB':(B' ∈ z)). ((snd(thm_ord_omega) B') ((let asT:∀(z1∈z)((z1 ∈ ω)) = ((let asT:∀(B∈ω)((B ⊆ ω)) = fst(thm_ord_omega) in asT z) hz) in asT B') hB'))))⟩ in asT in asT⟩ in asT in asT) hy) in asT (z ∈ y)) (λ(c1:(z ∈ y)). c1)) (λ(c2:((z = y) ∨ (y ∈ z))). (((let asT:Π(C:Prop), (((z = y) → C) → (((y ∈ z) → C) → C)) = c2 in asT (z ∈ y)) (λ(c3:(z = y)). false_elim((z ∈ y), (thm_omega_not_card_less_eq_member(z, hz) transport(Class, (λ(q:Class). (ω ≼ q)), y, z, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) z) y) c3), le))))) (λ(c4:(y ∈ z)). false_elim((z ∈ y), (thm_omega_not_card_less_eq_member(y, ((let asT:∀(z1∈z)((z1 ∈ ω)) = ((let asT:∀(B∈ω)((B ⊆ ω)) = fst(thm_ord_omega) in asT z) hz) in asT y) c4)) le)))))))) fst(snd(let asT:(set(y) × ((y ∈ On) × (ω ≼ y))) = hb in asT))) snd(snd(let asT:(set(y) × ((y ∈ On) × (ω ≼ y))) = hb in asT)))))⟩ in asT⟩ in asT in asT)) in asT in asT z) hz))⟩ in asT))`
 - **Axioms Used:** `axm_extensionality, pst_on_intro, axm_omega_set, pst_omega_elements_trans, pst_omega_trans_from_ind, pst_ind_intro, pst_ind_elim, pst_dunaev_pr1, pst_dunaev_pr2, axm_heredity, axm_pair_set, pst_empty_set, axm_union_set, axm_exponent, pst_empty_no_elements, pst_dneg_elim, axm_regularity`
 - **Definitions Used:** `(none)`
 
-### NBG-374 `thm_omega_card` (Derived)
+### NBG-379 `thm_omega_card` (Derived)
 
-- **Identifier:** `thm_omega_card` (`NBG-374`, kind: `Derived`)
+- **Identifier:** `thm_omega_card` (`NBG-379`, kind: `Derived`)
 - **Statement (Unicode):** `Card(ω)`
 - **Statement (ASCII):** `Card(omega)`
 - **Proof Term:** `let asT:Card(ω) = (λ(C:Prop). (λ(k:Π(K:Class), ((CardOf(K) = ω) → C)). ((k ω) thm_cardinality_of_omega))) in asT`
