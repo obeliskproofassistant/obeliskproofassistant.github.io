@@ -7034,11 +7034,13 @@ end;
       theory MKTD3;
       use "file.nbg";
       section "Name";   subsection "Name";
-      abbreviation NAME (x y : TERM) (z : TERM) := TERM;
+      abbrevType NAME (x y : TERM) (z : TERM) := TERM;   (a type)
+      abbrevFm, abbrevTerm, abbrevPrf likewise          (a formula, a class or object, a proof)
       constant NAME : TERM;
       term theorem NAME : TERM := TERM;
       term theorem NAME : TERM by TACTIC DEPTH;
-  TERM is the concrete syntax of DependentSyntax.Term read by TheoryReader, with its abbreviations.
+  TERM is the concrete syntax of DependentSyntax.Term read by TheoryReader, with its abbreviations
+  and the ascription (typed T e), which is let val asT : T = e in asT end.
   Comments: # to the end of the line, and (* ... *). Invariants: nbg_term_layer.ML.dev.md.
 
   [WHY] Not trusted: it reads text and runs searches; every statement and proof it returns is
@@ -7053,8 +7055,28 @@ struct
 
   exception TermLayerError of string
 
+  (* What the body of an abbreviation is (decision mktd3/no-repetition). *)
+  datatype Kind = KType | KFm | KTerm | KPrf
+
+  fun kindWord KType = "abbrevType"
+    | kindWord KFm = "abbrevFm"
+    | kindWord KTerm = "abbrevTerm"
+    | kindWord KPrf = "abbrevPrf"
+
+  fun kindOfWord "abbrevType" = SOME KType
+    | kindOfWord "abbrevFm" = SOME KFm
+    | kindOfWord "abbrevTerm" = SOME KTerm
+    | kindOfWord "abbrevPrf" = SOME KPrf
+    | kindOfWord _ = NONE
+
+  fun kindName KType = "a type"
+    | kindName KFm = "a formula"
+    | kindName KTerm = "a class or object"
+    | kindName KPrf = "a proof"
+
   datatype Entry =
       Section of int * string                 (* depth 1 = section, 2 = subsection *)
+    | Abbrev of { kind: Kind, name: string, params: (string * Term) list, body: Term, file: string }
     | Constant of string * Term
     | Theorem of { name: string, statement: Term, proof: Term, file: string }
 
@@ -7090,7 +7112,12 @@ struct
             if trim (String.implode (List.rev cur)) = "" then List.rev acc
             else fail file ("the last declaration has no ';': " ^ trim (String.implode (List.rev cur)))
         | go (#";" :: cs) cur acc = go cs [] (trim (String.implode (List.rev cur)) :: acc)
+        | go (#"\"" :: cs) cur acc = inString cs (#"\"" :: cur) acc
         | go (c :: cs) cur acc = go cs (c :: cur) acc
+      (* a ";" inside a string, as in a section title, ends nothing *)
+      and inString [] _ _ = fail file "unterminated string"
+        | inString (#"\"" :: cs) cur acc = go cs (#"\"" :: cur) acc
+        | inString (c :: cs) cur acc = inString cs (c :: cur) acc
     in go (String.explode (stripComments file text)) [] [] end
 
   fun firstWord (s : string) : string * string =
@@ -7203,8 +7230,29 @@ struct
         | beta f es = applyAll f es
       (* the body of a binder of y: y hides a parameter of its name, and is renamed if it would
          capture a free variable of an argument *)
-      fun under y body (k : string * Term -> Term) : Term =
+      (* [WHY] The name a binder of the body takes: the name of the family argument's own binder,
+         when the body applies that family to it, as Exists S (fn (a : S) => phi) binds a, so that
+         a statement shows the names its author wrote; else its own name. *)
+      fun preferred y body =
         let
+          fun famBinder (App (Var p, Var z)) =
+                if z = y then
+                  (case lookup p of SOME (Lam (a, _, _)) => SOME a | _ => NONE)
+                else NONE
+            | famBinder _ = NONE
+          val found = ref NONE
+          val _ = DependentSyntax.mapTerm
+                    (fn u => (case (!found, famBinder u) of (NONE, SOME a) => found := SOME a | _ => (); NONE)) body
+        in
+          case !found of
+              SOME a => if a <> y andalso a <> "_" andalso not (List.exists (fn v => v = a) (argFree @ DependentEval.freeVars body))
+                        then a else y
+            | NONE => y
+        end
+      fun under y0 body0 (k : string * Term -> Term) : Term =
+        let
+          val y = preferred y0 body0
+          val body = if y = y0 then body0 else DependentEval.subst y0 (Var y) body0
           val env' = List.filter (fn (x, _) => x <> y) env
         in
           if List.exists (fn v => v = y) argFree then
@@ -7236,7 +7284,16 @@ struct
       fun find c = List.find (fn (n, _, _) => n = c) abbrevs
       fun f (u : Term) : Term option =
         case spine u [] of
-            (Const c, args) =>
+            (* [WHY] (typed T e) writes the type of e out: application needs the type of a
+               function as a product as it stands; conversion unfolds definitions, application
+               does not. *)
+            (Const "typed", ty :: e :: rest) =>
+              let
+                val (ty', e') = (go ty, go e)
+                val x = DependentEval.fresh "asT" (DependentEval.freeVars ty' @ DependentEval.freeVars e')
+              in SOME (applyAll (Let (x, ty', e', Var x)) (List.map go rest)) end
+          | (Const "typed", _) => fail file "typed takes a type and a term"
+          | (Const c, args) =>
               (case find c of
                    NONE => NONE
                  | SOME (_, params, body) =>
@@ -7256,7 +7313,8 @@ struct
 
   (* NAME (x y : A) (z : B) := TERM, or NAME := TERM. The body is read as fn (x y : A) (z : B) => TERM,
      so that the parameters are variables, and the binders are taken off again. *)
-  fun readAbbreviation (file : string) (abbrevs : Abbreviation list) (text : string) : Abbreviation =
+  fun readAbbreviation (file : string) (abbrevs : Abbreviation list) (text : string)
+        : Abbreviation * (string * Term) list =
     let
       val toks = TheoryReader.tokenize text
         handle TheoryReader.TheoryReadError m => fail file ("abbreviation: " ^ m)
@@ -7289,10 +7347,11 @@ struct
             (Vector.concat [Vector.fromList [TheoryReader.LPar, TheoryReader.Word "fn"], groups,
                             Vector.fromList [TheoryReader.DArrow], parenthesise body,
                             Vector.fromList [TheoryReader.RPar]])
-      fun peel 0 t = t
-        | peel k (Lam (_, _, b)) = peel (k - 1) b
-        | peel _ _ = fail file (name ^ ": malformed parameters")
-    in (name, params, expand file abbrevs (peel (List.length params) term)) end
+      fun peel 0 t acc = (List.rev acc, t)
+        | peel k (Lam (x, ty, b)) acc = peel (k - 1) b ((x, ty) :: acc)
+        | peel _ _ _ = fail file (name ^ ": malformed parameters")
+      val (typedParams, body) = peel (List.length params) (expand file abbrevs term) []
+    in ((name, params, body), typedParams) end
 
   fun dirOf (path : string) : string =
     case List.rev (String.fields (fn c => c = #"/") path) of
@@ -7323,7 +7382,6 @@ struct
                 | ("use", q) => file (dirOf p ^ quoted p q) (p :: including)
                 | ("section", q) => [Section (1, quoted p q)]
                 | ("subsection", q) => [Section (2, quoted p q)]
-                | ("abbreviation", rest) => (abbrevs := readAbbreviation p (!abbrevs) rest :: !abbrevs; [])
                 | ("constant", rest) =>
                     let val (n, t) = nameAndRest p rest
                     in [Constant (n, expand p (!abbrevs) (readTermTokens p n (TheoryReader.tokenize t handle TheoryReader.TheoryReadError m => fail p (n ^ ": " ^ m))))] end
@@ -7342,7 +7400,14 @@ struct
                                  | ByTactic (t, depth) => runTactic p n t depth st
                            in [Theorem { name = n, statement = st, proof = pr, file = p }] end
                        | _ => fail p ("expected 'term theorem', got: term " ^ rest))
-                | (w, _) => fail p ("unknown declaration '" ^ w ^ "'")
+                | (w, rest) =>
+                    (case kindOfWord w of
+                         SOME kind =>
+                           let val (a as (n, _, body), params) = readAbbreviation p (!abbrevs) rest
+                           in abbrevs := a :: !abbrevs;
+                              [Abbrev { kind = kind, name = n, params = params, body = body, file = p }]
+                           end
+                       | NONE => fail p ("unknown declaration '" ^ w ^ "'"))
           in
             case decls of
                 first :: rest =>
@@ -7353,6 +7418,35 @@ struct
           end
     in file path [] end
 
+  (* [WHY] An abbreviation is checked on its own, its parameters at their declared types, so that
+     an error is reported where it is made and a body is of the kind its declaration names. *)
+  fun checkAbbreviation (ctx : DependentTypeChecker.Context)
+        ({ kind, name, params, body, file } : { kind: Kind, name: string, params: (string * Term) list, body: Term, file: string }) : unit =
+    let
+      fun err m = raise TermLayerError (file ^ ": " ^ kindWord kind ^ " " ^ name ^ ": " ^ m)
+      val inner =
+        List.foldl (fn ((x, ty), c) => (ignore (DependentTypeChecker.sortOf c ty); (x, ty) :: c)) ctx params
+        handle DependentTypeChecker.TypeError m => err ("a parameter: " ^ m)
+      val actual =
+        (case DependentEval.eval [] (DependentTypeChecker.infer inner body) of
+             Universe _ => KType
+           | SmallUniverse _ => KType
+           | TProp => KFm
+           | ty => (case DependentTypeChecker.sortOf inner ty of TProp => KPrf | _ => KTerm))
+        handle DependentTypeChecker.TypeError m => err m
+    in
+      if actual = kind then () else err ("the body is " ^ kindName actual ^ ", not " ^ kindName kind)
+    end
+
+  (* The abbreviations of entries checked in the context start, the constants and the theorems
+     before them; the proofs of the theorems are not checked here. *)
+  fun checkAbbreviations (start : DependentTypeChecker.Context) (entries : Entry list) : unit =
+    ignore (List.foldl
+      (fn (Abbrev a, ctx) => (checkAbbreviation ctx a; ctx)
+        | (Constant (n, ty), ctx) => ctx @ [(n, ty)]
+        | (Theorem { name, statement, ... }, ctx) => ctx @ [(name, statement)]
+        | (Section _, ctx) => ctx) start entries)
+
   (* Each theorem checked in the context start, the constants and the theorems before it.
      Returns the theorems, or raises TermLayerError naming the first that fails. *)
   fun checkEntries (start : DependentTypeChecker.Context) (entries : Entry list)
@@ -7360,6 +7454,7 @@ struct
     let
       fun go _ [] acc = List.rev acc
         | go ctx (Section _ :: rest) acc = go ctx rest acc
+        | go ctx (Abbrev a :: rest) acc = (checkAbbreviation ctx a; go ctx rest acc)
         | go ctx (Constant (n, ty) :: rest) acc =
             (ignore (DependentTypeChecker.sortOf ctx ty)
              handle DependentTypeChecker.TypeError m => raise TermLayerError ("constant " ^ n ^ ": " ^ m);
@@ -7419,6 +7514,8 @@ struct
 
   (* The entries of the library: sections and theorems, in the order of checking. *)
   val libraryEntries : NbgTermLayer.Entry list = NbgTermLayer.readEntries (mktd3Path "theories" "library.nbg")
+  (* every abbreviation of the library is of the kind it is declared (decision mktd3/no-repetition) *)
+  val _ = NbgTermLayer.checkAbbreviations globalTheoremContext libraryEntries
 
   (* [WHY] A record's number is its position (PLAN 11: positions are generated). *)
   val allTheorems : TheoremRecord list =
