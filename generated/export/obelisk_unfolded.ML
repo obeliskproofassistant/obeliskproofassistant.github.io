@@ -7035,7 +7035,7 @@ end;
       use "file.nbg";
       section "Name";   subsection "Name";
       abbrevType NAME (x y : TERM) (z : TERM) := TERM;   (a type)
-      abbrevFm, abbrevTerm, abbrevPrf likewise          (a formula, a class or object, a proof)
+      abbrevFm likewise (a formula); abbrevTerm, abbrevPrf NAME (params) : TYPE := TERM;
       constant NAME : TERM;
       term theorem NAME : TERM := TERM;
       term theorem NAME : TERM by TACTIC DEPTH;
@@ -7076,7 +7076,7 @@ struct
 
   datatype Entry =
       Section of int * string                 (* depth 1 = section, 2 = subsection *)
-    | Abbrev of { kind: Kind, name: string, params: (string * Term) list, body: Term, file: string }
+    | Abbrev of { kind: Kind, name: string, params: (string * Term) list, ty: Term option, body: Term, file: string }
     | Constant of string * Term
     | Theorem of { name: string, statement: Term, proof: Term, file: string }
 
@@ -7313,8 +7313,9 @@ struct
 
   (* NAME (x y : A) (z : B) := TERM, or NAME := TERM. The body is read as fn (x y : A) (z : B) => TERM,
      so that the parameters are variables, and the binders are taken off again. *)
-  fun readAbbreviation (file : string) (abbrevs : Abbreviation list) (text : string)
-        : Abbreviation * (string * Term) list =
+  (* NAME (params) [: TYPE] := BODY: the name, the parameter names, the type and the body, each read
+     under fn (params) => ..., so that the parameters are variables *)
+  fun abbreviationSource (file : string) (text : string) : string * string list * Term option * Term =
     let
       val toks = TheoryReader.tokenize text
         handle TheoryReader.TheoryReadError m => fail file ("abbreviation: " ^ m)
@@ -7322,13 +7323,20 @@ struct
       val name = case (if n > 0 then SOME (Vector.sub (toks, 0)) else NONE) of
                      SOME (TheoryReader.Word w) => w
                    | _ => fail file "an abbreviation begins with its name"
-      val _ = if List.exists (fn (m, _, _) => m = name) abbrevs
-              then fail file ("the abbreviation " ^ name ^ " is defined twice") else ()
       fun assignAt i = if i >= n then fail file (name ^ ": expected ':='")
                        else if Vector.sub (toks, i) = TheoryReader.Assign then i else assignAt (i + 1)
       val a = assignAt 1
       fun slice i j = VectorSlice.vector (VectorSlice.slice (toks, i, SOME (j - i)))
-      val groups = slice 1 a
+      (* the ":" of the type is the first one outside the parameter groups *)
+      fun colonAt i depth =
+        if i >= a then NONE
+        else case Vector.sub (toks, i) of
+                 TheoryReader.LPar => colonAt (i + 1) (depth + 1)
+               | TheoryReader.RPar => colonAt (i + 1) (depth - 1)
+               | TheoryReader.Colon => if depth = 0 then SOME i else colonAt (i + 1) depth
+               | _ => colonAt (i + 1) depth
+      val colon = colonAt 1 0
+      val groups = slice 1 (getOpt (colon, a))
       val body = slice (a + 1) n
       (* the names of the groups: the words after an outermost "(" up to its ":" *)
       fun names i depth inNames acc =
@@ -7340,18 +7348,29 @@ struct
                | TheoryReader.Word w => names (i + 1) depth inNames (if inNames andalso depth = 1 then w :: acc else acc)
                | _ => names (i + 1) depth false acc
       val params = names 0 0 false []
-      val term =
-        if List.null params then readTermTokens file name body
+      fun under what toks =
+        if List.null params then readTermTokens file what toks
         else
-          readTermTokens file name
+          readTermTokens file what
             (Vector.concat [Vector.fromList [TheoryReader.LPar, TheoryReader.Word "fn"], groups,
-                            Vector.fromList [TheoryReader.DArrow], parenthesise body,
+                            Vector.fromList [TheoryReader.DArrow], parenthesise toks,
                             Vector.fromList [TheoryReader.RPar]])
+      val ty = Option.map (fn c => under (name ^ " (type)") (slice (c + 1) a)) colon
+    in (name, params, ty, under name body) end
+
+  fun readAbbreviation (file : string) (abbrevs : Abbreviation list) (text : string)
+        : Abbreviation * (string * Term) list * Term option =
+    let
+      val (name, params, ty, term) = abbreviationSource file text
+      val _ = if List.exists (fn (m, _, _) => m = name) abbrevs
+              then fail file ("the abbreviation " ^ name ^ " is defined twice") else ()
       fun peel 0 t acc = (List.rev acc, t)
         | peel k (Lam (x, ty, b)) acc = peel (k - 1) b ((x, ty) :: acc)
         | peel _ _ _ = fail file (name ^ ": malformed parameters")
-      val (typedParams, body) = peel (List.length params) (expand file abbrevs term) []
-    in ((name, params, body), typedParams) end
+      val k = List.length params
+      val (typedParams, body) = peel k (expand file abbrevs term) []
+      val ty' = Option.map (fn t => #2 (peel k (expand file abbrevs t) [])) ty
+    in ((name, params, body), typedParams, ty') end
 
   fun dirOf (path : string) : string =
     case List.rev (String.fields (fn c => c = #"/") path) of
@@ -7363,79 +7382,154 @@ struct
     in TextIO.inputAll is before TextIO.closeIn is end
     handle IO.Io _ => raise TermLayerError ("cannot read " ^ path)
 
-  (* The entries of a file and of the files it uses, in order; a used file is read once. *)
-  fun readEntries (path : string) : Entry list =
+  (* What decl gives for each declaration of a file and of the files it uses, in order; theory and
+     use are handled here, and a used file is read once. *)
+  fun walkFiles (path : string) (decl : string -> string -> 'a list) : 'a list =
     let
       val seen = ref ([] : string list)
-      val abbrevs = ref ([] : Abbreviation list)
-      fun file (p : string) (including : string list) : Entry list =
+      fun file (p : string) (including : string list) =
         if List.exists (fn q => q = p) including then raise TermLayerError ("'use' makes a cycle at " ^ p)
         else if List.exists (fn q => q = p) (!seen) then []
         else
           let
             val _ = seen := p :: !seen
             val decls = declarations p (readFile p)
-            fun decl d =
+            fun one d =
               case firstWord d of
                   ("theory", "MKTD3") => []
                 | ("theory", other) => fail p ("the term layer is a part of theory MKTD3, not " ^ other)
                 | ("use", q) => file (dirOf p ^ quoted p q) (p :: including)
-                | ("section", q) => [Section (1, quoted p q)]
-                | ("subsection", q) => [Section (2, quoted p q)]
-                | ("constant", rest) =>
-                    let val (n, t) = nameAndRest p rest
-                    in [Constant (n, expand p (!abbrevs) (readTermTokens p n (TheoryReader.tokenize t handle TheoryReader.TheoryReadError m => fail p (n ^ ": " ^ m))))] end
-                | ("term", rest) =>
-                    (case firstWord rest of
-                         ("theorem", rest2) =>
-                           let
-                             val (n, body) = nameAndRest p rest2
-                             val toks = TheoryReader.tokenize body
-                               handle TheoryReader.TheoryReadError m => fail p (n ^ ": " ^ m)
-                             val (stToks, how) = splitProof p toks
-                             val st = expand p (!abbrevs) (readTermTokens p n stToks)
-                             val pr =
-                               case how of
-                                   ProofTokens prToks => expand p (!abbrevs) (readTermTokens p (n ^ " (proof)") prToks)
-                                 | ByTactic (t, depth) => runTactic p n t depth st
-                           in [Theorem { name = n, statement = st, proof = pr, file = p }] end
-                       | _ => fail p ("expected 'term theorem', got: term " ^ rest))
-                | (w, rest) =>
-                    (case kindOfWord w of
-                         SOME kind =>
-                           let val (a as (n, _, body), params) = readAbbreviation p (!abbrevs) rest
-                           in abbrevs := a :: !abbrevs;
-                              [Abbrev { kind = kind, name = n, params = params, body = body, file = p }]
-                           end
-                       | NONE => fail p ("unknown declaration '" ^ w ^ "'"))
+                | _ => decl p d
           in
             case decls of
-                first :: rest =>
+                first :: _ =>
                   (case firstWord first of
-                       ("theory", _) => List.concat (List.map decl decls)
+                       ("theory", _) => List.concat (List.map one decls)
                      | _ => fail p "a .nbg file begins with its theory, as in 'theory MKTD3;'")
               | [] => fail p "an empty file"
           end
     in file path [] end
 
+  fun tokens (p : string) (n : string) (t : string) =
+    TheoryReader.tokenize t handle TheoryReader.TheoryReadError m => fail p (n ^ ": " ^ m)
+
+  (* The entries of a file and of the files it uses, in order. *)
+  fun readEntries (path : string) : Entry list =
+    let
+      val abbrevs = ref ([] : Abbreviation list)
+      fun decl p d =
+        case firstWord d of
+            ("section", q) => [Section (1, quoted p q)]
+          | ("subsection", q) => [Section (2, quoted p q)]
+          | ("constant", rest) =>
+              let val (n, t) = nameAndRest p rest
+              in [Constant (n, expand p (!abbrevs) (readTermTokens p n (tokens p n t)))] end
+          | ("term", rest) =>
+              (case firstWord rest of
+                   ("theorem", rest2) =>
+                     let
+                       val (n, body) = nameAndRest p rest2
+                       val (stToks, how) = splitProof p (tokens p n body)
+                       val st = expand p (!abbrevs) (readTermTokens p n stToks)
+                       val pr =
+                         case how of
+                             ProofTokens prToks => expand p (!abbrevs) (readTermTokens p (n ^ " (proof)") prToks)
+                           | ByTactic (t, depth) => runTactic p n t depth st
+                     in [Theorem { name = n, statement = st, proof = pr, file = p }] end
+                 | _ => fail p ("expected 'term theorem', got: term " ^ rest))
+          | (w, rest) =>
+              (case kindOfWord w of
+                   SOME kind =>
+                     let val (a as (n, _, body), params, ty) = readAbbreviation p (!abbrevs) rest
+                     in abbrevs := a :: !abbrevs;
+                        [Abbrev { kind = kind, name = n, params = params, ty = ty, body = body, file = p }]
+                     end
+                 | NONE => fail p ("unknown declaration '" ^ w ^ "'"))
+    in walkFiles path decl end
+
+  (* The declarations as the files write them, abbreviations not expanded. An abbreviation's type and
+     body are read under fn (params) => ..., so that the parameters are variables. *)
+  datatype SourceEntry =
+      SourceAbbrev of { kind: Kind, name: string, params: string list, ty: Term option, term: Term }
+    | SourceConstant of string * Term
+    | SourceTheorem of { name: string, statement: Term, proof: Term option }
+
+  fun sourceEntries (path : string) : (string * SourceEntry) list =
+    let
+      fun decl p d =
+        case firstWord d of
+            ("constant", rest) =>
+              let val (n, t) = nameAndRest p rest in [(p, SourceConstant (n, readTermTokens p n (tokens p n t)))] end
+          | ("term", rest) =>
+              (case firstWord rest of
+                   ("theorem", rest2) =>
+                     let
+                       val (n, body) = nameAndRest p rest2
+                       val (stToks, how) = splitProof p (tokens p n body)
+                       val proof = case how of
+                                       ProofTokens prToks => SOME (readTermTokens p (n ^ " (proof)") prToks)
+                                     | ByTactic _ => NONE
+                     in [(p, SourceTheorem { name = n, statement = readTermTokens p n stToks, proof = proof })] end
+                 | _ => [])
+          | (w, rest) =>
+              (case kindOfWord w of
+                   SOME kind =>
+                     let val (n, params, ty, t) = abbreviationSource p rest
+                     in [(p, SourceAbbrev { kind = kind, name = n, params = params, ty = ty, term = t })] end
+                 | NONE => [])
+    in walkFiles path decl end
+
+  (* (file, declaration, term) for every term of sourceEntries *)
+  fun sourceTerms (path : string) : (string * string * Term) list =
+    List.concat (List.map
+      (fn (p, SourceAbbrev { name, ty, term, ... }) => List.map (fn t => (p, name, t)) (getOpt (Option.map (fn u => [u]) ty, []) @ [term])
+        | (p, SourceConstant (n, t)) => [(p, n, t)]
+        | (p, SourceTheorem { name, statement, proof }) =>
+            List.map (fn t => (p, name, t)) (statement :: getOpt (Option.map (fn u => [u]) proof, [])))
+      (sourceEntries path))
+
+  (* the abbreviations of a file and of the files it uses, read in order, the latest first *)
+  fun abbreviationsOf (path : string) : Abbreviation list =
+    let
+      val abbrevs = ref ([] : Abbreviation list)
+      fun decl p d =
+        case firstWord d of
+            (w, rest) =>
+              (case kindOfWord w of
+                   SOME _ => (abbrevs := #1 (readAbbreviation p (!abbrevs) rest) :: !abbrevs; [])
+                 | NONE => [])
+    in ignore (walkFiles path decl); !abbrevs end
+
   (* [WHY] An abbreviation is checked on its own, its parameters at their declared types, so that
      an error is reported where it is made and a body is of the kind its declaration names. *)
   fun checkAbbreviation (ctx : DependentTypeChecker.Context)
-        ({ kind, name, params, body, file } : { kind: Kind, name: string, params: (string * Term) list, body: Term, file: string }) : unit =
+        ({ kind, name, params, ty, body, file } :
+           { kind: Kind, name: string, params: (string * Term) list, ty: Term option, body: Term, file: string }) : unit =
     let
       fun err m = raise TermLayerError (file ^ ": " ^ kindWord kind ^ " " ^ name ^ ": " ^ m)
       val inner =
-        List.foldl (fn ((x, ty), c) => (ignore (DependentTypeChecker.sortOf c ty); (x, ty) :: c)) ctx params
+        List.foldl (fn ((x, t), c) => (ignore (DependentTypeChecker.sortOf c t); (x, t) :: c)) ctx params
         handle DependentTypeChecker.TypeError m => err ("a parameter: " ^ m)
-      val actual =
-        (case DependentEval.eval [] (DependentTypeChecker.infer inner body) of
-             Universe _ => KType
-           | SmallUniverse _ => KType
-           | TProp => KFm
-           | ty => (case DependentTypeChecker.sortOf inner ty of TProp => KPrf | _ => KTerm))
-        handle DependentTypeChecker.TypeError m => err m
+      fun isUniverse t = case DependentEval.eval [] t of Universe _ => true | SmallUniverse _ => true | _ => false
+      fun kindOfType t =
+        if isUniverse t then KType
+        else case DependentEval.eval [] t of
+                 TProp => KFm
+               | _ => (case DependentTypeChecker.sortOf inner t of TProp => KPrf | _ => KTerm)
+      fun wrong actual = err ("the body is " ^ kindName actual ^ ", not " ^ kindName kind)
     in
-      if actual = kind then () else err ("the body is " ^ kindName actual ^ ", not " ^ kindName kind)
+      (case (kind, ty) of
+           (KPrf, NONE) => err "states its statement: abbrevPrf NAME (params) : STATEMENT := PROOF"
+         | (KTerm, NONE) => err "states its type: abbrevTerm NAME (params) : TYPE := TERM"
+         | (KFm, SOME _) => err "states no type; a formula's type is Prop"
+         | (KType, SOME _) => err "states no type; a type's type is a universe"
+         | (_, SOME t) =>
+             let val actual = kindOfType t
+             in if actual <> kind then wrong actual else DependentTypeChecker.check inner body t end
+         | (_, NONE) =>
+             let val actual = kindOfType (DependentTypeChecker.infer inner body)
+             in if actual <> kind then wrong actual else () end)
+      handle DependentTypeChecker.TypeError m => err m
     end
 
   (* The abbreviations of entries checked in the context start, the constants and the theorems
