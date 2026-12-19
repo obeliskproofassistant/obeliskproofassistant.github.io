@@ -465,7 +465,7 @@ Const tokenize (text : (List Nat)) |- (tokenize text) : (Result (List (Prod Toke
       =COMP= (ite (Result (List (Prod Token Nat))) (eqNat c 10) (go (succ n) cs)
            (ite (Result (List (Prod Token Nat))) (eqNat c 35) (go n (skipLine cs))
            (ite (Result (List (Prod Token Nat))) (andb (eqNat c 58) (startsWith cs 61)) (emit (tmark (cons Nat 58 (cons Nat 61 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 45) (startsWith cs 62)) (emit (tmark (cons Nat 45 (cons Nat 62 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWith cs 62)) (emit (tmark (cons Nat 61 (cons Nat 62 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWithName cs (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (nil Nat)))))))) (emit (tmark (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (nil Nat)))))))) n (go n (drop 5 cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 124) (startsWith cs 45)) (emit (tmark (cons Nat 124 (cons Nat 45 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (isSpace c) (go n cs)
-           (ite (Result (List (Prod Token Nat))) (isIn1 c (cons Nat 40 (cons Nat 41 (cons Nat 58 (cons Nat 59 (cons Nat 46 (cons Nat 42 (nil Nat)))))))) (emit (tmark (cons Nat c (nil Nat))) n (go n cs))
+           (ite (Result (List (Prod Token Nat))) (isIn1 c (cons Nat 40 (cons Nat 41 (cons Nat 58 (cons Nat 59 (cons Nat 46 (cons Nat 42 (cons Nat 124 (nil Nat))))))))) (emit (tmark (cons Nat c (nil Nat))) n (go n cs))
            (ite (Result (List (Prod Token Nat))) (isNameChar c) (wordToken n (splitWord (nil Nat) (cons Nat c cs)))
            (err (List (Prod Token Nat)) (append Nat (cons Nat 108 (cons Nat 105 (cons Nat 110 (cons Nat 101 (cons Nat 32 (nil Nat)))))) (append Nat (decimal n) (append Nat (cons Nat 58 (cons Nat 32 (cons Nat 117 (cons Nat 110 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 99 (cons Nat 104 (cons Nat 97 (cons Nat 114 (cons Nat 97 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 32 (nil Nat)))))))))))))))))))))))) (cons Nat c (nil Nat)))))))))))))))) : (Result (List (Prod Token Nat))) ;
     (t : Token) (n : Nat) (ts : (List (Prod Token Nat)))
@@ -507,6 +507,12 @@ abbrevTerm tArrow : (List Nat) := (cons Nat 45 (cons Nat 62 (nil Nat))) ;
 abbrevTerm tDArrow : (List Nat) := (cons Nat 61 (cons Nat 62 (nil Nat))) ;
 # *
 abbrevTerm tStar : (List Nat) := (cons Nat 42 (nil Nat)) ;
+# |
+abbrevTerm tBar : (List Nat) := (cons Nat 124 (nil Nat)) ;
+# W
+abbrevTerm wW : (List Nat) := (cons Nat 87 (nil Nat)) ;
+# M
+abbrevTerm wM : (List Nat) := (cons Nat 77 (nil Nat)) ;
 # Type
 abbrevTerm wType : (List Nat) := (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 101 (nil Nat))))) ;
 # Const
@@ -838,9 +844,17 @@ Const toVarList (xs : (List (List Nat))) |- (toVarList xs) : (List Tm) ;
     (x : (List Nat)) (xs : (List (List Nat))) |- (toVarList (cons (List Nat) x xs)) =COMP= (cons Tm (var x) (toVarList xs)) : (List Tm) ;
 End ;
 
-Const isArrow (o : (Option Token)) |- (isArrow o) : Bool ;
+# the symbols W and M, written (W (x : A) | (B x))
+Const takesBar (w : (List Nat)) |- (takesBar w) : Bool ;
   Computation
-    (o : (Option Token)) |- (isArrow o) =COMP= (orb (isMark o tArrow) (orb (isMark o tDArrow) (isMark o tStar))) : Bool ;
+    (w : (List Nat)) |- (takesBar w) =COMP= (orb (eqName w wW) (eqName w wM)) : Bool ;
+End ;
+
+# the mark between (w (x : A) and the term in which x is bound
+Const isSeparator (w : (List Nat)) (o : (Option Token)) |- (isSeparator w o) : Bool ;
+  Computation
+    (w : (List Nat)) (o : (Option Token))
+      |- (isSeparator w o) =COMP= (ite Bool (takesBar w) (isMark o tBar) (orb (isMark o tArrow) (orb (isMark o tDArrow) (isMark o tStar)))) : Bool ;
 End ;
 
 # The reader of terms, as term ... inner in obt_checker.ML: each function reads from the tokens ts
@@ -923,7 +937,7 @@ Const rdTerm (nm : Names) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (Lis
          =COMP= (rdArguments nm (adv ts) (as. ts1. (plainThen (plainArgs as) ts1 (l. ts2. (ite (Result (List Block)) (lt (length Tm l) (succ n)) (fail (append Nat (decimal (succ n)) (append Nat mArgsOf w)) ts2) (k (applied (meta w (takeL Tm (succ n) l)) (dropL Tm (succ n) l)) ts2)))))) : (Result (List Block)) ;
     (nm : Names) (w : (List Nat)) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (List (Prod Token Nat))) : (Result (List Block)))
       |- (rdForm nm w ts (y1. y2. (k y1 y2)))
-         =COMP= (ite (Result (List Block)) (andb (isMark (at 1 ts) tLparen) (andb (isAnyWord (at 2 ts)) (isMark (at 3 ts) tColon))) (rdTerm nm (adv (adv (adv (adv ts)))) (a. ts1. (expectMark tRparen ts1 (ts2. (ite (Result (List Block)) (isArrow (peek ts2)) (rdTerm (bindVars (cons (List Nat) (wordOf (at 2 ts)) (nil (List Nat))) nm) (adv ts2) (b. ts3. (k (sym w (cons Arg (arg (nil (List Nat)) a) (cons Arg (arg (cons (List Nat) (wordOf (at 2 ts)) (nil (List Nat))) b) (nil Arg)))) ts3))) (fail mArrows ts2)))))) (rdArguments nm (adv ts) (as. ts1. (k (sym w as) ts1)))) : (Result (List Block)) ;
+         =COMP= (ite (Result (List Block)) (andb (isMark (at 1 ts) tLparen) (andb (isAnyWord (at 2 ts)) (isMark (at 3 ts) tColon))) (rdTerm nm (adv (adv (adv (adv ts)))) (a. ts1. (expectMark tRparen ts1 (ts2. (ite (Result (List Block)) (isSeparator w (peek ts2)) (rdTerm (bindVars (cons (List Nat) (wordOf (at 2 ts)) (nil (List Nat))) nm) (adv ts2) (b. ts3. (k (sym w (cons Arg (arg (nil (List Nat)) a) (cons Arg (arg (cons (List Nat) (wordOf (at 2 ts)) (nil (List Nat))) b) (nil Arg)))) ts3))) (fail (ite (List Nat) (takesBar w) tBar mArrows) ts2)))))) (rdArguments nm (adv ts) (as. ts1. (k (sym w as) ts1)))) : (Result (List Block)) ;
 End ;
 
 # isPremise in obt_checker.ML: after the token k, the parentheses that open there are closed
@@ -1517,7 +1531,7 @@ Const show (t : Tm) |- (show t) : (List Nat) ;
     (f : (List Nat)) (args : (List Arg)) |- (showSym f args) =COMP= (showBinder f (binderOf args) args) : (List Nat) ;
     (f : (List Nat)) (a : Tm) (x : (List Nat)) (b : Tm) (args : (List Arg))
       |- (showBinder f (some BinderForm (binderForm a x b)) args)
-         =COMP= (append Nat sLp (append Nat f (append Nat sSp (append Nat sLp (append Nat (beforePercent x) (append Nat sColonSp (append Nat (show a) (append Nat sRpSp (append Nat (ite (List Nat) (eqName f wSigma) sStar (ite (List Nat) (eqName f wFn) sDArrow sArrow)) (append Nat sSp (append Nat (show b) sRp))))))))))) : (List Nat) ;
+         =COMP= (append Nat sLp (append Nat f (append Nat sSp (append Nat sLp (append Nat (beforePercent x) (append Nat sColonSp (append Nat (show a) (append Nat sRpSp (append Nat (ite (List Nat) (eqName f wSigma) sStar (ite (List Nat) (eqName f wFn) sDArrow (ite (List Nat) (takesBar f) tBar sArrow))) (append Nat sSp (append Nat (show b) sRp))))))))))) : (List Nat) ;
     (f : (List Nat)) (args : (List Arg))
       |- (showBinder f (none BinderForm) args)
          =COMP= (ite (List Nat) (andb (eqName f wApp) (isPlain2 args)) (append Nat sLp (append Nat (show (firstTm args)) (append Nat sSp (append Nat (show (secondTm args)) sRp))))
