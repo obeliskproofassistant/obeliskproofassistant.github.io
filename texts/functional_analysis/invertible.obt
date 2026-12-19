@@ -1,0 +1,125 @@
+# texts/functional_analysis/invertible.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24),
+# section 3.4: Proposition 3.4.2 (basic properties of invertible operators) and Proposition 3.4.3, whose proofs the notes
+# leave as exercises.
+#
+# An operator is here a function, and its inverse a function with the two equations. Boundedness is NOT treated. That the
+# inverse is linear is proved for sums only (inverse_additive). In Proposition 3.4.3 "ran T = Y" is the function S that chooses a
+# solution of T x = y for each y. How to read the parameters:
+#   st, ts, rs ...   the equations S T = 1, T S = 1, R S = 1, for every x
+#   T_kernel         T x = 0 gives x = 0
+use "../common/abelian_group.obt";
+
+# Proposition 3.4.2 (a): a right inverse T of S is equal to a left inverse R of S
+Schema inverse_unique (X : type) (Y : type)
+    (S(x : X) : Y) (T(x : Y) : X) (R(x : Y) : X)
+    (st(x : Y) : (Id Y (S (T x)) x))
+    (rs(x : X) : (Id X (R (S x)) x))
+    (x : Y)
+    : (Id X (T x) (R x)) :=
+  (eq_trans X (T x) (R (S (T x))) (R x)
+    (eq_sym X (R (S (T x))) (T x) (rs (T x)))
+    (eq_map Y X (u. (R u)) (S (T x)) x (st x))) ;
+
+# ... so T is the inverse of S from both sides
+Schema right_inverse_is_left (X : type) (Y : type)
+    (S(x : X) : Y) (T(x : Y) : X) (R(x : Y) : X)
+    (st(x : Y) : (Id Y (S (T x)) x))
+    (rs(x : X) : (Id X (R (S x)) x))
+    (x : X)
+    : (Id X (T (S x)) x) :=
+  (eq_trans X (T (S x)) (R (S x)) x
+    (inverse_unique X Y S T R st rs (S x))
+    (rs x)) ;
+
+# (b) T' S' is a right inverse of S T if S' is one of S and T' one of T; with the pairs in the other order this is the left inverse
+Schema product_inverse (X : type) (Y : type) (Z : type)
+    (T(x : X) : Y) (S(x : Y) : Z) (T'(x : Y) : X) (S'(x : Z) : Y)
+    (t(x : Y) : (Id Y (T (T' x)) x))
+    (s(x : Z) : (Id Z (S (S' x)) x))
+    (x : Z)
+    : (Id Z (S (T (T' (S' x)))) x) :=
+  (eq_trans Z (S (T (T' (S' x)))) (S (S' x)) x
+    (eq_map Y Z (u. (S u)) (T (T' (S' x))) (S' x) (t (S' x)))
+    (s x)) ;
+
+# (c) If S T has a right inverse U and T S a left inverse V, then S is invertible: T U is a right inverse by st, and here a left one.
+# For T exchange S and T.
+Schema factor_inverse (X : type) (Y : type)
+    (S(x : X) : Y) (T(x : Y) : X) (U(x : Y) : Y) (V(x : X) : X)
+    (st(x : Y) : (Id Y (S (T (U x))) x))
+    (ts(x : X) : (Id X (V (T (S x))) x))
+    (x : X)
+    : (Id X (T (U (S x))) x) :=
+  (right_inverse_is_left X Y S (y. (T (U y))) (y. (V (T y))) st ts x) ;
+
+# (d) If S has the left inverse S' and S T the right inverse U, then T has the right inverse U S. A left inverse of S T gives one
+# of T at once, and T S is invertible by (b).
+Schema second_factor_inverse (X : type) (Y : type) (Z : type)
+    (T(x : X) : Y) (S(x : Y) : Z) (S'(x : Z) : Y) (U(x : Z) : X)
+    (s(x : Y) : (Id Y (S' (S x)) x))
+    (st(x : Z) : (Id Z (S (T (U x))) x))
+    (x : Y)
+    : (Id Y (T (U (S x))) x) :=
+  (eq_trans Y (T (U (S x))) (S' (S (T (U (S x))))) x
+    (eq_sym Y (S' (S (T (U (S x))))) (T (U (S x))) (s (T (U (S x)))))
+    (eq_trans Y (S' (S (T (U (S x))))) (S' (S x)) x
+    (eq_map Z Y (u. (S' u)) (S (T (U (S x)))) (S x) (st (S x)))
+    (s x))) ;
+
+# (e) a scalar with an inverse gives an invertible operator
+Schema scalar_inverse (C : type) (X : type) (one : C) (mul(a : C) (b : C) : C) (scale(a : C) (x : X) : X)
+    (scale_mul(a : C) (b : C) (x : X) : (Id X (scale a (scale b x)) (scale (mul a b) x)))
+    (scale_one(x : X) : (Id X (scale one x) x))
+    (a : C) (b : C) (e : (Id C (mul a b) one))
+    (x : X)
+    : (Id X (scale a (scale b x)) x) :=
+  (eq_trans X (scale a (scale b x)) (scale (mul a b) x) x
+    (scale_mul a b x)
+    (eq_trans X (scale (mul a b) x) (scale one x) x
+    (eq_map C X (u. (scale u x)) (mul a b) one e)
+    (scale_one x))) ;
+
+# Proposition 3.4.3: if T is additive with kernel 0 and S chooses for each y an x with T x = y, then S is the inverse of T, ...
+Schema injective_surjective_inverse (G : AbelianGroup) (H : AbelianGroup)
+    (T(x : (el G)) : (el H)) (S(x : (el H)) : (el G))
+    (T_add(x : (el G)) (y : (el G)) : (Id (el H) (T (gadd G x y)) (gadd H (T x) (T y))))
+    (ts(x : (el H)) : (Id (el H) (T (S x)) x))
+    (T_kernel(x : (el G)) (e : (Id (el H) (T x) (gzero H))) : (Id (el G) x (gzero G)))
+    (x : (el G))
+    : (Id (el G) (S (T x)) x) :=
+  (group_sub_zero G (S (T x)) x (T_kernel (gadd G (S (T x)) (gneg G x))
+    (eq_trans (el H) (T (gadd G (S (T x)) (gneg G x))) (gadd H (T (S (T x))) (gneg H (T x))) (gzero H)
+    (group_hom_sub G H T T_add (S (T x)) x)
+    (eq_trans (el H) (gadd H (T (S (T x))) (gneg H (T x))) (gadd H (T x) (gneg H (T x))) (gzero H)
+    (eq_map (el H) (el H) (u. (gadd H u (gneg H (T x)))) (T (S (T x))) (T x) (ts (T x)))
+    (group_neg_right H (T x)))))) ;
+
+# ... and the inverse of an additive T is additive
+Schema inverse_additive (G : AbelianGroup) (H : AbelianGroup)
+    (T(x : (el G)) : (el H)) (S(x : (el H)) : (el G))
+    (T_add(x : (el G)) (y : (el G)) : (Id (el H) (T (gadd G x y)) (gadd H (T x) (T y))))
+    (ts(x : (el H)) : (Id (el H) (T (S x)) x))
+    (st(x : (el G)) : (Id (el G) (S (T x)) x))
+    (x : (el H)) (y : (el H))
+    : (Id (el G) (S (gadd H x y)) (gadd G (S x) (S y))) :=
+  (eq_trans (el G) (S (gadd H x y)) (S (T (gadd G (S x) (S y)))) (gadd G (S x) (S y))
+    (eq_sym (el G) (S (T (gadd G (S x) (S y)))) (S (gadd H x y)) (eq_map (el H) (el G) (u. (S u)) (T (gadd G (S x) (S y))) (gadd H x y) (eq_trans (el H) (T (gadd G (S x) (S y))) (gadd H (T (S x)) (T (S y))) (gadd H x y)
+    (T_add (S x) (S y))
+    (eq_trans (el H) (gadd H (T (S x)) (T (S y))) (gadd H x (T (S y))) (gadd H x y)
+    (eq_map (el H) (el H) (u. (gadd H u (T (S y)))) (T (S x)) x (ts x))
+    (eq_map (el H) (el H) (u. (gadd H x u)) (T (S y)) y (ts y))))))
+    (st (gadd G (S x) (S y)))) ;
+
+# The converse: an operator with an additive left inverse S has kernel 0. That T x = y has a solution is ts.
+Schema invertible_kernel (G : AbelianGroup) (H : AbelianGroup)
+    (T(x : (el G)) : (el H)) (S(x : (el H)) : (el G))
+    (S_add(x : (el H)) (y : (el H)) : (Id (el G) (S (gadd H x y)) (gadd G (S x) (S y))))
+    (st(x : (el G)) : (Id (el G) (S (T x)) x))
+    (x : (el G)) (e : (Id (el H) (T x) (gzero H)))
+    : (Id (el G) x (gzero G)) :=
+  (eq_trans (el G) x (S (T x)) (gzero G)
+    (eq_sym (el G) (S (T x)) x (st x))
+    (eq_trans (el G) (S (T x)) (S (gzero H)) (gzero G)
+    (eq_map (el H) (el G) (u. (S u)) (T x) (gzero H) e)
+    (group_hom_zero H G S S_add))) ;
