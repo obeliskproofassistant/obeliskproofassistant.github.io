@@ -1,0 +1,206 @@
+# texts/functional_analysis/resolvent.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24),
+# section 6.1: the algebra of resolvents, Propositions 6.1.12 and 6.1.13.
+#
+# Nothing is said about closed operators, bounded inverses or which numbers are in a resolvent set: that P is the resolvent of T at
+# z is the pair of equations P (T u - z u) = u and T (P x) - z (P x) = x, and each theorem has those that it needs as premises.
+# How to read the parameters:
+#   X             the Banach space as an abelian group
+#   D             the domain of the operators as an abelian group, with the inclusion i : D -> X; so T may be unbounded
+#   K             the scalars as an abelian group
+#   scale, scaleD  multiplication by a scalar in X and in D
+use "../common/abelian_group.obt";
+
+# P inverts A and Q inverts B: P - Q = P (B - A) Q
+Schema inverse_difference (X : AbelianGroup) (D : AbelianGroup)
+    (A(x : (el D)) : (el X))
+    (B(x : (el D)) : (el X))
+    (P(x : (el X)) : (el D))
+    (P_add(x : (el X)) (y : (el X)) : (Id (el D) (P (gadd X x y)) (gadd D (P x) (P y))))
+    (P_left(u : (el D)) : (Id (el D) (P (A u)) u))
+    (Q(x : (el X)) : (el D))
+    (Q_right(x : (el X)) : (Id (el X) (B (Q x)) x)) (x : (el X))
+    : (Id (el D) (gadd D (P x) (gneg D (Q x))) (P (gadd X (B (Q x)) (gneg X (A (Q x)))))) :=
+  (eq_sym (el D) (P (gadd X (B (Q x)) (gneg X (A (Q x))))) (gadd D (P x) (gneg D (Q x))) 
+      (eq_trans (el D) (P (gadd X (B (Q x)) (gneg X (A (Q x))))) (gadd D (P (B (Q x))) (gneg D (P (A (Q x))))) (gadd D (P x) (gneg D (Q x)))
+        (group_hom_sub X D P P_add (B (Q x)) (A (Q x)))
+        (group_add_eq D (P (B (Q x))) (P x) (gneg D (P (A (Q x)))) (gneg D (Q x)) (eq_map (el X) (el D) (r. (P r)) (B (Q x)) x (Q_right x)) (group_neg_eq D (P (A (Q x))) (Q x) (P_left (Q x)))))) ;
+
+# and P - Q = Q (B - A) P
+Schema inverse_difference_flip (X : AbelianGroup) (D : AbelianGroup)
+    (A(x : (el D)) : (el X))
+    (B(x : (el D)) : (el X))
+    (P(x : (el X)) : (el D))
+    (P_right(x : (el X)) : (Id (el X) (A (P x)) x))
+    (Q(x : (el X)) : (el D))
+    (Q_add(x : (el X)) (y : (el X)) : (Id (el D) (Q (gadd X x y)) (gadd D (Q x) (Q y))))
+    (Q_left(u : (el D)) : (Id (el D) (Q (B u)) u)) (x : (el X))
+    : (Id (el D) (gadd D (P x) (gneg D (Q x))) (Q (gadd X (B (P x)) (gneg X (A (P x)))))) :=
+  (eq_sym (el D) (Q (gadd X (B (P x)) (gneg X (A (P x))))) (gadd D (P x) (gneg D (Q x))) 
+      (eq_trans (el D) (Q (gadd X (B (P x)) (gneg X (A (P x))))) (gadd D (Q (B (P x))) (gneg D (Q (A (P x))))) (gadd D (P x) (gneg D (Q x)))
+        (group_hom_sub X D Q Q_add (B (P x)) (A (P x)))
+        (group_add_eq D (Q (B (P x))) (P x) (gneg D (Q (A (P x)))) (gneg D (Q x)) (Q_left (P x)) (group_neg_eq D (Q (A (P x))) (Q x) (eq_map (el X) (el D) (r. (Q r)) (A (P x)) x (P_right x)))))) ;
+
+# Proposition 6.1.12 (b): R_T(z) - R_S(z) = R_T(z) (S - T) R_S(z). (m u) is z u; no property of it is used.
+Schema second_resolvent_identity (X : AbelianGroup) (D : AbelianGroup)
+    (T(x : (el D)) : (el X))
+    (S(x : (el D)) : (el X))
+    (m(x : (el D)) : (el X))
+    (P(x : (el X)) : (el D))
+    (P_add(x : (el X)) (y : (el X)) : (Id (el D) (P (gadd X x y)) (gadd D (P x) (P y))))
+    (P_left(u : (el D)) : (Id (el D) (P (gadd X (T u) (gneg X (m u)))) u))
+    (Q(x : (el X)) : (el D))
+    (Q_right(x : (el X)) : (Id (el X) (gadd X (S (Q x)) (gneg X (m (Q x)))) x)) (x : (el X))
+    : (Id (el D) (gadd D (P x) (gneg D (Q x))) (P (gadd X (S (Q x)) (gneg X (T (Q x)))))) :=
+  (eq_trans (el D) (gadd D (P x) (gneg D (Q x))) (P (gadd X (gadd X (S (Q x)) (gneg X (m (Q x)))) (gneg X (gadd X (T (Q x)) (gneg X (m (Q x))))))) (P (gadd X (S (Q x)) (gneg X (T (Q x)))))
+    (inverse_difference X D (u. (gadd X (T u) (gneg X (m u)))) (u. (gadd X (S u) (gneg X (m u)))) P P_add P_left Q Q_right x)
+    (eq_map (el X) (el D) (r. (P r)) (gadd X (gadd X (S (Q x)) (gneg X (m (Q x)))) (gneg X (gadd X (T (Q x)) (gneg X (m (Q x)))))) (gadd X (S (Q x)) (gneg X (T (Q x)))) (group_sub_cancel_right X (S (Q x)) (T (Q x)) (m (Q x))))) ;
+
+# the other half: R_T(z) - R_S(z) = R_S(z) (S - T) R_T(z)
+Schema second_resolvent_identity_flip (X : AbelianGroup) (D : AbelianGroup)
+    (T(x : (el D)) : (el X))
+    (S(x : (el D)) : (el X))
+    (m(x : (el D)) : (el X))
+    (P(x : (el X)) : (el D))
+    (P_right(x : (el X)) : (Id (el X) (gadd X (T (P x)) (gneg X (m (P x)))) x))
+    (Q(x : (el X)) : (el D))
+    (Q_add(x : (el X)) (y : (el X)) : (Id (el D) (Q (gadd X x y)) (gadd D (Q x) (Q y))))
+    (Q_left(u : (el D)) : (Id (el D) (Q (gadd X (S u) (gneg X (m u)))) u)) (x : (el X))
+    : (Id (el D) (gadd D (P x) (gneg D (Q x))) (Q (gadd X (S (P x)) (gneg X (T (P x)))))) :=
+  (eq_trans (el D) (gadd D (P x) (gneg D (Q x))) (Q (gadd X (gadd X (S (P x)) (gneg X (m (P x)))) (gneg X (gadd X (T (P x)) (gneg X (m (P x))))))) (Q (gadd X (S (P x)) (gneg X (T (P x)))))
+    (inverse_difference_flip X D (u. (gadd X (T u) (gneg X (m u)))) (u. (gadd X (S u) (gneg X (m u)))) P P_right Q Q_add Q_left x)
+    (eq_map (el X) (el D) (r. (Q r)) (gadd X (gadd X (S (P x)) (gneg X (m (P x)))) (gneg X (gadd X (T (P x)) (gneg X (m (P x)))))) (gadd X (S (P x)) (gneg X (T (P x)))) (group_sub_cancel_right X (S (P x)) (T (P x)) (m (P x))))) ;
+
+# Proposition 6.1.12 (a): R_T(z) - R_T(w) = (z - w) R_T(z) R_T(w)
+Schema first_resolvent_identity (X : AbelianGroup) (D : AbelianGroup) (K : AbelianGroup)
+    (i(x : (el D)) : (el X))
+    (scale(c : (el K)) (x : (el X)) : (el X))
+    (scale_add_left(c : (el K)) (d : (el K)) (x : (el X)) : (Id (el X) (scale (gadd K c d) x) (gadd X (scale c x) (scale d x))))
+    (scaleD(c : (el K)) (x : (el D)) : (el D))
+    (T(x : (el D)) : (el X)) (z : (el K)) (w : (el K))
+    (P(x : (el X)) : (el D))
+    (P_add(x : (el X)) (y : (el X)) : (Id (el D) (P (gadd X x y)) (gadd D (P x) (P y))))
+    (P_scale(c : (el K)) (x : (el X)) : (Id (el D) (P (scale c x)) (scaleD c (P x))))
+    (P_left(u : (el D)) : (Id (el D) (P (gadd X (T u) (gneg X (scale z (i u))))) u))
+    (Q(x : (el X)) : (el D))
+    (Q_right(x : (el X)) : (Id (el X) (gadd X (T (Q x)) (gneg X (scale w (i (Q x))))) x)) (x : (el X))
+    : (Id (el D) (gadd D (P x) (gneg D (Q x))) (scaleD (gadd K z (gneg K w)) (P (i (Q x))))) :=
+  (eq_trans (el D) (gadd D (P x) (gneg D (Q x))) (P (gadd X (gadd X (T (Q x)) (gneg X (scale w (i (Q x))))) (gneg X (gadd X (T (Q x)) (gneg X (scale z (i (Q x)))))))) (scaleD (gadd K z (gneg K w)) (P (i (Q x))))
+    (inverse_difference X D (u. (gadd X (T u) (gneg X (scale z (i u))))) (u. (gadd X (T u) (gneg X (scale w (i u))))) P P_add P_left Q Q_right x)
+    (eq_trans (el D) (P (gadd X (gadd X (T (Q x)) (gneg X (scale w (i (Q x))))) (gneg X (gadd X (T (Q x)) (gneg X (scale z (i (Q x)))))))) (P (gadd X (scale z (i (Q x))) (gneg X (scale w (i (Q x)))))) (scaleD (gadd K z (gneg K w)) (P (i (Q x))))
+      (eq_map (el X) (el D) (r. (P r)) (gadd X (gadd X (T (Q x)) (gneg X (scale w (i (Q x))))) (gneg X (gadd X (T (Q x)) (gneg X (scale z (i (Q x))))))) (gadd X (scale z (i (Q x))) (gneg X (scale w (i (Q x))))) (group_sub_cancel_left X (T (Q x)) (scale w (i (Q x))) (scale z (i (Q x)))))
+      (eq_trans (el D) (P (gadd X (scale z (i (Q x))) (gneg X (scale w (i (Q x)))))) (P (scale (gadd K z (gneg K w)) (i (Q x)))) (scaleD (gadd K z (gneg K w)) (P (i (Q x))))
+        (eq_map (el X) (el D) (r. (P r)) (gadd X (scale z (i (Q x))) (gneg X (scale w (i (Q x))))) (scale (gadd K z (gneg K w)) (i (Q x))) (eq_sym (el X) (scale (gadd K z (gneg K w)) (i (Q x))) (gadd X (scale z (i (Q x))) (gneg X (scale w (i (Q x))))) (group_hom_sub K X (c. (scale c (i (Q x)))) (c. d. (scale_add_left c d (i (Q x)))) z w)))
+        (P_scale (gadd K z (gneg K w)) (i (Q x)))))) ;
+
+# The other half of (a): R_T(z) R_T(w) = R_T(w) R_T(z). With u = R_T(z) R_T(w) x, T u - w u = R_T(z) x; so z = w is no special case
+# and nothing is divided by z - w.
+Schema resolvents_commute (X : AbelianGroup) (D : AbelianGroup) (K : AbelianGroup)
+    (i(x : (el D)) : (el X))
+    (scale(c : (el K)) (x : (el X)) : (el X))
+    (i_add(x : (el D)) (y : (el D)) : (Id (el X) (i (gadd D x y)) (gadd X (i x) (i y))))
+    (scale_add_left(c : (el K)) (d : (el K)) (x : (el X)) : (Id (el X) (scale (gadd K c d) x) (gadd X (scale c x) (scale d x))))
+    (scaleD(c : (el K)) (x : (el D)) : (el D))
+    (i_scale(c : (el K)) (u : (el D)) : (Id (el X) (i (scaleD c u)) (scale c (i u))))
+    (T(x : (el D)) : (el X)) (z : (el K)) (w : (el K))
+    (P(x : (el X)) : (el D))
+    (P_add(x : (el X)) (y : (el X)) : (Id (el D) (P (gadd X x y)) (gadd D (P x) (P y))))
+    (P_scale(c : (el K)) (x : (el X)) : (Id (el D) (P (scale c x)) (scaleD c (P x))))
+    (P_left(u : (el D)) : (Id (el D) (P (gadd X (T u) (gneg X (scale z (i u))))) u))
+    (P_right(x : (el X)) : (Id (el X) (gadd X (T (P x)) (gneg X (scale z (i (P x))))) x))
+    (Q(x : (el X)) : (el D))
+    (Q_left(u : (el D)) : (Id (el D) (Q (gadd X (T u) (gneg X (scale w (i u))))) u))
+    (Q_right(x : (el X)) : (Id (el X) (gadd X (T (Q x)) (gneg X (scale w (i (Q x))))) x)) (x : (el X))
+    : (Id (el D) (P (i (Q x))) (Q (i (P x)))) :=
+  (eq_trans (el D) (P (i (Q x))) (Q (gadd X (T (P (i (Q x)))) (gneg X (scale w (i (P (i (Q x)))))))) (Q (i (P x)))
+    (eq_sym (el D) (Q (gadd X (T (P (i (Q x)))) (gneg X (scale w (i (P (i (Q x)))))))) (P (i (Q x))) (Q_left (P (i (Q x)))))
+    (eq_map (el X) (el D) (r. (Q r)) (gadd X (T (P (i (Q x)))) (gneg X (scale w (i (P (i (Q x))))))) (i (P x)) 
+      (eq_trans (el X) (gadd X (T (P (i (Q x)))) (gneg X (scale w (i (P (i (Q x))))))) (gadd X (gadd X (T (P (i (Q x)))) (gneg X (scale z (i (P (i (Q x))))))) (gadd X (scale z (i (P (i (Q x))))) (gneg X (scale w (i (P (i (Q x)))))))) (i (P x))
+        (eq_sym (el X) (gadd X (gadd X (T (P (i (Q x)))) (gneg X (scale z (i (P (i (Q x))))))) (gadd X (scale z (i (P (i (Q x))))) (gneg X (scale w (i (P (i (Q x)))))))) (gadd X (T (P (i (Q x)))) (gneg X (scale w (i (P (i (Q x))))))) (group_sub_split X (T (P (i (Q x)))) (scale z (i (P (i (Q x))))) (scale w (i (P (i (Q x)))))))
+        (eq_trans (el X) (gadd X (gadd X (T (P (i (Q x)))) (gneg X (scale z (i (P (i (Q x))))))) (gadd X (scale z (i (P (i (Q x))))) (gneg X (scale w (i (P (i (Q x)))))))) (gadd X (i (Q x)) (scale (gadd K z (gneg K w)) (i (P (i (Q x)))))) (i (P x))
+          (group_add_eq X (gadd X (T (P (i (Q x)))) (gneg X (scale z (i (P (i (Q x))))))) (i (Q x)) (gadd X (scale z (i (P (i (Q x))))) (gneg X (scale w (i (P (i (Q x))))))) (scale (gadd K z (gneg K w)) (i (P (i (Q x))))) (P_right (i (Q x))) (eq_sym (el X) (scale (gadd K z (gneg K w)) (i (P (i (Q x))))) (gadd X (scale z (i (P (i (Q x))))) (gneg X (scale w (i (P (i (Q x))))))) (group_hom_sub K X (c. (scale c (i (P (i (Q x)))))) (c. d. (scale_add_left c d (i (P (i (Q x)))))) z w)))
+          (eq_trans (el X) (gadd X (i (Q x)) (scale (gadd K z (gneg K w)) (i (P (i (Q x)))))) (gadd X (i (Q x)) (i (scaleD (gadd K z (gneg K w)) (P (i (Q x)))))) (i (P x))
+            (eq_map (el X) (el X) (u. (gadd X (i (Q x)) u)) (scale (gadd K z (gneg K w)) (i (P (i (Q x))))) (i (scaleD (gadd K z (gneg K w)) (P (i (Q x))))) (eq_sym (el X) (i (scaleD (gadd K z (gneg K w)) (P (i (Q x))))) (scale (gadd K z (gneg K w)) (i (P (i (Q x))))) (i_scale (gadd K z (gneg K w)) (P (i (Q x))))))
+            (eq_trans (el X) (gadd X (i (Q x)) (i (scaleD (gadd K z (gneg K w)) (P (i (Q x)))))) (i (gadd D (Q x) (scaleD (gadd K z (gneg K w)) (P (i (Q x)))))) (i (P x))
+              (eq_sym (el X) (i (gadd D (Q x) (scaleD (gadd K z (gneg K w)) (P (i (Q x)))))) (gadd X (i (Q x)) (i (scaleD (gadd K z (gneg K w)) (P (i (Q x)))))) (i_add (Q x) (scaleD (gadd K z (gneg K w)) (P (i (Q x))))))
+              (eq_map (el D) (el X) (r. (i r)) (gadd D (Q x) (scaleD (gadd K z (gneg K w)) (P (i (Q x))))) (P x) 
+      (eq_trans (el D) (gadd D (Q x) (scaleD (gadd K z (gneg K w)) (P (i (Q x))))) (gadd D (Q x) (gadd D (P x) (gneg D (Q x)))) (P x)
+        (eq_map (el D) (el D) (u. (gadd D (Q x) u)) (scaleD (gadd K z (gneg K w)) (P (i (Q x)))) (gadd D (P x) (gneg D (Q x))) (eq_sym (el D) (gadd D (P x) (gneg D (Q x))) (scaleD (gadd K z (gneg K w)) (P (i (Q x)))) (first_resolvent_identity X D K i scale scale_add_left scaleD T z w P P_add P_scale P_left Q Q_right x)))
+        (group_add_sub D (Q x) (P x)))))))))) ;
+
+# If U A = B U, P inverts A and Q inverts B, then U P = Q U. (UD x) is U x for x in the domain. With A = T - z and B = S - z:
+# an operator that intertwines T and S intertwines their resolvents.
+Schema inverse_intertwined (X : AbelianGroup) (D : AbelianGroup) (Y : AbelianGroup) (E : AbelianGroup)
+    (A(x : (el D)) : (el X))
+    (B(x : (el E)) : (el Y))
+    (UD(x : (el D)) : (el E))
+    (U(x : (el X)) : (el Y))
+    (intertwines(u : (el D)) : (Id (el Y) (B (UD u)) (U (A u))))
+    (P(x : (el X)) : (el D))
+    (P_right(x : (el X)) : (Id (el X) (A (P x)) x))
+    (Q(x : (el Y)) : (el E))
+    (Q_left(u : (el E)) : (Id (el E) (Q (B u)) u)) (x : (el X))
+    : (Id (el E) (UD (P x)) (Q (U x))) :=
+  (eq_trans (el E) (UD (P x)) (Q (B (UD (P x)))) (Q (U x))
+    (eq_sym (el E) (Q (B (UD (P x)))) (UD (P x)) (Q_left (UD (P x))))
+    (eq_trans (el E) (Q (B (UD (P x)))) (Q (U (A (P x)))) (Q (U x))
+      (eq_map (el Y) (el E) (r. (Q r)) (B (UD (P x))) (U (A (P x))) (intertwines (P x)))
+      (eq_map (el X) (el E) (r. (Q (U r))) (A (P x)) x (P_right x)))) ;
+
+# Proposition 6.1.13: U T U^-1 - z = U (T - z) U^-1. V is U^-1 and (m x) is z x.
+Schema similar_shift (X : AbelianGroup)
+    (T(x : (el X)) : (el X))
+    (m(x : (el X)) : (el X))
+    (U(x : (el X)) : (el X))
+    (U_add(x : (el X)) (y : (el X)) : (Id (el X) (U (gadd X x y)) (gadd X (U x) (U y))))
+    (V(x : (el X)) : (el X))
+    (U_m(x : (el X)) : (Id (el X) (U (m x)) (m (U x))))
+    (UV(x : (el X)) : (Id (el X) (U (V x)) x)) (x : (el X))
+    : (Id (el X) (gadd X (U (T (V x))) (gneg X (m x))) (U (gadd X (T (V x)) (gneg X (m (V x)))))) :=
+  (eq_trans (el X) (gadd X (U (T (V x))) (gneg X (m x))) (gadd X (U (T (V x))) (gneg X (U (m (V x))))) (U (gadd X (T (V x)) (gneg X (m (V x)))))
+    (eq_map (el X) (el X) (u. (gadd X (U (T (V x))) u)) (gneg X (m x)) (gneg X (U (m (V x)))) (group_neg_eq X (m x) (U (m (V x))) (eq_sym (el X) (U (m (V x))) (m x) 
+      (eq_trans (el X) (U (m (V x))) (m (U (V x))) (m x)
+        (U_m (V x))
+        (eq_map (el X) (el X) (r. (m r)) (U (V x)) x (UV x))))))
+    (eq_sym (el X) (U (gadd X (T (V x)) (gneg X (m (V x))))) (gadd X (U (T (V x))) (gneg X (U (m (V x))))) (group_hom_sub X X U U_add (T (V x)) (m (V x))))) ;
+
+# so U R U^-1 is the resolvent of U T U^-1 where R is that of T: both equations
+Schema similar_resolvent_left (X : AbelianGroup)
+    (T(x : (el X)) : (el X))
+    (m(x : (el X)) : (el X))
+    (U(x : (el X)) : (el X))
+    (U_add(x : (el X)) (y : (el X)) : (Id (el X) (U (gadd X x y)) (gadd X (U x) (U y))))
+    (V(x : (el X)) : (el X))
+    (U_m(x : (el X)) : (Id (el X) (U (m x)) (m (U x))))
+    (UV(x : (el X)) : (Id (el X) (U (V x)) x))
+    (VU(x : (el X)) : (Id (el X) (V (U x)) x))
+    (P(x : (el X)) : (el X))
+    (P_left(x : (el X)) : (Id (el X) (P (gadd X (T x) (gneg X (m x)))) x)) (x : (el X))
+    : (Id (el X) (U (P (V (gadd X (U (T (V x))) (gneg X (m x)))))) x) :=
+  (eq_trans (el X) (U (P (V (gadd X (U (T (V x))) (gneg X (m x)))))) (U (P (V (U (gadd X (T (V x)) (gneg X (m (V x)))))))) x
+    (eq_map (el X) (el X) (r. (U (P (V r)))) (gadd X (U (T (V x))) (gneg X (m x))) (U (gadd X (T (V x)) (gneg X (m (V x))))) (similar_shift X T m U U_add V U_m UV x))
+    (eq_trans (el X) (U (P (V (U (gadd X (T (V x)) (gneg X (m (V x)))))))) (U (P (gadd X (T (V x)) (gneg X (m (V x)))))) x
+      (eq_map (el X) (el X) (r. (U (P r))) (V (U (gadd X (T (V x)) (gneg X (m (V x)))))) (gadd X (T (V x)) (gneg X (m (V x)))) (VU (gadd X (T (V x)) (gneg X (m (V x))))))
+      (eq_trans (el X) (U (P (gadd X (T (V x)) (gneg X (m (V x)))))) (U (V x)) x
+        (eq_map (el X) (el X) (r. (U r)) (P (gadd X (T (V x)) (gneg X (m (V x))))) (V x) (P_left (V x)))
+        (UV x)))) ;
+
+Schema similar_resolvent_right (X : AbelianGroup)
+    (T(x : (el X)) : (el X))
+    (m(x : (el X)) : (el X))
+    (U(x : (el X)) : (el X))
+    (U_add(x : (el X)) (y : (el X)) : (Id (el X) (U (gadd X x y)) (gadd X (U x) (U y))))
+    (V(x : (el X)) : (el X))
+    (U_m(x : (el X)) : (Id (el X) (U (m x)) (m (U x))))
+    (UV(x : (el X)) : (Id (el X) (U (V x)) x))
+    (VU(x : (el X)) : (Id (el X) (V (U x)) x))
+    (P(x : (el X)) : (el X))
+    (P_right(x : (el X)) : (Id (el X) (gadd X (T (P x)) (gneg X (m (P x)))) x)) (x : (el X))
+    : (Id (el X) (gadd X (U (T (V (U (P (V x)))))) (gneg X (m (U (P (V x)))))) x) :=
+  (eq_trans (el X) (gadd X (U (T (V (U (P (V x)))))) (gneg X (m (U (P (V x)))))) (U (gadd X (T (V (U (P (V x))))) (gneg X (m (V (U (P (V x)))))))) x
+    (similar_shift X T m U U_add V U_m UV (U (P (V x))))
+    (eq_trans (el X) (U (gadd X (T (V (U (P (V x))))) (gneg X (m (V (U (P (V x)))))))) (U (gadd X (T (P (V x))) (gneg X (m (P (V x)))))) x
+      (eq_map (el X) (el X) (r. (U (gadd X (T r) (gneg X (m r))))) (V (U (P (V x)))) (P (V x)) (VU (P (V x))))
+      (eq_trans (el X) (U (gadd X (T (P (V x))) (gneg X (m (P (V x)))))) (U (V x)) x
+        (eq_map (el X) (el X) (r. (U r)) (gadd X (T (P (V x))) (gneg X (m (P (V x))))) (V x) (P_right (V x)))
+        (UV x)))) ;

@@ -1,0 +1,79 @@
+# texts/schroedinger/covariance.obt
+# From chapter 4 of the author's thesis on Schroedinger operators (#8468):
+# the algebra of translation covariance and of the reduced kernel.
+#
+# Continuity, integrals, the Laplacian and the existence of the kernels are NOT formalised; what is used of them is a premise.
+# How to read the parameters:
+#   G             the group R^d, written additively
+#   Z, (T g x)    the dynamical system: the action of g on the point x; T_action is the action law
+#   R, (v x)      the values of the sampling function; the potential at x is V_x(g) = v(T(g, x))
+#   (K x g h)     the kernel of exp(-t H_x) at a fixed time t
+use "../common/abelian_group.obt";
+
+# V_x(u + a) = V_(T(a, x))(u)
+Schema potential_covariant (G : AbelianGroup) (Z : type) (T(g : (el G)) (x : Z) : Z)
+    (T_action(g : (el G)) (h : (el G)) (x : Z) : (Id Z (T g (T h x)) (T (gadd G g h) x)))
+    (R : type) (v(x : Z) : R) (x : Z) (u : (el G)) (a : (el G))
+    : (Id R (v (T (gadd G u a) x)) (v (T u (T a x)))) :=
+  (eq_map Z R (r. (v r)) (T (gadd G u a) x) (T u (T a x)) (eq_sym Z (T u (T a x)) (T (gadd G u a) x) (T_action u a x))) ;
+
+# the other sign: with V_x(g) = v(T(-g, x)), V_x(u + a) = V_(T(-a, x))(u)
+Schema potential_covariant_negative (G : AbelianGroup) (Z : type) (T(g : (el G)) (x : Z) : Z)
+    (T_action(g : (el G)) (h : (el G)) (x : Z) : (Id Z (T g (T h x)) (T (gadd G g h) x)))
+    (R : type) (v(x : Z) : R) (x : Z) (u : (el G)) (a : (el G))
+    : (Id R (v (T (gneg G (gadd G u a)) x)) (v (T (gneg G u) (T (gneg G a) x)))) :=
+  (eq_trans R (v (T (gneg G (gadd G u a)) x)) (v (T (gadd G (gneg G u) (gneg G a)) x)) (v (T (gneg G u) (T (gneg G a) x)))
+    (eq_map (el G) R (r. (v (T r x))) (gneg G (gadd G u a)) (gadd G (gneg G u) (gneg G a)) (group_neg_add G u a))
+    (potential_covariant G Z T T_action R v x (gneg G u) (gneg G a))) ;
+
+# U_a H_x = H_(T(a, x)) U_a for H_x = L + V_x and (U_a f)(u) = f(u + a), at each point u. L is the Laplacian: all that is used is that
+# it commutes with translations. (mul r s) is the product of the numbers r and s.
+Schema hamiltonian_covariant (G : AbelianGroup) (Z : type) (T(g : (el G)) (x : Z) : Z)
+    (T_action(g : (el G)) (h : (el G)) (x : Z) : (Id Z (T g (T h x)) (T (gadd G g h) x)))
+    (K : AbelianGroup) (mul(r : (el K)) (s : (el K)) : (el K)) (v(x : Z) : (el K))
+    (L(f : (Pi (u : (el G)) -> (el K))) : (Pi (u : (el G)) -> (el K)))
+    (L_translation(f : (Pi (u : (el G)) -> (el K))) (a : (el G)) (u : (el G)) : (Id (el K) ((L (fn (u : (el G)) => (f (gadd G u a)))) u) ((L f) (gadd G u a))))
+    (f : (Pi (u : (el G)) -> (el K))) (x : Z) (a : (el G)) (u : (el G))
+    : (Id (el K) (gadd K ((L (fn (u : (el G)) => (f (gadd G u a)))) u) (mul (v (T u (T a x))) (f (gadd G u a)))) (gadd K ((L f) (gadd G u a)) (mul (v (T (gadd G u a) x)) (f (gadd G u a))))) :=
+  (group_add_eq K ((L (fn (u : (el G)) => (f (gadd G u a)))) u) ((L f) (gadd G u a)) (mul (v (T u (T a x))) (f (gadd G u a))) (mul (v (T (gadd G u a) x)) (f (gadd G u a))) (L_translation f a u) (eq_map Z (el K) (r. (mul (v r) (f (gadd G u a)))) (T u (T a x)) (T (gadd G u a) x) (T_action u a x))) ;
+
+# K_x(g, h) = k(T(g, x), h - g) for the reduced kernel k(x, r) = K_x(0, r)
+Schema kernel_reduced (G : AbelianGroup) (Z : type) (T(g : (el G)) (x : Z) : Z) (R : type)
+    (K(x : Z) (g : (el G)) (h : (el G)) : R)
+    (K_covariant(x : Z) (a : (el G)) (b : (el G)) (g : (el G)) : (Id R (K x (gadd G a g) (gadd G b g)) (K (T g x) a b)))
+    (x : Z) (g : (el G)) (h : (el G))
+    : (Id R (K x g h) (K (T g x) (gzero G) (gadd G h (gneg G g)))) :=
+  (eq_trans R (K x g h) (K x (gadd G (gzero G) g) (gadd G (gadd G h (gneg G g)) g)) (K (T g x) (gzero G) (gadd G h (gneg G g)))
+    (eq_sym R (K x (gadd G (gzero G) g) (gadd G (gadd G h (gneg G g)) g)) (K x g h) (eq_map2 (el G) (el G) R (r. s. (K x r s)) (gadd G (gzero G) g) g (gadd G (gadd G h (gneg G g)) g) h (gzero_left G g)
+      (eq_trans (el G) (gadd G (gadd G h (gneg G g)) g) (gadd G g (gadd G h (gneg G g))) h
+        (gcomm G (gadd G h (gneg G g)) g)
+        (group_add_sub G g h))))
+    (K_covariant x (gzero G) (gadd G h (gneg G g)) g)) ;
+
+# k(x, r) = k(T(r, x), -r)
+Schema reduced_kernel_symmetric (G : AbelianGroup) (Z : type) (T(g : (el G)) (x : Z) : Z) (R : type)
+    (K(x : Z) (g : (el G)) (h : (el G)) : R)
+    (K_covariant(x : Z) (a : (el G)) (b : (el G)) (g : (el G)) : (Id R (K x (gadd G a g) (gadd G b g)) (K (T g x) a b)))
+    (K_symmetric(x : Z) (g : (el G)) (h : (el G)) : (Id R (K x g h) (K x h g)))
+    (x : Z) (r : (el G))
+    : (Id R (K x (gzero G) r) (K (T r x) (gzero G) (gneg G r))) :=
+  (eq_trans R (K x (gzero G) r) (K x r (gzero G)) (K (T r x) (gzero G) (gneg G r))
+    (K_symmetric x (gzero G) r)
+    (eq_trans R (K x r (gzero G)) (K (T r x) (gzero G) (gadd G (gzero G) (gneg G r))) (K (T r x) (gzero G) (gneg G r))
+      (kernel_reduced G Z T R K K_covariant x r (gzero G))
+      (eq_map (el G) R (s. (K (T r x) (gzero G) s)) (gadd G (gzero G) (gneg G r)) (gneg G r) (gzero_left G (gneg G r))))) ;
+
+# k''(x, r) = integral over u of k(x, u) k'(T(u, x), r - u), for the kernels K, K', K'' at the times t, s, t + s. (I f) is the integral of
+# f: all that is used is that it has equal values at functions with equal values.
+Schema reduced_kernel_composition (G : AbelianGroup) (Z : type) (T(g : (el G)) (x : Z) : Z) (R : type)
+    (K(x : Z) (g : (el G)) (h : (el G)) : R) (K'(x : Z) (g : (el G)) (h : (el G)) : R)
+    (K'_covariant(x : Z) (a : (el G)) (b : (el G)) (g : (el G)) : (Id R (K' x (gadd G a g) (gadd G b g)) (K' (T g x) a b)))
+    (K''(x : Z) (g : (el G)) (h : (el G)) : R) (mul(r : R) (s : R) : R) (I(f : (Pi (u : (el G)) -> R)) : R)
+    (I_equal(f : (Pi (u : (el G)) -> R)) (f' : (Pi (u : (el G)) -> R)) (e : (Forall (u : (el G)) -> (Id R (f u) (f' u)))) : (Id R (I f) (I f')))
+    (chapman_kolmogorov(x : Z) (g : (el G)) (h : (el G)) : (Id R (K'' x g h) (I (fn (u : (el G)) => (mul (K x g u) (K' x u h))))))
+    (x : Z) (r : (el G))
+    : (Id R (K'' x (gzero G) r) (I (fn (u : (el G)) => (mul (K x (gzero G) u) (K' (T u x) (gzero G) (gadd G r (gneg G u))))))) :=
+  (eq_trans R (K'' x (gzero G) r) (I (fn (u : (el G)) => (mul (K x (gzero G) u) (K' x u r)))) (I (fn (u : (el G)) => (mul (K x (gzero G) u) (K' (T u x) (gzero G) (gadd G r (gneg G u))))))
+    (chapman_kolmogorov x (gzero G) r)
+    (I_equal (fn (u : (el G)) => (mul (K x (gzero G) u) (K' x u r))) (fn (u : (el G)) => (mul (K x (gzero G) u) (K' (T u x) (gzero G) (gadd G r (gneg G u))))) (fn (u : (el G)) =>
+      (eq_map R R (s. (mul (K x (gzero G) u) s)) (K' x u r) (K' (T u x) (gzero G) (gadd G r (gneg G u))) (kernel_reduced G Z T R K' K'_covariant x u r))))) ;
