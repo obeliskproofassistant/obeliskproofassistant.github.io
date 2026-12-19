@@ -41,7 +41,7 @@ class ProverDocRendering(unittest.TestCase):
             docs.mkdir()
             for relative in renderer.PAGE_SOURCES:
                 path = root / relative
-                path.parent.mkdir(exist_ok=True)
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("# " + path.stem + "\n")
             def git(*args):
                 return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
@@ -60,27 +60,28 @@ class ProverDocRendering(unittest.TestCase):
             self.assertEqual({name for name in first if first[name] != second[name]}, {"BUILD.json"})
             manifest = json.loads(second["BUILD.json"])
             self.assertEqual(manifest["commit"], git("rev-parse", "HEAD"))
-            source = docs / "BOOTSTRAP.md"
+            source = docs / "reference/bootstrap/BOOTSTRAP.md"
             source.write_text("# Changed\n")
             third = build()
             self.assertEqual({name for name in second if second[name] != third[name]},
                              {"BUILD.json", "BOOTSTRAP.html"})
-            self.assertTrue(json.loads(third["BUILD.json"])["sources"]["docs/BOOTSTRAP.md"]["working_tree"])
+            self.assertTrue(json.loads(third["BUILD.json"])["sources"]["docs/reference/bootstrap/BOOTSTRAP.md"]["working_tree"])
 
     def test_math_links_code_and_provenance(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / "docs").mkdir()
-            source = root / "docs" / "BOOTSTRAP.md"
+            source = root / "docs/reference/bootstrap/BOOTSTRAP.md"
+            source.parent.mkdir(parents=True)
             source.write_text("# A & B\n\n$x_i \\to x_j$\n\n"
                               "[contract](COMPUTATION_CONTRACT.md#reading-a-computed-result) "
-                              "[facts](../FACTBOOK.md)\n\n```text\n<not-an-element>\n```\n")
+                              "[facts](../../../FACTBOOK.md)\n\n```text\n<not-an-element>\n```\n")
             output = renderer.render(source, root, renderer.PAGE_SOURCES, source.read_text())
             self.assertIn("<title>A &amp; B</title>", output)
             self.assertIn("$x_i \\to x_j$", output)
             self.assertNotIn("<em>i", output)
             self.assertIn('href="COMPUTATION_CONTRACT.html#reading-a-computed-result"', output)
-            self.assertIn("https://github.com/georgydunaev/set_theory_prover/blob/main/FACTBOOK.md", output)
+            self.assertIn('<span title="FACTBOOK.md">facts</span>', output)
+            self.assertNotIn("github.com/georgydunaev/set_theory_prover", output)
             self.assertIn("&lt;not-an-element&gt;", output)
             self.assertIn('href="BUILD.json"', output)
 

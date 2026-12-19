@@ -2,7 +2,8 @@
 """Render current prover Markdown sources; never patch generated HTML by hand.
 
 Install tools/requirements-docs.txt, then run this script from any directory.
-The default pages include the bootstrap contracts and the two historical URLs.
+The default pages include the bootstrap contracts.
+The repository of the prover is not public, so a link to a file of it becomes the plain name.
 """
 import argparse
 import hashlib
@@ -20,10 +21,9 @@ from markdown.treeprocessors import Treeprocessor
 
 SITE = Path(__file__).resolve().parents[1]
 PAGE_SOURCES = tuple(map(Path, (
-    "docs/COMPILER_SEMANTICS_NON_COMPUTATIONAL.md",
-    "docs/QUOTATION_AND_ANTIQUOTATION_IN_OBELISK.md",
-    "docs/BOOTSTRAP.md", "docs/BOOTSTRAP_CORRECTNESS.md",
-    "docs/COMPUTATION_CONTRACT.md", "docs/SELF_HOSTING_PLAN.md",
+    "docs/explain/QUOTATION_AND_ANTIQUOTATION_IN_OBELISK.md",
+    "docs/reference/bootstrap/BOOTSTRAP.md", "docs/reference/bootstrap/BOOTSTRAP_CORRECTNESS.md",
+    "docs/reference/bootstrap/COMPUTATION_CONTRACT.md", "docs/want/SELF_HOSTING_PLAN.md",
     "formal/ORDINAL_THEOREMS_PROOFS.md",
 )))
 
@@ -52,10 +52,10 @@ class SourceLinks(Treeprocessor):
             except ValueError:
                 continue
             if relative in self.pages:
-                path = relative.stem + ".html"
+                anchor.set("href", urlunsplit(("", "", relative.stem + ".html", url.query, url.fragment)))
             else:
-                path = "https://github.com/georgydunaev/set_theory_prover/blob/main/" + relative.as_posix()
-            anchor.set("href", urlunsplit(("", "", path, url.query, url.fragment)))
+                anchor.tag = "span"
+                anchor.attrib = {"title": relative.as_posix()}
 
 
 class ProverDocs(Extension):
@@ -93,7 +93,7 @@ blockquote {{ border-left: 3px solid #aebdd2; padding-left: 1rem; margin-left: 0
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <link rel="stylesheet" href="../css/site.css">
 </head><body><nav><a href="../index.html">Home</a> · <a href="BOOTSTRAP.html">Bootstrap</a> ·
-<a href="https://github.com/georgydunaev/set_theory_prover/blob/main/{source.relative_to(root).as_posix()}">Source</a> · <a href="BUILD.json">Documentation build</a></nav>
+Source: <code>{source.relative_to(root).as_posix()}</code> · <a href="BUILD.json">Documentation build</a></nav>
 {body}
 </body></html>
 '''

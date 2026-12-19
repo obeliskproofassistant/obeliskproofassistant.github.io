@@ -558,19 +558,16 @@ class TestProofRegression(unittest.TestCase):
         fingerprint = json.loads((generated / "REPORT_FINGERPRINT.json").read_text())
         revision = fingerprint["sources"]["commit"]
         self.assertTrue(revision.startswith(build["commit"]))
-        for source in ("newchecker/05_rules.ML", "newchecker/07_theorems.ML", "types/typetheory.ML"):
-            self.assertTrue(build["kernel_sources"][Path(source).name].endswith(f"/blob/{revision}/program/{source}"))
         constructor = Path(SITE_DIR, "MKTD1/proofs/rule_PIdent_prf.html").read_text()
-        self.assertRegex(constructor, r'data-build-source="typetheory.ML" data-source-line="[1-9][0-9]*"')
-        self.assertIn("js/build_sources.js", constructor)
+        self.assertRegex(constructor, r"program/mktd1/kernel/typetheory\.ML:[1-9][0-9]*")
         for system in ("MKTD1", "MKTD2", "MKTD3"):
             for page in Path(SITE_DIR, system).rglob("*.html"):
                 content = page.read_bytes()
                 for stamp in (revision, f"<code>{build['commit']}</code>", build["datetime_display"]):
                     if stamp.encode() in content:
                         self.fail(f"{page.relative_to(SITE_DIR)} embeds the build stamp {stamp}")
-        self.assertIn("entries.ML:L", self.gen_entries_html)
-        self.assertIn("https://github.com/georgydunaev/set_theory_prover/blob/main/program/types/entries.ML#L", self.gen_entries_html)
+        self.assertIn("program/mktd1/library/entries.ML:", self.gen_entries_html)
+        self.assertNotIn("github.com/georgydunaev/set_theory_prover", self.gen_entries_html)
 
         # W6: Changelog artifact and page
         changelog_md = os.path.join(SITE_DIR, "CHANGELOG.md")
