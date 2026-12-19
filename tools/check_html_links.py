@@ -105,6 +105,9 @@ def outline_errors(path):
         links.feed(index.read_text(encoding="utf-8"))
         prefix = "symbols/" if system == "MKTD3" else "../MKTD3/symbols/"
         symbols = {label: prefix + href for tag, href, label in links.entries if tag == "a"}
+    source = path.read_text(encoding="utf-8")
+    ids = set(re.findall(r'\bid="([^"]*)"', source))
+    hrefs = set(re.findall(r'\bhref="([^"]*)"', source))
     errors = []
     destinations = {}
     for (kind, name), (tag, href, label) in zip(rows, parser.entries):
@@ -126,8 +129,11 @@ def outline_errors(path):
         elif kind.split()[0] in ("Axm", "Def", "Thm"):
             group = {"thm": "theorems", "axm": "axioms", "def": "definitions"}[name.partition("_")[0]]
             destination = f"{group}/{name}.html"
-        elif kind in ("Symb", "Typ"):  # declarations link to their symbol pages
+        elif kind in ("Symb", "Typ"):
+            # the name links to the definition in the outline, if there is one, and the number to the symbol page
             destination = symbols.get(name)
+            if href.startswith("#") and href[1:] in ids and destination in hrefs:
+                destination = href
         elif kind in ("Notation", "Judgement"):
             prefix = "../MKTD3/symbols/" if system == "MKTD2" else "symbols/"
             destination = prefix + name + ".html"
