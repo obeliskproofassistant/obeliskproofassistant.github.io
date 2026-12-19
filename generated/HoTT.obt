@@ -1,0 +1,351 @@
+# program/obt/hott.obt
+# HoTT: homotopy type theory, as a theory file.
+# Check:  ./obelisk compile program/obt/hott.obt     Show:  ./obelisk view program/obt/hott.obt
+#
+# The rules are those of the appendix "Formal type theory" of the book "Homotopy Type Theory: Univalent
+# Foundations of Mathematics" (2013), section A.2. Section A.3.1 has two axioms, univalence and function
+# extensionality. Here only univalence is an axiom; funext is a theorem, proved from it as in section 4.9.
+# Not in this file: higher inductive types, W-types. The book uses a type of one universe silently in
+# the next one; here this step is written (lift A), and (lift A) computes to A.
+#
+# Never add the uniqueness of identity proofs to these rules: it contradicts univalence.
+
+# ==== universes ====
+
+# 0, 1, 2, ... and the level variables; (max i j) is the larger of two
+Type Level
+  Formation
+    Level : type ;
+  Introduction
+    0 : Level ;
+    (i : Level) |- (succ i) : Level ;
+  Elimination
+    (i : Level) (j : Level) |- (max i j) : Level ;
+  Computation
+    (i : Level) |- (max i 0) =COMP= i : Level ;
+    (i : Level) |- (max 0 i) =COMP= i : Level ;
+    (i : Level) |- (max i i) =COMP= i : Level ;
+    (i : Level) (j : Level) |- (max (succ i) (succ j)) =COMP= (succ (max i j)) : Level ;
+End ;
+
+# (U i) is the universe of the types of level i
+Type U
+  Formation
+    (i : Level) |- (U i) : type ;
+    (i : Level) |- (U i) : (U (succ i)) ;
+  Elimination
+    (i : Level) (A : (U i)) |- A : type ;
+End ;
+
+# cumulativity: a type of one universe is a type of the next
+Type Lift (i : Level) (A : (U i))
+  Formation
+    (lift A) : (U (succ i)) ;
+  Computation
+    (lift A) =COMP= A : type ;
+End ;
+
+# ==== functions ====
+
+Type Pi (i : Level) (j : Level) (A : (U i)) (B(x : A) : (U j))
+  Formation
+    (Pi (x : A) -> (B x)) : (U (max i j)) ;
+  Introduction
+    (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
+  Uniqueness
+    (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# ==== pairs ====
+
+Type Sigma (i : Level) (j : Level) (A : (U i)) (B(x : A) : (U j))
+  Formation
+    (Sigma (x : A) * (B x)) : (U (max i j)) ;
+  Introduction
+    (a : A) (b : (B a))
+      |- (pair B a b) : (Sigma (x : A) * (B x)) ;
+  Elimination
+    (k : Level) (C(z : (Sigma (x : A) * (B x))) : (U k))
+    (g(x : A) (y : (B x)) : (C (pair B x y))) (p : (Sigma (x : A) * (B x)))
+      |- (ind_Sigma C g p) : (C p) ;
+  Computation
+    (k : Level) (C(z : (Sigma (x : A) * (B x))) : (U k))
+    (g(x : A) (y : (B x)) : (C (pair B x y))) (a : A) (b : (B a))
+      |- (ind_Sigma C g (pair B a b)) =COMP= (g a b) : (C (pair B a b)) ;
+End ;
+
+# ==== sums ====
+
+Type Sum (i : Level) (j : Level) (A : (U i)) (B : (U j))
+  Formation
+    (Sum A B) : (U (max i j)) ;
+  Introduction
+    (a : A) |- (inl A B a) : (Sum A B) ;
+    (b : B) |- (inr A B b) : (Sum A B) ;
+  Elimination
+    (k : Level) (C(z : (Sum A B)) : (U k))
+    (c(x : A) : (C (inl A B x))) (d(y : B) : (C (inr A B y))) (e : (Sum A B))
+      |- (ind_Sum C c d e) : (C e) ;
+  Computation
+    (k : Level) (C(z : (Sum A B)) : (U k))
+    (c(x : A) : (C (inl A B x))) (d(y : B) : (C (inr A B y))) (a : A)
+      |- (ind_Sum C c d (inl A B a)) =COMP= (c a) : (C (inl A B a)) ;
+    (k : Level) (C(z : (Sum A B)) : (U k))
+    (c(x : A) : (C (inl A B x))) (d(y : B) : (C (inr A B y))) (b : B)
+      |- (ind_Sum C c d (inr A B b)) =COMP= (d b) : (C (inr A B b)) ;
+End ;
+
+# ==== the empty type and the type with one element ====
+
+Type Empty
+  Formation
+    Empty : (U 0) ;
+  Elimination
+    (k : Level) (C(x : Empty) : (U k)) (a : Empty) |- (ind_Empty C a) : (C a) ;
+End ;
+
+Type Unit
+  Formation
+    Unit : (U 0) ;
+  Introduction
+    star : Unit ;
+  Elimination
+    (k : Level) (C(x : Unit) : (U k)) (c : (C star)) (a : Unit) |- (ind_Unit C c a) : (C a) ;
+  Computation
+    (k : Level) (C(x : Unit) : (U k)) (c : (C star)) |- (ind_Unit C c star) =COMP= c : (C star) ;
+End ;
+
+# ==== natural numbers ====
+
+Type Nat
+  Formation
+    Nat : (U 0) ;
+  Introduction
+    zero : Nat ;
+    (n : Nat) |- (suc n) : Nat ;
+  Elimination
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s n) : (C n) ;
+  Computation
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n)))
+      |- (ind_Nat C z s zero) =COMP= z : (C zero) ;
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s (suc n)) =COMP= (s n (ind_Nat C z s n)) : (C (suc n)) ;
+End ;
+
+# ==== paths ====
+
+# (Id A a b) has the paths from a to b, the proofs that a and b are equal. ind_Id is path induction.
+Type Id (i : Level) (A : (U i))
+  Formation
+    (a : A) (b : A) |- (Id A a b) : (U i) ;
+  Introduction
+    (a : A) |- (refl a) : (Id A a a) ;
+  Elimination
+    (k : Level) (C(x : A) (y : A) (p : (Id A x y)) : (U k)) (c(x : A) : (C x x (refl x)))
+    (a : A) (b : A) (p : (Id A a b))
+      |- (ind_Id C c p) : (C a b p) ;
+  Computation
+    (k : Level) (C(x : A) (y : A) (p : (Id A x y)) : (U k)) (c(x : A) : (C x x (refl x))) (a : A)
+      |- (ind_Id C c (refl a)) =COMP= (c a) : (C a a (refl a)) ;
+End ;
+
+# ==== definitions ====
+
+# the two parts of a pair
+Const fst (i : Level) (j : Level) (A : (U i)) (B(x : A) : (U j)) (p : (Sigma (x : A) * (B x)))
+    |- (fst A B p) : A ;
+  Computation
+    (i : Level) (j : Level) (A : (U i)) (B(x : A) : (U j)) (p : (Sigma (x : A) * (B x)))
+      |- (fst A B p) =COMP= (ind_Sigma (z. A) (x. y. x) p) : A ;
+End ;
+
+Const snd (i : Level) (j : Level) (A : (U i)) (B(x : A) : (U j)) (p : (Sigma (x : A) * (B x)))
+    |- (snd A B p) : (B (fst A B p)) ;
+  Computation
+    (i : Level) (j : Level) (A : (U i)) (B(x : A) : (U j)) (p : (Sigma (x : A) * (B x)))
+      |- (snd A B p) =COMP= (ind_Sigma (z. (B (fst A B z))) (x. y. y) p) : (B (fst A B p)) ;
+End ;
+
+# A is contractible: it has an element to which every element is equal
+Const isContr (i : Level) (A : (U i)) |- (isContr A) : (U i) ;
+  Computation
+    (i : Level) (A : (U i))
+      |- (isContr A) =COMP= (Sigma (a : A) * (Pi (x : A) -> (Id A a x))) : (U i) ;
+End ;
+
+# the fiber of f over b: the elements that f takes to b
+Const fiber (i : Level) (A : (U i)) (B : (U i)) (f : (Pi (x : A) -> B)) (b : B) |- (fiber A B f b) : (U i) ;
+  Computation
+    (i : Level) (A : (U i)) (B : (U i)) (f : (Pi (x : A) -> B)) (b : B)
+      |- (fiber A B f b) =COMP= (Sigma (a : A) * (Id B (f a) b)) : (U i) ;
+End ;
+
+# f is an equivalence: each of its fibers is contractible (section 4.4 of the book)
+Const isEquiv (i : Level) (A : (U i)) (B : (U i)) (f : (Pi (x : A) -> B)) |- (isEquiv A B f) : (U i) ;
+  Computation
+    (i : Level) (A : (U i)) (B : (U i)) (f : (Pi (x : A) -> B))
+      |- (isEquiv A B f) =COMP= (Pi (b : B) -> (isContr (fiber A B f b))) : (U i) ;
+End ;
+
+Const Equiv (i : Level) (A : (U i)) (B : (U i)) |- (Equiv A B) : (U i) ;
+  Computation
+    (i : Level) (A : (U i)) (B : (U i))
+      |- (Equiv A B) =COMP= (Sigma (f : (Pi (x : A) -> B)) * (isEquiv A B f)) : (U i) ;
+End ;
+
+# ==== paths: first theorems ====
+
+# An abbrevTerm computes: transport along (refl a) is the identity. A Schema is proved and does not compute.
+
+Schema inverse (i : Level) (A : (U i)) (a : A) (b : A) (p : (Id A a b)) : (Id A b a)
+  := (ind_Id (x. y. q. (Id A y x)) (x. (refl x)) p) ;
+
+abbrevTerm transport (i : Level) (j : Level) (A : (U i)) (P(x : A) : (U j)) (a : A) (b : A) (p : (Id A a b))
+  : (Pi (u : (P a)) -> (P b))
+  := (ind_Id (x. y. q. (Pi (u : (P x)) -> (P y))) (x. (fn (u : (P x)) => u)) p) ;
+
+Schema compose (i : Level) (A : (U i)) (a : A) (b : A) (c : A) (p : (Id A a b)) (q : (Id A b c)) : (Id A a c)
+  := ((transport i i A (x. (Id A a x)) b c q) p) ;
+
+# a function takes paths to paths
+Schema ap (i : Level) (j : Level) (A : (U i)) (B : (U j)) (f : (Pi (x : A) -> B)) (a : A) (b : A) (p : (Id A a b))
+  : (Id B (f a) (f b))
+  := (ind_Id (x. y. q. (Id B (f x) (f y))) (x. (refl (f x))) p) ;
+
+# equal functions have equal values
+abbrevTerm happly (i : Level) (A : (U i)) (B(x : A) : (U i)) (f : (Pi (x : A) -> (B x))) (g : (Pi (x : A) -> (B x)))
+    (p : (Id (Pi (x : A) -> (B x)) f g)) (a : A)
+  : (Id (B a) (f a) (g a))
+  := (ind_Id (h. k. q. (Id (B a) (h a) (k a))) (h. (refl (h a))) p) ;
+
+# 1 + 1 = 2, by computing
+Thm one_plus_one : (Id Nat (ind_Nat (n. Nat) (suc zero) (n. h. (suc h)) (suc zero)) (suc (suc zero)))
+  := (refl (suc (suc zero))) ;
+
+# ==== contractible types and equivalences ====
+
+# the center of a contractible type, and the path from it to an element
+Const center (i : Level) (A : (U i)) (c : (isContr A)) |- (center A c) : A ;
+  Computation
+    (i : Level) (A : (U i)) (c : (isContr A))
+      |- (center A c) =COMP= (fst A (x. (Pi (y : A) -> (Id A x y))) c) : A ;
+End ;
+
+Schema from_center (i : Level) (A : (U i)) (c : (isContr A)) (a : A) : (Id A (center A c) a)
+  := ((snd A (x. (Pi (y : A) -> (Id A x y))) c) a) ;
+
+# any two elements of a contractible type are equal
+Schema contr_path (i : Level) (A : (U i)) (c : (isContr A)) (a : A) (b : A) : (Id A a b)
+  := (compose i A a (center A c) b (inverse i A (center A c) a (from_center i A c a)) (from_center i A c b)) ;
+
+# the paths that start in a, with their ends, are a contractible type
+Schema paths_from (i : Level) (A : (U i)) (a : A) : (isContr (Sigma (x : A) * (Id A a x)))
+  := (pair (c. (Pi (z : (Sigma (x : A) * (Id A a x))) -> (Id (Sigma (x : A) * (Id A a x)) c z)))
+       (pair (x. (Id A a x)) a (refl a))
+       (fn (z : (Sigma (x : A) * (Id A a x))) =>
+         (ind_Sigma (w. (Id (Sigma (x : A) * (Id A a x)) (pair (x. (Id A a x)) a (refl a)) w))
+           (x. p. (ind_Id (u. v. q. (Id (Sigma (x : A) * (Id A u x)) (pair (x. (Id A u x)) u (refl u)) (pair (x. (Id A u x)) v q)))
+                    (u. (refl (pair (x. (Id A u x)) u (refl u)))) p))
+           z))) ;
+
+# the same for the paths that end in b: the identity function is an equivalence
+Schema id_isEquiv (i : Level) (A : (U i)) : (isEquiv A A (fn (x : A) => x))
+  := (fn (b : A) =>
+       (pair (c. (Pi (z : (Sigma (x : A) * (Id A x b))) -> (Id (Sigma (x : A) * (Id A x b)) c z)))
+         (pair (x. (Id A x b)) b (refl b))
+         (fn (z : (Sigma (x : A) * (Id A x b))) =>
+           (ind_Sigma (w. (Id (Sigma (x : A) * (Id A x b)) (pair (x. (Id A x b)) b (refl b)) w))
+             (x. p. (ind_Id (u. v. q. (Id (Sigma (x : A) * (Id A x v)) (pair (x. (Id A x v)) v (refl v)) (pair (x. (Id A x v)) u q)))
+                      (u. (refl (pair (x. (Id A x u)) u (refl u)))) p))
+             z)))) ;
+
+abbrevTerm id_equiv (i : Level) (A : (U i)) : (Equiv A A)
+  := (pair (f. (isEquiv A A f)) (fn (x : A) => x) (id_isEquiv i A)) ;
+
+# ==== univalence ====
+
+# equal types are equivalent
+abbrevTerm idtoeqv (i : Level) (A : (U i)) (B : (U i)) (p : (Id (U i) A B)) : (Equiv A B)
+  := (ind_Id (X. Y. q. (Equiv X Y)) (X. (id_equiv i X)) p) ;
+
+# the axiom: this function from the equalities of A and B to their equivalences is an equivalence
+Axm univalence (i : Level) (A : (U i)) (B : (U i))
+  : (isEquiv (Id (U i) A B) (lift (Equiv A B)) (fn (p : (Id (U i) A B)) => (idtoeqv i A B p))) ;
+
+# ==== function extensionality from univalence ====
+
+# To compose with an equivalence is an equivalence. First for one that comes from an equality of types,
+# by path induction: for (refl X) it is the identity.
+Schema post_path (i : Level) (A : (U i)) (X : (U i)) (Y : (U i)) (p : (Id (U i) X Y))
+  : (isEquiv (Pi (a : A) -> X) (Pi (a : A) -> Y) (fn (g : (Pi (a : A) -> X)) => (fn (a : A) => ((fst (Pi (x : X) -> Y) (f. (isEquiv X Y f)) (idtoeqv i X Y p)) (g a)))))
+  := (ind_Id (X. Y. p. (isEquiv (Pi (a : A) -> X) (Pi (a : A) -> Y) (fn (g : (Pi (a : A) -> X)) => (fn (a : A) => ((fst (Pi (x : X) -> Y) (f. (isEquiv X Y f)) (idtoeqv i X Y p)) (g a))))))
+       (X. (id_isEquiv i (Pi (a : A) -> X))) p) ;
+
+# by univalence every equivalence e comes from an equality
+Schema post_equiv (i : Level) (A : (U i)) (X : (U i)) (Y : (U i)) (e : (Equiv X Y))
+  : (isEquiv (Pi (a : A) -> X) (Pi (a : A) -> Y) (fn (g : (Pi (a : A) -> X)) => (fn (a : A) => ((fst (Pi (x : X) -> Y) (f. (isEquiv X Y f)) e) (g a)))))
+  := (ind_Sigma (z. (isEquiv (Pi (a : A) -> X) (Pi (a : A) -> Y) (fn (g : (Pi (a : A) -> X)) => (fn (a : A) => ((fst (Pi (x : X) -> Y) (f. (isEquiv X Y f)) e) (g a))))))
+       (p. q. ((transport (succ i) i (lift (Equiv X Y)) (d. (isEquiv (Pi (a : A) -> X) (Pi (a : A) -> Y) (fn (g : (Pi (a : A) -> X)) => (fn (a : A) => ((fst (Pi (x : X) -> Y) (f. (isEquiv X Y f)) d) (g a)))))) (idtoeqv i X Y p) e q) (post_path i A X Y p)))
+       (center (fiber (Id (U i) X Y) (lift (Equiv X Y)) (fn (p : (Id (U i) X Y)) => (idtoeqv i X Y p)) e) ((univalence i X Y) e))) ;
+
+# If every (P x) is contractible, the first projection of the pairs is an equivalence.
+Schema proj_isEquiv (i : Level) (A : (U i)) (P(x : A) : (U i)) (c(x : A) : (isContr (P x)))
+  : (isEquiv (Sigma (x : A) * (P x)) A (fn (w : (Sigma (x : A) * (P x))) => (fst A (x. (P x)) w)))
+  := (fn (a : A) =>
+       (pair (c. (Pi (z : (Sigma (w : (Sigma (x : A) * (P x))) * (Id A (fst A (x. (P x)) w) a))) -> (Id (Sigma (w : (Sigma (x : A) * (P x))) * (Id A (fst A (x. (P x)) w) a)) c z)))
+         (pair (w. (Id A (fst A (x. (P x)) w) a)) (pair (x. (P x)) a (center (P a) (c a))) (refl a))
+         (fn (z : (Sigma (w : (Sigma (x : A) * (P x))) * (Id A (fst A (x. (P x)) w) a))) =>
+           (ind_Sigma (z. (Id (Sigma (w : (Sigma (x : A) * (P x))) * (Id A (fst A (x. (P x)) w) a)) (pair (w. (Id A (fst A (x. (P x)) w) a)) (pair (x. (P x)) a (center (P a) (c a))) (refl a)) z))
+             (w. q. ((ind_Sigma (w. (Pi (q : (Id A (fst A (x. (P x)) w) a)) -> (Id (Sigma (w : (Sigma (x : A) * (P x))) * (Id A (fst A (x. (P x)) w) a)) (pair (w. (Id A (fst A (x. (P x)) w) a)) (pair (x. (P x)) a (center (P a) (c a))) (refl a)) (pair (w. (Id A (fst A (x. (P x)) w) a)) w q))))
+                       (x. y. (fn (q : (Id A x a)) =>
+                         ((ind_Id (x. a. q. (Pi (y : (P x)) -> (Id (Sigma (w : (Sigma (x : A) * (P x))) * (Id A (fst A (x. (P x)) w) a)) (pair (w. (Id A (fst A (x. (P x)) w) a)) (pair (x. (P x)) a (center (P a) (c a))) (refl a)) (pair (w. (Id A (fst A (x. (P x)) w) a)) (pair (x. (P x)) x y) q))))
+                            (x. (fn (y : (P x)) =>
+                              (ap i i (P x) (Sigma (w : (Sigma (x : A) * (P x))) * (Id A (fst A (x. (P x)) w) x)) (fn (y : (P x)) => (pair (w. (Id A (fst A (x. (P x)) w) x)) (pair (x. (P x)) x y) (refl x)))
+                                (center (P x) (c x)) y (from_center i (P x) (c x) y))))
+                            q) y)))
+                       w) q))
+             z)))) ;
+
+# Then any two functions of type (Pi (x : A) -> (P x)) are equal: as functions to pairs that take a to
+# (pair a _) they are in one fiber of the composition with the first projection.
+# (fn (w : T) => w) names a form T between the two types, so that the checker finds that they are equal.
+Schema functions_to_contractible (i : Level) (A : (U i)) (P(x : A) : (U i)) (c(x : A) : (isContr (P x)))
+    (f : (Pi (x : A) -> (P x))) (g : (Pi (x : A) -> (P x)))
+  : (Id (Pi (x : A) -> (P x)) f g)
+  := ((fn (w : (Id (Pi (x : A) -> (P x)) (fn (x : A) => (f x)) (fn (x : A) => (g x)))) => w)
+     (ap i i (Sigma (s : (Pi (a : A) -> (Sigma (x : A) * (P x)))) * (Id (Pi (a : A) -> A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a))) (Pi (x : A) -> (P x))
+       (fn (z : (Sigma (s : (Pi (a : A) -> (Sigma (x : A) * (P x)))) * (Id (Pi (a : A) -> A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a)))) => (fn (x : A) =>
+         (ind_Sigma (z. (P x))
+           (s. p. ((transport i i A (x. (P x)) (fst A (x. (P x)) (s x)) x
+                     (happly i A (x. A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a) p x))
+                   (snd A (x. (P x)) (s x))))
+           z)))
+       (pair (s. (Id (Pi (a : A) -> A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a))) (fn (a : A) => (pair (x. (P x)) a (f a))) (refl (fn (a : A) => a)))
+       (pair (s. (Id (Pi (a : A) -> A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a))) (fn (a : A) => (pair (x. (P x)) a (g a))) (refl (fn (a : A) => a)))
+       (contr_path i (Sigma (s : (Pi (a : A) -> (Sigma (x : A) * (P x)))) * (Id (Pi (a : A) -> A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a)))
+         ((post_equiv i A (Sigma (x : A) * (P x)) A
+            (pair (h. (isEquiv (Sigma (x : A) * (P x)) A h)) (fn (w : (Sigma (x : A) * (P x))) => (fst A (x. (P x)) w)) (proj_isEquiv i A (x. (P x)) (x. (c x))))) (fn (a : A) => a))
+         (pair (s. (Id (Pi (a : A) -> A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a))) (fn (a : A) => (pair (x. (P x)) a (f a))) (refl (fn (a : A) => a)))
+         (pair (s. (Id (Pi (a : A) -> A) (fn (a : A) => (fst A (x. (P x)) (s a))) (fn (a : A) => a))) (fn (a : A) => (pair (x. (P x)) a (g a))) (refl (fn (a : A) => a)))))) ;
+
+# Functions with equal values are equal. The pairs of a u and a path from (f x) to u are a contractible
+# type, so the functions that take x to (f x) with (refl (f x)) and to (g x) with (h x) are equal.
+Schema funext (i : Level) (A : (U i)) (B(x : A) : (U i)) (f : (Pi (x : A) -> (B x))) (g : (Pi (x : A) -> (B x)))
+    (h : (Pi (x : A) -> (Id (B x) (f x) (g x))))
+  : (Id (Pi (x : A) -> (B x)) f g)
+  := (ap i i (Pi (x : A) -> (Sigma (u : (B x)) * (Id (B x) (f x) u))) (Pi (x : A) -> (B x))
+       (fn (k : (Pi (x : A) -> (Sigma (u : (B x)) * (Id (B x) (f x) u)))) => (fn (x : A) => (fst (B x) (u. (Id (B x) (f x) u)) (k x))))
+       (fn (x : A) => (pair (u. (Id (B x) (f x) u)) (f x) (refl (f x))))
+       (fn (x : A) => (pair (u. (Id (B x) (f x) u)) (g x) (h x)))
+       (functions_to_contractible i A (x. (Sigma (u : (B x)) * (Id (B x) (f x) u))) (x. (paths_from i (B x) (f x)))
+         (fn (x : A) => (pair (u. (Id (B x) (f x) u)) (f x) (refl (f x))))
+         (fn (x : A) => (pair (u. (Id (B x) (f x) u)) (g x) (h x))))) ;
