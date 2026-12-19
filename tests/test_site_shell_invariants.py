@@ -194,9 +194,9 @@ class TestSiteShellInvariants(unittest.TestCase):
             "MKTD3-system",
             "MKTD3-theory",
         )
-        about = (REPO_DIR / "about.html").read_text(encoding="utf-8")
+        definitions = (REPO_DIR / "llms-full.txt").read_text(encoding="utf-8")
         for term in required_terms:
-            self.assertIn(term, about)
+            self.assertIn(term, definitions)
         guide = (REPO_DIR / "reading-a-proof/index.html").read_text(encoding="utf-8")
         self.assertIn("MKTD1 · Sequent derivations", guide)
         self.assertIn("MKTD3 · Terms and their types", guide)
