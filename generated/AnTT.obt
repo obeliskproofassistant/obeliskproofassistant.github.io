@@ -1,0 +1,444 @@
+# program/obt/antt.obt
+# AnTT: the type theory of Anthropic's proof assistant AnTT, as a theory file.
+# Check:  ./obelisk compile program/obt/antt.obt     Show:  ./obelisk view program/obt/antt.obt
+#
+# The source is the description of the theory in the repository https://github.com/anthropics/rattle (Apache
+# License 2.0), antt/docs/kernel/theory.md and theory-universe.md; a name like H2 or HV3 is a row of their tables.
+# It is a predicative Cartesian cubical type theory: a path is a function on an interval, every type has the
+# operations coe and hcom, and univalence comes from the type V, not from an axiom.
+#
+# In AnTT an assumption r = s makes r and s the same dimension. A theory file has no such rule. So a condition
+# "t and u agree where phi holds" is written as a typing in (Sub A phi u), and the rules Sub_map, ends and
+# in_ends state consequences that AnTT gets from its assumptions.
+# Not in this file: extension types other than paths, composites of types (box, cap), records with names, the
+# schema of data types, hcom at Sigma, Path, V and data types, coe at V except between its two ends.
+
+# ==== universes ====
+
+# 0, 1, 2, ... and the level variables; (max k l) is the larger of two
+Type Level
+  Formation
+    Level : type ;
+  Introduction
+    0 : Level ;
+    (k : Level) |- (succ k) : Level ;
+  Elimination
+    (k : Level) (l : Level) |- (max k l) : Level ;
+  Computation
+    (k : Level) |- (max k 0) =COMP= k : Level ;
+    (k : Level) |- (max 0 k) =COMP= k : Level ;
+    (k : Level) |- (max k k) =COMP= k : Level ;
+    (k : Level) (l : Level) |- (max (succ k) (succ l)) =COMP= (succ (max k l)) : Level ;
+End ;
+
+# (U k) is the universe of the types of level k, written Type k in AnTT (T4). A type is in one universe only.
+Type U
+  Formation
+    (k : Level) |- (U k) : type ;
+    (k : Level) |- (U k) : (U (succ k)) ;
+  Elimination
+    (k : Level) (A : (U k)) |- A : type ;
+End ;
+
+# ==== the interval and the cofibrations ====
+
+# the interval, with its two ends (I1). It is no element of a universe.
+Type I
+  Formation
+    I : type ;
+  Introduction
+    i0 : I ;
+    i1 : I ;
+End ;
+
+# the cofibrations: the conditions on dimensions (C1, C4, C6, C7, C8)
+Type Cof
+  Formation
+    Cof : type ;
+  Introduction
+    top : Cof ;
+    bot : Cof ;
+    (r : I) (s : I) |- (eq r s) : Cof ;
+    (phi : Cof) (psi : Cof) |- (and phi psi) : Cof ;
+    (phi : Cof) (psi : Cof) |- (or phi psi) : Cof ;
+  Computation
+    (r : I) |- (eq r r) =COMP= top : Cof ;
+    (eq i0 i1) =COMP= bot : Cof ;
+    (eq i1 i0) =COMP= bot : Cof ;
+    (phi : Cof) |- (and top phi) =COMP= phi : Cof ;
+    (phi : Cof) |- (and phi top) =COMP= phi : Cof ;
+    (phi : Cof) |- (and bot phi) =COMP= bot : Cof ;
+    (phi : Cof) |- (and phi bot) =COMP= bot : Cof ;
+    (phi : Cof) |- (or top phi) =COMP= top : Cof ;
+    (phi : Cof) |- (or phi top) =COMP= top : Cof ;
+    (phi : Cof) |- (or bot phi) =COMP= phi : Cof ;
+    (phi : Cof) |- (or phi bot) =COMP= phi : Cof ;
+End ;
+
+# an element of (Holds phi) is a proof that phi holds. From bot follows an element of every type (L1).
+Type Holds
+  Formation
+    (phi : Cof)
+      |- (Holds phi) : type ;
+  Introduction
+    tt : (Holds top) ;
+  Elimination
+    (k : Level) (A : (U k)) (p : (Holds bot)) |- (abort A p) : A ;
+End ;
+
+# ==== extents ====
+
+# (Sub A phi u): the elements of A that are equal to u where phi holds (F4, J6). It is no element of a universe.
+Type Sub
+  Formation
+    (k : Level) (A : (U k)) (phi : Cof) (u(p : (Holds phi)) : A)
+      |- (Sub A phi u) : type ;
+  Introduction
+    (k : Level) (A : (U k)) (phi : Cof) (a : A)
+      |- (in_s phi a) : (Sub A phi (p. a)) ;
+  Elimination
+    (k : Level) (A : (U k)) (phi : Cof) (u(p : (Holds phi)) : A) (a : (Sub A phi u))
+      |- (out_s A phi u a) : A ;
+  Computation
+    (k : Level) (A : (U k)) (phi : Cof) (a : A)
+      |- (out_s A phi (p. a) (in_s phi a)) =COMP= a : A ;
+    (k : Level) (A : (U k)) (u(p : (Holds top)) : A) (a : (Sub A top u)) |- (out_s A top u a) =COMP= (u tt) : A ;
+End ;
+
+# a function takes elements that agree where phi holds to elements that agree there
+Const Sub_map (k : Level) (l : Level) (A : (U k)) (B : (U l)) (phi : Cof) (u(p : (Holds phi)) : A) (f(x : A) : B) (a : (Sub A phi u))
+    |- (Sub_map A phi u f a) : (Sub B phi (p. (f (u p)))) ;
+  Computation
+    (k : Level) (l : Level) (A : (U k)) (B : (U l)) (phi : Cof) (u(p : (Holds phi)) : A) (f(x : A) : B) (a : (Sub A phi u))
+      |- (out_s B phi (p. (f (u p))) (Sub_map A phi u f a)) =COMP= (f (out_s A phi u a)) : B ;
+End ;
+
+# ==== systems ====
+
+# an element given by two cases that agree where both hold (L2)
+Const split (k : Level) (A : (U k)) (phi : Cof) (psi : Cof) (x(p : (Holds phi)) : A) (y(q : (Holds psi)) : (Sub A phi x))
+    (h : (Holds (or phi psi)))
+    |- (split A phi psi x y h) : A ;
+  Computation
+    (k : Level) (A : (U k)) (psi : Cof) (x(p : (Holds top)) : A) (y(q : (Holds psi)) : (Sub A top x)) (h : (Holds (or top psi)))
+      |- (split A top psi x y h) =COMP= (x tt) : A ;
+    (k : Level) (A : (U k)) (phi : Cof) (x(p : (Holds phi)) : A) (y(q : (Holds top)) : (Sub A phi x)) (h : (Holds (or phi top)))
+      |- (split A phi top x y h) =COMP= (out_s A phi x (y tt)) : A ;
+End ;
+
+# The two ends of the interval never meet, so a case for each of them always fits.
+Const ends (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1)) (i : I) (h : (Holds (or (eq i i0) (eq i i1))))
+    |- (ends A a b i h) : (A i) ;
+  Computation
+    (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1)) (h : (Holds (or (eq i0 i0) (eq i0 i1))))
+      |- (ends A a b i0 h) =COMP= a : (A i0) ;
+    (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1)) (h : (Holds (or (eq i1 i0) (eq i1 i1))))
+      |- (ends A a b i1 h) =COMP= b : (A i1) ;
+End ;
+
+# every line agrees with its own two ends
+Const in_ends (k : Level) (A(i : I) : (U k)) (t(i : I) : (A i)) (i : I)
+    |- (in_ends A t i) : (Sub (A i) (or (eq i i0) (eq i i1)) (h. (ends A (t i0) (t i1) i h))) ;
+  Computation
+    (k : Level) (A(i : I) : (U k)) (t(i : I) : (A i)) (i : I)
+      |- (out_s (A i) (or (eq i i0) (eq i i1)) (h. (ends A (t i0) (t i1) i h)) (in_ends A t i)) =COMP= (t i) : (A i) ;
+End ;
+
+# ==== the Kan operations ====
+
+# coercion along a line of types, from r to s (H2)
+Const coe (k : Level) (A(z : I) : (U k)) (r : I) (s : I) (a : (A r))
+    |- (coe A r s a) : (A s) ;
+  Computation
+    (k : Level) (A(z : I) : (U k)) (r : I) (a : (A r))
+      |- (coe A r r a) =COMP= a : (A r) ;
+    (k : Level) (r : I) (s : I) (X : (U k))
+      |- (coe (z. (U k)) r s X) =COMP= X : (U k) ;
+End ;
+
+# composition: the tube u starts in a, and (hcom A r s phi u a) is its end over s (H1)
+Const hcom (k : Level) (A : (U k)) (r : I) (s : I) (phi : Cof) (u(z : I) (p : (Holds phi)) : A)
+    (a : (Sub A phi (p. (u r p))))
+    |- (hcom A r s phi u a) : A ;
+  Computation
+    (k : Level) (A : (U k)) (r : I) (s : I) (phi : Cof) (u(z : I) (p : (Holds phi)) : A)
+    (a : (Sub A phi (p. (u r p))))
+      |- (hcom A r r phi u a) =COMP= (out_s A phi (p. (u r p)) a) : A ;
+    (k : Level) (A : (U k)) (r : I) (s : I) (u(z : I) (p : (Holds top)) : A) (a : (Sub A top (p. (u r p))))
+      |- (hcom A r s top u a) =COMP= (u s tt) : A ;
+End ;
+
+# composition in a line of types (H3)
+Const com (k : Level) (A(z : I) : (U k)) (r : I) (s : I) (phi : Cof) (u(z : I) (p : (Holds phi)) : (A z)) (a : (Sub (A r) phi (p. (u r p))))
+    |- (com A r s phi u a) : (A s) ;
+  Computation
+    (k : Level) (A(z : I) : (U k)) (r : I) (s : I) (phi : Cof) (u(z : I) (p : (Holds phi)) : (A z)) (a : (Sub (A r) phi (p. (u r p))))
+      |- (com A r s phi u a) =COMP= (hcom (A s) r s phi (z. p. (coe A z s (u z p)))
+                                       (Sub_map (A r) phi (p. (u r p)) (x. (coe A r s x)) a)) : (A s) ;
+End ;
+
+# ==== functions ====
+
+# the last two rules are coe and hcom at functions
+Type Pi
+  Formation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l))
+      |- (Pi (x : A) -> (B x)) : (U (max k l)) ;
+  Introduction
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
+    (k : Level) (l : Level) (A(z : I) : (U k)) (B(z : I) (x : (A z)) : (U l)) (r : I) (s : I) (f : (Pi (x : (A r)) -> (B r x)))
+      |- (coe (z. (Pi (x : (A z)) -> (B z x))) r s f)
+           =COMP= (fn (x : (A s)) => (coe (z. (B z (coe A s z x))) r s (f (coe A s r x)))) : (Pi (x : (A s)) -> (B s x)) ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (r : I) (s : I) (phi : Cof) (u(z : I) (p : (Holds phi)) : (Pi (x : A) -> (B x))) (f : (Sub (Pi (x : A) -> (B x)) phi (p. (u r p))))
+      |- (hcom (Pi (x : A) -> (B x)) r s phi u f)
+           =COMP= (fn (x : A) => (hcom (B x) r s phi (z. p. ((u z p) x))
+                                    (Sub_map (Pi (x : A) -> (B x)) phi (p. (u r p)) (g. (g x)) f))) : (Pi (x : A) -> (B x)) ;
+  Uniqueness
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# ==== pairs ====
+
+# the record with two fields (P3)
+Type Sigma
+  Formation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l))
+      |- (Sigma (x : A) * (B x)) : (U (max k l)) ;
+  Introduction
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (a : A) (b : (B a))
+      |- (pair B a b) : (Sigma (x : A) * (B x)) ;
+  Elimination
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (p : (Sigma (x : A) * (B x)))
+      |- (fst A B p) : A ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (p : (Sigma (x : A) * (B x)))
+      |- (snd A B p) : (B (fst A B p)) ;
+  Computation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (a : A) (b : (B a))
+      |- (fst A B (pair B a b)) =COMP= a : A ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (a : A) (b : (B a))
+      |- (snd A B (pair B a b)) =COMP= b : (B a) ;
+    (k : Level) (l : Level) (A(z : I) : (U k)) (B(z : I) (x : (A z)) : (U l)) (r : I) (s : I) (p : (Sigma (x : (A r)) * (B r x)))
+      |- (coe (z. (Sigma (x : (A z)) * (B z x))) r s p)
+           =COMP= (pair (x. (B s x)) (coe A r s (fst (A r) (x. (B r x)) p))
+                     (coe (z. (B z (coe A r z (fst (A r) (x. (B r x)) p)))) r s (snd (A r) (x. (B r x)) p)))
+           : (Sigma (x : (A s)) * (B s x)) ;
+  Uniqueness
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (p : (Sigma (x : A) * (B x)))
+      |- (pair B (fst A B p) (snd A B p)) =COMP= p : (Sigma (x : A) * (B x)) ;
+End ;
+
+# ==== paths ====
+
+# A path from a to b in a line of types A: an element of (A i) for each i, with the ends a and b (P4).
+# (line t) is AnTT's <i> t, and (at A a b p r) its p @ r. The last computation rule is coe at paths.
+Type Path
+  Formation
+    (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1))
+      |- (Path A a b) : (U k) ;
+  Introduction
+    (k : Level) (A(i : I) : (U k)) (t(i : I) : (A i))
+      |- (line t) : (Path A (t i0) (t i1)) ;
+  Elimination
+    (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1)) (p : (Path A a b)) (r : I)
+      |- (at A a b p r) : (A r) ;
+  Computation
+    (k : Level) (A(i : I) : (U k)) (t(i : I) : (A i)) (r : I)
+      |- (at A (t i0) (t i1) (line t) r) =COMP= (t r) : (A r) ;
+    (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1)) (p : (Path A a b))
+      |- (at A a b p i0) =COMP= a : (A i0) ;
+    (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1)) (p : (Path A a b))
+      |- (at A a b p i1) =COMP= b : (A i1) ;
+    (k : Level) (A(z : I) (i : I) : (U k)) (a(z : I) : (A z i0)) (b(z : I) : (A z i1)) (r : I) (s : I) (p : (Path (i. (A r i)) (a r) (b r)))
+      |- (coe (z. (Path (i. (A z i)) (a z) (b z))) r s p)
+           =COMP= (line (i. (com (z. (A z i)) r s (or (eq i i0) (eq i i1)) (z. h. (ends (i. (A z i)) (a z) (b z) i h))
+                               (in_ends (i. (A r i)) (i. (at (i. (A r i)) (a r) (b r) p i)) i))))
+           : (Path (i. (A s i)) (a s) (b s)) ;
+  Uniqueness
+    (k : Level) (A(i : I) : (U k)) (a : (A i0)) (b : (A i1)) (p : (Path A a b))
+      |- (line (i. (at A a b p i))) =COMP= p : (Path A a b) ;
+End ;
+
+# ==== equivalences ====
+
+# the fiber of f over b (EQ1)
+Const Fiber (k : Level) (A : (U k)) (B : (U k)) (f : (Pi (x : A) -> B)) (b : B) |- (Fiber A B f b) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k)) (f : (Pi (x : A) -> B)) (b : B)
+      |- (Fiber A B f b) =COMP= (Sigma (a : A) * (Path (i. B) (f a) b)) : (U k) ;
+End ;
+
+# C has an element, the center, and a path from every element to it (EQ2)
+Const IsContr (k : Level) (C : (U k)) |- (IsContr C) : (U k) ;
+  Computation
+    (k : Level) (C : (U k))
+      |- (IsContr C) =COMP= (Sigma (c : C) * (Pi (x : C) -> (Path (i. C) x c))) : (U k) ;
+End ;
+
+# a function with contractible fibers (EQ3)
+Const Equiv (k : Level) (A : (U k)) (B : (U k)) |- (Equiv A B) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k))
+      |- (Equiv A B) =COMP= (Sigma (f : (Pi (x : A) -> B)) * (Pi (b : B) -> (IsContr (Fiber A B f b)))) : (U k) ;
+End ;
+
+# the function of an equivalence, and its inverse: the center of the fiber
+Const fun (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B)) |- (fun A B e) : (Pi (x : A) -> B) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B))
+      |- (fun A B e) =COMP= (fst (Pi (x : A) -> B) (f. (Pi (b : B) -> (IsContr (Fiber A B f b)))) e) : (Pi (x : A) -> B) ;
+End ;
+
+Const inv (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B)) |- (inv A B e) : (Pi (y : B) -> A) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B))
+      |- (inv A B e) =COMP= (fn (y : B) =>
+           (fst A (a. (Path (i. B) ((fun A B e) a) y))
+             (fst (Fiber A B (fun A B e) y) (c. (Pi (x : (Fiber A B (fun A B e) y)) -> (Path (i. (Fiber A B (fun A B e) y)) x c)))
+               ((snd (Pi (x : A) -> B) (f. (Pi (b : B) -> (IsContr (Fiber A B f b)))) e) y)))) : (Pi (y : B) -> A) ;
+End ;
+
+# ==== V types ====
+
+# (V r A B e) is A where r = 0 and B where r = 1 (P6). A and e are needed only where r = 0.
+# The last two rules are coe along V from one end to the other (HV3).
+Type V
+  Formation
+    (k : Level) (r : I) (A(p : (Holds (eq r i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq r i0))) : (Equiv (A p) B))
+      |- (V r A B e) : (U k) ;
+  Introduction
+    (k : Level) (r : I) (A(p : (Holds (eq r i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq r i0))) : (Equiv (A p) B))
+    (a(p : (Holds (eq r i0))) : (A p)) (b : (Sub B (eq r i0) (p. ((fun (A p) B (e p)) (a p)))))
+      |- (vin r A B e a b) : (V r A B e) ;
+  Elimination
+    (k : Level) (r : I) (A(p : (Holds (eq r i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq r i0))) : (Equiv (A p) B))
+    (t : (V r A B e))
+      |- (vproj r A B e t) : B ;
+  Computation
+    (k : Level) (A(p : (Holds (eq i0 i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq i0 i0))) : (Equiv (A p) B))
+      |- (V i0 A B e) =COMP= (A tt) : (U k) ;
+    (k : Level) (A(p : (Holds (eq i1 i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq i1 i0))) : (Equiv (A p) B))
+      |- (V i1 A B e) =COMP= B : (U k) ;
+    (k : Level) (A(p : (Holds (eq i0 i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq i0 i0))) : (Equiv (A p) B))
+    (a(p : (Holds (eq i0 i0))) : (A p)) (b : (Sub B (eq i0 i0) (p. ((fun (A p) B (e p)) (a p)))))
+      |- (vin i0 A B e a b) =COMP= (a tt) : (A tt) ;
+    (k : Level) (A(p : (Holds (eq i1 i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq i1 i0))) : (Equiv (A p) B))
+    (a(p : (Holds (eq i1 i0))) : (A p)) (b : (Sub B (eq i1 i0) (p. ((fun (A p) B (e p)) (a p)))))
+      |- (vin i1 A B e a b) =COMP= (out_s B (eq i1 i0) (p. ((fun (A p) B (e p)) (a p))) b) : B ;
+    (k : Level) (A(p : (Holds (eq i0 i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq i0 i0))) : (Equiv (A p) B)) (t : (A tt))
+      |- (vproj i0 A B e t) =COMP= ((fun (A tt) B (e tt)) t) : B ;
+    (k : Level) (A(p : (Holds (eq i1 i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq i1 i0))) : (Equiv (A p) B)) (t : B)
+      |- (vproj i1 A B e t) =COMP= t : B ;
+    (k : Level) (r : I) (A(p : (Holds (eq r i0))) : (U k)) (B : (U k)) (e(p : (Holds (eq r i0))) : (Equiv (A p) B))
+    (a(p : (Holds (eq r i0))) : (A p)) (b : (Sub B (eq r i0) (p. ((fun (A p) B (e p)) (a p)))))
+      |- (vproj r A B e (vin r A B e a b)) =COMP= (out_s B (eq r i0) (p. ((fun (A p) B (e p)) (a p))) b) : B ;
+    (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B)) (a : A)
+      |- (coe (z. (V z (p. A) B (p. e))) i0 i1 a) =COMP= (coe (z. B) i0 i1 ((fun A B e) a)) : B ;
+    (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B)) (b : B)
+      |- (coe (z. (V z (p. A) B (p. e))) i1 i0 b) =COMP= ((inv A B e) (coe (z. B) i1 i0 b)) : A ;
+End ;
+
+# ==== data types ====
+
+# Two data types as examples of AnTT's schema. coe along a data type without parameters does nothing (G3).
+Type Nat
+  Formation
+    Nat : (U 0) ;
+  Introduction
+    zero : Nat ;
+    (n : Nat) |- (suc n) : Nat ;
+  Elimination
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s n) : (C n) ;
+  Computation
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n)))
+      |- (ind_Nat C z s zero) =COMP= z : (C zero) ;
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s (suc n)) =COMP= (s n (ind_Nat C z s n)) : (C (suc n)) ;
+    (r : I) (s : I) (n : Nat) |- (coe (z. Nat) r s n) =COMP= n : Nat ;
+End ;
+
+# the circle, a higher inductive type: a point and a line from it to itself
+Type Circle
+  Formation
+    Circle : (U 0) ;
+  Introduction
+    base : Circle ;
+    (i : I) |- (loop i) : Circle ;
+  Computation
+    (loop i0) =COMP= base : Circle ;
+    (loop i1) =COMP= base : Circle ;
+    (r : I) (s : I) (x : Circle) |- (coe (z. Circle) r s x) =COMP= x : Circle ;
+End ;
+
+Const ind_Circle (k : Level) (C(x : Circle) : (U k)) (b : (C base)) (l : (Path (i. (C (loop i))) b b))
+    (x : Circle)
+    |- (ind_Circle C b l x) : (C x) ;
+  Computation
+    (k : Level) (C(x : Circle) : (U k)) (b : (C base)) (l : (Path (i. (C (loop i))) b b))
+      |- (ind_Circle C b l base) =COMP= b : (C base) ;
+    (k : Level) (C(x : Circle) : (U k)) (b : (C base)) (l : (Path (i. (C (loop i))) b b))
+    (i : I)
+      |- (ind_Circle C b l (loop i)) =COMP= (at (i. (C (loop i))) b b l i) : (C (loop i)) ;
+End ;
+
+# ==== paths: first theorems ====
+
+# An abbrevTerm computes. A Schema is proved and does not compute.
+abbrevTerm refl (k : Level) (A : (U k)) (a : A) : (Path (i. A) a a) := (line (i. a)) ;
+
+# a function takes paths to paths
+abbrevTerm ap (k : Level) (l : Level) (A : (U k)) (B : (U l)) (f : (Pi (x : A) -> B)) (a : A) (b : A) (p : (Path (i. A) a b))
+  : (Path (i. B) (f a) (f b))
+  := (line (i. (f (at (i. A) a b p i)))) ;
+
+# function extensionality: exchange the two arguments
+Schema funext (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x))) (g : (Pi (x : A) -> (B x)))
+    (h : (Pi (x : A) -> (Path (i. (B x)) (f x) (g x))))
+  : (Path (i. (Pi (x : A) -> (B x))) f g)
+  := (line (i. (fn (x : A) => (at (i. (B x)) (f x) (g x) (h x) i)))) ;
+
+# a path in A gives a function between the types over its ends
+abbrevTerm transport (k : Level) (l : Level) (A : (U k)) (P(x : A) : (U l)) (a : A) (b : A) (p : (Path (i. A) a b))
+  : (Pi (u : (P a)) -> (P b))
+  := (fn (u : (P a)) => (coe (i. (P (at (i. A) a b p i))) i0 i1 u)) ;
+
+# the open box over the line a: its sides are p and the line a, and its lid goes from b to a
+Schema inverse (k : Level) (A : (U k)) (a : A) (b : A) (p : (Path (i. A) a b)) : (Path (i. A) b a)
+  := (line (i. (hcom A i0 i1 (or (eq i i0) (eq i i1)) (z. h. (ends (i. A) (at (i. A) a b p z) a i h)) (in_ends (i. A) (i. a) i)))) ;
+
+# the open box over p: its sides are the line a and q
+Schema compose (k : Level) (A : (U k)) (a : A) (b : A) (c : A) (p : (Path (i. A) a b)) (q : (Path (i. A) b c)) : (Path (i. A) a c)
+  := (line (i. (hcom A i0 i1 (or (eq i i0) (eq i i1)) (z. h. (ends (i. A) a (at (i. A) b c q z) i h))
+                  (in_ends (i. A) (i. (at (i. A) a b p i)) i)))) ;
+
+# coe along one type is a path away from the identity
+Schema coe_constant (k : Level) (A : (U k)) (a : A) : (Path (i. A) (coe (z. A) i0 i1 a) a)
+  := (line (i. (coe (z. A) i i1 a))) ;
+
+# ==== univalence ====
+
+# equivalent types are equal
+abbrevTerm ua (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B)) : (Path (i. (U k)) A B)
+  := (line (i. (V i (p. A) B (p. e)))) ;
+
+# transport along (ua A B e) is the function of e, up to a path
+Schema ua_beta (k : Level) (A : (U k)) (B : (U k)) (e : (Equiv A B)) (a : A)
+  : (Path (i. B) ((transport (succ k) k (U k) (X. X) A B (ua k A B e)) a) ((fun A B e) a))
+  := (coe_constant k B ((fun A B e) a)) ;
+
+# ==== examples ====
+
+# 1 + 1 = 2, by computing
+Thm one_plus_one : (Path (i. Nat) (ind_Nat (n. Nat) (suc zero) (n. h. (suc h)) (suc zero)) (suc (suc zero)))
+  := (refl 0 Nat (suc (suc zero))) ;
+
+# the line of the circle as a path
+Thm circle_loop : (Path (i. Circle) base base) := (line (i. (loop i))) ;
