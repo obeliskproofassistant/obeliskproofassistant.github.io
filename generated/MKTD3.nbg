@@ -326,8 +326,10 @@ abbrevFm card_bound (K a : Class) := (And (In a On) (CardLessEq K a));
 abbrevTerm card_bounds (K : Class) : Class := (Kappa (fn (a : Class) => (card_bound K a)));
 
 # Cantor's diagonal class for f from P(A) to A: the values v of f not in their argument.
+abbrevFm in_diagonal (A f v : Class) :=
+  (And (In v A) (Exists Class (fn (w : Class) => (And (In (DOPair w v) f) (Not (In v w))))));
 abbrevTerm cantor_diagonal (A f : Class) : Class :=
-  (Kappa (fn (v : Class) => (And (In v A) (Exists Class (fn (w : Class) => (And (In (DOPair w v) f) (Not (In v w))))))));
+  (Kappa (fn (v : Class) => (in_diagonal A f v)));
 
 # The diagonal class of f is a subclass of A, and it is no argument of f with a value d in A when
 # f has at most one argument for d: d would be in it exactly when it is not.
@@ -336,7 +338,7 @@ term theorem thm_cantor_diagonal_subset :
   := (fn (A f : Class) =>
        (typed (Subset (cantor_diagonal A f) A)
          (fn (z : Class) (hz : (In z (cantor_diagonal A f))) =>
-           (fst (snd (typed (And (Set z) (And (In z A) (Exists Class (fn (x : Class) => (And (In (DOPair x z) f) (Not (In z x))))))) hz))))));
+           (fst (snd (typed (And (Set z) (in_diagonal A f z)) hz))))));
 
 term theorem thm_cantor_diagonal_not_value :
   (Pi (A f d : Class) (_ : (In d A)) (_ : (In (DOPair (cantor_diagonal A f) d) f))
@@ -346,14 +348,14 @@ term theorem thm_cantor_diagonal_not_value :
        ((fn (outside : (Not (In d (cantor_diagonal A f)))) =>
           (outside
             (typed (In d (cantor_diagonal A f))
-              (typed (And (Set d) (And (In d A) (Exists Class (fn (x : Class) => (And (In (DOPair x d) f) (Not (In d x)))))))
+              (typed (And (Set d) (in_diagonal A f d))
                 ((thm_member_is_set d A hd),
-                  (typed (And (In d A) (Exists Class (fn (x : Class) => (And (In (DOPair x d) f) (Not (In d x))))))
+                  (typed (in_diagonal A f d)
                     (hd,
                       (ex_intro Class (fn (x : Class) => (And (In (DOPair x d) f) (Not (In d x)))) (cantor_diagonal A f)
                         (typed (And (In (DOPair (cantor_diagonal A f) d) f) (Not (In d (cantor_diagonal A f)))) (hv, outside))))))))))
         (fn (e : (In d (cantor_diagonal A f))) =>
-          ((snd (snd (typed (And (Set d) (And (In d A) (Exists Class (fn (x : Class) => (And (In (DOPair x d) f) (Not (In d x))))))) e)))
+          ((snd (snd (typed (And (Set d) (in_diagonal A f d)) e)))
             False
             (fn (w : Class) (hw : (And (In (DOPair w d) f) (Not (In d w)))) =>
               ((snd hw) (transport Class (fn (q : Class) => (In d q)) (cantor_diagonal A f) w (one (cantor_diagonal A f) w hv (fst hw)) e)))))));
@@ -2377,12 +2379,15 @@ term theorem thm_treews_induction :
 
 section "The definitions of the class predicates";
 
+# p is a pair (x, y) with y in B, for a given x; p is a pair (x, y) with x in A and y in B.
+abbrevFm pair_from (B p x : Class) := (Exists Class (fn (y : Class) => (And (In y B) (Id Class p (DOPair x y)))));
+abbrevFm pair_in (A B p : Class) := (Exists Class (fn (x : Class) => (And (In x A) (pair_from B p x))));
+
 # The class predicates of this section, unfolded, as a proof uses them.
 abbrevFm class_map_unfolded (f A B : Class) :=
   (And (Func f)
     (And (Pi (p : Class) (_ : (In p f)) ->
-           (Exists Class (fn (x : Class) =>
-             (And (In x A) (Exists Class (fn (y : Class) => (And (In y B) (Id Class p (DOPair x y)))))))))
+           (pair_in A B p))
       (Pi (x : Class) (_ : (In x A)) -> (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) f)))))));
 abbrevFm func_unfolded (f : Class) :=
   (Pi (x y z : Class) (_ : (And (In (DOPair x y) f) (In (DOPair x z) f))) -> (Id Class y z));
@@ -2584,9 +2589,7 @@ term theorem def_class_map :
       (And (Func F)
         (And
           (Pi (p : Class) (_ : (In p F)) ->
-            (Exists Class
-              (fn (x : Class) =>
-                (And (In x A) (Exists Class (fn (y : Class) => (And (In y B) (Id Class p (DOPair x y)))))))))
+            (pair_in A B p))
           (Pi (x : Class) (_ : (In x A)) ->
             (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) F)))))))))
   := (fn (F A B : Class) => (def_iff (ClassMap F A B)));
@@ -3244,9 +3247,7 @@ term theorem thm_card_less_eq_by_relation :
                      (typed
                        (And
                          (Pi (p : Class) (_ : (In p (relation_graph A B R))) ->
-                           (Exists Class
-                             (fn (x : Class) =>
-                               (And (In x A) (Exists Class (fn (x1 : Class) => (And (In x1 B) (Id Class p (DOPair x x1)))))))))
+                           (pair_in A B p))
                          (Pi (x : Class) (_ : (In x A)) ->
                            (Exists Class (fn (x1 : Class) => (And (In x1 B) (In (DOPair x x1) (relation_graph A B R)))))))
                        (
@@ -3265,17 +3266,15 @@ term theorem thm_card_less_eq_by_relation :
                                          (And (In x A)
                                            (edge_from B R p x)))))
                                    hp)))
-                             (Exists Class
-                               (fn (x : Class) =>
-                                 (And (In x A) (Exists Class (fn (x1 : Class) => (And (In x1 B) (Id Class p (DOPair x x1))))))))
+                             (pair_in A B p)
                              (fn (x : Class) (hx : (And (In x A) (edge_from B R p x))) =>
                                (ex_intro Class
                                  (fn (x1 : Class) =>
-                                   (And (In x1 A) (Exists Class (fn (x11 : Class) => (And (In x11 B) (Id Class p (DOPair x1 x11)))))))
+                                   (And (In x1 A) (pair_from B p x1)))
                                  x
-                                 (typed (And (In x A) (Exists Class (fn (x1 : Class) => (And (In x1 B) (Id Class p (DOPair x x1))))))
+                                 (typed (And (In x A) (pair_from B p x))
                                    ((fst hx),
-                                     ((snd hx) (Exists Class (fn (x1 : Class) => (And (In x1 B) (Id Class p (DOPair x x1)))))
+                                     ((snd hx) (pair_from B p x)
                                        (fn (y : Class) (hy : (edge_at B R p x y)) =>
                                          (ex_intro Class (fn (x1 : Class) => (And (In x1 B) (Id Class p (DOPair x x1)))) y
                                            (typed (And (In y B) (Id Class p (DOPair x y))) ((fst hy), (fst (snd hy))))))))))))),
@@ -3921,20 +3920,21 @@ term theorem thm_omega_injection_shrinks :
                          (thm_member_is_set u omega (fst e2))
                          (thm_injective_unique f (snd mf) n (SuccOrd x) (SuccOrd u) (fst r1) (fst r2))))))))))));
 
+abbrevFm below_omega (n : Class) := (And (In n omega) (Not (CardLessEq omega n)));
 term theorem thm_omega_not_card_less_eq_member :
   (Pi (n : Class) (_ : (In n omega)) -> (Not (CardLessEq omega n)))
   := (fn (n : Class) (hn : (In n omega)) =>
        (snd
          (snd
-           (typed (And (Set n) (And (In n omega) (Not (CardLessEq omega n))))
-             ((fst (def_omega n)) hn (Kappa (fn (n : Class) => (And (In n omega) (Not (CardLessEq omega n)))))
-               (pst_ind_intro (Kappa (fn (n : Class) => (And (In n omega) (Not (CardLessEq omega n)))))
+           (typed (And (Set n) (below_omega n))
+             ((fst (def_omega n)) hn (Kappa (fn (n : Class) => (below_omega n)))
+               (pst_ind_intro (Kappa (fn (n : Class) => (below_omega n)))
                  (
-                   (typed (In EmptySet (Kappa (fn (n : Class) => (And (In n omega) (Not (CardLessEq omega n))))))
-                     (typed (And (Set EmptySet) (And (In EmptySet omega) (Not (CardLessEq omega EmptySet))))
+                   (typed (In EmptySet (Kappa (fn (n : Class) => (below_omega n))))
+                     (typed (And (Set EmptySet) (below_omega EmptySet))
                        (
                          (thm_member_is_set EmptySet omega thm_emptyset_in_omega),
-                         (typed (And (In EmptySet omega) (Not (CardLessEq omega EmptySet)))
+                         (typed (below_omega EmptySet)
                            (thm_emptyset_in_omega,
                              (fn (h : (CardLessEq omega EmptySet)) =>
                                ((typed (Exists Class (fn (x : Class) => (And (ClassMap x omega EmptySet) (Injective x)))) h) False
@@ -3943,18 +3943,18 @@ term theorem thm_omega_not_card_less_eq_member :
                                      thm_emptyset_in_omega False
                                      (fn (y : Class) (hy : (And (In y EmptySet) (In (DOPair EmptySet y) f))) =>
                                        (false_elim False (pst_empty_no_elements y (fst hy))))))))))))),
-                   (fn (y : Class) (hy : (In y (Kappa (fn (n : Class) => (And (In n omega) (Not (CardLessEq omega n))))))) =>
-                     (typed (In (SuccOrd y) (Kappa (fn (n : Class) => (And (In n omega) (Not (CardLessEq omega n))))))
-                       (typed (And (Set (SuccOrd y)) (And (In (SuccOrd y) omega) (Not (CardLessEq omega (SuccOrd y)))))
+                   (fn (y : Class) (hy : (In y (Kappa (fn (n : Class) => (below_omega n))))) =>
+                     (typed (In (SuccOrd y) (Kappa (fn (n : Class) => (below_omega n))))
+                       (typed (And (Set (SuccOrd y)) (below_omega (SuccOrd y)))
                          (
                            (thm_member_is_set (SuccOrd y) omega (thm_successor_in_omega y
-                                 (fst (snd (typed (And (Set y) (And (In y omega) (Not (CardLessEq omega y)))) hy))))),
-                           (typed (And (In (SuccOrd y) omega) (Not (CardLessEq omega (SuccOrd y))))
+                                 (fst (snd (typed (And (Set y) (below_omega y)) hy))))),
+                           (typed (below_omega (SuccOrd y))
                              (
                                (thm_successor_in_omega y
-                                 (fst (snd (typed (And (Set y) (And (In y omega) (Not (CardLessEq omega y)))) hy)))),
+                                 (fst (snd (typed (And (Set y) (below_omega y)) hy)))),
                                (fn (h : (CardLessEq omega (SuccOrd y))) =>
-                                 ((snd (snd (typed (And (Set y) (And (In y omega) (Not (CardLessEq omega y)))) hy)))
+                                 ((snd (snd (typed (And (Set y) (below_omega y)) hy)))
                                    (thm_omega_injection_shrinks y h))))))))))))))));
 
 term theorem thm_cardinality_of_omega :
