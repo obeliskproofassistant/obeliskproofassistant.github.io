@@ -1,0 +1,68 @@
+# texts/continuum_hypothesis/relativisation.obt
+# The formulas of program/obt/zfct.obt with every quantifier restricted to a class M, given by a formula (M x).
+# X_in is the formula X relativised to M. This file has definitions only; what they satisfy is proved in
+# absoluteness.obt, inner_model.obt and relativisation_check.obt.
+# The relativisation is written by hand, because a theory file cannot speak about the formulas it contains.
+use "../../program/obt/zfct.obt";
+
+# ==== quantifiers over M, and over the elements of a in M ====
+
+abbrevFm AllM (M(x : Set) : prop) (P(x : Set) : prop) := (All (x. (Implies (M x) (P x)))) ;
+abbrevFm ExM (M(x : Set) : prop) (P(x : Set) : prop) := (Ex (x. (And (M x) (P x)))) ;
+abbrevFm AllInM (M(x : Set) : prop) (a : Set) (P(x : Set) : prop) := (AllM M (x. (Implies (In x a) (P x)))) ;
+abbrevFm ExInM (M(x : Set) : prop) (a : Set) (P(x : Set) : prop) := (ExM M (x. (And (In x a) (P x)))) ;
+
+# ==== what M has to satisfy ====
+
+abbrevFm TransitiveClass (M(x : Set) : prop) := (All (x. (Implies (M x) (All (y. (Implies (In y x) (M y))))))) ;
+
+# every set of elements of M is a subset of an element of M
+abbrevFm AlmostUniversal (M(x : Set) : prop) :=
+  (All (a. (Implies (AllIn a (x. (M x))) (Ex (b. (And (M b) (Sub a b))))))) ;
+
+# ==== the abbreviations ====
+
+abbrevFm Sub_in (M(x : Set) : prop) (a : Set) (b : Set) := (AllInM M a (x. (In x b))) ;
+abbrevFm Empty_in (M(x : Set) : prop) (e : Set) := (AllM M (z. (Not (In z e)))) ;
+abbrevFm IsPair_in (M(x : Set) : prop) (p : Set) (x : Set) (y : Set) :=
+  (AllM M (z. (Iff (In z p) (Or (Eq z x) (Eq z y))))) ;
+abbrevFm IsOPair_in (M(x : Set) : prop) (p : Set) (x : Set) (y : Set) :=
+  (ExM M (s. (ExM M (t. (And (IsPair_in M s x x) (And (IsPair_in M t x y) (IsPair_in M p s t))))))) ;
+abbrevFm OPairIn_in (M(x : Set) : prop) (x : Set) (y : Set) (g : Set) := (ExInM M g (p. (IsOPair_in M p x y))) ;
+abbrevFm IsSucc_in (M(x : Set) : prop) (s : Set) (x : Set) := (AllM M (z. (Iff (In z s) (Or (In z x) (Eq z x))))) ;
+abbrevFm Inductive_in (M(x : Set) : prop) (w : Set) :=
+  (And (ExInM M w (e. (Empty_in M e))) (AllInM M w (x. (ExInM M w (s. (IsSucc_in M s x)))))) ;
+abbrevFm IsOmega_in (M(x : Set) : prop) (w : Set) :=
+  (And (Inductive_in M w) (AllM M (v. (Implies (Inductive_in M v) (Sub_in M w v))))) ;
+abbrevFm Injects_in (M(x : Set) : prop) (a : Set) (b : Set) :=
+  (ExM M (g. (And (AllInM M a (x. (ExInM M b (y. (OPairIn_in M x y g)))))
+    (And (AllM M (x. (AllM M (y. (AllM M (z. (Implies (And (OPairIn_in M x y g) (OPairIn_in M x z g)) (Eq y z))))))))
+         (AllM M (x. (AllM M (y. (AllM M (z. (Implies (And (OPairIn_in M x z g) (OPairIn_in M y z g)) (Eq x y)))))))))))) ;
+abbrevFm IsPower_in (M(x : Set) : prop) (p : Set) (x : Set) := (AllM M (y. (Iff (In y p) (Sub_in M y x)))) ;
+
+# ==== the continuum hypothesis in M: the goal is this formula for the class M = L of the constructible sets ====
+
+abbrevFm CH_in (M(x : Set) : prop) :=
+  (AllM M (w. (AllM M (p. (Implies (And (IsOmega_in M w) (IsPower_in M p w))
+    (AllM M (s. (Implies (Sub_in M s p) (Or (Injects_in M s w) (Injects_in M p s)))))))))) ;
+
+# ==== the axioms of ZF in M ====
+
+abbrevFm extensionality_in (M(x : Set) : prop) :=
+  (AllM M (a. (AllM M (b. (Implies (AllM M (x. (Iff (In x a) (In x b)))) (Eq a b)))))) ;
+abbrevFm foundation_in (M(x : Set) : prop) :=
+  (AllM M (a. (Implies (ExM M (u. (In u a)))
+    (ExInM M a (u. (Not (ExM M (x. (And (In x u) (In x a)))))))))) ;
+abbrevFm pairing_in (M(x : Set) : prop) := (AllM M (x. (AllM M (y. (ExM M (p. (And (In x p) (In y p)))))))) ;
+abbrevFm union_in (M(x : Set) : prop) :=
+  (AllM M (a. (ExM M (w. (AllInM M a (y. (AllInM M y (x. (In x w))))))))) ;
+abbrevFm power_set_in (M(x : Set) : prop) :=
+  (AllM M (a. (ExM M (p. (AllM M (x. (Implies (Sub_in M x a) (In x p)))))))) ;
+abbrevFm infinity_in (M(x : Set) : prop) := (ExM M (w. (Inductive_in M w))) ;
+
+# Here P stands for a formula that is relativised already.
+abbrevFm separation_in (M(x : Set) : prop) (P(x : Set) : prop) :=
+  (AllM M (a. (ExM M (b. (AllM M (x. (Iff (In x b) (And (In x a) (P x))))))))) ;
+abbrevFm replacement_in (M(x : Set) : prop) (P(x : Set) (y : Set) : prop) :=
+  (AllM M (a. (Implies (AllInM M a (x. (ExM M (y. (AllM M (z. (Iff (P x z) (Eq z y))))))))
+    (ExM M (b. (AllInM M a (x. (ExInM M b (y. (P x y)))))))))) ;

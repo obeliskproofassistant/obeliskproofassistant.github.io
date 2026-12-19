@@ -1,0 +1,31 @@
+# texts/continuum_hypothesis/cantor.obt
+# Cantor: no injection goes from the power set of a into a. So the two cases of CH exclude each other
+# at s = p: the continuum is not countable.
+use "../../program/obt/zfct.obt";
+
+# the diagonal set: the y in a that are the value of some x in p with y not in x
+abbrevFm Diagonal (p : Set) (g : Set) (y : Set) :=
+  (ExIn p (x. (And (OPairIn x y g) (Not (In y x))))) ;
+
+# if (d, y) is in the injection g, then y in d and y not in d are both impossible
+Schema diagonal_contradiction (a : Set) (p : Set) (g : Set) (d : Set) (y : Set)
+    (inj : (All (x. (All (y. (All (z. (Implies (And (OPairIn x z g) (OPairIn y z g)) (Eq x y)))))))))
+    (hd : (All (x. (Iff (In x d) (And (In x a) (Diagonal p g x))))))
+    (dp : (In d p)) (ya : (In y a)) (dy : (OPairIn d y g))
+    : False :=
+  (mp (assume (Not (In y d)) (no. (mp no
+        (mp (right (at hd y)) (both ya (some (x. (And (In x p) (And (OPairIn x y g) (Not (In y x))))) d (both dp (both dy no))))))))
+      (assume (In y d) (yes.
+        (open (right (mp (left (at hd y)) yes)) (x. h.
+          (mp (right (right h))
+              (replace (u. (In y u)) (mp (at (at (at inj d) x) y) (both dy (left (right h)))) yes))))))) ;
+
+Thm cantor : (All (a. (All (p. (Implies (IsPower p a) (Not (Injects p a)))))))
+  := (all (a. (all (p. (assume (IsPower p a) (pow. (assume (Injects p a) (i.
+       (open i (g. h.
+         (open (separation (y. (Diagonal p g y)) a) (d. hd.
+           (open (mp (at (left h) d) (mp (right (at pow d)) (all (x. (assume (In x d) (k. (left (mp (left (at hd x)) k))))))))
+             (y. k.
+               (diagonal_contradiction a p g d y (right (right h)) hd
+                 (mp (right (at pow d)) (all (x. (assume (In x d) (k. (left (mp (left (at hd x)) k)))))))
+                 (left k) (right k)))))))))))))))) ;
