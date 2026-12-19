@@ -1,0 +1,159 @@
+# texts/differential_geometry/gauss_formula.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam), Theorem 4.2.14, the Gauss formula:
+#   g(R(x, y) z, w) = g(R'(x, y) z, w) + g(II(y, z), II(x, w)) - g(II(x, z), II(y, w))
+# for the curvature R of a semi-Riemannian submanifold M and the curvature R' of the surrounding manifold.
+#
+# The manifolds, the fields and the connections are NOT formalised. What the proof uses of them are the
+# premises below, so this is the algebra of Theorem 4.2.14 and not the theorem. How to read the parameters:
+#   F             the tangent vector fields of M, near p
+#   W             the vector fields along M with values in the tangent spaces of the surrounding manifold
+#   R             the smooth functions on M as an abelian group
+#   incl          a tangent field as an element of W
+#   nabla, D      the connections of M and of the surrounding manifold; (D x u) differentiates fields along M
+#   II, split     D_x y = nabla_x y + II(x, y): Theorem 4.2.7 and Definition 4.2.10
+#   g, normal     the metric; II(x, y) is orthogonal to tangent fields
+#   d, metric     the derivative of a function; D is compatible with the metric
+#   bracket       the Lie bracket. Nothing is asked of it: both curvatures use the same one.
+# The curvature is D_x D_y z - D_y D_x z - D_[x,y] z. The notes take coordinate fields, where the bracket is 0, and extend
+# by multilinearity. Here the fields are arbitrary.
+use "../common/abelian_group.obt";
+
+# ((a + p) - (b + q)) - c = ((((a - b) - c) + p) - q)
+Schema gauss_sum (R : AbelianGroup) (a : (el R)) (b : (el R)) (c : (el R)) (p : (el R)) (q : (el R))
+    : (Id (el R) (gadd R (gadd R (gadd R a p) (gneg R (gadd R b q))) (gneg R c)) (gadd R (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) p) (gneg R q))) :=
+  (eq_trans (el R) (gadd R (gadd R (gadd R a p) (gneg R (gadd R b q))) (gneg R c)) (gadd R (gadd R (gadd R a p) (gadd R (gneg R b) (gneg R q))) (gneg R c)) (gadd R (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) p) (gneg R q))
+    (eq_map (el R) (el R) (u. (gadd R u (gneg R c))) (gadd R (gadd R a p) (gneg R (gadd R b q))) (gadd R (gadd R a p) (gadd R (gneg R b) (gneg R q))) (eq_map (el R) (el R) (u. (gadd R (gadd R a p) u)) (gneg R (gadd R b q)) (gadd R (gneg R b) (gneg R q)) (group_neg_add R b q)))
+    (eq_trans (el R) (gadd R (gadd R (gadd R a p) (gadd R (gneg R b) (gneg R q))) (gneg R c)) (gadd R (gadd R (gadd R a (gneg R b)) (gadd R p (gneg R q))) (gneg R c)) (gadd R (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) p) (gneg R q))
+      (eq_map (el R) (el R) (u. (gadd R u (gneg R c))) (gadd R (gadd R a p) (gadd R (gneg R b) (gneg R q))) (gadd R (gadd R a (gneg R b)) (gadd R p (gneg R q))) (group_medial R a p (gneg R b) (gneg R q)))
+      (eq_trans (el R) (gadd R (gadd R (gadd R a (gneg R b)) (gadd R p (gneg R q))) (gneg R c)) (gadd R (gadd R a (gneg R b)) (gadd R (gadd R p (gneg R q)) (gneg R c))) (gadd R (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) p) (gneg R q))
+        (gassoc R (gadd R a (gneg R b)) (gadd R p (gneg R q)) (gneg R c))
+        (eq_trans (el R) (gadd R (gadd R a (gneg R b)) (gadd R (gadd R p (gneg R q)) (gneg R c))) (gadd R (gadd R a (gneg R b)) (gadd R (gneg R c) (gadd R p (gneg R q)))) (gadd R (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) p) (gneg R q))
+          (eq_map (el R) (el R) (u. (gadd R (gadd R a (gneg R b)) u)) (gadd R (gadd R p (gneg R q)) (gneg R c)) (gadd R (gneg R c) (gadd R p (gneg R q))) (gcomm R (gadd R p (gneg R q)) (gneg R c)))
+          (eq_trans (el R) (gadd R (gadd R a (gneg R b)) (gadd R (gneg R c) (gadd R p (gneg R q)))) (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) (gadd R p (gneg R q))) (gadd R (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) p) (gneg R q))
+            (eq_sym (el R) (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) (gadd R p (gneg R q))) (gadd R (gadd R a (gneg R b)) (gadd R (gneg R c) (gadd R p (gneg R q)))) (gassoc R (gadd R a (gneg R b)) (gneg R c) (gadd R p (gneg R q))))
+            (eq_sym (el R) (gadd R (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) p) (gneg R q)) (gadd R (gadd R (gadd R a (gneg R b)) (gneg R c)) (gadd R p (gneg R q))) (gassoc R (gadd R (gadd R a (gneg R b)) (gneg R c)) p (gneg R q)))))))) ;
+
+# the normal part of D_x y does not count against a tangent field
+Schema gauss_tangent (F : AbelianGroup) (W : AbelianGroup) (R : AbelianGroup)
+    (incl(y : (el F)) : (el W))
+    (nabla(x : (el F)) (y : (el F)) : (el F)) (II(x : (el F)) (y : (el F)) : (el W))
+    (D(x : (el F)) (u : (el W)) : (el W))
+    (split(x : (el F)) (y : (el F)) : (Id (el W) (D x (incl y)) (gadd W (incl (nabla x y)) (II x y))))
+    (g(u : (el W)) (v : (el W)) : (el R))
+    (g_add_left(u : (el W)) (v : (el W)) (w : (el W)) : (Id (el R) (g (gadd W u v) w) (gadd R (g u w) (g v w))))
+    (normal(x : (el F)) (y : (el F)) (z : (el F)) : (Id (el R) (g (II x y) (incl z)) (gzero R)))
+    (x : (el F)) (y : (el F)) (w : (el F))
+    : (Id (el R) (g (D x (incl y)) (incl w)) (g (incl (nabla x y)) (incl w))) :=
+  (eq_trans (el R) (g (D x (incl y)) (incl w)) (g (gadd W (incl (nabla x y)) (II x y)) (incl w)) (g (incl (nabla x y)) (incl w))
+    (eq_map (el W) (el R) (u. (g u (incl w))) (D x (incl y)) (gadd W (incl (nabla x y)) (II x y)) (split x y))
+    (eq_trans (el R) (g (gadd W (incl (nabla x y)) (II x y)) (incl w)) (gadd R (g (incl (nabla x y)) (incl w)) (g (II x y) (incl w))) (g (incl (nabla x y)) (incl w))
+      (g_add_left (incl (nabla x y)) (II x y) (incl w))
+      (eq_trans (el R) (gadd R (g (incl (nabla x y)) (incl w)) (g (II x y) (incl w))) (gadd R (g (incl (nabla x y)) (incl w)) (gzero R)) (g (incl (nabla x y)) (incl w))
+        (eq_map (el R) (el R) (u. (gadd R (g (incl (nabla x y)) (incl w)) u)) (g (II x y) (incl w)) (gzero R) (normal x y w))
+        (group_zero_right R (g (incl (nabla x y)) (incl w)))))) ;
+
+# g(II(y, z), w) = 0, differentiated in direction x
+Schema gauss_normal (F : AbelianGroup) (W : AbelianGroup) (R : AbelianGroup)
+    (incl(y : (el F)) : (el W))
+    (nabla(x : (el F)) (y : (el F)) : (el F)) (II(x : (el F)) (y : (el F)) : (el W))
+    (D(x : (el F)) (u : (el W)) : (el W))
+    (split(x : (el F)) (y : (el F)) : (Id (el W) (D x (incl y)) (gadd W (incl (nabla x y)) (II x y))))
+    (g(u : (el W)) (v : (el W)) : (el R))
+    (g_add_left(u : (el W)) (v : (el W)) (w : (el W)) : (Id (el R) (g (gadd W u v) w) (gadd R (g u w) (g v w))))
+    (normal(x : (el F)) (y : (el F)) (z : (el F)) : (Id (el R) (g (II x y) (incl z)) (gzero R)))
+    (g_add_right(u : (el W)) (v : (el W)) (w : (el W)) : (Id (el R) (g u (gadd W v w)) (gadd R (g u v) (g u w))))
+    (D_add(x : (el F)) (u : (el W)) (v : (el W)) : (Id (el W) (D x (gadd W u v)) (gadd W (D x u) (D x v))))
+    (d(x : (el F)) (r : (el R)) : (el R)) (d_zero(x : (el F)) : (Id (el R) (d x (gzero R)) (gzero R)))
+    (metric(x : (el F)) (u : (el W)) (v : (el W)) : (Id (el R) (d x (g u v)) (gadd R (g (D x u) v) (g u (D x v)))))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (II x w))) (gzero R)) :=
+  (eq_trans (el R) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (II x w))) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (D x (incl w)))) (gzero R)
+    (eq_map (el R) (el R) (u. (gadd R (g (D x (II y z)) (incl w)) u)) (g (II y z) (II x w)) (g (II y z) (D x (incl w))) 
+      (eq_trans (el R) (g (II y z) (II x w)) (gadd R (gzero R) (g (II y z) (II x w))) (g (II y z) (D x (incl w)))
+        (eq_sym (el R) (gadd R (gzero R) (g (II y z) (II x w))) (g (II y z) (II x w)) (gzero_left R (g (II y z) (II x w))))
+        (eq_trans (el R) (gadd R (gzero R) (g (II y z) (II x w))) (gadd R (g (II y z) (incl (nabla x w))) (g (II y z) (II x w))) (g (II y z) (D x (incl w)))
+          (eq_map (el R) (el R) (u. (gadd R u (g (II y z) (II x w)))) (gzero R) (g (II y z) (incl (nabla x w))) (eq_sym (el R) (g (II y z) (incl (nabla x w))) (gzero R) (normal y z (nabla x w))))
+          (eq_trans (el R) (gadd R (g (II y z) (incl (nabla x w))) (g (II y z) (II x w))) (g (II y z) (gadd W (incl (nabla x w)) (II x w))) (g (II y z) (D x (incl w)))
+            (eq_sym (el R) (g (II y z) (gadd W (incl (nabla x w)) (II x w))) (gadd R (g (II y z) (incl (nabla x w))) (g (II y z) (II x w))) (g_add_right (II y z) (incl (nabla x w)) (II x w)))
+            (eq_map (el W) (el R) (u. (g (II y z) u)) (gadd W (incl (nabla x w)) (II x w)) (D x (incl w)) (eq_sym (el W) (D x (incl w)) (gadd W (incl (nabla x w)) (II x w)) (split x w)))))))
+    (eq_trans (el R) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (D x (incl w)))) (d x (g (II y z) (incl w))) (gzero R)
+      (eq_sym (el R) (d x (g (II y z) (incl w))) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (D x (incl w)))) (metric x (II y z) (incl w)))
+      (eq_trans (el R) (d x (g (II y z) (incl w))) (d x (gzero R)) (gzero R)
+        (eq_map (el R) (el R) (r. (d x r)) (g (II y z) (incl w)) (gzero R) (normal y z w))
+        (d_zero x)))) ;
+
+# g(D_x D_y z, w) + g(II(y, z), II(x, w)) = g(nabla_x nabla_y z, w)
+Schema gauss_second (F : AbelianGroup) (W : AbelianGroup) (R : AbelianGroup)
+    (incl(y : (el F)) : (el W))
+    (nabla(x : (el F)) (y : (el F)) : (el F)) (II(x : (el F)) (y : (el F)) : (el W))
+    (D(x : (el F)) (u : (el W)) : (el W))
+    (split(x : (el F)) (y : (el F)) : (Id (el W) (D x (incl y)) (gadd W (incl (nabla x y)) (II x y))))
+    (g(u : (el W)) (v : (el W)) : (el R))
+    (g_add_left(u : (el W)) (v : (el W)) (w : (el W)) : (Id (el R) (g (gadd W u v) w) (gadd R (g u w) (g v w))))
+    (normal(x : (el F)) (y : (el F)) (z : (el F)) : (Id (el R) (g (II x y) (incl z)) (gzero R)))
+    (g_add_right(u : (el W)) (v : (el W)) (w : (el W)) : (Id (el R) (g u (gadd W v w)) (gadd R (g u v) (g u w))))
+    (D_add(x : (el F)) (u : (el W)) (v : (el W)) : (Id (el W) (D x (gadd W u v)) (gadd W (D x u) (D x v))))
+    (d(x : (el F)) (r : (el R)) : (el R)) (d_zero(x : (el F)) : (Id (el R) (d x (gzero R)) (gzero R)))
+    (metric(x : (el F)) (u : (el W)) (v : (el W)) : (Id (el R) (d x (g u v)) (gadd R (g (D x u) v) (g u (D x v)))))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (gadd R (g (D x (D y (incl z))) (incl w)) (g (II y z) (II x w))) (g (incl (nabla x (nabla y z))) (incl w))) :=
+  (eq_trans (el R) (gadd R (g (D x (D y (incl z))) (incl w)) (g (II y z) (II x w))) (gadd R (gadd R (g (D x (incl (nabla y z))) (incl w)) (g (D x (II y z)) (incl w))) (g (II y z) (II x w))) (g (incl (nabla x (nabla y z))) (incl w))
+    (eq_map (el R) (el R) (u. (gadd R u (g (II y z) (II x w)))) (g (D x (D y (incl z))) (incl w)) (gadd R (g (D x (incl (nabla y z))) (incl w)) (g (D x (II y z)) (incl w))) 
+      (eq_trans (el R) (g (D x (D y (incl z))) (incl w)) (g (D x (gadd W (incl (nabla y z)) (II y z))) (incl w)) (gadd R (g (D x (incl (nabla y z))) (incl w)) (g (D x (II y z)) (incl w)))
+        (eq_map (el W) (el R) (u. (g (D x u) (incl w))) (D y (incl z)) (gadd W (incl (nabla y z)) (II y z)) (split y z))
+        (eq_trans (el R) (g (D x (gadd W (incl (nabla y z)) (II y z))) (incl w)) (g (gadd W (D x (incl (nabla y z))) (D x (II y z))) (incl w)) (gadd R (g (D x (incl (nabla y z))) (incl w)) (g (D x (II y z)) (incl w)))
+          (eq_map (el W) (el R) (u. (g u (incl w))) (D x (gadd W (incl (nabla y z)) (II y z))) (gadd W (D x (incl (nabla y z))) (D x (II y z))) (D_add x (incl (nabla y z)) (II y z)))
+          (g_add_left (D x (incl (nabla y z))) (D x (II y z)) (incl w)))))
+    (eq_trans (el R) (gadd R (gadd R (g (D x (incl (nabla y z))) (incl w)) (g (D x (II y z)) (incl w))) (g (II y z) (II x w))) (gadd R (g (D x (incl (nabla y z))) (incl w)) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (II x w)))) (g (incl (nabla x (nabla y z))) (incl w))
+      (gassoc R (g (D x (incl (nabla y z))) (incl w)) (g (D x (II y z)) (incl w)) (g (II y z) (II x w)))
+      (eq_trans (el R) (gadd R (g (D x (incl (nabla y z))) (incl w)) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (II x w)))) (gadd R (g (D x (incl (nabla y z))) (incl w)) (gzero R)) (g (incl (nabla x (nabla y z))) (incl w))
+        (eq_map (el R) (el R) (u. (gadd R (g (D x (incl (nabla y z))) (incl w)) u)) (gadd R (g (D x (II y z)) (incl w)) (g (II y z) (II x w))) (gzero R) (gauss_normal F W R incl nabla II D split g g_add_left normal g_add_right D_add d d_zero metric x y z w))
+        (eq_trans (el R) (gadd R (g (D x (incl (nabla y z))) (incl w)) (gzero R)) (g (D x (incl (nabla y z))) (incl w)) (g (incl (nabla x (nabla y z))) (incl w))
+          (group_zero_right R (g (D x (incl (nabla y z))) (incl w)))
+          (gauss_tangent F W R incl nabla II D split g g_add_left normal x (nabla y z) w))))) ;
+
+# an additive map on (a - b) - c
+Schema additive_on_three (G : AbelianGroup) (H : AbelianGroup) (f(x : (el G)) : (el H))
+    (f_add(x : (el G)) (y : (el G)) : (Id (el H) (f (gadd G x y)) (gadd H (f x) (f y))))
+    (a : (el G)) (b : (el G)) (c : (el G))
+    : (Id (el H) (f (gadd G (gadd G a (gneg G b)) (gneg G c))) (gadd H (gadd H (f a) (gneg H (f b))) (gneg H (f c)))) :=
+  (eq_trans (el H) (f (gadd G (gadd G a (gneg G b)) (gneg G c))) (gadd H (f (gadd G a (gneg G b))) (gneg H (f c))) (gadd H (gadd H (f a) (gneg H (f b))) (gneg H (f c)))
+    (group_hom_sub G H f f_add (gadd G a (gneg G b)) c)
+    (eq_map (el H) (el H) (u. (gadd H u (gneg H (f c)))) (f (gadd G a (gneg G b))) (gadd H (f a) (gneg H (f b))) (group_hom_sub G H f f_add a b))) ;
+
+abbrevTerm curvature (F : AbelianGroup) (V : AbelianGroup) (D(x : (el F)) (u : (el V)) : (el V))
+    (bracket(x : (el F)) (y : (el F)) : (el F)) (x : (el F)) (y : (el F)) (u : (el V)) : (el V) :=
+  (gadd V (gadd V (D x (D y u)) (gneg V (D y (D x u)))) (gneg V (D (bracket x y) u))) ;
+
+# Theorem 4.2.14
+Schema gauss_formula (F : AbelianGroup) (W : AbelianGroup) (R : AbelianGroup)
+    (incl(y : (el F)) : (el W))
+    (nabla(x : (el F)) (y : (el F)) : (el F)) (II(x : (el F)) (y : (el F)) : (el W))
+    (D(x : (el F)) (u : (el W)) : (el W))
+    (split(x : (el F)) (y : (el F)) : (Id (el W) (D x (incl y)) (gadd W (incl (nabla x y)) (II x y))))
+    (g(u : (el W)) (v : (el W)) : (el R))
+    (g_add_left(u : (el W)) (v : (el W)) (w : (el W)) : (Id (el R) (g (gadd W u v) w) (gadd R (g u w) (g v w))))
+    (normal(x : (el F)) (y : (el F)) (z : (el F)) : (Id (el R) (g (II x y) (incl z)) (gzero R)))
+    (g_add_right(u : (el W)) (v : (el W)) (w : (el W)) : (Id (el R) (g u (gadd W v w)) (gadd R (g u v) (g u w))))
+    (D_add(x : (el F)) (u : (el W)) (v : (el W)) : (Id (el W) (D x (gadd W u v)) (gadd W (D x u) (D x v))))
+    (d(x : (el F)) (r : (el R)) : (el R)) (d_zero(x : (el F)) : (Id (el R) (d x (gzero R)) (gzero R)))
+    (metric(x : (el F)) (u : (el W)) (v : (el W)) : (Id (el R) (d x (g u v)) (gadd R (g (D x u) v) (g u (D x v)))))
+    (incl_add(x : (el F)) (y : (el F)) : (Id (el W) (incl (gadd F x y)) (gadd W (incl x) (incl y))))
+    (bracket(x : (el F)) (y : (el F)) : (el F))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (g (incl (curvature F F nabla bracket x y z)) (incl w)) (gadd R (gadd R (g (curvature F W D bracket x y (incl z)) (incl w)) (g (II y z) (II x w))) (gneg R (g (II x z) (II y w))))) :=
+  (eq_trans (el R) (g (incl (curvature F F nabla bracket x y z)) (incl w)) (gadd R (gadd R (g (incl (nabla x (nabla y z))) (incl w)) (gneg R (g (incl (nabla y (nabla x z))) (incl w)))) (gneg R (g (incl (nabla (bracket x y) z)) (incl w)))) (gadd R (gadd R (g (curvature F W D bracket x y (incl z)) (incl w)) (g (II y z) (II x w))) (gneg R (g (II x z) (II y w))))
+    (additive_on_three F R (t. (g (incl t) (incl w)))
+    (s. t. (eq_trans (el R) (g (incl (gadd F s t)) (incl w)) (g (gadd W (incl s) (incl t)) (incl w)) (gadd R (g (incl s) (incl w)) (g (incl t) (incl w)))
+      (eq_map (el W) (el R) (u. (g u (incl w))) (incl (gadd F s t)) (gadd W (incl s) (incl t)) (incl_add s t)) (g_add_left (incl s) (incl t) (incl w))))
+    (nabla x (nabla y z)) (nabla y (nabla x z)) (nabla (bracket x y) z))
+    (eq_trans (el R) (gadd R (gadd R (g (incl (nabla x (nabla y z))) (incl w)) (gneg R (g (incl (nabla y (nabla x z))) (incl w)))) (gneg R (g (incl (nabla (bracket x y) z)) (incl w)))) (gadd R (gadd R (gadd R (g (D x (D y (incl z))) (incl w)) (g (II y z) (II x w))) (gneg R (gadd R (g (D y (D x (incl z))) (incl w)) (g (II x z) (II y w))))) (gneg R (g (D (bracket x y) (incl z)) (incl w)))) (gadd R (gadd R (g (curvature F W D bracket x y (incl z)) (incl w)) (g (II y z) (II x w))) (gneg R (g (II x z) (II y w))))
+      (group_add_eq R (gadd R (g (incl (nabla x (nabla y z))) (incl w)) (gneg R (g (incl (nabla y (nabla x z))) (incl w)))) (gadd R (gadd R (g (D x (D y (incl z))) (incl w)) (g (II y z) (II x w))) (gneg R (gadd R (g (D y (D x (incl z))) (incl w)) (g (II x z) (II y w))))) (gneg R (g (incl (nabla (bracket x y) z)) (incl w))) (gneg R (g (D (bracket x y) (incl z)) (incl w)))
+      (group_add_eq R (g (incl (nabla x (nabla y z))) (incl w)) (gadd R (g (D x (D y (incl z))) (incl w)) (g (II y z) (II x w))) (gneg R (g (incl (nabla y (nabla x z))) (incl w))) (gneg R (gadd R (g (D y (D x (incl z))) (incl w)) (g (II x z) (II y w))))
+        (eq_sym (el R) (gadd R (g (D x (D y (incl z))) (incl w)) (g (II y z) (II x w))) (g (incl (nabla x (nabla y z))) (incl w)) (gauss_second F W R incl nabla II D split g g_add_left normal g_add_right D_add d d_zero metric x y z w))
+        (group_neg_eq R (g (incl (nabla y (nabla x z))) (incl w)) (gadd R (g (D y (D x (incl z))) (incl w)) (g (II x z) (II y w))) (eq_sym (el R) (gadd R (g (D y (D x (incl z))) (incl w)) (g (II x z) (II y w))) (g (incl (nabla y (nabla x z))) (incl w)) (gauss_second F W R incl nabla II D split g g_add_left normal g_add_right D_add d d_zero metric y x z w))))
+      (group_neg_eq R (g (incl (nabla (bracket x y) z)) (incl w)) (g (D (bracket x y) (incl z)) (incl w)) (eq_sym (el R) (g (D (bracket x y) (incl z)) (incl w)) (g (incl (nabla (bracket x y) z)) (incl w)) (gauss_tangent F W R incl nabla II D split g g_add_left normal (bracket x y) z w))))
+      (eq_trans (el R) (gadd R (gadd R (gadd R (g (D x (D y (incl z))) (incl w)) (g (II y z) (II x w))) (gneg R (gadd R (g (D y (D x (incl z))) (incl w)) (g (II x z) (II y w))))) (gneg R (g (D (bracket x y) (incl z)) (incl w)))) (gadd R (gadd R (gadd R (gadd R (g (D x (D y (incl z))) (incl w)) (gneg R (g (D y (D x (incl z))) (incl w)))) (gneg R (g (D (bracket x y) (incl z)) (incl w)))) (g (II y z) (II x w))) (gneg R (g (II x z) (II y w)))) (gadd R (gadd R (g (curvature F W D bracket x y (incl z)) (incl w)) (g (II y z) (II x w))) (gneg R (g (II x z) (II y w))))
+        (gauss_sum R (g (D x (D y (incl z))) (incl w)) (g (D y (D x (incl z))) (incl w)) (g (D (bracket x y) (incl z)) (incl w)) (g (II y z) (II x w)) (g (II x z) (II y w)))
+        (eq_map (el R) (el R) (r. (gadd R (gadd R r (g (II y z) (II x w))) (gneg R (g (II x z) (II y w))))) (gadd R (gadd R (g (D x (D y (incl z))) (incl w)) (gneg R (g (D y (D x (incl z))) (incl w)))) (gneg R (g (D (bracket x y) (incl z)) (incl w)))) (g (curvature F W D bracket x y (incl z)) (incl w))
+      (eq_sym (el R) (g (curvature F W D bracket x y (incl z)) (incl w)) (gadd R (gadd R (g (D x (D y (incl z))) (incl w)) (gneg R (g (D y (D x (incl z))) (incl w)))) (gneg R (g (D (bracket x y) (incl z)) (incl w)))) (additive_on_three W R (u. (g u (incl w))) (u. v. (g_add_left u v (incl w))) (D x (D y (incl z))) (D y (D x (incl z))) (D (bracket x y) (incl z)))))))) ;

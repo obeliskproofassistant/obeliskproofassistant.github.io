@@ -1,0 +1,100 @@
+# texts/differential_geometry/levi_civita.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam), Theorem 2.3.8: there is exactly one
+# Levi-Civita connection at p. Here: the algebra of the uniqueness proof, equations (2.6)-(2.9).
+#
+# The chart, the manifold and the derivatives are NOT formalised. What the proof uses of them are the
+# premises below, so this is a step of Theorem 2.3.8 and not the theorem. How to read the parameters:
+#   I             the indices 1..n
+#   R             the real numbers as an abelian group
+#   (D k i j)     the derivative of g_ij with respect to x^k, at p
+#   (G k i j)     sum over l of Gamma^l_ki g_lj: the Christoffel symbols with the upper index lowered
+#   V             the tangent space at p
+#   (Gamma k i)   the covariant derivative of the i-th coordinate field in direction k
+#   (lower v j)   g(v, the j-th coordinate vector)
+# R need not be a field: x + x determines x (halve).
+use "../common/abelian_group.obt";
+
+# (2.6) + (2.8) = (2.7) + 2 G: the derivatives of the metric determine 2 G.
+#   D k i j + D i k j = (G k i j + G k i j) + D j i k
+Schema christoffel_formula (I : type) (R : AbelianGroup)
+    (D(k : I) (i : I) (j : I) : (el R))
+    (G(k : I) (i : I) (j : I) : (el R))
+    (torsion_free(k : I) (i : I) (j : I) : (Id (el R) (G k i j) (G i k j)))
+    (metric(k : I) (i : I) (j : I) : (Id (el R) (D k i j) (gadd R (G k i j) (G k j i))))
+    (k : I) (i : I) (j : I)
+    : (Id (el R) (gadd R (D k i j) (D i k j)) (gadd R (gadd R (G k i j) (G k i j)) (D j i k))) :=
+  (eq_trans (el R)
+    (gadd R (D k i j) (D i k j))
+    (gadd R (gadd R (G k i j) (G k j i)) (gadd R (G k i j) (G i j k)))
+    (gadd R (gadd R (G k i j) (G k i j)) (D j i k))
+    (group_add_eq R (D k i j) (gadd R (G k i j) (G k j i)) (D i k j) (gadd R (G k i j) (G i j k))
+      (metric k i j)
+      (eq_trans (el R) (D i k j) (gadd R (G i k j) (G i j k)) (gadd R (G k i j) (G i j k))
+        (metric i k j)
+        (eq_map (el R) (el R) (z. (gadd R z (G i j k))) (G i k j) (G k i j) (torsion_free i k j))))
+    (eq_trans (el R)
+      (gadd R (gadd R (G k i j) (G k j i)) (gadd R (G k i j) (G i j k)))
+      (gadd R (gadd R (G k i j) (G k i j)) (gadd R (G k j i) (G i j k)))
+      (gadd R (gadd R (G k i j) (G k i j)) (D j i k))
+      (group_medial R (G k i j) (G k j i) (G k i j) (G i j k))
+      (eq_map (el R) (el R) (z. (gadd R (gadd R (G k i j) (G k i j)) z)) (gadd R (G k j i) (G i j k)) (D j i k)
+        # G k j i + G i j k = G i j k + G k j i = G j i k + G j k i = D j i k
+        (eq_trans (el R) (gadd R (G k j i) (G i j k)) (gadd R (G i j k) (G k j i)) (D j i k)
+          (gcomm R (G k j i) (G i j k))
+          (eq_trans (el R) (gadd R (G i j k) (G k j i)) (gadd R (G j i k) (G j k i)) (D j i k)
+            (group_add_eq R (G i j k) (G j i k) (G k j i) (G j k i)
+              (torsion_free i j k) (torsion_free k j i))
+            (eq_sym (el R) (D j i k) (gadd R (G j i k) (G j k i)) (metric j i k))))))) ;
+
+# Two families G and H with the same derivatives D are equal.
+Schema christoffel_lowered_unique (I : type) (R : AbelianGroup)
+    (halve(x : (el R)) (y : (el R)) (e : (Id (el R) (gadd R x x) (gadd R y y))) : (Id (el R) x y))
+    (D(k : I) (i : I) (j : I) : (el R))
+    (G(k : I) (i : I) (j : I) : (el R))
+    (G_torsion_free(k : I) (i : I) (j : I) : (Id (el R) (G k i j) (G i k j)))
+    (G_metric(k : I) (i : I) (j : I) : (Id (el R) (D k i j) (gadd R (G k i j) (G k j i))))
+    (H(k : I) (i : I) (j : I) : (el R))
+    (H_torsion_free(k : I) (i : I) (j : I) : (Id (el R) (H k i j) (H i k j)))
+    (H_metric(k : I) (i : I) (j : I) : (Id (el R) (D k i j) (gadd R (H k i j) (H k j i))))
+    (k : I) (i : I) (j : I)
+    : (Id (el R) (G k i j) (H k i j)) :=
+  (halve (G k i j) (H k i j)
+    (group_cancel_right R (gadd R (G k i j) (G k i j)) (gadd R (H k i j) (H k i j)) (D j i k)
+      (eq_trans (el R)
+        (gadd R (gadd R (G k i j) (G k i j)) (D j i k))
+        (gadd R (D k i j) (D i k j))
+        (gadd R (gadd R (H k i j) (H k i j)) (D j i k))
+        (eq_sym (el R) (gadd R (D k i j) (D i k j)) (gadd R (gadd R (G k i j) (G k i j)) (D j i k))
+          (christoffel_formula I R
+            D G
+            G_torsion_free G_metric k i j))
+        (christoffel_formula I R
+          D H
+          H_torsion_free H_metric k i j)))) ;
+
+# Two torsion-free metric connections have the same Christoffel symbols: a vector is determined by its
+# products with the coordinate vectors, since g is non-degenerate.
+Schema levi_civita_unique (I : type) (V : type) (R : AbelianGroup)
+    (halve(x : (el R)) (y : (el R)) (e : (Id (el R) (gadd R x x) (gadd R y y))) : (Id (el R) x y))
+    (lower(v : V) (j : I) : (el R))
+    (nondegenerate(v : V) (w : V) (e : (Forall (j : I) -> (Id (el R) (lower v j) (lower w j)))) : (Id V v w))
+    (D(k : I) (i : I) (j : I) : (el R))
+    (Gamma(k : I) (i : I) : V)
+    (Gamma_torsion_free(k : I) (i : I) : (Id V (Gamma k i) (Gamma i k)))
+    (Gamma_metric(k : I) (i : I) (j : I) : (Id (el R) (D k i j) (gadd R (lower (Gamma k i) j) (lower (Gamma k j) i))))
+    (Delta(k : I) (i : I) : V)
+    (Delta_torsion_free(k : I) (i : I) : (Id V (Delta k i) (Delta i k)))
+    (Delta_metric(k : I) (i : I) (j : I) : (Id (el R) (D k i j) (gadd R (lower (Delta k i) j) (lower (Delta k j) i))))
+    (k : I) (i : I)
+    : (Id V (Gamma k i) (Delta k i)) :=
+  (nondegenerate (Gamma k i) (Delta k i)
+    (fn (j : I) =>
+      (christoffel_lowered_unique I R
+        halve D
+        (x. y. z. (lower (Gamma x y) z))
+        (x. y. z. (eq_map V (el R) (v. (lower v z)) (Gamma x y) (Gamma y x) (Gamma_torsion_free x y)))
+        Gamma_metric
+        (x. y. z. (lower (Delta x y) z))
+        (x. y. z. (eq_map V (el R) (v. (lower v z)) (Delta x y) (Delta y x) (Delta_torsion_free x y)))
+        Delta_metric
+        k i j))) ;

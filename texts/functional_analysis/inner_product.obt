@@ -1,0 +1,166 @@
+# texts/functional_analysis/inner_product.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24),
+# sections 7.1 and 7.2: results on inner products that need only algebra.
+#
+# Norms, limits and completeness are NOT formalised: |x|^2 is written (g x x). How to read the parameters:
+#   H             the vector space as an abelian group
+#   K             the scalars (real or complex numbers) as an abelian group
+#   (g x y)       the inner product, additive in both arguments; complex conjugate (g_conj); definite (g_definite)
+#   conj          complex conjugation
+#   scaleH, scaleK  multiplication by a scalar in H and in K
+# The order of K is not used, so nothing is said about inequalities such as that of Cauchy and Schwarz.
+use "../common/abelian_group.obt";
+
+# |x + y|^2 = (|x|^2 + <x, y>) + (<y, x> + |y|^2)
+Schema square_of_sum (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (g_add_right(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g x (gadd H y z)) (gadd K (g x y) (g x z))))
+    (x : (el H)) (y : (el H))
+    : (Id (el K) (g (gadd H x y) (gadd H x y)) (gadd K (gadd K (g x x) (g x y)) (gadd K (g y x) (g y y)))) :=
+  (eq_trans (el K) (g (gadd H x y) (gadd H x y)) (gadd K (g x (gadd H x y)) (g y (gadd H x y))) (gadd K (gadd K (g x x) (g x y)) (gadd K (g y x) (g y y)))
+    (g_add_left x y (gadd H x y))
+    (group_add_eq K (g x (gadd H x y)) (gadd K (g x x) (g x y)) (g y (gadd H x y)) (gadd K (g y x) (g y y)) (g_add_right x x y) (g_add_right y x y))) ;
+
+# |x - y|^2 = (|x|^2 - <x, y>) + (-<y, x> + |y|^2)
+Schema square_of_difference (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (g_add_right(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g x (gadd H y z)) (gadd K (g x y) (g x z))))
+    (x : (el H)) (y : (el H))
+    : (Id (el K) (g (gadd H x (gneg H y)) (gadd H x (gneg H y))) (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (gneg K (g y x)) (g y y)))) :=
+  (eq_trans (el K) (g (gadd H x (gneg H y)) (gadd H x (gneg H y))) (gadd K (gadd K (g x x) (g x (gneg H y))) (gadd K (g (gneg H y) x) (g (gneg H y) (gneg H y)))) (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (gneg K (g y x)) (g y y)))
+    (square_of_sum H K g g_add_left g_add_right x (gneg H y))
+    (group_add_eq K (gadd K (g x x) (g x (gneg H y))) (gadd K (g x x) (gneg K (g x y))) (gadd K (g (gneg H y) x) (g (gneg H y) (gneg H y))) (gadd K (gneg K (g y x)) (g y y)) (eq_map (el K) (el K) (u. (gadd K (g x x) u)) (g x (gneg H y)) (gneg K (g x y)) (group_hom_neg H K (u. (g x u)) (u. v. (g_add_right x u v)) y)) 
+      (group_add_eq K (g (gneg H y) x) (gneg K (g y x)) (g (gneg H y) (gneg H y)) (g y y) (group_hom_neg H K (u. (g u x)) (u. v. (g_add_left u v x)) y) 
+      (eq_trans (el K) (g (gneg H y) (gneg H y)) (gneg K (g y (gneg H y))) (g y y)
+        (group_hom_neg H K (u. (g u (gneg H y))) (u. v. (g_add_left u v (gneg H y))) y)
+        (eq_trans (el K) (gneg K (g y (gneg H y))) (gneg K (gneg K (g y y))) (g y y)
+          (group_neg_eq K (g y (gneg H y)) (gneg K (g y y)) (group_hom_neg H K (u. (g y u)) (u. v. (g_add_right y u v)) y))
+          (group_neg_neg K (g y y))))))) ;
+
+# The parallelogram identity, one direction of Proposition 7.1.11: |x - y|^2 + |x + y|^2 = 2 |x|^2 + 2 |y|^2
+Schema parallelogram (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (g_add_right(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g x (gadd H y z)) (gadd K (g x y) (g x z))))
+    (x : (el H)) (y : (el H))
+    : (Id (el K) (gadd K (g (gadd H x (gneg H y)) (gadd H x (gneg H y))) (g (gadd H x y) (gadd H x y))) (gadd K (gadd K (g x x) (g x x)) (gadd K (g y y) (g y y)))) :=
+  (eq_trans (el K) (gadd K (g (gadd H x (gneg H y)) (gadd H x (gneg H y))) (g (gadd H x y) (gadd H x y))) (gadd K (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (gneg K (g y x)) (g y y))) (gadd K (gadd K (g x x) (g x y)) (gadd K (g y x) (g y y)))) (gadd K (gadd K (g x x) (g x x)) (gadd K (g y y) (g y y)))
+    (group_add_eq K (g (gadd H x (gneg H y)) (gadd H x (gneg H y))) (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (gneg K (g y x)) (g y y))) (g (gadd H x y) (gadd H x y)) (gadd K (gadd K (g x x) (g x y)) (gadd K (g y x) (g y y))) (square_of_difference H K g g_add_left g_add_right x y) (square_of_sum H K g g_add_left g_add_right x y))
+    (eq_trans (el K) (gadd K (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (gneg K (g y x)) (g y y))) (gadd K (gadd K (g x x) (g x y)) (gadd K (g y x) (g y y)))) (gadd K (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (g x x) (g x y))) (gadd K (gadd K (gneg K (g y x)) (g y y)) (gadd K (g y x) (g y y)))) (gadd K (gadd K (g x x) (g x x)) (gadd K (g y y) (g y y)))
+      (group_medial K (gadd K (g x x) (gneg K (g x y))) (gadd K (gneg K (g y x)) (g y y)) (gadd K (g x x) (g x y)) (gadd K (g y x) (g y y)))
+      (group_add_eq K (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (g x x) (g x y))) (gadd K (g x x) (g x x)) (gadd K (gadd K (gneg K (g y x)) (g y y)) (gadd K (g y x) (g y y))) (gadd K (g y y) (g y y)) 
+      (eq_trans (el K) (gadd K (gadd K (g x x) (gneg K (g x y))) (gadd K (g x x) (g x y))) (gadd K (gadd K (g x x) (g x x)) (gadd K (gneg K (g x y)) (g x y))) (gadd K (g x x) (g x x))
+        (group_medial K (g x x) (gneg K (g x y)) (g x x) (g x y))
+        (eq_trans (el K) (gadd K (gadd K (g x x) (g x x)) (gadd K (gneg K (g x y)) (g x y))) (gadd K (gadd K (g x x) (g x x)) (gzero K)) (gadd K (g x x) (g x x))
+          (eq_map (el K) (el K) (u. (gadd K (gadd K (g x x) (g x x)) u)) (gadd K (gneg K (g x y)) (g x y)) (gzero K) (gneg_left K (g x y)))
+          (group_zero_right K (gadd K (g x x) (g x x))))) 
+      (eq_trans (el K) (gadd K (gadd K (gneg K (g y x)) (g y y)) (gadd K (g y x) (g y y))) (gadd K (gadd K (gneg K (g y x)) (g y x)) (gadd K (g y y) (g y y))) (gadd K (g y y) (g y y))
+        (group_medial K (gneg K (g y x)) (g y y) (g y x) (g y y))
+        (eq_trans (el K) (gadd K (gadd K (gneg K (g y x)) (g y x)) (gadd K (g y y) (g y y))) (gadd K (gzero K) (gadd K (g y y) (g y y))) (gadd K (g y y) (g y y))
+          (eq_map (el K) (el K) (u. (gadd K u (gadd K (g y y) (g y y)))) (gadd K (gneg K (g y x)) (g y x)) (gzero K) (gneg_left K (g y x)))
+          (gzero_left K (gadd K (g y y) (g y y)))))))) ;
+
+# x is orthogonal to y if and only if y is orthogonal to x
+Schema orthogonal_symmetric (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (conj(a : (el K)) : (el K)) (conj_zero : (Id (el K) (conj (gzero K)) (gzero K)))
+    (g_conj(x : (el H)) (y : (el H)) : (Id (el K) (g x y) (conj (g y x))))
+    (x : (el H)) (y : (el H)) (e : (Id (el K) (g x y) (gzero K)))
+    : (Id (el K) (g y x) (gzero K)) :=
+  (eq_trans (el K) (g y x) (conj (g x y)) (gzero K)
+    (g_conj y x)
+    (eq_trans (el K) (conj (g x y)) (conj (gzero K)) (gzero K)
+      (eq_map (el K) (el K) conj (g x y) (gzero K) e)
+      conj_zero)) ;
+
+# Pythagoras, Proposition 7.2.2 (b)
+Schema pythagoras (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (g_add_right(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g x (gadd H y z)) (gadd K (g x y) (g x z))))
+    (conj(a : (el K)) : (el K)) (conj_zero : (Id (el K) (conj (gzero K)) (gzero K)))
+    (g_conj(x : (el H)) (y : (el H)) : (Id (el K) (g x y) (conj (g y x))))
+    (x : (el H)) (y : (el H)) (e : (Id (el K) (g x y) (gzero K)))
+    : (Id (el K) (g (gadd H x y) (gadd H x y)) (gadd K (g x x) (g y y))) :=
+  (eq_trans (el K) (g (gadd H x y) (gadd H x y)) (gadd K (gadd K (g x x) (g x y)) (gadd K (g y x) (g y y))) (gadd K (g x x) (g y y))
+    (square_of_sum H K g g_add_left g_add_right x y)
+    (group_add_eq K (gadd K (g x x) (g x y)) (g x x) (gadd K (g y x) (g y y)) (g y y) 
+      (eq_trans (el K) (gadd K (g x x) (g x y)) (gadd K (g x x) (gzero K)) (g x x)
+        (eq_map (el K) (el K) (u. (gadd K (g x x) u)) (g x y) (gzero K) e)
+        (group_zero_right K (g x x))) 
+      (eq_trans (el K) (gadd K (g y x) (g y y)) (gadd K (gzero K) (g y y)) (g y y)
+        (eq_map (el K) (el K) (u. (gadd K u (g y y))) (g y x) (gzero K) (orthogonal_symmetric H K g conj conj_zero g_conj x y e))
+        (gzero_left K (g y y))))) ;
+
+# x is orthogonal to every element of A
+abbrevFm perp (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K)) (A(x : (el H)) : prop) (x : (el H)) :=
+  (Forall (a : (el H)) -> (Forall (h : (A a)) -> (Id (el K) (g x a) (gzero K)))) ;
+
+# The orthogonal complement of any A is a subspace, Proposition 7.2.2 (d) without the closedness.
+Schema perp_add (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (A(x : (el H)) : prop) (x : (el H)) (y : (el H)) (p : (perp H K g (u. (A u)) x)) (q : (perp H K g (u. (A u)) y))
+    : (perp H K g (u. (A u)) (gadd H x y)) :=
+  (fn (a : (el H)) => (fn (h : (A a)) =>
+    (eq_trans (el K) (g (gadd H x y) a) (gadd K (g x a) (g y a)) (gzero K)
+      (g_add_left x y a)
+      (eq_trans (el K) (gadd K (g x a) (g y a)) (gadd K (gzero K) (gzero K)) (gzero K)
+        (group_add_eq K (g x a) (gzero K) (g y a) (gzero K) ((p a) h) ((q a) h))
+        (gzero_left K (gzero K)))))) ;
+
+Schema perp_zero (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (A(x : (el H)) : prop) 
+    : (perp H K g (u. (A u)) (gzero H)) :=
+  (fn (a : (el H)) => (fn (h : (A a)) =>
+    (group_hom_zero H K (u. (g u a)) (u. v. (g_add_left u v a))))) ;
+
+Schema perp_scale (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (scaleH(c : (el K)) (x : (el H)) : (el H)) (scaleK(c : (el K)) (a : (el K)) : (el K))
+    (conj(a : (el K)) : (el K))
+    (scale_zero(c : (el K)) : (Id (el K) (scaleK c (gzero K)) (gzero K)))
+    (g_scale_left(c : (el K)) (x : (el H)) (y : (el H)) : (Id (el K) (g (scaleH c x) y) (scaleK (conj c) (g x y))))
+    (A(x : (el H)) : prop) (c : (el K)) (x : (el H)) (p : (perp H K g (u. (A u)) x))
+    : (perp H K g (u. (A u)) (scaleH c x)) :=
+  (fn (a : (el H)) => (fn (h : (A a)) =>
+    (eq_trans (el K) (g (scaleH c x) a) (scaleK (conj c) (g x a)) (gzero K)
+      (g_scale_left c x a)
+      (eq_trans (el K) (scaleK (conj c) (g x a)) (scaleK (conj c) (gzero K)) (gzero K)
+        (eq_map (el K) (el K) (r. (scaleK (conj c) r)) (g x a) (gzero K) ((p a) h))
+        (scale_zero (conj c)))))) ;
+
+# A is contained in the complement of its complement, Proposition 7.2.2 (e).
+Schema perp_perp (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (conj(a : (el K)) : (el K)) (conj_zero : (Id (el K) (conj (gzero K)) (gzero K)))
+    (g_conj(x : (el H)) (y : (el H)) : (Id (el K) (g x y) (conj (g y x))))
+    (A(x : (el H)) : prop) (x : (el H)) (m : (A x))
+    : (perp H K g (u. (perp H K g (u. (A u)) u)) x) :=
+  (fn (a : (el H)) => (fn (h : (perp H K g (u. (A u)) a)) =>
+    (orthogonal_symmetric H K g conj conj_zero g_conj a x ((h x) m)))) ;
+
+# The uniqueness in Theorem 7.2.4 (b): x = u + w with u in M and w orthogonal to M in at most one way. The notes compare
+# distances; here the difference u - u' = w' - w is orthogonal to itself. That such u and w exist needs completeness.
+Schema decomposition_unique (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (g_definite(x : (el H)) (e : (Id (el K) (g x x) (gzero K))) : (Id (el H) x (gzero H)))
+    (M(x : (el H)) : prop) (M_sub(x : (el H)) (y : (el H)) (p : (M x)) (q : (M y)) : (M (gadd H x (gneg H y))))
+    (u : (el H)) (w : (el H)) (u' : (el H)) (w' : (el H)) (u_in : (M u)) (w_in : (perp H K g (u. (M u)) w)) (u'_in : (M u')) (w'_in : (perp H K g (u. (M u)) w'))
+    (e : (Id (el H) (gadd H u w) (gadd H u' w')))
+    : (Id (el H) u u') :=
+  (group_sub_zero H u u' (g_definite (gadd H u (gneg H u'))
+      (eq_trans (el K) (g (gadd H u (gneg H u')) (gadd H u (gneg H u'))) (g (gadd H w' (gneg H w)) (gadd H u (gneg H u'))) (gzero K)
+        (eq_map (el H) (el K) (t. (g t (gadd H u (gneg H u')))) (gadd H u (gneg H u')) (gadd H w' (gneg H w)) (group_exchange H u w u' w' e))
+        (eq_trans (el K) (g (gadd H w' (gneg H w)) (gadd H u (gneg H u'))) (gadd K (g w' (gadd H u (gneg H u'))) (gneg K (g w (gadd H u (gneg H u'))))) (gzero K)
+          (group_hom_sub H K (t. (g t (gadd H u (gneg H u')))) (s. t. (g_add_left s t (gadd H u (gneg H u')))) w' w)
+          (eq_trans (el K) (gadd K (g w' (gadd H u (gneg H u'))) (gneg K (g w (gadd H u (gneg H u'))))) (gadd K (g w (gadd H u (gneg H u'))) (gneg K (g w (gadd H u (gneg H u'))))) (gzero K)
+            (group_add_eq K (g w' (gadd H u (gneg H u'))) (g w (gadd H u (gneg H u'))) (gneg K (g w (gadd H u (gneg H u')))) (gneg K (g w (gadd H u (gneg H u')))) (eq_trans (el K) (g w' (gadd H u (gneg H u'))) (gzero K) (g w (gadd H u (gneg H u'))) ((w'_in (gadd H u (gneg H u'))) (M_sub u u' u_in u'_in)) (eq_sym (el K) (g w (gadd H u (gneg H u'))) (gzero K) ((w_in (gadd H u (gneg H u'))) (M_sub u u' u_in u'_in)))) (refl (gneg K (g w (gadd H u (gneg H u'))))))
+            (group_neg_right K (g w (gadd H u (gneg H u'))))))))) ;
+
+Schema decomposition_unique_complement (H : AbelianGroup) (K : AbelianGroup) (g(x : (el H)) (y : (el H)) : (el K))
+    (g_add_left(x : (el H)) (y : (el H)) (z : (el H)) : (Id (el K) (g (gadd H x y) z) (gadd K (g x z) (g y z))))
+    (g_definite(x : (el H)) (e : (Id (el K) (g x x) (gzero K))) : (Id (el H) x (gzero H)))
+    (M(x : (el H)) : prop) (M_sub(x : (el H)) (y : (el H)) (p : (M x)) (q : (M y)) : (M (gadd H x (gneg H y))))
+    (u : (el H)) (w : (el H)) (u' : (el H)) (w' : (el H)) (u_in : (M u)) (w_in : (perp H K g (u. (M u)) w)) (u'_in : (M u')) (w'_in : (perp H K g (u. (M u)) w'))
+    (e : (Id (el H) (gadd H u w) (gadd H u' w')))
+    : (Id (el H) w w') :=
+  (group_cancel H u w w'
+    (eq_trans (el H) (gadd H u w) (gadd H u' w') (gadd H u w')
+      e
+      (eq_map (el H) (el H) (u. (gadd H u w')) u' u (eq_sym (el H) u u' (decomposition_unique H K g g_add_left g_definite (x. (M x)) M_sub u w u' w' u_in w_in u'_in w'_in e))))) ;
