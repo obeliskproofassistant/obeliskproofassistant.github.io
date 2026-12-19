@@ -1,0 +1,37 @@
+# texts/schroedinger/telescope.obt
+# From chapter 3 of the author's thesis on Schroedinger operators (#8468), the proof of the Lie-Trotter product formula:
+#   F^n f - T^n f = sum over j < n of F^(n-1-j) (F - T) T^j f
+# for an additive F and any T on an abelian group. F and T need not commute.
+#
+# The sum is written by recursion, telescope(0) = 0 and telescope(n + 1) = F(telescope(n)) + (F - T) T^n f.
+# The estimate of the sum and the limit, which make the proof of the product formula, are NOT formalised.
+use "../common/abelian_group.obt";
+
+# f, applied n times to x
+abbrevTerm iterate (X : type) (f(x : X) : X) (n : Nat) (x : X) : X := (nat_rec (k. X) x (k. y. (f y)) n) ;
+
+abbrevTerm telescope (X : AbelianGroup) (F(x : (el X)) : (el X)) (T(x : (el X)) : (el X)) (f : (el X)) (n : Nat) : (el X) :=
+  (nat_rec (k. (el X)) (gzero X) (k. s. (gadd X (F s) (gadd X (F (iterate (el X) T k f)) (gneg X (T (iterate (el X) T k f)))))) n) ;
+
+Schema telescoping (X : AbelianGroup) (F(x : (el X)) : (el X)) (T(x : (el X)) : (el X))
+    (F_add(x : (el X)) (y : (el X)) : (Id (el X) (F (gadd X x y)) (gadd X (F x) (F y)))) (f : (el X)) (n : Nat)
+    : (Id (el X) (gadd X (iterate (el X) F n f) (gneg X (iterate (el X) T n f))) (telescope X F T f n)) :=
+  (nat_rec (n. (Id (el X) (gadd X (iterate (el X) F n f) (gneg X (iterate (el X) T n f))) (telescope X F T f n)))
+    (group_neg_right X f)
+    (n. ih.
+    (eq_trans (el X) (gadd X (F (iterate (el X) F n f)) (gneg X (T (iterate (el X) T n f)))) (gadd X (gadd X (F (iterate (el X) F n f)) (gneg X (F (iterate (el X) T n f)))) (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f))))) (gadd X (F (telescope X F T f n)) (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f)))))
+      (eq_sym (el X) (gadd X (gadd X (F (iterate (el X) F n f)) (gneg X (F (iterate (el X) T n f)))) (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f))))) (gadd X (F (iterate (el X) F n f)) (gneg X (T (iterate (el X) T n f)))) (group_sub_split X (F (iterate (el X) F n f)) (F (iterate (el X) T n f)) (T (iterate (el X) T n f))))
+      (eq_trans (el X) (gadd X (gadd X (F (iterate (el X) F n f)) (gneg X (F (iterate (el X) T n f)))) (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f))))) (gadd X (F (gadd X (iterate (el X) F n f) (gneg X (iterate (el X) T n f)))) (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f))))) (gadd X (F (telescope X F T f n)) (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f)))))
+        (eq_map (el X) (el X) (u. (gadd X u (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f)))))) (gadd X (F (iterate (el X) F n f)) (gneg X (F (iterate (el X) T n f)))) (F (gadd X (iterate (el X) F n f) (gneg X (iterate (el X) T n f)))) (eq_sym (el X) (F (gadd X (iterate (el X) F n f) (gneg X (iterate (el X) T n f)))) (gadd X (F (iterate (el X) F n f)) (gneg X (F (iterate (el X) T n f)))) (group_hom_sub X X F F_add (iterate (el X) F n f) (iterate (el X) T n f))))
+        (eq_map (el X) (el X) (u. (gadd X (F u) (gadd X (F (iterate (el X) T n f)) (gneg X (T (iterate (el X) T n f)))))) (gadd X (iterate (el X) F n f) (gneg X (iterate (el X) T n f))) (telescope X F T f n) ih))))
+    n) ;
+
+# If F and T agree on every T^j f, then F^n f = T^n f.
+Schema powers_agree (X : type) (F(x : X) : X) (T(x : X) : X) (f : X)
+    (e(k : Nat) : (Id X (F (iterate X T k f)) (T (iterate X T k f)))) (n : Nat)
+    : (Id X (iterate X F n f) (iterate X T n f)) :=
+  (nat_rec (n. (Id X (iterate X F n f) (iterate X T n f))) (refl f) (n. ih.
+    (eq_trans X (F (iterate X F n f)) (F (iterate X T n f)) (T (iterate X T n f))
+      (eq_map X X F (iterate X F n f) (iterate X T n f) ih)
+      (e n)))
+    n) ;
