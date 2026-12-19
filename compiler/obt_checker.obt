@@ -1225,12 +1225,29 @@ Type Err
     (m : (List Nat)) |- (unsolved m) : Err ;
 End ;
 
-# what obt_checker.ML keeps in references: the counter of new names and the steps
+# Context of obt_checker.ML: x : A, and the premises of the rule that is being declared
+Type Context
+  Formation
+    Context : type ;
+  Introduction
+    (vars : (List (Prod (List Nat) Tm))) (pars : (List Premise)) |- (context vars pars) : Context ;
+End ;
+
+# Inferred of obt_checker.ML: what `infer` answered for a context and a term, a type or an error
+Type Inferred
+  Formation
+    Inferred : type ;
+  Introduction
+    (ctx : Context) (t : Tm) (a : Tm) |- (hasType ctx t a) : Inferred ;
+    (ctx : Context) (t : Tm) (m : (List Nat)) |- (noType ctx t m) : Inferred ;
+End ;
+
+# what obt_checker.ML keeps in references: the counter of new names, the steps and the memory
 Type State
   Formation
     State : type ;
   Introduction
-    (c : Nat) (n : Nat) |- (st c n) : State ;
+    (c : Nat) (n : Nat) (r : (List Inferred)) |- (st c n r) : State ;
 End ;
 
 # Theory of obt_checker.ML
@@ -1240,14 +1257,6 @@ Type Theory
   Introduction
     (typings : (List Rule)) (equations : (List Rule)) (sorts : (List Rule)) (inclusions : (List Rule)) (theorems : (List (Prod (List Nat) Tm)))
       |- (theory typings equations sorts inclusions theorems) : Theory ;
-End ;
-
-# Context of obt_checker.ML: x : A, and the premises of the rule that is being declared
-Type Context
-  Formation
-    Context : type ;
-  Introduction
-    (vars : (List (Prod (List Nat) Tm))) (pars : (List Premise)) |- (context vars pars) : Context ;
 End ;
 
 # Verdict of obt_checker.ML
@@ -1329,14 +1338,14 @@ abbrevTerm stepLimit : Nat := (twice (twice (twice (twice (twice (plus (twice (t
 # step in obt_checker.ML
 Const step (s : State) (k (a1 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (step s (y1. (k y1)) (y1. y2. (h y1 y2))) : Ans ;
   Computation
-    (c : Nat) (n : Nat) (k (a1 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
-      |- (step (st c n) (y1. (k y1)) (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans (lt n stepLimit) (k (st c (succ n))) (h (obtError (append Nat mGaveUp (append Nat (decimal stepLimit) mSteps))) (st c n))) : Ans ;
+    (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
+      |- (step (st c n r) (y1. (k y1)) (y1. y2. (h y1 y2)))
+         =COMP= (ite Ans (lt n stepLimit) (k (st c (succ n) r)) (h (obtError (append Nat mGaveUp (append Nat (decimal stepLimit) mSteps))) (st c n r))) : Ans ;
 End ;
 
 Const stSteps (s : State) |- (stSteps s) : Nat ;
   Computation
-    (c : Nat) (n : Nat) |- (stSteps (st c n)) =COMP= n : Nat ;
+    (c : Nat) (n : Nat) (r : (List Inferred)) |- (stSteps (st c n r)) =COMP= n : Nat ;
 End ;
 
 # the steps are at the limit: an error is passed on, not caught
@@ -1368,19 +1377,86 @@ End ;
 
 # List.map fresh xs, with the counter of the state
 Const freshNames (xs : (List (List Nat))) (s : State) (k (a1 : (List (List Nat))) (a2 : State) : Ans) |- (freshNames xs s (y1. y2. (k y1 y2))) : Ans ;
-  and freshNamesOf (r : (Prod (List (List Nat)) Nat)) (n : Nat) (k (a1 : (List (List Nat))) (a2 : State) : Ans) |- (freshNamesOf r n (y1. y2. (k y1 y2))) : Ans ;
+  and freshNamesOf (p : (Prod (List (List Nat)) Nat)) (n : Nat) (r : (List Inferred)) (k (a1 : (List (List Nat))) (a2 : State) : Ans) |- (freshNamesOf p n r (y1. y2. (k y1 y2))) : Ans ;
   Computation
-    (xs : (List (List Nat))) (c : Nat) (n : Nat) (k (a1 : (List (List Nat))) (a2 : State) : Ans) |- (freshNames xs (st c n) (y1. y2. (k y1 y2))) =COMP= (freshNamesOf (freshAll xs c) n (y1. y2. (k y1 y2))) : Ans ;
-    (ys : (List (List Nat))) (c : Nat) (n : Nat) (k (a1 : (List (List Nat))) (a2 : State) : Ans) |- (freshNamesOf (pair (List (List Nat)) Nat ys c) n (y1. y2. (k y1 y2))) =COMP= (k ys (st c n)) : Ans ;
+    (xs : (List (List Nat))) (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : (List (List Nat))) (a2 : State) : Ans) |- (freshNames xs (st c n r) (y1. y2. (k y1 y2))) =COMP= (freshNamesOf (freshAll xs c) n r (y1. y2. (k y1 y2))) : Ans ;
+    (ys : (List (List Nat))) (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : (List (List Nat))) (a2 : State) : Ans) |- (freshNamesOf (pair (List (List Nat)) Nat ys c) n r (y1. y2. (k y1 y2))) =COMP= (k ys (st c n r)) : Ans ;
 End ;
 
 # subst, with the counter of the state; nothing to put in: the term itself
 Const substS (sub : (List (Prod (List Nat) Tm))) (t : Tm) (s : State) (k (a1 : Tm) (a2 : State) : Ans) |- (substS sub t s (y1. y2. (k y1 y2))) : Ans ;
-  and substOf (r : (Prod Tm Nat)) (n : Nat) (k (a1 : Tm) (a2 : State) : Ans) |- (substOf r n (y1. y2. (k y1 y2))) : Ans ;
+  and substOf (p : (Prod Tm Nat)) (n : Nat) (r : (List Inferred)) (k (a1 : Tm) (a2 : State) : Ans) |- (substOf p n r (y1. y2. (k y1 y2))) : Ans ;
   Computation
-    (t : Tm) (c : Nat) (n : Nat) (k (a1 : Tm) (a2 : State) : Ans) |- (substS (nil (Prod (List Nat) Tm)) t (st c n) (y1. y2. (k y1 y2))) =COMP= (k t (st c n)) : Ans ;
-    (e : (Prod (List Nat) Tm)) (sub : (List (Prod (List Nat) Tm))) (t : Tm) (c : Nat) (n : Nat) (k (a1 : Tm) (a2 : State) : Ans) |- (substS (cons (Prod (List Nat) Tm) e sub) t (st c n) (y1. y2. (k y1 y2))) =COMP= (substOf (subst (cons (Prod (List Nat) Tm) e sub) c t) n (y1. y2. (k y1 y2))) : Ans ;
-    (t : Tm) (c : Nat) (n : Nat) (k (a1 : Tm) (a2 : State) : Ans) |- (substOf (pair Tm Nat t c) n (y1. y2. (k y1 y2))) =COMP= (k t (st c n)) : Ans ;
+    (t : Tm) (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : Tm) (a2 : State) : Ans) |- (substS (nil (Prod (List Nat) Tm)) t (st c n r) (y1. y2. (k y1 y2))) =COMP= (k t (st c n r)) : Ans ;
+    (e : (Prod (List Nat) Tm)) (sub : (List (Prod (List Nat) Tm))) (t : Tm) (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : Tm) (a2 : State) : Ans) |- (substS (cons (Prod (List Nat) Tm) e sub) t (st c n r) (y1. y2. (k y1 y2))) =COMP= (substOf (subst (cons (Prod (List Nat) Tm) e sub) c t) n r (y1. y2. (k y1 y2))) : Ans ;
+    (t : Tm) (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : Tm) (a2 : State) : Ans) |- (substOf (pair Tm Nat t c) n r (y1. y2. (k y1 y2))) =COMP= (k t (st c n r)) : Ans ;
+End ;
+
+# sameTyped, samePremise, sameContext in obt_checker.ML
+Const sameTyped (xs : (List (Prod (List Nat) Tm))) (ys : (List (Prod (List Nat) Tm))) |- (sameTyped xs ys) : Bool ;
+  Computation
+    (sameTyped (nil (Prod (List Nat) Tm)) (nil (Prod (List Nat) Tm))) =COMP= true : Bool ;
+    (q : (Prod (List Nat) Tm)) (ys : (List (Prod (List Nat) Tm))) |- (sameTyped (nil (Prod (List Nat) Tm)) (cons (Prod (List Nat) Tm) q ys)) =COMP= false : Bool ;
+    (p : (Prod (List Nat) Tm)) (xs : (List (Prod (List Nat) Tm))) |- (sameTyped (cons (Prod (List Nat) Tm) p xs) (nil (Prod (List Nat) Tm))) =COMP= false : Bool ;
+    (x : (List Nat)) (a : Tm) (xs : (List (Prod (List Nat) Tm))) (y : (List Nat)) (b : Tm) (ys : (List (Prod (List Nat) Tm)))
+      |- (sameTyped (cons (Prod (List Nat) Tm) (pair (List Nat) Tm x a) xs) (cons (Prod (List Nat) Tm) (pair (List Nat) Tm y b) ys))
+         =COMP= (andb (eqName x y) (andb (same a b) (sameTyped xs ys))) : Bool ;
+End ;
+
+Const samePremises (ps : (List Premise)) (qs : (List Premise)) |- (samePremises ps qs) : Bool ;
+  Computation
+    (samePremises (nil Premise) (nil Premise)) =COMP= true : Bool ;
+    (q : Premise) (qs : (List Premise)) |- (samePremises (nil Premise) (cons Premise q qs)) =COMP= false : Bool ;
+    (p : Premise) (ps : (List Premise)) |- (samePremises (cons Premise p ps) (nil Premise)) =COMP= false : Bool ;
+    (m : (List Nat)) (xs : (List (Prod (List Nat) Tm))) (a : Tm) (ps : (List Premise)) (n : (List Nat)) (ys : (List (Prod (List Nat) Tm))) (b : Tm) (qs : (List Premise))
+      |- (samePremises (cons Premise (premise m xs a) ps) (cons Premise (premise n ys b) qs))
+         =COMP= (andb (eqName m n) (andb (sameTyped xs ys) (andb (same a b) (samePremises ps qs)))) : Bool ;
+End ;
+
+Const sameContext (c : Context) (d : Context) |- (sameContext c d) : Bool ;
+  Computation
+    (v : (List (Prod (List Nat) Tm))) (p : (List Premise)) (w : (List (Prod (List Nat) Tm))) (q : (List Premise))
+      |- (sameContext (context v p) (context w q)) =COMP= (andb (sameTyped v w) (samePremises p q)) : Bool ;
+End ;
+
+# remember in obt_checker.ML: the last answers, the newest first
+Const firstInferred (n : Nat) (l : (List Inferred)) |- (firstInferred n l) : (List Inferred) ;
+  Computation
+    (l : (List Inferred)) |- (firstInferred 0 l) =COMP= (nil Inferred) : (List Inferred) ;
+    (n : Nat) |- (firstInferred (succ n) (nil Inferred)) =COMP= (nil Inferred) : (List Inferred) ;
+    (n : Nat) (i : Inferred) (l : (List Inferred)) |- (firstInferred (succ n) (cons Inferred i l)) =COMP= (cons Inferred i (firstInferred n l)) : (List Inferred) ;
+End ;
+
+Const remember (i : Inferred) (s : State) |- (remember i s) : State ;
+  Computation
+    (i : Inferred) (c : Nat) (n : Nat) (r : (List Inferred)) |- (remember i (st c n r)) =COMP= (st c n (firstInferred 100 (cons Inferred i r))) : State ;
+End ;
+
+# a handler in infer: ObtError is remembered, Unsolved is not
+Const rememberError (ctx : Context) (t : Tm) (e : Err) (s : State) |- (rememberError ctx t e s) : State ;
+  Computation
+    (ctx : Context) (t : Tm) (m : (List Nat)) (s : State) |- (rememberError ctx t (obtError m) s) =COMP= (remember (noType ctx t m) s) : State ;
+    (ctx : Context) (t : Tm) (m : (List Nat)) (s : State) |- (rememberError ctx t (unsolved m) s) =COMP= s : State ;
+End ;
+
+# recall in obt_checker.ML, on the memory of the state
+Const recall (ctx : Context) (t : Tm) (s : State) |- (recall ctx t s) : (Option Inferred) ;
+  and recallIn (ctx : Context) (t : Tm) (l : (List Inferred)) |- (recallIn ctx t l) : (Option Inferred) ;
+  Computation
+    (ctx : Context) (t : Tm) (c : Nat) (n : Nat) (r : (List Inferred)) |- (recall ctx t (st c n r)) =COMP= (recallIn ctx t r) : (Option Inferred) ;
+    (ctx : Context) (t : Tm) |- (recallIn ctx t (nil Inferred)) =COMP= (none Inferred) : (Option Inferred) ;
+    (ctx : Context) (t : Tm) (c : Context) (u : Tm) (a : Tm) (l : (List Inferred))
+      |- (recallIn ctx t (cons Inferred (hasType c u a) l))
+         =COMP= (ite (Option Inferred) (andb (same u t) (sameContext c ctx)) (some Inferred (hasType c u a)) (recallIn ctx t l)) : (Option Inferred) ;
+    (ctx : Context) (t : Tm) (c : Context) (u : Tm) (m : (List Nat)) (l : (List Inferred))
+      |- (recallIn ctx t (cons Inferred (noType c u m) l))
+         =COMP= (ite (Option Inferred) (andb (same u t) (sameContext c ctx)) (some Inferred (noType c u m)) (recallIn ctx t l)) : (Option Inferred) ;
+End ;
+
+# memory := []: the theory changes
+Const forget (s : State) |- (forget s) : State ;
+  Computation
+    (c : Nat) (n : Nat) (r : (List Inferred)) |- (forget (st c n r)) =COMP= (st c n (nil Inferred)) : State ;
 End ;
 
 # ListPair.zip (xs, ts)
@@ -1957,6 +2033,7 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
   and included (th : Theory) (ctx : Context) (a : Tm) (b : Tm) (s : State) (k (a1 : Bool) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (included th ctx a b s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and includedAny (th : Theory) (ctx : Context) (ws : (List Tm)) (b : Tm) (s : State) (k (a1 : Bool) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (includedAny th ctx ws b s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and infer (th : Theory) (ctx : Context) (t : Tm) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (infer th ctx t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
+  and inferRecalled (th : Theory) (ctx : Context) (t : Tm) (o : (Option Inferred)) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (inferRecalled th ctx t o s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and check (th : Theory) (ctx : Context) (t : Tm) (a : Tm) (s : State) (k (a1 : Unit) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (check th ctx t a s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and checkFailed (th : Theory) (ctx : Context) (t : Tm) (a : Tm) (e : Err) (s : State) (k (a1 : Unit) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (checkFailed th ctx t a e s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and checkIncluded (th : Theory) (ctx : Context) (t : Tm) (a : Tm) (m : (List Nat)) (r : Bool) (s : State) (k (a1 : Unit) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (checkIncluded th ctx t a m r s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
@@ -2188,7 +2265,16 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
          =COMP= (equal th ctx w b s (c. s1. (ite Ans c (k true s1) (included th ctx w b s1 (d. s2. (ite Ans d (k true s2) (includedAny th ctx ws b s2 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))))) (y1. y2. (h y1 y2))))) (y1. y2. (h y1 y2))) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (infer th ctx t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (derive th ctx t (none Tm) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
+         =COMP= (inferRecalled th ctx t (recall ctx t s) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
+    (th : Theory) (ctx : Context) (t : Tm) (c : Context) (u : Tm) (a : Tm) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
+      |- (inferRecalled th ctx t (some Inferred (hasType c u a)) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
+         =COMP= (k a s) : Ans ;
+    (th : Theory) (ctx : Context) (t : Tm) (c : Context) (u : Tm) (m : (List Nat)) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
+      |- (inferRecalled th ctx t (some Inferred (noType c u m)) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
+         =COMP= (h (obtError m) s) : Ans ;
+    (th : Theory) (ctx : Context) (t : Tm) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
+      |- (inferRecalled th ctx t (none Inferred) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
+         =COMP= (derive th ctx t (none Tm) s (a. s1. (k a (remember (hasType ctx t a) s1))) (e. s1. (h e (rememberError ctx t e s1)))) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (a : Tm) (s : State) (k (a1 : Unit) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (check th ctx t a s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (derive th ctx t (some Tm a) s (x. s1. (k unit s1)) (e. s1. (checkFailed th ctx t a e s1 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))))) : Ans ;
@@ -2197,7 +2283,7 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
          =COMP= (h (unsolved m) s) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (a : Tm) (m : (List Nat)) (s : State) (k (a1 : Unit) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (checkFailed th ctx t a (obtError m) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans (orb (atLimit s) (notb (isWide th a))) (h (obtError m) s) (derive th ctx t (none Tm) s (b. s1. (included th ctx b a s1 (c. s2. (checkIncluded th ctx t a m c s2 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (e. s2. (onError e s2 (checkIncluded th ctx t a m false s2 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2)))))) (e. s1. (onError e s1 (checkIncluded th ctx t a m false s1 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2)))))) : Ans ;
+         =COMP= (ite Ans (orb (atLimit s) (notb (isWide th a))) (h (obtError m) s) (infer th ctx t s (b. s1. (included th ctx b a s1 (c. s2. (checkIncluded th ctx t a m c s2 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (e. s2. (onError e s2 (checkIncluded th ctx t a m false s2 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2)))))) (e. s1. (onError e s1 (checkIncluded th ctx t a m false s1 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2)))))) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (a : Tm) (m : (List Nat)) (r : Bool) (s : State) (k (a1 : Unit) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (checkIncluded th ctx t a m r s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (ite Ans r (k unit s) (reduce th ctx t s (o. s1. (checkReduced th ctx a m o s1 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) : Ans ;
@@ -2332,7 +2418,7 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
          =COMP= (freshNames (ite (List (List Nat)) (eqNat (length (List Nat) xs) (length (Prod (List Nat) Tm) params)) xs (paramNames params)) s (ys. s1. (underFold ctx (fstSS ss) params ys (zipSub (paramNames params) (toVarList ys)) s1 (c. s2. (substS (zipSub xs (toVarList ys)) body s2 (u. s3. (substS (zipSub (paramNames params) (toVarList ys)) ty s3 (a. s4. (instantiate (fstSS ss) a s4 (b. s5. (check th c u b s5 (z. s6. (k true ss stuck s6)) (e. s9. (onUnsolved e s9 (k false ss stuck s9) (y1. y2. (h y1 y2)))))) (e. s5. (onUnsolved e s5 (premiseTyped th c ys a u ss stuck s5 (y1. y2. y3. y4. (k y1 y2 y3 y4)) (e. s9. (onUnsolved e s9 (k false ss stuck s9) (y1. y2. (h y1 y2))))) (e. s9. (onUnsolved e s9 (k false ss stuck s9) (y1. y2. (h y1 y2)))))))))))) (e. s9. (onUnsolved e s9 (k false ss stuck s9) (y1. y2. (h y1 y2))))))) : Ans ;
     (th : Theory) (ctx : Context) (ys : (List (List Nat))) (a : Tm) (u : Tm) (ss : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (stuck : (Option (List Nat))) (s : State) (k (a1 : Bool) (a2 : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (a3 : (Option (List Nat))) (a4 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (premiseTyped th ctx ys a u ss stuck s (y1. y2. y3. y4. (k y1 y2 y3 y4)) (y1. y2. (h y1 y2)))
-         =COMP= (derive th ctx u (none Tm) s (b. s1. (fit th ctx ys a b ss s1 (o. s2. (typedFitted th ctx ys a u b o ss stuck s2 (y1. y2. y3. y4. (k y1 y2 y3 y4)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (e. s1. (typedFailed e ss stuck s1 (y1. y2. y3. y4. (k y1 y2 y3 y4)) (y1. y2. (h y1 y2))))) : Ans ;
+         =COMP= (infer th ctx u s (b. s1. (fit th ctx ys a b ss s1 (o. s2. (typedFitted th ctx ys a u b o ss stuck s2 (y1. y2. y3. y4. (k y1 y2 y3 y4)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (e. s1. (typedFailed e ss stuck s1 (y1. y2. y3. y4. (k y1 y2 y3 y4)) (y1. y2. (h y1 y2))))) : Ans ;
     (m : (List Nat)) (ss : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (stuck : (Option (List Nat))) (s : State) (k (a1 : Bool) (a2 : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (a3 : (Option (List Nat))) (a4 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (typedFailed (obtError m) ss stuck s (y1. y2. y3. y4. (k y1 y2 y3 y4)) (y1. y2. (h y1 y2)))
          =COMP= (k false ss (some (List Nat) m) s) : Ans ;
@@ -2552,9 +2638,10 @@ Const hasFormation (secs : (List (Prod (List Nat) (List Rule)))) |- (hasFormatio
       =COMP= (orb (andb (eqName n wFormation) (notb (isNoRule rs))) (hasFormation secs)) : Bool ;
 End ;
 
-Const resetSteps (s : State) |- (resetSteps s) : State ;
+# attempt in obt_checker.ML: no steps yet, and nothing remembered
+Const startAttempt (s : State) |- (startAttempt s) : State ;
   Computation
-    (c : Nat) (n : Nat) |- (resetSteps (st c n)) =COMP= (st c 0) : State ;
+    (c : Nat) (n : Nat) (r : (List Inferred)) |- (startAttempt (st c n r)) =COMP= (st c 0 (nil Inferred)) : State ;
 End ;
 
 Const withRule (rs : (List Rule)) (q : Rule) |- (withRule rs q) : (List Rule) ;
@@ -2739,7 +2826,7 @@ Const distinct (what : (List Nat)) (xs : (List (List Nat))) (s : State) (k (a1 :
          =COMP= (ite Ans (mentions names (ruleSubject q)) (declareRule wComputation q th s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (h (obtError (append Nat dNotMention (joinWith dOr names))) s)) : Ans ;
     (w : (List Nat)) (n : (List Nat)) (ps : (List Premise)) (ty : (Option Tm)) (body : Tm) (th : Theory) (s : State) (k (a1 : Theory) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (declareAbbrev w n ps ty body th s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (declarePremises th ps (context (nil (Prod (List Nat) Tm)) (nil Premise)) s (ctx. s1. (abbrevType w n ty th ctx s1 (a. s2. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (none Tm) a) th s2 (th1. s3. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (some Tm body) a) th1 s3 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))) : Ans ;
+         =COMP= (declarePremises th ps (context (nil (Prod (List Nat) Tm)) (nil Premise)) s (ctx. s1. (abbrevType w n ty th ctx s1 (a. s2. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (none Tm) a) th s2 (th1. s3. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (some Tm body) a) th1 (forget s3) (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))) : Ans ;
     (w : (List Nat)) (n : (List Nat)) (ty : (Option Tm)) (th : Theory) (ctx : Context) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (abbrevType w n ty th ctx s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (ite Ans (andb (eqName w wAbbrevFm) (isNoneTm ty)) (k (sym dProp (nil Arg)) s) (ite Ans (andb (eqName w wAbbrevType) (isNoneTm ty)) (k isTypeTm s) (ite Ans (andb (eqName w wAbbrevTerm) (notb (isNoneTm ty))) (check th ctx (rigid (someTm ty)) isTypeTm s (z. s1. (check th ctx (rigid (someTm ty)) (sym dProp (nil Arg)) s1 (z2. s2. (h (obtError (append Nat dTypeOf (append Nat n dIsProposition))) s2)) (e. s2. (onError e s2 (ite Ans (same (someTm ty) isTypeTm) (h (obtError (append Nat dBodyOf (append Nat n dIsTypeAbbrev))) s2) (k (someTm ty) s2)) (y1. y2. (h y1 y2)))))) (y1. y2. (h y1 y2))) (h (obtError (append Nat w (append Nat mSpace (append Nat n dTypeStated)))) s)))) : Ans ;
@@ -2805,35 +2892,35 @@ Const blocks (th : Theory) (out : (List Verdict)) (bs : (List Block)) (s : State
          =COMP= (typeSections th out name secs bs s (y1. y2. (h y1 y2))) : Ans ;
     (th : Theory) (out : (List Verdict)) (name : (List Nat)) (sec : (List Nat)) (i : Nat) (q : Rule) (rs : (List Rule)) (secs : (List (Prod (List Nat) (List Rule)))) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (typeRules th out name sec i (cons Rule q rs) secs bs s (y1. y2. (h y1 y2)))
-         =COMP= (declareRule sec q th (resetSteps s) (th1. s1. (typeRules th1 (cons Verdict (verdict name (part sec i) dRule (none (List Nat))) out) name sec (succ i) rs secs bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (typeRules th (cons Verdict (verdict name (part sec i) dRule (some (List Nat) (errMessage e))) out) name sec (succ i) rs secs bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
+         =COMP= (declareRule sec q th (startAttempt s) (th1. s1. (typeRules th1 (cons Verdict (verdict name (part sec i) dRule (none (List Nat))) out) name sec (succ i) rs secs bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (typeRules th (cons Verdict (verdict name (part sec i) dRule (some (List Nat) (errMessage e))) out) name sec (succ i) rs secs bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
     (th : Theory) (out : (List Verdict)) (names : (List (List Nat))) (ok : Bool) (cs : (List Rule)) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (typings th out names ok (nil (Prod (List Nat) Rule)) cs bs s (y1. y2. (h y1 y2)))
          =COMP= (computations th out names ok 1 cs bs s (y1. y2. (h y1 y2))) : Ans ;
     (th : Theory) (out : (List Verdict)) (names : (List (List Nat))) (ok : Bool) (n : (List Nat)) (q : Rule) (tys : (List (Prod (List Nat) Rule))) (cs : (List Rule)) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (typings th out names ok (cons (Prod (List Nat) Rule) (pair (List Nat) Rule n q) tys) cs bs s (y1. y2. (h y1 y2)))
-         =COMP= (declareTyping n q th (resetSteps s) (th1. s1. (typings th1 (cons Verdict (verdict n dTyping dRule (none (List Nat))) out) names ok tys cs bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (typings th (cons Verdict (verdict n dTyping dRule (some (List Nat) (errMessage e))) out) names false tys cs bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
+         =COMP= (declareTyping n q th (startAttempt s) (th1. s1. (typings th1 (cons Verdict (verdict n dTyping dRule (none (List Nat))) out) names ok tys cs bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (typings th (cons Verdict (verdict n dTyping dRule (some (List Nat) (errMessage e))) out) names false tys cs bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
     (th : Theory) (out : (List Verdict)) (names : (List (List Nat))) (ok : Bool) (i : Nat) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (computations th out names ok i (nil Rule) bs s (y1. y2. (h y1 y2)))
          =COMP= (blocks th out bs s (y1. y2. (h y1 y2))) : Ans ;
     (th : Theory) (out : (List Verdict)) (names : (List (List Nat))) (ok : Bool) (i : Nat) (q : Rule) (cs : (List Rule)) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (computations th out names ok i (cons Rule q cs) bs s (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans ok (declareComputation names q th (resetSteps s) (th1. s1. (computations th1 (cons Verdict (verdict (firstOr names) (part wComputation i) dRule (none (List Nat))) out) names ok (succ i) cs bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (computations th (cons Verdict (verdict (firstOr names) (part wComputation i) dRule (some (List Nat) (errMessage e))) out) names ok (succ i) cs bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) (computations th (cons Verdict (verdict (firstOr names) (part wComputation i) dRule (some (List Nat) (append Nat dConstantOf (append Nat (firstOr names) dNotDeclared)))) out) names ok (succ i) cs bs s (y1. y2. (h y1 y2)))) : Ans ;
+         =COMP= (ite Ans ok (declareComputation names q th (startAttempt s) (th1. s1. (computations th1 (cons Verdict (verdict (firstOr names) (part wComputation i) dRule (none (List Nat))) out) names ok (succ i) cs bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (computations th (cons Verdict (verdict (firstOr names) (part wComputation i) dRule (some (List Nat) (errMessage e))) out) names ok (succ i) cs bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) (computations th (cons Verdict (verdict (firstOr names) (part wComputation i) dRule (some (List Nat) (append Nat dConstantOf (append Nat (firstOr names) dNotDeclared)))) out) names ok (succ i) cs bs s (y1. y2. (h y1 y2)))) : Ans ;
     (th : Theory) (out : (List Verdict)) (p : (List Nat)) (kind : (List Nat)) (n : (List Nat)) (ps : (List Premise)) (st : Tm) (proof : (Option Tm)) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (schema th out p kind n ps st proof bs s (y1. y2. (h y1 y2)))
-         =COMP= (declareSchema n ps st proof th (resetSteps s) (th1. s1. (blocks th1 (cons Verdict (verdict n p kind (none (List Nat))) out) bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (blocks th (cons Verdict (verdict n p kind (some (List Nat) (errMessage e))) out) bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
+         =COMP= (declareSchema n ps st proof th (startAttempt s) (th1. s1. (blocks th1 (cons Verdict (verdict n p kind (none (List Nat))) out) bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (blocks th (cons Verdict (verdict n p kind (some (List Nat) (errMessage e))) out) bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
     (th : Theory) (out : (List Verdict)) (p : (List Nat)) (kind : (List Nat)) (n : (List Nat)) (st : Tm) (proof : (Option Tm)) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (statement th out p kind n st proof bs s (y1. y2. (h y1 y2)))
-         =COMP= (declareStatement n st proof th (resetSteps s) (th1. s1. (blocks th1 (cons Verdict (verdict n p kind (none (List Nat))) out) bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (blocks th (cons Verdict (verdict n p kind (some (List Nat) (errMessage e))) out) bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
+         =COMP= (declareStatement n st proof th (startAttempt s) (th1. s1. (blocks th1 (cons Verdict (verdict n p kind (none (List Nat))) out) bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (blocks th (cons Verdict (verdict n p kind (some (List Nat) (errMessage e))) out) bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
     (th : Theory) (out : (List Verdict)) (w : (List Nat)) (n : (List Nat)) (ps : (List Premise)) (ty : (Option Tm)) (body : Tm) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (abbreviation th out w n ps ty body bs s (y1. y2. (h y1 y2)))
-         =COMP= (declareAbbrev w n ps ty body th (resetSteps s) (th1. s1. (blocks th1 (cons Verdict (verdict n w dDefinition (none (List Nat))) out) bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (blocks th (cons Verdict (verdict n w dDefinition (some (List Nat) (errMessage e))) out) bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
+         =COMP= (declareAbbrev w n ps ty body th (startAttempt s) (th1. s1. (blocks th1 (cons Verdict (verdict n w dDefinition (none (List Nat))) out) bs s1 (y1. y2. (h y1 y2)))) (e. s1. (onError e s1 (blocks th (cons Verdict (verdict n w dDefinition (some (List Nat) (errMessage e))) out) bs s1 (y1. y2. (h y1 y2))) (y1. y2. (h y1 y2))))) : Ans ;
 End ;
 
 abbrevTerm emptyTheory : Theory := (theory (nil Rule) (nil Rule) (nil Rule) (nil Rule) (nil (Prod (List Nat) Tm))) ;
 
 Const checkBlocks (bs : (List Block)) |- (checkBlocks bs) : Ans ;
   Computation
-    (bs : (List Block)) |- (checkBlocks bs) =COMP= (blocks emptyTheory (nil Verdict) bs (st 0 0) (e. s. (ansErr e s))) : Ans ;
+    (bs : (List Block)) |- (checkBlocks bs) =COMP= (blocks emptyTheory (nil Verdict) bs (st 0 0 (nil Inferred)) (e. s. (ansErr e s))) : Ans ;
 End ;
 
 # ==== extraction ====
