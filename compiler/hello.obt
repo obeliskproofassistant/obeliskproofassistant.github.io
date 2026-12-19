@@ -1,7 +1,8 @@
 # examples/obt/hello.obt
 # The program "Hello, World!". Run: ./obelisk run examples/obt/hello.obt
-# (main input) is the text that the program prints, where input is the text that is typed. A text is
-# the list of the codes of its characters.
+# (main input) is the text that the program prints, where input is the text that is typed. The terminal
+# takes and gives a text as the list of the codes of its characters; the program itself works with
+# characters of 8 bits (Char) and strings of them (String).
 
 Type Nat
   Formation
@@ -19,8 +20,149 @@ Type List (A : type)
     (h : A) (t : (List A)) |- (cons A h t) : (List A) ;
 End ;
 
-# Hello, World! and a new line
+# ---- characters ----
+
+Type Bit
+  Formation
+    Bit : type ;
+  Introduction
+    b0 : Bit ;
+    b1 : Bit ;
+End ;
+
+# an unsigned number of 8 bits, the highest bit first: the codes 0 to 255 and no others
+Type Char
+  Formation
+    Char : type ;
+  Introduction
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (char a b c d e f g h) : Char ;
+End ;
+
+Const plus (m : Nat) (n : Nat) |- (plus m n) : Nat ;
+  Computation
+    (n : Nat) |- (plus 0 n)
+      =COMP= n : Nat ;
+    (m : Nat) (n : Nat) |- (plus (succ m) n)
+      =COMP= (succ (plus m n)) : Nat ;
+End ;
+
+# 2n + b
+Const twice (n : Nat) (b : Bit) |- (twice n b) : Nat ;
+  Computation
+    (n : Nat) |- (twice n b0)
+      =COMP= (plus n n) : Nat ;
+    (n : Nat) |- (twice n b1)
+      =COMP= (succ (plus n n)) : Nat ;
+End ;
+
+# the code of a character
+Const ord (c : Char) |- (ord c) : Nat ;
+  Computation
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (ord (char a b c d e f g h))
+      =COMP= (twice (twice (twice (twice (twice (twice (twice (twice 0 a) b) c) d) e) f) g) h) : Nat ;
+End ;
+
+# the character after c; after 255 comes 0
+Const next (c : Char) |- (next c) : Char ;
+  Computation
+    (next (char b1 b1 b1 b1 b1 b1 b1 b1))
+      =COMP= (char b0 b0 b0 b0 b0 b0 b0 b0) : Char ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) |- (next (char a b c d e f g b0))
+      =COMP= (char a b c d e f g b1) : Char ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) |- (next (char a b c d e f b0 b1))
+      =COMP= (char a b c d e f b1 b0) : Char ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) |- (next (char a b c d e b0 b1 b1))
+      =COMP= (char a b c d e b1 b0 b0) : Char ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) |- (next (char a b c d b0 b1 b1 b1))
+      =COMP= (char a b c d b1 b0 b0 b0) : Char ;
+    (a : Bit) (b : Bit) (c : Bit) |- (next (char a b c b0 b1 b1 b1 b1))
+      =COMP= (char a b c b1 b0 b0 b0 b0) : Char ;
+    (a : Bit) (b : Bit) |- (next (char a b b0 b1 b1 b1 b1 b1))
+      =COMP= (char a b b1 b0 b0 b0 b0 b0) : Char ;
+    (a : Bit) |- (next (char a b0 b1 b1 b1 b1 b1 b1))
+      =COMP= (char a b1 b0 b0 b0 b0 b0 b0) : Char ;
+    (next (char b0 b1 b1 b1 b1 b1 b1 b1))
+      =COMP= (char b1 b0 b0 b0 b0 b0 b0 b0) : Char ;
+End ;
+
+# the character with the code n; from 256 on, with the remainder of n by 256
+Const chr (n : Nat) |- (chr n) : Char ;
+  Computation
+    (chr 0)
+      =COMP= (char b0 b0 b0 b0 b0 b0 b0 b0) : Char ;
+    (n : Nat) |- (chr (succ n))
+      =COMP= (next (chr n)) : Char ;
+End ;
+
+# the characters with the codes ns
+Const chars (ns : (List Nat)) |- (chars ns) : (List Char) ;
+  Computation
+    (chars (nil Nat))
+      =COMP= (nil Char) : (List Char) ;
+    (n : Nat) (ns : (List Nat)) |- (chars (cons Nat n ns))
+      =COMP= (cons Char (chr n) (chars ns)) : (List Char) ;
+End ;
+
+# ---- strings ----
+
+# a string is made from the list of its characters by implode; explode gives the list back
+Type String
+  Formation
+    String : type ;
+  Introduction
+    (cs : (List Char)) |- (implode cs) : String ;
+  Elimination
+    (s : String) |- (explode s) : (List Char) ;
+  Computation
+    (cs : (List Char)) |- (explode (implode cs)) =COMP= cs : (List Char) ;
+End ;
+
+Const length (cs : (List Char)) |- (length cs) : Nat ;
+  Computation
+    (length (nil Char))
+      =COMP= 0 : Nat ;
+    (c : Char) (cs : (List Char)) |- (length (cons Char c cs))
+      =COMP= (succ (length cs)) : Nat ;
+End ;
+
+# the number of characters of a string
+abbrevTerm size (s : String) : Nat := (length (explode s)) ;
+
+# ---- the program ----
+
+# Hello, World!
+abbrevTerm hello : String :=
+  (implode (chars (cons Nat 72 (cons Nat 101 (cons Nat 108 (cons Nat 108 (cons Nat 111 (cons Nat 44 (cons Nat 32 (cons Nat 87 (cons Nat 111 (cons Nat 114 (cons Nat 108 (cons Nat 100 (cons Nat 33 (nil Nat)))))))))))))))) ;
+
+# the codes of the characters cs and of a new line
+Const line (cs : (List Char)) |- (line cs) : (List Nat) ;
+  Computation
+    (line (nil Char))
+      =COMP= (cons Nat 10 (nil Nat)) : (List Nat) ;
+    (c : Char) (cs : (List Char)) |- (line (cons Char c cs))
+      =COMP= (cons Nat (ord c) (line cs)) : (List Nat) ;
+End ;
+
 Const main (input : (List Nat)) |- (main input) : (List Nat) ;
   Computation
-    (input : (List Nat)) |- (main input) =COMP= (cons Nat 72 (cons Nat 101 (cons Nat 108 (cons Nat 108 (cons Nat 111 (cons Nat 44 (cons Nat 32 (cons Nat 87 (cons Nat 111 (cons Nat 114 (cons Nat 108 (cons Nat 100 (cons Nat 33 (cons Nat 10 (nil Nat))))))))))))))) : (List Nat) ;
+    (input : (List Nat)) |- (main input)
+      =COMP= (line (explode hello)) : (List Nat) ;
 End ;
+
+# ---- what the checker computes ----
+
+Type Id (A : type)
+  Formation
+    (x : A) (y : A) |- (Id A x y) : type ;
+  Introduction
+    (x : A) |- (refl x) : (Id A x x) ;
+End ;
+
+# the letter H
+Thm ord_H : (Id Nat (ord (char b0 b1 b0 b0 b1 b0 b0 b0)) 72) := (refl 72) ;
+Thm chr_8 : (Id Char (chr 8) (char b0 b0 b0 b0 b1 b0 b0 b0)) := (refl (chr 8)) ;
+Thm ord_highest : (Id Nat (ord (char b1 b1 b1 b1 b1 b1 b1 b1)) 255) := (refl 255) ;
+Thm next_wraps : (Id Char (next (char b1 b1 b1 b1 b1 b1 b1 b1)) (chr 0)) := (refl (chr 0)) ;
+Thm size_hello : (Id Nat (size hello) 13) := (refl 13) ;
