@@ -1727,6 +1727,23 @@ Const allDirect (args : (List Arg)) |- (allDirect args) : Bool ;
     (a : Arg) (rest : (List Arg)) |- (allDirect (cons Arg a rest)) =COMP= (andb (direct a) (allDirect rest)) : Bool ;
 End ;
 
+# settled in obt_checker.ML: an argument (x. (m x)) whose m has a solution already
+Const settled (a : Arg) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) |- (settled a sol) : Bool ;
+  Computation
+    (xs : (List (List Nat))) (m : (List Nat)) (us : (List Tm)) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm))))
+      |- (settled (arg xs (meta m us)) sol) =COMP= (andb (notb (isNoName xs)) (isSolved m sol)) : Bool ;
+    (xs : (List (List Nat))) (x : (List Nat)) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) |- (settled (arg xs (var x)) sol) =COMP= false : Bool ;
+    (xs : (List (List Nat))) (f : (List Nat)) (a : (List Arg)) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) |- (settled (arg xs (sym f a)) sol) =COMP= false : Bool ;
+    (xs : (List (List Nat))) (m : (List Nat)) (us : (List Tm)) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) |- (settled (arg xs (par m us)) sol) =COMP= false : Bool ;
+End ;
+
+Const anySettled (args : (List Arg)) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) |- (anySettled args sol) : Bool ;
+  Computation
+    (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) |- (anySettled (nil Arg) sol) =COMP= false : Bool ;
+    (a : Arg) (rest : (List Arg)) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm))))
+      |- (anySettled (cons Arg a rest) sol) =COMP= (orb (settled a sol) (anySettled rest sol)) : Bool ;
+End ;
+
 # an argument binds names
 Const anyBinds (args : (List Arg)) |- (anyBinds args) : Bool ;
   Computation
@@ -1890,7 +1907,7 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
   and matchReduced (th : Theory) (ctx : Context) (p : Tm) (bound : (List (List Nat))) (ss : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (o : (Option Tm)) (s : State) (k (a1 : (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (matchReduced th ctx p bound ss o s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and matchForm (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List Nat))) (ss : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (s : State) (k (a1 : (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (matchForm th ctx p t bound ss s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and matchSym (th : Theory) (ctx : Context) (f : (List Nat)) (args : (List Arg)) (t : Tm) (bound : (List (List Nat))) (ss : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (s : State) (k (a1 : (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (matchSym th ctx f args t bound ss s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
-  and contexts (th : Theory) (ctx : Context) (args : (List Arg)) (t : Tm) (s : State) (k (a1 : (List Under)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (contexts th ctx args t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
+  and contexts (th : Theory) (ctx : Context) (args : (List Arg)) (t : Tm) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) (s : State) (k (a1 : (List Under)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (contexts th ctx args t sol s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and matchArgs (th : Theory) (us : (List Under)) (args : (List Arg)) (args2 : (List Arg)) (bound : (List (List Nat))) (o : (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) (s : State) (k (a1 : (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (matchArgs th us args args2 bound o s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and underApply (u : Under) (ys : (List (List Nat))) (s : State) (k (a1 : Context) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (underApply u ys s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and underPremise (c : Context) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) (o : (Option Premise)) (ys : (List (List Nat))) (s : State) (k (a1 : Context) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (underPremise c sol o ys s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
@@ -1983,10 +2000,10 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
          =COMP= (k (ite (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (same (par m ts) t) (some (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))) ss) (none (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) s) : Ans ;
     (th : Theory) (ctx : Context) (f : (List Nat)) (args : (List Arg)) (t : Tm) (bound : (List (List Nat))) (ss : (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) (s : State) (k (a1 : (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (matchSym th ctx f args t bound ss s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans (andb (isSymTm t) (andb (eqName f (headName t)) (eqNat (length Arg args) (length Arg (symArgs t))))) (contexts th ctx args t s (us. s1. (matchArgs th us args (symArgs t) bound (some (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))) ss) s1 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))) (k (none (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) s)) : Ans ;
-    (th : Theory) (ctx : Context) (args : (List Arg)) (t : Tm) (s : State) (k (a1 : (List Under)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
-      |- (contexts th ctx args t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans (allDirect args) (k (plainUnders ctx (symArgs t)) s) (binders th ctx t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) : Ans ;
+         =COMP= (ite Ans (andb (isSymTm t) (andb (eqName f (headName t)) (eqNat (length Arg args) (length Arg (symArgs t))))) (contexts th ctx args t (fstSS ss) s (us. s1. (matchArgs th us args (symArgs t) bound (some (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))) ss) s1 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))) (k (none (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) s)) : Ans ;
+    (th : Theory) (ctx : Context) (args : (List Arg)) (t : Tm) (sol : (List (Prod (List Nat) (Prod (List (List Nat)) Tm)))) (s : State) (k (a1 : (List Under)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
+      |- (contexts th ctx args t sol s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
+         =COMP= (ite Ans (andb (allDirect args) (notb (anySettled args sol))) (k (plainUnders ctx (symArgs t)) s) (binders th ctx t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) : Ans ;
     (th : Theory) (us : (List Under)) (args : (List Arg)) (args2 : (List Arg)) (bound : (List (List Nat))) (s : State) (k (a1 : (Option (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (matchArgs th us args args2 bound (none (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (k (none (Prod (List (Prod (List Nat) (Prod (List (List Nat)) Tm))) (List (Prod Context (Prod Tm Tm))))) s) : Ans ;
