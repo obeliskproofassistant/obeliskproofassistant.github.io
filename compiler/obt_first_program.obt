@@ -1,0 +1,76 @@
+# examples/tutorial/obt_first_program.obt
+# A program that repeats what is typed in capital letters (docs/explain/tutorials/compiler_tutorial.tex).
+# Run: ./obelisk run examples/tutorial/obt_first_program.obt
+
+Type Nat
+  Formation
+    Nat : type ;
+  Introduction
+    0 : Nat ;
+    (n : Nat) |- (succ n) : Nat ;
+End ;
+
+Type Bool
+  Formation
+    Bool : type ;
+  Introduction
+    true : Bool ;
+    false : Bool ;
+End ;
+
+Type List (A : type)
+  Formation
+    (List A) : type ;
+  Introduction
+    (nil A) : (List A) ;
+    (h : A) (t : (List A)) |- (cons A h t) : (List A) ;
+End ;
+
+Type Id (A : type)
+  Formation
+    (x : A) (y : A) |- (Id A x y) : type ;
+  Introduction
+    (x : A) |- (refl x) : (Id A x x) ;
+End ;
+
+# m < n
+Const less (m : Nat) (n : Nat) |- (less m n) : Bool ;
+  Computation
+    (n : Nat) |- (less 0 (succ n)) =COMP= true : Bool ;
+    (less 0 0) =COMP= false : Bool ;
+    (m : Nat) |- (less (succ m) 0) =COMP= false : Bool ;
+    (m : Nat) (n : Nat) |- (less (succ m) (succ n)) =COMP= (less m n) : Bool ;
+End ;
+
+# m - n, and 0 if n is larger
+Const minus (m : Nat) (n : Nat) |- (minus m n) : Nat ;
+  Computation
+    (m : Nat) |- (minus m 0) =COMP= m : Nat ;
+    (n : Nat) |- (minus 0 (succ n)) =COMP= 0 : Nat ;
+    (m : Nat) (n : Nat) |- (minus (succ m) (succ n)) =COMP= (minus m n) : Nat ;
+End ;
+
+# if b then m else n
+Const choose (b : Bool) (m : Nat) (n : Nat) |- (choose b m n) : Nat ;
+  Computation
+    (m : Nat) (n : Nat) |- (choose true m n) =COMP= m : Nat ;
+    (m : Nat) (n : Nat) |- (choose false m n) =COMP= n : Nat ;
+End ;
+
+# the capital letter of a small one: a is 97, z is 122, and A is 32 less than a
+Const capital (c : Nat) |- (capital c) : Nat ;
+  Computation
+    (c : Nat)
+      |- (capital c) =COMP= (choose (less c 97) c (choose (less 122 c) c (minus c 32))) : Nat ;
+End ;
+
+abbrevTerm letter : Nat := (capital 104) ;
+Thm letter_is : (Id Nat letter 72) := (refl 72) ;
+
+# input is the text that is typed, (main input) the text that is printed: lists of character codes
+Const main (input : (List Nat)) |- (main input) : (List Nat) ;
+  Computation
+    (main (nil Nat)) =COMP= (nil Nat) : (List Nat) ;
+    (c : Nat) (rest : (List Nat))
+      |- (main (cons Nat c rest)) =COMP= (cons Nat (capital c) (main rest)) : (List Nat) ;
+End ;

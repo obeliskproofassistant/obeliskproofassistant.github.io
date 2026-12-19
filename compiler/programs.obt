@@ -1,0 +1,144 @@
+# examples/obt/programs.obt
+# Programs in a theory file: the types they use, functions defined by computation rules, and
+# theorems that compute. Check:   ./obelisk compile examples/obt/programs.obt
+# Run as SML:                     ./obelisk extract examples/obt/programs.obt -o programs.sml
+
+# ---- functions ----
+
+Type Pi (A : type) (B(x : A) : type)
+  Formation
+    (Pi (x : A) -> (B x)) : type ;
+  Introduction
+    (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
+End ;
+
+# ---- truth values ----
+
+Type Bool
+  Formation
+    Bool : type ;
+  Introduction
+    true : Bool ;
+    false : Bool ;
+  Elimination
+    (P(b : Bool) : type) (x : (P true)) (y : (P false)) (b : Bool)
+      |- (bool_rec P x y b) : (P b) ;
+  Computation
+    (P(b : Bool) : type) (x : (P true)) (y : (P false))
+      |- (bool_rec P x y true) =COMP= x : (P true) ;
+    (P(b : Bool) : type) (x : (P true)) (y : (P false))
+      |- (bool_rec P x y false) =COMP= y : (P false) ;
+End ;
+
+# ---- natural numbers ----
+
+Type Nat
+  Formation
+    Nat : type ;
+  Introduction
+    0 : Nat ;
+    (n : Nat) |- (succ n) : Nat ;
+  Elimination
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n))) (n : Nat)
+      |- (nat_rec P z s n) : (P n) ;
+  Computation
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n)))
+      |- (nat_rec P z s 0) =COMP= z : (P 0) ;
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n))) (n : Nat)
+      |- (nat_rec P z s (succ n))
+         =COMP= (s n (nat_rec P z s n)) : (P (succ n)) ;
+End ;
+
+# ---- lists of numbers ----
+
+Type List
+  Formation
+    List : type ;
+  Introduction
+    nil : List ;
+    (h : Nat) (t : List) |- (cons h t) : List ;
+  Elimination
+    (P(l : List) : type) (z : (P nil)) (s(h : Nat) (t : List) (r : (P t)) : (P (cons h t))) (l : List)
+      |- (list_rec P z s l) : (P l) ;
+  Computation
+    (P(l : List) : type) (z : (P nil)) (s(h : Nat) (t : List) (r : (P t)) : (P (cons h t)))
+      |- (list_rec P z s nil) =COMP= z : (P nil) ;
+    (P(l : List) : type) (z : (P nil)) (s(h : Nat) (t : List) (r : (P t)) : (P (cons h t))) (h : Nat) (t : List)
+      |- (list_rec P z s (cons h t))
+         =COMP= (s h t (list_rec P z s t)) : (P (cons h t)) ;
+End ;
+
+# ---- equality, to state what a program computes ----
+
+Type Id (A : type)
+  Formation
+    (x : A) (y : A) |- (Id A x y) : type ;
+  Introduction
+    (x : A) |- (refl x) : (Id A x x) ;
+End ;
+
+# ---- functions defined by their computation rules ----
+
+Const plus
+    (m : Nat) (n : Nat) |- (plus m n) : Nat ;
+  Computation
+    (n : Nat) |- (plus 0 n) =COMP= n : Nat ;
+    (m : Nat) (n : Nat) |- (plus (succ m) n) =COMP= (succ (plus m n)) : Nat ;
+End ;
+
+Const times
+    (m : Nat) (n : Nat) |- (times m n) : Nat ;
+  Computation
+    (n : Nat) |- (times 0 n) =COMP= 0 : Nat ;
+    (m : Nat) (n : Nat) |- (times (succ m) n) =COMP= (plus n (times m n)) : Nat ;
+End ;
+
+Const eqn
+    (m : Nat) (n : Nat) |- (eqn m n) : Bool ;
+  Computation
+    (eqn 0 0) =COMP= true : Bool ;
+    (n : Nat) |- (eqn 0 (succ n)) =COMP= false : Bool ;
+    (m : Nat) |- (eqn (succ m) 0) =COMP= false : Bool ;
+    (m : Nat) (n : Nat) |- (eqn (succ m) (succ n)) =COMP= (eqn m n) : Bool ;
+End ;
+
+# the length of a list, by its eliminator
+Const length
+    (l : List) |- (length l) : Nat ;
+  Computation
+    (l : List) |- (length l) =COMP= (list_rec (k. Nat) 0 (h. t. r. (succ r)) l) : Nat ;
+End ;
+
+# the numbers of a list that are equal to k
+Const count
+    (k : Nat) (l : List) |- (count k l) : Nat ;
+  Computation
+    (k : Nat) |- (count k nil) =COMP= 0 : Nat ;
+    (k : Nat) (h : Nat) (t : List)
+      |- (count k (cons h t)) =COMP= (bool_rec (b. Nat) (succ (count k t)) (count k t) (eqn k h)) : Nat ;
+End ;
+
+# ---- values ----
+
+abbrevTerm six : Nat := (times 2 3) ;
+abbrevTerm sample : List := (cons 1 (cons 2 (cons 1 (cons 3 nil)))) ;
+abbrevTerm ones : Nat := (count 1 sample) ;
+Thm double : (Pi (n : Nat) -> Nat) := (fn (n : Nat) => (plus n n)) ;
+abbrevTerm eight : Nat := (double 4) ;
+abbrevTerm sum (l : List) : Nat := (list_rec (k. Nat) 0 (h. t. r. (plus h r)) l) ;
+abbrevTerm seven : Nat := (sum sample) ;
+
+# ---- what the values are: the checker computes them, and the extracted program must agree ----
+
+Thm six_is : (Id Nat six 6) := (refl 6) ;
+Thm ones_is : (Id Nat ones 2) := (refl 2) ;
+Thm seven_is : (Id Nat seven 7) := (refl 7) ;
+Thm length_is : (Id Nat (length sample) 4) := (refl 4) ;
+Thm eqn_is : (Id Bool (eqn six (plus 3 3)) true) := (refl true) ;
