@@ -1,0 +1,52 @@
+# program/obt/programs/check.obt
+# The checker of theory files as a program: it reads a theory file and prints a line for every block,
+# NAME|PART|KIND|PROBLEM, with - for no problem. The file uses no other file: the program opens none.
+#   ./obelisk compile program/obt/programs/check.obt -o check
+#   ./check < FILE.obt
+use "../obt_checker.obt";
+
+# |
+abbrevTerm outBar : (List Nat) := (cons Nat 124 (nil Nat)) ;
+# |-
+abbrevTerm outFine : (List Nat) := (cons Nat 124 (cons Nat 45 (nil Nat))) ;
+# error: 
+abbrevTerm outError : (List Nat) := (cons Nat 101 (cons Nat 114 (cons Nat 114 (cons Nat 111 (cons Nat 114 (cons Nat 58 (cons Nat 32 (nil Nat)))))))) ;
+
+# a text, then the text r
+Const outProblem (o : (Option (List Nat))) (r : (List Nat)) |- (outProblem o r) : (List Nat) ;
+  Computation
+    (r : (List Nat)) |- (outProblem (none (List Nat)) r) =COMP= (append Nat outFine (cons Nat 10 r)) : (List Nat) ;
+    (m : (List Nat)) (r : (List Nat))
+      |- (outProblem (some (List Nat) m) r) =COMP= (append Nat outBar (append Nat m (cons Nat 10 r))) : (List Nat) ;
+End ;
+
+Const outVerdicts (vs : (List Verdict)) |- (outVerdicts vs) : (List Nat) ;
+  Computation
+    (outVerdicts (nil Verdict)) =COMP= (nil Nat) : (List Nat) ;
+    (block : (List Nat)) (part : (List Nat)) (kind : (List Nat)) (problem : (Option (List Nat))) (vs : (List Verdict))
+      |- (outVerdicts (cons Verdict (verdict block part kind problem) vs))
+         =COMP= (append Nat block (append Nat outBar (append Nat part (append Nat outBar (append Nat kind
+                  (outProblem problem (outVerdicts vs))))))) : (List Nat) ;
+End ;
+
+Const outMessage (m : (List Nat)) |- (outMessage m) : (List Nat) ;
+  Computation
+    (m : (List Nat)) |- (outMessage m) =COMP= (append Nat outError (append Nat m (cons Nat 10 (nil Nat)))) : (List Nat) ;
+End ;
+
+Const outAnswer (a : Ans) |- (outAnswer a) : (List Nat) ;
+  Computation
+    (vs : (List Verdict)) |- (outAnswer (ansVerdicts vs)) =COMP= (outVerdicts vs) : (List Nat) ;
+    (e : Err) (s : State) |- (outAnswer (ansErr e s)) =COMP= (outMessage (errMessage e)) : (List Nat) ;
+End ;
+
+Const outCheck (r : (Result (List Block))) |- (outCheck r) : (List Nat) ;
+  Computation
+    (bs : (List Block)) |- (outCheck (ok (List Block) bs)) =COMP= (outAnswer (checkBlocks bs)) : (List Nat) ;
+    (m : (List Nat)) |- (outCheck (err (List Block) m)) =COMP= (outMessage m) : (List Nat) ;
+End ;
+
+Const main (input : (List Nat)) |- (main input) : (List Nat) ;
+  Computation
+    (input : (List Nat)) |- (main input) =COMP= (outCheck (read input)) : (List Nat) ;
+End ;

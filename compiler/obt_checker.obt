@@ -132,13 +132,15 @@ Const eqNat (m : Nat) (n : Nat) |- (eqNat m n) : Bool ;
     (m : Nat) (n : Nat) |- (eqNat (succ m) (succ n)) =COMP= (eqNat m n) : Bool ;
 End ;
 
+# The rule for two names that are not empty stands first: the program tries the rules in their order, and
+# most of the time of the checker goes into this function.
 Const eqName (x : (List Nat)) (y : (List Nat)) |- (eqName x y) : Bool ;
   Computation
+    (h : Nat) (t : (List Nat)) (k : Nat) (u : (List Nat))
+      |- (eqName (cons Nat h t) (cons Nat k u)) =COMP= (andb (eqNat h k) (eqName t u)) : Bool ;
     (eqName (nil Nat) (nil Nat)) =COMP= true : Bool ;
     (h : Nat) (t : (List Nat)) |- (eqName (nil Nat) (cons Nat h t)) =COMP= false : Bool ;
     (h : Nat) (t : (List Nat)) |- (eqName (cons Nat h t) (nil Nat)) =COMP= false : Bool ;
-    (h : Nat) (t : (List Nat)) (k : Nat) (u : (List Nat))
-      |- (eqName (cons Nat h t) (cons Nat k u)) =COMP= (andb (eqNat h k) (eqName t u)) : Bool ;
 End ;
 
 Const isIn (x : (List Nat)) (ys : (List (List Nat))) |- (isIn x ys) : Bool ;
@@ -1665,9 +1667,13 @@ Const ruleHead (r : Rule) |- (ruleHead r) : (List Nat) ;
 End ;
 
 # a rule about f
+# Every look for the rules of a symbol asks this of all rules, so it takes the rule apart in one step.
 Const isAbout (f : (List Nat)) (r : Rule) |- (isAbout f r) : Bool ;
   Computation
-    (f : (List Nat)) (r : Rule) |- (isAbout f r) =COMP= (andb (isSymTm (ruleSubject r)) (eqName f (ruleHead r))) : Bool ;
+    (f : (List Nat)) (ps : (List Premise)) (x : (List Nat)) (a : (List Arg)) (o : (Option Tm)) (b : Tm) |- (isAbout f (rule ps (sym x a) o b)) =COMP= (eqName f x) : Bool ;
+    (f : (List Nat)) (ps : (List Premise)) (x : (List Nat)) (o : (Option Tm)) (b : Tm) |- (isAbout f (rule ps (var x) o b)) =COMP= false : Bool ;
+    (f : (List Nat)) (ps : (List Premise)) (x : (List Nat)) (a : (List Tm)) (o : (Option Tm)) (b : Tm) |- (isAbout f (rule ps (meta x a) o b)) =COMP= false : Bool ;
+    (f : (List Nat)) (ps : (List Premise)) (x : (List Nat)) (a : (List Tm)) (o : (Option Tm)) (b : Tm) |- (isAbout f (rule ps (par x a) o b)) =COMP= false : Bool ;
 End ;
 
 Const anyAbout (f : (List Nat)) (rs : (List Rule)) |- (anyAbout f rs) : Bool ;
@@ -2059,7 +2065,7 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
          =COMP= (substS renamed a s (a1. s1. (instantiate sol a1 s1 (a2. s2. (underFold (extend c y a2) sol params ys renamed s2 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))))) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (s : State) (k (a1 : (Option Tm)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (reduce th ctx t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans (isSymTm t) (reduceTry th ctx t (thEquations th) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (k (none Tm) s)) : Ans ;
+         =COMP= (ite Ans (isSymTm t) (reduceTry th ctx t (filterAbout (headName t) (thEquations th)) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (k (none Tm) s)) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (s : State) (k (a1 : (Option Tm)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (reduceTry th ctx t (nil Rule) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (k (none Tm) s) : Ans ;
@@ -2116,7 +2122,7 @@ Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List (List
          =COMP= (similar th ctx a b s (c. s1. (ite Ans c (k true s1) (anySimilar th ctx l s1 (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))))) (y1. y2. (h y1 y2))) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (s : State) (k (a1 : (List Under)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (binders th ctx t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans (isSymTm t) (ite Ans (anyBinds (symArgs t)) (bindersTry th ctx t (thTypings th) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (k (plainUnders ctx (symArgs t)) s)) (k (nil Under) s)) : Ans ;
+         =COMP= (ite Ans (isSymTm t) (ite Ans (anyBinds (symArgs t)) (bindersTry th ctx t (filterAbout (headName t) (thTypings th)) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (k (plainUnders ctx (symArgs t)) s)) (k (nil Under) s)) : Ans ;
     (th : Theory) (ctx : Context) (t : Tm) (s : State) (k (a1 : (List Under)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (bindersTry th ctx t (nil Rule) s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (k (plainUnders ctx (symArgs t)) s) : Ans ;
@@ -3310,7 +3316,7 @@ Const expr (d : Tree) (t : Tm) (r : (List Nat)) |- (expr d t r) : (List Nat) ;
          =COMP= (thunk d t r) : (List Nat) ;
     (d : Tree) (x : (List Nat)) (xs : (List (List Nat))) (t : Tm) (r : (List Nat))
       |- (argument d (arg (cons (List Nat) x xs) t) r)
-         =COMP= (append Nat xNowL (append Nat (decimal (length (List Nat) (cons (List Nat) x xs))) (append Nat xFn (append Nat xLBrack (binderNames 0 (cons (List Nat) x xs) (append Nat xRBrack (append Nat xThen1 (expr d t (append Nat xArity r))))))))) : (List Nat) ;
+         =COMP= (ite (List Nat) (direct (arg (cons (List Nat) x xs) t)) (metaName (headNameMeta t) r) (append Nat xNowL (append Nat (decimal (length (List Nat) (cons (List Nat) x xs))) (append Nat xFn (append Nat xLBrack (binderNames 0 (cons (List Nat) x xs) (append Nat xRBrack (append Nat xThen1 (expr d t (append Nat xArity r)))))))))) : (List Nat) ;
 End ;
 
 # The tests of a left side, as Step in obt_extract.ML. (bad w): the left side is not a pattern, where
