@@ -184,7 +184,7 @@ val c_esc                                        = #"\027";
 
 (*** BEGIN MODULE: shared/libs/system_names.ML ***)
 (* shared/libs/system_names.ML: the names of the five proof assistants and of the theories
-   ZFCT, ROCQ and LEAN, written once.
+   ZFCT, ROCQ, LEAN and HoTT, written once.
 
    [WHY] (by #8229) The dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
@@ -200,6 +200,7 @@ val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType 
 val nameZFCT = "ZFCT";  (* the set theory ZFC + Tarski; a theory without a kernel of its own (program/obt/zfct.obt) *)
 val nameROCQ = "ROCQ";  (* the type theory of the proof assistant Rocq; no kernel here (program/obt/rocq.obt) *)
 val nameLEAN = "LEAN";  (* the type theory of the proof assistant Lean 4; no kernel here (program/obt/lean.obt) *)
+val nameHOTT = "HoTT";  (* homotopy type theory, as in the HoTT book; no kernel here (program/obt/hott.obt) *)
 
 (*** END MODULE: shared/libs/system_names.ML ***)
 
