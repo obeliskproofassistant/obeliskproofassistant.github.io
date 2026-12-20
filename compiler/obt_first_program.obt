@@ -67,10 +67,103 @@ End ;
 abbrevTerm letter : Nat := (capital 104) ;
 Thm letter_is : (Id Nat letter 72) := (refl 72) ;
 
-# input is the text that is typed, (main input) the text that is printed: lists of character codes
-Const main (input : (List Nat)) |- (main input) : (List Nat) ;
+# ---- bytes ----
+# The text that is typed and the text that is printed are strings: (implode l), with l the list of
+# their bytes, each (uchar8 a b c d e f g h) of 8 bits, the highest first.
+
+Type Bit
+  Formation
+    Bit : type ;
+  Introduction
+    b0 : Bit ;
+    b1 : Bit ;
+End ;
+
+Type UChar8
+  Formation
+    UChar8 : type ;
+  Introduction
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (uchar8 a b c d e f g h) : UChar8 ;
+End ;
+
+Type String
+  Formation
+    String : type ;
+  Introduction
+    (l : (List UChar8)) |- (implode l) : String ;
+End ;
+
+# m + n
+Const plus (m : Nat) (n : Nat) |- (plus m n) : Nat ;
   Computation
-    (main (nil Nat)) =COMP= (nil Nat) : (List Nat) ;
-    (c : Nat) (rest : (List Nat))
-      |- (main (cons Nat c rest)) =COMP= (cons Nat (capital c) (main rest)) : (List Nat) ;
+    (n : Nat) |- (plus 0 n) =COMP= n : Nat ;
+    (m : Nat) (n : Nat) |- (plus (succ m) n) =COMP= (succ (plus m n)) : Nat ;
+End ;
+
+# 2n + x
+Const shiftIn (n : Nat) (x : Bit) |- (shiftIn n x) : Nat ;
+  Computation
+    (n : Nat) |- (shiftIn n b0) =COMP= (plus n n) : Nat ;
+    (n : Nat) |- (shiftIn n b1) =COMP= (succ (plus n n)) : Nat ;
+End ;
+
+# the code of a byte
+Const code (u : UChar8) |- (code u) : Nat ;
+  Computation
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (code (uchar8 a b c d e f g h))
+         =COMP= (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn 0 a) b) c) d) e) f) g) h) : Nat ;
+End ;
+
+# the bit of weight w of n < 2w, and what is left below w
+Const bit (smaller : Bool) |- (bit smaller) : Bit ;
+  Computation
+    (bit true) =COMP= b0 : Bit ;
+    (bit false) =COMP= b1 : Bit ;
+End ;
+
+Const remainder (n : Nat) (w : Nat) |- (remainder n w) : Nat ;
+  Computation
+    (n : Nat) (w : Nat) |- (remainder n w) =COMP= (choose (less n w) n (minus n w)) : Nat ;
+End ;
+
+# the byte with the code n < 256: the bits from the highest; each step keeps those found so far
+Const byte (n : Nat) |- (byte n) : UChar8 ;
+  and byte7 (a : Bit) (n : Nat) |- (byte7 a n) : UChar8 ;
+  and byte6 (a : Bit) (b : Bit) (n : Nat) |- (byte6 a b n) : UChar8 ;
+  and byte5 (a : Bit) (b : Bit) (c : Bit) (n : Nat) |- (byte5 a b c n) : UChar8 ;
+  and byte4 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (n : Nat) |- (byte4 a b c d n) : UChar8 ;
+  and byte3 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (n : Nat) |- (byte3 a b c d e n) : UChar8 ;
+  and byte2 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (n : Nat) |- (byte2 a b c d e f n) : UChar8 ;
+  and byte1 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (n : Nat) |- (byte1 a b c d e f g n) : UChar8 ;
+  Computation
+    (n : Nat) |- (byte n) =COMP= (byte7 (bit (less n 128)) (remainder n 128)) : UChar8 ;
+    (a : Bit) (n : Nat) |- (byte7 a n) =COMP= (byte6 a (bit (less n 64)) (remainder n 64)) : UChar8 ;
+    (a : Bit) (b : Bit) (n : Nat) |- (byte6 a b n) =COMP= (byte5 a b (bit (less n 32)) (remainder n 32)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (n : Nat) |- (byte5 a b c n) =COMP= (byte4 a b c (bit (less n 16)) (remainder n 16)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (n : Nat) |- (byte4 a b c d n) =COMP= (byte3 a b c d (bit (less n 8)) (remainder n 8)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (n : Nat) |- (byte3 a b c d e n) =COMP= (byte2 a b c d e (bit (less n 4)) (remainder n 4)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (n : Nat) |- (byte2 a b c d e f n) =COMP= (byte1 a b c d e f (bit (less n 2)) (remainder n 2)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (n : Nat) |- (byte1 a b c d e f g n) =COMP= (uchar8 a b c d e f g (bit (less n 1))) : UChar8 ;
+End ;
+
+Const capitalByte (u : UChar8) |- (capitalByte u) : UChar8 ;
+  Computation
+    (u : UChar8) |- (capitalByte u) =COMP= (byte (capital (code u))) : UChar8 ;
+End ;
+
+# ---- the program ----
+
+Const capitals (l : (List UChar8)) |- (capitals l) : (List UChar8) ;
+  Computation
+    (capitals (nil UChar8)) =COMP= (nil UChar8) : (List UChar8) ;
+    (u : UChar8) (rest : (List UChar8))
+      |- (capitals (cons UChar8 u rest)) =COMP= (cons UChar8 (capitalByte u) (capitals rest)) : (List UChar8) ;
+End ;
+
+# input is the text that is typed, (main input) the text that is printed
+Const main (input : String) |- (main input) : String ;
+  Computation
+    (l : (List UChar8)) |- (main (implode l)) =COMP= (implode (capitals l)) : String ;
 End ;

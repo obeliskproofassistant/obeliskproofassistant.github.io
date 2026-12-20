@@ -355,6 +355,108 @@ Const decimal (n : Nat) |- (decimal n) : (List Nat) ;
          =COMP= (append Nat (ite (List Nat) (eqNat q 0) (nil Nat) (decimal q)) (cons Nat (plus 48 r) (nil Nat))) : (List Nat) ;
 End ;
 
+# ==== bytes and strings ====
+
+# [WHY] (operator, 2026-12-20) A string literal is a String, the bytes of its text, as in types.obt; the
+# checker itself still works on the codes of the bytes (List Nat), which codes gives.
+Type Bit
+  Formation
+    Bit : type ;
+  Introduction
+    b0 : Bit ;
+    b1 : Bit ;
+End ;
+
+# one byte: 8 bits, the highest first
+Type UChar8
+  Formation
+    UChar8 : type ;
+  Introduction
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (uchar8 a b c d e f g h) : UChar8 ;
+End ;
+
+Type String
+  Formation
+    String : type ;
+  Introduction
+    (l : (List UChar8)) |- (implode l) : String ;
+End ;
+
+Const bitValue (x : Bit) |- (bitValue x) : Nat ;
+  Computation
+    (bitValue b0) =COMP= 0 : Nat ;
+    (bitValue b1) =COMP= 1 : Nat ;
+End ;
+
+# 2n + x
+Const shiftIn (n : Nat) (x : Bit) |- (shiftIn n x) : Nat ;
+  Computation
+    (n : Nat) (x : Bit) |- (shiftIn n x) =COMP= (plus (plus n n) (bitValue x)) : Nat ;
+End ;
+
+# the code of a byte
+Const ord8 (u : UChar8) |- (ord8 u) : Nat ;
+  Computation
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (ord8 (uchar8 a b c d e f g h))
+         =COMP= (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn 0 a) b) c) d) e) f) g) h) : Nat ;
+End ;
+
+# the bit of n of weight w, where n < 2w; and what is left of n below w
+Const bitOf (n : Nat) (w : Nat) |- (bitOf n w) : Bit ;
+  Computation
+    (n : Nat) (w : Nat) |- (bitOf n w) =COMP= (ite Bit (lt n w) b0 b1) : Bit ;
+End ;
+
+Const below (n : Nat) (w : Nat) |- (below n w) : Nat ;
+  Computation
+    (n : Nat) (w : Nat) |- (below n w) =COMP= (ite Nat (lt n w) n (minus n w)) : Nat ;
+End ;
+
+# the byte with the code n, for n < 256
+Const chr8 (n : Nat) |- (chr8 n) : UChar8 ;
+  and chr7 (a : Bit) (n : Nat) |- (chr7 a n) : UChar8 ;
+  and chr6 (a : Bit) (b : Bit) (n : Nat) |- (chr6 a b n) : UChar8 ;
+  and chr5 (a : Bit) (b : Bit) (c : Bit) (n : Nat) |- (chr5 a b c n) : UChar8 ;
+  and chr4 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (n : Nat) |- (chr4 a b c d n) : UChar8 ;
+  and chr3 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (n : Nat) |- (chr3 a b c d e n) : UChar8 ;
+  and chr2 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (n : Nat) |- (chr2 a b c d e f n) : UChar8 ;
+  and chr1 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (n : Nat) |- (chr1 a b c d e f g n) : UChar8 ;
+  Computation
+    (n : Nat) |- (chr8 n) =COMP= (chr7 (bitOf n 128) (below n 128)) : UChar8 ;
+    (a : Bit) (n : Nat) |- (chr7 a n) =COMP= (chr6 a (bitOf n 64) (below n 64)) : UChar8 ;
+    (a : Bit) (b : Bit) (n : Nat) |- (chr6 a b n) =COMP= (chr5 a b (bitOf n 32) (below n 32)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (n : Nat) |- (chr5 a b c n) =COMP= (chr4 a b c (bitOf n 16) (below n 16)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (n : Nat) |- (chr4 a b c d n) =COMP= (chr3 a b c d (bitOf n 8) (below n 8)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (n : Nat) |- (chr3 a b c d e n) =COMP= (chr2 a b c d e (bitOf n 4) (below n 4)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (n : Nat) |- (chr2 a b c d e f n) =COMP= (chr1 a b c d e f (bitOf n 2) (below n 2)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (n : Nat) |- (chr1 a b c d e f g n) =COMP= (uchar8 a b c d e f g (bitOf n 1)) : UChar8 ;
+End ;
+
+# the codes of the bytes of a string, and the string of bytes with the codes ns
+Const bytesCodes (l : (List UChar8)) |- (bytesCodes l) : (List Nat) ;
+  Computation
+    (bytesCodes (nil UChar8)) =COMP= (nil Nat) : (List Nat) ;
+    (u : UChar8) (l : (List UChar8)) |- (bytesCodes (cons UChar8 u l)) =COMP= (cons Nat (ord8 u) (bytesCodes l)) : (List Nat) ;
+End ;
+
+Const codes (s : String) |- (codes s) : (List Nat) ;
+  Computation
+    (l : (List UChar8)) |- (codes (implode l)) =COMP= (bytesCodes l) : (List Nat) ;
+End ;
+
+Const codesBytes (ns : (List Nat)) |- (codesBytes ns) : (List UChar8) ;
+  Computation
+    (codesBytes (nil Nat)) =COMP= (nil UChar8) : (List UChar8) ;
+    (n : Nat) (ns : (List Nat)) |- (codesBytes (cons Nat n ns)) =COMP= (cons UChar8 (chr8 n) (codesBytes ns)) : (List UChar8) ;
+End ;
+
+Const fromCodes (ns : (List Nat)) |- (fromCodes ns) : String ;
+  Computation
+    (ns : (List Nat)) |- (fromCodes ns) =COMP= (implode (codesBytes ns)) : String ;
+End ;
+
 # the value of decimal digits
 Const digitsValue (acc : Nat) (ds : (List Nat)) |- (digitsValue acc ds) : Nat ;
   Computation
@@ -453,13 +555,26 @@ End ;
 
 # The tokens of a string, as literal in obt_checker.ML: acc holds its codes from the last one, inner the
 # tokens of the list after them.
+# the weights of the bits of a byte, the highest first
+abbrevTerm byteWeights : (List Nat) := (cons Nat 128 (cons Nat 64 (cons Nat 32 (cons Nat 16 (cons Nat 8 (cons Nat 4 (cons Nat 2 (cons Nat 1 (nil Nat))))))))) ;
+
+# the words b0 and b1 of the bits of the code n, for the weights ws
+Const byteTokens (n : Nat) (ws : (List Nat)) |- (byteTokens n ws) : (List Token) ;
+  Computation
+    (n : Nat) |- (byteTokens n (nil Nat)) =COMP= (nil Token) : (List Token) ;
+    (n : Nat) (w : Nat) (ws : (List Nat))
+      |- (byteTokens n (cons Nat w ws))
+         =COMP= (cons Token (tword (ite (List Nat) (lt n w) (codes "b0") (codes "b1"))) (byteTokens (below n w) ws)) : (List Token) ;
+End ;
+
 Const stringTokens (acc : (List Nat)) (inner : (List Token)) |- (stringTokens acc inner) : (List Token) ;
   Computation
     (inner : (List Token)) |- (stringTokens (nil Nat) inner) =COMP= inner : (List Token) ;
     (c : Nat) (acc : (List Nat)) (inner : (List Token))
       |- (stringTokens (cons Nat c acc) inner)
-         =COMP= (stringTokens acc (cons Token (tmark "(") (cons Token (tword "cons") (cons Token (tword "Nat") (cons Token (tnum c)
-                  (append Token inner (cons Token (tmark ")") (nil Token)))))))) : (List Token) ;
+         =COMP= (stringTokens acc (cons Token (tmark (codes "(")) (cons Token (tword (codes "cons")) (cons Token (tword (codes "UChar8"))
+                  (cons Token (tmark (codes "(")) (cons Token (tword (codes "uchar8")) (append Token (byteTokens c byteWeights) (cons Token (tmark (codes ")"))
+                  (append Token inner (cons Token (tmark (codes ")")) (nil Token))))))))))) : (List Token) ;
 End ;
 
 # The tokens of a text with their line numbers, as tokenize in obt_checker.ML.
@@ -481,10 +596,10 @@ Const tokenize (text : (List Nat)) |- (tokenize text) : (Result (List (Prod Toke
       =COMP= (ite (Result (List (Prod Token Nat))) (eqNat c 34) (literal n (nil Nat) cs)
            (ite (Result (List (Prod Token Nat))) (eqNat c 10) (go (succ n) cs)
            (ite (Result (List (Prod Token Nat))) (eqNat c 35) (go n (skipLine cs))
-           (ite (Result (List (Prod Token Nat))) (andb (eqNat c 58) (startsWith cs 61)) (emit (tmark ":=") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 45) (startsWith cs 62)) (emit (tmark "->") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWith cs 62)) (emit (tmark "=>") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWithName cs "COMP=")) (emit (tmark "=COMP=") n (go n (drop 5 cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 124) (startsWith cs 45)) (emit (tmark "|-") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (isSpace c) (go n cs)
-           (ite (Result (List (Prod Token Nat))) (isIn1 c "():;.*|") (emit (tmark (cons Nat c (nil Nat))) n (go n cs))
+           (ite (Result (List (Prod Token Nat))) (andb (eqNat c 58) (startsWith cs 61)) (emit (tmark (codes ":=")) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 45) (startsWith cs 62)) (emit (tmark (codes "->")) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWith cs 62)) (emit (tmark (codes "=>")) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWithName cs (codes "COMP="))) (emit (tmark (codes "=COMP=")) n (go n (drop 5 cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 124) (startsWith cs 45)) (emit (tmark (codes "|-")) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (isSpace c) (go n cs)
+           (ite (Result (List (Prod Token Nat))) (isIn1 c (codes "():;.*|")) (emit (tmark (cons Nat c (nil Nat))) n (go n cs))
            (ite (Result (List (Prod Token Nat))) (isNameChar c) (wordToken n (splitWord (nil Nat) (cons Nat c cs)))
-           (err (List (Prod Token Nat)) (append Nat "line " (append Nat (decimal n) (append Nat ": unexpected character " (cons Nat c (nil Nat))))))))))))))))) : (Result (List (Prod Token Nat))) ;
+           (err (List (Prod Token Nat)) (append Nat (codes "line ") (append Nat (decimal n) (append Nat (codes ": unexpected character ") (cons Nat c (nil Nat))))))))))))))))) : (Result (List (Prod Token Nat))) ;
     (t : Token) (n : Nat) (ts : (List (Prod Token Nat)))
       |- (emit t n (ok (List (Prod Token Nat)) ts)) =COMP= (ok (List (Prod Token Nat)) (cons (Prod Token Nat) (pair Token Nat t n) ts)) : (Result (List (Prod Token Nat))) ;
     (t : Token) (n : Nat) (m : (List Nat)) |- (emit t n (err (List (Prod Token Nat)) m)) =COMP= (err (List (Prod Token Nat)) m) : (Result (List (Prod Token Nat))) ;
@@ -500,82 +615,84 @@ Const tokenize (text : (List Nat)) |- (tokenize text) : (Result (List (Prod Toke
     (n : Nat) (rest : (Result (List (Prod Token Nat)))) |- (emitAll (nil Token) n rest) =COMP= rest : (Result (List (Prod Token Nat))) ;
     (t : Token) (ts : (List Token)) (n : Nat) (rest : (Result (List (Prod Token Nat)))) |- (emitAll (cons Token t ts) n rest) =COMP= (emit t n (emitAll ts n rest)) : (Result (List (Prod Token Nat))) ;
     (n : Nat) (acc : (List Nat)) |- (literal n acc (nil Nat))
-      =COMP= (err (List (Prod Token Nat)) (append Nat "line " (append Nat (decimal n) ": a string ends on its line"))) : (Result (List (Prod Token Nat))) ;
+      =COMP= (err (List (Prod Token Nat)) (append Nat (codes "line ") (append Nat (decimal n) (codes ": a string ends on its line")))) : (Result (List (Prod Token Nat))) ;
     (n : Nat) (acc : (List Nat)) (c : Nat) (cs : (List Nat))
       |- (literal n acc (cons Nat c cs))
          =COMP= (ite (Result (List (Prod Token Nat))) (eqNat c 92) (escape n acc cs)
                   (ite (Result (List (Prod Token Nat))) (eqNat c 34)
-                    (emitAll (stringTokens acc (cons Token (tmark "(") (cons Token (tword "nil") (cons Token (tword "Nat") (cons Token (tmark ")") (nil Token)))))) n (go n cs))
+                    (emitAll (cons Token (tmark (codes "(")) (cons Token (tword (codes "implode")) (append Token
+                      (stringTokens acc (cons Token (tmark (codes "(")) (cons Token (tword (codes "nil")) (cons Token (tword (codes "UChar8")) (cons Token (tmark (codes ")")) (nil Token))))))
+                      (cons Token (tmark (codes ")")) (nil Token))))) n (go n cs))
                   (ite (Result (List (Prod Token Nat))) (eqNat c 10) (literal n acc (nil Nat)) (literal n (cons Nat c acc) cs)))) : (Result (List (Prod Token Nat))) ;
     (n : Nat) (acc : (List Nat)) |- (escape n acc (nil Nat)) =COMP= (literal n acc (nil Nat)) : (Result (List (Prod Token Nat))) ;
     (n : Nat) (acc : (List Nat)) (c : Nat) (cs : (List Nat))
       |- (escape n acc (cons Nat c cs))
          =COMP= (ite (Result (List (Prod Token Nat))) (orb (eqNat c 92) (eqNat c 34)) (literal n (cons Nat c acc) cs)
                   (ite (Result (List (Prod Token Nat))) (eqNat c 110) (literal n (cons Nat 10 acc) cs)
-                  (err (List (Prod Token Nat)) (append Nat "line " (append Nat (decimal n) (append Nat ": unknown escape \\" (cons Nat c (nil Nat)))))))) : (Result (List (Prod Token Nat))) ;
+                  (err (List (Prod Token Nat)) (append Nat (codes "line ") (append Nat (decimal n) (append Nat (codes ": unknown escape \\") (cons Nat c (nil Nat)))))))) : (Result (List (Prod Token Nat))) ;
 End ;
 
 # ==== reading ====
 
 # The words and messages of the reader.
-abbrevTerm tLparen : (List Nat) := "(" ;
-abbrevTerm tRparen : (List Nat) := ")" ;
-abbrevTerm tColon : (List Nat) := ":" ;
-abbrevTerm tDot : (List Nat) := "." ;
-abbrevTerm tSemi : (List Nat) := ";" ;
-abbrevTerm tTurnstile : (List Nat) := "|-" ;
-abbrevTerm tComp : (List Nat) := "=COMP=" ;
-abbrevTerm tDefine : (List Nat) := ":=" ;
-abbrevTerm tArrow : (List Nat) := "->" ;
-abbrevTerm tDArrow : (List Nat) := "=>" ;
-abbrevTerm tStar : (List Nat) := "*" ;
-abbrevTerm tBar : (List Nat) := "|" ;
-abbrevTerm wW : (List Nat) := "W" ;
-abbrevTerm wM : (List Nat) := "M" ;
-abbrevTerm wType : (List Nat) := "Type" ;
-abbrevTerm wConst : (List Nat) := "Const" ;
-abbrevTerm wSchema : (List Nat) := "Schema" ;
-abbrevTerm wAxm : (List Nat) := "Axm" ;
-abbrevTerm wThm : (List Nat) := "Thm" ;
-abbrevTerm wEnd : (List Nat) := "End" ;
-abbrevTerm wAnd : (List Nat) := "and" ;
-abbrevTerm wFormation : (List Nat) := "Formation" ;
-abbrevTerm wIntroduction : (List Nat) := "Introduction" ;
-abbrevTerm wElimination : (List Nat) := "Elimination" ;
-abbrevTerm wComputation : (List Nat) := "Computation" ;
-abbrevTerm wUniqueness : (List Nat) := "Uniqueness" ;
-abbrevTerm wAbbrevType : (List Nat) := "abbrevType" ;
-abbrevTerm wAbbrevFm : (List Nat) := "abbrevFm" ;
-abbrevTerm wAbbrevTerm : (List Nat) := "abbrevTerm" ;
-abbrevTerm wAbbrevPrf : (List Nat) := "abbrevPrf" ;
-abbrevTerm wZero : (List Nat) := "0" ;
-abbrevTerm wSucc : (List Nat) := "succ" ;
-abbrevTerm wApp : (List Nat) := "app" ;
-abbrevTerm wXPercent : (List Nat) := "x%" ;
-abbrevTerm mLine : (List Nat) := "line " ;
-abbrevTerm mColonSp : (List Nat) := ": " ;
-abbrevTerm mExpected : (List Nat) := "expected " ;
-abbrevTerm mFound : (List Nat) := ", found " ;
-abbrevTerm mTheEnd : (List Nat) := "the end" ;
-abbrevTerm mATerm : (List Nat) := "a term" ;
-abbrevTerm mAName : (List Nat) := "a name" ;
-abbrevTerm mQuote : (List Nat) := "'" ;
-abbrevTerm mHas : (List Nat) := "' has " ;
-abbrevTerm mWrite : (List Nat) := " argument(s): write (" ;
-abbrevTerm mDots : (List Nat) := " ...)" ;
-abbrevTerm mNoBound : (List Nat) := "an argument without a bound name" ;
-abbrevTerm mArgsOf : (List Nat) := " argument(s) of " ;
-abbrevTerm mArrows : (List Nat) := "->, => or *" ;
-abbrevTerm mTheVariable : (List Nat) := "the variable" ;
-abbrevTerm mSpace : (List Nat) := " " ;
-abbrevTerm mTwice : (List Nat) := " is declared twice" ;
-abbrevTerm mComma : (List Nat) := ", " ;
-abbrevTerm mNotEquation : (List Nat) := "expected t : A, not an equation" ;
-abbrevTerm mNotTyping : (List Nat) := "expected an equation, t = u : A" ;
-abbrevTerm mTyping : (List Nat) := ": expected the typing rule t : A, not an equation" ;
-abbrevTerm mComputation : (List Nat) := ", Computation: expected an equation, t = u : A" ;
-abbrevTerm mAParameter : (List Nat) := "a parameter, ( NAME : ... )" ;
-abbrevTerm mBlockKinds : (List Nat) := "Type, Const, Axm, Schema, Thm or an abbreviation" ;
+abbrevTerm tLparen : (List Nat) := (codes "(") ;
+abbrevTerm tRparen : (List Nat) := (codes ")") ;
+abbrevTerm tColon : (List Nat) := (codes ":") ;
+abbrevTerm tDot : (List Nat) := (codes ".") ;
+abbrevTerm tSemi : (List Nat) := (codes ";") ;
+abbrevTerm tTurnstile : (List Nat) := (codes "|-") ;
+abbrevTerm tComp : (List Nat) := (codes "=COMP=") ;
+abbrevTerm tDefine : (List Nat) := (codes ":=") ;
+abbrevTerm tArrow : (List Nat) := (codes "->") ;
+abbrevTerm tDArrow : (List Nat) := (codes "=>") ;
+abbrevTerm tStar : (List Nat) := (codes "*") ;
+abbrevTerm tBar : (List Nat) := (codes "|") ;
+abbrevTerm wW : (List Nat) := (codes "W") ;
+abbrevTerm wM : (List Nat) := (codes "M") ;
+abbrevTerm wType : (List Nat) := (codes "Type") ;
+abbrevTerm wConst : (List Nat) := (codes "Const") ;
+abbrevTerm wSchema : (List Nat) := (codes "Schema") ;
+abbrevTerm wAxm : (List Nat) := (codes "Axm") ;
+abbrevTerm wThm : (List Nat) := (codes "Thm") ;
+abbrevTerm wEnd : (List Nat) := (codes "End") ;
+abbrevTerm wAnd : (List Nat) := (codes "and") ;
+abbrevTerm wFormation : (List Nat) := (codes "Formation") ;
+abbrevTerm wIntroduction : (List Nat) := (codes "Introduction") ;
+abbrevTerm wElimination : (List Nat) := (codes "Elimination") ;
+abbrevTerm wComputation : (List Nat) := (codes "Computation") ;
+abbrevTerm wUniqueness : (List Nat) := (codes "Uniqueness") ;
+abbrevTerm wAbbrevType : (List Nat) := (codes "abbrevType") ;
+abbrevTerm wAbbrevFm : (List Nat) := (codes "abbrevFm") ;
+abbrevTerm wAbbrevTerm : (List Nat) := (codes "abbrevTerm") ;
+abbrevTerm wAbbrevPrf : (List Nat) := (codes "abbrevPrf") ;
+abbrevTerm wZero : (List Nat) := (codes "0") ;
+abbrevTerm wSucc : (List Nat) := (codes "succ") ;
+abbrevTerm wApp : (List Nat) := (codes "app") ;
+abbrevTerm wXPercent : (List Nat) := (codes "x%") ;
+abbrevTerm mLine : (List Nat) := (codes "line ") ;
+abbrevTerm mColonSp : (List Nat) := (codes ": ") ;
+abbrevTerm mExpected : (List Nat) := (codes "expected ") ;
+abbrevTerm mFound : (List Nat) := (codes ", found ") ;
+abbrevTerm mTheEnd : (List Nat) := (codes "the end") ;
+abbrevTerm mATerm : (List Nat) := (codes "a term") ;
+abbrevTerm mAName : (List Nat) := (codes "a name") ;
+abbrevTerm mQuote : (List Nat) := (codes "'") ;
+abbrevTerm mHas : (List Nat) := (codes "' has ") ;
+abbrevTerm mWrite : (List Nat) := (codes " argument(s): write (") ;
+abbrevTerm mDots : (List Nat) := (codes " ...)") ;
+abbrevTerm mNoBound : (List Nat) := (codes "an argument without a bound name") ;
+abbrevTerm mArgsOf : (List Nat) := (codes " argument(s) of ") ;
+abbrevTerm mArrows : (List Nat) := (codes "->, => or *") ;
+abbrevTerm mTheVariable : (List Nat) := (codes "the variable") ;
+abbrevTerm mSpace : (List Nat) := (codes " ") ;
+abbrevTerm mTwice : (List Nat) := (codes " is declared twice") ;
+abbrevTerm mComma : (List Nat) := (codes ", ") ;
+abbrevTerm mNotEquation : (List Nat) := (codes "expected t : A, not an equation") ;
+abbrevTerm mNotTyping : (List Nat) := (codes "expected an equation, t = u : A") ;
+abbrevTerm mTyping : (List Nat) := (codes ": expected the typing rule t : A, not an equation") ;
+abbrevTerm mComputation : (List Nat) := (codes ", Computation: expected an equation, t = u : A") ;
+abbrevTerm mAParameter : (List Nat) := (codes "a parameter, ( NAME : ... )") ;
+abbrevTerm mBlockKinds : (List Nat) := (codes "Type, Const, Axm, Schema, Thm or an abbreviation") ;
 
 # Names of obt_checker.ML: the bound names, the premises with their numbers of arguments, and the
 # names that take no arguments of their own (theorems)
@@ -1147,20 +1264,20 @@ End ;
 # ==== the rules at work ====
 
 # The words and messages of the checks.
-abbrevTerm wType0 : (List Nat) := "type" ;
-abbrevTerm wSigma : (List Nat) := "Sigma" ;
-abbrevTerm wFn : (List Nat) := "fn" ;
-abbrevTerm sStar : (List Nat) := "*" ;
-abbrevTerm sDArrow : (List Nat) := "=>" ;
-abbrevTerm sArrow : (List Nat) := "->" ;
-abbrevTerm sLp : (List Nat) := "(" ;
-abbrevTerm sRp : (List Nat) := ")" ;
-abbrevTerm sColonSp : (List Nat) := " : " ;
-abbrevTerm sSp : (List Nat) := " " ;
-abbrevTerm sDotSp : (List Nat) := ". " ;
-abbrevTerm sRpSp : (List Nat) := ") " ;
-abbrevTerm mGaveUp : (List Nat) := "gave up after " ;
-abbrevTerm mSteps : (List Nat) := " steps" ;
+abbrevTerm wType0 : (List Nat) := (codes "type") ;
+abbrevTerm wSigma : (List Nat) := (codes "Sigma") ;
+abbrevTerm wFn : (List Nat) := (codes "fn") ;
+abbrevTerm sStar : (List Nat) := (codes "*") ;
+abbrevTerm sDArrow : (List Nat) := (codes "=>") ;
+abbrevTerm sArrow : (List Nat) := (codes "->") ;
+abbrevTerm sLp : (List Nat) := (codes "(") ;
+abbrevTerm sRp : (List Nat) := (codes ")") ;
+abbrevTerm sColonSp : (List Nat) := (codes " : ") ;
+abbrevTerm sSp : (List Nat) := (codes " ") ;
+abbrevTerm sDotSp : (List Nat) := (codes ". ") ;
+abbrevTerm sRpSp : (List Nat) := (codes ") ") ;
+abbrevTerm mGaveUp : (List Nat) := (codes "gave up after ") ;
+abbrevTerm mSteps : (List Nat) := (codes " steps") ;
 
 Const isNoArg (args : (List Arg)) |- (isNoArg args) : Bool ;
   Computation
@@ -1579,23 +1696,23 @@ Const show (t : Tm) |- (show t) : (List Nat) ;
     (x : (List Nat)) (xs : (List (List Nat))) |- (showDots (cons (List Nat) x xs)) =COMP= (append Nat (beforePercent x) (append Nat sDotSp (showDots xs))) : (List Nat) ;
 End ;
 
-abbrevTerm eUnknownVar : (List Nat) := "unknown variable " ;
-abbrevTerm eUnknownPremise : (List Nat) := "unknown premise " ;
-abbrevTerm eHas : (List Nat) := " has " ;
-abbrevTerm eArgs : (List Nat) := " argument(s)" ;
-abbrevTerm eNoRule : (List Nat) := "no rule gives a type to " ;
-abbrevTerm eTypeNoElement : (List Nat) := " is a type, expected an element of a type" ;
-abbrevTerm eNotType : (List Nat) := " is not a type: it has type " ;
-abbrevTerm eIsType : (List Nat) := " is a type, expected an element of " ;
-abbrevTerm eHasType : (List Nat) := " has type " ;
-abbrevTerm eExpected : (List Nat) := ", expected " ;
-abbrevTerm eFormOf : (List Nat) := "the form of " ;
-abbrevTerm eIsNot : (List Nat) := " is not " ;
-abbrevTerm eTypeForm : (List Nat) := " has a type of the form " ;
-abbrevTerm eExpectedForm : (List Nat) := ", expected the form " ;
-abbrevTerm eCannotFind : (List Nat) := "cannot find " ;
-abbrevTerm eIn : (List Nat) := " in " ;
-abbrevTerm eInStart : (List Nat) := "in " ;
+abbrevTerm eUnknownVar : (List Nat) := (codes "unknown variable ") ;
+abbrevTerm eUnknownPremise : (List Nat) := (codes "unknown premise ") ;
+abbrevTerm eHas : (List Nat) := (codes " has ") ;
+abbrevTerm eArgs : (List Nat) := (codes " argument(s)") ;
+abbrevTerm eNoRule : (List Nat) := (codes "no rule gives a type to ") ;
+abbrevTerm eTypeNoElement : (List Nat) := (codes " is a type, expected an element of a type") ;
+abbrevTerm eNotType : (List Nat) := (codes " is not a type: it has type ") ;
+abbrevTerm eIsType : (List Nat) := (codes " is a type, expected an element of ") ;
+abbrevTerm eHasType : (List Nat) := (codes " has type ") ;
+abbrevTerm eExpected : (List Nat) := (codes ", expected ") ;
+abbrevTerm eFormOf : (List Nat) := (codes "the form of ") ;
+abbrevTerm eIsNot : (List Nat) := (codes " is not ") ;
+abbrevTerm eTypeForm : (List Nat) := (codes " has a type of the form ") ;
+abbrevTerm eExpectedForm : (List Nat) := (codes ", expected the form ") ;
+abbrevTerm eCannotFind : (List Nat) := (codes "cannot find ") ;
+abbrevTerm eIn : (List Nat) := (codes " in ") ;
+abbrevTerm eInStart : (List Nat) := (codes "in ") ;
 
 Const isNoName (xs : (List (List Nat))) |- (isNoName xs) : Bool ;
   Computation
@@ -2410,37 +2527,37 @@ End ;
 
 # ==== declarations and the check of the blocks ====
 
-abbrevTerm dThePremise : (List Nat) := "the premise" ;
-abbrevTerm dNotAbout : (List Nat) := "a rule must be about a symbol: its left side begins with one" ;
-abbrevTerm dRuleUses : (List Nat) := "the rule uses " ;
-abbrevTerm dWhichType : (List Nat) := ", which the type of " ;
-abbrevTerm dNotDetermine : (List Nat) := " does not determine" ;
-abbrevTerm dIsTheorem : (List Nat) := " is already a theorem" ;
-abbrevTerm dRightUses : (List Nat) := "the right side uses " ;
-abbrevTerm dWhichLeft : (List Nat) := ", which the left side does not determine" ;
-abbrevTerm dRule : (List Nat) := "rule" ;
-abbrevTerm dTheorem : (List Nat) := "theorem" ;
-abbrevTerm dDefinition : (List Nat) := "definition" ;
-abbrevTerm dTypeBlock : (List Nat) := "the Type block " ;
-abbrevTerm dNoFormation : (List Nat) := " has no Formation rule: a constant is declared by Const, an axiom by Axm" ;
-abbrevTerm dDeclared : (List Nat) := " is already declared" ;
-abbrevTerm dRuleOfConstant : (List Nat) := "the rule of the constant " ;
-abbrevTerm dIsAbout : (List Nat) := " is about " ;
-abbrevTerm dIsTypeBlock : (List Nat) := " is a type: a Type block with a Formation rule declares it" ;
-abbrevTerm dNotMention : (List Nat) := "the left side does not mention the constant " ;
-abbrevTerm dOr : (List Nat) := " or " ;
-abbrevTerm dTyping : (List Nat) := "Typing" ;
-abbrevTerm dConstantOf : (List Nat) := "a constant of the block " ;
-abbrevTerm dNotDeclared : (List Nat) := " was not declared" ;
-abbrevTerm dProp : (List Nat) := "prop" ;
-abbrevTerm dTypeOf : (List Nat) := "the type of " ;
-abbrevTerm dIsProposition : (List Nat) := " is a proposition: abbrevPrf" ;
-abbrevTerm dBodyOf : (List Nat) := "the body of " ;
-abbrevTerm dIsTypeAbbrev : (List Nat) := " is a type: abbrevType" ;
-abbrevTerm dTypeStated : (List Nat) := ": a type is stated for abbrevTerm and abbrevPrf only" ;
-abbrevTerm dHasRules : (List Nat) := " already has rules" ;
-abbrevTerm dAxiom : (List Nat) := "Axiom" ;
-abbrevTerm dTheoremPart : (List Nat) := "Theorem" ;
+abbrevTerm dThePremise : (List Nat) := (codes "the premise") ;
+abbrevTerm dNotAbout : (List Nat) := (codes "a rule must be about a symbol: its left side begins with one") ;
+abbrevTerm dRuleUses : (List Nat) := (codes "the rule uses ") ;
+abbrevTerm dWhichType : (List Nat) := (codes ", which the type of ") ;
+abbrevTerm dNotDetermine : (List Nat) := (codes " does not determine") ;
+abbrevTerm dIsTheorem : (List Nat) := (codes " is already a theorem") ;
+abbrevTerm dRightUses : (List Nat) := (codes "the right side uses ") ;
+abbrevTerm dWhichLeft : (List Nat) := (codes ", which the left side does not determine") ;
+abbrevTerm dRule : (List Nat) := (codes "rule") ;
+abbrevTerm dTheorem : (List Nat) := (codes "theorem") ;
+abbrevTerm dDefinition : (List Nat) := (codes "definition") ;
+abbrevTerm dTypeBlock : (List Nat) := (codes "the Type block ") ;
+abbrevTerm dNoFormation : (List Nat) := (codes " has no Formation rule: a constant is declared by Const, an axiom by Axm") ;
+abbrevTerm dDeclared : (List Nat) := (codes " is already declared") ;
+abbrevTerm dRuleOfConstant : (List Nat) := (codes "the rule of the constant ") ;
+abbrevTerm dIsAbout : (List Nat) := (codes " is about ") ;
+abbrevTerm dIsTypeBlock : (List Nat) := (codes " is a type: a Type block with a Formation rule declares it") ;
+abbrevTerm dNotMention : (List Nat) := (codes "the left side does not mention the constant ") ;
+abbrevTerm dOr : (List Nat) := (codes " or ") ;
+abbrevTerm dTyping : (List Nat) := (codes "Typing") ;
+abbrevTerm dConstantOf : (List Nat) := (codes "a constant of the block ") ;
+abbrevTerm dNotDeclared : (List Nat) := (codes " was not declared") ;
+abbrevTerm dProp : (List Nat) := (codes "prop") ;
+abbrevTerm dTypeOf : (List Nat) := (codes "the type of ") ;
+abbrevTerm dIsProposition : (List Nat) := (codes " is a proposition: abbrevPrf") ;
+abbrevTerm dBodyOf : (List Nat) := (codes "the body of ") ;
+abbrevTerm dIsTypeAbbrev : (List Nat) := (codes " is a type: abbrevType") ;
+abbrevTerm dTypeStated : (List Nat) := (codes ": a type is stated for abbrevTerm and abbrevPrf only") ;
+abbrevTerm dHasRules : (List Nat) := (codes " already has rules") ;
+abbrevTerm dAxiom : (List Nat) := (codes "Axiom") ;
+abbrevTerm dTheoremPart : (List Nat) := (codes "Theorem") ;
 
 # rigid in obt_checker.ML: inside its own declaration a premise variable stands for itself
 Const rigid (t : Tm) |- (rigid t) : Tm ;
@@ -2840,104 +2957,104 @@ End ;
 # A function that writes a text takes the text r that comes after it, so that no text is copied.
 # 
 # The texts of the programs.
-abbrevTerm xS : (List Nat) := "s_" ;
-abbrevTerm xV : (List Nat) := "v_" ;
-abbrevTerm xM : (List Nat) := "m_" ;
-abbrevTerm xHidden : (List Nat) := "hidden" ;
-abbrevTerm xForce : (List Nat) := "force " ;
-abbrevTerm xApForce : (List Nat) := "ap (force " ;
-abbrevTerm xCloseSp : (List Nat) := ") " ;
-abbrevTerm xClose : (List Nat) := ")" ;
-abbrevTerm xOpen : (List Nat) := "(" ;
-abbrevTerm xNilArgs : (List Nat) := " [])" ;
-abbrevTerm xNZero : (List Nat) := "N 0" ;
-abbrevTerm xN : (List Nat) := "N " ;
-abbrevTerm xSuccOpen : (List Nat) := "succ (" ;
-abbrevTerm xCOpen : (List Nat) := "C (" ;
-abbrevTerm xComma : (List Nat) := ", " ;
-abbrevTerm xLBrack : (List Nat) := "[" ;
-abbrevTerm xRBrack : (List Nat) := "]" ;
-abbrevTerm xBlank : (List Nat) := " " ;
-abbrevTerm xDelay : (List Nat) := "delay (fn () => " ;
-abbrevTerm xNowL : (List Nat) := "now (L (" ;
-abbrevTerm xFn : (List Nat) := ", fn " ;
-abbrevTerm xThen1 : (List Nat) := " => " ;
-abbrevTerm xArity : (List Nat) := " | _ => raise Stuck \"arity\"))" ;
-abbrevTerm xIfZero : (List Nat) := "(if isZero (force " ;
-abbrevTerm xThenSp : (List Nat) := ") then " ;
-abbrevTerm xElse : (List Nat) := " else " ;
-abbrevTerm xPred : (List Nat) := "(case predecessor (force " ;
-abbrevTerm xOfSome : (List Nat) := ") of SOME " ;
-abbrevTerm xNoneThen : (List Nat) := " | NONE => " ;
-abbrevTerm xCaseForce : (List Nat) := "(case force " ;
-abbrevTerm xOfC : (List Nat) := " of C (" ;
-abbrevTerm xThen2 : (List Nat) := ") => " ;
-abbrevTerm xOtherThen : (List Nat) := " | _ => " ;
-abbrevTerm xLet : (List Nat) := "let val " ;
-abbrevTerm xEq : (List Nat) := " = " ;
-abbrevTerm xIn : (List Nat) := " in " ;
-abbrevTerm xEnd : (List Nat) := " end" ;
-abbrevTerm xIfSame : (List Nat) := "(if same (" ;
-abbrevTerm xForceTail : (List Nat) := "forceTail " ;
-abbrevTerm xArgsCloseCase : (List Nat) := ", args))" ;
-abbrevTerm xArgsClose : (List Nat) := ", args)" ;
-abbrevTerm xFnOpen : (List Nat) := "(case args of " ;
-abbrevTerm xArgPre : (List Nat) := "a" ;
-abbrevTerm xHead : (List Nat) := " (args : Th list) : V =\n" ;
-abbrevTerm xNative : (List Nat) := "    case native " ;
-abbrevTerm xNativeOf : (List Nat) := " args of SOME v => v | NONE =>\n" ;
-abbrevTerm xCall : (List Nat) := "' (" ;
+abbrevTerm xS : (List Nat) := (codes "s_") ;
+abbrevTerm xV : (List Nat) := (codes "v_") ;
+abbrevTerm xM : (List Nat) := (codes "m_") ;
+abbrevTerm xHidden : (List Nat) := (codes "hidden") ;
+abbrevTerm xForce : (List Nat) := (codes "force ") ;
+abbrevTerm xApForce : (List Nat) := (codes "ap (force ") ;
+abbrevTerm xCloseSp : (List Nat) := (codes ") ") ;
+abbrevTerm xClose : (List Nat) := (codes ")") ;
+abbrevTerm xOpen : (List Nat) := (codes "(") ;
+abbrevTerm xNilArgs : (List Nat) := (codes " [])") ;
+abbrevTerm xNZero : (List Nat) := (codes "N 0") ;
+abbrevTerm xN : (List Nat) := (codes "N ") ;
+abbrevTerm xSuccOpen : (List Nat) := (codes "succ (") ;
+abbrevTerm xCOpen : (List Nat) := (codes "C (") ;
+abbrevTerm xComma : (List Nat) := (codes ", ") ;
+abbrevTerm xLBrack : (List Nat) := (codes "[") ;
+abbrevTerm xRBrack : (List Nat) := (codes "]") ;
+abbrevTerm xBlank : (List Nat) := (codes " ") ;
+abbrevTerm xDelay : (List Nat) := (codes "delay (fn () => ") ;
+abbrevTerm xNowL : (List Nat) := (codes "now (L (") ;
+abbrevTerm xFn : (List Nat) := (codes ", fn ") ;
+abbrevTerm xThen1 : (List Nat) := (codes " => ") ;
+abbrevTerm xArity : (List Nat) := (codes " | _ => raise Stuck \"arity\"))") ;
+abbrevTerm xIfZero : (List Nat) := (codes "(if isZero (force ") ;
+abbrevTerm xThenSp : (List Nat) := (codes ") then ") ;
+abbrevTerm xElse : (List Nat) := (codes " else ") ;
+abbrevTerm xPred : (List Nat) := (codes "(case predecessor (force ") ;
+abbrevTerm xOfSome : (List Nat) := (codes ") of SOME ") ;
+abbrevTerm xNoneThen : (List Nat) := (codes " | NONE => ") ;
+abbrevTerm xCaseForce : (List Nat) := (codes "(case force ") ;
+abbrevTerm xOfC : (List Nat) := (codes " of C (") ;
+abbrevTerm xThen2 : (List Nat) := (codes ") => ") ;
+abbrevTerm xOtherThen : (List Nat) := (codes " | _ => ") ;
+abbrevTerm xLet : (List Nat) := (codes "let val ") ;
+abbrevTerm xEq : (List Nat) := (codes " = ") ;
+abbrevTerm xIn : (List Nat) := (codes " in ") ;
+abbrevTerm xEnd : (List Nat) := (codes " end") ;
+abbrevTerm xIfSame : (List Nat) := (codes "(if same (") ;
+abbrevTerm xForceTail : (List Nat) := (codes "forceTail ") ;
+abbrevTerm xArgsCloseCase : (List Nat) := (codes ", args))") ;
+abbrevTerm xArgsClose : (List Nat) := (codes ", args)") ;
+abbrevTerm xFnOpen : (List Nat) := (codes "(case args of ") ;
+abbrevTerm xArgPre : (List Nat) := (codes "a") ;
+abbrevTerm xHead : (List Nat) := (codes " (args : Th list) : V =\n") ;
+abbrevTerm xNative : (List Nat) := (codes "    case native ") ;
+abbrevTerm xNativeOf : (List Nat) := (codes " args of SOME v => v | NONE =>\n") ;
+abbrevTerm xCall : (List Nat) := (codes "' (") ;
 
 # ' (i : int, args : Th list) : V =\n    case i of\n      
-abbrevTerm xCaseOf : (List Nat) := "' (i : int, args : Th list) : V =\n    case i of\n      " ;
+abbrevTerm xCaseOf : (List Nat) := (codes "' (i : int, args : Th list) : V =\n    case i of\n      ") ;
 
-abbrevTerm xIndent : (List Nat) := "    " ;
-abbrevTerm xAsIs : (List Nat) := "_ => C (" ;
+abbrevTerm xIndent : (List Nat) := (codes "    ") ;
+abbrevTerm xAsIs : (List Nat) := (codes "_ => C (") ;
 
 # , args)\n  and 
-abbrevTerm xArgsAnd : (List Nat) := ", args)\n  and " ;
+abbrevTerm xArgsAnd : (List Nat) := (codes ", args)\n  and ") ;
 
 # \n    | 
-abbrevTerm xOrRule : (List Nat) := "\n    | " ;
+abbrevTerm xOrRule : (List Nat) := (codes "\n    | ") ;
 
-abbrevTerm xBodyOf : (List Nat) := " : V = " ;
+abbrevTerm xBodyOf : (List Nat) := (codes " : V = ") ;
 
 # \n  | 
-abbrevTerm xOr : (List Nat) := "\n  | " ;
+abbrevTerm xOr : (List Nat) := (codes "\n  | ") ;
 
-abbrevTerm xStuck : (List Nat) := " _ = raise Stuck " ;
-abbrevTerm xArgsOf : (List Nat) := "the arguments of " ;
-abbrevTerm xFun : (List Nat) := "  fun " ;
+abbrevTerm xStuck : (List Nat) := (codes " _ = raise Stuck ") ;
+abbrevTerm xArgsOf : (List Nat) := (codes "the arguments of ") ;
+abbrevTerm xFun : (List Nat) := (codes "  fun ") ;
 
 # \n  and 
-abbrevTerm xAndFun : (List Nat) := "\n  and " ;
+abbrevTerm xAndFun : (List Nat) := (codes "\n  and ") ;
 
-abbrevTerm xNewline : (List Nat) := "\n" ;
-abbrevTerm xValues : (List Nat) := "  val values = " ;
-abbrevTerm xFnUnit : (List Nat) := ", fn () => " ;
+abbrevTerm xNewline : (List Nat) := (codes "\n") ;
+abbrevTerm xValues : (List Nat) := (codes "  val values = ") ;
+abbrevTerm xFnUnit : (List Nat) := (codes ", fn () => ") ;
 
 # (* Written by obt_extract.ML from a theory file; runs on obt_runtime.ML. *)\nstructure 
-abbrevTerm xStructure : (List Nat) := "(* Written by obt_extract.ML from a theory file; runs on obt_runtime.ML. *)\nstructure " ;
+abbrevTerm xStructure : (List Nat) := (codes "(* Written by obt_extract.ML from a theory file; runs on obt_runtime.ML. *)\nstructure ") ;
 
-abbrevTerm xStruct : (List Nat) := " =\nstruct\n  open ObtRuntime\n" ;
-abbrevTerm xFileEnd : (List Nat) := "end\n" ;
-abbrevTerm xNotPattern : (List Nat) := "the left side has a form that is not a pattern" ;
-abbrevTerm xArgOf : (List Nat) := "the argument of " ;
-abbrevTerm xNotBound : (List Nat) := " on the left side is not its bound names" ;
-abbrevTerm xUnderBinder : (List Nat) := "a pattern under a binder" ;
-abbrevTerm xNotSymbol : (List Nat) := "a computation rule whose left side is not a symbol" ;
-abbrevTerm xDefTwice : (List Nat) := " is defined twice" ;
-abbrevTerm xKEq : (List Nat) := "eq" ;
-abbrevTerm xKLt : (List Nat) := "lt" ;
-abbrevTerm xKMinus : (List Nat) := "minus" ;
-abbrevTerm xKPlus : (List Nat) := "plus" ;
-abbrevTerm xF : (List Nat) := "f" ;
-abbrevTerm xRulesHead : (List Nat) := "Const f (m : Nat) (n : Nat) |- (f m n) : A ; Computation " ;
-abbrevTerm xRulesEnd : (List Nat) := " End ;" ;
-abbrevTerm xREq : (List Nat) := "(f 0 0) =COMP= true : A ; (n : Nat) |- (f 0 (succ n)) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;" ;
-abbrevTerm xRLt : (List Nat) := "(n : Nat) |- (f 0 (succ n)) =COMP= true : A ; (f 0 0) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;" ;
-abbrevTerm xRMinus : (List Nat) := "(m : Nat) |- (f m 0) =COMP= m : A ; (k : Nat) |- (f 0 (succ k)) =COMP= 0 : A ; (m : Nat) (k : Nat) |- (f (succ m) (succ k)) =COMP= (f m k) : A ;" ;
-abbrevTerm xRPlus : (List Nat) := "(n : Nat) |- (f 0 n) =COMP= n : A ; (m : Nat) (n : Nat) |- (f (succ m) n) =COMP= (succ (f m n)) : A ;" ;
+abbrevTerm xStruct : (List Nat) := (codes " =\nstruct\n  open ObtRuntime\n") ;
+abbrevTerm xFileEnd : (List Nat) := (codes "end\n") ;
+abbrevTerm xNotPattern : (List Nat) := (codes "the left side has a form that is not a pattern") ;
+abbrevTerm xArgOf : (List Nat) := (codes "the argument of ") ;
+abbrevTerm xNotBound : (List Nat) := (codes " on the left side is not its bound names") ;
+abbrevTerm xUnderBinder : (List Nat) := (codes "a pattern under a binder") ;
+abbrevTerm xNotSymbol : (List Nat) := (codes "a computation rule whose left side is not a symbol") ;
+abbrevTerm xDefTwice : (List Nat) := (codes " is defined twice") ;
+abbrevTerm xKEq : (List Nat) := (codes "eq") ;
+abbrevTerm xKLt : (List Nat) := (codes "lt") ;
+abbrevTerm xKMinus : (List Nat) := (codes "minus") ;
+abbrevTerm xKPlus : (List Nat) := (codes "plus") ;
+abbrevTerm xF : (List Nat) := (codes "f") ;
+abbrevTerm xRulesHead : (List Nat) := (codes "Const f (m : Nat) (n : Nat) |- (f m n) : A ; Computation ") ;
+abbrevTerm xRulesEnd : (List Nat) := (codes " End ;") ;
+abbrevTerm xREq : (List Nat) := (codes "(f 0 0) =COMP= true : A ; (n : Nat) |- (f 0 (succ n)) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;") ;
+abbrevTerm xRLt : (List Nat) := (codes "(n : Nat) |- (f 0 (succ n)) =COMP= true : A ; (f 0 0) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;") ;
+abbrevTerm xRMinus : (List Nat) := (codes "(m : Nat) |- (f m 0) =COMP= m : A ; (k : Nat) |- (f 0 (succ k)) =COMP= 0 : A ; (m : Nat) (k : Nat) |- (f (succ m) (succ k)) =COMP= (f m k) : A ;") ;
+abbrevTerm xRPlus : (List Nat) := (codes "(n : Nat) |- (f 0 n) =COMP= n : A ; (m : Nat) (n : Nat) |- (f (succ m) n) =COMP= (succ (f m n)) : A ;") ;
 
 # names of the program
 Const isAlnum (c : Nat) |- (isAlnum c) : Bool ;
@@ -3269,7 +3386,7 @@ Const stepMeta (ss : (List Step)) (x : (List Nat)) (m : (List Nat)) |- (stepMeta
          =COMP= (cons Step (bad xUnderBinder) ss) : (List Step) ;
     (ss : (List Step)) (x : (List Nat)) (f : (List Nat)) (args : (List Arg))
       |- (stepArg ss x (arg (nil (List Nat)) (sym f args)))
-         =COMP= (stepArgs (cons Step (form x f (argNames (append Nat x "_") 0 args)) ss) (append Nat x "_") 0 args) : (List Step) ;
+         =COMP= (stepArgs (cons Step (form x f (argNames (append Nat x (codes "_")) 0 args)) ss) (append Nat x (codes "_")) 0 args) : (List Step) ;
     (ss : (List Step)) (x : (List Nat)) (n : (List Nat)) (xs : (List (List Nat))) (f : (List Nat)) (args : (List Arg))
       |- (stepArg ss x (arg (cons (List Nat) n xs) (sym f args)))
          =COMP= (cons Step (bad xUnderBinder) ss) : (List Step) ;

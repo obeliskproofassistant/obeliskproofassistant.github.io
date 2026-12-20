@@ -1,9 +1,9 @@
 # examples/obt/calculator.obt
 # A calculator that adds and multiplies unsigned integers of any size.
 # Run: ./obelisk run examples/obt/calculator.obt
-# (main input) is the text that the program prints, where input is the text that is typed. A text is
-# the list of the codes of its characters. The program prints as far as it can before it needs the
-# next line, so it talks to the one who types.
+# (main input) is the text that the program prints, where input is the text that is typed, both strings
+# of bytes (String, UChar8, as in program/obt/types.obt). The program works on the codes of the bytes
+# (codes, fromCodes). It prints as far as it can before it needs the next line, so it talks to the one who types.
 
 Type Nat
   Formation
@@ -98,6 +98,108 @@ Const append (xs : (List Nat)) (ys : (List Nat)) |- (append xs ys) : (List Nat) 
       =COMP= (cons Nat c (append xs ys)) : (List Nat) ;
 End ;
 
+# ---- bytes and strings ----
+
+Type Bit
+  Formation
+    Bit : type ;
+  Introduction
+    b0 : Bit ;
+    b1 : Bit ;
+End ;
+
+# one byte: 8 bits, the highest first
+Type UChar8
+  Formation
+    UChar8 : type ;
+  Introduction
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (uchar8 a b c d e f g h) : UChar8 ;
+End ;
+
+Type String
+  Formation
+    String : type ;
+  Introduction
+    (l : (List UChar8)) |- (implode l) : String ;
+End ;
+
+Const bitValue (x : Bit) |- (bitValue x) : Nat ;
+  Computation
+    (bitValue b0) =COMP= 0 : Nat ;
+    (bitValue b1) =COMP= 1 : Nat ;
+End ;
+
+# 2n + x
+Const shiftIn (n : Nat) (x : Bit) |- (shiftIn n x) : Nat ;
+  Computation
+    (n : Nat) (x : Bit) |- (shiftIn n x) =COMP= (plus (plus n n) (bitValue x)) : Nat ;
+End ;
+
+# the code of a byte
+Const ord8 (u : UChar8) |- (ord8 u) : Nat ;
+  Computation
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (ord8 (uchar8 a b c d e f g h))
+         =COMP= (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn 0 a) b) c) d) e) f) g) h) : Nat ;
+End ;
+
+# the bit of n of weight w, where n < 2w, from (lt n w); and what is left of n below w
+Const bitFrom (smaller : Bool) |- (bitFrom smaller) : Bit ;
+  Computation
+    (bitFrom true) =COMP= b0 : Bit ;
+    (bitFrom false) =COMP= b1 : Bit ;
+End ;
+
+Const belowFrom (smaller : Bool) (n : Nat) (w : Nat) |- (belowFrom smaller n w) : Nat ;
+  Computation
+    (n : Nat) (w : Nat) |- (belowFrom true n w) =COMP= n : Nat ;
+    (n : Nat) (w : Nat) |- (belowFrom false n w) =COMP= (minus n w) : Nat ;
+End ;
+
+# the byte with the code n, for n < 256
+Const chr8 (n : Nat) |- (chr8 n) : UChar8 ;
+  and chr7 (a : Bit) (n : Nat) |- (chr7 a n) : UChar8 ;
+  and chr6 (a : Bit) (b : Bit) (n : Nat) |- (chr6 a b n) : UChar8 ;
+  and chr5 (a : Bit) (b : Bit) (c : Bit) (n : Nat) |- (chr5 a b c n) : UChar8 ;
+  and chr4 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (n : Nat) |- (chr4 a b c d n) : UChar8 ;
+  and chr3 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (n : Nat) |- (chr3 a b c d e n) : UChar8 ;
+  and chr2 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (n : Nat) |- (chr2 a b c d e f n) : UChar8 ;
+  and chr1 (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (n : Nat) |- (chr1 a b c d e f g n) : UChar8 ;
+  Computation
+    (n : Nat) |- (chr8 n) =COMP= (chr7 (bitFrom (lt n 128)) (belowFrom (lt n 128) n 128)) : UChar8 ;
+    (a : Bit) (n : Nat) |- (chr7 a n) =COMP= (chr6 a (bitFrom (lt n 64)) (belowFrom (lt n 64) n 64)) : UChar8 ;
+    (a : Bit) (b : Bit) (n : Nat) |- (chr6 a b n) =COMP= (chr5 a b (bitFrom (lt n 32)) (belowFrom (lt n 32) n 32)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (n : Nat) |- (chr5 a b c n) =COMP= (chr4 a b c (bitFrom (lt n 16)) (belowFrom (lt n 16) n 16)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (n : Nat) |- (chr4 a b c d n) =COMP= (chr3 a b c d (bitFrom (lt n 8)) (belowFrom (lt n 8) n 8)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (n : Nat) |- (chr3 a b c d e n) =COMP= (chr2 a b c d e (bitFrom (lt n 4)) (belowFrom (lt n 4) n 4)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (n : Nat) |- (chr2 a b c d e f n) =COMP= (chr1 a b c d e f (bitFrom (lt n 2)) (belowFrom (lt n 2) n 2)) : UChar8 ;
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (n : Nat) |- (chr1 a b c d e f g n) =COMP= (uchar8 a b c d e f g (bitFrom (lt n 1))) : UChar8 ;
+End ;
+
+# the codes of the bytes of a string, and the string of bytes with the codes ns
+Const bytesCodes (l : (List UChar8)) |- (bytesCodes l) : (List Nat) ;
+  Computation
+    (bytesCodes (nil UChar8)) =COMP= (nil Nat) : (List Nat) ;
+    (u : UChar8) (l : (List UChar8)) |- (bytesCodes (cons UChar8 u l)) =COMP= (cons Nat (ord8 u) (bytesCodes l)) : (List Nat) ;
+End ;
+
+Const codes (s : String) |- (codes s) : (List Nat) ;
+  Computation
+    (l : (List UChar8)) |- (codes (implode l)) =COMP= (bytesCodes l) : (List Nat) ;
+End ;
+
+Const codesBytes (ns : (List Nat)) |- (codesBytes ns) : (List UChar8) ;
+  Computation
+    (codesBytes (nil Nat)) =COMP= (nil UChar8) : (List UChar8) ;
+    (n : Nat) (ns : (List Nat)) |- (codesBytes (cons Nat n ns)) =COMP= (cons UChar8 (chr8 n) (codesBytes ns)) : (List UChar8) ;
+End ;
+
+Const fromCodes (ns : (List Nat)) |- (fromCodes ns) : String ;
+  Computation
+    (ns : (List Nat)) |- (fromCodes ns) =COMP= (implode (codesBytes ns)) : String ;
+End ;
+
 # ---- arithmetic ----
 # A number is the list of its decimal digits, the last digit first: 120 is 0, 2, 1. So its size has
 # no limit, and the work grows with the number of digits, not with the number.
@@ -155,18 +257,18 @@ End ;
 Const trim (cs : (List Nat)) |- (trim cs) : (List Nat) ;
   Computation
     (trim (nil Nat))
-      =COMP= "0" : (List Nat) ;
+      =COMP= (codes "0") : (List Nat) ;
     (c : Nat) (cs : (List Nat)) |- (trim (cons Nat c cs))
       =COMP= (ite (eqNat c 48) (trim cs) (cons Nat c cs)) : (List Nat) ;
 End ;
 
-abbrevTerm prompt : (List Nat) := "> " ;
+abbrevTerm prompt : (List Nat) := (codes "> ") ;
 
-abbrevTerm newLine : (List Nat) := "\n" ;
+abbrevTerm newLine : (List Nat) := (codes "\n") ;
 
-abbrevTerm welcome : (List Nat) := "Calculator: type NUMBER + NUMBER or NUMBER * NUMBER, an empty line ends.\n" ;
+abbrevTerm welcome : (List Nat) := (codes "Calculator: type NUMBER + NUMBER or NUMBER * NUMBER, an empty line ends.\n") ;
 
-abbrevTerm usage : (List Nat) := "expected NUMBER + NUMBER or NUMBER * NUMBER\n" ;
+abbrevTerm usage : (List Nat) := (codes "expected NUMBER + NUMBER or NUMBER * NUMBER\n") ;
 
 # the line that answers; op is the code of + or *
 Const answer (op : Nat) (xs : (List Nat)) (ys : (List Nat)) |- (answer op xs ys) : (List Nat) ;
@@ -235,8 +337,8 @@ Const next (cs : (List Nat)) |- (next cs) : (List Nat) ;
       =COMP= (ite (eqNat c 10) (append usage (next cs)) (bad cs)) : (List Nat) ;
 End ;
 
-Const main (input : (List Nat)) |- (main input) : (List Nat) ;
+Const main (input : String) |- (main input) : String ;
   Computation
-    (input : (List Nat)) |- (main input)
-      =COMP= (append welcome (next input)) : (List Nat) ;
+    (input : String) |- (main input)
+      =COMP= (fromCodes (append welcome (next (codes input)))) : String ;
 End ;
