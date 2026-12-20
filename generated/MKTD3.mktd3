@@ -1,6 +1,8 @@
 theory MKTD3;
 # ---- library.mktd3 ----
 # The MKTD3 library: each file uses the one before it, so this file reaches all of them.
+# ---- transfinite_recursion.mktd3 ----
+# ---- universes.mktd3 ----
 # ---- cardinals.mktd3 ----
 # ---- ordinals.mktd3 ----
 # ---- class_algebra.mktd3 ----
@@ -2872,6 +2874,21 @@ term theorem thm_big_inter_of_ordinals :
                              (thm_subset_member B y (thm_trans_member_subset y B (fst (h y hy)) ((snd k) y hy)) z hz))))))))),
              (fn (B : Class) (k : (In B (Inter A))) => ((snd (h c hc)) B ((snd k) c hc)))))));
 
+term theorem thm_inter_of_two_ordinals :
+  (Pi (a b : Class) (_ : (Ord a)) (_ : (Ord b)) -> (Ord (BinInter a b)))
+  := (fn (a b : Class) (oa : (Ord a)) (ob : (Ord b)) =>
+       (typed (Ord (BinInter a b))
+         (typed (And (Trans (BinInter a b)) (Pi (B : Class) (_ : (In B (BinInter a b))) -> (Trans B)))
+           ((typed (Trans (BinInter a b))
+              (fn (B : Class) (k : (In B (BinInter a b))) =>
+                (typed (Subset B (BinInter a b))
+                  (fn (z : Class) (hz : (In z B)) =>
+                    (typed (In z (BinInter a b))
+                      (typed (And (In z a) (In z b))
+                        ((thm_subset_member B a (thm_trans_member_subset a B (fst oa) (fst k)) z hz),
+                          (thm_subset_member B b (thm_trans_member_subset b B (fst ob) (snd k)) z hz)))))))),
+             (fn (B : Class) (k : (In B (BinInter a b))) => ((snd oa) B (fst k)))))));
+
 term theorem thm_ordinal_member_reaches :
   (Pi (u x v : Class) (_ : (Ord u)) (_ : (In x u)) (_ : (Or (Id Class x v) (In v x))) -> (In v u))
   := (fn (u x v : Class) (ou : (Ord u)) (hx : (In x u)) (c : (Or (Id Class x v) (In v x))) =>
@@ -2986,6 +3003,21 @@ term theorem thm_ordinal_class_is_ordinal_or_on :
                                                (or_elim (In z x) (Or (Id Class z x) (In x z)) (thm_ordinal_trichotomy z x (thm_ordinal_member_in_on a z o hz) hx) (In z x) (fn (c1 : (In z x)) => c1) (fn (c2 : (Or (Id Class z x) (In x z))) => (false_elim (In z x) (q (thm_ordinal_member_reaches a z x o hz c2))))))),
                                            (fst hx)))),
                                      o))))))))))))))));
+
+term theorem thm_strict_subclass_of_ordinal_is_member :
+  (Pi (a b : Class) (_ : (Ord a)) (_ : (Ord b)) (_ : (Subset a b)) (_ : (Not (Id Class a b))) -> (In a b))
+  := (fn (a b : Class) (oa : (Ord a)) (ob : (Ord b)) (s : (Subset a b)) (n : (Not (Id Class a b))) =>
+       (or_elim (In b On) (Id Class b On) (thm_ordinal_class_is_ordinal_or_on b ob) (In a b)
+         (fn (hb : (In b On)) =>
+           (or_elim (In a b) (Id Class a b)
+             (thm_ordinal_subset_is_less_or_equal a b
+               ((axm_heredity a b (s, (fst hb))), oa) hb s)
+             (In a b) (fn (c : (In a b)) => c) (fn (e : (Id Class a b)) => (false_elim (In a b) (n e)))))
+         (fn (eb : (Id Class b On)) =>
+           (or_elim (In a On) (Id Class a On) (thm_ordinal_class_is_ordinal_or_on a oa) (In a b)
+             (fn (ha : (In a On)) => (transport Class (fn (q : Class) => (In a q)) On b (eq_sym b On eb) ha))
+             (fn (ea : (Id Class a On)) =>
+               (false_elim (In a b) (n (eq_trans a On b ea (eq_sym b On eb)))))))));
 
 term theorem thm_successor_member_cases :
   (Pi (x a : Class) (_ : (In x (SuccOrd a))) -> (Or (In x a) (Id Class x a)))
@@ -3993,4 +4025,848 @@ term theorem thm_omega_card :
   := (typed (Card omega)
        (ex_intro Class (fn (K : Class) => (Id Class (CardOf K) omega)) omega thm_cardinality_of_omega));
 
+
+# [WHY] The axioms of MKTD3 have no replacement. A universe is
+# tight: a subclass of it that is smaller than it is a member of it. This gives replacement inside
+# a universe, and from it the closure under unions that transfinite recursion needs.
+
+section "Universes are closed under images, unions and pairs";
+
+# Every z in A has some y in x with R y z.
+abbrevFm covers (A x : Class) (R : (Pi (y z : Class) -> Prop)) :=
+  (Pi (z : Class) (_ : (In z A)) -> (Exists Class (fn (y : Class) => (And (In y x) (R y z)))));
+abbrevFm single_valued (R : (Pi (y z : Class) -> Prop)) :=
+  (Pi (y : Class) -> (AtMostOne (fn (z : Class) => (R y z))));
+abbrevTerm fiber (x : Class) (R : (Pi (y z : Class) -> Prop)) (z : Class) : Class :=
+  (Kappa (fn (y : Class) => (And (In y x) (R y z))));
+
+term theorem thm_choice_in_fiber :
+  (Pi (A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (_ : (covers A x R)) (z : Class) (_ : (In z A)) ->
+    (And (In (choice (fiber x R z)) x) (R (choice (fiber x R z)) z)))
+  := (fn (A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (c : (covers A x R)) (z : Class) (hz : (In z A)) =>
+       (snd
+         (typed (And (Set (choice (fiber x R z))) (And (In (choice (fiber x R z)) x) (R (choice (fiber x R z)) z)))
+           (axm_global_choice (fiber x R z)
+             (c z hz (Exists Class (fn (y : Class) => (In y (fiber x R z))))
+               (fn (y : Class) (hy : (And (In y x) (R y z))) =>
+                 (ex_intro Class (fn (y : Class) => (In y (fiber x R z))) y
+                   (typed (In y (fiber x R z))
+                     (typed (And (Set y) (And (In y x) (R y z))) ((thm_member_is_set y x (fst hy)), hy))))))))));
+
+term theorem thm_covered_class_card_less_eq :
+  (Pi (A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (_ : (covers A x R)) (_ : (single_valued R)) ->
+    (CardLessEq A x))
+  := (fn (A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (c : (covers A x R)) (f : (single_valued R)) =>
+       (thm_card_less_eq_by_relation A x
+         (fn (z y : Class) => (And (In z A) (Id Class y (choice (fiber x R z)))))
+         (fn (z : Class) (hz : (In z A)) =>
+           (ex_intro Class (fn (y : Class) => (And (In y x) (And (In z A) (Id Class y (choice (fiber x R z))))))
+             (choice (fiber x R z))
+             ((fst (thm_choice_in_fiber A x R c z hz)), (hz, (refl (choice (fiber x R z)))))))
+         (fn (z : Class) =>
+           (typed (AtMostOne (fn (y : Class) => (And (In z A) (Id Class y (choice (fiber x R z))))))
+             (fn (y u : Class) (p : (And (In z A) (Id Class y (choice (fiber x R z))))) (q : (And (In z A) (Id Class u (choice (fiber x R z))))) =>
+               (eq_trans y (choice (fiber x R z)) u (snd p) (eq_sym u (choice (fiber x R z)) (snd q))))))
+         (fn (y : Class) =>
+           (typed (AtMostOne (fn (z : Class) => (And (In z A) (Id Class y (choice (fiber x R z))))))
+             (fn (z u : Class) (p : (And (In z A) (Id Class y (choice (fiber x R z))))) (q : (And (In u A) (Id Class y (choice (fiber x R u))))) =>
+               ((typed (Pi (v w : Class) (_ : (R y v)) (_ : (R y w)) -> (Id Class v w)) (f y)) z u
+                 (transport Class (fn (w : Class) => (R w z)) (choice (fiber x R z)) y (eq_sym y (choice (fiber x R z)) (snd p))
+                   (snd (thm_choice_in_fiber A x R c z (fst p))))
+                 (transport Class (fn (w : Class) => (R w u)) (choice (fiber x R u)) y (eq_sym y (choice (fiber x R u)) (snd q))
+                   (snd (thm_choice_in_fiber A x R c u (fst q))))))))));
+
+term theorem thm_universe_small_subclass_is_member :
+  (Pi (U A x : Class) (_ : (ClassPreuniverse U)) (_ : (Subset A U)) (_ : (In x U)) (_ : (CardLessEq A x)) -> (In A U))
+  := (fn (U A x : Class) (pre : (ClassPreuniverse U)) (s : (Subset A U)) (hx : (In x U)) (le : (CardLessEq A x)) =>
+       (pst_dneg_elim (In A U)
+         (fn (n : (Not (In A U))) =>
+           ((fst
+              ((typed
+                 (Pi (B : Class) (_ : (Subset B U)) ->
+                   (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U))) (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))))
+                 (thm_preuniverse_tight U pre)) A s))
+             n
+             (typed (CardLess A U)
+               (fn (h : (CardLessEq U A)) =>
+                 (thm_universe_not_card_less_eq_member U x pre hx (thm_card_less_eq_transitive U A x h le))))))));
+
+term theorem thm_universe_covered_subclass_is_member :
+  (Pi (U A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (_ : (ClassPreuniverse U)) (_ : (Subset A U)) (_ : (In x U)) (_ : (covers A x R)) (_ : (single_valued R)) ->
+    (In A U))
+  := (fn (U A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (pre : (ClassPreuniverse U)) (s : (Subset A U)) (hx : (In x U)) (c : (covers A x R)) (f : (single_valued R)) =>
+       (thm_universe_small_subclass_is_member U A x pre s hx (thm_covered_class_card_less_eq A x R c f)));
+
+subsection "Kuratowski pairs";
+# [WHY] The proof of the closure under unions codes a function as a class of pairs inside the
+# universe. The closure under Dunaev pairs needs binary unions, so this proof uses Kuratowski pairs,
+# which need only unordered pairs.
+abbrevTerm kpair (a b : Class) : Class := (UPair (UPair a a) (UPair a b));
+
+term theorem thm_upair_member_cases :
+  (Pi (a b z : Class) (_ : (In z (UPair a b))) -> (Or (Id Class z a) (Id Class z b)))
+  := (fn (a b z : Class) (h : (In z (UPair a b))) => (snd ((fst (def_upair a b z)) h)));
+
+term theorem thm_upair_self_member :
+  (Pi (a z : Class) (_ : (In z (UPair a a))) -> (Id Class z a))
+  := (fn (a z : Class) (h : (In z (UPair a a))) =>
+       (or_elim (Id Class z a) (Id Class z a) (thm_upair_member_cases a a z h) (Id Class z a)
+         (fn (e : (Id Class z a)) => e) (fn (e : (Id Class z a)) => e)));
+
+term theorem thm_kuratowski_pair_first :
+  (Pi (a b c d : Class) (_ : (Set a)) (_ : (Set c)) (_ : (Id Class (kpair a b) (kpair c d))) -> (Id Class c a))
+  := (fn (a b c d : Class) (ha : (Set a)) (hc : (Set c)) (e : (Id Class (kpair a b) (kpair c d))) =>
+       (or_elim (Id Class (UPair a a) (UPair c c)) (Id Class (UPair a a) (UPair c d))
+         (thm_upair_member_cases (UPair c c) (UPair c d) (UPair a a)
+           (transport Class (fn (w : Class) => (In (UPair a a) w)) (kpair a b) (kpair c d) e
+             (thm_upair_left_in (UPair a a) (UPair a b) (axm_pair_set a a (ha, ha)))))
+         (Id Class c a)
+         (fn (q : (Id Class (UPair a a) (UPair c c))) =>
+           (thm_upair_self_member a c
+             (transport Class (fn (w : Class) => (In c w)) (UPair c c) (UPair a a) (eq_sym (UPair a a) (UPair c c) q)
+               (thm_upair_left_in c c hc))))
+         (fn (q : (Id Class (UPair a a) (UPair c d))) =>
+           (thm_upair_self_member a c
+             (transport Class (fn (w : Class) => (In c w)) (UPair c d) (UPair a a) (eq_sym (UPair a a) (UPair c d) q)
+               (thm_upair_left_in c d hc))))));
+
+term theorem thm_kuratowski_pair_second_cases :
+  (Pi (a b c d : Class) (_ : (Set a)) (_ : (Set b)) (_ : (Id Class (kpair a b) (kpair c d))) ->
+    (Or (Id Class b c) (Id Class b d)))
+  := (fn (a b c d : Class) (ha : (Set a)) (hb : (Set b)) (e : (Id Class (kpair a b) (kpair c d))) =>
+       (or_elim (Id Class (UPair a b) (UPair c c)) (Id Class (UPair a b) (UPair c d))
+         (thm_upair_member_cases (UPair c c) (UPair c d) (UPair a b)
+           (transport Class (fn (w : Class) => (In (UPair a b) w)) (kpair a b) (kpair c d) e
+             (thm_upair_right_in (UPair a a) (UPair a b) (axm_pair_set a b (ha, hb)))))
+         (Or (Id Class b c) (Id Class b d))
+         (fn (q : (Id Class (UPair a b) (UPair c c))) =>
+           (or_inl (Id Class b c) (Id Class b d)
+             (thm_upair_self_member c b
+               (transport Class (fn (w : Class) => (In b w)) (UPair a b) (UPair c c) q (thm_upair_right_in a b hb)))))
+         (fn (q : (Id Class (UPair a b) (UPair c d))) =>
+           (thm_upair_member_cases c d b
+             (transport Class (fn (w : Class) => (In b w)) (UPair a b) (UPair c d) q (thm_upair_right_in a b hb))))));
+
+term theorem thm_kuratowski_pair_injectivity :
+  (Pi (a b c d : Class) (_ : (Set a)) (_ : (Set b)) (_ : (Set c)) (_ : (Set d)) (_ : (Id Class (kpair a b) (kpair c d))) ->
+    (And (Id Class a c) (Id Class b d)))
+  := (fn (a b c d : Class) (ha : (Set a)) (hb : (Set b)) (hc : (Set c)) (hd : (Set d)) (e : (Id Class (kpair a b) (kpair c d))) =>
+       ((thm_kuratowski_pair_first c d a b hc ha (eq_sym (kpair a b) (kpair c d) e)),
+         (or_elim (Id Class b c) (Id Class b d) (thm_kuratowski_pair_second_cases a b c d ha hb e) (Id Class b d)
+           (fn (q : (Id Class b c)) =>
+             (or_elim (Id Class d a) (Id Class d b)
+               (thm_kuratowski_pair_second_cases c d a b hc hd (eq_sym (kpair a b) (kpair c d) e)) (Id Class b d)
+               (fn (r : (Id Class d a)) =>
+                 (eq_trans b c d q
+                   (eq_trans c a d (thm_kuratowski_pair_first a b c d ha hc e) (eq_sym d a r))))
+               (fn (r : (Id Class d b)) => (eq_sym d b r))))
+           (fn (q : (Id Class b d)) => q))));
+
+subsection "Unions";
+term theorem thm_universe_subset_member :
+  (Pi (U A x : Class) (_ : (ClassPreuniverse U)) (_ : (Subset A x)) (_ : (In x U)) -> (In A U))
+  := (fn (U A x : Class) (pre : (ClassPreuniverse U)) (s : (Subset A x)) (hx : (In x U)) =>
+       ((typed (Pi (B X : Class) (_ : (And (Subset B X) (In X U))) -> (In B U)) (thm_preuniverse_hereditary U pre)) A x (s, hx)));
+
+term theorem thm_universe_member_member :
+  (Pi (U x y : Class) (_ : (ClassPreuniverse U)) (_ : (In x U)) (_ : (In y x)) -> (In y U))
+  := (fn (U x y : Class) (pre : (ClassPreuniverse U)) (hx : (In x U)) (hy : (In y x)) =>
+       (thm_subset_member x U (thm_trans_member_subset U x (thm_preuniverse_trans U pre) hx) y hy));
+
+# h is a class of Kuratowski pairs with one second component in U for each first component in U.
+abbrevFm kuratowski_function (U h : Class) :=
+  (Pi (y v w : Class) (_ : (In y U)) (_ : (In v U)) (_ : (In w U)) (_ : (In (kpair y v) h)) (_ : (In (kpair y w) h)) -> (Id Class v w));
+# Some Kuratowski function h in the fiber of w under g has the value v at y.
+abbrevFm reached (U g y w v : Class) :=
+  (Exists Class (fn (h : Class) =>
+    (And (kuratowski_function U h) (And (In (DOPair h w) g) (And (In v U) (In (kpair y v) h))))));
+abbrevFm reached_from (U g y v : Class) :=
+  (Exists Class (fn (w : Class) => (And (In w y) (reached U g y w v))));
+abbrevFm unreached (U g y v : Class) := (And (In v U) (Not (reached_from U g y v)));
+
+term theorem thm_reached_single_valued :
+  (Pi (U g y : Class) (_ : (Injective g)) (_ : (In y U)) -> (single_valued (fn (w v : Class) => (reached U g y w v))))
+  := (fn (U g y : Class) (inj : (Injective g)) (hy : (In y U)) (w : Class) =>
+       (typed (AtMostOne (fn (v : Class) => (reached U g y w v)))
+         (fn (v u : Class) (p : (reached U g y w v)) (q : (reached U g y w u)) =>
+           (p (Id Class v u)
+             (fn (h : Class) (hh : (And (kuratowski_function U h) (And (In (DOPair h w) g) (And (In v U) (In (kpair y v) h))))) =>
+               (q (Id Class v u)
+                 (fn (k : Class) (hk : (And (kuratowski_function U k) (And (In (DOPair k w) g) (And (In u U) (In (kpair y u) k))))) =>
+                   ((fst hh) y v u hy (fst (snd (snd hh))) (fst (snd (snd hk))) (snd (snd (snd hh)))
+                     (transport Class (fn (q : Class) => (In (kpair y u) q)) k h
+                       (thm_injective_unique g inj w k h (fst (snd hk)) (fst (snd hh)))
+                       (snd (snd (snd hk))))))))))));
+
+term theorem thm_unreached_value_exists :
+  (Pi (U g y : Class) (_ : (ClassPreuniverse U)) (_ : (Injective g)) (_ : (In y U)) ->
+    (Exists Class (fn (v : Class) => (unreached U g y v))))
+  := (fn (U g y : Class) (pre : (ClassPreuniverse U)) (inj : (Injective g)) (hy : (In y U)) =>
+       (pst_dneg_elim (Exists Class (fn (v : Class) => (unreached U g y v)))
+         (fn (n : (Not (Exists Class (fn (v : Class) => (unreached U g y v))))) =>
+           (thm_universe_not_card_less_eq_member U y pre hy
+             (thm_covered_class_card_less_eq U y (fn (w v : Class) => (reached U g y w v))
+               (fn (v : Class) (hv : (In v U)) =>
+                 (pst_dneg_elim (reached_from U g y v)
+                   (fn (m : (Not (reached_from U g y v))) =>
+                     (n (ex_intro Class (fn (v : Class) => (unreached U g y v)) v (hv, m))))))
+               (thm_reached_single_valued U g y inj hy))))));
+
+abbrevTerm diagonal_value (U g y : Class) : Class := (choice (Kappa (fn (v : Class) => (unreached U g y v))));
+abbrevTerm diagonal_graph (U g x : Class) : Class :=
+  (Kappa (fn (p : Class) => (Exists Class (fn (y : Class) => (And (In y x) (Id Class p (kpair y (diagonal_value U g y))))))));
+
+term theorem thm_diagonal_value_unreached :
+  (Pi (U g y : Class) (_ : (ClassPreuniverse U)) (_ : (Injective g)) (_ : (In y U)) -> (unreached U g y (diagonal_value U g y)))
+  := (fn (U g y : Class) (pre : (ClassPreuniverse U)) (inj : (Injective g)) (hy : (In y U)) =>
+       (snd
+         (typed (And (Set (diagonal_value U g y)) (unreached U g y (diagonal_value U g y)))
+           (axm_global_choice (Kappa (fn (v : Class) => (unreached U g y v)))
+             (thm_unreached_value_exists U g y pre inj hy (Exists Class (fn (v : Class) => (In v (Kappa (fn (v : Class) => (unreached U g y v))))))
+               (fn (v : Class) (hv : (unreached U g y v)) =>
+                 (ex_intro Class (fn (v : Class) => (In v (Kappa (fn (v : Class) => (unreached U g y v))))) v
+                   (typed (In v (Kappa (fn (v : Class) => (unreached U g y v))))
+                     (typed (And (Set v) (unreached U g y v)) ((thm_member_is_set v U (fst hv)), hv))))))))));
+
+term theorem thm_universe_kuratowski_pair :
+  (Pi (U a b : Class) (_ : (ClassPreuniverse U)) (_ : (In a U)) (_ : (In b U)) -> (In (kpair a b) U))
+  := (fn (U a b : Class) (pre : (ClassPreuniverse U)) (ha : (In a U)) (hb : (In b U)) =>
+       (thm_class_preuniverse_pair_closed U pre (UPair a a) (UPair a b)
+         ((thm_class_preuniverse_pair_closed U pre a a (ha, ha)), (thm_class_preuniverse_pair_closed U pre a b (ha, hb)))));
+
+term theorem thm_diagonal_graph_in_universe :
+  (Pi (U g x : Class) (_ : (ClassPreuniverse U)) (_ : (Injective g)) (_ : (In x U)) -> (In (diagonal_graph U g x) U))
+  := (fn (U g x : Class) (pre : (ClassPreuniverse U)) (inj : (Injective g)) (hx : (In x U)) =>
+       (thm_universe_covered_subclass_is_member U (diagonal_graph U g x) x
+         (fn (y p : Class) => (Id Class p (kpair y (diagonal_value U g y)))) pre
+         (typed (Subset (diagonal_graph U g x) U)
+           (fn (p : Class) (hp : (In p (diagonal_graph U g x))) =>
+             ((snd hp) (In p U)
+               (fn (y : Class) (hy : (And (In y x) (Id Class p (kpair y (diagonal_value U g y))))) =>
+                 (transport Class (fn (q : Class) => (In q U)) (kpair y (diagonal_value U g y)) p
+                   (eq_sym p (kpair y (diagonal_value U g y)) (snd hy))
+                   (thm_universe_kuratowski_pair U y (diagonal_value U g y) pre
+                     (thm_universe_member_member U x y pre hx (fst hy))
+                     (fst (thm_diagonal_value_unreached U g y pre inj (thm_universe_member_member U x y pre hx (fst hy))))))))))
+         hx
+         (fn (p : Class) (hp : (In p (diagonal_graph U g x))) => (snd hp))
+         (fn (y : Class) =>
+           (typed (AtMostOne (fn (p : Class) => (Id Class p (kpair y (diagonal_value U g y)))))
+             (fn (p q : Class) (ep : (Id Class p (kpair y (diagonal_value U g y)))) (eq : (Id Class q (kpair y (diagonal_value U g y)))) =>
+               (eq_trans p (kpair y (diagonal_value U g y)) q ep (eq_sym q (kpair y (diagonal_value U g y)) eq)))))));
+
+term theorem thm_diagonal_graph_value :
+  (Pi (U g x y v : Class) (_ : (ClassPreuniverse U)) (_ : (Injective g)) (_ : (In x U)) (_ : (In y U)) (_ : (In v U)) (_ : (In (kpair y v) (diagonal_graph U g x))) ->
+    (Id Class v (diagonal_value U g y)))
+  := (fn (U g x y v : Class) (pre : (ClassPreuniverse U)) (inj : (Injective g)) (hx : (In x U)) (hy : (In y U)) (hv : (In v U)) (h : (In (kpair y v) (diagonal_graph U g x))) =>
+       ((snd h) (Id Class v (diagonal_value U g y))
+         (fn (z : Class) (hz : (And (In z x) (Id Class (kpair y v) (kpair z (diagonal_value U g z))))) =>
+           ((fn (both : (And (Id Class y z) (Id Class v (diagonal_value U g z)))) =>
+              (transport Class (fn (q : Class) => (Id Class v (diagonal_value U g q))) z y (eq_sym y z (fst both)) (snd both)))
+             (thm_kuratowski_pair_injectivity y v z (diagonal_value U g z)
+               (thm_member_is_set y U hy) (thm_member_is_set v U hv) (thm_member_is_set z x (fst hz))
+               (thm_member_is_set (diagonal_value U g z) U
+                 (fst (thm_diagonal_value_unreached U g z pre inj (thm_universe_member_member U x z pre hx (fst hz)))))
+               (snd hz))))));
+
+term theorem thm_diagonal_graph_function :
+  (Pi (U g x : Class) (_ : (ClassPreuniverse U)) (_ : (Injective g)) (_ : (In x U)) -> (kuratowski_function U (diagonal_graph U g x)))
+  := (fn (U g x : Class) (pre : (ClassPreuniverse U)) (inj : (Injective g)) (hx : (In x U)) (y v w : Class) (hy : (In y U)) (hv : (In v U)) (hw : (In w U)) (p : (In (kpair y v) (diagonal_graph U g x))) (q : (In (kpair y w) (diagonal_graph U g x))) =>
+       (eq_trans v (diagonal_value U g y) w (thm_diagonal_graph_value U g x y v pre inj hx hy hv p)
+         (eq_sym w (diagonal_value U g y) (thm_diagonal_graph_value U g x y w pre inj hx hy hw q))));
+
+# Koenig's argument: an injection g of U into the union of x gives, for each y in x, fewer than U
+# values at y of the functions that g sends into y; the function that avoids them all is in U too.
+term theorem thm_universe_union_not_larger :
+  (Pi (U x : Class) (_ : (ClassPreuniverse U)) (_ : (In x U)) -> (Not (CardLessEq U (Union x))))
+  := (fn (U x : Class) (pre : (ClassPreuniverse U)) (hx : (In x U)) (le : (CardLessEq U (Union x))) =>
+       ((typed (Exists Class (fn (g : Class) => (And (ClassMap g U (Union x)) (Injective g)))) le) False
+         (fn (g : Class) (hg : (And (ClassMap g U (Union x)) (Injective g))) =>
+           (thm_class_map_total g U (Union x) (fst hg) (diagonal_graph U g x) (thm_diagonal_graph_in_universe U g x pre (snd hg) hx) False
+             (fn (w : Class) (hw : (And (In w (Union x)) (In (DOPair (diagonal_graph U g x) w) g))) =>
+               ((typed (Exists Class (fn (y : Class) => (And (In y x) (In w y)))) (fst hw)) False
+                 (fn (y : Class) (hy : (And (In y x) (In w y))) =>
+                   ((fn (un : (unreached U g y (diagonal_value U g y))) =>
+                      ((snd un)
+                        (ex_intro Class (fn (w : Class) => (And (In w y) (reached U g y w (diagonal_value U g y)))) w
+                          ((snd hy),
+                            (ex_intro Class
+                              (fn (h : Class) =>
+                                (And (kuratowski_function U h) (And (In (DOPair h w) g) (And (In (diagonal_value U g y) U) (In (kpair y (diagonal_value U g y)) h)))))
+                              (diagonal_graph U g x)
+                              ((thm_diagonal_graph_function U g x pre (snd hg) hx),
+                                ((snd hw),
+                                  ((fst un),
+                                    (typed (In (kpair y (diagonal_value U g y)) (diagonal_graph U g x))
+                                      (typed (And (Set (kpair y (diagonal_value U g y)))
+                                               (Exists Class (fn (z : Class) => (And (In z x) (Id Class (kpair y (diagonal_value U g y)) (kpair z (diagonal_value U g z)))))))
+                                        ((thm_member_is_set (kpair y (diagonal_value U g y)) U
+                                            (thm_universe_kuratowski_pair U y (diagonal_value U g y) pre (thm_universe_member_member U x y pre hx (fst hy)) (fst un))),
+                                          (ex_intro Class (fn (z : Class) => (And (In z x) (Id Class (kpair y (diagonal_value U g y)) (kpair z (diagonal_value U g z))))) y
+                                            ((fst hy), (refl (kpair y (diagonal_value U g y))))))))))))))))
+                     (thm_diagonal_value_unreached U g y pre (snd hg) (thm_universe_member_member U x y pre hx (fst hy)))))))))));
+
+term theorem thm_universe_union_closed :
+  (Pi (U x : Class) (_ : (ClassPreuniverse U)) (_ : (In x U)) -> (In (Union x) U))
+  := (fn (U x : Class) (pre : (ClassPreuniverse U)) (hx : (In x U)) =>
+       (pst_dneg_elim (In (Union x) U)
+         (fn (n : (Not (In (Union x) U))) =>
+           ((fst
+              ((typed
+                 (Pi (B : Class) (_ : (Subset B U)) ->
+                   (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U))) (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))))
+                 (thm_preuniverse_tight U pre)) (Union x)
+                (thm_big_union_least x U
+                  (fn (y : Class) (hy : (In y x)) =>
+                    (thm_trans_member_subset U y (thm_preuniverse_trans U pre) (thm_universe_member_member U x y pre hx hy))))))
+             n
+             (typed (CardLess (Union x) U) (thm_universe_union_not_larger U x pre hx))))));
+
+subsection "Pairs, functions and successors";
+term theorem thm_universe_singleton_closed :
+  (Pi (U a : Class) (_ : (ClassPreuniverse U)) (_ : (In a U)) -> (In (Singleton a) U))
+  := (fn (U a : Class) (pre : (ClassPreuniverse U)) (ha : (In a U)) =>
+       (thm_universe_subset_member U (Singleton a) (UPair a a) pre (thm_singleton_subset_upair_left a a)
+         (thm_class_preuniverse_pair_closed U pre a a (ha, ha))));
+
+term theorem thm_universe_binary_union_closed :
+  (Pi (U a b : Class) (_ : (ClassPreuniverse U)) (_ : (In a U)) (_ : (In b U)) -> (In (BinUnion a b) U))
+  := (fn (U a b : Class) (pre : (ClassPreuniverse U)) (ha : (In a U)) (hb : (In b U)) =>
+       (thm_universe_subset_member U (BinUnion a b) (Union (UPair a b)) pre
+         ((snd (thm_union_subset a b (Union (UPair a b))))
+           ((thm_member_subset_big_union (UPair a b) a (thm_upair_left_in a b (thm_member_is_set a U ha))),
+             (thm_member_subset_big_union (UPair a b) b (thm_upair_right_in a b (thm_member_is_set b U hb)))))
+         (thm_universe_union_closed U (UPair a b) pre (thm_class_preuniverse_pair_closed U pre a b (ha, hb)))));
+
+term theorem thm_universe_successor_closed :
+  (Pi (U a : Class) (_ : (ClassPreuniverse U)) (_ : (In a U)) -> (In (SuccOrd a) U))
+  := (fn (U a : Class) (pre : (ClassPreuniverse U)) (ha : (In a U)) =>
+       (typed (In (SuccOrd a) U)
+         (thm_universe_binary_union_closed U a (Singleton a) pre ha (thm_universe_singleton_closed U a pre ha))));
+
+term theorem thm_universe_emptyset :
+  (Pi (U a : Class) (_ : (ClassPreuniverse U)) (_ : (In a U)) -> (In EmptySet U))
+  := (fn (U a : Class) (pre : (ClassPreuniverse U)) (ha : (In a U)) =>
+       (thm_universe_subset_member U EmptySet a pre (thm_emptyset_subset_all a) ha));
+
+term theorem thm_universe_mark_closed :
+  (Pi (U a n : Class) (_ : (ClassPreuniverse U)) (_ : (In a U)) (_ : (In n U)) -> (In (Mark a n) U))
+  := (fn (U a n : Class) (pre : (ClassPreuniverse U)) (ha : (In a U)) (hn : (In n U)) =>
+       ((fn (tagged : (Pi (x : Class) (_ : (In x a)) -> (In (TaggedElement x n) U))) =>
+          (typed (In (Mark a n) U)
+            (thm_universe_binary_union_closed U (Singleton (UPair EmptySet n))
+              (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n)))))))
+              pre
+              (thm_universe_singleton_closed U (UPair EmptySet n) pre
+                (thm_class_preuniverse_pair_closed U pre EmptySet n ((thm_universe_emptyset U a pre ha), hn)))
+              (thm_universe_covered_subclass_is_member U
+                (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n)))))))
+                a (fn (x z : Class) => (Id Class z (TaggedElement x n))) pre
+                (typed (Subset (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n))))))) U)
+                  (fn (z : Class) (hz : (In z (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n))))))))) =>
+                    ((snd hz) (In z U)
+                      (fn (x : Class) (hx : (And (In x a) (Id Class z (TaggedElement x n)))) =>
+                        (transport Class (fn (q : Class) => (In q U)) (TaggedElement x n) z (eq_sym z (TaggedElement x n) (snd hx))
+                          (tagged x (fst hx)))))))
+                ha
+                (fn (z : Class) (hz : (In z (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n))))))))) => (snd hz))
+                (fn (x : Class) =>
+                  (typed (AtMostOne (fn (z : Class) => (Id Class z (TaggedElement x n))))
+                    (fn (z u : Class) (p : (Id Class z (TaggedElement x n))) (q : (Id Class u (TaggedElement x n))) =>
+                      (eq_trans z (TaggedElement x n) u p (eq_sym u (TaggedElement x n) q)))))))))
+         (fn (x : Class) (hx : (In x a)) =>
+           (typed (In (TaggedElement x n) U)
+             (thm_class_preuniverse_pair_closed U pre (Singleton (Singleton (Singleton x))) n
+               ((thm_universe_singleton_closed U (Singleton (Singleton x)) pre
+                   (thm_universe_singleton_closed U (Singleton x) pre
+                     (thm_universe_singleton_closed U x pre (thm_universe_member_member U a x pre ha hx)))), hn))))));
+
+term theorem thm_universe_pair_closed :
+  (Pi (U a b : Class) (_ : (ClassPreuniverse U)) (_ : (In a U)) (_ : (In b U)) -> (In (DOPair a b) U))
+  := (fn (U a b : Class) (pre : (ClassPreuniverse U)) (ha : (In a U)) (hb : (In b U)) =>
+       ((fn (one : (In dp_tag1 U)) =>
+          (typed (In (DOPair a b) U)
+            (thm_universe_binary_union_closed U (Mark a dp_tag1) (Mark b dp_tag2) pre
+              (thm_universe_mark_closed U a dp_tag1 pre ha one)
+              (thm_universe_mark_closed U b dp_tag2 pre hb
+                (thm_class_preuniverse_pair_closed U pre EmptySet dp_tag1 ((thm_universe_emptyset U a pre ha), one))))))
+         (thm_universe_singleton_closed U EmptySet pre (thm_universe_emptyset U a pre ha))));
+
+# p is a pair of f whose first component is x.
+abbrevFm pair_of_at (f x p : Class) := (Exists Class (fn (y : Class) => (And (Id Class p (DOPair x y)) (In (DOPair x y) f))));
+
+term theorem thm_universe_map_is_member :
+  (Pi (U b f : Class) (_ : (ClassPreuniverse U)) (_ : (In b U)) (_ : (ClassMap f b U)) -> (In f U))
+  := (fn (U b f : Class) (pre : (ClassPreuniverse U)) (hb : (In b U)) (m : (ClassMap f b U)) =>
+       (thm_universe_covered_subclass_is_member U f b (fn (x p : Class) => (pair_of_at f x p)) pre
+         (typed (Subset f U)
+           (fn (p : Class) (hp : (In p f)) =>
+             ((fst (snd (typed (class_map_unfolded f b U) m))) p hp (In p U)
+               (fn (x : Class) (hx : (And (In x b) (pair_from U p x))) =>
+                 ((snd hx) (In p U)
+                   (fn (y : Class) (hy : (And (In y U) (Id Class p (DOPair x y)))) =>
+                     (transport Class (fn (q : Class) => (In q U)) (DOPair x y) p (eq_sym p (DOPair x y) (snd hy))
+                       (thm_universe_pair_closed U x y pre (thm_universe_member_member U b x pre hb (fst hx)) (fst hy)))))))))
+         hb
+         (fn (p : Class) (hp : (In p f)) =>
+           ((fst (snd (typed (class_map_unfolded f b U) m))) p hp (Exists Class (fn (x : Class) => (And (In x b) (pair_of_at f x p))))
+             (fn (x : Class) (hx : (And (In x b) (pair_from U p x))) =>
+               (ex_intro Class (fn (x : Class) => (And (In x b) (pair_of_at f x p))) x
+                 ((fst hx),
+                   ((snd hx) (pair_of_at f x p)
+                     (fn (y : Class) (hy : (And (In y U) (Id Class p (DOPair x y)))) =>
+                       (ex_intro Class (fn (y : Class) => (And (Id Class p (DOPair x y)) (In (DOPair x y) f))) y
+                         ((snd hy), (transport Class (fn (q : Class) => (In q f)) p (DOPair x y) (snd hy) hp))))))))))
+         (fn (x : Class) =>
+           (typed (AtMostOne (fn (p : Class) => (pair_of_at f x p)))
+             (fn (p q : Class) (hp : (pair_of_at f x p)) (hq : (pair_of_at f x q)) =>
+               (hp (Id Class p q)
+                 (fn (y : Class) (hy : (And (Id Class p (DOPair x y)) (In (DOPair x y) f))) =>
+                   (hq (Id Class p q)
+                     (fn (z : Class) (hz : (And (Id Class q (DOPair x z)) (In (DOPair x z) f))) =>
+                       (eq_trans p (DOPair x y) q (fst hy)
+                         (transport Class (fn (w : Class) => (Id Class (DOPair x w) q)) z y
+                           (thm_func_unique f (thm_class_map_func f b U m) x z y ((snd hz), (snd hy)))
+                           (eq_sym q (DOPair x z) (fst hz)))))))))))));
+
+term theorem thm_sets_in_common_universe :
+  (Pi (a b : Class) (_ : (Set a)) (_ : (Set b)) -> (Exists Class (fn (U : Class) => (And (Universe U) (And (In a U) (In b U))))))
+  := (fn (a b : Class) (ha : (Set a)) (hb : (Set b)) =>
+       (axm_tarski_universes (UPair a b) (axm_pair_set a b (ha, hb)) (Exists Class (fn (U : Class) => (And (Universe U) (And (In a U) (In b U)))))
+         (fn (U : Class) (hU : (And (Universe U) (In (UPair a b) U))) =>
+           (ex_intro Class (fn (U : Class) => (And (Universe U) (And (In a U) (In b U)))) U
+             ((fst hU),
+               ((thm_universe_member_member U (UPair a b) a (thm_universe_preuniverse U (fst hU)) (snd hU) (thm_upair_left_in a b ha)),
+                 (thm_universe_member_member U (UPair a b) b (thm_universe_preuniverse U (fst hU)) (snd hU) (thm_upair_right_in a b hb))))))));
+
+term theorem thm_class_map_weaken :
+  (Pi (f A B C : Class) (_ : (ClassMap f A B)) (_ : (Subset B C)) -> (ClassMap f A C))
+  := (fn (f A B C : Class) (m : (ClassMap f A B)) (s : (Subset B C)) =>
+       (typed (ClassMap f A C)
+         (typed (class_map_unfolded f A C)
+           ((thm_class_map_func f A B m),
+             ((fn (p : Class) (hp : (In p f)) =>
+                 ((fst (snd (typed (class_map_unfolded f A B) m))) p hp (pair_in A C p)
+                   (fn (x : Class) (hx : (And (In x A) (pair_from B p x))) =>
+                     (ex_intro Class (fn (x : Class) => (And (In x A) (pair_from C p x))) x
+                       ((fst hx),
+                         ((snd hx) (pair_from C p x)
+                           (fn (y : Class) (hy : (And (In y B) (Id Class p (DOPair x y)))) =>
+                             (ex_intro Class (fn (y : Class) => (And (In y C) (Id Class p (DOPair x y)))) y
+                               ((thm_subset_member B C s y (fst hy)), (snd hy)))))))))),
+               (fn (x : Class) (hx : (In x A)) =>
+                 (thm_class_map_total f A B m x hx (Exists Class (fn (y : Class) => (And (In y C) (In (DOPair x y) f))))
+                   (fn (y : Class) (hy : (And (In y B) (In (DOPair x y) f))) =>
+                     (ex_intro Class (fn (y : Class) => (And (In y C) (In (DOPair x y) f))) y
+                       ((thm_subset_member B C s y (fst hy)), (snd hy)))))))))));
+
+term theorem thm_map_between_sets_is_set :
+  (Pi (f a B : Class) (_ : (Set a)) (_ : (Set B)) (_ : (ClassMap f a B)) -> (Set f))
+  := (fn (f a B : Class) (ha : (Set a)) (hB : (Set B)) (m : (ClassMap f a B)) =>
+       (thm_sets_in_common_universe a B ha hB (Set f)
+         (fn (U : Class) (hU : (And (Universe U) (And (In a U) (In B U)))) =>
+           (thm_member_is_set f U
+             (thm_universe_map_is_member U a f (thm_universe_preuniverse U (fst hU)) (fst (snd hU))
+               (thm_class_map_weaken f a B U m
+                 (thm_trans_member_subset U B (thm_preuniverse_trans U (thm_universe_preuniverse U (fst hU))) (snd (snd hU)))))))));
+
+
+section "Transfinite recursion";
+
+# X is closed under the rule of RecOn: from a function f on b whose pairs are in X to the pair (b, G f).
+abbrevFm recursion_closed (G : (Pi (_ : Class) -> Class)) (X : Class) :=
+  (Pi (b f : Class) (_ : (In b On)) (_ : (Subset f X)) (_ : (ClassMap f b V)) (_ : (Set f)) (_ : (Set (G f))) -> (In (DOPair b (G f)) X));
+# p is the pair (b, G f) for a set function f on b, whose pairs are in RecOn G.
+abbrevFm derived_from (G : (Pi (_ : Class) -> Class)) (p b f : Class) :=
+  (And (In b On) (And (Subset f (RecOn G)) (And (ClassMap f b V) (And (Set f) (And (Set (G f)) (Id Class p (DOPair b (G f))))))));
+abbrevFm derived_at (G : (Pi (_ : Class) -> Class)) (p b : Class) := (Exists Class (fn (f : Class) => (derived_from G p b f)));
+abbrevFm derived (G : (Pi (_ : Class) -> Class)) (p : Class) := (Exists Class (fn (b : Class) => (derived_at G p b)));
+
+term theorem thm_recursion_graph_closed :
+  (Pi (G : (Pi (_ : Class) -> Class)) -> (recursion_closed G (RecOn G)))
+  := (fn (G : (Pi (_ : Class) -> Class)) (b f : Class) (hb : (In b On)) (s : (Subset f (RecOn G))) (m : (ClassMap f b V)) (sf : (Set f)) (sg : (Set (G f))) =>
+       (typed (In (DOPair b (G f)) (RecOn G))
+         (typed (And (Set (DOPair b (G f))) (Pi (X : Class) (_ : (recursion_closed G X)) -> (In (DOPair b (G f)) X)))
+           ((thm_dunaev_pair_set b (G f) ((fst hb), sg)),
+             (fn (X : Class) (c : (recursion_closed G X)) =>
+               (c b f hb
+                 (typed (Subset f X)
+                   (fn (z : Class) (hz : (In z f)) =>
+                     ((snd (typed (And (Set z) (Pi (X : Class) (_ : (recursion_closed G X)) -> (In z X))) (thm_subset_member f (RecOn G) s z hz))) X c)))
+                 m sf sg))))));
+
+term theorem thm_derived_in_recursion_graph :
+  (Pi (G : (Pi (_ : Class) -> Class)) (p : Class) (_ : (derived G p)) -> (In p (RecOn G)))
+  := (fn (G : (Pi (_ : Class) -> Class)) (p : Class) (d : (derived G p)) =>
+       (d (In p (RecOn G))
+         (fn (b : Class) (hb : (derived_at G p b)) =>
+           (hb (In p (RecOn G))
+             (fn (f : Class) (h : (derived_from G p b f)) =>
+               (transport Class (fn (q : Class) => (In q (RecOn G))) (DOPair b (G f)) p (eq_sym p (DOPair b (G f)) (snd (snd (snd (snd (snd h))))))
+                 (thm_recursion_graph_closed G b f (fst h) (fst (snd h)) (fst (snd (snd h))) (fst (snd (snd (snd h)))) (fst (snd (snd (snd (snd h))))))))))));
+
+term theorem thm_recursion_graph_member_derived :
+  (Pi (G : (Pi (_ : Class) -> Class)) (p : Class) (_ : (In p (RecOn G))) -> (derived G p))
+  := (fn (G : (Pi (_ : Class) -> Class)) (p : Class) (h : (In p (RecOn G))) =>
+       (snd
+         (typed (And (Set p) (derived G p))
+           ((snd (typed (And (Set p) (Pi (X : Class) (_ : (recursion_closed G X)) -> (In p X))) h))
+             (Kappa (fn (p : Class) => (derived G p)))
+             (fn (b f : Class) (hb : (In b On)) (s : (Subset f (Kappa (fn (p : Class) => (derived G p))))) (m : (ClassMap f b V)) (sf : (Set f)) (sg : (Set (G f))) =>
+               (typed (In (DOPair b (G f)) (Kappa (fn (p : Class) => (derived G p))))
+                 (typed (And (Set (DOPair b (G f))) (derived G (DOPair b (G f))))
+                   ((thm_dunaev_pair_set b (G f) ((fst hb), sg)),
+                     (ex_intro Class (fn (c : Class) => (derived_at G (DOPair b (G f)) c)) b
+                       (ex_intro Class (fn (g : Class) => (derived_from G (DOPair b (G f)) b g)) f
+                         (hb,
+                           ((typed (Subset f (RecOn G))
+                              (fn (z : Class) (hz : (In z f)) =>
+                                (thm_derived_in_recursion_graph G z
+                                  (snd (typed (And (Set z) (derived G z)) (thm_subset_member f (Kappa (fn (p : Class) => (derived G p))) s z hz)))))),
+                             (m, (sf, (sg, (refl (DOPair b (G f)))))))))))))))))); 
+
+# The value y at b comes from a set function f on b, whose pairs are in RecOn G.
+abbrevFm value_from (G : (Pi (_ : Class) -> Class)) (b y f : Class) :=
+  (And (Subset f (RecOn G)) (And (ClassMap f b V) (And (Set f) (Id Class y (G f)))));
+
+term theorem thm_recursion_graph_pair :
+  (Pi (G : (Pi (_ : Class) -> Class)) (b y : Class) (_ : (In (DOPair b y) (RecOn G))) ->
+    (And (In b On) (Exists Class (fn (f : Class) => (value_from G b y f)))))
+  := (fn (G : (Pi (_ : Class) -> Class)) (b y : Class) (h : (In (DOPair b y) (RecOn G))) =>
+       (thm_recursion_graph_member_derived G (DOPair b y) h (And (In b On) (Exists Class (fn (f : Class) => (value_from G b y f))))
+         (fn (c : Class) (hc : (derived_at G (DOPair b y) c)) =>
+           (hc (And (In b On) (Exists Class (fn (f : Class) => (value_from G b y f))))
+             (fn (f : Class) (d : (derived_from G (DOPair b y) c f)) =>
+               ((fn (e : (And (Id Class b c) (Id Class y (G f)))) =>
+                  ((transport Class (fn (q : Class) => (In q On)) c b (eq_sym b c (fst e)) (fst d)),
+                    (ex_intro Class (fn (f : Class) => (value_from G b y f)) f
+                      ((fst (snd d)),
+                        ((transport Class (fn (q : Class) => (ClassMap f q V)) c b (eq_sym b c (fst e)) (fst (snd (snd d)))),
+                          ((fst (snd (snd (snd d)))), (snd e)))))))
+                 (thm_dunaev_pair_injectivity b y c (G f) (snd (snd (snd (snd (snd d)))))))))))); 
+
+# RecOn G has at most one value at c.
+abbrevFm one_value (F c : Class) := (Pi (y z : Class) (_ : (In (DOPair c y) F)) (_ : (In (DOPair c z) F)) -> (Id Class y z));
+
+term theorem thm_pair_in_restriction :
+  (Pi (F b x y : Class) (_ : (In x b)) (_ : (In (DOPair x y) F)) -> (In (DOPair x y) (Restrict F b)))
+  := (fn (F b x y : Class) (hx : (In x b)) (h : (In (DOPair x y) F)) =>
+       (typed (In (DOPair x y) (Restrict F b))
+         (typed (And (In (DOPair x y) F) (In (DunaevPr1 (DOPair x y)) b))
+           (h, (transport Class (fn (q : Class) => (In q b)) x (DunaevPr1 (DOPair x y)) (eq_sym (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y)) hx)))));
+
+term theorem thm_pair_of_restriction :
+  (Pi (F b x y : Class) (_ : (In (DOPair x y) (Restrict F b))) -> (And (In x b) (In (DOPair x y) F)))
+  := (fn (F b x y : Class) (h : (In (DOPair x y) (Restrict F b))) =>
+       ((fn (k : (And (In (DOPair x y) F) (In (DunaevPr1 (DOPair x y)) b))) =>
+          ((transport Class (fn (q : Class) => (In q b)) (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y) (snd k)), (fst k)))
+         (typed (And (In (DOPair x y) F) (In (DunaevPr1 (DOPair x y)) b)) h)));
+
+# Every member of F is a pair.
+abbrevFm pairs_only (F : Class) := (Pi (p : Class) (_ : (In p F)) -> (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (Id Class p (DOPair x y)))))));
+
+term theorem thm_recursion_graph_pairs_only :
+  (Pi (G : (Pi (_ : Class) -> Class)) -> (pairs_only (RecOn G)))
+  := (fn (G : (Pi (_ : Class) -> Class)) (p : Class) (h : (In p (RecOn G))) =>
+       (thm_recursion_graph_member_derived G p h (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))))
+         (fn (c : Class) (hc : (derived_at G p c)) =>
+           (hc (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))))
+             (fn (f : Class) (d : (derived_from G p c f)) =>
+               (ex_intro Class (fn (x : Class) => (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))) c
+                 (ex_intro Class (fn (y : Class) => (Id Class p (DOPair c y))) (G f) (snd (snd (snd (snd (snd d))))))))))));
+
+term theorem thm_class_map_pairs_only :
+  (Pi (F A B : Class) (_ : (ClassMap F A B)) -> (pairs_only F))
+  := (fn (F A B : Class) (m : (ClassMap F A B)) (p : Class) (hp : (In p F)) =>
+       ((fst (snd (typed (class_map_unfolded F A B) m))) p hp (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))))
+         (fn (x : Class) (hx : (And (In x A) (pair_from B p x))) =>
+           ((snd hx) (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))))
+             (fn (y : Class) (hy : (And (In y B) (Id Class p (DOPair x y)))) =>
+               (ex_intro Class (fn (x : Class) => (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))) x
+                 (ex_intro Class (fn (y : Class) => (Id Class p (DOPair x y))) y (snd hy))))))));
+
+term theorem thm_class_map_pair :
+  (Pi (F A B x y : Class) (_ : (ClassMap F A B)) (_ : (In (DOPair x y) F)) -> (And (In x A) (In y B)))
+  := (fn (F A B x y : Class) (m : (ClassMap F A B)) (h : (In (DOPair x y) F)) =>
+       ((fst (snd (typed (class_map_unfolded F A B) m))) (DOPair x y) h (And (In x A) (In y B))
+         (fn (u : Class) (hu : (And (In u A) (pair_from B (DOPair x y) u))) =>
+           ((snd hu) (And (In x A) (In y B))
+             (fn (v : Class) (hv : (And (In v B) (Id Class (DOPair x y) (DOPair u v)))) =>
+               ((fn (e : (And (Id Class x u) (Id Class y v))) =>
+                  ((ms_member_from_eq u A x (fst e) (fst hu)), (ms_member_from_eq v B y (snd e) (fst hv))))
+                 (thm_dunaev_pair_injectivity x y u v (snd hv))))))));
+
+term theorem thm_pair_classes_equal :
+  (Pi (F H : Class) (_ : (pairs_only F)) (_ : (pairs_only H)) (_ : (Pi (x y : Class) -> (Iff (In (DOPair x y) F) (In (DOPair x y) H)))) -> (Id Class F H))
+  := (fn (F H : Class) (pf : (pairs_only F)) (ph : (pairs_only H)) (e : (Pi (x y : Class) -> (Iff (In (DOPair x y) F) (In (DOPair x y) H)))) =>
+       (axm_extensionality F H
+         (fn (p : Class) =>
+           ((fn (hp : (In p F)) =>
+               (pf p hp (In p H)
+                 (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))) =>
+                   (hx (In p H)
+                     (fn (y : Class) (q : (Id Class p (DOPair x y))) =>
+                       (transport Class (fn (w : Class) => (In w H)) (DOPair x y) p (eq_sym p (DOPair x y) q)
+                         ((fst (e x y)) (transport Class (fn (w : Class) => (In w F)) p (DOPair x y) q hp)))))))),
+             (fn (hp : (In p H)) =>
+               (ph p hp (In p F)
+                 (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))) =>
+                   (hx (In p F)
+                     (fn (y : Class) (q : (Id Class p (DOPair x y))) =>
+                       (transport Class (fn (w : Class) => (In w F)) (DOPair x y) p (eq_sym p (DOPair x y) q)
+                         ((snd (e x y)) (transport Class (fn (w : Class) => (In w H)) p (DOPair x y) q hp)))))))))))); 
+
+term theorem thm_restriction_pairs_only :
+  (Pi (F b : Class) (_ : (pairs_only F)) -> (pairs_only (Restrict F b)))
+  := (fn (F b : Class) (h : (pairs_only F)) (p : Class) (hp : (In p (Restrict F b))) =>
+       (h p (fst (typed (And (In p F) (In (DunaevPr1 p) b)) hp))));
+
+# A function on b inside F is the restriction of F to b, when F has one value at each member of b.
+term theorem thm_function_inside_is_restriction :
+  (Pi (F f b : Class) (_ : (pairs_only F)) (_ : (Subset f F)) (_ : (ClassMap f b V)) (_ : (Pi (c : Class) (_ : (In c b)) -> (one_value F c))) ->
+    (Id Class f (Restrict F b)))
+  := (fn (F f b : Class) (po : (pairs_only F)) (s : (Subset f F)) (m : (ClassMap f b V)) (one : (Pi (c : Class) (_ : (In c b)) -> (one_value F c))) =>
+       (thm_pair_classes_equal f (Restrict F b) (thm_class_map_pairs_only f b V m) (thm_restriction_pairs_only F b po)
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) f)) =>
+               (thm_pair_in_restriction F b x y (fst (thm_class_map_pair f b V x y m h)) (thm_subset_member f F s (DOPair x y) h))),
+             (fn (h : (In (DOPair x y) (Restrict F b))) =>
+               ((fn (k : (And (In x b) (In (DOPair x y) F))) =>
+                  (thm_class_map_total f b V m x (fst k) (In (DOPair x y) f)
+                    (fn (z : Class) (hz : (And (In z V) (In (DOPair x z) f))) =>
+                      (transport Class (fn (w : Class) => (In (DOPair x w) f)) z y
+                        (one x (fst k) z y (thm_subset_member f F s (DOPair x z) (snd hz)) (snd k)) (snd hz)))))
+                 (thm_pair_of_restriction F b x y h)))))));
+
+# M is a set that holds the values of the step G at the functions from the members of a into M.
+abbrevFm step_bound (G : (Pi (_ : Class) -> Class)) (a M : Class) :=
+  (And (Set M) (Pi (b f : Class) (_ : (In b a)) (_ : (ClassMap f b M)) (_ : (Set f)) -> (In (G f) M)));
+abbrevFm has_value_in (F b M : Class) := (Exists Class (fn (y : Class) => (And (In y M) (In (DOPair b y) F))));
+# RecOn G at b: a value in M, and only the value of the step at the restriction to b.
+abbrevFm recursion_at (G : (Pi (_ : Class) -> Class)) (M b : Class) :=
+  (And (has_value_in (RecOn G) b M) (Pi (y : Class) (_ : (In (DOPair b y) (RecOn G))) -> (Id Class y (G (Restrict (RecOn G) b)))));
+
+term theorem thm_recursion_one_value :
+  (Pi (G : (Pi (_ : Class) -> Class)) (M b : Class) (_ : (recursion_at G M b)) -> (one_value (RecOn G) b))
+  := (fn (G : (Pi (_ : Class) -> Class)) (M b : Class) (h : (recursion_at G M b)) (y z : Class) (hy : (In (DOPair b y) (RecOn G))) (hz : (In (DOPair b z) (RecOn G))) =>
+       (eq_trans y (G (Restrict (RecOn G) b)) z ((snd h) y hy) (eq_sym z (G (Restrict (RecOn G) b)) ((snd h) z hz))));
+
+term theorem thm_recursion_restriction_map :
+  (Pi (G : (Pi (_ : Class) -> Class)) (M b : Class) (_ : (Pi (c : Class) (_ : (In c b)) -> (recursion_at G M c))) ->
+    (ClassMap (Restrict (RecOn G) b) b M))
+  := (fn (G : (Pi (_ : Class) -> Class)) (M b : Class) (ih : (Pi (c : Class) (_ : (In c b)) -> (recursion_at G M c))) =>
+       (typed (ClassMap (Restrict (RecOn G) b) b M)
+         (typed (class_map_unfolded (Restrict (RecOn G) b) b M)
+           ((typed (Func (Restrict (RecOn G) b))
+              (fn (x y z : Class) (h : (And (In (DOPair x y) (Restrict (RecOn G) b)) (In (DOPair x z) (Restrict (RecOn G) b)))) =>
+                (thm_recursion_one_value G M x (ih x (fst (thm_pair_of_restriction (RecOn G) b x y (fst h)))) y z
+                  (snd (thm_pair_of_restriction (RecOn G) b x y (fst h)))
+                  (snd (thm_pair_of_restriction (RecOn G) b x z (snd h)))))),
+             ((fn (p : Class) (hp : (In p (Restrict (RecOn G) b))) =>
+                 (thm_restriction_pairs_only (RecOn G) b (thm_recursion_graph_pairs_only G) p hp (pair_in b M p)
+                   (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))) =>
+                     (hx (pair_in b M p)
+                       (fn (y : Class) (e : (Id Class p (DOPair x y))) =>
+                         ((fn (k : (And (In x b) (In (DOPair x y) (RecOn G)))) =>
+                            (ex_intro Class (fn (x : Class) => (And (In x b) (pair_from M p x))) x
+                              ((fst k),
+                                (ex_intro Class (fn (y : Class) => (And (In y M) (Id Class p (DOPair x y)))) y
+                                  (((fst (ih x (fst k))) (In y M)
+                                     (fn (z : Class) (hz : (And (In z M) (In (DOPair x z) (RecOn G)))) =>
+                                       (transport Class (fn (w : Class) => (In w M)) z y
+                                         (thm_recursion_one_value G M x (ih x (fst k)) z y (snd hz) (snd k)) (fst hz)))),
+                                    e)))))
+                           (thm_pair_of_restriction (RecOn G) b x y (transport Class (fn (w : Class) => (In w (Restrict (RecOn G) b))) p (DOPair x y) e hp)))))))),
+               (fn (x : Class) (hx : (In x b)) =>
+                 ((fst (ih x hx)) (Exists Class (fn (y : Class) => (And (In y M) (In (DOPair x y) (Restrict (RecOn G) b)))))
+                   (fn (y : Class) (hy : (And (In y M) (In (DOPair x y) (RecOn G)))) =>
+                     (ex_intro Class (fn (y : Class) => (And (In y M) (In (DOPair x y) (Restrict (RecOn G) b)))) y
+                       ((fst hy), (thm_pair_in_restriction (RecOn G) b x y hx (snd hy)))))))))))); 
+
+term theorem thm_recursion_step :
+  (Pi (G : (Pi (_ : Class) -> Class)) (a M b : Class) (_ : (step_bound G a M)) (_ : (In b a)) (_ : (In b On)) (_ : (Pi (c : Class) (_ : (In c b)) -> (recursion_at G M c))) ->
+    (recursion_at G M b))
+  := (fn (G : (Pi (_ : Class) -> Class)) (a M b : Class) (sb : (step_bound G a M)) (hb : (In b a)) (ob : (In b On)) (ih : (Pi (c : Class) (_ : (In c b)) -> (recursion_at G M c))) =>
+       ((fn (m : (ClassMap (Restrict (RecOn G) b) b M)) =>
+          ((fn (sr : (Set (Restrict (RecOn G) b))) =>
+             ((fn (hv : (In (G (Restrict (RecOn G) b)) M)) =>
+                ((ex_intro Class (fn (y : Class) => (And (In y M) (In (DOPair b y) (RecOn G)))) (G (Restrict (RecOn G) b))
+                   (hv,
+                     (thm_recursion_graph_closed G b (Restrict (RecOn G) b) ob
+                       (typed (Subset (Restrict (RecOn G) b) (RecOn G))
+                         (fn (p : Class) (hp : (In p (Restrict (RecOn G) b))) => (fst (typed (And (In p (RecOn G)) (In (DunaevPr1 p) b)) hp))))
+                       (thm_class_map_weaken (Restrict (RecOn G) b) b M V m (thm_subset_v M)) sr
+                       (thm_member_is_set (G (Restrict (RecOn G) b)) M hv)))),
+                  (fn (y : Class) (hy : (In (DOPair b y) (RecOn G))) =>
+                    ((snd (thm_recursion_graph_pair G b y hy)) (Id Class y (G (Restrict (RecOn G) b)))
+                      (fn (f : Class) (hf : (value_from G b y f)) =>
+                        (transport Class (fn (w : Class) => (Id Class y (G w))) f (Restrict (RecOn G) b)
+                          (thm_function_inside_is_restriction (RecOn G) f b (thm_recursion_graph_pairs_only G) (fst hf) (fst (snd hf))
+                            (fn (c : Class) (hc : (In c b)) => (thm_recursion_one_value G M c (ih c hc))))
+                          (snd (snd (snd hf)))))))))
+               ((snd sb) b (Restrict (RecOn G) b) hb m sr)))
+            (thm_map_between_sets_is_set (Restrict (RecOn G) b) b M (fst ob) (fst sb) m)))
+         (thm_recursion_restriction_map G M b ih)));
+
+term theorem thm_recursion_below :
+  (Pi (G : (Pi (_ : Class) -> Class)) (a M : Class) (_ : (Trans a)) (_ : (step_bound G a M)) (b : Class) (_ : (In b On)) (_ : (In b a)) -> (recursion_at G M b))
+  := (fn (G : (Pi (_ : Class) -> Class)) (a M : Class) (ta : (Trans a)) (sb : (step_bound G a M)) (b : Class) (ob : (In b On)) =>
+       (thm_transfinite_induction (fn (b : Class) => (Pi (_ : (In b a)) -> (recursion_at G M b)))
+         (fn (b : Class) (ob : (In b On)) (ih : (Pi (c : Class) (_ : (In c b)) (_ : (In c a)) -> (recursion_at G M c))) (hb : (In b a)) =>
+           (thm_recursion_step G a M b sb hb ob
+             (fn (c : Class) (hc : (In c b)) => (ih c hc (thm_subset_member b a (thm_trans_member_subset a b ta hb) c hc)))))
+         b ob));
+
+# The step G has a bound below every ordinal.
+abbrevFm bounded_step (G : (Pi (_ : Class) -> Class)) :=
+  (Pi (a : Class) (_ : (In a On)) -> (Exists Class (fn (M : Class) => (step_bound G a M))));
+# F on the ordinals satisfies the recursion equation with the step G.
+abbrevFm recursion_equation (G : (Pi (_ : Class) -> Class)) (F : Class) :=
+  (Pi (a : Class) (_ : (In a On)) -> (Id Class (ValOf F a) (G (Restrict F a))));
+
+term theorem thm_recursion_at_every_ordinal :
+  (Pi (G : (Pi (_ : Class) -> Class)) (_ : (bounded_step G)) (a : Class) (_ : (In a On)) -> (Exists Class (fn (M : Class) => (recursion_at G M a))))
+  := (fn (G : (Pi (_ : Class) -> Class)) (H : (bounded_step G)) (a : Class) (ha : (In a On)) =>
+       (H (SuccOrd a) (thm_successor_is_ordinal a ha) (Exists Class (fn (M : Class) => (recursion_at G M a)))
+         (fn (M : Class) (hM : (step_bound G (SuccOrd a) M)) =>
+           (ex_intro Class (fn (M : Class) => (recursion_at G M a)) M
+             (thm_recursion_below G (SuccOrd a) M (fst (snd (thm_successor_is_ordinal a ha))) hM a ha (thm_member_of_successor a (fst ha)))))));
+
+term theorem thm_recursion_is_function_on_ordinals :
+  (Pi (G : (Pi (_ : Class) -> Class)) (_ : (bounded_step G)) -> (ClassMap (RecOn G) On V))
+  := (fn (G : (Pi (_ : Class) -> Class)) (H : (bounded_step G)) =>
+       (typed (ClassMap (RecOn G) On V)
+         (typed (class_map_unfolded (RecOn G) On V)
+           ((typed (Func (RecOn G))
+              (fn (x y z : Class) (h : (And (In (DOPair x y) (RecOn G)) (In (DOPair x z) (RecOn G)))) =>
+                (thm_recursion_at_every_ordinal G H x (fst (thm_recursion_graph_pair G x y (fst h))) (Id Class y z)
+                  (fn (M : Class) (r : (recursion_at G M x)) => (thm_recursion_one_value G M x r y z (fst h) (snd h)))))),
+             ((fn (p : Class) (hp : (In p (RecOn G))) =>
+                 (thm_recursion_graph_member_derived G p hp (pair_in On V p)
+                   (fn (b : Class) (hb : (derived_at G p b)) =>
+                     (hb (pair_in On V p)
+                       (fn (f : Class) (d : (derived_from G p b f)) =>
+                         (ex_intro Class (fn (x : Class) => (And (In x On) (pair_from V p x))) b
+                           ((fst d),
+                             (ex_intro Class (fn (y : Class) => (And (In y V) (Id Class p (DOPair b y)))) (G f)
+                               ((thm_every_set_in_v (G f) (fst (snd (snd (snd (snd d)))))), (snd (snd (snd (snd (snd d)))))))))))))),
+               (fn (x : Class) (hx : (In x On)) =>
+                 (thm_recursion_at_every_ordinal G H x hx (Exists Class (fn (y : Class) => (And (In y V) (In (DOPair x y) (RecOn G)))))
+                   (fn (M : Class) (r : (recursion_at G M x)) =>
+                     ((fst r) (Exists Class (fn (y : Class) => (And (In y V) (In (DOPair x y) (RecOn G)))))
+                       (fn (y : Class) (hy : (And (In y M) (In (DOPair x y) (RecOn G)))) =>
+                         (ex_intro Class (fn (y : Class) => (And (In y V) (In (DOPair x y) (RecOn G)))) y
+                           ((thm_every_set_in_v y (thm_member_is_set y M (fst hy))), (snd hy)))))))))))));
+
+term theorem thm_class_map_value_pair :
+  (Pi (F A B x : Class) (_ : (ClassMap F A B)) (_ : (In x A)) -> (And (In (ValOf F x) B) (In (DOPair x (ValOf F x)) F)))
+  := (fn (F A B x : Class) (m : (ClassMap F A B)) (hx : (In x A)) =>
+       (thm_class_map_total F A B m x hx (And (In (ValOf F x) B) (In (DOPair x (ValOf F x)) F))
+         (fn (y : Class) (hy : (And (In y B) (In (DOPair x y) F))) =>
+           (transport Class (fn (w : Class) => (And (In w B) (In (DOPair x w) F))) y (ValOf F x)
+             (eq_sym (ValOf F x) y (thm_value_of_graph_pair F x y (thm_class_map_func F A B m) (snd hy))) hy))));
+
+term theorem thm_transfinite_recursion :
+  (Pi (G : (Pi (_ : Class) -> Class)) (_ : (bounded_step G)) ->
+    (And (ClassMap (RecOn G) On V) (recursion_equation G (RecOn G))))
+  := (fn (G : (Pi (_ : Class) -> Class)) (H : (bounded_step G)) =>
+       ((thm_recursion_is_function_on_ordinals G H),
+         (fn (a : Class) (ha : (In a On)) =>
+           (thm_recursion_at_every_ordinal G H a ha (Id Class (ValOf (RecOn G) a) (G (Restrict (RecOn G) a)))
+             (fn (M : Class) (r : (recursion_at G M a)) =>
+               ((snd r) (ValOf (RecOn G) a)
+                 (snd (thm_class_map_value_pair (RecOn G) On V a (thm_recursion_is_function_on_ordinals G H) ha))))))));
+
+term theorem thm_equal_values_equal_restrictions :
+  (Pi (F H a : Class) (_ : (ClassMap F On V)) (_ : (ClassMap H On V)) (_ : (In a On)) (_ : (Pi (b : Class) (_ : (In b a)) -> (Id Class (ValOf F b) (ValOf H b)))) ->
+    (Subset (Restrict F a) (Restrict H a)))
+  := (fn (F H a : Class) (mf : (ClassMap F On V)) (mh : (ClassMap H On V)) (ha : (In a On)) (e : (Pi (b : Class) (_ : (In b a)) -> (Id Class (ValOf F b) (ValOf H b)))) =>
+       (typed (Subset (Restrict F a) (Restrict H a))
+         (fn (p : Class) (hp : (In p (Restrict F a))) =>
+           (thm_restriction_pairs_only F a (thm_class_map_pairs_only F On V mf) p hp (In p (Restrict H a))
+             (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (Id Class p (DOPair x y))))) =>
+               (hx (In p (Restrict H a))
+                 (fn (y : Class) (q : (Id Class p (DOPair x y))) =>
+                   ((fn (k : (And (In x a) (In (DOPair x y) F))) =>
+                      (transport Class (fn (w : Class) => (In w (Restrict H a))) (DOPair x y) p (eq_sym p (DOPair x y) q)
+                        (thm_pair_in_restriction H a x y (fst k)
+                          (transport Class (fn (w : Class) => (In (DOPair x w) H)) (ValOf H x) y
+                            (eq_trans (ValOf H x) (ValOf F x) y (eq_sym (ValOf F x) (ValOf H x) (e x (fst k)))
+                              (thm_value_of_graph_pair F x y (thm_class_map_func F On V mf) (snd k)))
+                            (snd (thm_class_map_value_pair H On V x mh (thm_ordinal_member_in_on a x (snd ha) (fst k))))))))
+                     (thm_pair_of_restriction F a x y (transport Class (fn (w : Class) => (In w (Restrict F a))) p (DOPair x y) q hp))))))))));
+
+term theorem thm_recursion_values_unique :
+  (Pi (G : (Pi (_ : Class) -> Class)) (F H : Class) (_ : (And (ClassMap F On V) (recursion_equation G F))) (_ : (And (ClassMap H On V) (recursion_equation G H))) (a : Class) (_ : (In a On)) ->
+    (Id Class (ValOf F a) (ValOf H a)))
+  := (fn (G : (Pi (_ : Class) -> Class)) (F H : Class) (hf : (And (ClassMap F On V) (recursion_equation G F))) (hh : (And (ClassMap H On V) (recursion_equation G H))) =>
+       (thm_transfinite_induction (fn (a : Class) => (Id Class (ValOf F a) (ValOf H a)))
+         (fn (a : Class) (ha : (In a On)) (ih : (Pi (b : Class) (_ : (In b a)) -> (Id Class (ValOf F b) (ValOf H b)))) =>
+           (eq_trans (ValOf F a) (G (Restrict F a)) (ValOf H a) ((snd hf) a ha)
+             (transport Class (fn (w : Class) => (Id Class (G w) (ValOf H a))) (Restrict H a) (Restrict F a)
+               (thm_subset_antisym (Restrict H a) (Restrict F a)
+                 ((thm_equal_values_equal_restrictions H F a (fst hh) (fst hf) ha (fn (b : Class) (hb : (In b a)) => (eq_sym (ValOf F b) (ValOf H b) (ih b hb)))),
+                   (thm_equal_values_equal_restrictions F H a (fst hf) (fst hh) ha ih)))
+               (eq_sym (ValOf H a) (G (Restrict H a)) ((snd hh) a ha)))))));
+
+term theorem thm_transfinite_recursion_unique :
+  (Pi (G : (Pi (_ : Class) -> Class)) (F H : Class) (_ : (And (ClassMap F On V) (recursion_equation G F))) (_ : (And (ClassMap H On V) (recursion_equation G H))) ->
+    (Id Class F H))
+  := (fn (G : (Pi (_ : Class) -> Class)) (F H : Class) (hf : (And (ClassMap F On V) (recursion_equation G F))) (hh : (And (ClassMap H On V) (recursion_equation G H))) =>
+       (thm_pair_classes_equal F H (thm_class_map_pairs_only F On V (fst hf)) (thm_class_map_pairs_only H On V (fst hh))
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) F)) =>
+               ((fn (hx : (In x On)) =>
+                  (transport Class (fn (w : Class) => (In (DOPair x w) H)) (ValOf H x) y
+                    (eq_trans (ValOf H x) (ValOf F x) y (eq_sym (ValOf F x) (ValOf H x) (thm_recursion_values_unique G F H hf hh x hx))
+                      (thm_value_of_graph_pair F x y (thm_class_map_func F On V (fst hf)) h))
+                    (snd (thm_class_map_value_pair H On V x (fst hh) hx))))
+                 (fst (thm_class_map_pair F On V x y (fst hf) h)))),
+             (fn (h : (In (DOPair x y) H)) =>
+               ((fn (hx : (In x On)) =>
+                  (transport Class (fn (w : Class) => (In (DOPair x w) F)) (ValOf F x) y
+                    (eq_trans (ValOf F x) (ValOf H x) y (thm_recursion_values_unique G F H hf hh x hx)
+                      (thm_value_of_graph_pair H x y (thm_class_map_func H On V (fst hh)) h))
+                    (snd (thm_class_map_value_pair F On V x (fst hf) hx))))
+                 (fst (thm_class_map_pair H On V x y (fst hh) h))))))));
+
+subsection "Steps that universes are closed under";
+# G takes the functions inside a universe that has the parameter p to members of the universe.
+abbrevFm universe_step (G : (Pi (_ : Class) -> Class)) (p : Class) :=
+  (Pi (U b f : Class) (_ : (Universe U)) (_ : (In p U)) (_ : (In b U)) (_ : (ClassMap f b U)) (_ : (In f U)) -> (In (G f) U));
+
+term theorem thm_universe_bounds_step :
+  (Pi (G : (Pi (_ : Class) -> Class)) (p a U : Class) (_ : (universe_step G p)) (_ : (Universe U)) (_ : (In p U)) (_ : (Subset a U)) -> (step_bound G a U))
+  := (fn (G : (Pi (_ : Class) -> Class)) (p a U : Class) (H : (universe_step G p)) (uu : (Universe U)) (hp : (In p U)) (ha : (Subset a U)) =>
+       ((thm_universe_set U uu),
+         (fn (b f : Class) (hb : (In b a)) (m : (ClassMap f b U)) (sf : (Set f)) =>
+           (H U b f uu hp (thm_subset_member a U ha b hb) m
+             (thm_universe_map_is_member U b f (thm_universe_preuniverse U uu) (thm_subset_member a U ha b hb) m)))));
+
+term theorem thm_universe_step_bounded :
+  (Pi (G : (Pi (_ : Class) -> Class)) (p : Class) (_ : (Set p)) (_ : (universe_step G p)) -> (bounded_step G))
+  := (fn (G : (Pi (_ : Class) -> Class)) (p : Class) (sp : (Set p)) (H : (universe_step G p)) (a : Class) (ha : (In a On)) =>
+       (thm_sets_in_common_universe a p (fst ha) sp (Exists Class (fn (M : Class) => (step_bound G a M)))
+         (fn (U : Class) (hU : (And (Universe U) (And (In a U) (In p U)))) =>
+           (ex_intro Class (fn (M : Class) => (step_bound G a M)) U
+             (thm_universe_bounds_step G p a U H (fst hU) (snd (snd hU))
+               (thm_trans_member_subset U a (thm_preuniverse_trans U (thm_universe_preuniverse U (fst hU))) (fst (snd hU))))))));
+
+term theorem thm_recursion_value_in_universe :
+  (Pi (G : (Pi (_ : Class) -> Class)) (p a U : Class) (_ : (Set p)) (_ : (universe_step G p)) (_ : (Universe U)) (_ : (In p U)) (_ : (In a On)) (_ : (In a U)) ->
+    (In (ValOf (RecOn G) a) U))
+  := (fn (G : (Pi (_ : Class) -> Class)) (p a U : Class) (sp : (Set p)) (H : (universe_step G p)) (uu : (Universe U)) (hp : (In p U)) (oa : (In a On)) (ha : (In a U)) =>
+       ((fst
+          (thm_recursion_below G (SuccOrd a) U (fst (snd (thm_successor_is_ordinal a oa)))
+            (thm_universe_bounds_step G p (SuccOrd a) U H uu hp
+              (thm_trans_member_subset U (SuccOrd a) (thm_preuniverse_trans U (thm_universe_preuniverse U uu))
+                (thm_universe_successor_closed U a (thm_universe_preuniverse U uu) ha)))
+            a oa (thm_member_of_successor a (fst oa))))
+         (In (ValOf (RecOn G) a) U)
+         (fn (y : Class) (hy : (And (In y U) (In (DOPair a y) (RecOn G)))) =>
+           (transport Class (fn (w : Class) => (In w U)) y (ValOf (RecOn G) a)
+             (eq_sym (ValOf (RecOn G) a) y
+               (thm_value_of_graph_pair (RecOn G) a y
+                 (thm_class_map_func (RecOn G) On V (thm_recursion_is_function_on_ordinals G (thm_universe_step_bounded G p sp H))) (snd hy)))
+             (fst hy)))));
 
