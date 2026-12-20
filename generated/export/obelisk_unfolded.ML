@@ -15671,7 +15671,7 @@ end;
 (**
   set_theory_prover/program/mktd3/theories/nbg_term_layer.ML
   PLAN 11 step 4 (#8422): the term layer of .mktd3 files of the theory MKTD3. Declarations:
-      theory MKTD3;
+      theory MKTD3;   (or theory MKTD2; in MKTD2.mktd2, decision mktd2/source-file)
       use "file.mktd3";
       section "Name";   subsection "Name";
       abbrevType NAME (x y : TERM) (z : TERM) := TERM;   (a type)
@@ -16035,7 +16035,8 @@ struct
             fun one d =
               case firstWord d of
                   ("theory", "MKTD3") => []
-                | ("theory", other) => fail p ("the term layer is a part of theory MKTD3, not " ^ other)
+                | ("theory", "MKTD2") => []
+                | ("theory", other) => fail p ("the term layer reads theories MKTD3 and MKTD2, not " ^ other)
                 | ("use", q) => file (dirOf p ^ quoted p q) (p :: including)
                 | _ => decl p d
           in
@@ -16125,6 +16126,61 @@ struct
         | (p, SourceTheorem { name, statement, proof }) =>
             List.map (fn t => (p, name, t)) (statement :: getOpt (Option.map (fn u => [u]) proof, [])))
       (sourceEntries path))
+
+  (* [WHY] (operator, 2026-12-20) The source of a theory with fewer records, such as MKTD2.mktd2: the
+     declarations of path and of the files it uses, with only the theorems that keep accepts, the
+     abbreviations that they use (directly or through other abbreviations) and the headings that still
+     have something under them. An abbreviation comes before its uses, so one pass from the end finds
+     them. Comments are left out. Whether the theorems belong to the theory is not decided here: the
+     generator that calls this checks it. *)
+  fun subsetSource (theory : string) (path : string) (keep : string -> bool) : string =
+    let
+      val decls = walkFiles path (fn _ => fn d => [d])
+      fun isNameChar c = Char.isAlphaNum c orelse c = #"_" orelse c = #"'"
+      fun words d = String.tokens (not o isNameChar) d
+      fun theoremName d =
+        case firstWord d of
+            ("term", rest) => (case firstWord rest of ("theorem", rest2) => SOME (#1 (firstWord rest2)) | _ => NONE)
+          | _ => NONE
+      fun abbreviationName d =
+        case firstWord d of (w, rest) => (case kindOfWord w of SOME _ => SOME (#1 (firstWord rest)) | NONE => NONE)
+      fun heading d = case firstWord d of ("section", _) => SOME 1 | ("subsection", _) => SOME 2 | _ => NONE
+      (* [WHY] The words of the proofs are many; only the names of abbreviations are collected, found by
+         binary search in their sorted vector, and the needed ones are marked in an array beside it. *)
+      fun insert (x, []) = [x]
+        | insert (x, y :: ys) = if x < y then x :: y :: ys else if x = y then y :: ys else y :: insert (x, ys)
+      val names = Vector.fromList (List.foldl insert [] (List.mapPartial abbreviationName decls))
+      val needed = Array.array (Vector.length names, false)
+      fun index w =
+        let fun go (lo, hi) =
+              if lo >= hi then NONE
+              else let val mid = (lo + hi) div 2 val m = Vector.sub (names, mid)
+                   in if w = m then SOME mid else if w < m then go (lo, mid) else go (mid + 1, hi) end
+        in go (0, Vector.length names) end
+      fun need d = List.app (fn w => case index w of SOME i => Array.update (needed, i, true) | NONE => ()) (words d)
+      fun isNeeded n = case index n of SOME i => Array.sub (needed, i) | NONE => false
+      (* from the end: (declaration, kept) for the theorems, the needed abbreviations and the headings *)
+      fun back [] acc = acc
+        | back (d :: ds) acc =
+            (case (theoremName d, abbreviationName d) of
+                 (SOME n, _) => if keep n then (need d; back ds ((d, true) :: acc)) else back ds acc
+               | (_, SOME n) => if isNeeded n then (need d; back ds ((d, true) :: acc)) else back ds acc
+               | _ => back ds ((d, false) :: acc))
+      val marked = back (List.rev decls) []
+      (* a heading stays when a kept declaration follows before the next heading of its level or above *)
+      fun filled level rest =
+        case rest of
+            [] => false
+          | (d, k) :: more =>
+              (case heading d of
+                   SOME l => if l <= level then false else filled level more
+                 | NONE => k orelse filled level more)
+      fun out [] = []
+        | out ((d, k) :: rest) =
+            (case heading d of
+                 SOME l => if filled l rest then d :: out rest else out rest
+               | NONE => if k then d :: out rest else out rest)
+    in String.concatWith ";\n\n" (("theory " ^ theory) :: out marked) ^ ";\n" end
 
   (* the abbreviations of a file and of the files it uses, read in order, the latest first *)
   fun abbreviationsOf (path : string) : Abbreviation list =
