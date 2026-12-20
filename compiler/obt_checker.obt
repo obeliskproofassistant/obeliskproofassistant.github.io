@@ -451,6 +451,17 @@ Type Token
     (m : (List Nat)) |- (tmark m) : Token ;
 End ;
 
+# The tokens of a string, as literal in obt_checker.ML: acc holds its codes from the last one, inner the
+# tokens of the list after them.
+Const stringTokens (acc : (List Nat)) (inner : (List Token)) |- (stringTokens acc inner) : (List Token) ;
+  Computation
+    (inner : (List Token)) |- (stringTokens (nil Nat) inner) =COMP= inner : (List Token) ;
+    (c : Nat) (acc : (List Nat)) (inner : (List Token))
+      |- (stringTokens (cons Nat c acc) inner)
+         =COMP= (stringTokens acc (cons Token (tmark "(") (cons Token (tword "cons") (cons Token (tword "Nat") (cons Token (tnum c)
+                  (append Token inner (cons Token (tmark ")") (nil Token)))))))) : (List Token) ;
+End ;
+
 # The tokens of a text with their line numbers, as tokenize in obt_checker.ML.
 Const tokenize (text : (List Nat)) |- (tokenize text) : (Result (List (Prod Token Nat))) ;
   and go (n : Nat) (cs : (List Nat)) |- (go n cs) : (Result (List (Prod Token Nat))) ;
@@ -459,17 +470,21 @@ Const tokenize (text : (List Nat)) |- (tokenize text) : (Result (List (Prod Toke
   and skipLine (cs : (List Nat)) |- (skipLine cs) : (List Nat) ;
   and splitWord (acc : (List Nat)) (cs : (List Nat)) |- (splitWord acc cs) : (Prod (List Nat) (List Nat)) ;
   and wordToken (n : Nat) (r : (Prod (List Nat) (List Nat))) |- (wordToken n r) : (Result (List (Prod Token Nat))) ;
+  and emitAll (ts : (List Token)) (n : Nat) (rest : (Result (List (Prod Token Nat)))) |- (emitAll ts n rest) : (Result (List (Prod Token Nat))) ;
+  and literal (n : Nat) (acc : (List Nat)) (cs : (List Nat)) |- (literal n acc cs) : (Result (List (Prod Token Nat))) ;
+  and escape (n : Nat) (acc : (List Nat)) (cs : (List Nat)) |- (escape n acc cs) : (Result (List (Prod Token Nat))) ;
   Computation
     (text : (List Nat)) |- (tokenize text) =COMP= (go 1 text) : (Result (List (Prod Token Nat))) ;
     (n : Nat) |- (go n (nil Nat)) =COMP= (ok (List (Prod Token Nat)) (nil (Prod Token Nat))) : (Result (List (Prod Token Nat))) ;
     (n : Nat) (c : Nat) (cs : (List Nat)) |- (go n (cons Nat c cs)) =COMP= (goChar n c cs) : (Result (List (Prod Token Nat))) ;
     (n : Nat) (c : Nat) (cs : (List Nat)) |- (goChar n c cs)
-      =COMP= (ite (Result (List (Prod Token Nat))) (eqNat c 10) (go (succ n) cs)
+      =COMP= (ite (Result (List (Prod Token Nat))) (eqNat c 34) (literal n (nil Nat) cs)
+           (ite (Result (List (Prod Token Nat))) (eqNat c 10) (go (succ n) cs)
            (ite (Result (List (Prod Token Nat))) (eqNat c 35) (go n (skipLine cs))
-           (ite (Result (List (Prod Token Nat))) (andb (eqNat c 58) (startsWith cs 61)) (emit (tmark (cons Nat 58 (cons Nat 61 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 45) (startsWith cs 62)) (emit (tmark (cons Nat 45 (cons Nat 62 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWith cs 62)) (emit (tmark (cons Nat 61 (cons Nat 62 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWithName cs (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (nil Nat)))))))) (emit (tmark (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (nil Nat)))))))) n (go n (drop 5 cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 124) (startsWith cs 45)) (emit (tmark (cons Nat 124 (cons Nat 45 (nil Nat)))) n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (isSpace c) (go n cs)
-           (ite (Result (List (Prod Token Nat))) (isIn1 c (cons Nat 40 (cons Nat 41 (cons Nat 58 (cons Nat 59 (cons Nat 46 (cons Nat 42 (cons Nat 124 (nil Nat))))))))) (emit (tmark (cons Nat c (nil Nat))) n (go n cs))
+           (ite (Result (List (Prod Token Nat))) (andb (eqNat c 58) (startsWith cs 61)) (emit (tmark ":=") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 45) (startsWith cs 62)) (emit (tmark "->") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWith cs 62)) (emit (tmark "=>") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 61) (startsWithName cs "COMP=")) (emit (tmark "=COMP=") n (go n (drop 5 cs))) (ite (Result (List (Prod Token Nat))) (andb (eqNat c 124) (startsWith cs 45)) (emit (tmark "|-") n (go n (tl cs))) (ite (Result (List (Prod Token Nat))) (isSpace c) (go n cs)
+           (ite (Result (List (Prod Token Nat))) (isIn1 c "():;.*|") (emit (tmark (cons Nat c (nil Nat))) n (go n cs))
            (ite (Result (List (Prod Token Nat))) (isNameChar c) (wordToken n (splitWord (nil Nat) (cons Nat c cs)))
-           (err (List (Prod Token Nat)) (append Nat (cons Nat 108 (cons Nat 105 (cons Nat 110 (cons Nat 101 (cons Nat 32 (nil Nat)))))) (append Nat (decimal n) (append Nat (cons Nat 58 (cons Nat 32 (cons Nat 117 (cons Nat 110 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 99 (cons Nat 104 (cons Nat 97 (cons Nat 114 (cons Nat 97 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 32 (nil Nat)))))))))))))))))))))))) (cons Nat c (nil Nat)))))))))))))))) : (Result (List (Prod Token Nat))) ;
+           (err (List (Prod Token Nat)) (append Nat "line " (append Nat (decimal n) (append Nat ": unexpected character " (cons Nat c (nil Nat))))))))))))))))) : (Result (List (Prod Token Nat))) ;
     (t : Token) (n : Nat) (ts : (List (Prod Token Nat)))
       |- (emit t n (ok (List (Prod Token Nat)) ts)) =COMP= (ok (List (Prod Token Nat)) (cons (Prod Token Nat) (pair Token Nat t n) ts)) : (Result (List (Prod Token Nat))) ;
     (t : Token) (n : Nat) (m : (List Nat)) |- (emit t n (err (List (Prod Token Nat)) m)) =COMP= (err (List (Prod Token Nat)) m) : (Result (List (Prod Token Nat))) ;
@@ -482,127 +497,85 @@ Const tokenize (text : (List Nat)) |- (tokenize text) : (Result (List (Prod Toke
     (n : Nat) (w : (List Nat)) (rest : (List Nat))
       |- (wordToken n (pair (List Nat) (List Nat) w rest))
          =COMP= (emit (ite Token (allDigits w) (tnum (digitsValue 0 w)) (tword w)) n (go n rest)) : (Result (List (Prod Token Nat))) ;
+    (n : Nat) (rest : (Result (List (Prod Token Nat)))) |- (emitAll (nil Token) n rest) =COMP= rest : (Result (List (Prod Token Nat))) ;
+    (t : Token) (ts : (List Token)) (n : Nat) (rest : (Result (List (Prod Token Nat)))) |- (emitAll (cons Token t ts) n rest) =COMP= (emit t n (emitAll ts n rest)) : (Result (List (Prod Token Nat))) ;
+    (n : Nat) (acc : (List Nat)) |- (literal n acc (nil Nat))
+      =COMP= (err (List (Prod Token Nat)) (append Nat "line " (append Nat (decimal n) ": a string ends on its line"))) : (Result (List (Prod Token Nat))) ;
+    (n : Nat) (acc : (List Nat)) (c : Nat) (cs : (List Nat))
+      |- (literal n acc (cons Nat c cs))
+         =COMP= (ite (Result (List (Prod Token Nat))) (eqNat c 92) (escape n acc cs)
+                  (ite (Result (List (Prod Token Nat))) (eqNat c 34)
+                    (emitAll (stringTokens acc (cons Token (tmark "(") (cons Token (tword "nil") (cons Token (tword "Nat") (cons Token (tmark ")") (nil Token)))))) n (go n cs))
+                  (ite (Result (List (Prod Token Nat))) (eqNat c 10) (literal n acc (nil Nat)) (literal n (cons Nat c acc) cs)))) : (Result (List (Prod Token Nat))) ;
+    (n : Nat) (acc : (List Nat)) |- (escape n acc (nil Nat)) =COMP= (literal n acc (nil Nat)) : (Result (List (Prod Token Nat))) ;
+    (n : Nat) (acc : (List Nat)) (c : Nat) (cs : (List Nat))
+      |- (escape n acc (cons Nat c cs))
+         =COMP= (ite (Result (List (Prod Token Nat))) (orb (eqNat c 92) (eqNat c 34)) (literal n (cons Nat c acc) cs)
+                  (ite (Result (List (Prod Token Nat))) (eqNat c 110) (literal n (cons Nat 10 acc) cs)
+                  (err (List (Prod Token Nat)) (append Nat "line " (append Nat (decimal n) (append Nat ": unknown escape \\" (cons Nat c (nil Nat)))))))) : (Result (List (Prod Token Nat))) ;
 End ;
 
 # ==== reading ====
 
-# The words and messages of the reader: each is the list of the codes of the text in its comment.
-# (
-abbrevTerm tLparen : (List Nat) := (cons Nat 40 (nil Nat)) ;
-# )
-abbrevTerm tRparen : (List Nat) := (cons Nat 41 (nil Nat)) ;
-# :
-abbrevTerm tColon : (List Nat) := (cons Nat 58 (nil Nat)) ;
-# .
-abbrevTerm tDot : (List Nat) := (cons Nat 46 (nil Nat)) ;
-# ;
-abbrevTerm tSemi : (List Nat) := (cons Nat 59 (nil Nat)) ;
-# |-
-abbrevTerm tTurnstile : (List Nat) := (cons Nat 124 (cons Nat 45 (nil Nat))) ;
-# =COMP=
-abbrevTerm tComp : (List Nat) := (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (nil Nat))))))) ;
-# :=
-abbrevTerm tDefine : (List Nat) := (cons Nat 58 (cons Nat 61 (nil Nat))) ;
-# ->
-abbrevTerm tArrow : (List Nat) := (cons Nat 45 (cons Nat 62 (nil Nat))) ;
-# =>
-abbrevTerm tDArrow : (List Nat) := (cons Nat 61 (cons Nat 62 (nil Nat))) ;
-# *
-abbrevTerm tStar : (List Nat) := (cons Nat 42 (nil Nat)) ;
-# |
-abbrevTerm tBar : (List Nat) := (cons Nat 124 (nil Nat)) ;
-# W
-abbrevTerm wW : (List Nat) := (cons Nat 87 (nil Nat)) ;
-# M
-abbrevTerm wM : (List Nat) := (cons Nat 77 (nil Nat)) ;
-# Type
-abbrevTerm wType : (List Nat) := (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 101 (nil Nat))))) ;
-# Const
-abbrevTerm wConst : (List Nat) := (cons Nat 67 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (nil Nat)))))) ;
-# Schema
-abbrevTerm wSchema : (List Nat) := (cons Nat 83 (cons Nat 99 (cons Nat 104 (cons Nat 101 (cons Nat 109 (cons Nat 97 (nil Nat))))))) ;
-# Axm
-abbrevTerm wAxm : (List Nat) := (cons Nat 65 (cons Nat 120 (cons Nat 109 (nil Nat)))) ;
-# Thm
-abbrevTerm wThm : (List Nat) := (cons Nat 84 (cons Nat 104 (cons Nat 109 (nil Nat)))) ;
-# End
-abbrevTerm wEnd : (List Nat) := (cons Nat 69 (cons Nat 110 (cons Nat 100 (nil Nat)))) ;
-# and
-abbrevTerm wAnd : (List Nat) := (cons Nat 97 (cons Nat 110 (cons Nat 100 (nil Nat)))) ;
-# Formation
-abbrevTerm wFormation : (List Nat) := (cons Nat 70 (cons Nat 111 (cons Nat 114 (cons Nat 109 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat)))))))))) ;
-# Introduction
-abbrevTerm wIntroduction : (List Nat) := (cons Nat 73 (cons Nat 110 (cons Nat 116 (cons Nat 114 (cons Nat 111 (cons Nat 100 (cons Nat 117 (cons Nat 99 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat))))))))))))) ;
-# Elimination
-abbrevTerm wElimination : (List Nat) := (cons Nat 69 (cons Nat 108 (cons Nat 105 (cons Nat 109 (cons Nat 105 (cons Nat 110 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat)))))))))))) ;
-# Computation
-abbrevTerm wComputation : (List Nat) := (cons Nat 67 (cons Nat 111 (cons Nat 109 (cons Nat 112 (cons Nat 117 (cons Nat 116 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat)))))))))))) ;
-# Uniqueness
-abbrevTerm wUniqueness : (List Nat) := (cons Nat 85 (cons Nat 110 (cons Nat 105 (cons Nat 113 (cons Nat 117 (cons Nat 101 (cons Nat 110 (cons Nat 101 (cons Nat 115 (cons Nat 115 (nil Nat))))))))))) ;
-# abbrevType
-abbrevTerm wAbbrevType : (List Nat) := (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 101 (nil Nat))))))))))) ;
-# abbrevFm
-abbrevTerm wAbbrevFm : (List Nat) := (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 70 (cons Nat 109 (nil Nat))))))))) ;
-# abbrevTerm
-abbrevTerm wAbbrevTerm : (List Nat) := (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 84 (cons Nat 101 (cons Nat 114 (cons Nat 109 (nil Nat))))))))))) ;
-# abbrevPrf
-abbrevTerm wAbbrevPrf : (List Nat) := (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 80 (cons Nat 114 (cons Nat 102 (nil Nat)))))))))) ;
-# 0
-abbrevTerm wZero : (List Nat) := (cons Nat 48 (nil Nat)) ;
-# succ
-abbrevTerm wSucc : (List Nat) := (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (nil Nat))))) ;
-# app
-abbrevTerm wApp : (List Nat) := (cons Nat 97 (cons Nat 112 (cons Nat 112 (nil Nat)))) ;
-# x%
-abbrevTerm wXPercent : (List Nat) := (cons Nat 120 (cons Nat 37 (nil Nat))) ;
-# line 
-abbrevTerm mLine : (List Nat) := (cons Nat 108 (cons Nat 105 (cons Nat 110 (cons Nat 101 (cons Nat 32 (nil Nat)))))) ;
-# : 
-abbrevTerm mColonSp : (List Nat) := (cons Nat 58 (cons Nat 32 (nil Nat))) ;
-# expected 
-abbrevTerm mExpected : (List Nat) := (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (nil Nat)))))))))) ;
-# , found 
-abbrevTerm mFound : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 102 (cons Nat 111 (cons Nat 117 (cons Nat 110 (cons Nat 100 (cons Nat 32 (nil Nat))))))))) ;
-# the end
-abbrevTerm mTheEnd : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 101 (cons Nat 110 (cons Nat 100 (nil Nat)))))))) ;
-# a term
-abbrevTerm mATerm : (List Nat) := (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 109 (nil Nat))))))) ;
-# a name
-abbrevTerm mAName : (List Nat) := (cons Nat 97 (cons Nat 32 (cons Nat 110 (cons Nat 97 (cons Nat 109 (cons Nat 101 (nil Nat))))))) ;
-# '
-abbrevTerm mQuote : (List Nat) := (cons Nat 39 (nil Nat)) ;
-# ' has 
-abbrevTerm mHas : (List Nat) := (cons Nat 39 (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (nil Nat))))))) ;
-#  argument(s): write (
-abbrevTerm mWrite : (List Nat) := (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 117 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 40 (cons Nat 115 (cons Nat 41 (cons Nat 58 (cons Nat 32 (cons Nat 119 (cons Nat 114 (cons Nat 105 (cons Nat 116 (cons Nat 101 (cons Nat 32 (cons Nat 40 (nil Nat)))))))))))))))))))))) ;
-#  ...)
-abbrevTerm mDots : (List Nat) := (cons Nat 32 (cons Nat 46 (cons Nat 46 (cons Nat 46 (cons Nat 41 (nil Nat)))))) ;
-# an argument without a bound name
-abbrevTerm mNoBound : (List Nat) := (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 117 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 32 (cons Nat 119 (cons Nat 105 (cons Nat 116 (cons Nat 104 (cons Nat 111 (cons Nat 117 (cons Nat 116 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 98 (cons Nat 111 (cons Nat 117 (cons Nat 110 (cons Nat 100 (cons Nat 32 (cons Nat 110 (cons Nat 97 (cons Nat 109 (cons Nat 101 (nil Nat))))))))))))))))))))))))))))))))) ;
-#  argument(s) of 
-abbrevTerm mArgsOf : (List Nat) := (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 117 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 40 (cons Nat 115 (cons Nat 41 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat))))))))))))))))) ;
-# ->, => or *
-abbrevTerm mArrows : (List Nat) := (cons Nat 45 (cons Nat 62 (cons Nat 44 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (cons Nat 111 (cons Nat 114 (cons Nat 32 (cons Nat 42 (nil Nat)))))))))))) ;
-# the variable
-abbrevTerm mTheVariable : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 118 (cons Nat 97 (cons Nat 114 (cons Nat 105 (cons Nat 97 (cons Nat 98 (cons Nat 108 (cons Nat 101 (nil Nat))))))))))))) ;
-#  
-abbrevTerm mSpace : (List Nat) := (cons Nat 32 (nil Nat)) ;
-#  is declared twice
-abbrevTerm mTwice : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 99 (cons Nat 108 (cons Nat 97 (cons Nat 114 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 116 (cons Nat 119 (cons Nat 105 (cons Nat 99 (cons Nat 101 (nil Nat))))))))))))))))))) ;
-# , 
-abbrevTerm mComma : (List Nat) := (cons Nat 44 (cons Nat 32 (nil Nat))) ;
-# expected t : A, not an equation
-abbrevTerm mNotEquation : (List Nat) := (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 116 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 44 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 101 (cons Nat 113 (cons Nat 117 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat)))))))))))))))))))))))))))))))) ;
-# expected an equation, t = u : A
-abbrevTerm mNotTyping : (List Nat) := (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 101 (cons Nat 113 (cons Nat 117 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 44 (cons Nat 32 (cons Nat 116 (cons Nat 32 (cons Nat 61 (cons Nat 32 (cons Nat 117 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (nil Nat)))))))))))))))))))))))))))))))) ;
-# : expected the typing rule t : A, not an equation
-abbrevTerm mTyping : (List Nat) := (cons Nat 58 (cons Nat 32 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 105 (cons Nat 110 (cons Nat 103 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 32 (cons Nat 116 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 44 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 101 (cons Nat 113 (cons Nat 117 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))) ;
-# , Computation: expected an equation, t = u : A
-abbrevTerm mComputation : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 67 (cons Nat 111 (cons Nat 109 (cons Nat 112 (cons Nat 117 (cons Nat 116 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 58 (cons Nat 32 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 101 (cons Nat 113 (cons Nat 117 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 44 (cons Nat 32 (cons Nat 116 (cons Nat 32 (cons Nat 61 (cons Nat 32 (cons Nat 117 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))) ;
-# a parameter, ( NAME : ... )
-abbrevTerm mAParameter : (List Nat) := (cons Nat 97 (cons Nat 32 (cons Nat 112 (cons Nat 97 (cons Nat 114 (cons Nat 97 (cons Nat 109 (cons Nat 101 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 44 (cons Nat 32 (cons Nat 40 (cons Nat 32 (cons Nat 78 (cons Nat 65 (cons Nat 77 (cons Nat 69 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 46 (cons Nat 46 (cons Nat 46 (cons Nat 32 (cons Nat 41 (nil Nat)))))))))))))))))))))))))))) ;
-# Type, Const, Axm, Schema, Thm or an abbreviation
-abbrevTerm mBlockKinds : (List Nat) := (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 44 (cons Nat 32 (cons Nat 67 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (cons Nat 44 (cons Nat 32 (cons Nat 65 (cons Nat 120 (cons Nat 109 (cons Nat 44 (cons Nat 32 (cons Nat 83 (cons Nat 99 (cons Nat 104 (cons Nat 101 (cons Nat 109 (cons Nat 97 (cons Nat 44 (cons Nat 32 (cons Nat 84 (cons Nat 104 (cons Nat 109 (cons Nat 32 (cons Nat 111 (cons Nat 114 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 105 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))) ;
+# The words and messages of the reader.
+abbrevTerm tLparen : (List Nat) := "(" ;
+abbrevTerm tRparen : (List Nat) := ")" ;
+abbrevTerm tColon : (List Nat) := ":" ;
+abbrevTerm tDot : (List Nat) := "." ;
+abbrevTerm tSemi : (List Nat) := ";" ;
+abbrevTerm tTurnstile : (List Nat) := "|-" ;
+abbrevTerm tComp : (List Nat) := "=COMP=" ;
+abbrevTerm tDefine : (List Nat) := ":=" ;
+abbrevTerm tArrow : (List Nat) := "->" ;
+abbrevTerm tDArrow : (List Nat) := "=>" ;
+abbrevTerm tStar : (List Nat) := "*" ;
+abbrevTerm tBar : (List Nat) := "|" ;
+abbrevTerm wW : (List Nat) := "W" ;
+abbrevTerm wM : (List Nat) := "M" ;
+abbrevTerm wType : (List Nat) := "Type" ;
+abbrevTerm wConst : (List Nat) := "Const" ;
+abbrevTerm wSchema : (List Nat) := "Schema" ;
+abbrevTerm wAxm : (List Nat) := "Axm" ;
+abbrevTerm wThm : (List Nat) := "Thm" ;
+abbrevTerm wEnd : (List Nat) := "End" ;
+abbrevTerm wAnd : (List Nat) := "and" ;
+abbrevTerm wFormation : (List Nat) := "Formation" ;
+abbrevTerm wIntroduction : (List Nat) := "Introduction" ;
+abbrevTerm wElimination : (List Nat) := "Elimination" ;
+abbrevTerm wComputation : (List Nat) := "Computation" ;
+abbrevTerm wUniqueness : (List Nat) := "Uniqueness" ;
+abbrevTerm wAbbrevType : (List Nat) := "abbrevType" ;
+abbrevTerm wAbbrevFm : (List Nat) := "abbrevFm" ;
+abbrevTerm wAbbrevTerm : (List Nat) := "abbrevTerm" ;
+abbrevTerm wAbbrevPrf : (List Nat) := "abbrevPrf" ;
+abbrevTerm wZero : (List Nat) := "0" ;
+abbrevTerm wSucc : (List Nat) := "succ" ;
+abbrevTerm wApp : (List Nat) := "app" ;
+abbrevTerm wXPercent : (List Nat) := "x%" ;
+abbrevTerm mLine : (List Nat) := "line " ;
+abbrevTerm mColonSp : (List Nat) := ": " ;
+abbrevTerm mExpected : (List Nat) := "expected " ;
+abbrevTerm mFound : (List Nat) := ", found " ;
+abbrevTerm mTheEnd : (List Nat) := "the end" ;
+abbrevTerm mATerm : (List Nat) := "a term" ;
+abbrevTerm mAName : (List Nat) := "a name" ;
+abbrevTerm mQuote : (List Nat) := "'" ;
+abbrevTerm mHas : (List Nat) := "' has " ;
+abbrevTerm mWrite : (List Nat) := " argument(s): write (" ;
+abbrevTerm mDots : (List Nat) := " ...)" ;
+abbrevTerm mNoBound : (List Nat) := "an argument without a bound name" ;
+abbrevTerm mArgsOf : (List Nat) := " argument(s) of " ;
+abbrevTerm mArrows : (List Nat) := "->, => or *" ;
+abbrevTerm mTheVariable : (List Nat) := "the variable" ;
+abbrevTerm mSpace : (List Nat) := " " ;
+abbrevTerm mTwice : (List Nat) := " is declared twice" ;
+abbrevTerm mComma : (List Nat) := ", " ;
+abbrevTerm mNotEquation : (List Nat) := "expected t : A, not an equation" ;
+abbrevTerm mNotTyping : (List Nat) := "expected an equation, t = u : A" ;
+abbrevTerm mTyping : (List Nat) := ": expected the typing rule t : A, not an equation" ;
+abbrevTerm mComputation : (List Nat) := ", Computation: expected an equation, t = u : A" ;
+abbrevTerm mAParameter : (List Nat) := "a parameter, ( NAME : ... )" ;
+abbrevTerm mBlockKinds : (List Nat) := "Type, Const, Axm, Schema, Thm or an abbreviation" ;
 
 # Names of obt_checker.ML: the bound names, the premises with their numbers of arguments, and the
 # names that take no arguments of their own (theorems)
@@ -1173,35 +1146,21 @@ End ;
 
 # ==== the rules at work ====
 
-# The words and messages of the checks: each is the list of the codes of the text in its comment.
-# type
-abbrevTerm wType0 : (List Nat) := (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (nil Nat))))) ;
-# Sigma
-abbrevTerm wSigma : (List Nat) := (cons Nat 83 (cons Nat 105 (cons Nat 103 (cons Nat 109 (cons Nat 97 (nil Nat)))))) ;
-# fn
-abbrevTerm wFn : (List Nat) := (cons Nat 102 (cons Nat 110 (nil Nat))) ;
-# *
-abbrevTerm sStar : (List Nat) := (cons Nat 42 (nil Nat)) ;
-# =>
-abbrevTerm sDArrow : (List Nat) := (cons Nat 61 (cons Nat 62 (nil Nat))) ;
-# ->
-abbrevTerm sArrow : (List Nat) := (cons Nat 45 (cons Nat 62 (nil Nat))) ;
-# (
-abbrevTerm sLp : (List Nat) := (cons Nat 40 (nil Nat)) ;
-# )
-abbrevTerm sRp : (List Nat) := (cons Nat 41 (nil Nat)) ;
-#  : 
-abbrevTerm sColonSp : (List Nat) := (cons Nat 32 (cons Nat 58 (cons Nat 32 (nil Nat)))) ;
-#  
-abbrevTerm sSp : (List Nat) := (cons Nat 32 (nil Nat)) ;
-# . 
-abbrevTerm sDotSp : (List Nat) := (cons Nat 46 (cons Nat 32 (nil Nat))) ;
-# ) 
-abbrevTerm sRpSp : (List Nat) := (cons Nat 41 (cons Nat 32 (nil Nat))) ;
-# gave up after 
-abbrevTerm mGaveUp : (List Nat) := (cons Nat 103 (cons Nat 97 (cons Nat 118 (cons Nat 101 (cons Nat 32 (cons Nat 117 (cons Nat 112 (cons Nat 32 (cons Nat 97 (cons Nat 102 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 32 (nil Nat))))))))))))))) ;
-#  steps
-abbrevTerm mSteps : (List Nat) := (cons Nat 32 (cons Nat 115 (cons Nat 116 (cons Nat 101 (cons Nat 112 (cons Nat 115 (nil Nat))))))) ;
+# The words and messages of the checks.
+abbrevTerm wType0 : (List Nat) := "type" ;
+abbrevTerm wSigma : (List Nat) := "Sigma" ;
+abbrevTerm wFn : (List Nat) := "fn" ;
+abbrevTerm sStar : (List Nat) := "*" ;
+abbrevTerm sDArrow : (List Nat) := "=>" ;
+abbrevTerm sArrow : (List Nat) := "->" ;
+abbrevTerm sLp : (List Nat) := "(" ;
+abbrevTerm sRp : (List Nat) := ")" ;
+abbrevTerm sColonSp : (List Nat) := " : " ;
+abbrevTerm sSp : (List Nat) := " " ;
+abbrevTerm sDotSp : (List Nat) := ". " ;
+abbrevTerm sRpSp : (List Nat) := ") " ;
+abbrevTerm mGaveUp : (List Nat) := "gave up after " ;
+abbrevTerm mSteps : (List Nat) := " steps" ;
 
 Const isNoArg (args : (List Arg)) |- (isNoArg args) : Bool ;
   Computation
@@ -1620,40 +1579,23 @@ Const show (t : Tm) |- (show t) : (List Nat) ;
     (x : (List Nat)) (xs : (List (List Nat))) |- (showDots (cons (List Nat) x xs)) =COMP= (append Nat (beforePercent x) (append Nat sDotSp (showDots xs))) : (List Nat) ;
 End ;
 
-# unknown variable 
-abbrevTerm eUnknownVar : (List Nat) := (cons Nat 117 (cons Nat 110 (cons Nat 107 (cons Nat 110 (cons Nat 111 (cons Nat 119 (cons Nat 110 (cons Nat 32 (cons Nat 118 (cons Nat 97 (cons Nat 114 (cons Nat 105 (cons Nat 97 (cons Nat 98 (cons Nat 108 (cons Nat 101 (cons Nat 32 (nil Nat)))))))))))))))))) ;
-# unknown premise 
-abbrevTerm eUnknownPremise : (List Nat) := (cons Nat 117 (cons Nat 110 (cons Nat 107 (cons Nat 110 (cons Nat 111 (cons Nat 119 (cons Nat 110 (cons Nat 32 (cons Nat 112 (cons Nat 114 (cons Nat 101 (cons Nat 109 (cons Nat 105 (cons Nat 115 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))))))))) ;
-#  has 
-abbrevTerm eHas : (List Nat) := (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (nil Nat)))))) ;
-#  argument(s)
-abbrevTerm eArgs : (List Nat) := (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 117 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 40 (cons Nat 115 (cons Nat 41 (nil Nat))))))))))))) ;
-# no rule gives a type to 
-abbrevTerm eNoRule : (List Nat) := (cons Nat 110 (cons Nat 111 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 32 (cons Nat 103 (cons Nat 105 (cons Nat 118 (cons Nat 101 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (cons Nat 116 (cons Nat 111 (cons Nat 32 (nil Nat))))))))))))))))))))))))) ;
-#  is a type, expected an element of a type
-abbrevTerm eTypeNoElement : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 44 (cons Nat 32 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 101 (cons Nat 108 (cons Nat 101 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (nil Nat)))))))))))))))))))))))))))))))))))))))))) ;
-#  is not a type: it has type 
-abbrevTerm eNotType : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 58 (cons Nat 32 (cons Nat 105 (cons Nat 116 (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))))))))))))))))))))) ;
-#  is a type, expected an element of 
-abbrevTerm eIsType : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 44 (cons Nat 32 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 101 (cons Nat 108 (cons Nat 101 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat)))))))))))))))))))))))))))))))))))) ;
-#  has type 
-abbrevTerm eHasType : (List Nat) := (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))) ;
-# , expected 
-abbrevTerm eExpected : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (nil Nat)))))))))))) ;
-# the form of 
-abbrevTerm eFormOf : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 109 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat))))))))))))) ;
-#  is not 
-abbrevTerm eIsNot : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (nil Nat))))))))) ;
-#  has a type of the form 
-abbrevTerm eTypeForm : (List Nat) := (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 109 (cons Nat 32 (nil Nat))))))))))))))))))))))))) ;
-# , expected the form 
-abbrevTerm eExpectedForm : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 101 (cons Nat 120 (cons Nat 112 (cons Nat 101 (cons Nat 99 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 109 (cons Nat 32 (nil Nat))))))))))))))))))))) ;
-# cannot find 
-abbrevTerm eCannotFind : (List Nat) := (cons Nat 99 (cons Nat 97 (cons Nat 110 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 102 (cons Nat 105 (cons Nat 110 (cons Nat 100 (cons Nat 32 (nil Nat))))))))))))) ;
-#  in 
-abbrevTerm eIn : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 110 (cons Nat 32 (nil Nat))))) ;
-# in 
-abbrevTerm eInStart : (List Nat) := (cons Nat 105 (cons Nat 110 (cons Nat 32 (nil Nat)))) ;
+abbrevTerm eUnknownVar : (List Nat) := "unknown variable " ;
+abbrevTerm eUnknownPremise : (List Nat) := "unknown premise " ;
+abbrevTerm eHas : (List Nat) := " has " ;
+abbrevTerm eArgs : (List Nat) := " argument(s)" ;
+abbrevTerm eNoRule : (List Nat) := "no rule gives a type to " ;
+abbrevTerm eTypeNoElement : (List Nat) := " is a type, expected an element of a type" ;
+abbrevTerm eNotType : (List Nat) := " is not a type: it has type " ;
+abbrevTerm eIsType : (List Nat) := " is a type, expected an element of " ;
+abbrevTerm eHasType : (List Nat) := " has type " ;
+abbrevTerm eExpected : (List Nat) := ", expected " ;
+abbrevTerm eFormOf : (List Nat) := "the form of " ;
+abbrevTerm eIsNot : (List Nat) := " is not " ;
+abbrevTerm eTypeForm : (List Nat) := " has a type of the form " ;
+abbrevTerm eExpectedForm : (List Nat) := ", expected the form " ;
+abbrevTerm eCannotFind : (List Nat) := "cannot find " ;
+abbrevTerm eIn : (List Nat) := " in " ;
+abbrevTerm eInStart : (List Nat) := "in " ;
 
 Const isNoName (xs : (List (List Nat))) |- (isNoName xs) : Bool ;
   Computation
@@ -2468,68 +2410,37 @@ End ;
 
 # ==== declarations and the check of the blocks ====
 
-# the premise
-abbrevTerm dThePremise : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 112 (cons Nat 114 (cons Nat 101 (cons Nat 109 (cons Nat 105 (cons Nat 115 (cons Nat 101 (nil Nat)))))))))))) ;
-# a rule must be about a symbol: its left side begins with one
-abbrevTerm dNotAbout : (List Nat) := (cons Nat 97 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 32 (cons Nat 109 (cons Nat 117 (cons Nat 115 (cons Nat 116 (cons Nat 32 (cons Nat 98 (cons Nat 101 (cons Nat 32 (cons Nat 97 (cons Nat 98 (cons Nat 111 (cons Nat 117 (cons Nat 116 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 115 (cons Nat 121 (cons Nat 109 (cons Nat 98 (cons Nat 111 (cons Nat 108 (cons Nat 58 (cons Nat 32 (cons Nat 105 (cons Nat 116 (cons Nat 115 (cons Nat 32 (cons Nat 108 (cons Nat 101 (cons Nat 102 (cons Nat 116 (cons Nat 32 (cons Nat 115 (cons Nat 105 (cons Nat 100 (cons Nat 101 (cons Nat 32 (cons Nat 98 (cons Nat 101 (cons Nat 103 (cons Nat 105 (cons Nat 110 (cons Nat 115 (cons Nat 32 (cons Nat 119 (cons Nat 105 (cons Nat 116 (cons Nat 104 (cons Nat 32 (cons Nat 111 (cons Nat 110 (cons Nat 101 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-# the rule uses 
-abbrevTerm dRuleUses : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 32 (cons Nat 117 (cons Nat 115 (cons Nat 101 (cons Nat 115 (cons Nat 32 (nil Nat))))))))))))))) ;
-# , which the type of 
-abbrevTerm dWhichType : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 119 (cons Nat 104 (cons Nat 105 (cons Nat 99 (cons Nat 104 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat))))))))))))))))))))) ;
-#  does not determine
-abbrevTerm dNotDetermine : (List Nat) := (cons Nat 32 (cons Nat 100 (cons Nat 111 (cons Nat 101 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 109 (cons Nat 105 (cons Nat 110 (cons Nat 101 (nil Nat)))))))))))))))))))) ;
-#  is already a theorem
-abbrevTerm dIsTheorem : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 108 (cons Nat 114 (cons Nat 101 (cons Nat 97 (cons Nat 100 (cons Nat 121 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 111 (cons Nat 114 (cons Nat 101 (cons Nat 109 (nil Nat)))))))))))))))))))))) ;
-# the right side uses 
-abbrevTerm dRightUses : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 114 (cons Nat 105 (cons Nat 103 (cons Nat 104 (cons Nat 116 (cons Nat 32 (cons Nat 115 (cons Nat 105 (cons Nat 100 (cons Nat 101 (cons Nat 32 (cons Nat 117 (cons Nat 115 (cons Nat 101 (cons Nat 115 (cons Nat 32 (nil Nat))))))))))))))))))))) ;
-# , which the left side does not determine
-abbrevTerm dWhichLeft : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 119 (cons Nat 104 (cons Nat 105 (cons Nat 99 (cons Nat 104 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 108 (cons Nat 101 (cons Nat 102 (cons Nat 116 (cons Nat 32 (cons Nat 115 (cons Nat 105 (cons Nat 100 (cons Nat 101 (cons Nat 32 (cons Nat 100 (cons Nat 111 (cons Nat 101 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 109 (cons Nat 105 (cons Nat 110 (cons Nat 101 (nil Nat))))))))))))))))))))))))))))))))))))))))) ;
-# rule
-abbrevTerm dRule : (List Nat) := (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (nil Nat))))) ;
-# theorem
-abbrevTerm dTheorem : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 111 (cons Nat 114 (cons Nat 101 (cons Nat 109 (nil Nat)))))))) ;
-# definition
-abbrevTerm dDefinition : (List Nat) := (cons Nat 100 (cons Nat 101 (cons Nat 102 (cons Nat 105 (cons Nat 110 (cons Nat 105 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (nil Nat))))))))))) ;
-# the Type block 
-abbrevTerm dTypeBlock : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (cons Nat 98 (cons Nat 108 (cons Nat 111 (cons Nat 99 (cons Nat 107 (cons Nat 32 (nil Nat)))))))))))))))) ;
-#  has no Formation rule: a constant is declared by Const, an axiom by Axm
-abbrevTerm dNoFormation : (List Nat) := (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 32 (cons Nat 70 (cons Nat 111 (cons Nat 114 (cons Nat 109 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 58 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 99 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (cons Nat 97 (cons Nat 110 (cons Nat 116 (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 99 (cons Nat 108 (cons Nat 97 (cons Nat 114 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 98 (cons Nat 121 (cons Nat 32 (cons Nat 67 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (cons Nat 44 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 32 (cons Nat 97 (cons Nat 120 (cons Nat 105 (cons Nat 111 (cons Nat 109 (cons Nat 32 (cons Nat 98 (cons Nat 121 (cons Nat 32 (cons Nat 65 (cons Nat 120 (cons Nat 109 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-#  is already declared
-abbrevTerm dDeclared : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 108 (cons Nat 114 (cons Nat 101 (cons Nat 97 (cons Nat 100 (cons Nat 121 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 99 (cons Nat 108 (cons Nat 97 (cons Nat 114 (cons Nat 101 (cons Nat 100 (nil Nat))))))))))))))))))))) ;
-# the rule of the constant 
-abbrevTerm dRuleOfConstant : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 99 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (cons Nat 97 (cons Nat 110 (cons Nat 116 (cons Nat 32 (nil Nat)))))))))))))))))))))))))) ;
-#  is about 
-abbrevTerm dIsAbout : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 98 (cons Nat 111 (cons Nat 117 (cons Nat 116 (cons Nat 32 (nil Nat))))))))))) ;
-#  is a type: a Type block with a Formation rule declares it
-abbrevTerm dIsTypeBlock : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 58 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (cons Nat 98 (cons Nat 108 (cons Nat 111 (cons Nat 99 (cons Nat 107 (cons Nat 32 (cons Nat 119 (cons Nat 105 (cons Nat 116 (cons Nat 104 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 70 (cons Nat 111 (cons Nat 114 (cons Nat 109 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 99 (cons Nat 108 (cons Nat 97 (cons Nat 114 (cons Nat 101 (cons Nat 115 (cons Nat 32 (cons Nat 105 (cons Nat 116 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-# the left side does not mention the constant 
-abbrevTerm dNotMention : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 108 (cons Nat 101 (cons Nat 102 (cons Nat 116 (cons Nat 32 (cons Nat 115 (cons Nat 105 (cons Nat 100 (cons Nat 101 (cons Nat 32 (cons Nat 100 (cons Nat 111 (cons Nat 101 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 99 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (cons Nat 97 (cons Nat 110 (cons Nat 116 (cons Nat 32 (nil Nat))))))))))))))))))))))))))))))))))))))))))))) ;
-#  or 
-abbrevTerm dOr : (List Nat) := (cons Nat 32 (cons Nat 111 (cons Nat 114 (cons Nat 32 (nil Nat))))) ;
-# Typing
-abbrevTerm dTyping : (List Nat) := (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 105 (cons Nat 110 (cons Nat 103 (nil Nat))))))) ;
-# a constant of the block 
-abbrevTerm dConstantOf : (List Nat) := (cons Nat 97 (cons Nat 32 (cons Nat 99 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (cons Nat 97 (cons Nat 110 (cons Nat 116 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 98 (cons Nat 108 (cons Nat 111 (cons Nat 99 (cons Nat 107 (cons Nat 32 (nil Nat))))))))))))))))))))))))) ;
-#  was not declared
-abbrevTerm dNotDeclared : (List Nat) := (cons Nat 32 (cons Nat 119 (cons Nat 97 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 99 (cons Nat 108 (cons Nat 97 (cons Nat 114 (cons Nat 101 (cons Nat 100 (nil Nat)))))))))))))))))) ;
-# prop
-abbrevTerm dProp : (List Nat) := (cons Nat 112 (cons Nat 114 (cons Nat 111 (cons Nat 112 (nil Nat))))) ;
-# the type of 
-abbrevTerm dTypeOf : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat))))))))))))) ;
-#  is a proposition: abbrevPrf
-abbrevTerm dIsProposition : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 112 (cons Nat 114 (cons Nat 111 (cons Nat 112 (cons Nat 111 (cons Nat 115 (cons Nat 105 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 58 (cons Nat 32 (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 80 (cons Nat 114 (cons Nat 102 (nil Nat))))))))))))))))))))))))))))) ;
-# the body of 
-abbrevTerm dBodyOf : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 98 (cons Nat 111 (cons Nat 100 (cons Nat 121 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat))))))))))))) ;
-#  is a type: abbrevType
-abbrevTerm dIsTypeAbbrev : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 58 (cons Nat 32 (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 84 (cons Nat 121 (cons Nat 112 (cons Nat 101 (nil Nat))))))))))))))))))))))) ;
-# : a type is stated for abbrevTerm and abbrevPrf only
-abbrevTerm dTypeStated : (List Nat) := (cons Nat 58 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 121 (cons Nat 112 (cons Nat 101 (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 115 (cons Nat 116 (cons Nat 97 (cons Nat 116 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 32 (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 84 (cons Nat 101 (cons Nat 114 (cons Nat 109 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 100 (cons Nat 32 (cons Nat 97 (cons Nat 98 (cons Nat 98 (cons Nat 114 (cons Nat 101 (cons Nat 118 (cons Nat 80 (cons Nat 114 (cons Nat 102 (cons Nat 32 (cons Nat 111 (cons Nat 110 (cons Nat 108 (cons Nat 121 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-#  already has rules
-abbrevTerm dHasRules : (List Nat) := (cons Nat 32 (cons Nat 97 (cons Nat 108 (cons Nat 114 (cons Nat 101 (cons Nat 97 (cons Nat 100 (cons Nat 121 (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 115 (nil Nat))))))))))))))))))) ;
-# Axiom
-abbrevTerm dAxiom : (List Nat) := (cons Nat 65 (cons Nat 120 (cons Nat 105 (cons Nat 111 (cons Nat 109 (nil Nat)))))) ;
-# Theorem
-abbrevTerm dTheoremPart : (List Nat) := (cons Nat 84 (cons Nat 104 (cons Nat 101 (cons Nat 111 (cons Nat 114 (cons Nat 101 (cons Nat 109 (nil Nat)))))))) ;
+abbrevTerm dThePremise : (List Nat) := "the premise" ;
+abbrevTerm dNotAbout : (List Nat) := "a rule must be about a symbol: its left side begins with one" ;
+abbrevTerm dRuleUses : (List Nat) := "the rule uses " ;
+abbrevTerm dWhichType : (List Nat) := ", which the type of " ;
+abbrevTerm dNotDetermine : (List Nat) := " does not determine" ;
+abbrevTerm dIsTheorem : (List Nat) := " is already a theorem" ;
+abbrevTerm dRightUses : (List Nat) := "the right side uses " ;
+abbrevTerm dWhichLeft : (List Nat) := ", which the left side does not determine" ;
+abbrevTerm dRule : (List Nat) := "rule" ;
+abbrevTerm dTheorem : (List Nat) := "theorem" ;
+abbrevTerm dDefinition : (List Nat) := "definition" ;
+abbrevTerm dTypeBlock : (List Nat) := "the Type block " ;
+abbrevTerm dNoFormation : (List Nat) := " has no Formation rule: a constant is declared by Const, an axiom by Axm" ;
+abbrevTerm dDeclared : (List Nat) := " is already declared" ;
+abbrevTerm dRuleOfConstant : (List Nat) := "the rule of the constant " ;
+abbrevTerm dIsAbout : (List Nat) := " is about " ;
+abbrevTerm dIsTypeBlock : (List Nat) := " is a type: a Type block with a Formation rule declares it" ;
+abbrevTerm dNotMention : (List Nat) := "the left side does not mention the constant " ;
+abbrevTerm dOr : (List Nat) := " or " ;
+abbrevTerm dTyping : (List Nat) := "Typing" ;
+abbrevTerm dConstantOf : (List Nat) := "a constant of the block " ;
+abbrevTerm dNotDeclared : (List Nat) := " was not declared" ;
+abbrevTerm dProp : (List Nat) := "prop" ;
+abbrevTerm dTypeOf : (List Nat) := "the type of " ;
+abbrevTerm dIsProposition : (List Nat) := " is a proposition: abbrevPrf" ;
+abbrevTerm dBodyOf : (List Nat) := "the body of " ;
+abbrevTerm dIsTypeAbbrev : (List Nat) := " is a type: abbrevType" ;
+abbrevTerm dTypeStated : (List Nat) := ": a type is stated for abbrevTerm and abbrevPrf only" ;
+abbrevTerm dHasRules : (List Nat) := " already has rules" ;
+abbrevTerm dAxiom : (List Nat) := "Axiom" ;
+abbrevTerm dTheoremPart : (List Nat) := "Theorem" ;
 
 # rigid in obt_checker.ML: inside its own declaration a premise variable stands for itself
 Const rigid (t : Tm) |- (rigid t) : Tm ;
@@ -2928,249 +2839,105 @@ End ;
 # A theory file as an SML program, as obt_extract.ML writes it, character by character.
 # A function that writes a text takes the text r that comes after it, so that no text is copied.
 # 
-# The texts of the programs: each is the list of the codes of the text in its comment, \n the new line.
-# s_
-abbrevTerm xS : (List Nat) := (cons Nat 115 (cons Nat 95 (nil Nat))) ;
-
-# v_
-abbrevTerm xV : (List Nat) := (cons Nat 118 (cons Nat 95 (nil Nat))) ;
-
-# m_
-abbrevTerm xM : (List Nat) := (cons Nat 109 (cons Nat 95 (nil Nat))) ;
-
-# hidden
-abbrevTerm xHidden : (List Nat) := (cons Nat 104 (cons Nat 105 (cons Nat 100 (cons Nat 100 (cons Nat 101 (cons Nat 110 (nil Nat))))))) ;
-
-# force 
-abbrevTerm xForce : (List Nat) := (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 99 (cons Nat 101 (cons Nat 32 (nil Nat))))))) ;
-
-# ap (force 
-abbrevTerm xApForce : (List Nat) := (cons Nat 97 (cons Nat 112 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 99 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))) ;
-
-# ) 
-abbrevTerm xCloseSp : (List Nat) := (cons Nat 41 (cons Nat 32 (nil Nat))) ;
-
-# )
-abbrevTerm xClose : (List Nat) := (cons Nat 41 (nil Nat)) ;
-
-# (
-abbrevTerm xOpen : (List Nat) := (cons Nat 40 (nil Nat)) ;
-
-#  [])
-abbrevTerm xNilArgs : (List Nat) := (cons Nat 32 (cons Nat 91 (cons Nat 93 (cons Nat 41 (nil Nat))))) ;
-
-# N 0
-abbrevTerm xNZero : (List Nat) := (cons Nat 78 (cons Nat 32 (cons Nat 48 (nil Nat)))) ;
-
-# N 
-abbrevTerm xN : (List Nat) := (cons Nat 78 (cons Nat 32 (nil Nat))) ;
-
-# succ (
-abbrevTerm xSuccOpen : (List Nat) := (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 40 (nil Nat))))))) ;
-
-# C (
-abbrevTerm xCOpen : (List Nat) := (cons Nat 67 (cons Nat 32 (cons Nat 40 (nil Nat)))) ;
-
-# , 
-abbrevTerm xComma : (List Nat) := (cons Nat 44 (cons Nat 32 (nil Nat))) ;
-
-# [
-abbrevTerm xLBrack : (List Nat) := (cons Nat 91 (nil Nat)) ;
-
-# ]
-abbrevTerm xRBrack : (List Nat) := (cons Nat 93 (nil Nat)) ;
-
-#  
-abbrevTerm xBlank : (List Nat) := (cons Nat 32 (nil Nat)) ;
-
-# delay (fn () => 
-abbrevTerm xDelay : (List Nat) := (cons Nat 100 (cons Nat 101 (cons Nat 108 (cons Nat 97 (cons Nat 121 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 110 (cons Nat 32 (cons Nat 40 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (nil Nat))))))))))))))))) ;
-
-# now (L (
-abbrevTerm xNowL : (List Nat) := (cons Nat 110 (cons Nat 111 (cons Nat 119 (cons Nat 32 (cons Nat 40 (cons Nat 76 (cons Nat 32 (cons Nat 40 (nil Nat))))))))) ;
-
-# , fn 
-abbrevTerm xFn : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 102 (cons Nat 110 (cons Nat 32 (nil Nat)))))) ;
-
-#  => 
-abbrevTerm xThen1 : (List Nat) := (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (nil Nat))))) ;
-
-#  | _ => raise Stuck "arity"))
-abbrevTerm xArity : (List Nat) := (cons Nat 32 (cons Nat 124 (cons Nat 32 (cons Nat 95 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (cons Nat 114 (cons Nat 97 (cons Nat 105 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 83 (cons Nat 116 (cons Nat 117 (cons Nat 99 (cons Nat 107 (cons Nat 32 (cons Nat 34 (cons Nat 97 (cons Nat 114 (cons Nat 105 (cons Nat 116 (cons Nat 121 (cons Nat 34 (cons Nat 41 (cons Nat 41 (nil Nat)))))))))))))))))))))))))))))) ;
-
-# (if isZero (force 
-abbrevTerm xIfZero : (List Nat) := (cons Nat 40 (cons Nat 105 (cons Nat 102 (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 90 (cons Nat 101 (cons Nat 114 (cons Nat 111 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 99 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))))))))))) ;
-
-# ) then 
-abbrevTerm xThenSp : (List Nat) := (cons Nat 41 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 110 (cons Nat 32 (nil Nat)))))))) ;
-
-#  else 
-abbrevTerm xElse : (List Nat) := (cons Nat 32 (cons Nat 101 (cons Nat 108 (cons Nat 115 (cons Nat 101 (cons Nat 32 (nil Nat))))))) ;
-
-# (case predecessor (force 
-abbrevTerm xPred : (List Nat) := (cons Nat 40 (cons Nat 99 (cons Nat 97 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 112 (cons Nat 114 (cons Nat 101 (cons Nat 100 (cons Nat 101 (cons Nat 99 (cons Nat 101 (cons Nat 115 (cons Nat 115 (cons Nat 111 (cons Nat 114 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 99 (cons Nat 101 (cons Nat 32 (nil Nat)))))))))))))))))))))))))) ;
-
-# ) of SOME 
-abbrevTerm xOfSome : (List Nat) := (cons Nat 41 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (cons Nat 83 (cons Nat 79 (cons Nat 77 (cons Nat 69 (cons Nat 32 (nil Nat))))))))))) ;
-
-#  | NONE => 
-abbrevTerm xNoneThen : (List Nat) := (cons Nat 32 (cons Nat 124 (cons Nat 32 (cons Nat 78 (cons Nat 79 (cons Nat 78 (cons Nat 69 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (nil Nat)))))))))))) ;
-
-# (case force 
-abbrevTerm xCaseForce : (List Nat) := (cons Nat 40 (cons Nat 99 (cons Nat 97 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 99 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))))) ;
-
-#  of C (
-abbrevTerm xOfC : (List Nat) := (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (cons Nat 67 (cons Nat 32 (cons Nat 40 (nil Nat)))))))) ;
-
-# ) => 
-abbrevTerm xThen2 : (List Nat) := (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (nil Nat)))))) ;
-
-#  | _ => 
-abbrevTerm xOtherThen : (List Nat) := (cons Nat 32 (cons Nat 124 (cons Nat 32 (cons Nat 95 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (nil Nat))))))))) ;
-
-# let val 
-abbrevTerm xLet : (List Nat) := (cons Nat 108 (cons Nat 101 (cons Nat 116 (cons Nat 32 (cons Nat 118 (cons Nat 97 (cons Nat 108 (cons Nat 32 (nil Nat))))))))) ;
-
-#  = 
-abbrevTerm xEq : (List Nat) := (cons Nat 32 (cons Nat 61 (cons Nat 32 (nil Nat)))) ;
-
-#  in 
-abbrevTerm xIn : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 110 (cons Nat 32 (nil Nat))))) ;
-
-#  end
-abbrevTerm xEnd : (List Nat) := (cons Nat 32 (cons Nat 101 (cons Nat 110 (cons Nat 100 (nil Nat))))) ;
-
-# (if same (
-abbrevTerm xIfSame : (List Nat) := (cons Nat 40 (cons Nat 105 (cons Nat 102 (cons Nat 32 (cons Nat 115 (cons Nat 97 (cons Nat 109 (cons Nat 101 (cons Nat 32 (cons Nat 40 (nil Nat))))))))))) ;
-
-# forceTail 
-abbrevTerm xForceTail : (List Nat) := (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 99 (cons Nat 101 (cons Nat 84 (cons Nat 97 (cons Nat 105 (cons Nat 108 (cons Nat 32 (nil Nat))))))))))) ;
-
-# , args))
-abbrevTerm xArgsCloseCase : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 115 (cons Nat 41 (cons Nat 41 (nil Nat))))))))) ;
-
-# , args)
-abbrevTerm xArgsClose : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 115 (cons Nat 41 (nil Nat)))))))) ;
-
-# (case args of 
-abbrevTerm xFnOpen : (List Nat) := (cons Nat 40 (cons Nat 99 (cons Nat 97 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 115 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat))))))))))))))) ;
-
-# a
-abbrevTerm xArgPre : (List Nat) := (cons Nat 97 (nil Nat)) ;
-
-#  (args : Th list) : V =\n
-abbrevTerm xHead : (List Nat) := (cons Nat 32 (cons Nat 40 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 115 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 84 (cons Nat 104 (cons Nat 32 (cons Nat 108 (cons Nat 105 (cons Nat 115 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 86 (cons Nat 32 (cons Nat 61 (cons Nat 10 (nil Nat))))))))))))))))))))))))) ;
-
-#     case native 
-abbrevTerm xNative : (List Nat) := (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 99 (cons Nat 97 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 110 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 118 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))))))))) ;
-
-#  args of SOME v => v | NONE =>\n
-abbrevTerm xNativeOf : (List Nat) := (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 115 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (cons Nat 83 (cons Nat 79 (cons Nat 77 (cons Nat 69 (cons Nat 32 (cons Nat 118 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (cons Nat 118 (cons Nat 32 (cons Nat 124 (cons Nat 32 (cons Nat 78 (cons Nat 79 (cons Nat 78 (cons Nat 69 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 10 (nil Nat)))))))))))))))))))))))))))))))) ;
-
-# ' (
-abbrevTerm xCall : (List Nat) := (cons Nat 39 (cons Nat 32 (cons Nat 40 (nil Nat)))) ;
+# The texts of the programs.
+abbrevTerm xS : (List Nat) := "s_" ;
+abbrevTerm xV : (List Nat) := "v_" ;
+abbrevTerm xM : (List Nat) := "m_" ;
+abbrevTerm xHidden : (List Nat) := "hidden" ;
+abbrevTerm xForce : (List Nat) := "force " ;
+abbrevTerm xApForce : (List Nat) := "ap (force " ;
+abbrevTerm xCloseSp : (List Nat) := ") " ;
+abbrevTerm xClose : (List Nat) := ")" ;
+abbrevTerm xOpen : (List Nat) := "(" ;
+abbrevTerm xNilArgs : (List Nat) := " [])" ;
+abbrevTerm xNZero : (List Nat) := "N 0" ;
+abbrevTerm xN : (List Nat) := "N " ;
+abbrevTerm xSuccOpen : (List Nat) := "succ (" ;
+abbrevTerm xCOpen : (List Nat) := "C (" ;
+abbrevTerm xComma : (List Nat) := ", " ;
+abbrevTerm xLBrack : (List Nat) := "[" ;
+abbrevTerm xRBrack : (List Nat) := "]" ;
+abbrevTerm xBlank : (List Nat) := " " ;
+abbrevTerm xDelay : (List Nat) := "delay (fn () => " ;
+abbrevTerm xNowL : (List Nat) := "now (L (" ;
+abbrevTerm xFn : (List Nat) := ", fn " ;
+abbrevTerm xThen1 : (List Nat) := " => " ;
+abbrevTerm xArity : (List Nat) := " | _ => raise Stuck \"arity\"))" ;
+abbrevTerm xIfZero : (List Nat) := "(if isZero (force " ;
+abbrevTerm xThenSp : (List Nat) := ") then " ;
+abbrevTerm xElse : (List Nat) := " else " ;
+abbrevTerm xPred : (List Nat) := "(case predecessor (force " ;
+abbrevTerm xOfSome : (List Nat) := ") of SOME " ;
+abbrevTerm xNoneThen : (List Nat) := " | NONE => " ;
+abbrevTerm xCaseForce : (List Nat) := "(case force " ;
+abbrevTerm xOfC : (List Nat) := " of C (" ;
+abbrevTerm xThen2 : (List Nat) := ") => " ;
+abbrevTerm xOtherThen : (List Nat) := " | _ => " ;
+abbrevTerm xLet : (List Nat) := "let val " ;
+abbrevTerm xEq : (List Nat) := " = " ;
+abbrevTerm xIn : (List Nat) := " in " ;
+abbrevTerm xEnd : (List Nat) := " end" ;
+abbrevTerm xIfSame : (List Nat) := "(if same (" ;
+abbrevTerm xForceTail : (List Nat) := "forceTail " ;
+abbrevTerm xArgsCloseCase : (List Nat) := ", args))" ;
+abbrevTerm xArgsClose : (List Nat) := ", args)" ;
+abbrevTerm xFnOpen : (List Nat) := "(case args of " ;
+abbrevTerm xArgPre : (List Nat) := "a" ;
+abbrevTerm xHead : (List Nat) := " (args : Th list) : V =\n" ;
+abbrevTerm xNative : (List Nat) := "    case native " ;
+abbrevTerm xNativeOf : (List Nat) := " args of SOME v => v | NONE =>\n" ;
+abbrevTerm xCall : (List Nat) := "' (" ;
 
 # ' (i : int, args : Th list) : V =\n    case i of\n      
-abbrevTerm xCaseOf : (List Nat) := (cons Nat 39 (cons Nat 32 (cons Nat 40 (cons Nat 105 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 105 (cons Nat 110 (cons Nat 116 (cons Nat 44 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 115 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 84 (cons Nat 104 (cons Nat 32 (cons Nat 108 (cons Nat 105 (cons Nat 115 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 86 (cons Nat 32 (cons Nat 61 (cons Nat 10 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 99 (cons Nat 97 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 105 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 10 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 32 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
+abbrevTerm xCaseOf : (List Nat) := "' (i : int, args : Th list) : V =\n    case i of\n      " ;
 
-#     
-abbrevTerm xIndent : (List Nat) := (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 32 (nil Nat))))) ;
-
-# _ => C (
-abbrevTerm xAsIs : (List Nat) := (cons Nat 95 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (cons Nat 67 (cons Nat 32 (cons Nat 40 (nil Nat))))))))) ;
+abbrevTerm xIndent : (List Nat) := "    " ;
+abbrevTerm xAsIs : (List Nat) := "_ => C (" ;
 
 # , args)\n  and 
-abbrevTerm xArgsAnd : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 115 (cons Nat 41 (cons Nat 10 (cons Nat 32 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 100 (cons Nat 32 (nil Nat))))))))))))))) ;
+abbrevTerm xArgsAnd : (List Nat) := ", args)\n  and " ;
 
 # \n    | 
-abbrevTerm xOrRule : (List Nat) := (cons Nat 10 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 32 (cons Nat 124 (cons Nat 32 (nil Nat)))))))) ;
+abbrevTerm xOrRule : (List Nat) := "\n    | " ;
 
-#  : V = 
-abbrevTerm xBodyOf : (List Nat) := (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 86 (cons Nat 32 (cons Nat 61 (cons Nat 32 (nil Nat)))))))) ;
+abbrevTerm xBodyOf : (List Nat) := " : V = " ;
 
 # \n  | 
-abbrevTerm xOr : (List Nat) := (cons Nat 10 (cons Nat 32 (cons Nat 32 (cons Nat 124 (cons Nat 32 (nil Nat)))))) ;
+abbrevTerm xOr : (List Nat) := "\n  | " ;
 
-#  _ = raise Stuck 
-abbrevTerm xStuck : (List Nat) := (cons Nat 32 (cons Nat 95 (cons Nat 32 (cons Nat 61 (cons Nat 32 (cons Nat 114 (cons Nat 97 (cons Nat 105 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 83 (cons Nat 116 (cons Nat 117 (cons Nat 99 (cons Nat 107 (cons Nat 32 (nil Nat)))))))))))))))))) ;
-
-# the arguments of 
-abbrevTerm xArgsOf : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 117 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 115 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat)))))))))))))))))) ;
-
-#   fun 
-abbrevTerm xFun : (List Nat) := (cons Nat 32 (cons Nat 32 (cons Nat 102 (cons Nat 117 (cons Nat 110 (cons Nat 32 (nil Nat))))))) ;
+abbrevTerm xStuck : (List Nat) := " _ = raise Stuck " ;
+abbrevTerm xArgsOf : (List Nat) := "the arguments of " ;
+abbrevTerm xFun : (List Nat) := "  fun " ;
 
 # \n  and 
-abbrevTerm xAndFun : (List Nat) := (cons Nat 10 (cons Nat 32 (cons Nat 32 (cons Nat 97 (cons Nat 110 (cons Nat 100 (cons Nat 32 (nil Nat)))))))) ;
+abbrevTerm xAndFun : (List Nat) := "\n  and " ;
 
-# \n
-abbrevTerm xNewline : (List Nat) := (cons Nat 10 (nil Nat)) ;
-
-#   val values = 
-abbrevTerm xValues : (List Nat) := (cons Nat 32 (cons Nat 32 (cons Nat 118 (cons Nat 97 (cons Nat 108 (cons Nat 32 (cons Nat 118 (cons Nat 97 (cons Nat 108 (cons Nat 117 (cons Nat 101 (cons Nat 115 (cons Nat 32 (cons Nat 61 (cons Nat 32 (nil Nat)))))))))))))))) ;
-
-# , fn () => 
-abbrevTerm xFnUnit : (List Nat) := (cons Nat 44 (cons Nat 32 (cons Nat 102 (cons Nat 110 (cons Nat 32 (cons Nat 40 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 62 (cons Nat 32 (nil Nat)))))))))))) ;
+abbrevTerm xNewline : (List Nat) := "\n" ;
+abbrevTerm xValues : (List Nat) := "  val values = " ;
+abbrevTerm xFnUnit : (List Nat) := ", fn () => " ;
 
 # (* Written by obt_extract.ML from a theory file; runs on obt_runtime.ML. *)\nstructure 
-abbrevTerm xStructure : (List Nat) := (cons Nat 40 (cons Nat 42 (cons Nat 32 (cons Nat 87 (cons Nat 114 (cons Nat 105 (cons Nat 116 (cons Nat 116 (cons Nat 101 (cons Nat 110 (cons Nat 32 (cons Nat 98 (cons Nat 121 (cons Nat 32 (cons Nat 111 (cons Nat 98 (cons Nat 116 (cons Nat 95 (cons Nat 101 (cons Nat 120 (cons Nat 116 (cons Nat 114 (cons Nat 97 (cons Nat 99 (cons Nat 116 (cons Nat 46 (cons Nat 77 (cons Nat 76 (cons Nat 32 (cons Nat 102 (cons Nat 114 (cons Nat 111 (cons Nat 109 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 111 (cons Nat 114 (cons Nat 121 (cons Nat 32 (cons Nat 102 (cons Nat 105 (cons Nat 108 (cons Nat 101 (cons Nat 59 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 110 (cons Nat 115 (cons Nat 32 (cons Nat 111 (cons Nat 110 (cons Nat 32 (cons Nat 111 (cons Nat 98 (cons Nat 116 (cons Nat 95 (cons Nat 114 (cons Nat 117 (cons Nat 110 (cons Nat 116 (cons Nat 105 (cons Nat 109 (cons Nat 101 (cons Nat 46 (cons Nat 77 (cons Nat 76 (cons Nat 46 (cons Nat 32 (cons Nat 42 (cons Nat 41 (cons Nat 10 (cons Nat 115 (cons Nat 116 (cons Nat 114 (cons Nat 117 (cons Nat 99 (cons Nat 116 (cons Nat 117 (cons Nat 114 (cons Nat 101 (cons Nat 32 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
+abbrevTerm xStructure : (List Nat) := "(* Written by obt_extract.ML from a theory file; runs on obt_runtime.ML. *)\nstructure " ;
 
-#  =\nstruct\n  open ObtRuntime\n
-abbrevTerm xStruct : (List Nat) := (cons Nat 32 (cons Nat 61 (cons Nat 10 (cons Nat 115 (cons Nat 116 (cons Nat 114 (cons Nat 117 (cons Nat 99 (cons Nat 116 (cons Nat 10 (cons Nat 32 (cons Nat 32 (cons Nat 111 (cons Nat 112 (cons Nat 101 (cons Nat 110 (cons Nat 32 (cons Nat 79 (cons Nat 98 (cons Nat 116 (cons Nat 82 (cons Nat 117 (cons Nat 110 (cons Nat 116 (cons Nat 105 (cons Nat 109 (cons Nat 101 (cons Nat 10 (nil Nat))))))))))))))))))))))))))))) ;
-
-# end\n
-abbrevTerm xFileEnd : (List Nat) := (cons Nat 101 (cons Nat 110 (cons Nat 100 (cons Nat 10 (nil Nat))))) ;
-
-# the left side has a form that is not a pattern
-abbrevTerm xNotPattern : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 108 (cons Nat 101 (cons Nat 102 (cons Nat 116 (cons Nat 32 (cons Nat 115 (cons Nat 105 (cons Nat 100 (cons Nat 101 (cons Nat 32 (cons Nat 104 (cons Nat 97 (cons Nat 115 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 102 (cons Nat 111 (cons Nat 114 (cons Nat 109 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 97 (cons Nat 116 (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 112 (cons Nat 97 (cons Nat 116 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 110 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))) ;
-
-# the argument of 
-abbrevTerm xArgOf : (List Nat) := (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 97 (cons Nat 114 (cons Nat 103 (cons Nat 117 (cons Nat 109 (cons Nat 101 (cons Nat 110 (cons Nat 116 (cons Nat 32 (cons Nat 111 (cons Nat 102 (cons Nat 32 (nil Nat))))))))))))))))) ;
-
-#  on the left side is not its bound names
-abbrevTerm xNotBound : (List Nat) := (cons Nat 32 (cons Nat 111 (cons Nat 110 (cons Nat 32 (cons Nat 116 (cons Nat 104 (cons Nat 101 (cons Nat 32 (cons Nat 108 (cons Nat 101 (cons Nat 102 (cons Nat 116 (cons Nat 32 (cons Nat 115 (cons Nat 105 (cons Nat 100 (cons Nat 101 (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 105 (cons Nat 116 (cons Nat 115 (cons Nat 32 (cons Nat 98 (cons Nat 111 (cons Nat 117 (cons Nat 110 (cons Nat 100 (cons Nat 32 (cons Nat 110 (cons Nat 97 (cons Nat 109 (cons Nat 101 (cons Nat 115 (nil Nat))))))))))))))))))))))))))))))))))))))))) ;
-
-# a pattern under a binder
-abbrevTerm xUnderBinder : (List Nat) := (cons Nat 97 (cons Nat 32 (cons Nat 112 (cons Nat 97 (cons Nat 116 (cons Nat 116 (cons Nat 101 (cons Nat 114 (cons Nat 110 (cons Nat 32 (cons Nat 117 (cons Nat 110 (cons Nat 100 (cons Nat 101 (cons Nat 114 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 98 (cons Nat 105 (cons Nat 110 (cons Nat 100 (cons Nat 101 (cons Nat 114 (nil Nat))))))))))))))))))))))))) ;
-
-# a computation rule whose left side is not a symbol
-abbrevTerm xNotSymbol : (List Nat) := (cons Nat 97 (cons Nat 32 (cons Nat 99 (cons Nat 111 (cons Nat 109 (cons Nat 112 (cons Nat 117 (cons Nat 116 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 32 (cons Nat 114 (cons Nat 117 (cons Nat 108 (cons Nat 101 (cons Nat 32 (cons Nat 119 (cons Nat 104 (cons Nat 111 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 108 (cons Nat 101 (cons Nat 102 (cons Nat 116 (cons Nat 32 (cons Nat 115 (cons Nat 105 (cons Nat 100 (cons Nat 101 (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 110 (cons Nat 111 (cons Nat 116 (cons Nat 32 (cons Nat 97 (cons Nat 32 (cons Nat 115 (cons Nat 121 (cons Nat 109 (cons Nat 98 (cons Nat 111 (cons Nat 108 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-
-#  is defined twice
-abbrevTerm xDefTwice : (List Nat) := (cons Nat 32 (cons Nat 105 (cons Nat 115 (cons Nat 32 (cons Nat 100 (cons Nat 101 (cons Nat 102 (cons Nat 105 (cons Nat 110 (cons Nat 101 (cons Nat 100 (cons Nat 32 (cons Nat 116 (cons Nat 119 (cons Nat 105 (cons Nat 99 (cons Nat 101 (nil Nat)))))))))))))))))) ;
-
-# eq
-abbrevTerm xKEq : (List Nat) := (cons Nat 101 (cons Nat 113 (nil Nat))) ;
-
-# lt
-abbrevTerm xKLt : (List Nat) := (cons Nat 108 (cons Nat 116 (nil Nat))) ;
-
-# minus
-abbrevTerm xKMinus : (List Nat) := (cons Nat 109 (cons Nat 105 (cons Nat 110 (cons Nat 117 (cons Nat 115 (nil Nat)))))) ;
-
-# plus
-abbrevTerm xKPlus : (List Nat) := (cons Nat 112 (cons Nat 108 (cons Nat 117 (cons Nat 115 (nil Nat))))) ;
-
-# f
-abbrevTerm xF : (List Nat) := (cons Nat 102 (nil Nat)) ;
-
-# Const f (m : Nat) (n : Nat) |- (f m n) : A ; Computation 
-abbrevTerm xRulesHead : (List Nat) := (cons Nat 67 (cons Nat 111 (cons Nat 110 (cons Nat 115 (cons Nat 116 (cons Nat 32 (cons Nat 102 (cons Nat 32 (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 109 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 67 (cons Nat 111 (cons Nat 109 (cons Nat 112 (cons Nat 117 (cons Nat 116 (cons Nat 97 (cons Nat 116 (cons Nat 105 (cons Nat 111 (cons Nat 110 (cons Nat 32 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-
-#  End ;
-abbrevTerm xRulesEnd : (List Nat) := (cons Nat 32 (cons Nat 69 (cons Nat 110 (cons Nat 100 (cons Nat 32 (cons Nat 59 (nil Nat))))))) ;
-
-# (f 0 0) =COMP= true : A ; (n : Nat) |- (f 0 (succ n)) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;
-abbrevTerm xREq : (List Nat) := (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 48 (cons Nat 32 (cons Nat 48 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 116 (cons Nat 114 (cons Nat 117 (cons Nat 101 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 48 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 102 (cons Nat 97 (cons Nat 108 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 109 (cons Nat 41 (cons Nat 32 (cons Nat 48 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 102 (cons Nat 97 (cons Nat 108 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 109 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 109 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-
-# (n : Nat) |- (f 0 (succ n)) =COMP= true : A ; (f 0 0) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;
-abbrevTerm xRLt : (List Nat) := (cons Nat 40 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 48 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 116 (cons Nat 114 (cons Nat 117 (cons Nat 101 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 48 (cons Nat 32 (cons Nat 48 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 102 (cons Nat 97 (cons Nat 108 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 109 (cons Nat 41 (cons Nat 32 (cons Nat 48 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 102 (cons Nat 97 (cons Nat 108 (cons Nat 115 (cons Nat 101 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 109 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 109 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-
-# (m : Nat) |- (f m 0) =COMP= m : A ; (k : Nat) |- (f 0 (succ k)) =COMP= 0 : A ; (m : Nat) (k : Nat) |- (f (succ m) (succ k)) =COMP= (f m k) : A ;
-abbrevTerm xRMinus : (List Nat) := (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 109 (cons Nat 32 (cons Nat 48 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 107 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 48 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 107 (cons Nat 41 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 48 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 107 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 109 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 107 (cons Nat 41 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 109 (cons Nat 32 (cons Nat 107 (cons Nat 41 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
-
-# (n : Nat) |- (f 0 n) =COMP= n : A ; (m : Nat) (n : Nat) |- (f (succ m) n) =COMP= (succ (f m n)) : A ;
-abbrevTerm xRPlus : (List Nat) := (cons Nat 40 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 48 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (cons Nat 32 (cons Nat 40 (cons Nat 109 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 40 (cons Nat 110 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 78 (cons Nat 97 (cons Nat 116 (cons Nat 41 (cons Nat 32 (cons Nat 124 (cons Nat 45 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 109 (cons Nat 41 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 32 (cons Nat 61 (cons Nat 67 (cons Nat 79 (cons Nat 77 (cons Nat 80 (cons Nat 61 (cons Nat 32 (cons Nat 40 (cons Nat 115 (cons Nat 117 (cons Nat 99 (cons Nat 99 (cons Nat 32 (cons Nat 40 (cons Nat 102 (cons Nat 32 (cons Nat 109 (cons Nat 32 (cons Nat 110 (cons Nat 41 (cons Nat 41 (cons Nat 32 (cons Nat 58 (cons Nat 32 (cons Nat 65 (cons Nat 32 (cons Nat 59 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) ;
+abbrevTerm xStruct : (List Nat) := " =\nstruct\n  open ObtRuntime\n" ;
+abbrevTerm xFileEnd : (List Nat) := "end\n" ;
+abbrevTerm xNotPattern : (List Nat) := "the left side has a form that is not a pattern" ;
+abbrevTerm xArgOf : (List Nat) := "the argument of " ;
+abbrevTerm xNotBound : (List Nat) := " on the left side is not its bound names" ;
+abbrevTerm xUnderBinder : (List Nat) := "a pattern under a binder" ;
+abbrevTerm xNotSymbol : (List Nat) := "a computation rule whose left side is not a symbol" ;
+abbrevTerm xDefTwice : (List Nat) := " is defined twice" ;
+abbrevTerm xKEq : (List Nat) := "eq" ;
+abbrevTerm xKLt : (List Nat) := "lt" ;
+abbrevTerm xKMinus : (List Nat) := "minus" ;
+abbrevTerm xKPlus : (List Nat) := "plus" ;
+abbrevTerm xF : (List Nat) := "f" ;
+abbrevTerm xRulesHead : (List Nat) := "Const f (m : Nat) (n : Nat) |- (f m n) : A ; Computation " ;
+abbrevTerm xRulesEnd : (List Nat) := " End ;" ;
+abbrevTerm xREq : (List Nat) := "(f 0 0) =COMP= true : A ; (n : Nat) |- (f 0 (succ n)) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;" ;
+abbrevTerm xRLt : (List Nat) := "(n : Nat) |- (f 0 (succ n)) =COMP= true : A ; (f 0 0) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;" ;
+abbrevTerm xRMinus : (List Nat) := "(m : Nat) |- (f m 0) =COMP= m : A ; (k : Nat) |- (f 0 (succ k)) =COMP= 0 : A ; (m : Nat) (k : Nat) |- (f (succ m) (succ k)) =COMP= (f m k) : A ;" ;
+abbrevTerm xRPlus : (List Nat) := "(n : Nat) |- (f 0 n) =COMP= n : A ; (m : Nat) (n : Nat) |- (f (succ m) n) =COMP= (succ (f m n)) : A ;" ;
 
 # names of the program
 Const isAlnum (c : Nat) |- (isAlnum c) : Bool ;
@@ -3502,7 +3269,7 @@ Const stepMeta (ss : (List Step)) (x : (List Nat)) (m : (List Nat)) |- (stepMeta
          =COMP= (cons Step (bad xUnderBinder) ss) : (List Step) ;
     (ss : (List Step)) (x : (List Nat)) (f : (List Nat)) (args : (List Arg))
       |- (stepArg ss x (arg (nil (List Nat)) (sym f args)))
-         =COMP= (stepArgs (cons Step (form x f (argNames (append Nat x (cons Nat 95 (nil Nat))) 0 args)) ss) (append Nat x (cons Nat 95 (nil Nat))) 0 args) : (List Step) ;
+         =COMP= (stepArgs (cons Step (form x f (argNames (append Nat x "_") 0 args)) ss) (append Nat x "_") 0 args) : (List Step) ;
     (ss : (List Step)) (x : (List Nat)) (n : (List Nat)) (xs : (List (List Nat))) (f : (List Nat)) (args : (List Arg))
       |- (stepArg ss x (arg (cons (List Nat) n xs) (sym f args)))
          =COMP= (cons Step (bad xUnderBinder) ss) : (List Step) ;
