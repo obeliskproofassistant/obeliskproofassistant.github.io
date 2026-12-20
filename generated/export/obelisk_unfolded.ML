@@ -6250,7 +6250,7 @@ end;
   set_theory_prover/program/mktd3/library/library_base.ML
   The SML part of the MKTD3 library: term constructors, the typing context with the axioms and
   postulates, the record type, and the searches that build proof terms (by classEquation N,
-  by routine N in the .nbg files). The records are in program/mktd3/theories/*.nbg.
+  by routine N in the .mktd3 files). The records are in program/mktd3/theories/*.mktd3.
 **)
 
 structure LibraryBase =
@@ -6583,8 +6583,8 @@ struct
   (* s : Subset a b and h : z in a give z in b *)
   fun useSubset a b s z h = App (App (unfolded (Subset a b) s, z), h)
   (* [WHY] The search cites the named facts instead of proving them again in each proof: thm_a06 and
-     thm_a07 (a or b from a, from b) of logic.nbg, thm_member_is_set (an element is a set) of
-     set_axioms.nbg; every file with a tactic proof comes after both. *)
+     thm_a07 (a or b from a, from b) of logic.mktd3, thm_member_is_set (an element is a set) of
+     set_axioms.mktd3; every file with a tactic proof comes after both. *)
   fun citeOrIntro a b left t = apply (Const (if left then "thm_a06" else "thm_a07")) [a, b, t]
   fun citeMemberIsSet z a h = apply (Const "thm_member_is_set") [z, a, h]
   (* equal members: p proves forall z. z in x <-> z in y *)
@@ -6963,7 +6963,7 @@ struct
                  | NONE => pairOrApp bound)
 
       (* Pi (x : A) -> B, Sigma (x : A) * B, fn (x : A) => e; x is bound in the body.
-         [WHY] PLAN 11 step 4: written sources (.nbg term layer) also use the abbreviations
+         [WHY] PLAN 11 step 4: written sources (.mktd3 term layer) also use the abbreviations
          Pi (x y : A) (z : C) -> B, one binder per name, nested from the left; each type is read in
          the scope of the names before its group. termToString prints one name per group. *)
       and binder bound (sep : Token) (mk : string * Term * Term -> Term) : Term =
@@ -7027,7 +7027,7 @@ struct
   (* One closed term, as printed by termToString. *)
   fun readTerm (text : string) : Term = #term (parser (tokenize text)) ()
 
-  (* One closed term from tokens already read (the .nbg term layer splits a declaration first). *)
+  (* One closed term from tokens already read (the .mktd3 term layer splits a declaration first). *)
   fun readTokens (toks : Token vector) : Term = #term (parser toks) ()
 end;
 
@@ -7036,11 +7036,11 @@ end;
 (*** BEGIN MODULE: mktd3/theories/theory_source.ML ***)
 structure TheorySource =
 struct
-  val library : string = "library.nbg"
+  val library : string = "library.mktd3"
   val files : (string * string) list = [
-    ("cardinals.nbg", String.concat [
+    ("cardinals.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"ordinals.nbg\";\n",
+      "use \"ordinals.mktd3\";\n",
       "\n",
       "section \"The order of cardinalities by injections, Cantor's theorem for it, and cardinals\";\n",
       "\n",
@@ -7947,9 +7947,9 @@ struct
       "  := (typed (Card omega)\n",
       "       (ex_intro Class (fn (K : Class) => (Id Class (CardOf K) omega)) omega thm_cardinality_of_omega));\n",
       "\n"]),
-    ("class_algebra.nbg", String.concat [
+    ("class_algebra.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"class_predicates.nbg\";\n",
+      "use \"class_predicates.mktd3\";\n",
       "# The algebra of classes: union, intersection, complement, difference, power, big union and big\n",
       "# intersection. Equations are proved by extensionality; the searches classEquation and routine\n",
       "# return a proof term, which the kernel checks like any other.\n",
@@ -8012,9 +8012,9 @@ struct
       "term theorem thm_big_inter_subset_member : Pi (A x : Class) (_ : (In x A)) -> (Subset (Inter A) x) by routine 3;\n",
       "term theorem thm_power_monotone : Pi (A B : Class) (_ : (Subset A B)) -> (Subset (Power A) (Power B)) by routine 4;\n",
       "term theorem thm_big_union_least : Pi (A B : Class) (_ : (Pi (x : Class) (_ : (In x A)) -> (Subset x B))) -> (Subset (Union A) B) by routine 4;\n"]),
-    ("class_operations.nbg", String.concat [
+    ("class_operations.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"omega_and_on.nbg\";\n",
+      "use \"omega_and_on.mktd3\";\n",
       "\n",
       "section \"Unions, intersections, singletons and pairs, defined\";\n",
       "\n",
@@ -8046,9 +8046,9 @@ struct
       "  (Pi (a b z : Class) -> (Iff (In z (UPair a b)) (And (Set z) (Or (Id Class z a) (Id Class z b)))))\n",
       "  := (fn (a b z : Class) => (def_iff (In z (UPair a b))));\n",
       "\n"]),
-    ("class_predicates.nbg", String.concat [
+    ("class_predicates.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"round_trips.nbg\";\n",
+      "use \"round_trips.mktd3\";\n",
       "\n",
       "section \"The definitions of the class predicates\";\n",
       "\n",
@@ -8323,9 +8323,9 @@ struct
       "              (Exists Class (fn (y : Class) => (And (Id Class p (DOPair x y)) (In (DOPair y x) R))))))))))\n",
       "  := (fn (R : Class) => (refl (RelConverse R)));\n",
       "\n"]),
-    ("dunaev_pairs.nbg", String.concat [
+    ("dunaev_pairs.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"families.nbg\";\n",
+      "use \"families.mktd3\";\n",
       "\n",
       "section \"The projections and the sethood of Dunaev pairs, from their definitions\";\n",
       "\n",
@@ -8586,9 +8586,9 @@ struct
       "             (fn (y : (dp_mark m B dp_tag2)) => (or_inl (dp_mark m B dp_tag2) (dp_mark m A dp_tag1) y))))\n",
       "         (fn (m : Class) (p : (dp_mark m B dp_tag2)) =>\n",
       "           (or_inr (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) p)));\n"]),
-    ("families.nbg", String.concat [
+    ("families.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"logic_lemmas.nbg\";\n",
+      "use \"logic_lemmas.mktd3\";\n",
       "\n",
       "section \"The graph model of dependent products (PiGraph)\";\n",
       "\n",
@@ -8781,9 +8781,9 @@ struct
       "                                 (fst e2)))\n",
       "                             hy2))))))))))));\n",
       "\n"]),
-    ("inductive_types.nbg", String.concat [
+    ("inductive_types.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"dunaev_pairs.nbg\";\n",
+      "use \"dunaev_pairs.mktd3\";\n",
       "\n",
       "section \"Natural numbers, lists and trees encoded as W-types\";\n",
       "\n",
@@ -9045,13 +9045,13 @@ struct
       "             (NatToW (NatFromW w_k)) w_k w_ih (refl (SuccW (NatToW (NatFromW w_k))))))\n",
       "         n));\n",
       "\n"]),
-    ("library.nbg", String.concat [
+    ("library.mktd3", String.concat [
       "theory MKTD3;\n",
       "# The MKTD3 library: each file uses the one before it, so this file reaches all of them.\n",
-      "use \"cardinals.nbg\";\n"]),
-    ("logic.nbg", String.concat [
+      "use \"cardinals.mktd3\";\n"]),
+    ("logic.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"prelude.nbg\";\n",
+      "use \"prelude.mktd3\";\n",
       "\n",
       "section \"The propositional axioms and first proofs\";\n",
       "\n",
@@ -9149,9 +9149,9 @@ struct
       "  := (fn (B : (Pi (_ : Class) -> Prop)) (c : Class) (witness : (B c)) =>\n",
       "       (ex_intro Class (fn (x : Class) => (B x)) c witness));\n",
       "\n"]),
-    ("logic_lemmas.nbg", String.concat [
+    ("logic_lemmas.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"recursion.nbg\";\n",
+      "use \"recursion.mktd3\";\n",
       "\n",
       "section \"Lemmas of propositional and predicate logic\";\n",
       "\n",
@@ -9431,9 +9431,9 @@ struct
       "  (Pi (p1 p2 : Prop) (_ : (And (Pi (_ : p1) -> p2) p1)) -> p2)\n",
       "  := (fn (p1 p2 : Prop) (h : (And (Pi (_ : p1) -> p2) p1)) => ((fst h) (snd h)));\n",
       "\n"]),
-    ("membership.nbg", String.concat [
+    ("membership.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"class_operations.nbg\";\n",
+      "use \"class_operations.mktd3\";\n",
       "\n",
       "section \"Membership, inclusion, singletons, unordered pairs, unions and intersections\";\n",
       "\n",
@@ -9688,9 +9688,9 @@ struct
       "  := (fn (A L x xs : Class) (hStep : (Pi (a l : Class) (_ : (In a A)) (_ : (In l L)) -> (In (DOPair a l) L))) (hPair : (And (In x A) (In xs L))) =>\n",
       "       (hStep x xs (fst hPair) (snd hPair)));\n",
       "\n"]),
-    ("membership_lemmas.nbg", String.concat [
+    ("membership_lemmas.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"relations.nbg\";\n",
+      "use \"relations.mktd3\";\n",
       "\n",
       "section \"Lemmas on membership, equality and pairs\";\n",
       "\n",
@@ -9748,9 +9748,9 @@ struct
       "  := (fn (R A : Class) (hSatRefl : (And (Pi (x y : Class) (_ : (And (In x A) (In (DOPair x y) R))) -> (In y A)) (Pi (x : Class) -> (In (DOPair x x) R)))) (x : Class) (hxA : (In x A)) =>\n",
       "       (((fst hSatRefl) x x (hxA, ((snd hSatRefl) x))), ((snd hSatRefl) x)));\n",
       "\n"]),
-    ("naturals.nbg", String.concat [
+    ("naturals.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"set_axioms.nbg\";\n",
+      "use \"set_axioms.mktd3\";\n",
       "\n",
       "section \"The natural numbers and omega\";\n",
       "\n",
@@ -9796,9 +9796,9 @@ struct
       "  (Set omega)\n",
       "  := axm_omega_set;\n",
       "\n"]),
-    ("omega_and_on.nbg", String.concat [
+    ("omega_and_on.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"naturals.nbg\";\n",
+      "use \"naturals.mktd3\";\n",
       "\n",
       "section \"Omega, the ordinals On, cardinals and universes\";\n",
       "\n",
@@ -9977,9 +9977,9 @@ struct
       "  (Pi (X : Class) (_ : (Set X)) -> (Exists Class (fn (U : Class) => (And (Universe U) (In X U)))))\n",
       "  := axm_tarski_universes;\n",
       "\n"]),
-    ("ordinals.nbg", String.concat [
+    ("ordinals.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"class_algebra.nbg\";\n",
+      "use \"class_algebra.mktd3\";\n",
       "\n",
       "section \"Membership is well founded, and the order of the ordinals\";\n",
       "\n",
@@ -10350,9 +10350,9 @@ struct
       "                                 (ex_intro Class (fn (x : Class) => (And (In x a) (Id Class a (SuccOrd x)))) b\n",
       "                                   (typed (And (In b a) (Id Class a (SuccOrd b))) (hb, (eq_sym (SuccOrd b) a e))))))))))))))))));\n",
       "\n"]),
-    ("prelude.nbg", String.concat [
+    ("prelude.mktd3", String.concat [
       "theory MKTD3;\n",
-      "# Notations and proof abbreviations shared by the .nbg files of the MKTD3 library. Each one is\n",
+      "# Notations and proof abbreviations shared by the .mktd3 files of the MKTD3 library. Each one is\n",
       "# replaced by its body before the kernel checks anything (nbg_term_layer.ML.dev.md); the types of\n",
       "# the parameters are read for the reader of the file, and the kernel checks every expansion.\n",
       "\n",
@@ -10392,9 +10392,9 @@ struct
       "# Or elimination: the proof of Or A B used at its unfolded type, applied to the goal and the two cases.\n",
       "abbrevPrf or_elim (A B : Prop) (p : (Or A B)) (G : Prop) (l : (Pi (_ : A) -> G)) (r : (Pi (_ : B) -> G)) : G :=\n",
       "  ((typed (Pi (C : Prop) (_ : (Pi (_ : A) -> C)) (_ : (Pi (_ : B) -> C)) -> C) p) G l r);\n"]),
-    ("recursion.nbg", String.concat [
+    ("recursion.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"membership_lemmas.nbg\";\n",
+      "use \"membership_lemmas.mktd3\";\n",
       "\n",
       "section \"Steps of transfinite recursion and the families of the ideal model\";\n",
       "\n",
@@ -10547,9 +10547,9 @@ struct
       "                 (fn (b : Class) => (Exists Class (fn (a : Class) => (And (p1 a) (And (p2 b a) (p3 a b))))))\n",
       "                 b (ex_intro Class (fn (a : Class) => (And (p1 a) (And (p2 b a) (p3 a b)))) a hb)))))));\n",
       "\n"]),
-    ("relations.nbg", String.concat [
+    ("relations.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"membership.nbg\";\n",
+      "use \"membership.mktd3\";\n",
       "\n",
       "section \"Relations as classes of Dunaev pairs, Cantor's theorem, fixed points\";\n",
       "\n",
@@ -10693,9 +10693,9 @@ struct
       "  := (fn (U A B : Class) (hUniv : (And (Pi (X : Class) (_ : (In X U)) -> (In (Power X) U)) (Pi (X Y : Class) (_ : (And (In X U) (In Y U))) -> (In (DOPair X Y) U)))) (hAB : (And (In A U) (In B U))) =>\n",
       "       ((snd hUniv) (Power A) (Power B) (((fst hUniv) A (fst hAB)), ((fst hUniv) B (snd hAB)))));\n",
       "\n"]),
-    ("round_trips.nbg", String.concat [
+    ("round_trips.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"inductive_types.nbg\";\n",
+      "use \"inductive_types.mktd3\";\n",
       "\n",
       "section \"Primitive and W-encoded lists and trees agree; small types\";\n",
       "\n",
@@ -10938,9 +10938,9 @@ struct
       "             s k))\n",
       "         t));\n",
       "\n"]),
-    ("set_axioms.nbg", String.concat [
+    ("set_axioms.mktd3", String.concat [
       "theory MKTD3;\n",
-      "use \"logic.nbg\";\n",
+      "use \"logic.mktd3\";\n",
       "\n",
       "section \"The definitions and axioms of class theory\";\n",
       "\n",
@@ -11064,9 +11064,9 @@ end;
 (*** BEGIN MODULE: mktd3/theories/nbg_term_layer.ML ***)
 (**
   set_theory_prover/program/mktd3/theories/nbg_term_layer.ML
-  PLAN 11 step 4 (#8422): the term layer of .nbg files of the theory MKTD3. Declarations:
+  PLAN 11 step 4 (#8422): the term layer of .mktd3 files of the theory MKTD3. Declarations:
       theory MKTD3;
-      use "file.nbg";
+      use "file.mktd3";
       section "Name";   subsection "Name";
       abbrevType NAME (x y : TERM) (z : TERM) := TERM;   (a type)
       abbrevFm likewise (a formula); abbrevTerm, abbrevPrf NAME (params) : TYPE := TERM;
@@ -11437,7 +11437,7 @@ struct
                 first :: _ =>
                   (case firstWord first of
                        ("theory", _) => List.concat (List.map one decls)
-                     | _ => fail p "a .nbg file begins with its theory, as in 'theory MKTD3;'")
+                     | _ => fail p "a .mktd3 file begins with its theory, as in 'theory MKTD3;'")
               | [] => fail p "an empty file"
           end
     in file path [] end
@@ -11624,8 +11624,8 @@ end;
     to load an unclassified one or any `plan_` postulate (#8114).
 **)
 
-(* [WHY] PLAN 11 step 4 (#8422, decision mktd3/two-stages): the records are read from the .nbg files of
-   program/mktd3/theories (library.nbg and the files it uses), which are their only source. library_base.ML
+(* [WHY] PLAN 11 step 4 (#8422, decision mktd3/two-stages): the records are read from the .mktd3 files of
+   program/mktd3/theories (library.mktd3 and the files it uses), which are their only source. library_base.ML
    stays SML: the constants, postulates and search procedures of the prover. The loader works from the
    repository root and from program/. *)
 fun mktd3Path (dir : string) (file : string) : string =
@@ -14444,7 +14444,7 @@ struct
     | (_, CUPair (a, b)) => "{" ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ "}"
     (* [WHY] Display strategies use the index notation (FACTBOOK section 7): the Dunaev pair is
        (a, b), the Kuratowski pair opairK(a, b); angle brackets are reserved for quotation. The
-       ASCII strategy keeps the .nbg surface forms <a, b>_K and [a, b]_D, which the parser reads. *)
+       ASCII strategy keeps the .mktd3 surface forms <a, b>_K and [a, b]_D, which the parser reads. *)
     | (StratLatex, COPair (a, b)) => "\\mathrm{opairK}(" ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
     | (StratUnicode, COPair (a, b)) => "opairK(" ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ")"
     | (StratAscii, COPair (a, b)) => "<" ^ termToStrategy st a ^ ", " ^ termToStrategy st b ^ ">_K"
@@ -24105,7 +24105,7 @@ struct
         | loop _ acc [] = List.rev acc
     in loop [] [] toks end
 
-  (* "dir/../a/./f.nbg" -> "a/f.nbg": two spellings of one path are one file. *)
+  (* "dir/../a/./f.mktd3" -> "a/f.mktd3": two spellings of one path are one file. *)
   fun normalPath (path: string) : string =
     let
       fun step (".", acc) = acc
@@ -24239,7 +24239,7 @@ struct
         let val decl = parse chunk
         in located (case chunk of (_, n) :: _ => n | [] => 0) (fn () => declare st decl) end
     in
-      (* [WHY] The formulas and proofs of a .nbg file mean what its theory says,
+      (* [WHY] The formulas and proofs of a .mktd3 file mean what its theory says,
          so the file names the theory first; there is no default. *)
       case splitDeclarations (tokenizeLines src) of
         (first as (TokTheory, _) :: _) :: rest =>
@@ -24250,8 +24250,8 @@ struct
                  rest
            | _ => start)
       | ((_, n) :: _) :: _ =>
-          raise ParseError ("A .nbg file begins with its theory, as in 'theory MKTD3;' (" ^ place n ^ ")")
-      | _ => raise ParseError ("A .nbg file begins with its theory, as in 'theory MKTD3;' (" ^ place 1 ^ ")")
+          raise ParseError ("A .mktd3 file begins with its theory, as in 'theory MKTD3;' (" ^ place n ^ ")")
+      | _ => raise ParseError ("A .mktd3 file begins with its theory, as in 'theory MKTD3;' (" ^ place 1 ^ ")")
     end
 
   fun compileSurfaceWith (emit: CheckedTheorem -> unit) (file: string) (src: string) : CheckedProgramReport =
