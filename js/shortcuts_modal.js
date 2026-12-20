@@ -23,7 +23,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 
   const SHORTCUTS = [
-    { keys: 'Ctrl + Enter', description: 'Compile & type-check current .nbg proof buffer' },
+    { keys: 'Ctrl + Enter', description: 'Compile & type-check current .mktd3 proof buffer' },
     { keys: 'Ctrl + L', description: 'Clear terminal output panel' },
     { keys: 'Up / Down', description: 'Previous / next command in the command line' },
     { keys: 'Page Up / Page Down', description: 'Scroll the output from the command line' },

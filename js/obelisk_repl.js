@@ -1,6 +1,6 @@
 /**
  * Obelisk WebREPL Workbench Controller
- * Connects the `.nbg` Source Editor, Index Sidebar, Inspector, and Command Bar to:
+ * Connects the `.mktd3` Source Editor, Index Sidebar, Inspector, and Command Bar to:
  * 1. SML-generated `generated/theory_db.json` (the MKTD1-system index entries)
  * 2. SML-generated `generated/MKTD3_library.json` (MKTD3-system Formulas-as-Types entries)
  * 3. Client-side `ObeliskNBGCompiler` PREVIEW type-checker (JavaScript, MKTD3-style). It is NOT the
@@ -552,7 +552,7 @@ class ObeliskREPL {
     if (cmd === 'help') {
       return [
         'Obelisk Kernel REPL Reference (MKTD1-system & MKTD3-system):',
-        '  compile                      - Compile & typecheck the .nbg source in the editor above',
+        '  compile                      - Compile & typecheck the .mktd3 source in the editor above',
         '  load <preset_key>            - Load a verified theorem or rejected preset into the editor',
         '  theorems                     - List verified kernel theorems (MKTD1-system & MKTD3-system)',
         '  axioms                       - List verified kernel axioms (MKTD1-system & MKTD3-system)',
@@ -693,7 +693,7 @@ class ObeliskREPL {
         '     - Ordered pairs use Dunaev Tagged Ordered Pairs [A, B]_D (never Kuratowski pairs for proper classes).',
         '  2. MKTD3-framework / MKTD3-system / MKTD3-theory (Formulas-as-Types / Lambda):',
         '     - Kernel: program/dependent_typechecker.ML, program/dependent_eval.ML; library: program/verified_theorems.ML',
-        '     - The .nbg front end (program/nbg_compiler.ML) is not trusted: it elaborates proofs into terms the kernel checks.',
+        '     - The .mktd3 front end (program/nbg_compiler.ML) is not trusted: it elaborates proofs into terms the kernel checks.',
         '     - Formulas are types (implication as ->, universal quantifier as Pi-type Lam, existential as Sigma-type pack/unpack).',
         '     - Proofs are explicit lambda terms checked bidirectionally.'
       ];
@@ -734,7 +734,7 @@ class ObeliskREPL {
       return `Unknown preset '${key}'. Available: ${Object.keys(window.OBELISK_PRESETS || {}).join(', ')}`;
     }
 
-    // Only compile inline if the input is an explicit `.nbg` declaration (`theory ...`, `formula ...`, `theorem ...`).
+    // Only compile inline if the input is an explicit `.mktd3` declaration (`theory ...`, `formula ...`, `theorem ...`).
     // Never overwrite the main code editor on arbitrary or unrecognized REPL commands.
     if (/^(theory|formula|theorem)\b/.test(cmd)) {
       const source = cmd.endsWith(';') ? cmd : cmd + ';';

@@ -10,7 +10,7 @@
  *    kernel inference primitives (`compr`, `fn`, `Lam`, `tapp`, `pack`, `unpack`,
  *    `pair`, `fst`, `snd`, `inl`, `inr`, `case`, `abort`, `refl`, `sym`, `trans`,
  *    `rewrite`, `heredity`, `dunaev_proj`).
- * 3. Compiling a `.nbg` source file = verifying that each `theorem` proof term
+ * 3. Compiling a `.mktd3` source file = verifying that each `theorem` proof term
  *    is well-typed and its inferred Type is alpha-equivalent to the target Formula.
  */
 

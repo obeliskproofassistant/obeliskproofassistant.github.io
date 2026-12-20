@@ -8,7 +8,7 @@ Invariants (`reading-a-proof/index.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`
     `generated/MKTD3_library.json`) and contains zero hardcoded stale theorem/entry counts;
   - `reading-a-proof/index.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD3
     (`program/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
-    the separate `.nbg` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`)
+    the separate `.mktd3` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`)
     and untrusted previews (`repl.html` / `js/obelisk_engine.js`).
 """
 
