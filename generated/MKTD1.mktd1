@@ -149,6 +149,57 @@ proof
   show V <= On by use (inst (fwd thm_universal_tightness_iff_proper_class_injections t) [On]) thm_burali_forti_on_proper;
 qed;
 
+# ---- mktd1/theories/cardinal_bounds.mktd1 ----
+# Downward size bounds (#8162): ordinal injection bounds reverse inclusion on cardinalities
+# and transfer sethood through limitation of size.
+section "Downward cardinal bounds";
+abbrevTerm SV (T) := {a | a in On /\ T <= a};
+
+lemma lem_cardinality_inclusion_from_ordinal_bounds : forall X D. (forall a. a in On --> D <= a --> X <= a) --> |X| c= |D|
+proof
+  take X D; assume b : forall a. a in On --> D <= a --> X <= a;
+  have s : forall z. z in |X| --> z in |D| proof
+    take z; assume zx : z in |X|;
+    have zi0 : z in On n+ Inter(SV(X)) by rewrite [unfold def_cardinality [X]] zx;
+    have p : z in On /\ z in Inter(SV(X)) by fwd (thm_in_bininter_iff [On, Inter(SV(X)), z]) zi0;
+    note allOld = andE2 (fwd (elem def_unary_intersection [SV(X)] [z]) (andE2 p));
+    have vac : forall y. y in SV(D) --> z in y proof
+      take y; assume hy : y in SV(D);
+      note u = fwd (compr [SV(D)] [y]) hy;
+      have yOn : y in On by andE1 (andE2 u);
+      have xFits : X <= y by use (use (b [y]) yOn) (andE2 (andE2 u));
+      have hx : y in SV(X) by bwd (compr [SV(X)] [y]) (andI (andE1 u) (andI yOn xFits));
+      show z in y by use (inst allOld [y]) hx;
+    qed;
+    have zi : z in Inter(SV(D)) by bwd (elem def_unary_intersection [SV(D)] [z]) (andI (in_set zx) vac);
+    have zr : z in On n+ Inter(SV(D)) by bwd (thm_in_bininter_iff [On, Inter(SV(D)), z]) (andI (andE1 p) zi);
+    show z in |D| by rewrite [eqSym (unfold def_cardinality [D])] zr;
+  qed;
+  show |X| c= |D| by subI s;
+qed;
+
+lemma thm_set_by_ordinal_injection_bounds : forall X D. D set --> (forall a. a in On --> D <= a --> X <= a) --> X set
+proof
+  take X D; assume sd : D set; assume b : forall a. a in On --> D <= a --> X <= a;
+  have dV : D in V by use (thm_set_in_universal_class [D]) sd;
+  have noInj : ~ (|V| <= |D|) by fwd (unfold def_card_less [|D|, |V|]) (fwd (SizeLimIff [D]) dV);
+  have inc : |X| c= |D| by use (lem_cardinality_inclusion_from_ordinal_bounds [X, D]) b;
+  have bad : |V| <= |X| --> Bot proof
+    assume inj : |V| <= |X|;
+    obtain g where w : g:(|V|) -> |X| /\ g injective by fwd (unfold def_card_less_eq [|V|, |X|]) inj;
+    have mf : (g class-function /\ Dom(g) = |V|) /\ g[(|V|)] c= |X| by fwd (unfold def_class_map [g, |V|, |X|]) (andE1 w);
+    have sub : forall q. q in g[(|V|)] --> q in |D| proof
+      take q; assume hq : q in g[(|V|)];
+      show q in |D| by subE inc (subE (andE2 mf) hq);
+    qed;
+    have wider : g:(|V|) -> |D| /\ g injective by andI (bwd (unfold def_class_map [g, |V|, |D|]) (andI (andE1 mf) (subI sub))) (andE2 w);
+    have le : |V| <= |D| by bwd (unfold def_card_less_eq [|V|, |D|]) (exI {exists G. G:(|V|) -> |D| /\ G injective} [g] wider);
+    show Bot by negE noInj le;
+  qed;
+  have smX : |X| < |V| by bwd (unfold def_card_less [|X|, |V|]) (negI bad);
+  show X set by in_set (bwd (SizeLimIff [X]) smX);
+qed;
+
 # ---- mktd1/theories/unordered_set_pair.mktd1 ----
 # Sethood and the membership law of the unordered pair of two sets; the singleton {a} is {a,a}.
 section "Unordered pairs";
@@ -242,4 +293,235 @@ proof
     show b = d by orE dao da db;
   qed;
   show a = c /\ b = d by andI ac (orE bo bc (id {b = d}));
+qed;
+
+# ---- mktd1/theories/regularity.mktd1 ----
+# Regularity for classes is equivalent to epsilon-induction over V, and follows from EpsIndAx.
+section "Regularity";
+abbrevFm IndAx := forall X. Pow(X) c= X --> V c= X;
+abbrevFm Least (A x) := x in A /\ forall y. y in x --> ~ (y in A);
+abbrevFm HasLeast (A) := exists x. Least(A, x);
+abbrevFm RegAx := forall A. (exists x. x in A) --> HasLeast(A);
+abbrevTerm Comp (C) := {v | ~ (v in C)};
+
+lemma thm_epsilon_induction_iff_regularity : IndAx <--> RegAx
+proof
+  have fwdDir : IndAx --> RegAx proof
+    assume ind : IndAx;
+    show RegAx proof
+      take A; assume inh : exists x. x in A;
+      have cl : ~ HasLeast(A) --> HasLeast(A) proof
+        assume none : ~ HasLeast(A);
+        have step : forall w. w in Pow(Comp(A)) --> w in Comp(A) proof
+          take w; assume wp : w in Pow(Comp(A));
+          note sub = andE2 (fwd (elem def_power_class [Comp(A)] [w]) wp);
+          have nw : w in A --> Bot proof
+            assume wa : w in A;
+            have out : forall y. y in w --> ~ (y in A) proof
+              take y; assume yw : y in w;
+              show ~ (y in A) by andE2 (fwd (compr [Comp(A)] [y]) (subE sub yw));
+            qed;
+            show Bot by negE none (exI {HasLeast(A)} [w] (andI wa out));
+          qed;
+          show w in Comp(A) by bwd (compr [Comp(A)] [w]) (andI (in_set wp) (negI nw));
+        qed;
+        have allV : V c= Comp(A) by use (inst ind [Comp(A)]) (subI step);
+        obtain x where xa : x in A by inh;
+        have xV : x in V by use (thm_set_in_universal_class [x]) (in_set xa);
+        show HasLeast(A) by botE (negE (andE2 (fwd (compr [Comp(A)] [x]) (subE allV xV))) xa) {HasLeast(A)};
+      qed;
+      show HasLeast(A) by classical cl;
+    qed;
+  qed;
+  have bwdDir : RegAx --> IndAx proof
+    assume reg : RegAx;
+    show IndAx proof
+      take X; assume cl : Pow(X) c= X;
+      have step : forall w. w in V --> w in X proof
+        take w; assume wV : w in V;
+        have c : ~ (w in X) --> w in X proof
+          assume nw : ~ (w in X);
+          have wc : w in Comp(X) by bwd (compr [Comp(X)] [w]) (andI (in_set wV) nw);
+          obtain m where hm : Least(Comp(X), m) by use (inst reg [Comp(X)]) (exI {exists x. x in Comp(X)} [w] wc);
+          have sub : forall u. u in m --> u in X proof
+            take u; assume um : u in m;
+            have cu : ~ (u in X) --> u in X proof
+              assume nu : ~ (u in X);
+              have uc : u in Comp(X) by bwd (compr [Comp(X)] [u]) (andI (in_set um) nu);
+              show u in X by botE (negE (use (inst (andE2 hm) [u]) um) uc) {u in X};
+            qed;
+            show u in X by classical cu;
+          qed;
+          have mp : m in Pow(X) by bwd (elem def_power_class [X] [m]) (andI (in_set (andE1 hm)) (subI sub));
+          show w in X by botE (negE (andE2 (fwd (compr [Comp(X)] [m]) (andE1 hm))) (subE cl mp)) {w in X};
+        qed;
+        show w in X by classical c;
+      qed;
+      show V c= X by subI step;
+    qed;
+  qed;
+  show IndAx <--> RegAx by iff fwdDir bwdDir;
+qed;
+
+lemma thm_regularity : RegAx
+proof
+  show RegAx by fwd thm_epsilon_induction_iff_regularity EpsIndAx;
+qed;
+
+# ---- mktd1/theories/projection_sets.mktd1 ----
+# Sethood of tagged projections and Dunaev pairs; relational value at a proper class.
+section "Sethood of projections";
+
+lemma lem_tagged_projection_set : forall s L. L set --> pr(s)(L) set
+proof
+  have um : forall C B z. C in B --> z in C --> z in Union(B) proof
+    take C B z; assume cb : C in B; assume zc : z in C;
+    show z in Union(B) by bwd (elem def_unary_union [B] [z]) (andI (in_set zc) (exI {exists y. y in B /\ z in y} [C] (andI cb zc)));
+  qed;
+  have ss : forall t. t set --> t in {t} proof
+    take t; assume st : t set;
+    show t in {t} by bwd (elem def_singleton [t] [t]) (andI st (refl [t]));
+  qed;
+  take s L; assume h : L set;
+  have sub : forall x. x in pr(s)(L) --> x in Union(Union(Union(Union(L)))) proof
+    take x; assume mx : x in pr(s)(L);
+    note p = fwd (elem def_tagged_projection [s, L] [x]) mx;
+    note sx = andE1 p;
+    note s1 = use (thm_singleton_is_set [x]) sx;
+    note s2 = use (thm_singleton_is_set [{x}]) s1;
+    note s3 = use (thm_singleton_is_set [{{x}}]) s2;
+    have tIn : {{{{x}}}, s} in L by rewrite [unfold def_tagged_element [x, s]] (andE2 p);
+    have m3 : {{{x}}} in {{{{x}}}, s} by use (lem_upair_member_left [{{{x}}}, s]) s3;
+    have u1 : {{{x}}} in Union(L) by use (use (inst um [{{{{x}}}, s}, L, {{{x}}}]) tIn) m3;
+    have u2 : {{x}} in Union(Union(L)) by use (use (inst um [{{{x}}}, Union(L), {{x}}]) u1) (use (inst ss [{{x}}]) s2);
+    have u3 : {x} in Union(Union(Union(L))) by use (use (inst um [{{x}}, Union(Union(L)), {x}]) u2) (use (inst ss [{x}]) s1);
+    show x in Union(Union(Union(Union(L)))) by use (use (inst um [{x}, Union(Union(Union(L))), x]) u3) (use (inst ss [x]) sx);
+  qed;
+  note b1 = use (lem_union_set_from_tarski [L]) h;
+  note b2 = use (lem_union_set_from_tarski [Union(L)]) b1;
+  note b3 = use (lem_union_set_from_tarski [Union(Union(L))]) b2;
+  note b4 = use (lem_union_set_from_tarski [Union(Union(Union(L)))]) b3;
+  show pr(s)(L) set by use (HeredityAx [pr(s)(L), Union(Union(Union(Union(L))))]) (andI (subI sub) b4);
+qed;
+
+lemma lem_dunaev_pair_set_iff : forall A B. (A, B) set <--> A set /\ B set
+proof
+  take A B;
+  have f : (A, B) set --> A set /\ B set proof
+    assume h : (A, B) set;
+    have p1 : pr1((A, B)) set by rewrite [eqSym (unfold def_first_projection [(A, B)])] (use (lem_tagged_projection_set [set1, (A, B)]) h);
+    have p2 : pr2((A, B)) set by rewrite [eqSym (unfold def_second_projection [(A, B)])] (use (lem_tagged_projection_set [set2, (A, B)]) h);
+    have a : A set by rewrite [thm_dunaev_first_projection [A, B]] p1;
+    have b : B set by rewrite [thm_dunaev_second_projection [A, B]] p2;
+    show A set /\ B set by andI a b;
+  qed;
+  show (A, B) set <--> A set /\ B set by iff f (lem_dunaev_pair_set [A, B]);
+qed;
+
+lemma lem_value_at_proper_class : forall F a. a proper --> F(a) = V
+proof
+  take F a; assume h : a proper;
+  note ns = fwd (unfold def_is_proper_class [a]) h;
+  have np : (exists s. (a, s) in F) --> Bot proof
+    assume ex : exists s. (a, s) in F;
+    obtain i where m : (a, i) in F by ex;
+    show Bot by negE ns (andE1 (fwd (lem_dunaev_pair_set_iff [a, i]) (in_set m)));
+  qed;
+  show F(a) = V by eqTrans (unfold def_value_at_arg [F, a]) (use (if_false {exists s. (a, s) in F} [Union({s | (a, s) in F}), V]) (negI np));
+qed;
+
+lemma lem_von_neumann_stage_at_on : (VStageGraph)(On) = V
+proof
+  show (VStageGraph)(On) = V by use (lem_value_at_proper_class [VStageGraph, On]) thm_burali_forti_on_proper;
+qed;
+
+# ---- mktd1/theories/proper_universe.mktd1 ----
+# Every set-sized subclass of a proper tight class belongs to it; induction equates the class to V.
+section "Proper tight classes and universes";
+
+lemma lem_proper_tight_class_is_universal : forall U. U proper /\ Tight(U) --> U = V
+proof
+  take U; assume h : U proper /\ Tight(U);
+  note ns = fwd (unfold def_is_proper_class [U]) (andE1 h);
+  have cl : forall x. x in V n+ Pow(U) --> x in U proof
+    take x; assume hx : x in V n+ Pow(U);
+    note both = andE2 (fwd (elem def_binary_intersection [V, Pow(U)] [x]) hx);
+    note sub = andE2 (fwd (elem def_power_class [U] [x]) (andE2 both));
+    note sx = in_set (andE1 both);
+    have ni : U <= x --> Bot proof
+      assume inj : U <= x;
+      show Bot by negE ns (use (use (thm_set_from_injection_into_set [U, x]) inj) sx);
+    qed;
+    have sm : x < U by bwd (unfold def_card_less [x, U]) (negI ni);
+    show x in U by fwd (use (inst (fwd (unfold def_tight_class [U]) (andE2 h)) [x]) sub) sm;
+  qed;
+  have vs : V c= U by use (thm_transitive_class_induction [V, U]) (andI v_universe_lemma_2_transitive (subI cl));
+  have us : forall x. x in U --> x in V proof
+    take x; assume xu : x in U;
+    show x in V by use (thm_set_in_universal_class [x]) (in_set xu);
+  qed;
+  show U = V by eqI (subI us) vs;
+qed;
+
+lemma lem_proper_universe_eq_von_neumann_stage : forall U. U proper /\ U class-universe --> NonemptyLimitOrd(U n+ On) /\ U = (VStageGraph)(U n+ On)
+proof
+  take U; assume h : U proper /\ U class-universe;
+  note pre = andE2 (fwd (unfold def_class_universe [U]) (andE2 h));
+  note tg = andE2 (andE2 (andE1 (fwd (unfold def_class_preuniverse [U]) pre)));
+  have eqV : U = V by use (lem_proper_tight_class_is_universal [U]) (andI (andE1 h) tg);
+  have s1 : forall x. x in U n+ On --> x in On proof
+    take x; assume m : x in U n+ On;
+    show x in On by andE2 (andE2 (fwd (elem def_binary_intersection [U, On] [x]) m));
+  qed;
+  have s2 : forall x. x in On --> x in U n+ On proof
+    take x; assume m : x in On;
+    note sx = in_set m;
+    have xu : x in U by rewrite [eqSym eqV] (use (thm_set_in_universal_class [x]) sx);
+    show x in U n+ On by bwd (elem def_binary_intersection [U, On] [x]) (andI sx (andI xu m));
+  qed;
+  have tr : U n+ On = On by eqI (subI s1) (subI s2);
+  have st : U = (VStageGraph)(U n+ On) by rewrite [eqSym tr] (eqTrans eqV (eqSym lem_von_neumann_stage_at_on));
+  show NonemptyLimitOrd(U n+ On) /\ U = (VStageGraph)(U n+ On) by andI (use (thm_universe_inter_on_is_limit_ordinal [U]) (andE2 h)) st;
+qed;
+
+# ---- mktd1/theories/empty_recursion_approximation.mktd1 ----
+# The empty graph is a recursion approximation on zero for every generator.
+section "Empty recursion approximation";
+
+lemma thm_empty_recursion_approximation : forall G. ApproxOn(G, 0, 0)
+proof
+  have nd : forall x. x in Dom(0) --> Bot proof
+    take x; assume d : x in Dom(0);
+    obtain y where m : (x, y) in 0 by andE2 (fwd (elem def_big_domain [0] [x]) d);
+    show Bot by negE (thm_not_in_emptyset [(x, y)]) m;
+  qed;
+  have c1 : forall x. x in Dom(0) --> 0(x) set --> exists! y. (x, y) in 0 proof
+    take x; assume d : x in Dom(0);
+    show 0(x) set --> exists! y. (x, y) in 0 by botE (use (inst nd [x]) d);
+  qed;
+  have c2 : forall x. x in Dom(0) --> 0(x) proper --> forall b. (x, b) in 0 --> b singleton proof
+    take x; assume d : x in Dom(0);
+    show 0(x) proper --> forall b. (x, b) in 0 --> b singleton by botE (use (inst nd [x]) d);
+  qed;
+  have c3 : forall z. z in 0 --> exists a b. a set /\ b set /\ z = (a, b) proof
+    take z; assume m : z in 0;
+    show exists a b. a set /\ b set /\ z = (a, b) by botE (negE (thm_not_in_emptyset [z]) m);
+  qed;
+  have c4 : forall x. x in Dom(0) --> 0(x) set proof
+    take x; assume d : x in Dom(0); show 0(x) set by botE (use (inst nd [x]) d);
+  qed;
+  note fam = bwd (unfold def_family [0]) (andI (bwd (unfold def_has_concentrated_values [0]) c1) (andI (bwd (unfold def_flat_values [0]) c2) (bwd (unfold def_pure_graph [0]) c3)));
+  note es = in_set (andE1 (fwd (unfold def_inductive_class [omega]) thm_omega_inductive));
+  note fn0 = bwd (unfold def_set_function [0]) (andI (bwd (unfold def_class_function [0]) (andI fam (bwd (unfold def_is_set_valued [0]) c4))) es);
+  have s : forall x. x in Dom(0) --> x in 0 proof
+    take x; assume d : x in Dom(0); show x in 0 by botE (use (inst nd [x]) d);
+  qed;
+  have de : Dom(0) = 0 by eqI (subI s) (thm_empty_set_is_subclass [Dom(0)]);
+  have dOn : Dom(0) in On by rewrite [eqSym de] (use (thm_set_ord_to_in_on [0]) (andI es thm_emptyset_is_ordinal));
+  take G;
+  have law : forall B X. B in Dom(0) /\ X = Restrict(0, B) --> 0(B) = G(X) proof
+    take B X; assume h : B in Dom(0) /\ X = Restrict(0, B);
+    show 0(B) = G(X) by botE (use (inst nd [B]) (andE1 h));
+  qed;
+  show ApproxOn(G, 0, 0) by bwd (unfold def_approximation_on [G, 0, 0]) (andI (bwd (unfold def_transfinite_approximation [G, 0]) (andI fn0 (andI dOn law))) de);
 qed;
