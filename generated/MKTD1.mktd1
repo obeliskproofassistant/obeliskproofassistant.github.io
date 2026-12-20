@@ -1,0 +1,245 @@
+theory MKTD1;
+# The part of the MKTD1 library written as source text (PLAN 12, #8480), in the order of the
+# library chain (mktd1/library/foundations.ML); the rest of the library is still SML.
+# ---- mktd1/theories/universal_class_size.mktd1 ----
+# Cantor's diagonal argument for the universal class. If g injected V into a set B, the subset D of B
+# holding y exactly when y is outside every x with g(x) = y would contain g(D) exactly when it does not.
+section "Size of the universal class";
+abbrevTerm D := {y | y in B /\ forall x. x in V --> g(x) = y --> ~ (y in x)};
+
+lemma thm_set_less_than_universal_class : forall B. B in V --> B < V
+proof
+  take B; assume b : B in V;
+  have c : V <= B --> Bot proof
+    assume l : V <= B;
+    obtain g where w : g:V -> B /\ g injective by fwd (unfold def_card_less_eq [V, B]) l;
+    have m : (g class-function /\ Dom(g) = V) /\ g[V] c= B by fwd (unfold def_class_map [g, V, B]) (andE1 w);
+    note dom = eqSub2 (andE2 (andE1 m));
+    note one = use (lem_injective_values [g]) (andE2 w);
+    note sv = fwd (unfold def_is_set_valued [g]) (andE2 (fwd (unfold def_class_function [g]) (andE1 (andE1 m))));
+    have s : forall y. y in D --> y in B proof take y; assume i : y in D; show y in B by andE1 (andE2 (fwd (compr [D] [y]) i)); qed;
+    have dV : D in V by bwd (elem def_universal_class [] [D]) (andI (use (HeredityAx [D, B]) (andI (subI s) (andE1 (fwd (elem def_universal_class [] [B]) b)))) top);
+    have dd : D in Dom(g) by subE dom dV;
+    have sg : g(D) set by use (sv [D]) dd;
+    have e : g(D) = g(D) by refl [g(D)];
+    have gB : g(D) in B by subE (andE2 m) (bwd (elem def_relational_image [g, V] [g(D)]) (andI sg (exI {exists a. a in V /\ g(a) = g(D)} [D] (andI dV e))));
+    have o : g(D) in D --> Bot proof
+      assume i : g(D) in D;
+      show Bot by negE (use (use (inst (andE2 (andE2 (fwd (compr [D] [g(D)]) i))) [D]) dV) e) i;
+    qed;
+    have a : forall x. x in V --> g(x) = g(D) --> ~ (g(D) in x) proof
+      take x; assume xV : x in V; assume q : g(x) = g(D);
+      have n : g(D) in x --> Bot proof
+        assume i : g(D) in x;
+        have xd : x = D by use (one [x, D]) (andI (andI (subE dom xV) dd) q);
+        show Bot by use o (subE (eqSub1 xd) i);
+      qed;
+      show ~ (g(D) in x) by negI n;
+    qed;
+    show Bot by use o (bwd (compr [D] [g(D)]) (andI sg (andI gB a)));
+  qed;
+  show B < V by bwd (unfold def_card_less [B, V]) (negI c);
+qed;
+
+# ---- mktd1/theories/universal_class_cardinality.mktd1 ----
+# The cardinality of the universal class is On, so On is a cardinal class.
+section "Cardinality of the universal class";
+abbrevTerm SV := {a | a in On /\ V <= a};
+
+lemma thm_cardinality_of_universal_class : |V| = On
+proof
+  note d = unfold def_cardinality [V];
+  have sub1 : forall x. x in On n+ Inter(SV) --> x in On proof
+    take x; assume h : x in On n+ Inter(SV);
+    show x in On by andE1 (andE2 (fwd (elem def_binary_intersection [On, Inter(SV)] [x]) h));
+  qed;
+  have sub2 : forall x. x in On --> x in On n+ Inter(SV) proof
+    take x; assume hx : x in On;
+    have vac : forall y. y in SV --> x in y proof
+      take y; assume hy : y in SV;
+      note u = fwd (compr [SV] [y]) hy;
+      have yV : y in V by use (thm_set_in_universal_class [y]) (andE1 u);
+      have notLe : ~ (V <= y) by fwd (unfold def_card_less [y, V]) (use (thm_set_less_than_universal_class [y]) yV);
+      show x in y by botE (negE notLe (andE2 (andE2 u))) {x in y};
+    qed;
+    have hi : x in Inter(SV) by bwd (elem def_unary_intersection [SV] [x]) (andI (in_set hx) vac);
+    show x in On n+ Inter(SV) by bwd (elem def_binary_intersection [On, Inter(SV)] [x]) (andI (in_set hx) (andI hx hi));
+  qed;
+  have eq : On n+ Inter(SV) = On by bwd (unfold def_class_eq [On n+ Inter(SV), On]) (andI (subI sub1) (subI sub2));
+  show |V| = On by eqTrans d eq;
+qed;
+
+lemma thm_ordinals_cardinal : Card(On)
+proof
+  show Card(On) by bwd (unfold def_is_cardinal [On]) (exI {exists K. |K| = On} [V] thm_cardinality_of_universal_class);
+qed;
+
+# ---- mktd1/theories/type_conditionals.mktd1 ----
+# The conditionals over types (#8183). In MKTD1 a type is a class and Bool is {T, F}, so the
+# conditional of types is the class conditional (rule IfDef), and each Boolean value has its own
+# theorem; the selected element lies in the selected type. MKTD3 proves the same rules.
+section "Conditionals over types";
+
+lemma thm_simple_conditional_true : forall A B. IF T THEN A ELSE B FI = A
+proof take A B; show IF T THEN A ELSE B FI = A by use (if_true {T} [A, B]) top; qed;
+
+lemma thm_simple_conditional_false : forall A B. IF F THEN A ELSE B FI = B
+proof take A B; show IF F THEN A ELSE B FI = B by use (if_false {F} [A, B]) not_bot; qed;
+
+lemma thm_dependent_conditional_true : forall x y X Y. x in X --> IF T THEN x ELSE y FI in IF T THEN X ELSE Y FI
+proof
+  take x y X Y; assume h : x in X;
+  have e : IF T THEN x ELSE y FI = x by use (if_true {T} [x, y]) top;
+  have t : IF T THEN X ELSE Y FI = X by use (if_true {T} [X, Y]) top;
+  show IF T THEN x ELSE y FI in IF T THEN X ELSE Y FI by rewrite [e, t] h;
+qed;
+
+lemma thm_dependent_conditional_false : forall x y X Y. y in Y --> IF F THEN x ELSE y FI in IF F THEN X ELSE Y FI
+proof
+  take x y X Y; assume h : y in Y;
+  have e : IF F THEN x ELSE y FI = y by use (if_false {F} [x, y]) not_bot;
+  have t : IF F THEN X ELSE Y FI = Y by use (if_false {F} [X, Y]) not_bot;
+  show IF F THEN x ELSE y FI in IF F THEN X ELSE Y FI by rewrite [e, t] h;
+qed;
+
+# ---- mktd1/theories/universal_class_tightness.mktd1 ----
+# Tightness at V splits into Cantor's inequality for sets and the global assertion that every
+# proper class admits an injection from all sets.
+section "Tightness of the universal class";
+
+lemma thm_universal_tightness_iff_proper_class_injections : Tight(V) <--> (forall B. B proper --> V <= B)
+proof
+  have s : forall B x. x in B --> x in V proof
+    take B x; assume m : x in B; show x in V by use (thm_set_in_universal_class [x]) (in_set m); qed;
+  have n : Tight(V) --> (forall B. B proper --> V <= B) proof
+    assume t : Tight(V);
+    show forall B. B proper --> V <= B proof
+      take B; assume p : B proper;
+      have c : ~ (V <= B) --> V <= B proof
+        assume q : ~ (V <= B);
+        have m : B in V by fwd (use (inst (fwd (unfold def_tight_class [V]) t) [B]) (subI (s [B]))) (bwd (unfold def_card_less [B, V]) q);
+        show V <= B by botE (negE (fwd (unfold def_is_proper_class [B]) p) (in_set m)) {V <= B};
+      qed;
+      show V <= B by classical c;
+    qed;
+  qed;
+  have u : (forall B. B proper --> V <= B) --> Tight(V) proof
+    assume g : forall B. B proper --> V <= B;
+    have w : forall B. B c= V --> (B < V <--> B in V) proof
+      take B; assume b : B c= V;
+      have i : B < V --> B in V proof
+        assume l : B < V;
+        have y : B set --> B in V by thm_set_in_universal_class [B];
+        have z : ~ (B set) --> B in V proof
+          assume k : ~ (B set);
+          show B in V by botE (negE (fwd (unfold def_card_less [B, V]) l) (use (g [B]) (bwd (unfold def_is_proper_class [B]) k))) {B in V};
+        qed;
+        show B in V by cases y z;
+      qed;
+      show B < V <--> B in V by iff i (thm_set_less_than_universal_class [B]);
+    qed;
+    show Tight(V) by bwd (unfold def_tight_class [V]) w;
+  qed;
+  show Tight(V) <--> (forall B. B proper --> V <= B) by iff n u;
+qed;
+
+lemma thm_universal_tightness_implies_ordinal_injection : Tight(V) --> V <= On
+proof
+  assume t : Tight(V);
+  show V <= On by use (inst (fwd thm_universal_tightness_iff_proper_class_injections t) [On]) thm_burali_forti_on_proper;
+qed;
+
+# ---- mktd1/theories/unordered_set_pair.mktd1 ----
+# Sethood and the membership law of the unordered pair of two sets; the singleton {a} is {a,a}.
+section "Unordered pairs";
+
+lemma thm_unordered_set_pair : forall a b. a set /\ b set --> {a,b} set /\ (forall z. z in {a,b} <--> z = a \/ z = b)
+proof
+  take a b; assume h : a set /\ b set;
+  have l : forall z. z in {a,b} <--> z = a \/ z = b proof
+    take z;
+    have f : z in {a,b} --> z = a \/ z = b proof
+      assume m : z in {a,b}; show z = a \/ z = b by andE2 (fwd (elem def_unordered_pair [a, b] [z]) m); qed;
+    have g : z = a \/ z = b --> z in {a,b} proof
+      assume o : z = a \/ z = b;
+      # membership also needs z set: carried along the equality of each alternative
+      have x : z = a --> z set proof assume e : z = a; show z set by rewrite [e] (andE1 h); qed;
+      have y : z = b --> z set proof assume e : z = b; show z set by rewrite [e] (andE2 h); qed;
+      show z in {a,b} by bwd (elem def_unordered_pair [a, b] [z]) (andI (orE o x y) o);
+    qed;
+    show z in {a,b} <--> z = a \/ z = b by iff f g;
+  qed;
+  show {a,b} set /\ (forall z. z in {a,b} <--> z = a \/ z = b) by andI (use (PairSetAx [a, b]) h) l;
+qed;
+
+lemma thm_singleton_is_set : forall a. a set --> {a} set
+proof
+  take a; assume h : a set;
+  show {a} set by rewrite [eqSym (thm_upair_diag_eq_singleton [a])] (andE1 (use (thm_unordered_set_pair [a, a]) (andI h h)));
+qed;
+
+# ---- mktd1/theories/unordered_pair_members.mktd1 ----
+# Members of the unordered pair {a,b}: a component that is a set is a member; a member is a component.
+section "Members of unordered pairs";
+
+lemma lem_upair_member_left : forall a b. a set --> a in {a,b}
+proof
+  take a b; assume h : a set;
+  show a in {a,b} by bwd (elem def_unordered_pair [a, b] [a]) (andI h (orI1 {a = b} (refl [a])));
+qed;
+
+lemma lem_upair_member_right : forall a b. b set --> b in {a,b}
+proof
+  take a b; assume h : b set;
+  show b in {a,b} by bwd (elem def_unordered_pair [a, b] [b]) (andI h (orI2 {b = a} (refl [b])));
+qed;
+
+lemma lem_upair_member_cases : forall a b z. z in {a,b} --> z = a \/ z = b
+proof
+  take a b z; assume m : z in {a,b};
+  show z = a \/ z = b by andE2 (fwd (elem def_unordered_pair [a, b] [z]) m);
+qed;
+
+# ---- mktd1/theories/kuratowski_injectivity.mktd1 ----
+# The Kuratowski pair opairK(a,b) = {{a,a},{a,b}} of two sets determines its components.
+section "Kuratowski pairs";
+
+lemma lem_kuratowski_pair_injective : forall a b c d. (a set /\ b set) /\ (c set /\ d set) --> opairK(a,b) = opairK(c,d) --> a = c /\ b = d
+proof
+  take a b c d; assume h : (a set /\ b set) /\ (c set /\ d set); assume e : opairK(a,b) = opairK(c,d);
+  # each member of {{x,x},{x,y}} has the member x, and its members are x or y
+  have f : forall x y z. x set --> z in {{x,x},{x,y}} --> x in z proof
+    take x y z; assume s : x set; assume m : z in {{x,x},{x,y}};
+    have p : z = {x,x} --> x in z proof assume i : z = {x,x}; show x in z by rewrite [i] (use (lem_upair_member_left [x, x]) s); qed;
+    have q : z = {x,y} --> x in z proof assume i : z = {x,y}; show x in z by rewrite [i] (use (lem_upair_member_left [x, y]) s); qed;
+    show x in z by orE (use (lem_upair_member_cases [{x,x}, {x,y}, z]) m) p q;
+  qed;
+  have g : forall x y z t. z in {{x,x},{x,y}} --> t in z --> t = x \/ t = y proof
+    take x y z t; assume m : z in {{x,x},{x,y}}; assume n : t in z;
+    have p : z = {x,x} --> t = x \/ t = y proof
+      assume i : z = {x,x}; have k : t in {x,x} by rewrite [eqSym i] n;
+      show t = x \/ t = y by orI1 {t = y} (orE (use (lem_upair_member_cases [x, x, t]) k) (id {t = x}) (id {t = x}));
+    qed;
+    have q : z = {x,y} --> t = x \/ t = y proof
+      assume i : z = {x,y}; have k : t in {x,y} by rewrite [eqSym i] n;
+      show t = x \/ t = y by use (lem_upair_member_cases [x, y, t]) k;
+    qed;
+    show t = x \/ t = y by orE (use (lem_upair_member_cases [{x,x}, {x,y}, z]) m) p q;
+  qed;
+  have sa : a set by andE1 (andE1 h); have sb : b set by andE2 (andE1 h);
+  have sc : c set by andE1 (andE2 h); have sd : d set by andE2 (andE2 h);
+  have pq : {{a,a},{a,b}} = {{c,c},{c,d}} by eqTrans (eqSym (unfold def_kuratowski_pair [a, b])) (eqTrans e (unfold def_kuratowski_pair [c, d]));
+  have u : {c,c} in {{a,a},{a,b}} by rewrite [pq] (use (lem_upair_member_left [{c,c}, {c,d}]) (andE1 (use (thm_unordered_set_pair [c, c]) (andI sc sc))));
+  have v : {a,b} in {{c,c},{c,d}} by rewrite [eqSym pq] (use (lem_upair_member_right [{a,a}, {a,b}]) (andE1 (use (thm_unordered_set_pair [a, b]) (andI sa sb))));
+  have w : {c,d} in {{a,a},{a,b}} by rewrite [pq] (use (lem_upair_member_right [{c,c}, {c,d}]) (andE1 (use (thm_unordered_set_pair [c, d]) (andI sc sd))));
+  have ac : a = c by orE (use (lem_upair_member_cases [c, c, a]) (use (use (f [a, b, {c,c}]) sa) u)) (id {a = c}) (id {a = c});
+  have bo : b = c \/ b = d by use (use (g [c, d, {a,b}, b]) v) (use (lem_upair_member_right [a, b]) sb);
+  have dao : d = a \/ d = b by use (use (g [a, b, {c,d}, d]) w) (use (lem_upair_member_right [c, d]) sd);
+  have db : d = b --> b = d proof assume j : d = b; show b = d by eqSym j; qed;
+  have bc : b = c --> b = d proof
+    assume i : b = c;
+    have da : d = a --> b = d proof assume j : d = a; show b = d by eqTrans i (eqTrans (eqSym ac) (eqSym j)); qed;
+    show b = d by orE dao da db;
+  qed;
+  show a = c /\ b = d by andI ac (orE bo bc (id {b = d}));
+qed;
