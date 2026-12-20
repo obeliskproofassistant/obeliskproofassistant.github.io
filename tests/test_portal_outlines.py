@@ -67,7 +67,10 @@ class TestPortalOutlines(unittest.TestCase):
                             self.assertEqual(outline_frame(frame).url.split("#")[-1], target_id)
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
-                        self.assertTrue(viewer.locator("#outline-text").get_attribute("href").endswith(
+                        downloads = viewer.locator("#outline-downloads a[download]")
+                        formats = ["obt", "html", "pdf"] if selected == "MKTD1" else ["mktd3", "obt", "html", "pdf"]
+                        self.assertEqual(downloads.all_inner_texts(), formats)
+                        self.assertTrue(downloads.nth(formats.index("obt")).get_attribute("href").endswith(
                             selected + ".obt"))
                     viewer.get_by_role("button", name="MKTD3 outline", exact=True).click()
                     frame.locator('body[data-theory="MKTD3"]').wait_for()
@@ -86,7 +89,7 @@ class TestPortalOutlines(unittest.TestCase):
                     with browser.new_page(java_script_enabled=False) as standalone:
                         standalone.goto(outline_frame(frame).url)
                         self.assertTrue(standalone.get_by_role("heading", name=theory + " outline").is_visible())
-                        self.assertTrue(standalone.get_by_role("link", name="Download").is_visible())
+                        self.assertTrue(standalone.get_by_role("link", name="obt", exact=True).is_visible())
                     link.click()
                     page.wait_for_url(destination)
                     self.assertEqual(len(page.frames), 1)

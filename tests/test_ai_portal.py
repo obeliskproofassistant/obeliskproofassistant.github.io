@@ -67,7 +67,7 @@ class TestAIPortal(unittest.TestCase):
 
     def test_ai_portal_reports_trusted_kernels_and_architectural_boundaries(self):
         content = self.contents[CANONICAL_PAGE]
-        for identifier in ("program/newchecker/", "dependent_typechecker.ML", "dependent_eval.ML",
+        for identifier in ("program/mktd1/kernel/", "dependent_typechecker.ML", "dependent_eval.ML",
                            "verified_theorems.ML", "NBGCompiler.typeCheck"):
             self.assertIn(identifier, content)
         self.assertIn("browser REPL", content)
