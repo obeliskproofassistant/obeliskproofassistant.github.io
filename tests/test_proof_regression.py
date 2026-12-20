@@ -44,6 +44,8 @@ class TestProofRegression(unittest.TestCase):
             section.read_text(encoding="utf-8")
             for section in sorted(Path(SITE_DIR, "MKTD1/sections").glob("sec-*.html")))
         cls.gen_entries_html += cls.gen_sections_html
+        # [WHY] set_theory_prover #8434: a section page states an entry; its other fields are on the entry's own page
+        cls.definition_html = Path(SITE_DIR, "MKTD1/definitions/def_empty_set.html").read_text(encoding="utf-8")
 
     def test_ml_generated_entries_and_db_policy(self):
         """MKTD1/entries.html and generated/theory_db.json must be ML-generated with Unicode default, table-inside-a-table, and algorithmic links for all tokens."""
@@ -55,7 +57,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('class="external-row"', self.gen_entries_html)
         self.assertIn('class="internal-entity-table"', self.gen_entries_html)
         self.assertIn('class="sym-link"', self.gen_entries_html)
-        self.assertIn(r'\href{../symbols/', self.gen_entries_html)
+        self.assertIn(r'\href{../symbols/', self.definition_html)
         self.assertIn('id="label-class-comprehension"', self.gen_entries_html)
         for tok in ("𝛂", "𝛃", "⟦", "⟧", "(", ")", "{", "}", "x", "A"):
             self.assertIn(f'>{tok}</a>', self.gen_entries_html, f"Token {tok!r} must be clickable in MKTD1/entries.html")
@@ -444,7 +446,7 @@ class TestProofRegression(unittest.TestCase):
         def_empty_block = self.gen_sections_html[idx:idx + 3000]
         self.assertRegex(def_empty_block,
                          r'<span class="ansi-light-yellow"><span id="binding-[0-9-]+">x</span>')
-        self.assertIn('<span class="metalevel-badge"', def_empty_block)
+        self.assertIn('<span class="metalevel-badge"', self.definition_html)
         # Personal symbol pages for distinct symbols
         sym_dir = os.path.join(SITE_DIR, "MKTD1", "symbols")
         for page in (
@@ -470,11 +472,9 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
     def test_example_b_sml_kernel_ast_and_schema_of_types(self):
-        """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula across 3 notations."""
-        self.assertEqual(
-            self.gen_entries_html.count('<th class="field-name">Schema of Types (Unicode)</th>'),
-            len(self.gen_db["entries"]),
-        )
+        """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula across 3 notations, on the entry's own page."""
+        self.assertNotIn('<th class="field-name">Schema of Types', self.gen_entries_html)
+        self.assertEqual(self.gen_entries_html.count('class="sym-link record-link"'), len(self.gen_db["entries"]))
         idx = self.gen_sections_html.find('id="axm_prop_weakening"')
         self.assertGreaterEqual(idx, 0)
         a01_block = self.gen_sections_html[idx:idx + 35000]
@@ -488,9 +488,9 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
         # [WHY] the row prints the kernel proof value (types/entry_proofs.ML), not a typed-in string
         self.assertIn('PA1_prf', a01_content)
-        self.assertIn('<th class="field-name">Schema of Types (Unicode)</th>', a01_block)
-        self.assertIn('<th class="field-name">Schema of Types (LaTeX)</th>', a01_block)
-        self.assertIn('<th class="field-name">Schema of Types (ASCII)</th>', a01_block)
+        self.assertIn('<th class="field-name">Schema of Types (Unicode)</th>', a01_content)
+        self.assertIn('<th class="field-name">Schema of Types (LaTeX)</th>', a01_content)
+        self.assertIn('<th class="field-name">Schema of Types (ASCII)</th>', a01_content)
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertTrue(by_name["axm_prop_weakening"]["prf_constructor"].startswith("PA1_prf"))
         self.assertEqual(
@@ -566,7 +566,7 @@ class TestProofRegression(unittest.TestCase):
                 for stamp in (revision, f"<code>{build['commit']}</code>", build["datetime_display"]):
                     if stamp.encode() in content:
                         self.fail(f"{page.relative_to(SITE_DIR)} embeds the build stamp {stamp}")
-        self.assertIn("program/mktd1/library/entries.ML:", self.gen_entries_html)
+        self.assertIn("program/mktd1/library/entries.ML:", self.definition_html)
         self.assertNotIn("github.com/georgydunaev/set_theory_prover", self.gen_entries_html)
 
         # W6: Changelog artifact and page

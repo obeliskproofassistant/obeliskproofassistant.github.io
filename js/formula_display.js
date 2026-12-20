@@ -47,6 +47,22 @@ for (const button of document.querySelectorAll('button[data-hide-format]')) {
 // local file and for a very long proof, (...) is an ordinary link to that page.
 const LONG_PROOF = 500000;  // characters of the page
 
+// Prepare a part of the fetched page at url for this page: links keep their targets, ids get a prefix.
+function moveTo(part, page, url, prefix) {
+  const tips = page.querySelectorAll('.sym-tips span');
+  for (const anchor of part.querySelectorAll('a[href]')) {
+    const href = anchor.getAttribute('href');
+    if (anchor.dataset.tip) anchor.title = tips[anchor.dataset.tip]?.textContent ?? '';
+    if (href.startsWith('#') && part.querySelector('#' + CSS.escape(href.slice(1)))) {
+      anchor.setAttribute('href', '#' + prefix + href.slice(1));
+      anchor.target = '_self';
+    } else {
+      anchor.href = new URL(href, url).href;
+    }
+  }
+  for (const element of part.querySelectorAll('[id]')) element.id = prefix + element.id;
+}
+
 async function unfoldProof(link) {
   const response = await fetch(link.href);
   if (!response.ok) throw new Error(response.statusText);
@@ -56,19 +72,7 @@ async function unfoldProof(link) {
   const proof = page.getElementById('proof');
   if (!proof) throw new Error('no proof on the page');
   const row = link.closest('.ol-proof');
-  const prefix = row.parentElement.id + '--';
-  const tips = page.querySelectorAll('.sym-tips span');
-  for (const anchor of proof.querySelectorAll('a[href]')) {
-    const href = anchor.getAttribute('href');
-    if (anchor.dataset.tip) anchor.title = tips[anchor.dataset.tip]?.textContent ?? '';
-    if (href.startsWith('#') && proof.querySelector('#' + CSS.escape(href.slice(1)))) {
-      anchor.setAttribute('href', '#' + prefix + href.slice(1));
-      anchor.target = '_self';
-    } else {
-      anchor.href = new URL(href, response.url).href;
-    }
-  }
-  for (const element of proof.querySelectorAll('[id]')) element.id = prefix + element.id;
+  moveTo(proof, page, response.url, row.parentElement.id + '--');
   proof.removeAttribute('id');
   const body = document.createElement('div');
   body.className = 'ol-proof-body';
@@ -124,4 +128,32 @@ document.addEventListener('click', event => {
   }
   link.after(open);
   link.setAttribute('aria-expanded', 'true');
+});
+
+// Section pages: a click on "All fields" shows the record from its own page in the row; "Fewer fields"
+// shows the short row again. Otherwise the link leads to that page.
+async function openRecord(link) {
+  const response = await fetch(link.href);
+  if (!response.ok) throw new Error(response.statusText);
+  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const record = page.querySelector('.internal-entity-table');
+  if (!record) throw new Error('no record on the page');
+  const short = link.closest('.internal-entity-table');
+  moveTo(record, page, response.url, link.closest('.external-row').id + '--');
+  const full = document.importNode(record, true);
+  const fold = document.createElement('button');
+  fold.type = 'button';
+  fold.textContent = 'Fewer fields';
+  fold.addEventListener('click', () => { full.replaceWith(short); link.focus(); });
+  full.createCaption().append(fold);
+  short.replaceWith(full);
+  fold.focus();
+  window.MathJax?.typesetPromise?.([full]);
+}
+
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('a.record-link');
+  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openRecord(link).catch(() => { location.href = link.href; });
 });
