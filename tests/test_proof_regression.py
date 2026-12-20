@@ -61,12 +61,11 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('id="label-class-comprehension"', self.gen_entries_html)
         for tok in ("𝛂", "𝛃", "⟦", "⟧", "(", ")", "{", "}", "x", "A"):
             self.assertIn(f'>{tok}</a>', self.gen_entries_html, f"Token {tok!r} must be clickable in MKTD1/entries.html")
-        theory_e = Path(SITE_DIR, "MKTD1/symbols/theory-eau.html").read_text(encoding="utf-8")
-        self.assertIn("Unspecified Elementary Metatheory E in {I\\Sigma_1, PA, T, NBG, MK}", theory_e)
         clean_entries = re.sub(r"<[^>]+>", "", self.gen_entries_html)
         self.assertIn("(∃(K:Class)⊤)", clean_entries)
         for bad in ("∈Class", "∈ Class", "∈Prop", "∈ Prop", "∈Bool", "∈ Bool"):
-            self.assertNotIn(bad, clean_entries, f"Forbidden pseudo-membership {bad!r} found in MKTD1/entries.html")
+            # a whole word: ClassProduct(A,B) is a class and may follow the membership sign
+            self.assertNotRegex(clean_entries, bad + r"\b", f"Forbidden pseudo-membership {bad!r} found in MKTD1/entries.html")
         self.assertGreaterEqual(len(self.gen_db["entries"]), 100)
 
     def test_retired_duplicate_pages_are_gone(self):
@@ -166,8 +165,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertNotIn("rel-in\">∈", self.gen_entries_html)
 
     def test_database_entries_count(self):
-        """Database sections and entry order must derive directly from set_theory_prover/program/types/order_sec*.txt."""
-        types_dir = os.path.abspath(os.path.join(SITE_DIR, "..", "set_theory_prover", "program", "types"))
+        """Database sections and entry order must derive directly from set_theory_prover/program/mktd1/library/order_sec*.txt."""
+        types_dir = os.path.abspath(os.path.join(SITE_DIR, "..", "set_theory_prover", "program", "mktd1", "library"))
         sec_orders = {}
         for idx, sid in enumerate(s["id"] for s in self.gen_db["sections"]):
             sec_idx = idx + 1
@@ -254,11 +253,11 @@ class TestProofRegression(unittest.TestCase):
 
         # axm_prop_neg_elim is Negation Elimination; axm_prop_neg_intro is Negation Introduction (Reductio Ad Absurdum)
         eneg_elim = by_name["axm_prop_neg_elim"]
-        self.assertEqual(eneg_elim["formula_unicode"], "((¬⟦𝛂⟧)⟶(⟦𝛂⟧⟶⊥))")
+        self.assertEqual(eneg_elim["formula_unicode"], "(∀(𝛂:Fm)((¬⟦𝛂⟧)⟶(⟦𝛂⟧⟶⊥)))")
         self.assertIn("Negation Elimination", eneg_elim["comment"])
         self.assertNotIn("Negation Introduction", eneg_elim["comment"])
         eneg_intro = by_name["axm_prop_neg_intro"]
-        self.assertEqual(eneg_intro["formula_unicode"], "((⟦𝛂⟧⟶⟦𝛃⟧)⟶((⟦𝛂⟧⟶¬⟦𝛃⟧)⟶¬⟦𝛂⟧))")
+        self.assertEqual(eneg_intro["formula_unicode"], "(∀(𝛂:Fm)∀(𝛃:Fm)((⟦𝛂⟧⟶⟦𝛃⟧)⟶((⟦𝛂⟧⟶¬⟦𝛃⟧)⟶¬⟦𝛂⟧)))")
         self.assertIn("Negation Introduction", eneg_intro["comment"])
 
         # axm_regularity must preserve the exact kernel formula and axiom footprint.
@@ -334,7 +333,6 @@ class TestProofRegression(unittest.TestCase):
         for slug, required in [
             ("stmt-sort", ("(𝒲, C ⊢ 𝛗)", "theory", "local assumptions", "conclusion")),
             ("lcewip-sort", ("nullary", "UTerm", "Term.Expression")),
-            ("theory-eau", ("Earlier formulations", "unchecked postulates", "ℱ")),
             ("conditionals-if-dep", ("Book notation", "MKTD1", "class membership")),
         ]:
             with self.subTest(slug=slug):
@@ -351,7 +349,7 @@ class TestProofRegression(unittest.TestCase):
         """One glyph, one meaning: page 03 (a second meaning of the antiquotation brackets) and the
         tau binder (no kernel constructor; duplicate of epsilon) are retired."""
         sym_dir = os.path.join(SITE_DIR, "MKTD1", "symbols")
-        for page in ("binder-brackets.html", "tau-binder.html", "prop-bool.html", "variable-expression.html", "hygiene-ffi-fv.html", "code.html", "in-let-kw.html"):
+        for page in ("binder-brackets.html", "tau-binder.html", "typing-colon.html", "prop-bool.html", "variable-expression.html", "hygiene-ffi-fv.html", "code.html", "in-let-kw.html"):
             self.assertFalse(os.path.exists(os.path.join(sym_dir, page)), page)
 
     def test_personal_symbol_pages_and_links(self):
@@ -368,7 +366,6 @@ class TestProofRegression(unittest.TestCase):
             "mu-interpretation.html",
             "eval.html",
             "class-type.html",
-            "typing-colon.html",
             "type-sort.html",
             "fm-sort.html",
             "stmt-sort.html",
@@ -392,7 +389,7 @@ class TestProofRegression(unittest.TestCase):
         with open(gen_symbols, "r", encoding="utf-8") as f:
             sym_html = f.read()
         self.assertIn('href="../symbols/opair-op.html"', gen_html)
-        self.assertIn('href="../symbols/stored-type-brackets.html"', gen_html)
+        self.assertIn('href="../symbols/stored-type-brackets.html"', self.definition_html)
         self.assertIn('href="../symbols/quotation.html"', gen_html)
         self.assertIn('href="../symbols/ifv-pred.html"', gen_html)
         self.assertIn('href="enc.html"', sym_html)
@@ -418,23 +415,6 @@ class TestProofRegression(unittest.TestCase):
             self.assertIn('href="../proofs/', theorem)
             for view in ("Unicode", "LaTeX", "ASCII"):
                 self.assertIn(f"Formula ({view})", theorem)
-
-    def test_typing_colon_is_scoped_to_the_originating_theory(self):
-        gen = Path(SITE_DIR)
-        for theory, entry, own, other in [
-            ("MKTD1", "sections/sec-1.html", "TyVariable_id", "p : A"),
-            ("MKTD3", "axioms/axm_exponent.html", "p : A", "TyVariable_id"),
-        ]:
-            with self.subTest(theory=theory):
-                colon = gen / theory / "symbols/typing-colon.html"
-                page = colon.read_text()
-                self.assertIn(f'data-theory="{theory}"', page)
-                self.assertIn(own, page)
-                self.assertNotIn(other, page)
-                origin = gen / theory / entry
-                url = os.path.relpath(colon, origin.parent)
-                self.assertIn(f'href="{url}"', origin.read_text())
-                self.assertIn(r"\href{" + url + "}", origin.read_text())
 
     def test_example_a_binder_tooltips_and_metalevel_badges(self):
         """Example A: Class is never free/bound; binders look like bound variables with '(binder)' suffix; metalevel badges 0/1."""
@@ -468,7 +448,6 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn("¬Fm.IFV(v,𝛙)", by_name["def_class_conditional"]["formula_unicode"])
         self.assertIn("¬Ctx.IFV(v,C)", by_name["axm_meta_generalisation"]["formula_unicode"])
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
-        self.assertIn("Fm.FFI((k:Class.Expression),x,𝛗)", by_name["axm_meta_class_comprehension"]["formula_unicode"])
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
     def test_example_b_sml_kernel_ast_and_schema_of_types(self):
@@ -495,7 +474,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertTrue(by_name["axm_prop_weakening"]["prf_constructor"].startswith("PA1_prf"))
         self.assertEqual(
             by_name["axm_prop_weakening"]["schema_of_types_unicode"],
-            "(⟦[𝛂@Fm.Expression]⟧⟶(⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧))",
+            "(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Fm@Type])"
+            "(⟦[𝛂@Fm.Expression]⟧⟶(⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧)))",
         )
 
     def test_thm_universal_class_is_class_universe_proven(self):

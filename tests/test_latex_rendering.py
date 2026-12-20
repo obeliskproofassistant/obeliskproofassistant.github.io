@@ -161,11 +161,9 @@ class TestLatexRendering(unittest.TestCase):
 
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
         mtxt = read_entry_pages()
-        # The index's incompleteness entries use F. E has its own symbol page.
-        with open(os.path.join(SITE_DIR, "MKTD1", "symbols", "theory-eau.html"),
-                  encoding="utf-8") as page:
-            self.assertIn(r"\mathcal{E}", page.read())
-        self.assertIn(r"\mathcal{F}", mtxt)
+        statement = os.path.join(SITE_DIR, "MKTD1", "statements", "stm_base_subtheory_of_full.html")
+        with open(statement, encoding="utf-8") as page:
+            self.assertIn(r"\mathcal{F}", page.read())
         # The typed interpretation notation mu_A is defined on the symbol pages; kernel entry notes
         # in MKTD1/entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
         with open(os.path.join(SITE_DIR, "MKTD1/symbols", "index.html"), "r", encoding="utf-8") as f:

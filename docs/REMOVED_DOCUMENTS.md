@@ -65,3 +65,6 @@ revision that has them).
 | `about.html#soundness-reports` ("Checking a soundness claim"), added in cc57ed015 (2026-12-07) | removed at the operator's request |
 | `about.html`, Resources row "NBGT, BASE, MKTD1, MKTD2, MKTD3: Obelisk has five separate formal systems ..." (first added in 4e7948a17, 2026-11-02, rewritten in 7b5c1bb57 and c82369c7d) | removed at the operator's request; restore with `git show a91484a7e:about.html` |
 | `about.html#papers` ("Papers": what the papers are; the papers index stays linked from the site menu) | removed at the operator's request, 2026-12-15 |
+
+2026-12-20: `docs/COMPILER_SEMANTICS_NON_COMPUTATIONAL.html`, whose source no longer exists (#8436), and
+`generated/obelisk_pages.css`, which no page links; the stylesheet is `css/obelisk_pages.css` (#8254).
