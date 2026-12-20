@@ -68,7 +68,8 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
                         downloads = viewer.locator("#outline-downloads a[download]")
-                        formats = {"MKTD2": ["mktd2"], "MKTD3": ["mktd3"]}.get(selected, []) + ["obt", "html", "pdf"]
+                        formats = {"ZFCT": ["zfct"], "NBGT": ["nbgt"], "MKTD1": ["mktd1"],
+                                   "MKTD2": ["mktd2"], "MKTD3": ["mktd3"]}.get(selected, []) + ["obt", "html", "pdf"]
                         self.assertEqual(downloads.all_inner_texts(), formats)
                         self.assertTrue(downloads.nth(formats.index("obt")).get_attribute("href").endswith(
                             selected + ".obt"))
