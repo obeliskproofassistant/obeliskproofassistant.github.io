@@ -20,14 +20,6 @@ abbrevPrf eq_trans : (Pi (x y z : Class) (h1 : (Id Class x y)) (h2 : (Id Class y
   fn (x y z : Class) (h1 : (Id Class x y)) (h2 : (Id Class y z)) =>
     (transport Class (fn (w : Class) => (Id Class x w)) y z h2 h1);
 
-abbrevPrf eq_cong_pr1 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr1 p1) (DunaevPr1 p2))) :=
-  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>
-    (transport Class (fn (w : Class) => (Id Class (DunaevPr1 p1) (DunaevPr1 w))) p1 p2 h (refl (DunaevPr1 p1)));
-
-abbrevPrf eq_cong_pr2 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr2 p1) (DunaevPr2 p2))) :=
-  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>
-    (transport Class (fn (w : Class) => (Id Class (DunaevPr2 p1) (DunaevPr2 w))) p1 p2 h (refl (DunaevPr2 p1)));
-
 abbrevPrf ex_intro (S : LargeType 0) (P : (Pi (_ : S) -> Prop)) (w : S) (p : (P w)) : (Exists S P) :=
   fn (C : Prop) (k : (Pi (x : S) (_ : (P x)) -> C)) => (k w p);
 
@@ -81,6 +73,8 @@ term theorem thm_a09 :
   := (fn (A : Prop) =>
        (fn (B : Prop) (f : (Pi (_ : A) -> B)) (g : (Pi (_ : A) -> (Not B))) (a : A) => (g a (f a))));
 
+constant pst_dneg_elim : (Pi (P : Prop) (_ : (Not (Not P))) -> P);
+
 term theorem thm_a10 :
   (Pi (A : Prop) (_ : (Not (Not A))) -> A)
   := (fn (A : Prop) (dneg : (Not (Not A))) => (pst_dneg_elim A dneg));
@@ -88,6 +82,8 @@ term theorem thm_a10 :
 term theorem thm_a11 :
   (Pi (A : Prop) (_ : False) -> A)
   := (fn (A : Prop) (falsum : False) => (false_elim A falsum));
+
+constant pst_peirce : (Pi (P Q : Prop) (_ : (Pi (_ : (Pi (_ : P) -> Q)) -> P)) -> P);
 
 term theorem thm_a12 :
   (Pi (A B : Prop) (_ : (Pi (_ : (Pi (_ : A) -> B)) -> A)) -> A)
@@ -158,6 +154,9 @@ term theorem thm_emptyset_is_subclass :
   (Pi (X z : Class) (_ : (In z EmptySet)) -> (In z X))
   := (fn (X z : Class) (h : (In z EmptySet)) => (false_elim (In z X) (thm_empty_no_elements z h)));
 
+axiom axm_extensionality :
+  (Pi (X Y : Class) (_ : (Pi (z : Class) -> (Iff (In z X) (In z Y)))) -> (Id Class X Y));
+
 term theorem def_empty_set :
   (Pi (X : Class) -> (Iff (Id Class X EmptySet) (Pi (z : Class) -> (Not (In z X)))))
   := (fn (X : Class) =>
@@ -169,6 +168,8 @@ term theorem def_empty_set :
              (fn (z : Class) =>
                ((fn (hzX : (In z X)) => (false_elim (In z EmptySet) (hNoElts z hzX))),
                  (thm_emptyset_is_subclass X z)))))));
+
+definition V : Class := (Kappa (fn (x : Class) => True));
 
 term theorem def_universal_class :
   (Pi (X : Class) -> (Iff (Id Class X V) (Pi (z : Class) -> (Iff (In z X) (Set z)))))
@@ -194,6 +195,8 @@ term theorem thm_in_v_is_set :
   (Pi (x : Class) (_ : (In x V)) -> (Set x))
   := (fn (x : Class) => (fst ((fst (def_universal_class V)) (refl V) x)));
 
+definition Subset (X Y : Class) : Prop := (Pi (z : Class) (_ : (In z X)) -> (In z Y));
+
 term theorem def_subclass :
   (Pi (X Y : Class) -> (Iff (Subset X Y) (Pi (z : Class) (_ : (In z X)) -> (In z Y))))
   := (fn (X Y : Class) => (def_iff (Subset X Y)));
@@ -202,29 +205,37 @@ term theorem thm_subset_member :
   (Pi (A B : Class) (_ : (Subset A B)) (z : Class) (_ : (In z A)) -> (In z B))
   := (fn (A B : Class) (s : (Subset A B)) => ((fst (def_subclass A B)) s));
 
+definition Trans (A : Class) : Prop := (Pi (B : Class) (_ : (In B A)) -> (Subset B A));
+
 term theorem thm_trans_member_subset :
   (Pi (a b : Class) (_ : (Trans a)) (_ : (In b a)) -> (Subset b a))
   := (fn (a b : Class) (t : (Trans a)) (k : (In b a)) => ((typed (Pi (B : Class) (_ : (In B a)) -> (Subset B a)) t) b k));
 
-term theorem axm_extensionality :
-  (Pi (X Y : Class) (_ : (Pi (z : Class) -> (Iff (In z X) (In z Y)))) -> (Id Class X Y))
-  := axm_extensionality;
+axiom axm_heredity :
+  (Pi (A B : Class) (_ : (And (Subset A B) (Set B))) -> (Set A));
 
-term theorem axm_heredity :
-  (Pi (A B : Class) (_ : (And (Subset A B) (Set B))) -> (Set A))
-  := axm_heredity;
+member definition Power (X : Class) (z : Class) := (And (Set z) (Subset z X));
+
+axiom axm_exponent :
+  (Pi (x : Class) (_ : (Set x)) -> (Set (Power x)));
+
+axiom axm_regularity :
+  (Pi (X : Class) (_ : (Subset (Power X) X)) -> (Subset V X));
+
+definition SuccOrd (a : Class) : Class := (BinUnion a (Singleton a));
+
+definition Ind (X : Class) : Prop := (And (In EmptySet X) (Pi (y : Class) (_ : (In y X)) -> (In (SuccOrd y) X)));
+
+member definition omega (z : Class) := (Pi (Q : Class) (_ : (Ind Q)) -> (In z Q));
+
+axiom axm_omega_set :
+  (Set omega);
 
 term theorem thm_emptyset_is_set :
   (Set EmptySet)
   := (axm_heredity EmptySet omega ((thm_emptyset_is_subclass omega), axm_omega_set));
 
-term theorem axm_exponent :
-  (Pi (x : Class) (_ : (Set x)) -> (Set (Power x)))
-  := axm_exponent;
-
-term theorem axm_regularity :
-  (Pi (X : Class) (_ : (Subset (Power X) X)) -> (Subset V X))
-  := axm_regularity;
+definition Ord (A : Class) : Prop := (And (Trans A) (Pi (B : Class) (_ : (In B A)) -> (Trans B)));
 
 term theorem def_ord :
   (Pi (A : Class) -> (Iff (Ord A) (And (Trans A) (Pi (B : Class) (_ : (In B A)) -> (Trans B)))))
@@ -236,6 +247,8 @@ term theorem thm_emptyset_is_ordinal :
        ((fn (B : Class) (h : (In B EmptySet)) => (false_elim (Subset B EmptySet) (thm_empty_no_elements B h))),
          (fn (B : Class) (h : (In B EmptySet)) => (false_elim (Trans B) (thm_empty_no_elements B h)))));
 
+member definition On (z : Class) := (And (Set z) (Ord z));
+
 term theorem def_on :
   (Pi (x : Class) -> (Iff (In x On) (And (Set x) (Ord x))))
   := (fn (x : Class) => (def_iff (In x On)));
@@ -244,9 +257,10 @@ term theorem def_inductive :
   (Pi (X : Class) -> (Iff (Ind X) (And (In EmptySet X) (Pi (y : Class) (_ : (In y X)) -> (In (SuccOrd y) X)))))
   := (fn (X : Class) => (def_iff (Ind X)));
 
-term theorem axm_global_choice :
-  (Pi (A : Class) (_ : (Exists Class (fn (x : Class) => (In x A)))) -> (In (choice A) A))
-  := axm_global_choice;
+constant choice : (Pi (_ : Class) -> Class);
+
+axiom axm_global_choice :
+  (Pi (A : Class) (_ : (Exists Class (fn (x : Class) => (In x A)))) -> (In (choice A) A));
 
 term theorem thm_subset_refl :
   (Pi (X z : Class) (_ : (In z X)) -> (In z X))
@@ -263,6 +277,9 @@ definition Pair (a b : Class) : Class := (DOPair a b);
 term theorem def_dunaev_opair :
   (Pi (a b : Class) -> (Id Class (Pair a b) (DOPair a b)))
   := (fn (a b : Class) => (refl (DOPair a b)));
+
+definition Func (F : Class) : Prop :=
+  (Pi (x y z : Class) (_ : (And (In (DOPair x y) F) (In (DOPair x z) F))) -> (Id Class y z));
 
 term theorem def_relational_func :
   (Pi (F : Class) ->
@@ -306,6 +323,9 @@ term theorem thm_mathematical_induction :
   := (fn (P : (Pi (_ : Nat) -> Prop)) (base : (P 0)) (step : (Pi (n : Nat) (ih : (P n)) -> (P (succ n)))) (n : Nat) =>
        (nat_rec P base step n));
 
+axiom axm_pair_set :
+  (Pi (A B : Class) (_ : (And (Set A) (Set B))) -> (Set (UPair A B)));
+
 term theorem thm_singleton_is_set :
   (Pi (a : Class) (_ : (Set a)) -> (Set (Singleton a)))
   := (fn (a : Class) (ha : (Set a)) =>
@@ -318,6 +338,11 @@ term theorem thm_singleton_is_set :
 
 abbrevPrf successor_cases (a z : Class) (h : (In z (SuccOrd a))) (G : Prop) (l : (Pi (_ : (In z a)) -> G)) (r : (Pi (_ : (Id Class z a)) -> G)) : G :=
   (or_elim (In z a) (In z (Singleton a)) h G l (fn (k : (In z (Singleton a))) => (r (snd (typed (And (Set a) (Id Class z a)) k)))));
+
+member definition Union (A : Class) (z : Class) := (Exists Class (fn (y : Class) => (And (In y A) (In z y))));
+
+axiom axm_union_set :
+  (Pi (x : Class) (_ : (Set x)) -> (Set (Union x)));
 
 term theorem thm_successor_is_set :
   (Pi (a : Class) (_ : (Set a)) -> (Set (SuccOrd a)))
@@ -368,11 +393,20 @@ term theorem def_omega :
   (Pi (x : Class) -> (Iff (In x omega) (Pi (Q : Class) (_ : (Ind Q)) -> (In x Q))))
   := (fn (x : Class) => (def_iff (In x omega)));
 
-term theorem axm_omega_set :
-  (Set omega)
-  := axm_omega_set;
-
 section "Omega, the ordinals On, cardinals and universes";
+
+definition ClassMap (F A B : Class) : Prop :=
+  (And (Func F)
+    (And
+      (Pi (p : Class) (_ : (In p F)) ->
+        (Exists Class (fn (x : Class) => (And (In x A) (Exists Class (fn (y : Class) => (And (In y B) (Id Class p (DOPair x y)))))))))
+      (Pi (x : Class) (_ : (In x A)) -> (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) F)))))));
+
+definition AtMostOne (P : (Pi (_ : Class) -> Prop)) : Prop := (Pi (x u : Class) (_ : (P x)) (_ : (P u)) -> (Id Class x u));
+
+definition Injective (F : Class) : Prop := (Pi (y : Class) -> (AtMostOne (fn (x : Class) => (In (DOPair x y) F))));
+
+definition CardLessEq (A B : Class) : Prop := (Exists Class (fn (f : Class) => (And (ClassMap f A B) (Injective f))));
 
 abbrevFm card_bound (K a : Class) := (And (In a On) (CardLessEq K a));
 
@@ -425,6 +459,12 @@ term theorem thm_card_bound_on :
 term theorem thm_card_bound_le :
   (Pi (K y : Class) (_ : (In y (card_bounds K))) -> (CardLessEq K y))
   := (fn (K y : Class) (h : (In y (card_bounds K))) => (snd (snd (typed (And (Set y) (card_bound K y)) h))));
+
+member definition Inter (A : Class) (z : Class) := (And (Set z) (Pi (y : Class) (_ : (In y A)) -> (In z y)));
+
+member definition BinInter (A B : Class) (z : Class) := (And (In z A) (In z B));
+
+definition CardOf (K : Class) : Class := (BinInter On (Inter (card_bounds K)));
 
 term theorem thm_cardinality_member_intro :
   (Pi (K z : Class) (_ : (In z On)) (_ : (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y))) -> (In z (CardOf K)))
@@ -600,9 +640,27 @@ term theorem thm_v_not_card :
        ((fst (def_is_card V)) hCardV False
          (fn (K : Class) (hEqV : (Id Class (CardOf K) V)) => (thm_cardinality_not_v K hEqV))));
 
-term theorem axm_tarski_universes :
-  (Pi (X : Class) (_ : (Set X)) -> (Exists Class (fn (U : Class) => (And (Universe U) (In X U)))))
-  := axm_tarski_universes;
+definition Hereditary (U : Class) : Prop := (Pi (B X : Class) (_ : (And (Subset B X) (In X U))) -> (In B U));
+
+definition Powerful (U : Class) : Prop := (Pi (B : Class) (_ : (In B U)) -> (In (Power B) U));
+
+definition Pairful (U : Class) : Prop := (Pi (A B : Class) (_ : (And (In A U) (In B U))) -> (In (UPair A B) U));
+
+definition CardLess (A B : Class) : Prop := (Not (CardLessEq B A));
+
+definition Tight (U : Class) : Prop :=
+  (Pi (B : Class) (_ : (Subset B U)) ->
+    (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U))) (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))));
+
+definition ClassPreuniverse (U : Class) : Prop :=
+  (And (Trans U) (And (Hereditary U) (And (Powerful U) (And (Pairful U) (Tight U)))));
+
+definition ClassUniverse (U : Class) : Prop := (And (In omega U) (ClassPreuniverse U));
+
+definition Universe (U : Class) : Prop := (And (ClassUniverse U) (Set U));
+
+axiom axm_tarski_universes :
+  (Pi (X : Class) (_ : (Set X)) -> (Exists Class (fn (U : Class) => (And (Universe U) (In X U)))));
 
 section "Unions, intersections, singletons and pairs, defined";
 
@@ -1089,6 +1147,12 @@ abbrevPrf dp_in_mark (z own C : Class) (hzA : (In z C)) (own_set : (Set own)) : 
      (ex_intro Class (fn (a : Class) => (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own))))
        z (hzA, (refl (TaggedElement z own))))));
 
+definition pr (t p : Class) : Class := (Kappa (fn (a : Class) => (In (TaggedElement a t) p)));
+
+definition DunaevPr1 (p : Class) : Class := (pr set1 p);
+
+definition DunaevPr2 (p : Class) : Class := (pr set2 p);
+
 abbrevPrf dp_projection (A B s other C D : Class) (own_set : (Set s))
     (ne_own : (Pi (z : Class) (_ : (Set z)) -> (Not (Id Class (dp_sss z) s))))
     (own_ne_0 : (Not (Id Class s EmptySet))) (own_ne_other : (Not (Id Class s other)))
@@ -1141,6 +1205,14 @@ term theorem thm_dunaev_tagged_pair_proj :
   (Pi (A B : Class) ->
     (And (Id Class (DunaevPr1 (DOPair A B)) A) (Id Class (DunaevPr2 (DOPair A B)) B)))
   := (fn (A B : Class) => ((thm_dunaev_pr1_derived A B), (thm_dunaev_pr2_derived A B)));
+
+abbrevPrf eq_cong_pr1 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr1 p1) (DunaevPr1 p2))) :=
+  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>
+    (transport Class (fn (w : Class) => (Id Class (DunaevPr1 p1) (DunaevPr1 w))) p1 p2 h (refl (DunaevPr1 p1)));
+
+abbrevPrf eq_cong_pr2 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr2 p1) (DunaevPr2 p2))) :=
+  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>
+    (transport Class (fn (w : Class) => (Id Class (DunaevPr2 p1) (DunaevPr2 w))) p1 p2 h (refl (DunaevPr2 p1)));
 
 term theorem thm_dunaev_pair_injectivity :
   (Pi (A B C D : Class) (_ : (Id Class (DOPair A B) (DOPair C D))) ->
@@ -1994,6 +2066,8 @@ term theorem thm_pigraph_ext :
 
 section "Natural numbers, lists and trees encoded as W-types";
 
+constant pst_proof_irrelevance : (Pi (P : Prop) (p q : P) -> (Id P p q));
+
 abbrevPrf unit_eta_proof : (Pi (u : Unit) -> (Id Unit Tt u)) :=
   (fn (u : Unit) =>
     (sum_rec True False (fn (w_u2 : Unit) => (Id Unit Tt w_u2))
@@ -2116,6 +2190,8 @@ term theorem thm_tree_to_treew_round_trip :
 term theorem thm_small_identity :
   (Pi (X : SmallType 0) (_ : X) -> X)
   := (fn (X : SmallType 0) (x : X) => x);
+
+constant pst_funext_small : (Pi (A : SmallType 0) (B : (Pi (_ : A) -> LargeType 0)) (f g : (Pi (x : A) -> (B x))) (_ : (Pi (x : A) -> (Id (B x) (f x) (g x)))) -> (Id (Pi (x : A) -> (B x)) f g));
 
 term theorem thm_natws_induction :
   (Pi (P : (Pi (_ : NatWS) -> Prop)) (pz : (P ZeroWS)) (ps : (Pi (n : NatWS) (_ : (P n)) -> (P (SuccWS n)))) (n : NatWS) ->
@@ -3628,10 +3704,6 @@ term theorem thm_cardinality_below_ordinal_bound :
              a
              (thm_card_bound_intro K a ha h)))));
 
-term theorem axm_size_limitation :
-  (Pi (X : Class) (_ : (In (CardOf X) (CardOf V))) -> (Set X))
-  := axm_size_limitation;
-
 term theorem thm_ordinal_bound_cardinality_below_universal_class :
   (Pi (X a : Class) (_ : (In a On)) (_ : (CardLessEq X a)) -> (In (CardOf X) (CardOf V)))
   := (fn (X a : Class) (ha : (In a On)) (h : (CardLessEq X a)) =>
@@ -3644,6 +3716,9 @@ term theorem thm_set_cardinality_below_universal_class :
   := (fn (X : Class) (hs : (Set X)) =>
        ((thm_set_card_less_eq_some_ordinal X hs) (In (CardOf X) (CardOf V))
          (fn (a : Class) (hb : (card_bound X a)) => (thm_ordinal_bound_cardinality_below_universal_class X a (fst hb) (snd hb)))));
+
+axiom axm_size_limitation :
+  (Pi (X : Class) (_ : (In (CardOf X) (CardOf V))) -> (Set X));
 
 term theorem thm_card_less_eq_set_is_set :
   (Pi (X Y : Class) (_ : (Set Y)) (_ : (CardLessEq X Y)) -> (Set X))
