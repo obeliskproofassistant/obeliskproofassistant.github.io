@@ -2375,8 +2375,6 @@ struct
         Lam ("c", TClass, Lam ("x", TClass, App (Const "SuccOrd", Var "x")))), v 2)),
       DefOperator ("OrdProduct", 2, App (App (App (Const "OrdIter", Const "EmptySet"),
         Lam ("c", TClass, Lam ("x", TClass, App (App (Const "OrdSum", Var "x"), v 1)))), v 2)),
-      DefOperator ("OrdPower", 2, App (App (App (Const "OrdIter", Const "set1"),
-        Lam ("c", TClass, Lam ("x", TClass, App (App (Const "OrdProduct", Var "x"), v 1)))), v 2)),
       DefPred ("Card", 1, existsP ("K", TClass, Id (TClass, App (Const "CardOf", Var "K"), v 1))),
       (* [WHY] #8475: cardinal arithmetic by classes: pairs, tagged pairs and functions; the results are
          cardinalities, so the laws hold up to equality. CardSucc A is Hartogs' class {b in On | b <= A}. *)
@@ -2385,9 +2383,6 @@ struct
       DefOperator ("DisjointUnion", 2, App (App (Const "BinUnion", App (App (Const "Times", Const "set1"), v 1)),
         App (App (Const "Times", App (Const "Singleton", Const "set1")), v 2))),
       DefMember ("Maps", 2, andP (App (Const "Set", m), App (App (App (Const "ClassMap", m), v 1), v 2))),
-      DefOperator ("CardSum", 2, App (Const "CardOf", App (App (Const "DisjointUnion", v 1), v 2))),
-      DefOperator ("CardProduct", 2, App (Const "CardOf", App (App (Const "Times", v 1), v 2))),
-      DefOperator ("CardPower", 2, App (Const "CardOf", App (App (Const "Maps", v 2), v 1))),
       DefMember ("CardSucc", 1, andP (inT m (Const "On"), App (App (Const "CardLessEq", m), v 1))),
       DefPred ("True", 0, Pi ("P", TProp, Pi ("_", Var "P", Var "P"))),
       (* [WHY] The empty class and the universal class are the comprehensions {x | False} and
@@ -6640,13 +6635,9 @@ struct
     ("OrdIter", Pi ("_", TClass, Pi ("_", Pi ("_", TClass, Pi ("_", TClass, TClass)), Pi ("_", TClass, TClass)))),
     ("OrdSum", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("OrdProduct", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("OrdPower", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Times", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("DisjointUnion", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Maps", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("CardSum", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("CardProduct", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("CardPower", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("CardSucc", Pi ("_", TClass, TClass)),
     ("PiGraph", Pi ("_", TClass, TClass)),  (* #8157: function-graph product, definitionTable *)
     ("Restrict", Pi ("_", TClass, Pi ("_", TClass, TClass))),
@@ -7506,6 +7497,10 @@ struct
       "section \"Cardinal arithmetic\";\n",
       "# [WHY] The laws hold for all sets, not only for cardinals: the sum, product and power depend only on the\n",
       "# sizes of the sets (thm_cardinal_sum_same_size and the two after it), and a cardinal in On is a set.\n",
+      "\n",
+      "definition CardSum (a b : Class) : Class := (CardOf (DisjointUnion a b));\n",
+      "definition CardProduct (a b : Class) : Class := (CardOf (Times a b));\n",
+      "definition CardPower (a b : Class) : Class := (CardOf (Maps b a));\n",
       "\n",
       "abbrevFm same_size (A B : Class) := (And (CardLessEq A B) (CardLessEq B A));\n",
       "abbrevPrf same_size_sym (A B : Class) (h : (same_size A B)) : (same_size B A) := ((snd h), (fst h));\n",
@@ -12208,6 +12203,7 @@ struct
       "# [WHY] The power is the iteration from 1 and grows only when a > 0, so the laws about successors, sums\n",
       "# and products of exponents assume that 0 is in a (with this definition the power of 0 is always 1).\n",
       "abbrevTerm power_step (a : Class) : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (OrdProduct x a);\n",
+      "definition OrdPower (a b : Class) : Class := (OrdIter set1 (power_step a) b);\n",
       "\n",
       "term theorem thm_power_iterable :\n",
       "  (Pi (a : Class) (_ : (In a On)) -> (iterable On set1 (power_step a)))\n",
@@ -16205,6 +16201,10 @@ struct
                  SOME l => if filled l rest then d :: out rest else out rest
                | NONE => if k then d :: out rest else out rest)
     in String.concatWith ";\n\n" (("theory " ^ theory) :: out marked) ^ ";\n" end
+
+  (* The abbreviations of prelude.mktd3 that every display and every theory file writes in its own way: they are
+     expanded there, while the other abbreviations keep their names. *)
+  val notations = ["Impl", "And", "Not", "Exists", "ex_intro"]
 
   (* the abbreviations of a file and of the files it uses, read in order, the latest first *)
   fun abbreviationsOf (path : string) : Abbreviation list =
