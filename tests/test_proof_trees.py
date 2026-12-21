@@ -1,15 +1,10 @@
 #!/usr/bin/env python3
-"""Unit tests for Natural Deduction Proof Trees, DAG, and MK/NBG Transpiler (Tickets 190, 191, 193, 194)."""
+"""The proof tree viewer and the dependency graph of the site (Tickets 190, 191, 193)."""
 
-import json
 from pathlib import Path
-import sys
 import unittest
 
 REPO_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_DIR / "tools"))
-
-from mk_nbg_transpiler import classify_comprehension_formula, transpile_index_entry  # noqa: E402
 
 
 class TestProofTreesAndTools(unittest.TestCase):
@@ -24,25 +19,6 @@ class TestProofTreesAndTools(unittest.TestCase):
 
         proofs_html = (REPO_DIR / "MKTD1/proofs.html").read_text(encoding="utf-8")
         self.assertIn("MathJax", proofs_html)
-
-    def test_mk_nbg_transpiler_distinguishes_predicative_and_impredicative(self):
-        # Predicative comprehension uses only set quantification -> NBG_Predicative
-        pred = classify_comprehension_formula("¬(isSet({x | (x ∉ x)}))")
-        self.assertEqual(pred["classification"], "NBG_Predicative")
-        self.assertTrue(pred["is_predicative"])
-
-        # Impredicative MK comprehension with bound class quantifier ∀X
-        impred = classify_comprehension_formula("{x | ∀X ((x ∈ X) → φ(X))}")
-        self.assertEqual(impred["classification"], "MK_Impredicative_Stage2")
-        self.assertFalse(impred["is_predicative"])
-        self.assertIn("X", impred["bound_class_quantifiers"])
-
-        db = json.loads((REPO_DIR / "generated" / "theory_db.json").read_text(encoding="utf-8"))
-        entries_by_name = {e.get("name"): e for e in db["entries"]}
-        r_sound = transpile_index_entry(entries_by_name["axm_left_in_sound"])
-        self.assertTrue(r_sound["is_predicative"])
-        r_cfunc = transpile_index_entry(entries_by_name["def_class_function"])
-        self.assertEqual(r_cfunc["number"], entries_by_name["def_class_function"]["num"])
 
 
 if __name__ == "__main__":

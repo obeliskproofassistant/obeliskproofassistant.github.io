@@ -37,7 +37,9 @@ def reaching_files():
 
 
 def pages():
-    skip = ("frozen", ".claude", "node_modules", "assets")
+    # [WHY] #8493: outlines/*.html work offline, so they carry the style written into them
+    # (set_theory_prover tools/outline_standalone.py) instead of linking it.
+    skip = ("frozen", ".claude", "node_modules", "assets", "outlines")
     for path in sorted(REPO_DIR.rglob("*.html")):
         rel = path.relative_to(REPO_DIR)
         if rel.parts[0] in skip or path.is_symlink():

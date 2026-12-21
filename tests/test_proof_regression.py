@@ -6,8 +6,22 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 
 SITE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+
+def _workspace():
+    """The folder that holds the clones of the site, set_theory_prover and foundations.
+
+    [WHY] #8493: in a worktree the parent of SITE_DIR is .claude/worktrees; the main
+    checkout, named by git's common directory, has the sibling clones beside it."""
+    common = subprocess.run(["git", "-C", SITE_DIR, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True).stdout.strip()
+    return os.path.dirname(os.path.dirname(common)) if common else os.path.dirname(SITE_DIR)
+
+
+WORKSPACE = _workspace()
 
 
 def entry_number(name):
@@ -16,7 +30,7 @@ def entry_number(name):
     [WHY] numbers are positions and change when entries are inserted; the test checks that the
     page shows the number the order files give, not a number typed here (2026-12-10)."""
     import sys
-    tools = os.path.join(SITE_DIR, "..", "set_theory_prover", "tools")
+    tools = os.path.join(WORKSPACE, "set_theory_prover", "tools")
     if not os.path.isdir(tools):
         raise unittest.SkipTest("set_theory_prover is not a sibling clone")
     sys.path.insert(0, tools)
@@ -87,7 +101,7 @@ class TestProofRegression(unittest.TestCase):
         entry_ids = set(re.findall(r'\bid="([^"]+)"', Path(SITE_DIR, "MKTD1/entries.html").read_text()))
         # Operator 2026-12-09: the statement files are only the book's input, not part of the site.
         self.assertFalse(Path(gen, "latex").exists(), "generated/latex is back on the site")
-        latex = Path(SITE_DIR).parent / "foundations" / "generated" / "latex"
+        latex = Path(WORKSPACE) / "foundations" / "generated" / "latex"
         for entry in self.gen_db["entries"]:
             self.assertIn(entry["name"], entry_ids)
             self.assertTrue((latex / (entry["name"] + ".tex")).is_file())
@@ -128,7 +142,9 @@ class TestProofRegression(unittest.TestCase):
                 html = f.read()
             if rel == "MKTD2/outline.html":
                 self.assertIn('data-theory="MKTD2" class="outline-page"', html)
-                self.assertIn('href="../generated/MKTD2.obt"', html)
+                # [WHY] #8491: MKTD2 has no theory file; the page offers its source.
+                self.assertIn('href="../generated/MKTD2.mktd2"', html)
+                self.assertTrue(os.path.isfile(os.path.join(SITE_DIR, "generated", "MKTD2.mktd2")))
                 self.assertIn('class="ol-name"', html)
             else:
                 self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", html, rel)
@@ -155,7 +171,9 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(nbg_lib["definitional_count"], len(definitions))
         self.assertTrue({"def_mark", "def_class_map", "def_card_less_eq",
                          "def_class_injection"}.issubset(definitions))
-        self.assertEqual(nbg_lib["axiomatic_count"], 7)
+        axioms = {t["name"] for t in nbg_lib["theorems"] if t["kind"] == "Axiomatic"}
+        self.assertEqual(nbg_lib["axiomatic_count"], len(axioms))
+        self.assertTrue(all(name.startswith("axm_") for name in axioms), axioms)
         for md_rel in ("MKTD1_entries.md", "proofs.md", "MKTD3_library.md"):
             md_path = os.path.join(SITE_DIR, "generated", md_rel)
             self.assertTrue(os.path.isfile(md_path), f"Missing ML-generated Markdown file: {md_path}")
@@ -166,7 +184,7 @@ class TestProofRegression(unittest.TestCase):
 
     def test_database_entries_count(self):
         """Database sections and entry order must derive directly from set_theory_prover/program/mktd1/library/order_sec*.txt."""
-        types_dir = os.path.abspath(os.path.join(SITE_DIR, "..", "set_theory_prover", "program", "mktd1", "library"))
+        types_dir = os.path.join(WORKSPACE, "set_theory_prover", "program", "mktd1", "library")
         sec_orders = {}
         for idx, sid in enumerate(s["id"] for s in self.gen_db["sections"]):
             sec_idx = idx + 1

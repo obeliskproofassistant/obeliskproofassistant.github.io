@@ -68,11 +68,18 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertTrue(frame.locator(".outline-heading").is_hidden())
                         self.assertEqual(frame.locator("button, .page-provenance, a.ol-num").count(), 0)
                         downloads = viewer.locator("#outline-downloads a[download]")
-                        formats = {"ZFCT": ["zfct"], "NBGT": ["nbgt"], "MKTD1": ["mktd1"],
-                                   "MKTD2": ["mktd2"], "MKTD3": ["mktd3"]}.get(selected, []) + ["obt", "html", "pdf"]
+                        # [WHY] #8493: a theory offers a theory file (obt) and an outline without
+                        # proofs (txt) only where the generators write them.
+                        generated = Path(__file__).resolve().parents[1] / "generated"
+                        formats = ({"ZFCT": ["zfct"], "NBGT": ["nbgt"], "MKTD1": ["mktd1"],
+                                    "MKTD2": ["mktd2"], "MKTD3": ["mktd3"]}.get(selected, [])
+                                   + (["obt"] if (generated / (selected + ".obt")).is_file() else [])
+                                   + (["txt"] if (generated / (selected + "_outline.txt")).is_file() else [])
+                                   + ["html", "pdf"])
                         self.assertEqual(downloads.all_inner_texts(), formats)
-                        self.assertTrue(downloads.nth(formats.index("obt")).get_attribute("href").endswith(
-                            selected + ".obt"))
+                        if "obt" in formats:
+                            self.assertTrue(downloads.nth(formats.index("obt")).get_attribute("href").endswith(
+                                selected + ".obt"))
                     viewer.get_by_role("button", name="MKTD3 outline", exact=True).click()
                     frame.locator('body[data-theory="MKTD3"]').wait_for()
                     page.wait_for_function("location.hash === '#outline-mktd3'")
@@ -90,7 +97,9 @@ class TestPortalOutlines(unittest.TestCase):
                     with browser.new_page(java_script_enabled=False) as standalone:
                         standalone.goto(outline_frame(frame).url)
                         self.assertTrue(standalone.get_by_role("heading", name=theory + " outline").is_visible())
-                        self.assertTrue(standalone.get_by_role("link", name="obt", exact=True).is_visible())
+                        generated = Path(__file__).resolve().parents[1] / "generated"
+                        text_format = "obt" if (generated / (theory + ".obt")).is_file() else "txt"
+                        self.assertTrue(standalone.get_by_role("link", name=text_format, exact=True).is_visible())
                     link.click()
                     page.wait_for_url(destination)
                     self.assertEqual(len(page.frames), 1)

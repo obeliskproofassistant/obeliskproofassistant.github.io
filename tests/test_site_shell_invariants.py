@@ -18,7 +18,9 @@ import unittest
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 
-GENERATED_DIRS = {"generated", "MKTD1", "MKTD2", "MKTD3"}
+# [WHY] #8493: outlines/*.html are the outline pages written into one file
+# (set_theory_prover tools/outline_standalone.py); an arrow in them is a formula's symbol.
+GENERATED_DIRS = {"generated", "MKTD1", "MKTD2", "MKTD3", "outlines"}
 GENERATED_SHARED_PAGES = {REPO_DIR / name / f"{part}.html" for name in ("glossary", "decisions")
                           for part in ("math", "nbgt", "base", "mktd1", "mktd2", "mktd3")}
 
