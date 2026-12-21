@@ -81,14 +81,14 @@ class OutlineNames(HTMLParser):
 
 
 def outline_errors(path):
-    """Compare the HTML outline MKTDn/outline.html with generated/MKTDn.obt."""
+    """Compare the HTML outline MKTDn/outline.html with generated/MKTDn_outline.txt."""
     system = path.parent.name
     parser = OutlineNames()
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
-    plain = path.parent.parent / "generated" / f"{system}.obt"
+    plain = path.parent.parent / "generated" / f"{system}_outline.txt"
     if not plain.is_file():
-        return [(plain.name, "missing theory file of the outline")]
+        return [(plain.name, "missing plain text of the outline")]
     rows = []
     for line in plain.read_text(encoding="utf-8").splitlines():
         row = ROW_RE.match(line)
@@ -199,7 +199,7 @@ def run_verification(root=SITE_DIR):
     for system, database in DATABASES.items():
         data = root / "generated"
         outline = root / system / "outline.html"
-        if ((data / f"{system}.obt").is_file() or (data / database).is_file()) and not outline.is_file():
+        if ((data / f"{system}_outline.txt").is_file() or (data / database).is_file()) and not outline.is_file():
             errors.append((str(outline.relative_to(root)), system, "missing HTML outline"))
         elif outline.is_file():
             errors.extend((str(outline.relative_to(root)), name, reason) for name, reason in outline_errors(outline))

@@ -32,7 +32,7 @@ class LinkCheckerTests(unittest.TestCase):
             link.symlink_to(f"{system}_outline.html")
 
     def test_outline_name_must_link_to_its_own_page(self):
-        self.write("generated/MKTD1.obt", "Thm thm_outline_example\n")
+        self.write("generated/MKTD1_outline.txt", "Thm thm_outline_example\n")
         self.assertIn("missing HTML outline", [e[2] for e in self.report()["errors"]])
         self.write("MKTD1/theorems/thm_outline_example.html", "statement")
         self.outline("MKTD1", '<span class="ol-name">thm_outline_example</span>')
@@ -43,7 +43,7 @@ class LinkCheckerTests(unittest.TestCase):
 
     def test_mktd3_record_and_context_can_share_a_name(self):
         name = "axm_extensionality"
-        self.write("generated/MKTD3.obt", f"Axm {name}\nAxm {name}\n")
+        self.write("generated/MKTD3_outline.txt", f"Axm {name}\nAxm {name}\n")
         page = f"axioms/{name}.html"
         self.write("MKTD3/" + page, name)
         tag = f'<a class="ol-name" href="{page}">{name}</a>'
@@ -54,7 +54,7 @@ class LinkCheckerTests(unittest.TestCase):
 
     def test_schema_rows_and_short_names(self):
         name = "thm_forall_inst"
-        self.write("generated/MKTD2.obt", f"Thm Schema {name}\n")
+        self.write("generated/MKTD2_outline.txt", f"Thm Schema {name}\n")
         self.write(f"MKTD2/theorems/{name}.html", name)
         self.outline("MKTD2", f'<a class="ol-name" href="theorems/{name}.html">{name}</a>')
         self.assertTrue(self.report()["ok"], self.report())
@@ -71,13 +71,13 @@ class LinkCheckerTests(unittest.TestCase):
             self.write("MKTD1/" + href, name)
             plain.append(f"{kind} {name}\n")
             links.append(f'<a class="ol-name" href="{href}">{name}</a>')
-        self.write("generated/MKTD1.obt", "".join(plain))
+        self.write("generated/MKTD1_outline.txt", "".join(plain))
         self.outline("MKTD1", "".join(links))
         self.assertTrue(self.report()["ok"], self.report())
 
     def test_symbol_rows_with_notation_and_comments(self):
         """Symb rows count; their Notation lines and '#' comments are not rows (2026-12-09)."""
-        self.write("generated/MKTD1.obt",
+        self.write("generated/MKTD1_outline.txt",
                    "Symb In : Class \u00d7 Class \u2192 Fm\n"
                    "  Notation In   x \u2208 y\n"
                    "  # membership: the only primitive predicate\n"
@@ -88,7 +88,7 @@ class LinkCheckerTests(unittest.TestCase):
         theorem = '<a class="ol-name" href="theorems/thm_outline_example.html">thm_outline_example</a>'
         self.outline("MKTD1", symbol + "Notation In" + theorem)
         self.assertTrue(self.report()["ok"], self.report())
-        plain = self.root / "generated/MKTD1.obt"
+        plain = self.root / "generated/MKTD1_outline.txt"
         plain.write_text(plain.read_text().replace("Thm thm_outline_example", "Thm thm_other"))
         self.assertFalse(self.report()["ok"])
         self.outline("MKTD1", theorem)  # the symbol row has no name link
