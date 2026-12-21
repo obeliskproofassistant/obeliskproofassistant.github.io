@@ -8,8 +8,7 @@ Invariants (`reading-a-proof/index.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`
     `generated/MKTD3_library.json`) and contains zero hardcoded stale theorem/entry counts;
   - `reading-a-proof/index.html` accurately distinguishes MKTD1 (`program/newchecker/`) and MKTD3
     (`program/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
-    the separate `.mktd3` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`)
-    and untrusted previews (`repl.html` / `js/obelisk_engine.js`).
+    the separate `.mktd3` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`).
 """
 
 import os
@@ -70,8 +69,6 @@ class TestAIPortal(unittest.TestCase):
         for identifier in ("program/mktd1/kernel/", "dependent_typechecker.ML", "dependent_eval.ML",
                            "verified_theorems.ML", "NBGCompiler.typeCheck"):
             self.assertIn(identifier, content)
-        self.assertIn("browser REPL", content)
-        self.assertIn("JavaScript", content)
 
     def test_dev_md_exists_and_documents_invariants(self):
         dev_md = self.contents[DEV_DOC]
