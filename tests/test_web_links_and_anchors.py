@@ -46,7 +46,6 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         self.assertIn("reading-a-proof/index.html", index_html, "index.html missing link to reading-a-proof/index.html")
         self.assertIn("NBGCompiler.typeCheck", ai_html, "reading-a-proof/index.html missing NBGCompiler.typeCheck")
         self.assertIn("False_RussellIsSet", ai_html, "reading-a-proof/index.html missing False_RussellIsSet example")
-        self.assertIn("repl.html", ai_html, "reading-a-proof/index.html missing link to repl.html")
 
     def test_entries_html_section_and_item_anchors_exist(self):
         # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
@@ -59,8 +58,6 @@ class TestWebLinksAndAnchors(unittest.TestCase):
     def test_mobile_responsive_rules_keep_portals_accessible(self):
         index_html = (REPO_DIR / "index.html").read_text(encoding="utf-8")
         self.assertIn("@media (max-width: 768px)", index_html)
-        repl_html = (REPO_DIR / "repl.html").read_text(encoding="utf-8")
-        self.assertNotIn(".sidebar-left, .sidebar-right { display: none; }", repl_html)
         ai_html = (REPO_DIR / "reading-a-proof/index.html").read_text(encoding="utf-8")
         self.assertNotIn("nav.main-nav {\n        display: none;", ai_html)
 

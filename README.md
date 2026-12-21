@@ -8,15 +8,14 @@ Goals of the site, and how to tell whether each is reached: `GOALS.txt`, `GOALS_
 
 | Path | Contents | Who writes it |
 |---|---|---|
-| `index.html`, `about.html`, `reading-a-proof/index.html`, `principles/index.html`, `repl.html`, `embedding.html`, `yoneda_ai.html`, `mymap.html` | hand-maintained site pages | people and agents (see `<page>.dev.md` where present) |
+| `index.html`, `about.html`, `reading-a-proof/index.html`, `principles/index.html`, `embedding.html`, `yoneda_ai.html`, `mymap.html` | hand-maintained site pages | people and agents (see `<page>.dev.md` where present) |
 | `generated/` | the entity database, entry pages, symbol pages, JSON and text mirrors | **only** the SML generators in `set_theory_prover/program/` |
 | `foundations.pdf` | the book, built from `/botworkspace/foundations/001_foundations.tex` | LaTeX build |
 | `docs/` | a few explanatory documents rendered from Markdown (`docs/*.md` to `docs/*.html`) | `python3 /botworkspace/tools/render_site_markdown.py` |
-| `js/`, `css/`, `assets/` | REPL, highlighter, styles | hand-maintained |
+| `js/`, `css/`, `assets/` | scripts and styles | hand-maintained |
 | `tests/`, `tools/` | site tests and the link checker | hand-maintained |
 
-The in-browser REPL (`repl.html`, `js/obelisk_engine.js`) is a **preview** checker written in
-JavaScript. It is not the Obelisk kernel. What the kernels verified is recorded in
+What the kernels verified is recorded in
 `generated/theory_db.json` and `generated/MKTD3_library.json`.
 
 Definitions: `set_theory_prover/FACTBOOK.md`. Display rules:
