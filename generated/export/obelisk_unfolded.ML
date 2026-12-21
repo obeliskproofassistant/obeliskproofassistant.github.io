@@ -16549,7 +16549,15 @@ struct
   fun axiomsBehind (proof: Term) : string list =
     List.foldl (fn (r: TheoremRecord, acc) => axiomsUsedInTerm (#proofProgram r) acc)
       (axiomsUsedInTerm proof []) (recordsCitedIn proof)
-  fun axiomsUsed (th: TheoremRecord) : string list = axiomsBehind (#proofProgram th)
+  (* [WHY] The pages ask several times for each record, and every answer walks through all proofs that it cites.
+     An answer is remembered with its proof, so a record of the same name with another proof gets its own. *)
+  local val known = ref ([] : (string * Term * string list) list) in
+    fun axiomsUsed (th: TheoremRecord) : string list =
+      case List.find (fn (n, proof, _) => n = #name th andalso proof = #proofProgram th) (!known) of
+          SOME (_, _, found) => found
+        | NONE => let val found = axiomsBehind (#proofProgram th)
+                  in known := (#name th, #proofProgram th, found) :: !known; found end
+  end
 
   fun proofKind (th: TheoremRecord) : ProofKind =
     if nameIn definitionalTheoremNames (#name th) then Definitional
@@ -25347,14 +25355,16 @@ struct
         end))
 
   (* Theorem: Global Choice on singleton equality is the identical element *)
-  (* forall a:Class. (eps x. x = a) = a *)
+  (* forall a:Class. Set(a) -> (eps x. x = a) = a *)
+  (* [WHY] eps chooses among sets: for a proper class a no set equals a, so Set(a) is needed. *)
   val proofSingletonChoiceEq : Expr =
     ETLam ("a", ClassSort,
-      let
-        val exWitness = EPack (FVar "a", ERefl (FVar "a"), TSigma ("x", SetSort, TEq (FVar "x", FVar "a")))
-      in
-        ESnd (EApp (EAxGlobalChoice ("x", TEq (FVar "x", FVar "a")), exWitness))
-      end)
+      ELam ("hSetA", TSet (FVar "a"),
+        let
+          val exWitness = EPack (FVar "a", ERefl (FVar "a"), TSigma ("x", SetSort, TEq (FVar "x", FVar "a")))
+        in
+          ESnd (EApp (EAxGlobalChoice ("x", TEq (FVar "x", FVar "a")), exWitness))
+        end))
 
 end;
 
