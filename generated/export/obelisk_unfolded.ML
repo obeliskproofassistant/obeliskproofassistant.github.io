@@ -18146,38 +18146,6 @@ struct
     | MK_TarskiUniverses
     | StageIII_MetaQuotation
 
-  (* Variant names; the systems are defined in FACTBOOK section 1. *)
-  val canonicalTheoryVariants1 : string list =
-    ["NBG1", "NBGT1", "NBGTD1", "MK1", "MKT1", nameMKTD1]
-  val canonicalTheoryVariants2 : string list =
-    ["NBG2", "NBGT2", "NBGTD2", "MK2", "MKT2", nameMKTD3]
-  val canonicalTheoryVariantsShared : string list =
-    ["NBG*", "NBGT*", "NBGTD*", "MK*", "MKT*", "MKTD*"]
-  val defaultTheoryVariant1 : string = nameMKTD1
-  val defaultTheoryVariant2 : string = nameMKTD3
-
-  fun describeTheoryVariant (v: string) : string =
-    if v = nameMKTD1 then ("Morse-Kelley + Tarski + Dunaev (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-prover: " ^ nameMKTD1 ^ "-framework, " ^ nameMKTD1 ^ "-theory)")
-    else if v = nameMKTD3 then ("Morse-Kelley + Tarski + Dunaev (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-prover: " ^ nameMKTD3 ^ "-framework, " ^ nameMKTD3 ^ "-theory)")
-    else case v of
-      "MKTD*" => ("Morse-Kelley + Tarski + Dunaev (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
-    | "MKT1"  => ("Morse-Kelley + Tarski (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
-    | "MKT2"  => ("Morse-Kelley + Tarski (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
-    | "MKT*"  => ("Morse-Kelley + Tarski (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
-    | "MK1"   => ("Morse-Kelley Class Theory (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
-    | "MK2"   => ("Morse-Kelley Class Theory (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
-    | "MK*"   => ("Morse-Kelley Class Theory (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
-    | "NBGTD1"=> ("Von Neumann-Bernays-Goedel + Tarski + Dunaev (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
-    | "NBGTD2"=> ("Von Neumann-Bernays-Goedel + Tarski + Dunaev (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
-    | "NBGTD*"=> ("Von Neumann-Bernays-Goedel + Tarski + Dunaev (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
-    | "NBGT1" => ("Von Neumann-Bernays-Goedel + Tarski (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
-    | "NBGT2" => ("Von Neumann-Bernays-Goedel + Tarski (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
-    | "NBGT*" => ("Von Neumann-Bernays-Goedel + Tarski (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
-    | "NBG1"  => ("Von Neumann-Bernays-Goedel Class Theory (" ^ nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-framework)")
-    | "NBG2"  => ("Von Neumann-Bernays-Goedel Class Theory (" ^ nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-framework)")
-    | "NBG*"  => ("Von Neumann-Bernays-Goedel Class Theory (Shared across " ^ nameMKTD1 ^ "-system and " ^ nameMKTD3 ^ "-system)")
-    | _       => "Obelisk Class Theory Variant (" ^ v ^ ")"
-
   datatype Sort =
       SetSort
     | ClassSort
@@ -26104,8 +26072,8 @@ end;
     3. Each verified declaration `theorem name : Formula = ProofTerm;` is added to the
        typing environment so subsequent programs can compose previously proven theorems
        as typed library functions/lemmas!
-    4. Supports switching between Stage I (`theory NBG_Predicative;`) and Stage II
-       (`theory MK_Impredicative;`).
+    4. A file names its theory, one of the six of FACTBOOK section 1, and may name a stronger one
+       later (`theory NBGT; ... theory MKTD3;`).
     5. `formula` and `class` declarations, theorem binders, `h[a, b]`, `let val`, `elim_in`,
        `intro_in` and `use` are abbreviations: they are expanded into (1) and (2) before any
        check, so they add no rule of proof (nbg_surface_compiler.ML.dev.md).
@@ -27540,33 +27508,8 @@ struct
     if member thName [nameMKTD1, nameMKTD2, nameMKTD3] then StageIII_MetaQuotation else
     if thName = nameBASE then MK_TarskiUniverses else
     if thName = nameNBGT orelse thName = nameZFCT then NBG_Predicative else
-    case thName of
-      "NBG_Predicative" => NBG_Predicative
-    | "NBG1" => NBG_Predicative
-    | "NBG2" => NBG_Predicative
-    | "NBG*" => NBG_Predicative
-    | "NBG"  => NBG_Predicative
-    | "NBGT1" => NBG_Predicative
-    | "NBGT2" => NBG_Predicative
-    | "NBGT*" => NBG_Predicative
-    | "NBGTD1" => NBG_Predicative
-    | "NBGTD2" => NBG_Predicative
-    | "NBGTD*" => NBG_Predicative
-    | "NBGTD"  => NBG_Predicative
-    | "MK_Impredicative" => MK_Impredicative
-    | "MK1" => MK_Impredicative
-    | "MK2" => MK_Impredicative
-    | "MK*" => MK_Impredicative
-    | "MK"  => MK_Impredicative
-    | "MK_TarskiUniverses" => MK_TarskiUniverses
-    | "MKT1" => MK_TarskiUniverses
-    | "MKT2" => MK_TarskiUniverses
-    | "MKT*" => MK_TarskiUniverses
-    | "MKT"  => MK_TarskiUniverses
-    | "StageIII_MetaQuotation" => StageIII_MetaQuotation
-    | "MKTD*" => StageIII_MetaQuotation
-    | "MKTD"  => StageIII_MetaQuotation
-    | _ => raise ParseError ("Unknown theory variant: " ^ thName ^ (" (expected one of " ^ String.concatWith ", " [nameNBGT, nameBASE, nameMKTD1, nameMKTD2, nameMKTD3, nameZFCT] ^ ", MKTD*, MKT1..2, MK1..2, NBGTD1..2, NBGT1..2, NBG1..2)"))
+    raise ParseError ("Unknown theory: " ^ thName ^ " (expected one of " ^
+      String.concatWith ", " [nameNBGT, nameBASE, nameMKTD1, nameMKTD2, nameMKTD3, nameZFCT] ^ ")")
 
   (* A formula of ZFCT: the variables are bound and stand for sets, and no other term occurs.
      [WHY] The proof may use classes: NBG with a global choice class proves about sets only what
