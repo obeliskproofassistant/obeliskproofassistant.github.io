@@ -150,16 +150,20 @@ term theorem def_is_proper :
   (Pi (K : Class) -> (Iff (Proper K) (Not (Set K))))
   := (fn (K : Class) => (def_iff (Proper K)));
 
+term theorem thm_empty_no_elements :
+  (Pi (z : Class) (_ : (In z EmptySet)) -> False)
+  := (fn (z : Class) (h : (In z EmptySet)) => (snd (typed (And (Set z) False) h)));
+
 term theorem thm_emptyset_is_subclass :
   (Pi (X z : Class) (_ : (In z EmptySet)) -> (In z X))
-  := (fn (X z : Class) (h : (In z EmptySet)) => (false_elim (In z X) (pst_empty_no_elements z h)));
+  := (fn (X z : Class) (h : (In z EmptySet)) => (false_elim (In z X) (thm_empty_no_elements z h)));
 
 term theorem def_empty_set :
   (Pi (X : Class) -> (Iff (Id Class X EmptySet) (Pi (z : Class) -> (Not (In z X)))))
   := (fn (X : Class) =>
        (
          (fn (hEq : (Id Class X EmptySet)) (z : Class) (hzX : (In z X)) =>
-           (pst_empty_no_elements z (eq_subst (fn (C : Class) => (In z C)) X EmptySet hEq hzX))),
+           (thm_empty_no_elements z (eq_subst (fn (C : Class) => (In z C)) X EmptySet hEq hzX))),
          (fn (hNoElts : (Pi (z : Class) -> (Not (In z X)))) =>
            (axm_extensionality X EmptySet
              (fn (z : Class) =>
@@ -210,6 +214,10 @@ term theorem axm_heredity :
   (Pi (A B : Class) (_ : (And (Subset A B) (Set B))) -> (Set A))
   := axm_heredity;
 
+term theorem thm_emptyset_is_set :
+  (Set EmptySet)
+  := (axm_heredity EmptySet omega ((thm_emptyset_is_subclass omega), axm_omega_set));
+
 term theorem axm_exponent :
   (Pi (x : Class) (_ : (Set x)) -> (Set (Power x)))
   := axm_exponent;
@@ -221,6 +229,20 @@ term theorem axm_regularity :
 term theorem def_ord :
   (Pi (A : Class) -> (Iff (Ord A) (And (Trans A) (Pi (B : Class) (_ : (In B A)) -> (Trans B)))))
   := (fn (A : Class) => (def_iff (Ord A)));
+
+term theorem thm_emptyset_is_ordinal :
+  (Ord EmptySet)
+  := ((snd (def_ord EmptySet))
+       ((fn (B : Class) (h : (In B EmptySet)) => (false_elim (Subset B EmptySet) (thm_empty_no_elements B h))),
+         (fn (B : Class) (h : (In B EmptySet)) => (false_elim (Trans B) (thm_empty_no_elements B h)))));
+
+term theorem def_on :
+  (Pi (x : Class) -> (Iff (In x On) (And (Set x) (Ord x))))
+  := (fn (x : Class) => (def_iff (In x On)));
+
+term theorem def_inductive :
+  (Pi (X : Class) -> (Iff (Ind X) (And (In EmptySet X) (Pi (y : Class) (_ : (In y X)) -> (In (SuccOrd y) X)))))
+  := (fn (X : Class) => (def_iff (Ind X)));
 
 term theorem axm_global_choice :
   (Pi (A : Class) (_ : (Exists Class (fn (x : Class) => (In x A)))) -> (In (choice A) A))
@@ -261,11 +283,17 @@ term theorem thm_succ_preserves_nat :
 
 term theorem thm_zero_not_succ :
   (Pi (n : Nat) (h : (Id Nat (succ n) 0)) -> False)
-  := (fn (n : Nat) (h : (Id Nat (succ n) 0)) => (pst_peano_zero_not_succ n h));
+  := (fn (n : Nat) (h : (Id Nat (succ n) 0)) => 
+       ((transport Nat
+          (fn (k : Nat) => (Pi (_ : (nat_rec (fn (_ : Nat) => Prop) True (fn (_ : Nat) (_ : Prop) => False) k)) ->
+            (nat_rec (fn (_ : Nat) => Prop) True (fn (_ : Nat) (_ : Prop) => False) (succ n))))
+          (succ n) 0 h (fn (x : False) => x)) thm_true));
 
 term theorem thm_succ_injective :
   (Pi (n m : Nat) (h : (Id Nat (succ n) (succ m))) -> (Id Nat n m))
-  := (fn (n m : Nat) (h : (Id Nat (succ n) (succ m))) => (pst_peano_succ_inj n m h));
+  := (fn (n m : Nat) (h : (Id Nat (succ n) (succ m))) => 
+       (transport Nat (fn (k : Nat) => (Id Nat n (nat_rec (fn (_ : Nat) => Nat) 0 (fn (p : Nat) (_ : Nat) => p) k)))
+         (succ n) (succ m) h (refl n)));
 
 term theorem thm_add_zero_left :
   (Pi (n : Nat) ->
@@ -278,12 +306,63 @@ term theorem thm_mathematical_induction :
   := (fn (P : (Pi (_ : Nat) -> Prop)) (base : (P 0)) (step : (Pi (n : Nat) (ih : (P n)) -> (P (succ n)))) (n : Nat) =>
        (nat_rec P base step n));
 
+term theorem thm_singleton_is_set :
+  (Pi (a : Class) (_ : (Set a)) -> (Set (Singleton a)))
+  := (fn (a : Class) (ha : (Set a)) =>
+       (axm_heredity (Singleton a) (UPair a a)
+         ((fn (z : Class) (h : (In z (Singleton a))) =>
+            (typed (In z (UPair a a))
+              ((thm_member_is_set z (Singleton a) h),
+                (or_inl (Id Class z a) (Id Class z a) (snd (typed (And (Set a) (Id Class z a)) h)))))),
+           (axm_pair_set a a (ha, ha)))));
+
+abbrevPrf successor_cases (a z : Class) (h : (In z (SuccOrd a))) (G : Prop) (l : (Pi (_ : (In z a)) -> G)) (r : (Pi (_ : (Id Class z a)) -> G)) : G :=
+  (or_elim (In z a) (In z (Singleton a)) h G l (fn (k : (In z (Singleton a))) => (r (snd (typed (And (Set a) (Id Class z a)) k)))));
+
+term theorem thm_successor_is_set :
+  (Pi (a : Class) (_ : (Set a)) -> (Set (SuccOrd a)))
+  := (fn (a : Class) (ha : (Set a)) =>
+       (axm_heredity (SuccOrd a) (Union (UPair a (Singleton a)))
+         ((fn (z : Class) (h : (In z (SuccOrd a))) =>
+            (typed (In z (Union (UPair a (Singleton a))))
+              (successor_cases a z h (Exists Class (fn (y : Class) => (And (In y (UPair a (Singleton a))) (In z y))))
+                (fn (l : (In z a)) =>
+                  (ex_intro Class (fn (y : Class) => (And (In y (UPair a (Singleton a))) (In z y))) a
+                    ((typed (In a (UPair a (Singleton a))) (ha, (or_inl (Id Class a a) (Id Class a (Singleton a)) (refl a)))), l)))
+                (fn (e : (Id Class z a)) =>
+                  (ex_intro Class (fn (y : Class) => (And (In y (UPair a (Singleton a))) (In z y))) (Singleton a)
+                    ((typed (In (Singleton a) (UPair a (Singleton a)))
+                       ((thm_singleton_is_set a ha), (or_inr (Id Class (Singleton a) a) (Id Class (Singleton a) (Singleton a)) (refl (Singleton a))))),
+                      (typed (In z (Singleton a)) (ha, e)))))))),
+           (axm_union_set (UPair a (Singleton a)) (axm_pair_set a (Singleton a) (ha, (thm_singleton_is_set a ha)))))));
+
+term theorem thm_successor_transitive :
+  (Pi (a : Class) (_ : (Trans a)) -> (Trans (SuccOrd a)))
+  := (fn (a : Class) (t : (Trans a)) =>
+       (typed (Trans (SuccOrd a))
+         (fn (B : Class) (hB : (In B (SuccOrd a))) (z : Class) (hz : (In z B)) =>
+           (typed (In z (SuccOrd a))
+             (or_inl (In z a) (In z (Singleton a))
+               (successor_cases a B hB (In z a)
+                 (fn (l : (In B a)) => (thm_subset_member B a (thm_trans_member_subset a B t l) z hz))
+                 (fn (e : (Id Class B a)) => (eq_subst (fn (w : Class) => (In z w)) B a e hz))))))));
+
+term theorem thm_successor_ordinal :
+  (Pi (a : Class) (_ : (Ord a)) -> (Ord (SuccOrd a)))
+  := (fn (a : Class) (h : (Ord a)) =>
+       ((snd (def_ord (SuccOrd a)))
+         ((thm_successor_transitive a (fst ((fst (def_ord a)) h))),
+           (fn (B : Class) (hB : (In B (SuccOrd a))) =>
+             (successor_cases a B hB (Trans B)
+               (fn (l : (In B a)) => ((snd ((fst (def_ord a)) h)) B l))
+               (fn (e : (Id Class B a)) => (eq_subst (fn (w : Class) => (Trans w)) a B (eq_sym B a e) (fst ((fst (def_ord a)) h)))))))));
+
 term theorem thm_v_ind :
   (Ind V)
-  := (pst_ind_intro V
-       ((thm_every_set_in_v EmptySet pst_empty_set),
+  := ((snd (def_inductive V))
+       ((thm_every_set_in_v EmptySet thm_emptyset_is_set),
          (fn (y : Class) (hyInV : (In y V)) =>
-           (thm_every_set_in_v (SuccOrd y) (pst_ord_succ_set y (thm_in_v_is_set y hyInV))))));
+           (thm_every_set_in_v (SuccOrd y) (thm_successor_is_set y (thm_in_v_is_set y hyInV))))));
 
 term theorem def_omega :
   (Pi (x : Class) -> (Iff (In x omega) (Pi (Q : Class) (_ : (Ind Q)) -> (In x Q))))
@@ -366,41 +445,72 @@ term theorem thm_cardinality_member_below :
 
 term theorem thm_omega_ind :
   (Ind omega)
-  := (pst_ind_intro omega
-       (((snd (def_omega EmptySet)) (fn (Q : Class) (hIndQ : (Ind Q)) => (fst (pst_ind_elim Q hIndQ)))),
+  := ((snd (def_inductive omega))
+       (((snd (def_omega EmptySet)) (fn (Q : Class) (hIndQ : (Ind Q)) => (fst ((fst (def_inductive Q)) hIndQ)))),
          (fn (y : Class) (hyInOmega : (In y omega)) =>
            ((snd (def_omega (SuccOrd y)))
              (fn (Q : Class) (hIndQ : (Ind Q)) =>
-               ((snd (pst_ind_elim Q hIndQ)) y ((fst (def_omega y)) hyInOmega Q hIndQ)))))));
+               ((snd ((fst (def_inductive Q)) hIndQ)) y ((fst (def_omega y)) hyInOmega Q hIndQ)))))));
 
 term theorem thm_emptyset_in_omega :
   (In EmptySet omega)
-  := (fst (pst_ind_elim omega thm_omega_ind));
+  := (fst ((fst (def_inductive omega)) thm_omega_ind));
 
 term theorem thm_successor_in_omega :
   (Pi (x : Class) (_ : (In x omega)) -> (In (SuccOrd x) omega))
-  := (snd (pst_ind_elim omega thm_omega_ind));
+  := (snd ((fst (def_inductive omega)) thm_omega_ind));
+
+term theorem thm_omega_elements_transitive :
+  (Pi (B : Class) (_ : (In B omega)) -> (Trans B))
+  := (fn (B : Class) (hB : (In B omega)) =>
+       (snd
+         (typed (And (Set B) (Trans B))
+           ((fst (def_omega B)) hB (Kappa (fn (x : Class) => (Trans x)))
+             ((snd (def_inductive (Kappa (fn (x : Class) => (Trans x)))))
+               ((typed (In EmptySet (Kappa (fn (x : Class) => (Trans x))))
+                  (thm_emptyset_is_set, (fst ((fst (def_ord EmptySet)) thm_emptyset_is_ordinal)))),
+                 (fn (y : Class) (hy : (In y (Kappa (fn (x : Class) => (Trans x))))) =>
+                   (typed (In (SuccOrd y) (Kappa (fn (x : Class) => (Trans x))))
+                     ((thm_successor_is_set y (thm_member_is_set y (Kappa (fn (x : Class) => (Trans x))) hy)),
+                       (thm_successor_transitive y (snd (typed (And (Set y) (Trans y)) hy))))))))))));
+
+abbrevTerm omega_below : Class := (Kappa (fn (x : Class) => (And (In x omega) (Subset x omega))));
 
 term theorem thm_tr_omega :
   (Trans omega)
-  := (pst_omega_trans_from_ind thm_omega_ind pst_omega_elements_trans);
+  := (typed (Trans omega) (fn (B : Class) (hB : (In B omega)) =>
+       (snd (snd
+         (typed (And (Set B) (And (In B omega) (Subset B omega)))
+           ((fst (def_omega B)) hB omega_below
+             ((snd (def_inductive omega_below))
+               ((typed (In EmptySet omega_below) (thm_emptyset_is_set, (thm_emptyset_in_omega, (thm_emptyset_is_subclass omega)))),
+                 (fn (y : Class) (hy : (In y omega_below)) =>
+                   let val k : (And (Set y) (And (In y omega) (Subset y omega))) = hy in
+                     (typed (In (SuccOrd y) omega_below)
+                       ((thm_successor_is_set y (fst k)),
+                         ((thm_successor_in_omega y (fst (snd k))),
+                           (fn (z : Class) (hz : (In z (SuccOrd y))) =>
+                             (successor_cases y z hz (In z omega)
+                               (fn (l : (In z y)) => (thm_subset_member y omega (snd (snd k)) z l))
+                               (fn (e : (Id Class z y)) => (eq_subst (fn (w : Class) => (In w omega)) y z (eq_sym z y e) (fst (snd k)))))))))
+                   end)))))))));
 
 term theorem thm_ord_omega :
   (Ord omega)
-  := ((snd (def_ord omega)) (thm_tr_omega, pst_omega_elements_trans));
+  := ((snd (def_ord omega)) (thm_tr_omega, thm_omega_elements_transitive));
 
 term theorem thm_omega_in_on :
   (In omega On)
-  := (pst_on_intro omega (axm_omega_set, thm_ord_omega));
+  := ((snd (def_on omega)) (axm_omega_set, thm_ord_omega));
 
 term theorem thm_successor_is_ordinal :
   (Pi (a : Class) (_ : (In a On)) -> (In (SuccOrd a) On))
   := (fn (a : Class) (h : (In a On)) =>
-       (pst_on_intro (SuccOrd a) ((pst_ord_succ_set a (fst (pst_on_elim a h))), (pst_ord_succ_ord a (pst_on_elim a h)))));
+       ((snd (def_on (SuccOrd a))) ((thm_successor_is_set a (fst ((fst (def_on a)) h))), (thm_successor_ordinal a (snd ((fst (def_on a)) h))))));
 
 term theorem thm_on_ind :
   (And (In EmptySet On) (Pi (a : Class) (_ : (In a On)) -> (In (SuccOrd a) On)))
-  := ((pst_on_intro EmptySet (pst_empty_set, pst_empty_ord)), thm_successor_is_ordinal);
+  := (((snd (def_on EmptySet)) (thm_emptyset_is_set, thm_emptyset_is_ordinal)), thm_successor_is_ordinal);
 
 definition Card (A : Class) : Prop := (Exists Class (fn (K : Class) => (Id Class (CardOf K) A)));
 
@@ -458,11 +568,37 @@ term theorem thm_on_card :
                          ((thm_member_is_set z% On h%),
                            (fn (a% : Class) (ha% : (In a% (card_bounds V))) => (false_elim (In z% a%) (emptyFamily% a% ha%))))))))))) end));
 
+abbrevTerm one_pair : Class := (UPair EmptySet EmptySet);
+
+abbrevTerm one_pair_pair : Class := (UPair one_pair one_pair);
+
+term theorem thm_cardinality_not_v :
+  (Pi (K : Class) -> (Not (Id Class (CardOf K) V)))
+  := (fn (K : Class) (h : (Id Class (CardOf K) V)) =>
+       let val s1 : (Set one_pair) = (axm_pair_set EmptySet EmptySet (thm_emptyset_is_set, thm_emptyset_is_set)) in
+       let val zero : (In EmptySet one_pair) =
+         (thm_emptyset_is_set, (or_inl (Id Class EmptySet EmptySet) (Id Class EmptySet EmptySet) (refl EmptySet))) in
+       let val one : (In one_pair one_pair_pair) = (s1, (or_inl (Id Class one_pair one_pair) (Id Class one_pair one_pair) (refl one_pair))) in
+       let val absurd : (Pi (_ : (Id Class EmptySet one_pair)) -> False) =
+         (fn (e : (Id Class EmptySet one_pair)) =>
+           (thm_empty_no_elements EmptySet (eq_subst (fn (X : Class) => (In EmptySet X)) one_pair EmptySet (eq_sym EmptySet one_pair e) zero))) in
+       let val on : (In one_pair_pair On) =
+         (thm_cardinality_member_on K one_pair_pair
+           (eq_subst (fn (X : Class) => (In one_pair_pair X)) V (CardOf K) (eq_sym (CardOf K) V h)
+             (thm_every_set_in_v one_pair_pair (axm_pair_set one_pair one_pair (s1, s1))))) in
+       let val low : (In EmptySet one_pair_pair) =
+         (thm_subset_member one_pair one_pair_pair
+           (thm_trans_member_subset one_pair_pair one_pair
+             (fst ((fst (def_ord one_pair_pair)) (snd ((fst (def_on one_pair_pair)) on)))) one) EmptySet zero) in
+         (or_elim (Id Class EmptySet one_pair) (Id Class EmptySet one_pair)
+           (snd (typed (And (Set EmptySet) (Or (Id Class EmptySet one_pair) (Id Class EmptySet one_pair))) low)) False absurd absurd)
+       end end end end end end);
+
 term theorem thm_v_not_card :
   (Not (Card V))
   := (fn (hCardV : (Card V)) =>
        ((fst (def_is_card V)) hCardV False
-         (fn (K : Class) (hEqV : (Id Class (CardOf K) V)) => (pst_cardof_never_v K hEqV))));
+         (fn (K : Class) (hEqV : (Id Class (CardOf K) V)) => (thm_cardinality_not_v K hEqV))));
 
 term theorem axm_tarski_universes :
   (Pi (X : Class) (_ : (Set X)) -> (Exists Class (fn (U : Class) => (And (Universe U) (In X U)))))
@@ -511,34 +647,13 @@ term theorem thm_russell_class_not_set :
              ((snd ((snd hPairR) R))
                ((fst hPairR), (fn (hIn : (In R R)) => ((snd ((fst ((snd hPairR) R)) hIn)) hIn))))))));
 
-term theorem thm_dunaev_tagged_pair_proj :
-  (Pi (A B : Class) ->
-    (And (Id Class (DunaevPr1 (DOPair A B)) A) (Id Class (DunaevPr2 (DOPair A B)) B)))
-  := (fn (A B : Class) => ((pst_dunaev_pr1 A B), (pst_dunaev_pr2 A B)));
-
-term theorem thm_dunaev_pair_injectivity :
-  (Pi (A B C D : Class) (_ : (Id Class (DOPair A B) (DOPair C D))) ->
-    (And (Id Class A C) (Id Class B D)))
-  := (fn (A B C D : Class) (hEq : (Id Class (DOPair A B) (DOPair C D))) =>
-       (
-         (eq_trans A (DunaevPr1 (DOPair C D)) C
-           (eq_trans A (DunaevPr1 (DOPair A B)) (DunaevPr1 (DOPair C D))
-             (eq_sym (DunaevPr1 (DOPair A B)) A (fst (thm_dunaev_tagged_pair_proj A B)))
-             (eq_cong_pr1 (DOPair A B) (DOPair C D) hEq))
-           (fst (thm_dunaev_tagged_pair_proj C D))),
-         (eq_trans B (DunaevPr2 (DOPair C D)) D
-           (eq_trans B (DunaevPr2 (DOPair A B)) (DunaevPr2 (DOPair C D))
-             (eq_sym (DunaevPr2 (DOPair A B)) B (snd (thm_dunaev_tagged_pair_proj A B)))
-             (eq_cong_pr2 (DOPair A B) (DOPair C D) hEq))
-           (snd (thm_dunaev_tagged_pair_proj C D)))));
-
 term theorem thm_empty_set_elim :
   (Pi (X : Class) (_ : (Pi (z : Class) -> (Not (In z X)))) -> (Id Class X EmptySet))
   := (fn (X : Class) => (snd (def_empty_set X)));
 
 term theorem thm_emptyset_in_v :
   (In EmptySet V)
-  := (thm_every_set_in_v EmptySet pst_empty_set);
+  := (thm_every_set_in_v EmptySet thm_emptyset_is_set);
 
 term theorem thm_omega_in_v :
   (In omega V)
@@ -678,14 +793,6 @@ term theorem thm_model_stratification_trans :
          (fn (z : Class) (hz : (In z (mu W))) =>
            (thm_subset_member (mu T) (mu F) (snd (snd hStrat)) z (thm_subset_member (mu E) (mu T) (fst (snd hStrat)) z (thm_subset_member (mu W) (mu E) (fst hStrat) z hz))))));
 
-term theorem thm_dunaev_pair_fst_beta :
-  (Pi (x y : Class) -> (Id Class (DunaevPr1 (DOPair x y)) x))
-  := (fn (x y : Class) => (pst_dunaev_pr1 x y));
-
-term theorem thm_dunaev_pair_snd_beta :
-  (Pi (x y : Class) -> (Id Class (DunaevPr2 (DOPair x y)) y))
-  := (fn (x y : Class) => (pst_dunaev_pr2 x y));
-
 term theorem thm_singleton_elem_eq :
   (Pi (a z : Class) (_ : (In z (Singleton a))) -> (Id Class z a))
   := (fn (a z : Class) (hz : (In z (Singleton a))) => (snd ((fst (def_singleton a z)) hz)));
@@ -769,6 +876,295 @@ term theorem thm_class_lists_dunaev_step :
     (In (DOPair x xs) L))
   := (fn (A L x xs : Class) (hStep : (Pi (a l : Class) (_ : (In a A)) (_ : (In l L)) -> (In (DOPair a l) L))) (hPair : (And (In x A) (In xs L))) =>
        (hStep x xs (fst hPair) (snd hPair)));
+
+section "The projections and the sethood of Dunaev pairs, from their definitions";
+
+term theorem thm_binary_union_set :
+  (Pi (A B : Class) (_ : (Set A)) (_ : (Set B)) -> (Set (BinUnion A B)))
+  := (fn (A B : Class) (ha : (Set A)) (hb : (Set B)) =>
+       (axm_heredity (BinUnion A B) (Union (UPair A B))
+         (
+           ((snd (def_subclass (BinUnion A B) (Union (UPair A B))))
+             (fn (z : Class) (hz : (In z (BinUnion A B))) =>
+               (or_elim (In z A) (In z B) (typed (Or (In z A) (In z B)) hz) (Exists Class (fn (w : Class) => (And (In w (UPair A B)) (In z w)))) (fn (hs : (In z A)) =>
+                   (ex_intro Class (fn (w : Class) => (And (In w (UPair A B)) (In z w))) A
+                     ((thm_upair_left_in A B ha), hs))) (fn (hs : (In z B)) =>
+                   (ex_intro Class (fn (w : Class) => (And (In w (UPair A B)) (In z w))) B
+                     ((thm_upair_right_in A B hb), hs)))))),
+           (axm_union_set (UPair A B) (axm_pair_set A B (ha, hb))))));
+
+abbrevTerm dp_tag1 : Class := (Singleton EmptySet);
+
+abbrevTerm dp_tag2 : Class := (UPair EmptySet (Singleton EmptySet));
+
+abbrevTerm dp_sss (t : Class) : Class := (Singleton (Singleton (Singleton t)));
+
+abbrevFm dp_tagged (K n m : Class) :=
+  (Exists Class (fn (a : Class) => (And (In a K) (Id Class m (TaggedElement a n)))));
+
+abbrevFm dp_header (m n : Class) := (And (Set (UPair EmptySet n)) (Id Class m (UPair EmptySet n)));
+
+abbrevFm dp_payload (m K n : Class) := (And (Set m) (dp_tagged K n m));
+
+abbrevFm dp_mark (m K n : Class) := (Or (dp_header m n) (dp_payload m K n));
+
+abbrevFm dp_member (a b m : Class) := (Or (dp_mark m a dp_tag1) (dp_mark m b dp_tag2));
+
+abbrevTerm dp_in (y : Class) : (Pi (w : Class) -> Prop) := (fn (w : Class) => (In y w));
+
+abbrevPrf dp_set_sng (a : Class) (h : (Set a)) : (Set (Singleton a)) :=
+  (axm_heredity (Singleton a) (UPair a a) ((thm_singleton_subset_upair_left a a), (axm_pair_set a a (h, h))));
+
+abbrevPrf dp_set_ss (z : Class) (hz : (Set z)) : (Set (Singleton (Singleton z))) := (dp_set_sng (Singleton z) (dp_set_sng z hz));
+
+abbrevPrf dp_set_sss (z : Class) (hz : (Set z)) : (Set (dp_sss z)) := (dp_set_sng (Singleton (Singleton z)) (dp_set_ss z hz));
+
+abbrevPrf dp_set_tag1 : (Set dp_tag1) := (dp_set_sng EmptySet thm_emptyset_is_set);
+
+abbrevPrf dp_set_tag2 : (Set dp_tag2) := (axm_pair_set EmptySet dp_tag1 (thm_emptyset_is_set, dp_set_tag1));
+
+abbrevPrf dp_cases (p q w : Class) (h : (In w (UPair p q))) : (Or (Id Class w p) (Id Class w q)) := (snd ((fst (def_upair p q w)) h));
+
+abbrevPrf dp_not_empty (y x : Class) (hy : (In y x)) (e : (Id Class x EmptySet)) : False :=
+  (thm_empty_no_elements y (transport Class (dp_in y) x EmptySet e hy));
+
+abbrevPrf dp_sng_inj (x y : Class) (hx : (Set x)) (e : (Id Class (Singleton x) (Singleton y))) : (Id Class x y) :=
+  (thm_singleton_elem_eq y x (transport Class (dp_in x) (Singleton x) (Singleton y) e (thm_singleton_self_in x hx)));
+
+abbrevPrf dp_sss_inj (z a : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) (dp_sss a))) : (Id Class z a) :=
+  (dp_sng_inj z a hz
+    (dp_sng_inj (Singleton z) (Singleton a) (dp_set_sng z hz)
+      (dp_sng_inj (Singleton (Singleton z)) (Singleton (Singleton a)) (dp_set_ss z hz) e)));
+
+abbrevPrf dp_f1 (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) EmptySet)) : False :=
+  (dp_not_empty (Singleton (Singleton z)) (dp_sss z) (thm_singleton_self_in (Singleton (Singleton z)) (dp_set_ss z hz)) e);
+
+abbrevPrf dp_f2 (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag1)) : False :=
+  (dp_not_empty (Singleton z) (Singleton (Singleton z)) (thm_singleton_self_in (Singleton z) (dp_set_sng z hz))
+    (thm_singleton_elem_eq EmptySet (Singleton (Singleton z))
+      (transport Class (dp_in (Singleton (Singleton z))) (dp_sss z) dp_tag1 e
+        (thm_singleton_self_in (Singleton (Singleton z)) (dp_set_ss z hz)))));
+
+abbrevPrf dp_f3 (e : (Id Class dp_tag1 EmptySet)) : False :=
+  (dp_not_empty EmptySet dp_tag1 (thm_singleton_self_in EmptySet thm_emptyset_is_set) e);
+
+abbrevPrf dp_f4 (e : (Id Class dp_tag1 dp_tag2)) : False :=
+  (dp_f3 (thm_singleton_elem_eq EmptySet dp_tag1
+    (transport Class (dp_in dp_tag1) dp_tag2 dp_tag1 (eq_sym dp_tag1 dp_tag2 e) (thm_upair_right_in EmptySet dp_tag1 dp_set_tag1))));
+
+abbrevPrf dp_empty_not_in_sss (a : Class) (ha : (Set a)) (h0 : (In EmptySet (dp_sss a))) : False :=
+  (dp_not_empty (Singleton a) (Singleton (Singleton a)) (thm_singleton_self_in (Singleton a) (dp_set_sng a ha))
+    (eq_sym EmptySet (Singleton (Singleton a)) (thm_singleton_elem_eq (Singleton (Singleton a)) EmptySet h0)));
+
+abbrevPrf dp_f5 (a : Class) (ha : (Set a)) (e : (Id Class dp_tag1 (dp_sss a))) : False :=
+  (dp_empty_not_in_sss a ha (transport Class (dp_in EmptySet) dp_tag1 (dp_sss a) e (thm_singleton_self_in EmptySet thm_emptyset_is_set)));
+
+abbrevPrf dp_f6 (a : Class) (ha : (Set a)) (e : (Id Class dp_tag2 (dp_sss a))) : False :=
+  (dp_empty_not_in_sss a ha (transport Class (dp_in EmptySet) dp_tag2 (dp_sss a) e (thm_upair_left_in EmptySet dp_tag1 thm_emptyset_is_set)));
+
+abbrevPrf dp_f7 (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag2)) : False :=
+  (dp_not_empty z (Singleton z) (thm_singleton_self_in z hz)
+    (eq_sym EmptySet (Singleton z)
+      (dp_sng_inj EmptySet (Singleton z) thm_emptyset_is_set
+        (thm_singleton_elem_eq (Singleton (Singleton z)) dp_tag1
+          (transport Class (dp_in dp_tag1) dp_tag2 (dp_sss z) (eq_sym (dp_sss z) dp_tag2 e)
+            (thm_upair_right_in EmptySet dp_tag1 dp_set_tag1))))));
+
+abbrevPrf dp_f8 (e : (Id Class dp_tag2 EmptySet)) : False :=
+  (dp_not_empty EmptySet dp_tag2 (thm_upair_left_in EmptySet dp_tag1 thm_emptyset_is_set) e);
+
+abbrevTerm ms_p3 (A : Class) : Class := (Power (Power (Power A)));
+
+abbrevTerm ms_base (A n : Class) : Class := (BinUnion (ms_p3 A) (Singleton n));
+
+abbrevPrf ms_restrict (x y z : Class) (hsub : (Subset x y)) (hz : (In z x)) : (In z y) := (thm_subset_member x y hsub z hz);
+
+abbrevPrf ms_member_from_eq (t K z : Class) (eq : (Id Class z t)) (h : (In t K)) : (In z K) :=
+  (transport Class (fn (k : Class) => (In k K)) t z (eq_sym z t eq) h);
+
+abbrevPrf ms_lift (t K : Class) (ht : (In t K)) : (In (Singleton t) (Power K)) :=
+  (typed (In (Singleton t) (Power K))
+    ((dp_set_sng t (thm_member_is_set t K ht)),
+     ((snd (def_subclass (Singleton t) K))
+       (fn (y : Class) (hy : (In y (Singleton t))) => (ms_member_from_eq t K y (thm_singleton_elem_eq t y hy) ht)))));
+
+abbrevPrf ms_in_base (A n t : Class) (h : (In t (ms_p3 A))) : (In t (ms_base A n)) :=
+  (ms_restrict (ms_p3 A) (ms_base A n) t (thm_union_subset_left (ms_p3 A) (Singleton n)) h);
+
+abbrevPrf ms_n_in_base (A n : Class) (hn : (Set n)) : (In n (ms_base A n)) :=
+  (ms_restrict (Singleton n) (ms_base A n) n (thm_union_subset_right (ms_p3 A) (Singleton n)) (thm_singleton_self_in n hn));
+
+abbrevPrf ms_below (t n B : Class) (tInB : (In t B)) (nInB : (In n B)) : (Subset (UPair t n) B) :=
+  ((snd (def_subclass (UPair t n) B))
+    (fn (y : Class) (hy : (In y (UPair t n))) =>
+      (or_elim (Id Class y t) (Id Class y n) (dp_cases t n y hy) (In y B)
+        (fn (e : (Id Class y t)) => (ms_member_from_eq t B y e tInB))
+        (fn (e : (Id Class y n)) => (ms_member_from_eq n B y e nInB)))));
+
+abbrevPrf ms_place (t n z B : Class) (tInB : (In t B)) (nInB : (In n B)) (setZ : (Set z)) (eq : (Id Class z (UPair t n))) : (In z (Power B)) :=
+  (typed (In z (Power B))
+    (setZ, (transport Class (fn (q : Class) => (Subset q B)) (UPair t n) z (eq_sym z (UPair t n) eq) (ms_below t n B tInB nInB))));
+
+term theorem thm_mark_set : Pi (A n : Class) (_ : (Set A)) (_ : (Set n)) -> (Set (Mark A n))
+  := fn (A n : Class) (hA : (Set A)) (hn : (Set n)) =>
+       (axm_heredity (Mark A n) (Power (ms_base A n))
+         (((snd (def_subclass (Mark A n) (Power (ms_base A n))))
+            (fn (z : Class) (hz : (In z (Mark A n))) =>
+              (or_elim (dp_header z n) (dp_payload z A n) (typed (dp_mark z A n) hz) (In z (Power (ms_base A n)))
+                (fn (hdr : (dp_header z n)) =>
+                  (ms_place EmptySet n z (ms_base A n)
+                    (ms_in_base A n EmptySet
+                      (typed (In EmptySet (ms_p3 A)) (thm_emptyset_is_set, (thm_emptyset_subset_all (Power (Power A))))))
+                    (ms_n_in_base A n hn) (thm_member_is_set z (Mark A n) hz) (snd hdr)))
+                (fn (pay : (dp_payload z A n)) =>
+                  ((snd pay) (In z (Power (ms_base A n)))
+                    (fn (a : Class) (ha : (And (In a A) (Id Class z (TaggedElement a n)))) =>
+                      (ms_place (dp_sss a) n z (ms_base A n)
+                        (ms_in_base A n (dp_sss a)
+                          (ms_lift (Singleton (Singleton a)) (Power (Power A))
+                            (ms_lift (Singleton a) (Power A) (ms_lift a A (fst ha)))))
+                        (ms_n_in_base A n hn) (thm_member_is_set z (Mark A n) hz) (snd ha)))))))),
+          (axm_exponent (ms_base A n)
+            (thm_binary_union_set (ms_p3 A) (Singleton n)
+              (axm_exponent (Power (Power A)) (axm_exponent (Power A) (axm_exponent A hA)))
+              (dp_set_sng n hn)))));
+
+term theorem thm_dunaev_pair_set :
+  (Pi (A B : Class) (_ : (And (Set A) (Set B))) -> (Set (DOPair A B)))
+  := (fn (A B : Class) (h : (And (Set A) (Set B))) =>
+       (thm_binary_union_set (Mark A dp_tag1) (Mark B dp_tag2) (thm_mark_set A dp_tag1 (fst h) dp_set_tag1)
+         (thm_mark_set B dp_tag2 (snd h) dp_set_tag2)));
+
+abbrevPrf dp_own_component (z own C : Class) (hz : (Set z)) (ne_own : (Not (Id Class (dp_sss z) own)))
+    (component : (dp_mark (TaggedElement z own) C own)) : (In z C) :=
+  (or_elim (dp_header (TaggedElement z own) own) (dp_payload (TaggedElement z own) C own) component (In z C)
+    (fn (h : (dp_header (TaggedElement z own) own)) =>
+      (or_elim (Id Class (dp_sss z) EmptySet) (Id Class (dp_sss z) own)
+        (dp_cases EmptySet own (dp_sss z)
+          (transport Class (dp_in (dp_sss z)) (TaggedElement z own) (UPair EmptySet own) (snd h)
+            (thm_upair_left_in (dp_sss z) own (dp_set_sss z hz))))
+        (In z C)
+        (fn (c1 : (Id Class (dp_sss z) EmptySet)) => (false_elim (In z C) (dp_f1 z hz c1)))
+        (fn (c2 : (Id Class (dp_sss z) own)) => (false_elim (In z C) (ne_own c2)))))
+    (fn (t : (dp_payload (TaggedElement z own) C own)) =>
+      ((snd t) (In z C)
+        (fn (a : Class) (ha : (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own)))) =>
+          (or_elim (Id Class (dp_sss z) (dp_sss a)) (Id Class (dp_sss z) own)
+            (dp_cases (dp_sss a) own (dp_sss z)
+              (transport Class (dp_in (dp_sss z)) (TaggedElement z own) (TaggedElement a own) (snd ha)
+                (thm_upair_left_in (dp_sss z) own (dp_set_sss z hz))))
+            (In z C)
+            (fn (c1 : (Id Class (dp_sss z) (dp_sss a))) =>
+              (transport Class (fn (w : Class) => (In w C)) a z (eq_sym z a (dp_sss_inj z a hz c1)) (fst ha)))
+            (fn (c2 : (Id Class (dp_sss z) own)) => (false_elim (In z C) (ne_own c2))))))));
+
+abbrevPrf dp_other_component (z own other C D : Class) (hz : (Set z)) (own_set : (Set own))
+    (own_ne_0 : (Not (Id Class own EmptySet))) (own_ne_other : (Not (Id Class own other)))
+    (own_ne_sss : (Pi (a : Class) (_ : (Set a)) -> (Not (Id Class own (dp_sss a)))))
+    (component : (dp_mark (TaggedElement z own) D other)) : (In z C) :=
+  (or_elim (dp_header (TaggedElement z own) other) (dp_payload (TaggedElement z own) D other) component (In z C)
+    (fn (h : (dp_header (TaggedElement z own) other)) =>
+      (or_elim (Id Class own EmptySet) (Id Class own other)
+        (dp_cases EmptySet other own
+          (transport Class (dp_in own) (TaggedElement z own) (UPair EmptySet other) (snd h)
+            (thm_upair_right_in (dp_sss z) own own_set)))
+        (In z C)
+        (fn (c1 : (Id Class own EmptySet)) => (false_elim (In z C) (own_ne_0 c1)))
+        (fn (c2 : (Id Class own other)) => (false_elim (In z C) (own_ne_other c2)))))
+    (fn (t : (dp_payload (TaggedElement z own) D other)) =>
+      ((snd t) (In z C)
+        (fn (a : Class) (ha : (And (In a D) (Id Class (TaggedElement z own) (TaggedElement a other)))) =>
+          (or_elim (Id Class own (dp_sss a)) (Id Class own other)
+            (dp_cases (dp_sss a) other own
+              (transport Class (dp_in own) (TaggedElement z own) (TaggedElement a other) (snd ha)
+                (thm_upair_right_in (dp_sss z) own own_set)))
+            (In z C)
+            (fn (c1 : (Id Class own (dp_sss a))) =>
+              (false_elim (In z C) (own_ne_sss a (thm_member_is_set a D (fst ha)) c1)))
+            (fn (c2 : (Id Class own other)) => (false_elim (In z C) (own_ne_other c2))))))));
+
+abbrevPrf dp_in_mark (z own C : Class) (hzA : (In z C)) (own_set : (Set own)) : (dp_mark (TaggedElement z own) C own) :=
+  (or_inr (dp_header (TaggedElement z own) own) (dp_payload (TaggedElement z own) C own)
+    ((axm_pair_set (dp_sss z) own ((dp_set_sss z (thm_member_is_set z C hzA)), own_set)),
+     (ex_intro Class (fn (a : Class) => (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own))))
+       z (hzA, (refl (TaggedElement z own))))));
+
+abbrevPrf dp_projection (A B s other C D : Class) (own_set : (Set s))
+    (ne_own : (Pi (z : Class) (_ : (Set z)) -> (Not (Id Class (dp_sss z) s))))
+    (own_ne_0 : (Not (Id Class s EmptySet))) (own_ne_other : (Not (Id Class s other)))
+    (own_ne_sss : (Pi (a : Class) (_ : (Set a)) -> (Not (Id Class s (dp_sss a)))))
+    (to_parts : (Pi (m : Class) (_ : (dp_member A B m)) -> (Or (dp_mark m C s) (dp_mark m D other))))
+    (from_part : (Pi (m : Class) (_ : (dp_mark m C s)) -> (dp_member A B m))) : (Id Class (pr s (DOPair A B)) C) :=
+  (axm_extensionality (pr s (DOPair A B)) C
+    (fn (z : Class) =>
+      ((fn (hP : (In z (pr s (DOPair A B)))) =>
+         (or_elim (dp_mark (TaggedElement z s) C s) (dp_mark (TaggedElement z s) D other)
+           (to_parts (TaggedElement z s)
+             (typed (dp_member A B (TaggedElement z s))
+               (snd (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))))
+           (In z C)
+           (fn (component : (dp_mark (TaggedElement z s) C s)) =>
+             (dp_own_component z s C (fst (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))
+               (ne_own z (fst (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))) component))
+           (fn (component : (dp_mark (TaggedElement z s) D other)) =>
+             (dp_other_component z s other C D (fst (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))
+               own_set own_ne_0 own_ne_other own_ne_sss component)))),
+       (fn (hzA : (In z C)) =>
+         ((thm_member_is_set z C hzA), (from_part (TaggedElement z s) (dp_in_mark z s C hzA own_set)))))));
+
+term theorem thm_dunaev_pr1_derived : Pi (A B : Class) -> (Id Class (DunaevPr1 (DOPair A B)) A)
+  := fn (A B : Class) =>
+       (dp_projection A B dp_tag1 dp_tag2 A B dp_set_tag1
+         (fn (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag1)) => (dp_f2 z hz e))
+         (fn (e : (Id Class dp_tag1 EmptySet)) => (dp_f3 e))
+         (fn (e : (Id Class dp_tag1 dp_tag2)) => (dp_f4 e))
+         (fn (a : Class) (ha : (Set a)) (e : (Id Class dp_tag1 (dp_sss a))) => (dp_f5 a ha e))
+         (fn (m : Class) (h : (dp_member A B m)) => h)
+         (fn (m : Class) (p : (dp_mark m A dp_tag1)) =>
+           (or_inl (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) p)));
+
+term theorem thm_dunaev_pr2_derived : Pi (A B : Class) -> (Id Class (DunaevPr2 (DOPair A B)) B)
+  := fn (A B : Class) =>
+       (dp_projection A B dp_tag2 dp_tag1 B A dp_set_tag2
+         (fn (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag2)) => (dp_f7 z hz e))
+         (fn (e : (Id Class dp_tag2 EmptySet)) => (dp_f8 e))
+         (fn (e : (Id Class dp_tag2 dp_tag1)) => (dp_f4 (eq_sym dp_tag2 dp_tag1 e)))
+         (fn (a : Class) (ha : (Set a)) (e : (Id Class dp_tag2 (dp_sss a))) => (dp_f6 a ha e))
+         (fn (m : Class) (h : (dp_member A B m)) =>
+           (or_elim (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h (Or (dp_mark m B dp_tag2) (dp_mark m A dp_tag1))
+             (fn (x : (dp_mark m A dp_tag1)) => (or_inr (dp_mark m B dp_tag2) (dp_mark m A dp_tag1) x))
+             (fn (y : (dp_mark m B dp_tag2)) => (or_inl (dp_mark m B dp_tag2) (dp_mark m A dp_tag1) y))))
+         (fn (m : Class) (p : (dp_mark m B dp_tag2)) =>
+           (or_inr (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) p)));
+
+term theorem thm_dunaev_tagged_pair_proj :
+  (Pi (A B : Class) ->
+    (And (Id Class (DunaevPr1 (DOPair A B)) A) (Id Class (DunaevPr2 (DOPair A B)) B)))
+  := (fn (A B : Class) => ((thm_dunaev_pr1_derived A B), (thm_dunaev_pr2_derived A B)));
+
+term theorem thm_dunaev_pair_injectivity :
+  (Pi (A B C D : Class) (_ : (Id Class (DOPair A B) (DOPair C D))) ->
+    (And (Id Class A C) (Id Class B D)))
+  := (fn (A B C D : Class) (hEq : (Id Class (DOPair A B) (DOPair C D))) =>
+       (
+         (eq_trans A (DunaevPr1 (DOPair C D)) C
+           (eq_trans A (DunaevPr1 (DOPair A B)) (DunaevPr1 (DOPair C D))
+             (eq_sym (DunaevPr1 (DOPair A B)) A (fst (thm_dunaev_tagged_pair_proj A B)))
+             (eq_cong_pr1 (DOPair A B) (DOPair C D) hEq))
+           (fst (thm_dunaev_tagged_pair_proj C D))),
+         (eq_trans B (DunaevPr2 (DOPair C D)) D
+           (eq_trans B (DunaevPr2 (DOPair A B)) (DunaevPr2 (DOPair C D))
+             (eq_sym (DunaevPr2 (DOPair A B)) B (snd (thm_dunaev_tagged_pair_proj A B)))
+             (eq_cong_pr2 (DOPair A B) (DOPair C D) hEq))
+           (snd (thm_dunaev_tagged_pair_proj C D)))));
+
+term theorem thm_dunaev_pair_fst_beta :
+  (Pi (x y : Class) -> (Id Class (DunaevPr1 (DOPair x y)) x))
+  := (fn (x y : Class) => (thm_dunaev_pr1_derived x y));
+
+term theorem thm_dunaev_pair_snd_beta :
+  (Pi (x y : Class) -> (Id Class (DunaevPr2 (DOPair x y)) y))
+  := (fn (x y : Class) => (thm_dunaev_pr2_derived x y));
 
 section "Relations as classes of Dunaev pairs, Cantor's theorem, fixed points";
 
@@ -1451,21 +1847,21 @@ term theorem thm_pigraph_empty_domain :
                    (fn (hx : (In x (Dom F))) =>
                      (total x hx (In x EmptySet)
                        (fn (y : Class) (entry : (In (DOPair x y) EmptySet)) =>
-                         (false_elim (In x EmptySet) (pst_empty_no_elements (DOPair x y) entry))))),
-                   (fn (hx : (In x EmptySet)) => (false_elim (In x (Dom F)) (pst_empty_no_elements x hx)))))) end),
+                         (false_elim (In x EmptySet) (thm_empty_no_elements (DOPair x y) entry))))),
+                   (fn (hx : (In x EmptySet)) => (false_elim (In x (Dom F)) (thm_empty_no_elements x hx)))))) end),
          (fn (empty : (Id Class (Dom F) EmptySet)) =>
-           (pst_empty_set,
+           (thm_emptyset_is_set,
              (
                (fn (p : Class) (hp : (In p EmptySet)) =>
                  (false_elim
                    (some_family_entry F p)
-                   (pst_empty_no_elements p hp))),
+                   (thm_empty_no_elements p hp))),
                (
                  (fn (x : Class) (hx : (In x (Dom F))) =>
                    (false_elim (has_value EmptySet x)
-                     (pst_empty_no_elements x (transport Class (fn (D : Class) => (In x D)) (Dom F) EmptySet empty hx)))),
+                     (thm_empty_no_elements x (transport Class (fn (D : Class) => (In x D)) (Dom F) EmptySet empty hx)))),
                  (fn (x y z : Class) (h : (And (In (DOPair x y) EmptySet) (In (DOPair x z) EmptySet))) =>
-                   (false_elim (Id Class y z) (pst_empty_no_elements (DOPair x y) (fst h))))))))));
+                   (false_elim (Id Class y z) (thm_empty_no_elements (DOPair x y) (fst h))))))))));
 
 term theorem thm_pigraph_set_func :
   (Pi (F f : Class) (_ : (In f (PiGraph F))) -> (And (Set f) (Func f)))
@@ -1595,266 +1991,6 @@ term theorem thm_pigraph_ext :
                                          (transport Class (fn (w : Class) => (In w g)) p (DOPair x y) (fst e2) hp)))))
                                  (fst e2)))
                              hy2))))))))))));
-
-section "The projections and the sethood of Dunaev pairs, from their definitions";
-
-term theorem thm_binary_union_set :
-  (Pi (A B : Class) (_ : (Set A)) (_ : (Set B)) -> (Set (BinUnion A B)))
-  := (fn (A B : Class) (ha : (Set A)) (hb : (Set B)) =>
-       (axm_heredity (BinUnion A B) (Union (UPair A B))
-         (
-           ((snd (def_subclass (BinUnion A B) (Union (UPair A B))))
-             (fn (z : Class) (hz : (In z (BinUnion A B))) =>
-               (or_elim (In z A) (In z B) (typed (Or (In z A) (In z B)) hz) (Exists Class (fn (w : Class) => (And (In w (UPair A B)) (In z w)))) (fn (hs : (In z A)) =>
-                   (ex_intro Class (fn (w : Class) => (And (In w (UPair A B)) (In z w))) A
-                     ((thm_upair_left_in A B ha), hs))) (fn (hs : (In z B)) =>
-                   (ex_intro Class (fn (w : Class) => (And (In w (UPair A B)) (In z w))) B
-                     ((thm_upair_right_in A B hb), hs)))))),
-           (axm_union_set (UPair A B) (axm_pair_set A B (ha, hb))))));
-
-abbrevTerm dp_tag1 : Class := (Singleton EmptySet);
-
-abbrevTerm dp_tag2 : Class := (UPair EmptySet (Singleton EmptySet));
-
-abbrevTerm dp_sss (t : Class) : Class := (Singleton (Singleton (Singleton t)));
-
-abbrevFm dp_tagged (K n m : Class) :=
-  (Exists Class (fn (a : Class) => (And (In a K) (Id Class m (TaggedElement a n)))));
-
-abbrevFm dp_header (m n : Class) := (And (Set (UPair EmptySet n)) (Id Class m (UPair EmptySet n)));
-
-abbrevFm dp_payload (m K n : Class) := (And (Set m) (dp_tagged K n m));
-
-abbrevFm dp_mark (m K n : Class) := (Or (dp_header m n) (dp_payload m K n));
-
-abbrevFm dp_member (a b m : Class) := (Or (dp_mark m a dp_tag1) (dp_mark m b dp_tag2));
-
-abbrevTerm dp_in (y : Class) : (Pi (w : Class) -> Prop) := (fn (w : Class) => (In y w));
-
-abbrevPrf dp_set_sng (a : Class) (h : (Set a)) : (Set (Singleton a)) :=
-  (axm_heredity (Singleton a) (UPair a a) ((thm_singleton_subset_upair_left a a), (axm_pair_set a a (h, h))));
-
-abbrevPrf dp_set_ss (z : Class) (hz : (Set z)) : (Set (Singleton (Singleton z))) := (dp_set_sng (Singleton z) (dp_set_sng z hz));
-
-abbrevPrf dp_set_sss (z : Class) (hz : (Set z)) : (Set (dp_sss z)) := (dp_set_sng (Singleton (Singleton z)) (dp_set_ss z hz));
-
-abbrevPrf dp_set_tag1 : (Set dp_tag1) := (dp_set_sng EmptySet pst_empty_set);
-
-abbrevPrf dp_set_tag2 : (Set dp_tag2) := (axm_pair_set EmptySet dp_tag1 (pst_empty_set, dp_set_tag1));
-
-abbrevPrf dp_cases (p q w : Class) (h : (In w (UPair p q))) : (Or (Id Class w p) (Id Class w q)) := (snd ((fst (def_upair p q w)) h));
-
-abbrevPrf dp_not_empty (y x : Class) (hy : (In y x)) (e : (Id Class x EmptySet)) : False :=
-  (pst_empty_no_elements y (transport Class (dp_in y) x EmptySet e hy));
-
-abbrevPrf dp_sng_inj (x y : Class) (hx : (Set x)) (e : (Id Class (Singleton x) (Singleton y))) : (Id Class x y) :=
-  (thm_singleton_elem_eq y x (transport Class (dp_in x) (Singleton x) (Singleton y) e (thm_singleton_self_in x hx)));
-
-abbrevPrf dp_sss_inj (z a : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) (dp_sss a))) : (Id Class z a) :=
-  (dp_sng_inj z a hz
-    (dp_sng_inj (Singleton z) (Singleton a) (dp_set_sng z hz)
-      (dp_sng_inj (Singleton (Singleton z)) (Singleton (Singleton a)) (dp_set_ss z hz) e)));
-
-abbrevPrf dp_f1 (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) EmptySet)) : False :=
-  (dp_not_empty (Singleton (Singleton z)) (dp_sss z) (thm_singleton_self_in (Singleton (Singleton z)) (dp_set_ss z hz)) e);
-
-abbrevPrf dp_f2 (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag1)) : False :=
-  (dp_not_empty (Singleton z) (Singleton (Singleton z)) (thm_singleton_self_in (Singleton z) (dp_set_sng z hz))
-    (thm_singleton_elem_eq EmptySet (Singleton (Singleton z))
-      (transport Class (dp_in (Singleton (Singleton z))) (dp_sss z) dp_tag1 e
-        (thm_singleton_self_in (Singleton (Singleton z)) (dp_set_ss z hz)))));
-
-abbrevPrf dp_f3 (e : (Id Class dp_tag1 EmptySet)) : False :=
-  (dp_not_empty EmptySet dp_tag1 (thm_singleton_self_in EmptySet pst_empty_set) e);
-
-abbrevPrf dp_f4 (e : (Id Class dp_tag1 dp_tag2)) : False :=
-  (dp_f3 (thm_singleton_elem_eq EmptySet dp_tag1
-    (transport Class (dp_in dp_tag1) dp_tag2 dp_tag1 (eq_sym dp_tag1 dp_tag2 e) (thm_upair_right_in EmptySet dp_tag1 dp_set_tag1))));
-
-abbrevPrf dp_empty_not_in_sss (a : Class) (ha : (Set a)) (h0 : (In EmptySet (dp_sss a))) : False :=
-  (dp_not_empty (Singleton a) (Singleton (Singleton a)) (thm_singleton_self_in (Singleton a) (dp_set_sng a ha))
-    (eq_sym EmptySet (Singleton (Singleton a)) (thm_singleton_elem_eq (Singleton (Singleton a)) EmptySet h0)));
-
-abbrevPrf dp_f5 (a : Class) (ha : (Set a)) (e : (Id Class dp_tag1 (dp_sss a))) : False :=
-  (dp_empty_not_in_sss a ha (transport Class (dp_in EmptySet) dp_tag1 (dp_sss a) e (thm_singleton_self_in EmptySet pst_empty_set)));
-
-abbrevPrf dp_f6 (a : Class) (ha : (Set a)) (e : (Id Class dp_tag2 (dp_sss a))) : False :=
-  (dp_empty_not_in_sss a ha (transport Class (dp_in EmptySet) dp_tag2 (dp_sss a) e (thm_upair_left_in EmptySet dp_tag1 pst_empty_set)));
-
-abbrevPrf dp_f7 (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag2)) : False :=
-  (dp_not_empty z (Singleton z) (thm_singleton_self_in z hz)
-    (eq_sym EmptySet (Singleton z)
-      (dp_sng_inj EmptySet (Singleton z) pst_empty_set
-        (thm_singleton_elem_eq (Singleton (Singleton z)) dp_tag1
-          (transport Class (dp_in dp_tag1) dp_tag2 (dp_sss z) (eq_sym (dp_sss z) dp_tag2 e)
-            (thm_upair_right_in EmptySet dp_tag1 dp_set_tag1))))));
-
-abbrevPrf dp_f8 (e : (Id Class dp_tag2 EmptySet)) : False :=
-  (dp_not_empty EmptySet dp_tag2 (thm_upair_left_in EmptySet dp_tag1 pst_empty_set) e);
-
-abbrevTerm ms_p3 (A : Class) : Class := (Power (Power (Power A)));
-
-abbrevTerm ms_base (A n : Class) : Class := (BinUnion (ms_p3 A) (Singleton n));
-
-abbrevPrf ms_restrict (x y z : Class) (hsub : (Subset x y)) (hz : (In z x)) : (In z y) := (thm_subset_member x y hsub z hz);
-
-abbrevPrf ms_member_from_eq (t K z : Class) (eq : (Id Class z t)) (h : (In t K)) : (In z K) :=
-  (transport Class (fn (k : Class) => (In k K)) t z (eq_sym z t eq) h);
-
-abbrevPrf ms_lift (t K : Class) (ht : (In t K)) : (In (Singleton t) (Power K)) :=
-  (typed (In (Singleton t) (Power K))
-    ((dp_set_sng t (thm_member_is_set t K ht)),
-     ((snd (def_subclass (Singleton t) K))
-       (fn (y : Class) (hy : (In y (Singleton t))) => (ms_member_from_eq t K y (thm_singleton_elem_eq t y hy) ht)))));
-
-abbrevPrf ms_in_base (A n t : Class) (h : (In t (ms_p3 A))) : (In t (ms_base A n)) :=
-  (ms_restrict (ms_p3 A) (ms_base A n) t (thm_union_subset_left (ms_p3 A) (Singleton n)) h);
-
-abbrevPrf ms_n_in_base (A n : Class) (hn : (Set n)) : (In n (ms_base A n)) :=
-  (ms_restrict (Singleton n) (ms_base A n) n (thm_union_subset_right (ms_p3 A) (Singleton n)) (thm_singleton_self_in n hn));
-
-abbrevPrf ms_below (t n B : Class) (tInB : (In t B)) (nInB : (In n B)) : (Subset (UPair t n) B) :=
-  ((snd (def_subclass (UPair t n) B))
-    (fn (y : Class) (hy : (In y (UPair t n))) =>
-      (or_elim (Id Class y t) (Id Class y n) (dp_cases t n y hy) (In y B)
-        (fn (e : (Id Class y t)) => (ms_member_from_eq t B y e tInB))
-        (fn (e : (Id Class y n)) => (ms_member_from_eq n B y e nInB)))));
-
-abbrevPrf ms_place (t n z B : Class) (tInB : (In t B)) (nInB : (In n B)) (setZ : (Set z)) (eq : (Id Class z (UPair t n))) : (In z (Power B)) :=
-  (typed (In z (Power B))
-    (setZ, (transport Class (fn (q : Class) => (Subset q B)) (UPair t n) z (eq_sym z (UPair t n) eq) (ms_below t n B tInB nInB))));
-
-term theorem thm_mark_set : Pi (A n : Class) (_ : (Set A)) (_ : (Set n)) -> (Set (Mark A n))
-  := fn (A n : Class) (hA : (Set A)) (hn : (Set n)) =>
-       (axm_heredity (Mark A n) (Power (ms_base A n))
-         (((snd (def_subclass (Mark A n) (Power (ms_base A n))))
-            (fn (z : Class) (hz : (In z (Mark A n))) =>
-              (or_elim (dp_header z n) (dp_payload z A n) (typed (dp_mark z A n) hz) (In z (Power (ms_base A n)))
-                (fn (hdr : (dp_header z n)) =>
-                  (ms_place EmptySet n z (ms_base A n)
-                    (ms_in_base A n EmptySet
-                      (typed (In EmptySet (ms_p3 A)) (pst_empty_set, (thm_emptyset_subset_all (Power (Power A))))))
-                    (ms_n_in_base A n hn) (thm_member_is_set z (Mark A n) hz) (snd hdr)))
-                (fn (pay : (dp_payload z A n)) =>
-                  ((snd pay) (In z (Power (ms_base A n)))
-                    (fn (a : Class) (ha : (And (In a A) (Id Class z (TaggedElement a n)))) =>
-                      (ms_place (dp_sss a) n z (ms_base A n)
-                        (ms_in_base A n (dp_sss a)
-                          (ms_lift (Singleton (Singleton a)) (Power (Power A))
-                            (ms_lift (Singleton a) (Power A) (ms_lift a A (fst ha)))))
-                        (ms_n_in_base A n hn) (thm_member_is_set z (Mark A n) hz) (snd ha)))))))),
-          (axm_exponent (ms_base A n)
-            (thm_binary_union_set (ms_p3 A) (Singleton n)
-              (axm_exponent (Power (Power A)) (axm_exponent (Power A) (axm_exponent A hA)))
-              (dp_set_sng n hn)))));
-
-term theorem thm_dunaev_pair_set :
-  (Pi (A B : Class) (_ : (And (Set A) (Set B))) -> (Set (DOPair A B)))
-  := (fn (A B : Class) (h : (And (Set A) (Set B))) =>
-       (thm_binary_union_set (Mark A dp_tag1) (Mark B dp_tag2) (thm_mark_set A dp_tag1 (fst h) dp_set_tag1)
-         (thm_mark_set B dp_tag2 (snd h) dp_set_tag2)));
-
-abbrevPrf dp_own_component (z own C : Class) (hz : (Set z)) (ne_own : (Not (Id Class (dp_sss z) own)))
-    (component : (dp_mark (TaggedElement z own) C own)) : (In z C) :=
-  (or_elim (dp_header (TaggedElement z own) own) (dp_payload (TaggedElement z own) C own) component (In z C)
-    (fn (h : (dp_header (TaggedElement z own) own)) =>
-      (or_elim (Id Class (dp_sss z) EmptySet) (Id Class (dp_sss z) own)
-        (dp_cases EmptySet own (dp_sss z)
-          (transport Class (dp_in (dp_sss z)) (TaggedElement z own) (UPair EmptySet own) (snd h)
-            (thm_upair_left_in (dp_sss z) own (dp_set_sss z hz))))
-        (In z C)
-        (fn (c1 : (Id Class (dp_sss z) EmptySet)) => (false_elim (In z C) (dp_f1 z hz c1)))
-        (fn (c2 : (Id Class (dp_sss z) own)) => (false_elim (In z C) (ne_own c2)))))
-    (fn (t : (dp_payload (TaggedElement z own) C own)) =>
-      ((snd t) (In z C)
-        (fn (a : Class) (ha : (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own)))) =>
-          (or_elim (Id Class (dp_sss z) (dp_sss a)) (Id Class (dp_sss z) own)
-            (dp_cases (dp_sss a) own (dp_sss z)
-              (transport Class (dp_in (dp_sss z)) (TaggedElement z own) (TaggedElement a own) (snd ha)
-                (thm_upair_left_in (dp_sss z) own (dp_set_sss z hz))))
-            (In z C)
-            (fn (c1 : (Id Class (dp_sss z) (dp_sss a))) =>
-              (transport Class (fn (w : Class) => (In w C)) a z (eq_sym z a (dp_sss_inj z a hz c1)) (fst ha)))
-            (fn (c2 : (Id Class (dp_sss z) own)) => (false_elim (In z C) (ne_own c2))))))));
-
-abbrevPrf dp_other_component (z own other C D : Class) (hz : (Set z)) (own_set : (Set own))
-    (own_ne_0 : (Not (Id Class own EmptySet))) (own_ne_other : (Not (Id Class own other)))
-    (own_ne_sss : (Pi (a : Class) (_ : (Set a)) -> (Not (Id Class own (dp_sss a)))))
-    (component : (dp_mark (TaggedElement z own) D other)) : (In z C) :=
-  (or_elim (dp_header (TaggedElement z own) other) (dp_payload (TaggedElement z own) D other) component (In z C)
-    (fn (h : (dp_header (TaggedElement z own) other)) =>
-      (or_elim (Id Class own EmptySet) (Id Class own other)
-        (dp_cases EmptySet other own
-          (transport Class (dp_in own) (TaggedElement z own) (UPair EmptySet other) (snd h)
-            (thm_upair_right_in (dp_sss z) own own_set)))
-        (In z C)
-        (fn (c1 : (Id Class own EmptySet)) => (false_elim (In z C) (own_ne_0 c1)))
-        (fn (c2 : (Id Class own other)) => (false_elim (In z C) (own_ne_other c2)))))
-    (fn (t : (dp_payload (TaggedElement z own) D other)) =>
-      ((snd t) (In z C)
-        (fn (a : Class) (ha : (And (In a D) (Id Class (TaggedElement z own) (TaggedElement a other)))) =>
-          (or_elim (Id Class own (dp_sss a)) (Id Class own other)
-            (dp_cases (dp_sss a) other own
-              (transport Class (dp_in own) (TaggedElement z own) (TaggedElement a other) (snd ha)
-                (thm_upair_right_in (dp_sss z) own own_set)))
-            (In z C)
-            (fn (c1 : (Id Class own (dp_sss a))) =>
-              (false_elim (In z C) (own_ne_sss a (thm_member_is_set a D (fst ha)) c1)))
-            (fn (c2 : (Id Class own other)) => (false_elim (In z C) (own_ne_other c2))))))));
-
-abbrevPrf dp_in_mark (z own C : Class) (hzA : (In z C)) (own_set : (Set own)) : (dp_mark (TaggedElement z own) C own) :=
-  (or_inr (dp_header (TaggedElement z own) own) (dp_payload (TaggedElement z own) C own)
-    ((axm_pair_set (dp_sss z) own ((dp_set_sss z (thm_member_is_set z C hzA)), own_set)),
-     (ex_intro Class (fn (a : Class) => (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own))))
-       z (hzA, (refl (TaggedElement z own))))));
-
-abbrevPrf dp_projection (A B s other C D : Class) (own_set : (Set s))
-    (ne_own : (Pi (z : Class) (_ : (Set z)) -> (Not (Id Class (dp_sss z) s))))
-    (own_ne_0 : (Not (Id Class s EmptySet))) (own_ne_other : (Not (Id Class s other)))
-    (own_ne_sss : (Pi (a : Class) (_ : (Set a)) -> (Not (Id Class s (dp_sss a)))))
-    (to_parts : (Pi (m : Class) (_ : (dp_member A B m)) -> (Or (dp_mark m C s) (dp_mark m D other))))
-    (from_part : (Pi (m : Class) (_ : (dp_mark m C s)) -> (dp_member A B m))) : (Id Class (pr s (DOPair A B)) C) :=
-  (axm_extensionality (pr s (DOPair A B)) C
-    (fn (z : Class) =>
-      ((fn (hP : (In z (pr s (DOPair A B)))) =>
-         (or_elim (dp_mark (TaggedElement z s) C s) (dp_mark (TaggedElement z s) D other)
-           (to_parts (TaggedElement z s)
-             (typed (dp_member A B (TaggedElement z s))
-               (snd (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))))
-           (In z C)
-           (fn (component : (dp_mark (TaggedElement z s) C s)) =>
-             (dp_own_component z s C (fst (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))
-               (ne_own z (fst (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))) component))
-           (fn (component : (dp_mark (TaggedElement z s) D other)) =>
-             (dp_other_component z s other C D (fst (typed (And (Set z) (In (TaggedElement z s) (DOPair A B))) hP))
-               own_set own_ne_0 own_ne_other own_ne_sss component)))),
-       (fn (hzA : (In z C)) =>
-         ((thm_member_is_set z C hzA), (from_part (TaggedElement z s) (dp_in_mark z s C hzA own_set)))))));
-
-term theorem thm_dunaev_pr1_derived : Pi (A B : Class) -> (Id Class (DunaevPr1 (DOPair A B)) A)
-  := fn (A B : Class) =>
-       (dp_projection A B dp_tag1 dp_tag2 A B dp_set_tag1
-         (fn (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag1)) => (dp_f2 z hz e))
-         (fn (e : (Id Class dp_tag1 EmptySet)) => (dp_f3 e))
-         (fn (e : (Id Class dp_tag1 dp_tag2)) => (dp_f4 e))
-         (fn (a : Class) (ha : (Set a)) (e : (Id Class dp_tag1 (dp_sss a))) => (dp_f5 a ha e))
-         (fn (m : Class) (h : (dp_member A B m)) => h)
-         (fn (m : Class) (p : (dp_mark m A dp_tag1)) =>
-           (or_inl (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) p)));
-
-term theorem thm_dunaev_pr2_derived : Pi (A B : Class) -> (Id Class (DunaevPr2 (DOPair A B)) B)
-  := fn (A B : Class) =>
-       (dp_projection A B dp_tag2 dp_tag1 B A dp_set_tag2
-         (fn (z : Class) (hz : (Set z)) (e : (Id Class (dp_sss z) dp_tag2)) => (dp_f7 z hz e))
-         (fn (e : (Id Class dp_tag2 EmptySet)) => (dp_f8 e))
-         (fn (e : (Id Class dp_tag2 dp_tag1)) => (dp_f4 (eq_sym dp_tag2 dp_tag1 e)))
-         (fn (a : Class) (ha : (Set a)) (e : (Id Class dp_tag2 (dp_sss a))) => (dp_f6 a ha e))
-         (fn (m : Class) (h : (dp_member A B m)) =>
-           (or_elim (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h (Or (dp_mark m B dp_tag2) (dp_mark m A dp_tag1))
-             (fn (x : (dp_mark m A dp_tag1)) => (or_inr (dp_mark m B dp_tag2) (dp_mark m A dp_tag1) x))
-             (fn (y : (dp_mark m B dp_tag2)) => (or_inl (dp_mark m B dp_tag2) (dp_mark m A dp_tag1) y))))
-         (fn (m : Class) (p : (dp_mark m B dp_tag2)) =>
-           (or_inr (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) p)));
 
 section "Natural numbers, lists and trees encoded as W-types";
 
@@ -2259,9 +2395,9 @@ term theorem thm_class_preuniverse_pair_closed :
 
 term theorem thm_empty_limit_ordinal :
   (LimitOrd EmptySet)
-  := (pst_empty_ord,
+  := (thm_emptyset_is_ordinal,
        (fn (b : Class) (hb : (In b EmptySet)) =>
-         (false_elim (In (SuccOrd b) EmptySet) (pst_empty_no_elements b hb))));
+         (false_elim (In (SuccOrd b) EmptySet) (thm_empty_no_elements b hb))));
 
 definition NonemptyLimitOrd (A : Class) : Prop := (And (LimitOrd A) (Not (Id Class A EmptySet)));
 
@@ -2276,7 +2412,7 @@ term theorem thm_omega_not_class_preuniverse :
   := (fn (pre : (ClassPreuniverse omega)) =>
        (dp_not_empty EmptySet (SuccOrd EmptySet)
          (ms_restrict dp_tag1 (SuccOrd EmptySet) EmptySet (thm_union_subset_right EmptySet dp_tag1)
-           (thm_singleton_self_in EmptySet pst_empty_set))
+           (thm_singleton_self_in EmptySet thm_emptyset_is_set))
          (eq_sym EmptySet (SuccOrd EmptySet)
            (or_elim (Id Class EmptySet (SuccOrd EmptySet)) (Id Class EmptySet (SuccOrd EmptySet)) (dp_cases (SuccOrd EmptySet) (SuccOrd EmptySet) EmptySet
                  (ms_restrict (SuccOrd EmptySet) (UPair (SuccOrd EmptySet) (SuccOrd EmptySet)) EmptySet
@@ -2290,7 +2426,7 @@ term theorem thm_omega_not_class_preuniverse :
                        (ex_intro Class (fn (x : Class) => (In (SuccOrd EmptySet) x)) omega
                          (thm_successor_in_omega EmptySet thm_emptyset_in_omega))))
                    (ms_restrict dp_tag1 (SuccOrd EmptySet) EmptySet (thm_union_subset_right EmptySet dp_tag1)
-                     (thm_singleton_self_in EmptySet pst_empty_set)))) (Id Class EmptySet (SuccOrd EmptySet)) (fn (h : (Id Class EmptySet (SuccOrd EmptySet))) => h) (fn (h : (Id Class EmptySet (SuccOrd EmptySet))) => h)))));
+                     (thm_singleton_self_in EmptySet thm_emptyset_is_set)))) (Id Class EmptySet (SuccOrd EmptySet)) (fn (h : (Id Class EmptySet (SuccOrd EmptySet))) => h) (fn (h : (Id Class EmptySet (SuccOrd EmptySet))) => h)))));
 
 term theorem def_class_preuniverse :
   (Pi (U : Class) ->
@@ -3836,7 +3972,7 @@ term theorem thm_omega_not_card_less_eq_member :
          (snd
            (typed (And (Set n) (below_omega n))
              ((fst (def_omega n)) hn (Kappa (fn (n : Class) => (below_omega n)))
-               (pst_ind_intro (Kappa (fn (n : Class) => (below_omega n)))
+               ((snd (def_inductive (Kappa (fn (n : Class) => (below_omega n)))))
                  (
                    (typed (In EmptySet (Kappa (fn (n : Class) => (below_omega n))))
                      (typed (And (Set EmptySet) (below_omega EmptySet))
@@ -3850,7 +3986,7 @@ term theorem thm_omega_not_card_less_eq_member :
                                    ((thm_class_map_total f omega EmptySet (fst mf)) EmptySet
                                      thm_emptyset_in_omega False
                                      (fn (y : Class) (hy : (And (In y EmptySet) (In (DOPair EmptySet y) f))) =>
-                                       (false_elim False (pst_empty_no_elements y (fst hy))))))))))))),
+                                       (false_elim False (thm_empty_no_elements y (fst hy))))))))))))),
                    (fn (y : Class) (hy : (In y (Kappa (fn (n : Class) => (below_omega n))))) =>
                      (typed (In (SuccOrd y) (Kappa (fn (n : Class) => (below_omega n))))
                        (typed (And (Set (SuccOrd y)) (below_omega (SuccOrd y)))
@@ -4951,7 +5087,7 @@ term theorem thm_iteration_zero :
                  ((fst (thm_iteration_member C A S EmptySet H (fst thm_on_ind) x)) h) (In x A)
                  (fn (hA : (In x A)) => hA)
                  (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S EmptySet x c)))) =>
-                   (hE (In x A) (fn (c : Class) (hc : (below_iterated A S EmptySet x c)) => (false_elim (In x A) (pst_empty_no_elements c (fst hc)))))))),
+                   (hE (In x A) (fn (c : Class) (hc : (below_iterated A S EmptySet x c)) => (false_elim (In x A) (thm_empty_no_elements c (fst hc)))))))),
              (fn (h : (In x A)) => (thm_subset_member A (OrdIter A S EmptySet) (thm_iteration_start_subset C A S EmptySet H (fst thm_on_ind)) x h))))));
 
 term theorem thm_iteration_monotone :
@@ -5061,7 +5197,7 @@ term theorem thm_omega_induction :
              ((fst (def_omega n)) hn (Kappa (fn (k : Class) => (And (In k omega) (P k))))
                (typed (Ind (Kappa (fn (k : Class) => (And (In k omega) (P k)))))
                  ((typed (In EmptySet (Kappa (fn (k : Class) => (And (In k omega) (P k)))))
-                    (pst_empty_set, (thm_emptyset_in_omega, zero))),
+                    (thm_emptyset_is_set, (thm_emptyset_in_omega, zero))),
                    (fn (k : Class) (hk : (In k (Kappa (fn (k : Class) => (And (In k omega) (P k)))))) =>
                      (typed (In (SuccOrd k) (Kappa (fn (k : Class) => (And (In k omega) (P k)))))
                        ((thm_member_is_set (SuccOrd k) omega (thm_successor_in_omega k (fst (snd hk)))),
@@ -5165,7 +5301,7 @@ term theorem thm_ordinal_sum_zero_left :
            (fn (x : Class) =>
              ((fn (h : (In x (OrdSum EmptySet b))) =>
                  (or_elim (In x EmptySet) (sum_tail EmptySet b x) ((fst (thm_ordinal_sum_member EmptySet b (fst thm_on_ind) hb x)) h) (In x b)
-                   (fn (l : (In x EmptySet)) => (false_elim (In x b) (pst_empty_no_elements x l)))
+                   (fn (l : (In x EmptySet)) => (false_elim (In x b) (thm_empty_no_elements x l)))
                    (fn (t : (sum_tail EmptySet b x)) =>
                      (t (In x b)
                        (fn (c : Class) (hc : (is_sum EmptySet b x c)) =>
@@ -5382,7 +5518,7 @@ term theorem thm_ordinal_product_member :
            (fn (b : Class) (hb : (In b On)) (ih : (Pi (c : Class) (_ : (In c b)) (_ : (In x (OrdProduct a c))) -> (product_member a c x))) (h : (In x (OrdProduct a b))) =>
              (or_elim (In x EmptySet) (Exists Class (fn (c : Class) => (below_iterated EmptySet (product_step a) b x c)))
                ((fst (thm_iteration_member On EmptySet (product_step a) b (thm_product_iterable a ha) hb x)) h) (product_member a b x)
-               (fn (l : (In x EmptySet)) => (false_elim (product_member a b x) (pst_empty_no_elements x l)))
+               (fn (l : (In x EmptySet)) => (false_elim (product_member a b x) (thm_empty_no_elements x l)))
                (fn (r : (Exists Class (fn (c : Class) => (below_iterated EmptySet (product_step a) b x c)))) =>
                  (r (product_member a b x)
                    (fn (c : Class) (hc : (below_iterated EmptySet (product_step a) b x c)) =>
@@ -5429,11 +5565,11 @@ term theorem thm_ordinal_product_zero_left :
          (fn (x : Class) (h : (In x (OrdProduct EmptySet b))) =>
            ((fst (thm_ordinal_product_member EmptySet b (fst thm_on_ind) hb x)) h False
              (fn (c : Class) (hc : (product_at EmptySet b x c)) =>
-               (hc False (fn (d : Class) (hd : (is_product EmptySet b x c d)) => (pst_empty_no_elements d (fst (snd hd))))))))));
+               (hc False (fn (d : Class) (hd : (is_product EmptySet b x c d)) => (thm_empty_no_elements d (fst (snd hd))))))))));
 
 term theorem thm_zero_in_one :
   (In EmptySet set1)
-  := (thm_singleton_self_in EmptySet pst_empty_set);
+  := (thm_singleton_self_in EmptySet thm_emptyset_is_set);
 
 term theorem thm_member_of_one :
   (Pi (x : Class) (_ : (In x set1)) -> (Id Class x EmptySet))
@@ -5992,12 +6128,12 @@ term theorem thm_normal_function_fixed_point :
                                      (reached EmptySet thm_emptyset_in_omega
                                        (typed (Subset (stage F b omega) (stage F b EmptySet))
                                          (fn (x : Class) (hx : (In x (stage F b omega))) =>
-                                           (false_elim (In x (stage F b EmptySet)) (pst_empty_no_elements x (ms_restrict (stage F b omega) EmptySet x none hx)))))))
+                                           (false_elim (In x (stage F b EmptySet)) (thm_empty_no_elements x (ms_restrict (stage F b omega) EmptySet x none hx)))))))
                                    (fn (some : (In EmptySet (stage F b omega))) =>
                                      (typed (Subset (F (stage F b omega)) (stage F b omega))
                                        (fn (x : Class) (hx : (In x (F (stage F b omega)))) =>
                                          ((fst ((snd (snd norm)) (stage F b omega) (os omega thm_omega_in_on)
-                                             (lim, (fn (q : (Id Class (stage F b omega) EmptySet)) => (pst_empty_no_elements EmptySet (in_equal EmptySet (stage F b omega) EmptySet some q)))) x)) hx
+                                             (lim, (fn (q : (Id Class (stage F b omega) EmptySet)) => (thm_empty_no_elements EmptySet (in_equal EmptySet (stage F b omega) EmptySet some q)))) x)) hx
                                            (In x (stage F b omega))
                                            (fn (c : Class) (hc : (in_value_below F (stage F b omega) x c)) =>
                                              ((fst (thm_iteration_limit On b (repeat F) omega H thm_omega_in_on thm_omega_nonempty_limit_ordinal c)) (fst hc)
@@ -6782,7 +6918,7 @@ term theorem thm_card_less_eq_empty :
   := (fn (A : Class) (le : (CardLessEq A EmptySet)) =>
        (thm_card_less_eq_gives_operation A EmptySet le (Id Class A EmptySet)
          (fn (f : Class) (hf : (injects f A EmptySet)) =>
-           (thm_empty_set_elim A (fn (x : Class) (hx : (In x A)) => (pst_empty_no_elements (ValOf f x) ((fst hf) x hx)))))));
+           (thm_empty_set_elim A (fn (x : Class) (hx : (In x A)) => (thm_empty_no_elements (ValOf f x) ((fst hf) x hx)))))));
 
 term theorem thm_maps_same_exponent :
   (Pi (A D B : Class) (_ : (Set D)) (_ : (Set B)) (_ : (CardLessEq A D)) (_ : (CardLessEq D A)) -> (CardLessEq (Maps A B) (Maps D B)))
@@ -7067,9 +7203,9 @@ term theorem thm_maps_from_empty :
   (Pi (A : Class) (_ : (Set A)) -> (And (CardLessEq (Maps EmptySet A) set1) (CardLessEq set1 (Maps EmptySet A))))
   := (fn (A : Class) (sa : (Set A)) =>
        (thm_one_member_card (Maps EmptySet A) (map_of EmptySet (fn (x : Class) => x))
-         (thm_operation_in_maps EmptySet A (fn (x : Class) => x) pst_empty_set sa (fn (x : Class) (hx : (In x EmptySet)) => (false_elim (In x A) (pst_empty_no_elements x hx))))
+         (thm_operation_in_maps EmptySet A (fn (x : Class) => x) thm_emptyset_is_set sa (fn (x : Class) (hx : (In x EmptySet)) => (false_elim (In x A) (thm_empty_no_elements x hx))))
          (fn (f g : Class) (hf : (In f (Maps EmptySet A))) (hg : (In g (Maps EmptySet A))) =>
-           (thm_maps_equal EmptySet A f g hf hg (fn (x : Class) (hx : (In x EmptySet)) => (false_elim (Id Class (ValOf f x) (ValOf g x)) (pst_empty_no_elements x hx)))))));
+           (thm_maps_equal EmptySet A f g hf hg (fn (x : Class) (hx : (In x EmptySet)) => (false_elim (Id Class (ValOf f x) (ValOf g x)) (thm_empty_no_elements x hx)))))));
 
 term theorem thm_maps_into_one :
   (Pi (A : Class) (_ : (Set A)) -> (And (CardLessEq (Maps A set1) set1) (CardLessEq set1 (Maps A set1))))
@@ -7092,7 +7228,7 @@ term theorem thm_truth_value_of_member :
 
 term theorem thm_zero_in_truth_value :
   (Pi (B x : Class) (_ : (In x B)) -> (In EmptySet (truth_value B x)))
-  := (fn (B x : Class) (h : (In x B)) => (typed (In EmptySet (truth_value B x)) (pst_empty_set, (thm_zero_in_one, h))));
+  := (fn (B x : Class) (h : (In x B)) => (typed (In EmptySet (truth_value B x)) (thm_emptyset_is_set, (thm_zero_in_one, h))));
 
 term theorem thm_truth_value_in_two :
   (Pi (B x : Class) -> (In (truth_value B x) set2))
@@ -7108,7 +7244,7 @@ term theorem thm_truth_value_in_two :
          (fn (r : (Not (In x B))) =>
            (ms_member_from_eq EmptySet set2 (truth_value B x)
              (thm_empty_set_elim (truth_value B x) (fn (z : Class) (h : (In z (truth_value B x))) => (r (snd (snd (typed (And (Set z) (And (In z set1) (In x B))) h))))))
-             (typed (In EmptySet set2) (thm_upair_left_in EmptySet set1 pst_empty_set))))));
+             (typed (In EmptySet set2) (thm_upair_left_in EmptySet set1 thm_emptyset_is_set))))));
 
 term theorem thm_members_of_two_equal :
   (Pi (u v : Class) (_ : (In u set2)) (_ : (In v set2)) (_ : (Iff (In EmptySet u) (In EmptySet v))) -> (Id Class u v))
@@ -7118,16 +7254,16 @@ term theorem thm_members_of_two_equal :
            (or_elim (Id Class v EmptySet) (Id Class v set1) (thm_upair_member_cases EmptySet set1 v hv) (Id Class u v)
              (fn (v0 : (Id Class v EmptySet)) => (eq_trans u EmptySet v u0 (eq_sym v EmptySet v0)))
              (fn (v1 : (Id Class v set1)) =>
-               (false_elim (Id Class u v) (pst_empty_no_elements EmptySet (in_equal EmptySet u EmptySet ((snd e) (in_equal EmptySet set1 v thm_zero_in_one (eq_sym v set1 v1))) u0))))))
+               (false_elim (Id Class u v) (thm_empty_no_elements EmptySet (in_equal EmptySet u EmptySet ((snd e) (in_equal EmptySet set1 v thm_zero_in_one (eq_sym v set1 v1))) u0))))))
          (fn (u1 : (Id Class u set1)) =>
            (or_elim (Id Class v EmptySet) (Id Class v set1) (thm_upair_member_cases EmptySet set1 v hv) (Id Class u v)
              (fn (v0 : (Id Class v EmptySet)) =>
-               (false_elim (Id Class u v) (pst_empty_no_elements EmptySet (in_equal EmptySet v EmptySet ((fst e) (in_equal EmptySet set1 u thm_zero_in_one (eq_sym u set1 u1))) v0))))
+               (false_elim (Id Class u v) (thm_empty_no_elements EmptySet (in_equal EmptySet v EmptySet ((fst e) (in_equal EmptySet set1 u thm_zero_in_one (eq_sym u set1 u1))) v0))))
              (fn (v1 : (Id Class v set1)) => (eq_trans u set1 v u1 (eq_sym v set1 v1)))))));
 
 term theorem thm_two_set :
   (Set set2)
-  := (typed (Set set2) (axm_pair_set EmptySet set1 (pst_empty_set, thm_one_set)));
+  := (typed (Set set2) (axm_pair_set EmptySet set1 (thm_emptyset_is_set, thm_one_set)));
 
 term theorem thm_power_card_less_eq_maps :
   (Pi (A : Class) (_ : (Set A)) -> (CardLessEq (Power A) (Maps A set2)))
@@ -7275,7 +7411,7 @@ term theorem thm_cardinal_sum_zero :
        (typed (Id Class (CardSum a EmptySet) (CardOf a))
          (same_card (DisjointUnion a EmptySet) a
            ((thm_disjoint_union_least a EmptySet a EmptySet a (thm_card_less_eq_reflexive a) (thm_card_less_eq_reflexive EmptySet)
-               (fn (x : Class) (h : (In x a)) (k : (In x EmptySet)) => (pst_empty_no_elements x k))
+               (fn (x : Class) (h : (In x a)) (k : (In x EmptySet)) => (thm_empty_no_elements x k))
                (typed (Subset a a) (fn (x : Class) (h : (In x a)) => h)) (thm_emptyset_subset_all a)),
              (thm_card_less_eq_transitive a (left_copy a) (DisjointUnion a EmptySet) (fst (thm_left_copy_card a))
                (thm_subclass_implies_card_less_eq (left_copy a) (DisjointUnion a EmptySet) (thm_left_copy_subset a EmptySet)))))));
@@ -7359,7 +7495,7 @@ term theorem thm_cardinal_product_zero :
   := (fn (a : Class) =>
        (typed (Id Class (CardProduct a EmptySet) (CardOf EmptySet))
          (transport Class (fn (w : Class) => (Id Class (CardOf (Times a EmptySet)) (CardOf w))) (Times a EmptySet) EmptySet
-           (thm_empty_set_elim (Times a EmptySet) (fn (p : Class) (hp : (In p (Times a EmptySet))) => (pst_empty_no_elements (DunaevPr2 p) (fst (snd (thm_times_member a EmptySet p hp))))))
+           (thm_empty_set_elim (Times a EmptySet) (fn (p : Class) (hp : (In p (Times a EmptySet))) => (thm_empty_no_elements (DunaevPr2 p) (fst (snd (thm_times_member a EmptySet p hp))))))
            (refl (CardOf (Times a EmptySet))))));
 
 subsection "The power";
@@ -7603,7 +7739,7 @@ term theorem thm_block_start_member :
          (fn (b : Class) (hb : (In b On)) (ih : (Pi (c : Class) (_ : (In c b)) (_ : (In z (block_start c))) -> (in_some_block c z))) (h : (In z (block_start b))) =>
            (or_elim (In z EmptySet) (Exists Class (fn (c : Class) => (below_iterated EmptySet block_step b z c)))
              ((fst (thm_iteration_member On EmptySet block_step b thm_blocks_iterable hb z)) h) (in_some_block b z)
-             (fn (l : (In z EmptySet)) => (false_elim (in_some_block b z) (pst_empty_no_elements z l)))
+             (fn (l : (In z EmptySet)) => (false_elim (in_some_block b z) (thm_empty_no_elements z l)))
              (fn (r : (Exists Class (fn (c : Class) => (below_iterated EmptySet block_step b z c)))) =>
                (r (in_some_block b z)
                  (fn (c : Class) (hc : (below_iterated EmptySet block_step b z c)) =>
@@ -7874,7 +8010,7 @@ term theorem thm_disjoint_union_in_two_copies :
   := (fn (A : Class) =>
        ((fn (copy : (Pi (t : Class) (_ : (In t set2)) -> (Subset (Times (Singleton t) A) (Times set2 A)))) =>
           (thm_disjoint_union_least A A (left_copy A) (right_copy A) (Times set2 A) (fst (thm_left_copy_card A)) (fst (thm_right_copy_card A)) (thm_copies_disjoint A A)
-            (typed (Subset (left_copy A) (Times set2 A)) (copy EmptySet (typed (In EmptySet set2) (thm_upair_left_in EmptySet set1 pst_empty_set))))
+            (typed (Subset (left_copy A) (Times set2 A)) (copy EmptySet (typed (In EmptySet set2) (thm_upair_left_in EmptySet set1 thm_emptyset_is_set))))
             (copy set1 (typed (In set1 set2) (thm_upair_right_in EmptySet set1 thm_one_set)))))
          (fn (t : Class) (ht : (In t set2)) =>
            (typed (Subset (Times (Singleton t) A) (Times set2 A))
