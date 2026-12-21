@@ -15597,7 +15597,7 @@ end;
 (**
   set_theory_prover/program/mktd3/theories/nbg_term_layer.ML
   PLAN 11 step 4 (#8422): the term layer of .mktd3 files of the theory MKTD3. Declarations:
-      theory MKTD3;   (or theory MKTD2; in MKTD2.mktd2, decision mktd2/source-file)
+      theory MKTD3;   (theory MKTD2; in a .mktd2 file: the extension names the theory)
       use "file.mktd3";
       section "Name";   subsection "Name";
       abbrevType NAME (x y : TERM) (z : TERM) := TERM;   (a type)
@@ -15999,6 +15999,13 @@ struct
   fun readFile (path : string) : string =
     TheorySource.read path handle IO.Io _ => raise TermLayerError ("cannot read " ^ path)
 
+  (* The theory of a source file, named by its extension: MKTD3 for .mktd3, MKTD2 for .mktd2. *)
+  fun theoryOfPath (p : string) : string =
+    case OS.Path.ext p of
+        SOME "mktd3" => "MKTD3"
+      | SOME "mktd2" => "MKTD2"
+      | _ => raise TermLayerError (p ^ ": the term layer reads .mktd3 and .mktd2 files")
+
   (* What decl gives for each declaration of a file and of the files it uses, in order; theory and
      use are handled here, and a used file is read once. *)
   fun walkFiles (path : string) (decl : string -> string -> 'a list) : 'a list =
@@ -16011,19 +16018,22 @@ struct
           let
             val _ = seen := p :: !seen
             val decls = declarations p (readFile p)
+            (* [WHY] FACTBOOK section 1, "One extension, one theory": the extension names the theory. *)
+            val theory = theoryOfPath p
             fun one d =
               case firstWord d of
-                  ("theory", "MKTD3") => []
-                | ("theory", "MKTD2") => []
-                | ("theory", other) => fail p ("the term layer reads theories MKTD3 and MKTD2, not " ^ other)
+                  ("theory", _) => fail p "a file names its theory once, in its first declaration"
                 | ("use", q) => file (dirOf p ^ quoted p q) (p :: including)
                 | _ => decl p d
           in
             case decls of
-                first :: _ =>
+                first :: rest =>
                   (case firstWord first of
-                       ("theory", _) => List.concat (List.map one decls)
-                     | _ => fail p "a .mktd3 file begins with its theory, as in 'theory MKTD3;'")
+                       ("theory", named) =>
+                         if named = theory then List.concat (List.map one rest)
+                         else fail p ("a ." ^ String.map Char.toLower theory ^ " file is of the theory " ^
+                                      theory ^ ", not " ^ named)
+                     | _ => fail p ("a file begins with its theory, as in 'theory " ^ theory ^ ";'"))
               | [] => fail p "an empty file"
           end
     in file path [] end
@@ -27501,47 +27511,13 @@ struct
   fun checkDefinable (name: string) : unit =
     if member name builtinNames then raise ParseError ("'" ^ name ^ "' is built in and cannot be defined") else ()
 
-  (* [WHY] The six theories are told apart by name; the level says only which classes exist. NBGT is
-     predicative, so it has the level of NBG; a ZFCT theorem is proved at that level and checkSetFormula
-     looks at its statement; what MKTD2 adds is checked by NBGKernelBridge.elaborateDeclarations. *)
+  (* [WHY] A .mktd3 file is of the theory MKTD3 (decision mktd3/one-theory): only the MKTD3 kernel
+     checks its proofs, so it can claim no other theory. *)
   fun theoryLevelNamed (thName: string) : TheoryLevel =
-    if member thName [nameMKTD1, nameMKTD2, nameMKTD3] then StageIII_MetaQuotation else
-    if thName = nameBASE then MK_TarskiUniverses else
-    if thName = nameNBGT orelse thName = nameZFCT then NBG_Predicative else
-    raise ParseError ("Unknown theory: " ^ thName ^ " (expected one of " ^
-      String.concatWith ", " [nameNBGT, nameBASE, nameMKTD1, nameMKTD2, nameMKTD3, nameZFCT] ^ ")")
+    if thName = nameMKTD3 then StageIII_MetaQuotation
+    else raise ParseError ("A .mktd3 file is of the theory " ^ nameMKTD3 ^ ", not " ^ thName ^
+                           " (decision mktd3/one-theory)")
 
-  (* A formula of ZFCT: the variables are bound and stand for sets, and no other term occurs.
-     [WHY] The proof may use classes: NBG with a global choice class proves about sets only what
-     ZFC proves (docs/explain/papers/nbgt/nbgt_and_zfct.tex, "Global choice as a class"). *)
-  fun checkSetFormula (formula: Type) : unit =
-    let
-      fun bad what = raise TypeError (what ^ " in the statement: a theorem of " ^ nameZFCT ^
-        " speaks only about sets (quantify over Set; the only terms are variables)")
-      fun term bound t =
-        case t of
-          FVar x => if member x bound then () else bad ("the free variable " ^ x)
-        | _ => bad ("the class term " ^ termToString t)
-      fun formulaIn bound ty =
-        case ty of
-          TIn (a, b) => (term bound a; term bound b)
-        | TEq (a, b) => (term bound a; term bound b)
-        | TSub (a, b) => (term bound a; term bound b)
-        | TArrow (p, q) => (formulaIn bound p; formulaIn bound q)
-        | TProd (p, q) => (formulaIn bound p; formulaIn bound q)
-        | TOr (p, q) => (formulaIn bound p; formulaIn bound q)
-        | TIff (p, q) => (formulaIn bound p; formulaIn bound q)
-        | TNeg p => formulaIn bound p
-        | TBottom => ()
-        | TTop => ()
-        | TPi (x, SetSort, p) => formulaIn (x :: bound) p
-        | TSigma (x, SetSort, p) => formulaIn (x :: bound) p
-        | TPi (x, ClassSort, _) => bad ("a quantifier over all classes (" ^ x ^ ")")
-        | TSigma (x, ClassSort, _) => bad ("a quantifier over all classes (" ^ x ^ ")")
-        | _ => bad (typeToString ty)
-    in formulaIn [] formula end
-
-  (* The parameters of a definition: A, A : Class, P : Formula, P(x) : Formula. *)
   fun parseParams (toks: Token list) : (string * ParamKind) list * Token list =
     let
       fun param ts =
@@ -28061,14 +28037,6 @@ struct
       val content = TextIO.inputAll inStream handle e => (TextIO.closeIn inStream; raise e)
     in TextIO.closeIn inStream; content end
 
-  (* How much a theory can prove: each level contains the ones before it. *)
-  fun strength (level: TheoryLevel) : int =
-    case level of
-      NBG_Predicative => 0
-    | MK_Impredicative => 1
-    | MK_TarskiUniverses => 2
-    | StageIII_MetaQuotation => 3
-
   (* file: the file being read, "" for a string. including: the files whose `use` led here. *)
   fun compileSource (emit: CheckedTheorem -> unit) (file: string, including: string list)
                     (src: string) (start: CompileState) : CompileState =
@@ -28105,12 +28073,7 @@ struct
 
       fun declare ({ theoryName, theory, ctx, defs, infos, files }: CompileState) decl : CompileState =
         case decl of
-          TheoryDirective (newName, level) =>
-            (* [WHY] A theorem may cite every earlier one, so a later part of a file must not
-               name a weaker theory than an earlier part. *)
-            if strength level < strength theory then
-              raise ParseError "A file cannot change to a weaker theory: its later theorems could cite the earlier ones"
-            else { theoryName = newName, theory = level, ctx = ctx, defs = defs, infos = infos, files = files }
+          TheoryDirective _ => raise ParseError "A file names its theory once, in its first declaration"
         | DefinitionDecl d =>
             { theoryName = theoryName, theory = theory, ctx = ctx, defs = storeDefinition defs d :: defs, infos = infos, files = files }
         | UseDecl path =>
@@ -28126,14 +28089,6 @@ struct
                     handle IO.Io _ => raise ParseError ("Cannot read the file \"" ^ full ^ "\"")
                   val after = compileSource emit (full, file :: including) text here
                 in
-                  (* [WHY] For simplicity a file uses only files of its own theory;
-                     nothing is carried from one theory to another. The names are
-                     compared, because two theories may have one level here. *)
-                  if #theoryName after <> theoryName then
-                    raise ParseError ("\"" ^ path ^ "\" is a file of the theory " ^ #theoryName after ^
-                                      ", this is a file of the theory " ^ theoryName ^
-                                      "; a file uses only files of its own theory")
-                  else
                   { theoryName = theoryName, theory = theory, ctx = #ctx after, defs = #defs after, infos = #infos after,
                     files = full :: #files after }
                 end
@@ -28143,7 +28098,6 @@ struct
               val scope = { defs = defs, bound = [] }
               val _ = checkNoDefinitionAsProof defs proofTerm
               val resolvedExpected = expandType scope expectedFormula
-              val _ = if theoryName = nameZFCT then checkSetFormula resolvedExpected else ()
               val resolvedProof = expandMembership theory [] ctx (expandExpr scope proofTerm)
               val actualTy = typeCheckWithTheory theory ctx resolvedProof
               val _ =
