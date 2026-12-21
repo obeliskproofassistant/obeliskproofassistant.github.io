@@ -6419,6 +6419,23 @@ struct
     | NONE => raise Fail ("Unknown derived equality lemma: " ^ name)
 
   (* Typing context establishing foundational constants and axiomatic witnesses *)
+  (* [WHY] (operator, 2026-12-20) Every symbol is defined before it is used, in the kernel's
+     definitionTable or by a definitional record of the library, except the symbols listed here,
+     each with the reason it has no definition. The outline shows the reason beside the symbol and
+     refuses a symbol that is neither defined nor listed (dependent_html_common.ML,
+     outline2_check_defined). The first entries are the primitives of the foundations; the
+     opaque ones are open exceptions: they are to be defined, replaced by bound variables, or
+     deleted. *)
+  val primitiveSymbols : (string * string) list = [
+    ("false_intro", "primitive: the introduction rule of False (DependentTypeChecker.falseRules)"),
+    ("false_elim", "primitive: the elimination rule of False (DependentTypeChecker.falseRules)"),
+    ("In", "primitive: membership, governed by the axioms"),
+    ("choice", "primitive: the global choice operation, governed by axm_global_choice"),
+    ("mu_A", "opaque, no definition and no axiom: an exception still to be removed"),
+    ("IdMor", "opaque, no definition and no axiom: an exception still to be removed"),
+    ("VonNeumannStepG", "opaque, no definition and no axiom: an exception still to be removed")
+  ]
+
   val globalTheoremContext : Context = [
     (* [WHY] Prop is the sort of propositions, not a type of truth values: atoms are
        Prop-valued (In x y : Prop), and True / False are the only truth constants (top and
