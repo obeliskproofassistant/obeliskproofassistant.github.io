@@ -2296,7 +2296,7 @@ struct
           val payload = App (Const "Kappa", Lam ("z", TClass, existsP ("a", TClass,
                 andP (inT x a, Id (TClass, z, taggedElement x n)))))
       in App (App (Const "BinUnion", header), payload) end
-    val definitionTable : Definition list = [
+    val kernelDefinitions : Definition list = [
       (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (def_dunaev_ordered_pair); before 2026-12-03 eval
          rewrote it silently. *)
       DefOperator ("Pair", 2, dp (v 1) (v 2)),
@@ -2389,8 +2389,6 @@ struct
       DefOperator ("CardProduct", 2, App (Const "CardOf", App (App (Const "Times", v 1), v 2))),
       DefOperator ("CardPower", 2, App (Const "CardOf", App (App (Const "Maps", v 2), v 1))),
       DefMember ("CardSucc", 1, andP (inT m (Const "On"), App (App (Const "CardLessEq", m), v 1))),
-      DefOperator ("Aleph", 1, App (App (App (Const "OrdIter", Const "omega"),
-        Lam ("c", TClass, Lam ("x", TClass, App (Const "CardSucc", Var "x")))), v 1)),
       DefPred ("True", 0, Pi ("P", TProp, Pi ("_", Var "P", Var "P"))),
       (* [WHY] The empty class and the universal class are the comprehensions {x | False} and
          {x | True} (as in NBGCompiler), so membership in them is the Kappa definition. *)
@@ -2457,6 +2455,17 @@ struct
       DefMember ("SubstVar", 3, orP (andP (Id (TClass, v 3, v 2), inT m (v 1)),
                                      andP (impl (Id (TClass, v 3, v 2), Const "False"), inT m (v 3))))
     ] @ wDefinitions @ strictWDefinitions
+  end
+
+  (* The definitions conversion unfolds: those above, then the ones added while theory files are read.
+     [WHY] (#8485, decision mktd3/definitions) appendDefinition checks nothing, because the type checker is loaded after
+     this file: only DependentTypeChecker.define calls it (step 4ab6 of tools/verify_kernels.sh). A definition is never
+     changed or removed, so a conversion that held keeps holding. *)
+  local
+    val table : Definition list ref = ref kernelDefinitions
+  in
+    fun definitionTable () : Definition list = !table
+    fun appendDefinition (d: Definition) : unit = table := !table @ [d]
   end
 
   fun definitionName (DefPred (c, _, _)) = c
@@ -2654,7 +2663,7 @@ struct
       fun first [] = NONE
         | first (d :: r) = (case tryDef d of SOME u => (noteDefinition d; SOME u) | NONE => first r)
     in
-      first definitionTable
+      first (definitionTable ())
     end
 
   fun unfoldDefsWith tick (t: Term) : Term =
@@ -3708,6 +3717,71 @@ struct
         in
           (name, fullTy) :: ctx
         end
+
+  (* The type of the symbol that a definition defines. *)
+  fun definitionType (d: Definition) : Term =
+    let
+      fun from tys result = List.foldr (fn (ty, acc) => Pi ("_", ty, acc)) result tys
+      fun classes n = List.tabulate (n, fn _ => TClass)
+    in
+      case d of
+        DefPred (_, n, _) => from (classes n) TProp
+      | DefMember (_, n, _) => from (classes n) TClass
+      | DefPairMember (_, n, _) => from (classes n) TClass
+      | DefMemberTyped (_, tys, _) => from tys TClass
+      | DefClass _ => TClass
+      | DefOperator (_, n, _) => from (classes n) TClass
+      | DefType (_, tys, _) => from tys TProp
+      | DefTerm (_, ty, _) => ty
+    end
+
+  (* One definition in the context ctx: its symbol has a type; with every parameter (and the member) a class,
+     or of its listed type, the body has the type of the defined side and no other free variable; and a
+     membership definition is false for a proper-class member (#8193). *)
+  fun checkDefinition (ctx: Context) (d: Definition) : unit =
+    let
+      fun fail m = raise TypeError ("definition " ^ definitionName d ^ ": " ^ m)
+      val ty = definitionType d
+      val body = definitionBody d
+      val params = definitionParams d
+      val listed = case d of DefMemberTyped (_, tys, _) => TClass :: tys | DefType (_, tys, _) => tys
+                           | _ => List.map (fn _ => TClass) params
+      val inner = ListPair.zip (params, listed) @ ctx
+      val _ = if List.null (freeVars ty) then () else fail "a parameter's type depends on another parameter"
+      val _ = case List.filter (fn x => not (List.exists (fn p => p = x) params)) (freeVars body) of
+                [] => ()
+              | x :: _ => fail ("free variable " ^ x)
+      val _ = (ignore (sortOf ctx ty);
+               case d of
+                 DefClass _ => check ctx body TClass
+               | DefTerm _ => check ctx body ty
+               | DefOperator _ => check inner body TClass
+               | _ => (case sortOf inner body of TProp => () | _ => raise TypeError "the body is not a proposition"))
+              handle TypeError m => fail m
+    in
+      case membershipGuardViolation d of NONE => () | SOME reason => raise TypeError reason
+    end
+
+  (* Adds a definition to the ones conversion unfolds, and its symbol to ctx.
+     [WHY] The symbol is new: no entry of ctx and no other definition has its name, so nothing already checked speaks of
+     it. The body is checked in ctx, without the symbol, so it uses earlier symbols only and unfolding ends.
+     Reading a file again gives the same definition, which is accepted and not added a second time. *)
+  fun define (ctx: Context) (d: Definition) : Context =
+    let
+      val c = definitionHead d
+      val ty = definitionType d
+      fun known () = (ignore (infer ctx (Const c)); true) handle TypeError _ => false
+      val _ = declared (c, ty)
+      val _ = if Option.isSome (falseRule c) orelse List.exists (fn (n, _) => n = c) ctx orelse known ()
+              then raise TypeError ("definition " ^ c ^ ": the name is already used") else ()
+      val _ = checkDefinition ctx d
+    in
+      (case List.filter (fn d' => definitionHead d' = c) (definitionTable ()) of
+         [] => appendDefinition d
+       | [d'] => if d = d' then () else raise TypeError ("definition " ^ c ^ ": there is another definition of it")
+       | _ => raise TypeError ("definition " ^ c ^ ": the name is already used"));
+      ctx @ [(c, ty)]
+    end
 
   (* Well-formedness of a whole context, read as a telescope in declaration
      order (the head of the list is declared first): every declared type must be
@@ -6420,20 +6494,15 @@ struct
 
   (* Typing context establishing foundational constants and axiomatic witnesses *)
   (* [WHY] (operator, 2026-12-20) Every symbol is defined before it is used, in the kernel's
-     definitionTable or by a definitional record of the library, except the symbols listed here,
+     definitionTable, by a definition of a .mktd3 file or by a definitional record of the library, except the symbols listed here,
      each with the reason it has no definition. The outline shows the reason beside the symbol and
      refuses a symbol that is neither defined nor listed (dependent_html_common.ML,
-     outline2_check_defined). The first entries are the primitives of the foundations; the
-     opaque ones are open exceptions: they are to be defined, replaced by bound variables, or
-     deleted. *)
+     outline2_check_defined). *)
   val primitiveSymbols : (string * string) list = [
     ("false_intro", "primitive: the introduction rule of False (DependentTypeChecker.falseRules)"),
     ("false_elim", "primitive: the elimination rule of False (DependentTypeChecker.falseRules)"),
     ("In", "primitive: membership, governed by the axioms"),
-    ("choice", "primitive: the global choice operation, governed by axm_global_choice"),
-    ("mu_A", "opaque, no definition and no axiom: an exception still to be removed"),
-    ("IdMor", "opaque, no definition and no axiom: an exception still to be removed"),
-    ("VonNeumannStepG", "opaque, no definition and no axiom: an exception still to be removed")
+    ("choice", "primitive: the global choice operation, governed by axm_global_choice")
   ]
 
   val globalTheoremContext : Context = [
@@ -6535,7 +6604,6 @@ struct
     ("Difference", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Singleton", Pi ("_", TClass, TClass)),
     ("Kappa", Pi ("_", Pi ("_", TClass, TProp), TClass)),  (* class comprehension; membership: definitionTable *)
-    ("mu_A", Pi ("_", TClass, TClass)),
     ("ValOf", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("ClassFunction", Pi ("_", TClass, TProp)),
     ("IdentityClassFunction", TClass),
@@ -6547,7 +6615,6 @@ struct
     ("Image", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("RelConverse", Pi ("_", TClass, TClass)),
     ("Dom", Pi ("_", TClass, TClass)),
-    ("IdMor", Pi ("_", TClass, TClass)),
     ("axm_extensionality", Forall "X" TClass (Forall "Y" TClass (Impl (Forall "z" TClass (Iff (In (Var "z") (Var "X")) (In (Var "z") (Var "Y"))))
                                                                      (Eq (Var "X") (Var "Y"))))),
     ("pst_ind_intro", Forall "X" TClass (Impl (And (In EmptySet (Var "X"))
@@ -6581,10 +6648,8 @@ struct
     ("CardProduct", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("CardPower", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("CardSucc", Pi ("_", TClass, TClass)),
-    ("Aleph", Pi ("_", TClass, TClass)),
     ("PiGraph", Pi ("_", TClass, TClass)),  (* #8157: function-graph product, definitionTable *)
     ("Restrict", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("VonNeumannStepG", Pi ("_", TClass, TClass)),
     ("SubstVar", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TClass)))),
     ("axm_pair_set", Forall "A" TClass (Forall "B" TClass (Impl (And (IsSet (Var "A")) (IsSet (Var "B"))) (IsSet (UPair (Var "A") (Var "B")))))),
     ("axm_union_set", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (App (Const "Union", Var "x"))))),
@@ -6592,7 +6657,7 @@ struct
   ] @
   (* the defined data constants (DefTerm, #8226) are declared with their types; their bodies are
      checked against these types at load time *)
-  List.mapPartial (fn DependentEval.DefTerm (c, ty, _) => SOME (c, ty) | _ => NONE) DependentEval.definitionTable
+  List.mapPartial (fn DependentEval.DefTerm (c, ty, _) => SOME (c, ty) | _ => NONE) DependentEval.kernelDefinitions
 
   (* Structure of a Theorem with Statement and Proof Program *)
   type TheoremRecord = {
@@ -7200,6 +7265,7 @@ struct
       "abbrevFm infinite_cardinal (k : Class) := (And (In k On) (And (Card k) (Subset omega k)));\n",
       "abbrevTerm infinite_cardinals : Class := (Kappa (fn (k : Class) => (infinite_cardinal k)));\n",
       "abbrevTerm aleph_step : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (CardSucc x);\n",
+      "definition Aleph (a : Class) : Class := (OrdIter omega aleph_step a);\n",
       "abbrevPrf infinite_member (k : Class) (h : (infinite_cardinal k)) : (In k infinite_cardinals) := (typed (In k infinite_cardinals) ((fst (fst h)), h));\n",
       "\n",
       "term theorem thm_union_as_one_union :\n",
@@ -10755,12 +10821,12 @@ struct
       "       ((snd branches) nh));\n",
       "\n",
       "term theorem thm_model_stratification_trans :\n",
-      "  (Pi (W E T F : Class) (_ : (And (Subset (mu_A W) (mu_A E)) (And (Subset (mu_A E) (mu_A T)) (Subset (mu_A T) (mu_A F))))) ->\n",
-      "    (Subset (mu_A W) (mu_A F)))\n",
-      "  := (fn (W E T F : Class) (hStrat : (And (Subset (mu_A W) (mu_A E)) (And (Subset (mu_A E) (mu_A T)) (Subset (mu_A T) (mu_A F))))) =>\n",
-      "       ((snd (def_subclass (mu_A W) (mu_A F)))\n",
-      "         (fn (z : Class) (hz : (In z (mu_A W))) =>\n",
-      "           (thm_subset_member (mu_A T) (mu_A F) (snd (snd hStrat)) z (thm_subset_member (mu_A E) (mu_A T) (fst (snd hStrat)) z (thm_subset_member (mu_A W) (mu_A E) (fst hStrat) z hz))))));\n",
+      "  (Pi (mu : (Pi (_ : Class) -> Class)) (W E T F : Class) (_ : (And (Subset (mu W) (mu E)) (And (Subset (mu E) (mu T)) (Subset (mu T) (mu F))))) ->\n",
+      "    (Subset (mu W) (mu F)))\n",
+      "  := (fn (mu : (Pi (_ : Class) -> Class)) (W E T F : Class) (hStrat : (And (Subset (mu W) (mu E)) (And (Subset (mu E) (mu T)) (Subset (mu T) (mu F))))) =>\n",
+      "       ((snd (def_subclass (mu W) (mu F)))\n",
+      "         (fn (z : Class) (hz : (In z (mu W))) =>\n",
+      "           (thm_subset_member (mu T) (mu F) (snd (snd hStrat)) z (thm_subset_member (mu E) (mu T) (fst (snd hStrat)) z (thm_subset_member (mu W) (mu E) (fst hStrat) z hz))))));\n",
       "\n",
       "term theorem thm_dunaev_pair_fst_beta :\n",
       "  (Pi (x y : Class) -> (Id Class (DunaevPr1 (DOPair x y)) x))\n",
@@ -14098,10 +14164,10 @@ struct
       "           (eq_sym (ValOf H A) (ValOf G (Restrict F A)) ((snd (fst hyp)) (snd hyp))))));\n",
       "\n",
       "term theorem thm_von_neumann_hierarchy_by_transfinite_recursion_step :\n",
-      "  (Pi (V A Ufam : Class) (_ : (And (Id Class (ValOf V A) (VonNeumannStepG (Restrict V A))) (Id Class (VonNeumannStepG (Restrict V A)) Ufam))) ->\n",
+      "  (Pi (G : (Pi (_ : Class) -> Class)) (V A Ufam : Class) (_ : (And (Id Class (ValOf V A) (G (Restrict V A))) (Id Class (G (Restrict V A)) Ufam))) ->\n",
       "    (Id Class (ValOf V A) Ufam))\n",
-      "  := (fn (V A Ufam : Class) (h : (And (Id Class (ValOf V A) (VonNeumannStepG (Restrict V A))) (Id Class (VonNeumannStepG (Restrict V A)) Ufam))) =>\n",
-      "       (eq_trans (ValOf V A) (VonNeumannStepG (Restrict V A)) Ufam (fst h) (snd h)));\n",
+      "  := (fn (G : (Pi (_ : Class) -> Class)) (V A Ufam : Class) (h : (And (Id Class (ValOf V A) (G (Restrict V A))) (Id Class (G (Restrict V A)) Ufam))) =>\n",
+      "       (eq_trans (ValOf V A) (G (Restrict V A)) Ufam (fst h) (snd h)));\n",
       "\n",
       "term theorem thm_sigma_family_model_dependent_pair_bridge :\n",
       "  (Pi (F : Class) ->\n",
@@ -15568,6 +15634,8 @@ end;
       section "Name";   subsection "Name";
       abbrevType NAME (x y : TERM) (z : TERM) := TERM;   (a type)
       abbrevFm likewise (a formula); abbrevTerm, abbrevPrf NAME (params) : TYPE := TERM;
+      definition NAME (params) : TYPE := TERM;   (a new symbol, equal to its body; TYPE is Prop or Class)
+      member definition NAME (params) (z : Class) := TERM;   (a new class symbol: z in NAME params == TERM)
       constant NAME : TERM;
       term theorem NAME : TERM := TERM;
       term theorem NAME : TERM by TACTIC DEPTH;
@@ -15609,6 +15677,7 @@ struct
   datatype Entry =
       Section of int * string                 (* depth 1 = section, 2 = subsection *)
     | Abbrev of { kind: Kind, name: string, params: (string * Term) list, ty: Term option, body: Term, file: string }
+    | Definition of { name: string, definition: DependentEval.Definition, file: string }
     | Constant of string * Term
     | Theorem of { name: string, statement: Term, proof: Term, file: string }
 
@@ -15904,6 +15973,39 @@ struct
       val ty' = Option.map (fn t => #2 (peel k (expand file abbrevs t) [])) ty
     in ((name, params, body), typedParams, ty') end
 
+  (* The definition of a new symbol, with the parameters written %1, %2, ... and the member %0, as in
+     DependentEval.Definition. Not checked here: DependentTypeChecker.define does. *)
+  fun readDefinition (file : string) (abbrevs : Abbreviation list) (member : bool) (text : string)
+        : string * DependentEval.Definition =
+    let
+      val ((name, names, body), params, ty) = readAbbreviation file abbrevs text
+      fun err m = fail file ("definition " ^ name ^ ": " ^ m)
+      fun distinct [] = true
+        | distinct (x :: xs) = not (List.exists (fn y => y = x) xs) andalso distinct xs
+      val _ = if distinct names then () else err "two parameters have the same name"
+      val (params', member') =
+        if not member then (params, [])
+        else case (ty, List.rev params) of
+                 (SOME _, _) => err "a member definition states no type; its symbol is a class"
+               | (NONE, (z, TClass) :: rest) => (List.rev rest, [(z, Var "%0")])
+               | _ => err "the last parameter of a member definition is the member, (z : Class)"
+      val tys = List.map #2 params'
+      val n = List.length tys
+      val classes = List.all (fn t => t = TClass) tys
+      val template = DependentEval.instantiate body
+        (member' @ ListPair.map (fn ((x, _), i) => (x, Var ("%" ^ Int.toString i))) (params', List.tabulate (n, fn i => i + 1)))
+      open DependentEval
+    in
+      (name,
+       if member then (if classes then DefMember (name, n, template) else DefMemberTyped (name, tys, template))
+       else case ty of
+                SOME TProp => if classes then DefPred (name, n, template) else DefType (name, tys, template)
+              | SOME TClass => if n = 0 then DefClass (name, template)
+                               else if classes then DefOperator (name, n, template)
+                               else err "the parameters of a class are classes; use 'member definition' for others"
+              | _ => err "states its type, Prop or Class: definition NAME (params) : TYPE := TERM")
+    end
+
   fun dirOf (path : string) : string =
     case List.rev (String.fields (fn c => c = #"/") path) of
         _ :: rest => String.concatWith "/" (List.rev ("" :: rest))
@@ -15948,13 +16050,32 @@ struct
   fun readEntries (path : string) : Entry list =
     let
       val abbrevs = ref ([] : Abbreviation list)
+      (* [WHY] A definition is checked and added while the file is read: the searches of 'by TACTIC' run during
+         reading and may need it. The context holds the names before it, with their types. *)
+      val context = ref LibraryBase.globalTheoremContext
+      (* [WHY] a record of the library may restate a postulate under its name, but no entry the name of a defined symbol *)
+      fun notDefined p n =
+        if List.exists (fn d => DependentEval.definitionHead d = n) (DependentEval.definitionTable ())
+        then fail p (n ^ ": the name is already used by a definition") else ()
+      fun define p member text =
+        let val (n, d) = readDefinition p (!abbrevs) member text
+        in context := DependentTypeChecker.define (!context) d
+                      handle DependentTypeChecker.TypeError m => fail p m;
+           [Definition { name = n, definition = d, file = p }] end
       fun decl p d =
         case firstWord d of
             ("section", q) => [Section (1, quoted p q)]
           | ("subsection", q) => [Section (2, quoted p q)]
           | ("constant", rest) =>
-              let val (n, t) = nameAndRest p rest
-              in [Constant (n, expand p (!abbrevs) (readTermTokens p n (tokens p n t)))] end
+              let
+                val (n, t) = nameAndRest p rest
+                val ty = expand p (!abbrevs) (readTermTokens p n (tokens p n t))
+              in notDefined p n; context := !context @ [(n, ty)]; [Constant (n, ty)] end
+          | ("definition", rest) => define p false rest
+          | ("member", rest) =>
+              (case firstWord rest of
+                   ("definition", rest2) => define p true rest2
+                 | _ => fail p ("expected 'member definition', got: member " ^ rest))
           | ("term", rest) =>
               (case firstWord rest of
                    ("theorem", rest2) =>
@@ -15966,7 +16087,8 @@ struct
                          case how of
                              ProofTokens prToks => expand p (!abbrevs) (readTermTokens p (n ^ " (proof)") prToks)
                            | ByTactic (t, depth) => runTactic p n t depth st
-                     in [Theorem { name = n, statement = st, proof = pr, file = p }] end
+                     in notDefined p n; context := !context @ [(n, st)];
+                        [Theorem { name = n, statement = st, proof = pr, file = p }] end
                  | _ => fail p ("expected 'term theorem', got: term " ^ rest))
           | (w, rest) =>
               (case kindOfWord w of
@@ -15982,14 +16104,20 @@ struct
      body are read under fn (params) => ..., so that the parameters are variables. *)
   datatype SourceEntry =
       SourceAbbrev of { kind: Kind, name: string, params: string list, ty: Term option, term: Term }
+    | SourceDefinition of { name: string, member: bool, params: string list, ty: Term option, term: Term }
     | SourceConstant of string * Term
     | SourceTheorem of { name: string, statement: Term, proof: Term option }
 
   fun sourceEntries (path : string) : (string * SourceEntry) list =
     let
+      fun definition p member text =
+        let val (n, params, ty, t) = abbreviationSource p text
+        in [(p, SourceDefinition { name = n, member = member, params = params, ty = ty, term = t })] end
       fun decl p d =
         case firstWord d of
-            ("constant", rest) =>
+            ("definition", rest) => definition p false rest
+          | ("member", rest) => definition p true (#2 (firstWord rest))
+          | ("constant", rest) =>
               let val (n, t) = nameAndRest p rest in [(p, SourceConstant (n, readTermTokens p n (tokens p n t)))] end
           | ("term", rest) =>
               (case firstWord rest of
@@ -16014,6 +16142,7 @@ struct
   fun sourceTerms (path : string) : (string * string * Term) list =
     List.concat (List.map
       (fn (p, SourceAbbrev { name, ty, term, ... }) => List.map (fn t => (p, name, t)) (getOpt (Option.map (fn u => [u]) ty, []) @ [term])
+        | (p, SourceDefinition { name, ty, term, ... }) => List.map (fn t => (p, name, t)) (getOpt (Option.map (fn u => [u]) ty, []) @ [term])
         | (p, SourceConstant (n, t)) => [(p, n, t)]
         | (p, SourceTheorem { name, statement, proof }) =>
             List.map (fn t => (p, name, t)) (statement :: getOpt (Option.map (fn u => [u]) proof, [])))
@@ -16021,7 +16150,7 @@ struct
 
   (* [WHY] (operator, 2026-12-20) The source of a theory with fewer records, such as MKTD2.mktd2: the
      declarations of path and of the files it uses, with only the theorems that keep accepts, the
-     abbreviations that they use (directly or through other abbreviations) and the headings that still
+     abbreviations and definitions that they use (directly or through others) and the headings that still
      have something under them. An abbreviation comes before its uses, so one pass from the end finds
      them. Comments are left out. Whether the theorems belong to the theory is not decided here: the
      generator that calls this checks it. *)
@@ -16035,7 +16164,10 @@ struct
             ("term", rest) => (case firstWord rest of ("theorem", rest2) => SOME (#1 (firstWord rest2)) | _ => NONE)
           | _ => NONE
       fun abbreviationName d =
-        case firstWord d of (w, rest) => (case kindOfWord w of SOME _ => SOME (#1 (firstWord rest)) | NONE => NONE)
+        case firstWord d of
+            ("definition", rest) => SOME (#1 (firstWord rest))
+          | ("member", rest) => SOME (#1 (firstWord (#2 (firstWord rest))))
+          | (w, rest) => (case kindOfWord w of SOME _ => SOME (#1 (firstWord rest)) | NONE => NONE)
       fun heading d = case firstWord d of ("section", _) => SOME 1 | ("subsection", _) => SOME 2 | _ => NONE
       (* [WHY] The words of the proofs are many; only the names of abbreviations are collected, found by
          binary search in their sorted vector, and the needed ones are marked in an array beside it. *)
@@ -16123,6 +16255,7 @@ struct
   fun checkAbbreviations (start : DependentTypeChecker.Context) (entries : Entry list) : unit =
     ignore (List.foldl
       (fn (Abbrev a, ctx) => (checkAbbreviation ctx a; ctx)
+        | (Definition { definition, ... }, ctx) => DependentTypeChecker.define ctx definition
         | (Constant (n, ty), ctx) => ctx @ [(n, ty)]
         | (Theorem { name, statement, ... }, ctx) => ctx @ [(name, statement)]
         | (Section _, ctx) => ctx) start entries)
@@ -16135,6 +16268,9 @@ struct
       fun go _ [] acc = List.rev acc
         | go ctx (Section _ :: rest) acc = go ctx rest acc
         | go ctx (Abbrev a :: rest) acc = (checkAbbreviation ctx a; go ctx rest acc)
+        | go ctx (Definition { definition, file, ... } :: rest) acc =
+            go (DependentTypeChecker.define ctx definition
+                handle DependentTypeChecker.TypeError m => raise TermLayerError (file ^ ": " ^ m)) rest acc
         | go ctx (Constant (n, ty) :: rest) acc =
             (ignore (DependentTypeChecker.sortOf ctx ty)
              handle DependentTypeChecker.TypeError m => raise TermLayerError ("constant " ^ n ^ ": " ^ m);
@@ -16194,8 +16330,13 @@ struct
 
   (* The entries of the library: sections and theorems, in the order of checking. *)
   val libraryEntries : NbgTermLayer.Entry list = NbgTermLayer.readEntries TheorySource.library
+  (* the postulates and constants, then the symbols the library defines *)
+  val globalTheoremContext : Context =
+    LibraryBase.globalTheoremContext @
+    List.mapPartial (fn NbgTermLayer.Definition { name, definition, ... } => SOME (name, DependentTypeChecker.definitionType definition)
+                      | _ => NONE) libraryEntries
   (* every abbreviation of the library is of the kind it is declared (decision mktd3/no-repetition) *)
-  val _ = NbgTermLayer.checkAbbreviations globalTheoremContext libraryEntries
+  val _ = NbgTermLayer.checkAbbreviations LibraryBase.globalTheoremContext libraryEntries
 
   (* [WHY] A record's number is its position (PLAN 11: positions are generated). *)
   val allTheorems : TheoremRecord list =
@@ -16830,7 +16971,7 @@ struct
       fun bodyConsts c =
         List.concat (List.map (fn d => if DependentEval.definitionHead d = c
                                        then DependentEval.constsOf (DependentEval.definitionBody d)
-                                       else []) DependentEval.definitionTable)
+                                       else []) (DependentEval.definitionTable ()))
       fun close seen [] = seen
         | close seen (c :: rest) =
             if List.exists (fn y => y = c) seen then close seen rest
@@ -16843,7 +16984,7 @@ struct
   val checkedDefinitions =
     List.filter (fn d => usesConst (DependentEval.definitionHead d) orelse
                          (selectionActive andalso selectedName (DependentEval.definitionName d)))
-      DependentEval.definitionTable
+      (DependentEval.definitionTable ())
   val checkedEliminable : (string * Term) list =
     List.filter (fn (n, _) => usesConst n) eliminablePostulates
   val _ =
@@ -16903,39 +17044,8 @@ struct
         raise Fail ("VerifiedTheorems: ill-formed context entries: " ^
                     String.concatWith "; " (List.map (fn (n, m) => n ^ ": " ^ m) bad))
 
-  (* Mandatory load-time check of the registered definitions (#8096 step 2): with every
-     parameter (and the member) a class, or of its listed type (DefMemberTyped, DefType), each
-     body must be a proposition. *)
-  val _ =
-    List.app (fn d =>
-      let
-        fun classes ps = List.map (fn p => (p, TClass)) ps
-        fun params n = List.tabulate (n, fn i => "%" ^ Int.toString (i + 1))
-        val (body, pctx) =
-          case d of
-            DependentEval.DefPred (_, n, b) => (b, classes (params n))
-          | DependentEval.DefMember (_, n, b) => (b, classes ("%0" :: params n))
-          | DependentEval.DefPairMember (_, n, b) => (b, classes (["%x", "%y"] @ params n))
-          | DependentEval.DefMemberTyped (_, tys, b) =>
-              (b, ("%0", TClass) :: ListPair.zip (params (List.length tys), tys))
-          | DependentEval.DefClass (_, b) => (b, [])
-          | DependentEval.DefOperator (_, n, b) => (b, classes (params n))
-          | DependentEval.DefType (_, tys, b) => (b, ListPair.zip (params (List.length tys), tys))
-          | DependentEval.DefTerm (_, _, b) => (b, [])
-        val ctx = pctx @ globalTheoremContext
-      in
-        (case d of
-           DependentEval.DefClass (_, b) =>
-             (check ctx b TClass handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
-         | DependentEval.DefTerm (_, ty, b) =>
-             (check ctx b ty handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
-         | DependentEval.DefOperator (_, _, b) =>
-             (check ctx b TClass handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m))
-         | _ =>
-             case (sortOf ctx body handle TypeError m => raise Fail ("definition " ^ DependentEval.definitionName d ^ ": " ^ m)) of
-               TProp => ()
-             | _ => raise Fail ("definition " ^ DependentEval.definitionName d ^ " is not a proposition"))
-      end) checkedDefinitions
+  (* Mandatory load-time check of the definitions (#8096 step 2, #8193), those of the kernel and those of the library. *)
+  val _ = List.app (fn d => checkDefinition globalTheoremContext d handle TypeError m => raise Fail m) checkedDefinitions
 
   (* [WHY] M1 (ticket #8133): the definitions are declared constants with
      checked bodies.  Besides the typing above: each definition has its own name; a body uses no
@@ -16944,7 +17054,7 @@ struct
      every definition is an abbreviation. *)
   val _ =
     let
-      val defs = DependentEval.definitionTable
+      val defs = DependentEval.definitionTable ()
       val names = List.map DependentEval.definitionName defs
       fun dup [] = NONE
         | dup (n :: r) = if List.exists (fn m => m = n) r then SOME n else dup r
@@ -16968,12 +17078,11 @@ struct
       List.app (visit []) heads
     end
 
-  (* #8193: every membership definition is false for a proper-class member (see
-     DependentEval.properClassFalse and the MKTD3 model article). *)
+  (* #8193: also those outside the selection of a selected check *)
   val _ =
     List.app (fn d => case DependentEval.membershipGuardViolation d of
                         NONE => () | SOME reason => raise Fail reason)
-      DependentEval.definitionTable
+      (DependentEval.definitionTable ())
 
   (* Mandatory load-time verification of all MKTD3-system theorems; in selected checking one
      PASS/FAIL line per selected record and no exception, so every selected record is reported. *)
@@ -30219,16 +30328,16 @@ struct
 
   val proofUniverseIndexedUnionIdentityUnionStep : Expr =
     ETLam ("U", ClassSort,
-      ETLam ("x", ClassSort,
+      ETLam ("x", ClassSort, ETLam ("i", ClassSort,   (* i: the value of the family at x *)
         let
           val xU = TIn (FVar "x", FVar "U")
-          val idPair = TIn (CDOPair (FVar "x", Fn ("IdMor", [FVar "x"])), FVar "U")
+          val idPair = TIn (CDOPair (FVar "x", FVar "i"), FVar "U")
           val uxU = TIn (CUnion (FVar "x"), FVar "U")
         in
           ELam ("h", TProd (TArrow (xU, idPair), TArrow (idPair, uxU)),
             ELam ("hxU", xU,
               EApp (ESnd (EVar "h"), EApp (EFst (EVar "h"), EVar "hxU"))))
-        end))
+        end)))
 
   (* Universe Intersection with Ordinals Limit Irreflexivity Contradiction Step (thm_223, Entry thm_universe_inter_on_is_limit_ordinal):
      forall (U:Class) (kap:Class) (a:Class),
