@@ -2641,6 +2641,19 @@ struct
        | NONE => ())
   fun projectionSignature ctx = List.app declared ctx
 
+  (* Every free variable of a type in ctx and of the terms is the name of an entry of ctx.
+     [WHY] openBinder keeps a new binder apart from the names of the entries only. That is enough because of this
+     check at every public entry: a variable without an entry, in the context or in an expected type that is not
+     checked itself, would be captured by a binder of its name. Going below a binder, reducing and unfolding a
+     (closed) definition keep it true, so it is not checked again inside. *)
+  fun scoped (ctx: Context) (terms: Term list) : unit =
+    let
+      fun entry x = List.exists (fn (name, _) => name = x) ctx
+      fun closed t = case List.find (not o entry) (freeVars t) of
+                         NONE => ()
+                       | SOME x => raise TypeError ("Unbound identifier: " ^ x)
+    in List.app (closed o #2) ctx; List.app closed terms end
+
   fun lookup (ctx: Context) (x: string) : Term =
     case List.find (fn (v, _) => v = x) ctx of
       SOME (_, ty) => ty
@@ -2661,8 +2674,8 @@ struct
      Rename the new binder and its body, leaving older declarations unchanged. *)
   fun openBinder (ctx: Context) x body avoid =
     let
-      val contextNames = List.concat (List.map (fn (name, ty) => name :: freeVars ty) ctx)
-      val used = contextNames @ avoid
+      (* the names are all that the types in ctx mention: scoped *)
+      val used = List.map #1 ctx @ avoid
       val x' = if List.exists (fn name => name = x) used
                then fresh x (used @ freeVars body) else x
     in
@@ -3428,16 +3441,16 @@ struct
   in
     (* A caller-supplied context is the signature for this invocation. Recursion
        below binders cannot promote local variables into constants. *)
-    fun infer ctx t = (projectionSignature ctx; inferIn ctx ctx t)
-    fun check ctx t expectedTy = (projectionSignature ctx; checkIn ctx ctx t expectedTy)
-    fun sortOf ctx a = (projectionSignature ctx; sortOfIn ctx ctx a)
-    fun setElemented ctx a = setElementedIn ctx ctx a
+    fun infer ctx t = (projectionSignature ctx; scoped ctx [t]; inferIn ctx ctx t)
+    fun check ctx t expectedTy = (projectionSignature ctx; scoped ctx [t, expectedTy]; checkIn ctx ctx t expectedTy)
+    fun sortOf ctx a = (projectionSignature ctx; scoped ctx [a]; sortOfIn ctx ctx a)
+    fun setElemented ctx a = (scoped ctx [a]; setElementedIn ctx ctx a)
     (* strict MKTD2 (#8231): violations of a term already accepted by check/infer in ctx *)
-    fun strictViolations ctx t = strictViolationsIn ctx ctx t
+    fun strictViolations ctx t = (scoped ctx [t]; strictViolationsIn ctx ctx t)
     (* the same for a schema: returns its type and symbol parameters and the violations *)
-    fun strictSchema ctx t = strictSchemaIn ctx ctx t
+    fun strictSchema ctx t = (scoped ctx [t]; strictSchemaIn ctx ctx t)
     (* R7: the type of an MKTD1 symbol (a constant with class arguments, used only applied) *)
-    fun symbolType ctx t = symbolTypeIn ctx ctx t
+    fun symbolType ctx t = (scoped ctx [t]; symbolTypeIn ctx ctx t)
   end
 
   (* Check declaration and return new context entry *)
