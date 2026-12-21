@@ -2180,49 +2180,10 @@ struct
     fun andP (a, b) = Sigma ("_", a, b)
     fun impl (a, b) = Pi ("_", a, b)
     fun dp a b = App (App (Const "DOPair", a), b)
-    fun classMap f a b = App (App (App (Const "ClassMap", f), a), b)
-    fun edge x y f = inT (dp x y) f
   in
-    (* Every member is a pair from a to b, every x in a occurs and no x has two outputs. *)
-    fun classMapBody f a b =
-      let val x = Var "x" and y = Var "y" and p = Var "p"
-          val pairs = Pi ("p", TClass, impl (inT p f, existsP ("x", TClass,
-              andP (inT x a, existsP ("y", TClass, andP (inT y b, Id (TClass, p, dp x y)))))))
-          val total = Pi ("x", TClass, impl (inT x a, existsP ("y", TClass,
-              andP (inT y b, edge x y f))))
-      in andP (App (Const "Func", f), andP (pairs, total)) end
-
-    (* [WHY] "at most one" is a defined quantifier, AtMostOne P, on a
-       predicate P : Class -> Prop; Injective says that every y has at most one preimage. *)
-    fun atMostOneBody p =
-      let val avoid = freeVars p
-          val x = fresh "x" avoid
-          val u = fresh "u" (x :: avoid)
-      in Pi (x, TClass, Pi (u, TClass, impl (App (p, Var x), impl (App (p, Var u), Id (TClass, Var x, Var u))))) end
-    fun atMostOne (x, body) = App (Const "AtMostOne", Lam (x, TClass, body))
-
-    fun injectiveBody f =
-      let val avoid = freeVars f
-          val y = fresh "y" avoid and x = fresh "x" avoid
-      in Pi (y, TClass, atMostOne (x, edge (Var x) (Var y) f)) end
-
-    fun cardLessEqBody a b =
-      let val g = fresh "G" (freeVars a @ freeVars b)
-      in existsP (g, TClass, andP (classMap (Var g) a b, App (Const "Injective", Var g))) end
-
-    fun preuniverseBody u =
-      let fun closure name = App (Const name, u)
-      in andP (closure "Trans", andP (closure "Hereditary",
-           andP (closure "Powerful", andP (closure "Pairful", closure "Tight")))) end
-
     val set1Body = App (Const "Singleton", Const "EmptySet")
     val set2Body = App (App (Const "UPair", Const "EmptySet"), Const "set1")
-    fun taggedProjection tag graph = App (App (Const "pr", tag), graph)
     fun taggedElement a n = App (App (Const "TaggedElement", a), n)
-    fun taggedProjectionBody tag graph =
-      let val a = fresh "a" (freeVars tag @ freeVars graph)
-      in App (Const "Kappa", Lam (a, TClass, inT (taggedElement (Var a) tag) graph)) end
-
     fun taggedElementBody a n =
       let fun sng t = App (Const "Singleton", t)
       in App (App (Const "UPair", sng (sng (sng a))), n) end
@@ -2235,6 +2196,9 @@ struct
           val payload = App (Const "Kappa", Lam ("z", TClass, existsP ("a", TClass,
                 andP (inT x a, Id (TClass, z, taggedElement x n)))))
       in App (App (Const "BinUnion", header), payload) end
+    (* [WHY] The other symbols are defined in the theory files (decision mktd3/definitions). Set, Or and DOPair stay, with the
+       symbols that DOPair is built from: membershipGuardViolation and DefPairMember know them by name, and a file
+       that defined Set or the pair differently could define an inconsistent class that passes the guard. *)
     val kernelDefinitions : Definition list = [
       DefOperator ("set1", 0, set1Body),
       DefOperator ("set2", 0, set2Body),
@@ -2243,72 +2207,16 @@ struct
       DefOperator ("DOPair", 2,
         let fun mark a n = App (App (Const "Mark", a), n)
         in App (App (Const "BinUnion", mark (v 1) (Const "set1")), mark (v 2) (Const "set2")) end),
-      DefOperator ("pr", 2, taggedProjectionBody (v 1) (v 2)),
-      DefOperator ("DunaevPr1", 1, taggedProjection (Const "set1") (v 1)),
-      DefOperator ("DunaevPr2", 1, taggedProjection (Const "set2") (v 1)),
       (* [WHY] A <--> B is a type of its own, with the single constructor
          (A -> B) x (B -> A); a statement names A and B once instead of twice. *)
       DefType ("Iff", [TProp, TProp], andP (impl (v 1, v 2), impl (v 2, v 1))),
       (* the weakest proposition that follows from A and from B *)
       DefType ("Or", [TProp, TProp], orP (v 1, v 2)),
       DefPred ("Set", 1, existsP ("Y", TClass, inT (v 1) (Var "Y"))),
-      DefPred ("ClassPreuniverse", 1, preuniverseBody (v 1)),
-      DefPred ("Universe", 1, andP (App (Const "ClassUniverse", v 1), App (Const "Set", v 1))),
-      DefPred ("ClassUniverse", 1, andP (inT (Const "omega") (v 1), App (Const "ClassPreuniverse", v 1))),
-      DefPred ("Hereditary", 1, Pi ("B", TClass, Pi ("X", TClass,
-        impl (andP (App (App (Const "Subset", Var "B"), Var "X"), inT (Var "X") (v 1)),
-              inT (Var "B") (v 1))))),
-      DefPred ("Powerful", 1, Pi ("B", TClass,
-        impl (inT (Var "B") (v 1), inT (App (Const "Power", Var "B")) (v 1)))),
-      DefPred ("Pairful", 1, Pi ("A", TClass, Pi ("B", TClass,
-        impl (andP (inT (Var "A") (v 1), inT (Var "B") (v 1)),
-              inT (App (App (Const "UPair", Var "A"), Var "B")) (v 1))))),
-      DefPred ("Tight", 1,
-        let val outside = impl (inT (Var "B") (v 1), Const "False")
-            val noLess = impl (App (App (Const "CardLess", Var "B"), v 1), Const "False")
-        in Pi ("B", TClass, impl (App (App (Const "Subset", Var "B"), v 1),
-             andP (impl (outside, noLess), impl (noLess, outside)))) end),
-      DefPred ("CardLess", 2, impl (App (App (Const "CardLessEq", v 2), v 1), Const "False")),
-      DefPred ("Subset", 2, Pi ("z", TClass, impl (inT (Var "z") (v 1), inT (Var "z") (v 2)))),
-      DefPred ("Ord", 1, andP (App (Const "Trans", v 1),
-                               Pi ("B", TClass, impl (inT (Var "B") (v 1), App (Const "Trans", Var "B"))))),
-      (* [WHY] #8114: Trans, Ind and On as in MKTD1 def_transitive_class, def_inductive_class and def_class_of_ordinals (On = {w | Ord(w)}, so its
-         members are the sets that are ordinals); the successor stays the constant SuccOrd. *)
-      DefPred ("Trans", 1, Pi ("B", TClass, impl (inT (Var "B") (v 1), App (App (Const "Subset", Var "B"), v 1)))),
-      DefPred ("Ind", 1, andP (inT (Const "EmptySet") (v 1),
-                               Pi ("y", TClass, impl (inT (Var "y") (v 1), inT (App (Const "SuccOrd", Var "y")) (v 1))))),
-      DefMember ("On", 0, andP (App (Const "Set", m), App (Const "Ord", m))),
-      (* [WHY] #8114: the successor a u {a}, as in MKTD1 def_inductive_class. *)
-      DefOperator ("SuccOrd", 1, App (App (Const "BinUnion", v 1), App (Const "Singleton", v 1))),
-      (* [WHY] #8114: |K| = On n Inter{a | a in On and K <= a}, as MKTD1 def_cardinality; the
-         order CardLessEq is MKTD1 def_card_less_eq, defined below. *)
-      DefOperator ("CardOf", 1, App (App (Const "BinInter", Const "On"),
-        App (Const "Inter", App (Const "Kappa", Lam ("a", TClass,
-          andP (inT (Var "a") (Const "On"), App (App (Const "CardLessEq", v 1), Var "a"))))))),
-      DefPred ("ClassMap", 3, classMapBody (v 1) (v 2) (v 3)),
-      DefType ("AtMostOne", [Pi ("_", TClass, TProp)], atMostOneBody (v 1)),
-      DefPred ("Injective", 1, injectiveBody (v 1)),
-      DefPred ("CardLessEq", 2, cardLessEqBody (v 1) (v 2)),
-      DefPred ("Func", 1, Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass,
-                 impl (andP (inT (dp (Var "x") (Var "y")) (v 1), inT (dp (Var "x") (Var "z")) (v 1)),
-                       Id (TClass, Var "y", Var "z")))))),
       DefPred ("True", 0, Pi ("P", TProp, Pi ("_", Var "P", Var "P"))),
-      (* [WHY] The empty class and the universal class are the comprehensions {x | False} and
-         {x | True} (as in NBGCompiler), so membership in them is the Kappa definition. *)
+      (* the comprehension {x | False}, so membership in it is the Kappa definition *)
       DefClass ("EmptySet", App (Const "Kappa", Lam ("x", TClass, Const "False"))),
-      DefClass ("V", App (Const "Kappa", Lam ("x", TClass, Const "True"))),
-      (* [WHY] Power(X) = {y | y subset X}; comprehension admits only sets.
-         This is the guarded def_power_class definition of the class theory. *)
-      DefMember ("Power", 1, andP (App (Const "Set", m),
-                                  App (App (Const "Subset", m), v 1))),
-      DefMember ("omega", 0, Pi ("Q", TClass, impl (App (Const "Ind", Var "Q"), inT m (Var "Q")))),
       DefMember ("BinUnion", 2, orP (inT m (v 1), inT m (v 2))),
-      DefMember ("BinInter", 2, andP (inT m (v 1), inT m (v 2))),
-      DefMember ("Union", 1, existsP ("y", TClass, andP (inT (Var "y") (v 1), inT m (Var "y")))),
-      (* [WHY] A class member must be a set, even when the defining condition
-         is vacuous (Inter of the empty class) or is just equality (UPair). *)
-      DefMember ("Inter", 1, andP (App (Const "Set", m),
-                                  Pi ("y", TClass, impl (inT (Var "y") (v 1), inT m (Var "y"))))),
       DefMember ("Singleton", 1, andP (App (Const "Set", v 1), Id (TClass, m, v 1))),
       DefMember ("UPair", 2, andP (App (Const "Set", m),
                                   orP (Id (TClass, m, v 1), Id (TClass, m, v 2)))),
@@ -6231,9 +6139,9 @@ end;
 (*** BEGIN MODULE: mktd3/library/library_base.ML ***)
 (**
   set_theory_prover/program/mktd3/library/library_base.ML
-  The SML part of the MKTD3 library: term constructors, the typing context with the axioms and
-  postulates, the record type, and the searches that build proof terms (by classEquation N,
-  by routine N in the .mktd3 files). The records are in program/mktd3/theories/*.mktd3.
+  The SML part of the MKTD3 library: term constructors, the types of the kernel's symbols, the record type,
+  and the searches that build proof terms (by classEquation N, by routine N in the .mktd3 files). The
+  axioms, the definitions and the records are in program/mktd3/theories/*.mktd3.
 **)
 
 structure LibraryBase =
@@ -6374,89 +6282,19 @@ struct
     ("True", TProp)
     ] @ DependentTypeChecker.falseRules @ [
     ("EmptySet", TClass),
-    ("V", TClass),
-    ("omega", TClass),
     ("In", Pi ("_", TClass, Pi ("_", TClass, TProp))),
-    ("Subset", Pi ("_", TClass, Pi ("_", TClass, TProp))),
     ("Iff", Pi ("_", TProp, Pi ("_", TProp, TProp))),
     ("Or", Pi ("_", TProp, Pi ("_", TProp, TProp))),
     ("Set", Pi ("_", TClass, TProp)),
-    ("Power", Pi ("_", TClass, TClass)),
-    ("Ind", Pi ("_", TClass, TProp)),
-    ("Trans", Pi ("_", TClass, TProp)),
-    ("Ord", Pi ("_", TClass, TProp)),
-    ("Func", Pi ("_", TClass, TProp)),
-    ("On", TClass),
-    ("choice", Pi ("_", TClass, TClass)),
     ("UPair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("TaggedElement", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Mark", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("DOPair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("set1", TClass),
     ("set2", TClass),
-    ("pr", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("DunaevPr1", Pi ("_", TClass, TClass)),
-    ("DunaevPr2", Pi ("_", TClass, TClass)),
-
-    (* Foundational axioms and irreducible MK/NBG axiomatic witnesses aligned with foundations.ML & mktd1/main/newchecker.ML *)
-    ("pst_dneg_elim", Pi ("P", TProp, Pi ("_", Impl (Impl (Var "P") (Const "False")) (Const "False"), Var "P"))),
-    ("pst_peirce", Pi ("P", TProp, Pi ("Q", TProp, Pi ("_", Impl (Impl (Var "P") (Var "Q")) (Var "P"), Var "P")))),
-    (* [WHY] #8226: with W-types, Nat, List and Tree are definitions; their
-       induction principles need function extensionality (a node is sup(a, s) for every family
-       s) and the uniqueness of the proof of True (the unit label). Both hold in the set model:
-       Pi types are sets of functions (graphs), and Prop = {false, true}. *)
-    ("pst_funext",
-      Pi ("A", Universe 0, Pi ("B", Pi ("_", Var "A", Universe 0),
-        Pi ("f", Pi ("x", Var "A", App (Var "B", Var "x")), Pi ("g", Pi ("x", Var "A", App (Var "B", Var "x")),
-          Pi ("_", Pi ("x", Var "A", Id (App (Var "B", Var "x"), App (Var "f", Var "x"), App (Var "g", Var "x"))),
-            Id (Pi ("x", Var "A", App (Var "B", Var "x")), Var "f", Var "g"))))))),
-    (* [WHY] #8233: pst_funext ranges over LargeType 0 and is not strict
-       (R1), so MKTD2 cannot use it. This is the same law for functions with a small domain (the
-       values may be large: ListWS A has a type parameter A); the MKTD2 proofs of W induction
-       (thm_natws_induction and its siblings) use it. It holds in the model of MKTD2: such a
-       function is a family with a set domain, and families with equal values are equal
-       (extensionality of classes). *)
-    ("pst_funext_small",
-      Pi ("A", SmallUniverse 0, Pi ("B", Pi ("_", Var "A", Universe 0),
-        Pi ("f", Pi ("x", Var "A", App (Var "B", Var "x")), Pi ("g", Pi ("x", Var "A", App (Var "B", Var "x")),
-          Pi ("_", Pi ("x", Var "A", Id (App (Var "B", Var "x"), App (Var "f", Var "x"), App (Var "g", Var "x"))),
-            Id (Pi ("x", Var "A", App (Var "B", Var "x")), Var "f", Var "g"))))))),
-    ("pst_proof_irrelevance",
-      Pi ("P", TProp, Pi ("p", Var "P", Pi ("q", Var "P", Id (Var "P", Var "p", Var "q"))))),
-    ("axm_heredity", Forall "A" TClass (Forall "B" TClass (Impl (And (Subset (Var "A") (Var "B")) (IsSet (Var "B"))) (IsSet (Var "A"))))),
-    ("axm_exponent", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (Power (Var "x"))))),
-    ("axm_regularity", Forall "X" TClass (Impl (Subset (Power (Var "X")) (Var "X")) (Subset UnivV (Var "X")))),
-    ("axm_global_choice", Forall "A" TClass (Impl (Exists "x" TClass (In (Var "x") (Var "A"))) (In (App (Const "choice", Var "A")) (Var "A")))),
-    ("axm_omega_set", IsSet Omega),
-    ("SuccOrd", Pi ("_", TClass, TClass)),
-    ("CardOf", Pi ("_", TClass, TClass)),
-    ("ClassMap", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TProp)))),
-    ("AtMostOne", Pi ("_", Pi ("_", TClass, TProp), TProp)),
-    ("Injective", Pi ("_", TClass, TProp)),
-    ("CardLessEq", Pi ("_", TClass, Pi ("_", TClass, TProp))),
-    ("ClassPreuniverse", Pi ("_", TClass, TProp)),
-    ("ClassUniverse", Pi ("_", TClass, TProp)),
-    ("Hereditary", Pi ("_", TClass, TProp)),
-    ("Powerful", Pi ("_", TClass, TProp)),
-    ("Pairful", Pi ("_", TClass, TProp)),
-    ("Tight", Pi ("_", TClass, TProp)),
-    ("CardLess", Pi ("_", TClass, Pi ("_", TClass, TProp))),
-    ("Universe", Pi ("_", TClass, TProp)),
     ("BinUnion", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("BinInter", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("Union", Pi ("_", TClass, TClass)),
-    ("Inter", Pi ("_", TClass, TClass)),
     ("Singleton", Pi ("_", TClass, TClass)),
-    ("Kappa", Pi ("_", Pi ("_", TClass, TProp), TClass)),  (* class comprehension; membership: definitionTable *)
-    ("axm_extensionality", Forall "X" TClass (Forall "Y" TClass (Impl (Forall "z" TClass (Iff (In (Var "z") (Var "X")) (In (Var "z") (Var "Y"))))
-                                                                     (Eq (Var "X") (Var "Y"))))),
-    ("axm_size_limitation", Forall "X" TClass (Impl (In (App (Const "CardOf", Var "X")) (App (Const "CardOf", UnivV))) (IsSet (Var "X")))),
-    (* [WHY] The dependent-sum model is SigmaModel (not Sigma, the type former), and its
-       elements are Dunaev pairs, as in MKTD1 thm_sigma_model (FACTBOOK 7).  An opaque
-       constant OPair stood here; it shared its name with the Kuratowski helper OPair. *)
-    ("axm_pair_set", Forall "A" TClass (Forall "B" TClass (Impl (And (IsSet (Var "A")) (IsSet (Var "B"))) (IsSet (UPair (Var "A") (Var "B")))))),
-    ("axm_union_set", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (App (Const "Union", Var "x"))))),
-    ("axm_tarski_universes", Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (In (Var "X") (Var "U"))))))
+    ("Kappa", Pi ("_", Pi ("_", TClass, TProp), TClass))
   ] @
   (* the defined data constants (DefTerm, #8226) are declared with their types; their bodies are
      checked against these types at load time *)
@@ -8234,10 +8072,6 @@ struct
       "\n",
       "# [WHY] Limitation of size in the cardinal form of MKTD1 (decision math/size-limitation): a class\n",
       "# smaller than V is a set. The converse is a theorem here, from Tarski's axiom.\n",
-      "term theorem axm_size_limitation :\n",
-      "  (Pi (X : Class) (_ : (In (CardOf X) (CardOf V))) -> (Set X))\n",
-      "  := axm_size_limitation;\n",
-      "\n",
       "term theorem thm_ordinal_bound_cardinality_below_universal_class :\n",
       "  (Pi (X a : Class) (_ : (In a On)) (_ : (CardLessEq X a)) -> (In (CardOf X) (CardOf V)))\n",
       "  := (fn (X a : Class) (ha : (In a On)) (h : (CardLessEq X a)) =>\n",
@@ -8250,6 +8084,10 @@ struct
       "  := (fn (X : Class) (hs : (Set X)) =>\n",
       "       ((thm_set_card_less_eq_some_ordinal X hs) (In (CardOf X) (CardOf V))\n",
       "         (fn (a : Class) (hb : (card_bound X a)) => (thm_ordinal_bound_cardinality_below_universal_class X a (fst hb) (snd hb)))));\n",
+      "\n",
+      "# Limitation of size: a class smaller than the universal class is a set.\n",
+      "axiom axm_size_limitation :\n",
+      "  (Pi (X : Class) (_ : (In (CardOf X) (CardOf V))) -> (Set X));\n",
       "\n",
       "term theorem thm_card_less_eq_set_is_set :\n",
       "  (Pi (X Y : Class) (_ : (Set Y)) (_ : (CardLessEq X Y)) -> (Set X))\n",
@@ -9243,6 +9081,11 @@ struct
       "     (ex_intro Class (fn (a : Class) => (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own))))\n",
       "       z (hzA, (refl (TaggedElement z own))))));\n",
       "\n",
+      "# The projections: pr t p is the class of the a whose tagged element (a, t) is in p.\n",
+      "definition pr (t p : Class) : Class := (Kappa (fn (a : Class) => (In (TaggedElement a t) p)));\n",
+      "definition DunaevPr1 (p : Class) : Class := (pr set1 p);\n",
+      "definition DunaevPr2 (p : Class) : Class := (pr set2 p);\n",
+      "\n",
       "# pr_s((A, B)) = C. to_parts and from_part relate a member of (A, B) to the marks of C and D.\n",
       "abbrevPrf dp_projection (A B s other C D : Class) (own_set : (Set s))\n",
       "    (ne_own : (Pi (z : Class) (_ : (Set z)) -> (Not (Id Class (dp_sss z) s))))\n",
@@ -9296,6 +9139,13 @@ struct
       "  (Pi (A B : Class) ->\n",
       "    (And (Id Class (DunaevPr1 (DOPair A B)) A) (Id Class (DunaevPr2 (DOPair A B)) B)))\n",
       "  := (fn (A B : Class) => ((thm_dunaev_pr1_derived A B), (thm_dunaev_pr2_derived A B)));\n",
+      "\n",
+      "abbrevPrf eq_cong_pr1 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr1 p1) (DunaevPr1 p2))) :=\n",
+      "  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>\n",
+      "    (transport Class (fn (w : Class) => (Id Class (DunaevPr1 p1) (DunaevPr1 w))) p1 p2 h (refl (DunaevPr1 p1)));\n",
+      "abbrevPrf eq_cong_pr2 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr2 p1) (DunaevPr2 p2))) :=\n",
+      "  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>\n",
+      "    (transport Class (fn (w : Class) => (Id Class (DunaevPr2 p1) (DunaevPr2 w))) p1 p2 h (refl (DunaevPr2 p1)));\n",
       "\n",
       "term theorem thm_dunaev_pair_injectivity :\n",
       "  (Pi (A B C D : Class) (_ : (Id Class (DOPair A B) (DOPair C D))) ->\n",
@@ -9532,6 +9382,8 @@ struct
       "\n",
       "section \"Natural numbers, lists and trees encoded as W-types\";\n",
       "\n",
+      "constant pst_proof_irrelevance : (Pi (P : Prop) (p q : P) -> (Id P p q));\n",
+      "\n",
       "# The proof of thm_unit_eta: every u : Unit is Tt.\n",
       "abbrevPrf unit_eta_proof : (Pi (u : Unit) -> (Id Unit Tt u)) :=\n",
       "  (fn (u : Unit) =>\n",
@@ -9558,6 +9410,11 @@ struct
       "  (Pi (n m : NatW) (h : (Id NatW (SuccW n) (SuccW m))) -> (Id NatW n m))\n",
       "  := (fn (n m : NatW) (h : (Id NatW (SuccW n) (SuccW m))) =>\n",
       "       (transport NatW (fn (w_q : NatW) => (Id NatW n (PredW w_q))) (SuccW n) (SuccW m) h (refl n)));\n",
+      "\n",
+      "# [WHY] #8226: Nat, List and Tree are definitions with W-types; their induction principles need function\n",
+      "# extensionality (a node is sup a s for every family s) and the uniqueness of the proof of True (the unit label).\n",
+      "# Both hold in the set model: a function is its graph, and Prop has two values.\n",
+      "constant pst_funext : (Pi (A : LargeType 0) (B : (Pi (_ : A) -> LargeType 0)) (f g : (Pi (x : A) -> (B x))) (_ : (Pi (x : A) -> (Id (B x) (f x) (g x)))) -> (Id (Pi (x : A) -> (B x)) f g));\n",
       "\n",
       "term theorem thm_natw_induction :\n",
       "  (Pi (P : (Pi (_ : NatW) -> Prop)) (pz : (P ZeroW)) (ps : (Pi (n : NatW) (_ : (P n)) -> (P (SuccW n)))) (n : NatW) ->\n",
@@ -10193,6 +10050,8 @@ struct
       "  := (fn (A : Prop) =>\n",
       "       (fn (B : Prop) (f : (Pi (_ : A) -> B)) (g : (Pi (_ : A) -> (Not B))) (a : A) => (g a (f a))));\n",
       "\n",
+      "constant pst_dneg_elim : (Pi (P : Prop) (_ : (Not (Not P))) -> P);\n",
+      "\n",
       "term theorem thm_a10 :\n",
       "  (Pi (A : Prop) (_ : (Not (Not A))) -> A)\n",
       "  := (fn (A : Prop) (dneg : (Not (Not A))) => (pst_dneg_elim A dneg));\n",
@@ -10200,6 +10059,8 @@ struct
       "term theorem thm_a11 :\n",
       "  (Pi (A : Prop) (_ : False) -> A)\n",
       "  := (fn (A : Prop) (falsum : False) => (false_elim A falsum));\n",
+      "\n",
+      "constant pst_peirce : (Pi (P Q : Prop) (_ : (Pi (_ : (Pi (_ : P) -> Q)) -> P)) -> P);\n",
       "\n",
       "term theorem thm_a12 :\n",
       "  (Pi (A B : Prop) (_ : (Pi (_ : (Pi (_ : A) -> B)) -> A)) -> A)\n",
@@ -10874,6 +10735,9 @@ struct
       "  := (fn (P : (Pi (_ : Nat) -> Prop)) (base : (P 0)) (step : (Pi (n : Nat) (ih : (P n)) -> (P (succ n)))) (n : Nat) =>\n",
       "       (nat_rec P base step n));\n",
       "\n",
+      "axiom axm_pair_set :\n",
+      "  (Pi (A B : Class) (_ : (And (Set A) (Set B))) -> (Set (UPair A B)));\n",
+      "\n",
       "term theorem thm_singleton_is_set :\n",
       "  (Pi (a : Class) (_ : (Set a)) -> (Set (Singleton a)))\n",
       "  := (fn (a : Class) (ha : (Set a)) =>\n",
@@ -10887,6 +10751,11 @@ struct
       "# The cases of a member of the successor: a member of a, or a itself.\n",
       "abbrevPrf successor_cases (a z : Class) (h : (In z (SuccOrd a))) (G : Prop) (l : (Pi (_ : (In z a)) -> G)) (r : (Pi (_ : (Id Class z a)) -> G)) : G :=\n",
       "  (or_elim (In z a) (In z (Singleton a)) h G l (fn (k : (In z (Singleton a))) => (r (snd (typed (And (Set a) (Id Class z a)) k)))));\n",
+      "\n",
+      "member definition Union (A : Class) (z : Class) := (Exists Class (fn (y : Class) => (And (In y A) (In z y))));\n",
+      "\n",
+      "axiom axm_union_set :\n",
+      "  (Pi (x : Class) (_ : (Set x)) -> (Set (Union x)));\n",
       "\n",
       "# The successor of a is a subclass of the union of a and its singleton as a pair.\n",
       "term theorem thm_successor_is_set :\n",
@@ -10937,10 +10806,6 @@ struct
       "term theorem def_omega :\n",
       "  (Pi (x : Class) -> (Iff (In x omega) (Pi (Q : Class) (_ : (Ind Q)) -> (In x Q))))\n",
       "  := (fn (x : Class) => (def_iff (In x omega)));\n",
-      "\n",
-      "term theorem axm_omega_set :\n",
-      "  (Set omega)\n",
-      "  := axm_omega_set;\n",
       "\n"]),
     ("normal_functions.mktd3", String.concat [
       "theory MKTD3;\n",
@@ -11070,6 +10935,19 @@ struct
       "\n",
       "section \"Omega, the ordinals On, cardinals and universes\";\n",
       "\n",
+      "# F is a function from A to B: every member is a pair from A to B, every x in A occurs, and no x has two values.\n",
+      "definition ClassMap (F A B : Class) : Prop :=\n",
+      "  (And (Func F)\n",
+      "    (And\n",
+      "      (Pi (p : Class) (_ : (In p F)) ->\n",
+      "        (Exists Class (fn (x : Class) => (And (In x A) (Exists Class (fn (y : Class) => (And (In y B) (Id Class p (DOPair x y)))))))))\n",
+      "      (Pi (x : Class) (_ : (In x A)) -> (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) F)))))));\n",
+      "definition AtMostOne (P : (Pi (_ : Class) -> Prop)) : Prop := (Pi (x u : Class) (_ : (P x)) (_ : (P u)) -> (Id Class x u));\n",
+      "# Every y has at most one argument.\n",
+      "definition Injective (F : Class) : Prop := (Pi (y : Class) -> (AtMostOne (fn (x : Class) => (In (DOPair x y) F))));\n",
+      "# A is at most as large as B: there is an injective function from A to B.\n",
+      "definition CardLessEq (A B : Class) : Prop := (Exists Class (fn (f : Class) => (And (ClassMap f A B) (Injective f))));\n",
+      "\n",
       "# The ordinals that K is at most as large as; the cardinality of K is the least of them.\n",
       "abbrevFm card_bound (K a : Class) := (And (In a On) (CardLessEq K a));\n",
       "abbrevTerm card_bounds (K : Class) : Class := (Kappa (fn (a : Class) => (card_bound K a)));\n",
@@ -11125,6 +11003,14 @@ struct
       "term theorem thm_card_bound_le :\n",
       "  (Pi (K y : Class) (_ : (In y (card_bounds K))) -> (CardLessEq K y))\n",
       "  := (fn (K y : Class) (h : (In y (card_bounds K))) => (snd (snd (typed (And (Set y) (card_bound K y)) h))));\n",
+      "\n",
+      "# [WHY] The condition Set z: the intersection of the empty class is V.\n",
+      "member definition Inter (A : Class) (z : Class) := (And (Set z) (Pi (y : Class) (_ : (In y A)) -> (In z y)));\n",
+      "\n",
+      "member definition BinInter (A B : Class) (z : Class) := (And (In z A) (In z B));\n",
+      "\n",
+      "# [WHY] #8114: the cardinality of K as in MKTD1 def_cardinality: the least ordinal that K is at most as large as, and On if there is none.\n",
+      "definition CardOf (K : Class) : Class := (BinInter On (Inter (card_bounds K)));\n",
       "\n",
       "term theorem thm_cardinality_member_intro :\n",
       "  (Pi (K z : Class) (_ : (In z On)) (_ : (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y))) -> (In z (CardOf K)))\n",
@@ -11300,10 +11186,23 @@ struct
       "       ((fst (def_is_card V)) hCardV False\n",
       "         (fn (K : Class) (hEqV : (Id Class (CardOf K) V)) => (thm_cardinality_not_v K hEqV))));\n",
       "\n",
-      "term theorem axm_tarski_universes :\n",
-      "  (Pi (X : Class) (_ : (Set X)) -> (Exists Class (fn (U : Class) => (And (Universe U) (In X U)))))\n",
-      "  := axm_tarski_universes;\n",
-      "\n"]),
+      "# A preuniverse is transitive, closed under subclasses, powers and pairs of its members, and tight: a subclass of it\n",
+      "# is a member exactly when it is smaller. A universe is a preuniverse with omega as a member, and a set.\n",
+      "definition Hereditary (U : Class) : Prop := (Pi (B X : Class) (_ : (And (Subset B X) (In X U))) -> (In B U));\n",
+      "definition Powerful (U : Class) : Prop := (Pi (B : Class) (_ : (In B U)) -> (In (Power B) U));\n",
+      "definition Pairful (U : Class) : Prop := (Pi (A B : Class) (_ : (And (In A U) (In B U))) -> (In (UPair A B) U));\n",
+      "definition CardLess (A B : Class) : Prop := (Not (CardLessEq B A));\n",
+      "definition Tight (U : Class) : Prop :=\n",
+      "  (Pi (B : Class) (_ : (Subset B U)) ->\n",
+      "    (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U))) (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))));\n",
+      "definition ClassPreuniverse (U : Class) : Prop :=\n",
+      "  (And (Trans U) (And (Hereditary U) (And (Powerful U) (And (Pairful U) (Tight U)))));\n",
+      "definition ClassUniverse (U : Class) : Prop := (And (In omega U) (ClassPreuniverse U));\n",
+      "definition Universe (U : Class) : Prop := (And (ClassUniverse U) (Set U));\n",
+      "\n",
+      "# Tarski's axiom: every set is a member of a universe.\n",
+      "axiom axm_tarski_universes :\n",
+      "  (Pi (X : Class) (_ : (Set X)) -> (Exists Class (fn (U : Class) => (And (Universe U) (In X U)))));\n"]),
     ("order_types.mktd3", String.concat [
       "theory MKTD3;\n",
       "use \"normal_functions.mktd3\";\n",
@@ -13144,12 +13043,6 @@ struct
       "abbrevPrf eq_trans : (Pi (x y z : Class) (h1 : (Id Class x y)) (h2 : (Id Class y z)) -> (Id Class x z)) :=\n",
       "  fn (x y z : Class) (h1 : (Id Class x y)) (h2 : (Id Class y z)) =>\n",
       "    (transport Class (fn (w : Class) => (Id Class x w)) y z h2 h1);\n",
-      "abbrevPrf eq_cong_pr1 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr1 p1) (DunaevPr1 p2))) :=\n",
-      "  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>\n",
-      "    (transport Class (fn (w : Class) => (Id Class (DunaevPr1 p1) (DunaevPr1 w))) p1 p2 h (refl (DunaevPr1 p1)));\n",
-      "abbrevPrf eq_cong_pr2 : (Pi (p1 p2 : Class) (h : (Id Class p1 p2)) -> (Id Class (DunaevPr2 p1) (DunaevPr2 p2))) :=\n",
-      "  fn (p1 p2 : Class) (h : (Id Class p1 p2)) =>\n",
-      "    (transport Class (fn (w : Class) => (Id Class (DunaevPr2 p1) (DunaevPr2 w))) p1 p2 h (refl (DunaevPr2 p1)));\n",
       "\n",
       "# The introductions of Exists and Or, both impredicative.\n",
       "abbrevPrf ex_intro (S : LargeType 0) (P : (Pi (_ : S) -> Prop)) (w : S) (p : (P w)) : (Exists S P) :=\n",
@@ -14484,6 +14377,11 @@ struct
       "  (Pi (X : SmallType 0) (_ : X) -> X)\n",
       "  := (fn (X : SmallType 0) => ((fn (Y : LargeType 0) (y : Y) => y) X));\n",
       "\n",
+      "# [WHY] #8233: pst_funext ranges over LargeType 0 and is not strict, so MKTD2 cannot use it. This is the same law for\n",
+      "# functions with a small domain (the values may be large); in the model of MKTD2 such a function is a family with a\n",
+      "# set domain, and families with equal values are equal.\n",
+      "constant pst_funext_small : (Pi (A : SmallType 0) (B : (Pi (_ : A) -> LargeType 0)) (f g : (Pi (x : A) -> (B x))) (_ : (Pi (x : A) -> (Id (B x) (f x) (g x)))) -> (Id (Pi (x : A) -> (B x)) f g));\n",
+      "\n",
       "term theorem thm_natws_induction :\n",
       "  (Pi (P : (Pi (_ : NatWS) -> Prop)) (pz : (P ZeroWS)) (ps : (Pi (n : NatWS) (_ : (P n)) -> (P (SuccWS n)))) (n : NatWS) ->\n",
       "    (P n))\n",
@@ -14681,6 +14579,9 @@ struct
       "  (Pi (X z : Class) (_ : (In z EmptySet)) -> (In z X))\n",
       "  := (fn (X z : Class) (h : (In z EmptySet)) => (false_elim (In z X) (thm_empty_no_elements z h)));\n",
       "\n",
+      "axiom axm_extensionality :\n",
+      "  (Pi (X Y : Class) (_ : (Pi (z : Class) -> (Iff (In z X) (In z Y)))) -> (Id Class X Y));\n",
+      "\n",
       "term theorem def_empty_set :\n",
       "  (Pi (X : Class) -> (Iff (Id Class X EmptySet) (Pi (z : Class) -> (Not (In z X)))))\n",
       "  := (fn (X : Class) =>\n",
@@ -14692,6 +14593,8 @@ struct
       "             (fn (z : Class) =>\n",
       "               ((fn (hzX : (In z X)) => (false_elim (In z EmptySet) (hNoElts z hzX))),\n",
       "                 (thm_emptyset_is_subclass X z)))))));\n",
+      "\n",
+      "definition V : Class := (Kappa (fn (x : Class) => True));\n",
       "\n",
       "term theorem def_universal_class :\n",
       "  (Pi (X : Class) -> (Iff (Id Class X V) (Pi (z : Class) -> (Iff (In z X) (Set z)))))\n",
@@ -14717,6 +14620,8 @@ struct
       "  (Pi (x : Class) (_ : (In x V)) -> (Set x))\n",
       "  := (fn (x : Class) => (fst ((fst (def_universal_class V)) (refl V) x)));\n",
       "\n",
+      "definition Subset (X Y : Class) : Prop := (Pi (z : Class) (_ : (In z X)) -> (In z Y));\n",
+      "\n",
       "term theorem def_subclass :\n",
       "  (Pi (X Y : Class) -> (Iff (Subset X Y) (Pi (z : Class) (_ : (In z X)) -> (In z Y))))\n",
       "  := (fn (X Y : Class) => (def_iff (Subset X Y)));\n",
@@ -14725,29 +14630,40 @@ struct
       "  (Pi (A B : Class) (_ : (Subset A B)) (z : Class) (_ : (In z A)) -> (In z B))\n",
       "  := (fn (A B : Class) (s : (Subset A B)) => ((fst (def_subclass A B)) s));\n",
       "\n",
+      "definition Trans (A : Class) : Prop := (Pi (B : Class) (_ : (In B A)) -> (Subset B A));\n",
+      "\n",
       "term theorem thm_trans_member_subset :\n",
       "  (Pi (a b : Class) (_ : (Trans a)) (_ : (In b a)) -> (Subset b a))\n",
       "  := (fn (a b : Class) (t : (Trans a)) (k : (In b a)) => ((typed (Pi (B : Class) (_ : (In B a)) -> (Subset B a)) t) b k));\n",
       "\n",
-      "term theorem axm_extensionality :\n",
-      "  (Pi (X Y : Class) (_ : (Pi (z : Class) -> (Iff (In z X) (In z Y)))) -> (Id Class X Y))\n",
-      "  := axm_extensionality;\n",
+      "axiom axm_heredity :\n",
+      "  (Pi (A B : Class) (_ : (And (Subset A B) (Set B))) -> (Set A));\n",
       "\n",
-      "term theorem axm_heredity :\n",
-      "  (Pi (A B : Class) (_ : (And (Subset A B) (Set B))) -> (Set A))\n",
-      "  := axm_heredity;\n",
+      "member definition Power (X : Class) (z : Class) := (And (Set z) (Subset z X));\n",
+      "\n",
+      "axiom axm_exponent :\n",
+      "  (Pi (x : Class) (_ : (Set x)) -> (Set (Power x)));\n",
+      "\n",
+      "# Foundation, as induction on membership.\n",
+      "axiom axm_regularity :\n",
+      "  (Pi (X : Class) (_ : (Subset (Power X) X)) -> (Subset V X));\n",
+      "\n",
+      "# The successor of a is the union of a and its singleton.\n",
+      "definition SuccOrd (a : Class) : Class := (BinUnion a (Singleton a));\n",
+      "\n",
+      "definition Ind (X : Class) : Prop := (And (In EmptySet X) (Pi (y : Class) (_ : (In y X)) -> (In (SuccOrd y) X)));\n",
+      "\n",
+      "# omega is the least inductive class.\n",
+      "member definition omega (z : Class) := (Pi (Q : Class) (_ : (Ind Q)) -> (In z Q));\n",
+      "\n",
+      "axiom axm_omega_set :\n",
+      "  (Set omega);\n",
       "\n",
       "term theorem thm_emptyset_is_set :\n",
       "  (Set EmptySet)\n",
       "  := (axm_heredity EmptySet omega ((thm_emptyset_is_subclass omega), axm_omega_set));\n",
       "\n",
-      "term theorem axm_exponent :\n",
-      "  (Pi (x : Class) (_ : (Set x)) -> (Set (Power x)))\n",
-      "  := axm_exponent;\n",
-      "\n",
-      "term theorem axm_regularity :\n",
-      "  (Pi (X : Class) (_ : (Subset (Power X) X)) -> (Subset V X))\n",
-      "  := axm_regularity;\n",
+      "definition Ord (A : Class) : Prop := (And (Trans A) (Pi (B : Class) (_ : (In B A)) -> (Trans B)));\n",
       "\n",
       "term theorem def_ord :\n",
       "  (Pi (A : Class) -> (Iff (Ord A) (And (Trans A) (Pi (B : Class) (_ : (In B A)) -> (Trans B)))))\n",
@@ -14759,6 +14675,9 @@ struct
       "       ((fn (B : Class) (h : (In B EmptySet)) => (false_elim (Subset B EmptySet) (thm_empty_no_elements B h))),\n",
       "         (fn (B : Class) (h : (In B EmptySet)) => (false_elim (Trans B) (thm_empty_no_elements B h)))));\n",
       "\n",
+      "# The class of the sets that are ordinals.\n",
+      "member definition On (z : Class) := (And (Set z) (Ord z));\n",
+      "\n",
       "term theorem def_on :\n",
       "  (Pi (x : Class) -> (Iff (In x On) (And (Set x) (Ord x))))\n",
       "  := (fn (x : Class) => (def_iff (In x On)));\n",
@@ -14767,9 +14686,10 @@ struct
       "  (Pi (X : Class) -> (Iff (Ind X) (And (In EmptySet X) (Pi (y : Class) (_ : (In y X)) -> (In (SuccOrd y) X)))))\n",
       "  := (fn (X : Class) => (def_iff (Ind X)));\n",
       "\n",
-      "term theorem axm_global_choice :\n",
-      "  (Pi (A : Class) (_ : (Exists Class (fn (x : Class) => (In x A)))) -> (In (choice A) A))\n",
-      "  := axm_global_choice;\n",
+      "# Global choice: choice A is a member of A when A has one.\n",
+      "constant choice : (Pi (_ : Class) -> Class);\n",
+      "axiom axm_global_choice :\n",
+      "  (Pi (A : Class) (_ : (Exists Class (fn (x : Class) => (In x A)))) -> (In (choice A) A));\n",
       "\n",
       "term theorem thm_subset_refl :\n",
       "  (Pi (X z : Class) (_ : (In z X)) -> (In z X))\n",
@@ -14787,6 +14707,9 @@ struct
       "term theorem def_dunaev_opair :\n",
       "  (Pi (a b : Class) -> (Id Class (Pair a b) (DOPair a b)))\n",
       "  := (fn (a b : Class) => (refl (DOPair a b)));\n",
+      "\n",
+      "definition Func (F : Class) : Prop :=\n",
+      "  (Pi (x y z : Class) (_ : (And (In (DOPair x y) F) (In (DOPair x z) F))) -> (Id Class y z));\n",
       "\n",
       "term theorem def_relational_func :\n",
       "  (Pi (F : Class) ->\n",
@@ -15670,6 +15593,7 @@ end;
       member definition NAME (params) (z : Class) := TERM;   (a new class symbol: z in NAME params == TERM)
       pair definition NAME (params) (x y : Class) := TERM;   (the same for its Dunaev pairs: DOPair x y in NAME params == TERM)
       constant NAME : TERM;
+      axiom NAME : TERM;   (a constant, and the theorem of the same name that it proves)
       term theorem NAME : TERM := TERM;
       term theorem NAME : TERM by TACTIC DEPTH;
   TERM is the concrete syntax of DependentSyntax.Term read by TheoryReader, with its abbreviations
@@ -16101,10 +16025,20 @@ struct
       (* [WHY] A definition is checked and added while the file is read: the searches of 'by TACTIC' run during
          reading and may need it. The context holds the names before it, with their types. *)
       val context = ref LibraryBase.globalTheoremContext
-      (* [WHY] a record of the library may restate a postulate under its name, but no entry the name of a defined symbol *)
       fun notDefined p n =
         if List.exists (fn d => DependentEval.definitionHead d = n) (DependentEval.definitionTable ())
         then fail p (n ^ ": the name is already used by a definition") else ()
+      (* a constant or an axiom: a new name with its type; which ones the library may have is checked in verified_theorems.ML *)
+      fun declare p rest =
+        let
+          val (n, t) = nameAndRest p rest
+          val ty = expand p (!abbrevs) (readTermTokens p n (tokens p n t))
+        in
+          notDefined p n;
+          if List.exists (fn (m, _) => m = n) (!context) then fail p (n ^ ": the name is already used") else ();
+          ignore (DependentTypeChecker.sortOf (!context) ty) handle DependentTypeChecker.TypeError m => fail p (n ^ ": " ^ m);
+          context := !context @ [(n, ty)]; (n, ty)
+        end
       fun define p form text =
         let val (n, d) = readDefinition p (!abbrevs) form text
         in context := DependentTypeChecker.define (!context) d
@@ -16114,11 +16048,10 @@ struct
         case firstWord d of
             ("section", q) => [Section (1, quoted p q)]
           | ("subsection", q) => [Section (2, quoted p q)]
-          | ("constant", rest) =>
-              let
-                val (n, t) = nameAndRest p rest
-                val ty = expand p (!abbrevs) (readTermTokens p n (tokens p n t))
-              in notDefined p n; context := !context @ [(n, ty)]; [Constant (n, ty)] end
+          | ("constant", rest) => [Constant (declare p rest)]
+          | ("axiom", rest) =>
+              let val (n, st) = declare p rest
+              in [Constant (n, st), Theorem { name = n, statement = st, proof = Const n, file = p }] end
           | ("term", rest) =>
               (case firstWord rest of
                    ("theorem", rest2) =>
@@ -16162,6 +16095,9 @@ struct
         case firstWord d of
             ("constant", rest) =>
               let val (n, t) = nameAndRest p rest in [(p, SourceConstant (n, readTermTokens p n (tokens p n t)))] end
+          | ("axiom", rest) =>
+              let val (n, t) = nameAndRest p rest
+              in [(p, SourceTheorem { name = n, statement = readTermTokens p n (tokens p n t), proof = SOME (Const n) })] end
           | ("term", rest) =>
               (case firstWord rest of
                    ("theorem", rest2) =>
@@ -16205,10 +16141,12 @@ struct
       fun theoremName d =
         case firstWord d of
             ("term", rest) => (case firstWord rest of ("theorem", rest2) => SOME (#1 (firstWord rest2)) | _ => NONE)
+          | ("axiom", rest) => SOME (#1 (firstWord rest))
           | _ => NONE
       fun abbreviationName d =
         case firstWord d of
-            (w, rest) =>
+            ("constant", rest) => SOME (#1 (firstWord rest))
+          | (w, rest) =>
               (case (kindOfWord w, definitionStart (w, rest) firstWord) of
                    (SOME _, _) => SOME (#1 (firstWord rest))
                  | (NONE, SOME (_, text)) => SOME (#1 (firstWord text))
@@ -16379,10 +16317,11 @@ struct
 
   (* The entries of the library: sections and theorems, in the order of checking. *)
   val libraryEntries : NbgTermLayer.Entry list = NbgTermLayer.readEntries TheorySource.library
-  (* the postulates and constants, then the symbols the library defines *)
+  (* the symbols of the kernel, then the symbols and axioms of the library in the order of its files *)
   val globalTheoremContext : Context =
     LibraryBase.globalTheoremContext @
     List.mapPartial (fn NbgTermLayer.Definition { name, definition, ... } => SOME (name, DependentTypeChecker.definitionType definition)
+                      | NbgTermLayer.Constant c => SOME c
                       | _ => NONE) libraryEntries
   (* every abbreviation of the library is of the kind it is declared (decision mktd3/no-repetition) *)
   val _ = NbgTermLayer.checkAbbreviations LibraryBase.globalTheoremContext libraryEntries
@@ -16726,6 +16665,16 @@ struct
       [] => ()
     | bad => raise Fail (("Unclassified " ^ nameMKTD3 ^ " postulates (add them to mktdAxiomTable or mktd3PostulateTable): ") ^
                          String.concatWith ", " (List.map #1 bad))
+
+  (* [WHY] A constant or axiom of a theory file is an assumption, whatever its name: it must be a row of one of the
+     tables or a primitive symbol, so that no file can assume anything that the reports do not show. *)
+  val _ =
+    case List.filter (fn NbgTermLayer.Constant (n, _) =>
+                             postulateClass n = NONE andalso not (List.exists (fn (m, _) => m = n) primitiveSymbols)
+                       | _ => false) libraryEntries of
+      [] => ()
+    | bad => raise Fail ("The library declares constants that are in no table: " ^
+                         String.concatWith ", " (List.mapPartial (fn NbgTermLayer.Constant (n, _) => SOME n | _ => NONE) bad))
 
   val _ =
     case List.filter (fn (n, _, _) => not (List.exists (fn (m, _) => m = n) globalTheoremContext)) mktd3PostulateTable of
