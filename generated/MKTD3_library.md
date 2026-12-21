@@ -918,9 +918,9 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-101 `thm_model_stratification_trans` (Derived)
 
 - **Identifier:** `thm_model_stratification_trans` (`NBG-101`, kind: `Derived`)
-- **Statement (Unicode):** `Π(W:Class), Π(E:Class), Π(T:Class), Π(F:Class), (((mu_A(W) ⊆ mu_A(E)) × ((mu_A(E) ⊆ mu_A(T)) × (mu_A(T) ⊆ mu_A(F)))) → (mu_A(W) ⊆ mu_A(F)))`
-- **Statement (ASCII):** `Pi(W:Class), Pi(E:Class), Pi(T:Class), Pi(F:Class), (((mu_A(W) c= mu_A(E)) * ((mu_A(E) c= mu_A(T)) * (mu_A(T) c= mu_A(F)))) -> (mu_A(W) c= mu_A(F)))`
-- **Proof Term:** `(λ(W:Class). (λ(E:Class). (λ(T:Class). (λ(F:Class). (λ(hStrat:((mu_A(W) ⊆ mu_A(E)) × ((mu_A(E) ⊆ mu_A(T)) × (mu_A(T) ⊆ mu_A(F))))). (snd(def_subclass(mu_A(W), mu_A(F))) (λ(z:Class). (λ(hz:(z ∈ mu_A(W))). (((thm_subset_member(mu_A(T), mu_A(F)) snd(snd(hStrat))) z) (((thm_subset_member(mu_A(E), mu_A(T)) fst(snd(hStrat))) z) (((thm_subset_member(mu_A(W), mu_A(E)) fst(hStrat)) z) hz)))))))))))`
+- **Statement (Unicode):** `Π(mu:(Class → Class)), Π(W:Class), Π(E:Class), Π(T:Class), Π(F:Class), ((((mu W) ⊆ (mu E)) × (((mu E) ⊆ (mu T)) × ((mu T) ⊆ (mu F)))) → ((mu W) ⊆ (mu F)))`
+- **Statement (ASCII):** `Pi(mu:(Class -> Class)), Pi(W:Class), Pi(E:Class), Pi(T:Class), Pi(F:Class), ((((mu W) c= (mu E)) * (((mu E) c= (mu T)) * ((mu T) c= (mu F)))) -> ((mu W) c= (mu F)))`
+- **Proof Term:** `(λ(mu:(Class → Class)). (λ(W:Class). (λ(E:Class). (λ(T:Class). (λ(F:Class). (λ(hStrat:(((mu W) ⊆ (mu E)) × (((mu E) ⊆ (mu T)) × ((mu T) ⊆ (mu F))))). (snd(def_subclass((mu W), (mu F))) (λ(z:Class). (λ(hz:(z ∈ (mu W))). (((thm_subset_member((mu T), (mu F)) snd(snd(hStrat))) z) (((thm_subset_member((mu E), (mu T)) fst(snd(hStrat))) z) (((thm_subset_member((mu W), (mu E)) fst(hStrat)) z) hz))))))))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
@@ -1332,9 +1332,9 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 ### NBG-147 `thm_von_neumann_hierarchy_by_transfinite_recursion_step` (Derived)
 
 - **Identifier:** `thm_von_neumann_hierarchy_by_transfinite_recursion_step` (`NBG-147`, kind: `Derived`)
-- **Statement (Unicode):** `Π(V:Class), Π(A:Class), Π(Ufam:Class), (((ValOf(V, A) = VonNeumannStepG(Restrict(V, A))) × (VonNeumannStepG(Restrict(V, A)) = Ufam)) → (ValOf(V, A) = Ufam))`
-- **Statement (ASCII):** `Pi(V:Class), Pi(A:Class), Pi(Ufam:Class), (((ValOf(V, A) = VonNeumannStepG(Restrict(V, A))) * (VonNeumannStepG(Restrict(V, A)) = Ufam)) -> (ValOf(V, A) = Ufam))`
-- **Proof Term:** `(λ(V:Class). (λ(A:Class). (λ(Ufam:Class). (λ(h:((ValOf(V, A) = VonNeumannStepG(Restrict(V, A))) × (VonNeumannStepG(Restrict(V, A)) = Ufam))). ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) ValOf(V, A)) VonNeumannStepG(Restrict(V, A))) Ufam) fst(h)) snd(h))))))`
+- **Statement (Unicode):** `Π(G:(Class → Class)), Π(V:Class), Π(A:Class), Π(Ufam:Class), (((ValOf(V, A) = (G Restrict(V, A))) × ((G Restrict(V, A)) = Ufam)) → (ValOf(V, A) = Ufam))`
+- **Statement (ASCII):** `Pi(G:(Class -> Class)), Pi(V:Class), Pi(A:Class), Pi(Ufam:Class), (((ValOf(V, A) = (G Restrict(V, A))) * ((G Restrict(V, A)) = Ufam)) -> (ValOf(V, A) = Ufam))`
+- **Proof Term:** `(λ(G:(Class → Class)). (λ(V:Class). (λ(A:Class). (λ(Ufam:Class). (λ(h:((ValOf(V, A) = (G Restrict(V, A))) × ((G Restrict(V, A)) = Ufam))). ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) ValOf(V, A)) (G Restrict(V, A))) Ufam) fst(h)) snd(h)))))))`
 - **Axioms Used:** `(none -- pure lambda-term)`
 - **Definitions Used:** `(none)`
 
