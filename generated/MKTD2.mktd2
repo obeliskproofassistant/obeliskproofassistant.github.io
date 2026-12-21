@@ -144,6 +144,8 @@ term theorem thm_member_is_set :
   (Pi (z A : Class) (_ : (In z A)) -> (Set z))
   := (fn (z A : Class) (h : (In z A)) => (typed (Set z) (ex_intro Class (fn (Y : Class) => (In z Y)) A h)));
 
+definition Proper (A : Class) : Prop := (Not (Set A));
+
 term theorem def_is_proper :
   (Pi (K : Class) -> (Iff (Proper K) (Not (Set K))))
   := (fn (K : Class) => (def_iff (Proper K)));
@@ -233,6 +235,8 @@ term theorem thm_subset_trans :
     (In z Z))
   := (fn (X Y Z : Class) (h1 : (Pi (z : Class) (_ : (In z X)) -> (In z Y))) (h2 : (Pi (z : Class) (_ : (In z Y)) -> (In z Z))) (z : Class) (hz : (In z X)) =>
        (h2 z (h1 z hz)));
+
+definition Pair (a b : Class) : Class := (DOPair a b);
 
 term theorem def_dunaev_opair :
   (Pi (a b : Class) -> (Id Class (Pair a b) (DOPair a b)))
@@ -397,6 +401,8 @@ term theorem thm_successor_is_ordinal :
 term theorem thm_on_ind :
   (And (In EmptySet On) (Pi (a : Class) (_ : (In a On)) -> (In (SuccOrd a) On)))
   := ((pst_on_intro EmptySet (pst_empty_set, pst_empty_ord)), thm_successor_is_ordinal);
+
+definition Card (A : Class) : Prop := (Exists Class (fn (K : Class) => (Id Class (CardOf K) A)));
 
 term theorem def_is_card :
   (Pi (C : Class) -> (Iff (Card C) (Exists Class (fn (K : Class) => (Id Class (CardOf K) C)))))
@@ -603,6 +609,25 @@ abbrevFm has_value (F x : Class) := (Exists Class (fn (s : Class) => (In (DOPair
 
 abbrevFm in_some_value (F x u : Class) := (Exists Class (fn (s : Class) => (And (In (DOPair x s) F) (In u s))));
 
+member definition Dom (F : Class) (z : Class) := (And (Set z) (Exists Class (fn (y : Class) => (In (DOPair z y) F))));
+
+member definition ValOf (F x : Class) (z : Class) :=
+  (And (Set z)
+    (Or (Exists Class (fn (s : Class) => (And (In (DOPair x s) F) (In z s))))
+      (Not (Exists Class (fn (s : Class) => (In (DOPair x s) F))))));
+
+definition FamEqOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) -> (Id Class (ValOf F x) (ValOf G x)));
+
+definition FamInOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) -> (In (ValOf F x) (ValOf G x)));
+
+definition FamEq (F G : Class) : Prop := (FamEqOver F G (Dom G));
+
+definition FamIn (F G : Class) : Prop := (FamInOver F G (Dom G));
+
+pair definition SigmaModel (F : Class) (x y : Class) := (And (In x (Dom F)) (In y (ValOf F x)));
+
+member definition PiModel (F : Class) (f : Class) := (And (Set f) (FamIn f F));
+
 term theorem thm_family_value_eval :
   (Pi (F x z : Class) (_ : (In x (Dom F))) (_ : (Pi (s : Class) (_ : (In (DOPair x s) F)) -> (Subset s z))) ->
     (Subset (ValOf F x) z))
@@ -747,6 +772,9 @@ term theorem thm_class_lists_dunaev_step :
 
 section "Relations as classes of Dunaev pairs, Cantor's theorem, fixed points";
 
+definition Image (F A : Class) : Class :=
+  (Kappa (fn (y : Class) => (Exists Class (fn (x : Class) => (And (In x A) (Id Class (ValOf F x) y))))));
+
 term theorem thm_image_of_singleton :
   (Pi (F x : Class) (_ : (Set x)) -> (Id Class (Image F (Singleton x)) (Singleton (ValOf F x))))
   := (fn (F x : Class) (hx : (Set x)) =>
@@ -800,6 +828,11 @@ term theorem thm_family_value_vs_image :
          (Image F (Singleton x))
          (eq_sym (Image F (Singleton x)) (Singleton (ValOf F x)) (thm_image_of_singleton F x hx))
          (eq_sym (Union (Singleton (ValOf F x))) (ValOf F x) (thm_union_singleton (ValOf F x) hv))));
+
+definition ClassFunction (F : Class) : Prop := (ClassMap F (Dom F) V);
+
+definition IndexedUnionClosed (U : Class) : Prop :=
+  (Pi (D F : Class) (_ : (And (In D U) (And (ClassFunction F) (And (Subset D (Dom F)) (Subset (Image F D) U))))) -> (In (Union (Image F D)) U));
 
 term theorem thm_indexed_union_closed_elim :
   (Pi (U : Class) (_ : (IndexedUnionClosed U)) (D F : Class) (_ : (And (In D U) (And (ClassFunction F) (And (Subset D (Dom F)) (Subset (Image F D) U))))) ->
@@ -944,6 +977,8 @@ term theorem thm_reflexive_pair_on_members :
 
 section "Steps of transfinite recursion and the families of the ideal model";
 
+definition LimitOrd (A : Class) : Prop := (And (Ord A) (Pi (b : Class) (_ : (In b A)) -> (In (SuccOrd b) A)));
+
 term theorem thm_limit_ordinal_successor_closure_proj :
   (Pi (A : Class) (_ : (LimitOrd A)) (b : Class) (_ : (In b A)) -> (In (SuccOrd b) A))
   := (fn (A : Class) (limit : (LimitOrd A)) =>
@@ -968,6 +1003,8 @@ term theorem thm_universe_sub_von_neumann_stage_rank_step :
     (In x (ValOf Vstage kap)))
   := (fn (U Vstage RankOp kap x : Class) (h : (And (And (Pi (_ : (In x U)) -> (In (SuccOrd (ValOf RankOp x)) kap)) (Pi (_ : (In x U)) -> (In x (ValOf Vstage (SuccOrd (ValOf RankOp x)))))) (Pi (_ : (And (In (SuccOrd (ValOf RankOp x)) kap) (In x (ValOf Vstage (SuccOrd (ValOf RankOp x)))))) -> (In x (ValOf Vstage kap))))) (hxU : (In x U)) =>
        ((snd h) (((fst (fst h)) hxU), ((snd (fst h)) hxU))));
+
+member definition Restrict (F A : Class) (z : Class) := (And (In z F) (In (DunaevPr1 z) A));
 
 term theorem thm_domain_restriction_elem_iff :
   (Pi (F A z : Class) -> (Iff (In z (Restrict F A)) (And (In z F) (In (DunaevPr1 z) A))))
@@ -1012,6 +1049,9 @@ term theorem thm_pi_family_model_dependent_product_bridge :
          in
          (ex_intro Class (fn (y : Class) => (And (Id Class y (ValOf f x)) (In y (ValOf F x)))) (ValOf f x)
            ((refl (ValOf f x)), (sec x (snd h)))) end);
+
+member definition SubstVar (t x v : Class) (z : Class) :=
+  (Or (And (Id Class v x) (In z t)) (And (Not (Id Class v x)) (In z v)));
 
 term theorem thm_reduced_var_subst_hit_and_miss :
   (Pi (t x v u : Class) ->
@@ -1369,6 +1409,15 @@ abbrevFm pigraph_unfolded (F f : Class) :=
     (And (Pi (p : Class) (_ : (In p f)) ->
            (some_family_entry F p))
       (And (Pi (x : Class) (_ : (In x (Dom F))) -> (has_value f x))
+        (Func f))));
+
+member definition PiGraph (F : Class) (f : Class) :=
+  (And (Set f)
+    (And
+      (Pi (p : Class) (_ : (In p f)) ->
+        (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (And (Id Class p (DOPair x y)) (And (In x (Dom F)) (In y (ValOf F x)))))))))
+      (And
+        (Pi (x : Class) (_ : (In x (Dom F))) -> (Exists Class (fn (y : Class) => (In (DOPair x y) f))))
         (Func f))));
 
 term theorem thm_pigraph_set :
@@ -2154,6 +2203,9 @@ term theorem def_class_function :
   (Pi (F : Class) -> (Iff (ClassFunction F) (ClassMap F (Dom F) V)))
   := (fn (F : Class) => (def_iff (ClassFunction F)));
 
+definition IdentityClassFunction : Class :=
+  (Kappa (fn (p : Class) => (Exists Class (fn (x : Class) => (And (In x V) (Id Class p (DOPair x x)))))));
+
 term theorem def_identity_class_function :
   (Id Class IdentityClassFunction
     (Kappa
@@ -2210,6 +2262,8 @@ term theorem thm_empty_limit_ordinal :
   := (pst_empty_ord,
        (fn (b : Class) (hb : (In b EmptySet)) =>
          (false_elim (In (SuccOrd b) EmptySet) (pst_empty_no_elements b hb))));
+
+definition NonemptyLimitOrd (A : Class) : Prop := (And (LimitOrd A) (Not (Id Class A EmptySet)));
 
 term theorem thm_omega_nonempty_limit_ordinal :
   (NonemptyLimitOrd omega)
@@ -2341,6 +2395,8 @@ term theorem def_injective :
   := (fn (F : Class) =>
        (def_iff (Injective F)));
 
+definition ClassInjection (F : Class) : Prop := (And (ClassFunction F) (Injective F));
+
 term theorem def_class_injection :
   (Pi (F : Class) -> (Iff (ClassInjection F) (And (ClassFunction F) (Injective F))))
   := (fn (F : Class) => (def_iff (ClassInjection F)));
@@ -2357,14 +2413,22 @@ term theorem def_or :
   := (fn (A B : Prop) =>
        (def_iff (Or A B)));
 
+definition Complement (A : Class) : Class := (Kappa (fn (c : Class) => (Not (In c A))));
+
 term theorem def_complement :
   (Pi (A : Class) -> (Id Class (Complement A) (Kappa (fn (c : Class) => (Not (In c A))))))
   := (fn (A : Class) => (refl (Complement A)));
+
+definition Difference (A B : Class) : Class := (Kappa (fn (d : Class) => (And (In d A) (Not (In d B)))));
 
 term theorem def_difference :
   (Pi (A B : Class) ->
     (Id Class (Difference A B) (Kappa (fn (d : Class) => (And (In d A) (Not (In d B)))))))
   := (fn (A B : Class) => (refl (Difference A B)));
+
+definition RelConverse (R : Class) : Class :=
+  (Kappa (fn (p : Class) =>
+    (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (And (Id Class p (DOPair x y)) (In (DOPair y x) R))))))));
 
 term theorem def_rel_converse :
   (Pi (R : Class) ->
@@ -4282,6 +4346,9 @@ section "Transfinite recursion";
 abbrevFm recursion_closed (G : (Pi (_ : Class) -> Class)) (X : Class) :=
   (Pi (b f : Class) (_ : (In b On)) (_ : (Subset f X)) (_ : (ClassMap f b V)) (_ : (Set f)) (_ : (Set (G f))) -> (In (DOPair b (G f)) X));
 
+member definition RecOn (G : (Pi (_ : Class) -> Class)) (z : Class) :=
+  (And (Set z) (Pi (X : Class) (_ : (recursion_closed G X)) -> (In z X)));
+
 abbrevFm derived_from (G : (Pi (_ : Class) -> Class)) (p b f : Class) :=
   (And (In b On) (And (Subset f (RecOn G)) (And (ClassMap f b V) (And (Set f) (And (Set (G f)) (Id Class p (DOPair b (G f))))))));
 
@@ -4688,6 +4755,9 @@ abbrevTerm iteration_step (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)
 
 abbrevTerm iteration_graph (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) : Class := (RecOn (fn (f : Class) => (iteration_step A S f)));
 
+member definition OrdIter (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (z : Class) :=
+  (And (Set z) (In z (ValOf (iteration_graph A S) b)));
+
 abbrevFm pair_applied (S : (Pi (_ : Class) (_ : Class) -> Class)) (q z c : Class) :=
   (Exists Class (fn (y : Class) => (And (Id Class q (DOPair c y)) (Id Class z (S c y)))));
 
@@ -5001,6 +5071,8 @@ subsection "The sum";
 
 abbrevTerm sum_step : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (SuccOrd x);
 
+definition OrdSum (a b : Class) : Class := (OrdIter a sum_step b);
+
 abbrevFm is_sum (a b x c : Class) := (And (In c b) (Id Class x (OrdSum a c)));
 
 abbrevFm sum_tail (a b x : Class) := (Exists Class (fn (c : Class) => (is_sum a b x c)));
@@ -5255,6 +5327,8 @@ term theorem thm_ordinal_sum_not_commutative :
 subsection "The product";
 
 abbrevTerm product_step (a : Class) : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (OrdSum x a);
+
+definition OrdProduct (a b : Class) : Class := (OrdIter EmptySet (product_step a) b);
 
 abbrevFm is_product (a b x c d : Class) := (And (In c b) (And (In d a) (Id Class x (OrdSum (OrdProduct a c) d))));
 
@@ -6167,6 +6241,8 @@ abbrevFm time_second (B p x y : Class) := (And (In y B) (Id Class p (DOPair x y)
 
 abbrevFm time_first (A B p x : Class) := (And (In x A) (Exists Class (fn (y : Class) => (time_second B p x y))));
 
+member definition Times (A B : Class) (z : Class) := (And (Set z) (Exists Class (fn (x : Class) => (time_first A B z x))));
+
 term theorem thm_times_pair :
   (Pi (A B x y : Class) (_ : (In x A)) (_ : (In y B)) -> (In (DOPair x y) (Times A B)))
   := (fn (A B x y : Class) (hx : (In x A)) (hy : (In y B)) =>
@@ -6393,6 +6469,8 @@ abbrevTerm left_copy (A : Class) : Class := (Times set1 A);
 
 abbrevTerm right_copy (B : Class) : Class := (Times (Singleton set1) B);
 
+definition DisjointUnion (A B : Class) : Class := (BinUnion (left_copy A) (right_copy B));
+
 term theorem thm_one_set :
   (Set set1)
   := (fst thm_one_is_ordinal);
@@ -6601,6 +6679,8 @@ term theorem thm_maps_with_same_values_equal :
                (thm_map_pair_moves g f A C B x y mg mf (fn (u : Class) (hu : (In u A)) => (eq_sym (ValOf f u) (ValOf g u) (e u hu))) h))))));
 
 subsection "The class of the functions from one set to another";
+
+member definition Maps (A B : Class) (f : Class) := (And (Set f) (ClassMap f A B));
 
 term theorem thm_maps_map :
   (Pi (A B f : Class) (_ : (In f (Maps A B))) -> (ClassMap f A B))
@@ -7837,6 +7917,8 @@ term theorem thm_infinite_cardinal_power :
              (thm_maps_monotone k set2 a sk sa low)))));
 
 section "The next cardinal, the alephs and recursion on the cardinals";
+
+member definition CardSucc (A : Class) (z : Class) := (And (In z On) (CardLessEq z A));
 
 term theorem thm_next_cardinal_below_power :
   (Pi (A : Class) (_ : (Set A)) -> (Subset (CardSucc A) (CardOf (Power A))))
