@@ -2192,25 +2192,8 @@ struct
               andP (inT y b, edge x y f))))
       in andP (App (Const "Func", f), andP (pairs, total)) end
 
-    fun classFunctionBody f = classMap f (App (Const "Dom", f)) (Const "V")
-    val identityClassBody =
-      let val p = Var "p" and x = Var "x"
-      in App (Const "Kappa", Lam ("p", TClass, existsP ("x", TClass,
-           andP (inT x (Const "V"), Id (TClass, p, dp x x))))) end
-    fun indexedUnionPremises u d f =
-      let val image = App (App (Const "Image",f),d)
-          fun sub a b = App (App (Const "Subset",a),b)
-      in andP (inT d u, andP (App (Const "ClassFunction",f),
-           andP (sub d (App (Const "Dom",f)), sub image u))) end
-    fun indexedUnionBody u =
-      let val d = fresh "D" (freeVars u) and f = fresh "F" (freeVars u)
-          val image = App (App (Const "Image",Var f),Var d)
-      in Pi (d,TClass,Pi (f,TClass,impl (indexedUnionPremises u (Var d) (Var f),
-                                        inT (App (Const "Union",image)) u))) end
-
     (* [WHY] "at most one" is a defined quantifier, AtMostOne P, on a
-       predicate P : Class -> Prop; Injective says that every y has at most one preimage, and
-       a class-injection is a class-function that is injective. *)
+       predicate P : Class -> Prop; Injective says that every y has at most one preimage. *)
     fun atMostOneBody p =
       let val avoid = freeVars p
           val x = fresh "x" avoid
@@ -2223,53 +2206,9 @@ struct
           val y = fresh "y" avoid and x = fresh "x" avoid
       in Pi (y, TClass, atMostOne (x, edge (Var x) (Var y) f)) end
 
-    fun classInjectionBody f = andP (App (Const "ClassFunction", f), App (Const "Injective", f))
-
     fun cardLessEqBody a b =
       let val g = fresh "G" (freeVars a @ freeVars b)
       in existsP (g, TClass, andP (classMap (Var g) a b, App (Const "Injective", Var g))) end
-
-    (* [WHY] #8475: recursion on all ordinals without replacement. A pair (b, G f) is derived when f
-       is a set, a function on the ordinal b, whose pairs are derived; RecOn G is the least class closed
-       under this rule. OrdIter is the recursion whose step is A u Union{S c y | (c, y) in f}. *)
-    fun recursionClosedBody g x =
-      let val avoid = freeVars g @ freeVars x
-          val b = fresh "b" avoid
-          val f = fresh "f" (b :: avoid)
-          val value = App (g, Var f)
-      in Pi (b, TClass, Pi (f, TClass,
-           impl (inT (Var b) (Const "On"),
-           impl (App (App (Const "Subset", Var f), x),
-           impl (classMap (Var f) (Var b) (Const "V"),
-           impl (App (Const "Set", Var f),
-           impl (App (Const "Set", value), inT (dp (Var b) value) x))))))) end
-    fun iterationStep a s f =
-      let val avoid = freeVars a @ freeVars s @ freeVars f
-          val z = fresh "z" avoid
-          val c = fresh "c" (z :: avoid)
-          val y = fresh "y" (z :: c :: avoid)
-      in App (App (Const "BinUnion", a), App (Const "Union", App (Const "Kappa", Lam (z, TClass,
-           existsP (c, TClass, existsP (y, TClass,
-             andP (inT (dp (Var c) (Var y)) f, Id (TClass, Var z, App (App (s, Var c), Var y))))))))) end
-
-    fun familyOver name f g domain = App (App (App (Const name, f), g), domain)
-    fun familyComparisonOver relation f g domain =
-      let val x = fresh "x" (freeVars f @ freeVars g @ freeVars domain)
-          fun value graph = App (App (Const "ValOf", graph), Var x)
-      in Pi (x, TClass, impl (inT (Var x) domain, relation (value f, value g))) end
-    fun familyEqualityOver f g domain = familyComparisonOver (fn (a,b) => Id (TClass,a,b)) f g domain
-    fun familyMembershipOver f g domain = familyComparisonOver (fn (a,b) => inT a b) f g domain
-
-    fun relationalImageBody f domain =
-      let val avoid = freeVars f @ freeVars domain
-          val y = fresh "y" avoid and x = fresh "x" avoid
-          val value = App (App (Const "ValOf", f), Var x)
-      in App (Const "Kappa", Lam (y, TClass, existsP (x, TClass,
-           andP (inT (Var x) domain, Id (TClass, value, Var y))))) end
-
-    fun successorClosure a =
-      let val n = fresh "b" (freeVars a)
-      in Pi (n, TClass, impl (inT (Var n) a, inT (App (Const "SuccOrd", Var n)) a)) end
 
     fun preuniverseBody u =
       let fun closure name = App (Const name, u)
@@ -2297,9 +2236,6 @@ struct
                 andP (inT x a, Id (TClass, z, taggedElement x n)))))
       in App (App (Const "BinUnion", header), payload) end
     val kernelDefinitions : Definition list = [
-      (* [WHY] M1: the class pair is the Dunaev pair, as in MKTD1 (def_dunaev_ordered_pair); before 2026-12-03 eval
-         rewrote it silently. *)
-      DefOperator ("Pair", 2, dp (v 1) (v 2)),
       DefOperator ("set1", 0, set1Body),
       DefOperator ("set2", 0, set2Body),
       DefOperator ("TaggedElement", 2, taggedElementBody (v 1) (v 2)),
@@ -2317,10 +2253,6 @@ struct
       DefType ("Or", [TProp, TProp], orP (v 1, v 2)),
       DefPred ("Set", 1, existsP ("Y", TClass, inT (v 1) (Var "Y"))),
       DefPred ("ClassPreuniverse", 1, preuniverseBody (v 1)),
-      DefPred ("LimitOrd", 1, andP (App (Const "Ord", v 1), successorClosure (v 1))),
-      DefPred ("NonemptyLimitOrd", 1, andP (App (Const "LimitOrd", v 1),
-          impl (Id (TClass, v 1, Const "EmptySet"), Const "False"))),
-      DefOperator ("Image", 2, relationalImageBody (v 1) (v 2)),
       DefPred ("Universe", 1, andP (App (Const "ClassUniverse", v 1), App (Const "Set", v 1))),
       DefPred ("ClassUniverse", 1, andP (inT (Const "omega") (v 1), App (Const "ClassPreuniverse", v 1))),
       DefPred ("Hereditary", 1, Pi ("B", TClass, Pi ("X", TClass,
@@ -2337,7 +2269,6 @@ struct
         in Pi ("B", TClass, impl (App (App (Const "Subset", Var "B"), v 1),
              andP (impl (outside, noLess), impl (noLess, outside)))) end),
       DefPred ("CardLess", 2, impl (App (App (Const "CardLessEq", v 2), v 1), Const "False")),
-      DefPred ("Proper", 1, impl (App (Const "Set", v 1), Const "False")),
       DefPred ("Subset", 2, Pi ("z", TClass, impl (inT (Var "z") (v 1), inT (Var "z") (v 2)))),
       DefPred ("Ord", 1, andP (App (Const "Trans", v 1),
                                Pi ("B", TClass, impl (inT (Var "B") (v 1), App (Const "Trans", Var "B"))))),
@@ -2355,35 +2286,12 @@ struct
         App (Const "Inter", App (Const "Kappa", Lam ("a", TClass,
           andP (inT (Var "a") (Const "On"), App (App (Const "CardLessEq", v 1), Var "a"))))))),
       DefPred ("ClassMap", 3, classMapBody (v 1) (v 2) (v 3)),
-      DefPred ("ClassFunction", 1, classFunctionBody (v 1)),
-      DefClass ("IdentityClassFunction", identityClassBody),
-      DefPred ("IndexedUnionClosed", 1, indexedUnionBody (v 1)),
       DefType ("AtMostOne", [Pi ("_", TClass, TProp)], atMostOneBody (v 1)),
       DefPred ("Injective", 1, injectiveBody (v 1)),
-      DefPred ("ClassInjection", 1, classInjectionBody (v 1)),
       DefPred ("CardLessEq", 2, cardLessEqBody (v 1) (v 2)),
       DefPred ("Func", 1, Pi ("x", TClass, Pi ("y", TClass, Pi ("z", TClass,
                  impl (andP (inT (dp (Var "x") (Var "y")) (v 1), inT (dp (Var "x") (Var "z")) (v 1)),
                        Id (TClass, Var "y", Var "z")))))),
-      DefMemberTyped ("RecOn", [Pi ("_", TClass, TClass)], andP (App (Const "Set", m),
-        Pi ("X", TClass, impl (recursionClosedBody (v 1) (Var "X"), inT m (Var "X"))))),
-      DefMemberTyped ("OrdIter", [TClass, Pi ("_", TClass, Pi ("_", TClass, TClass)), TClass], andP (App (Const "Set", m),
-        inT m (App (App (Const "ValOf", App (Const "RecOn", Lam ("f", TClass, iterationStep (v 1) (v 2) (Var "f")))), v 3)))),
-      (* [WHY] #8475: a + b, a . b and a ^ b by recursion on b: the steps are the successor, + a and . a;
-         at a limit the value is the union of the values below it. *)
-      DefOperator ("OrdSum", 2, App (App (App (Const "OrdIter", v 1),
-        Lam ("c", TClass, Lam ("x", TClass, App (Const "SuccOrd", Var "x")))), v 2)),
-      DefOperator ("OrdProduct", 2, App (App (App (Const "OrdIter", Const "EmptySet"),
-        Lam ("c", TClass, Lam ("x", TClass, App (App (Const "OrdSum", Var "x"), v 1)))), v 2)),
-      DefPred ("Card", 1, existsP ("K", TClass, Id (TClass, App (Const "CardOf", Var "K"), v 1))),
-      (* [WHY] #8475: cardinal arithmetic by classes: pairs, tagged pairs and functions; the results are
-         cardinalities, so the laws hold up to equality. CardSucc A is Hartogs' class {b in On | b <= A}. *)
-      DefMember ("Times", 2, andP (App (Const "Set", m), existsP ("x", TClass, andP (inT (Var "x") (v 1),
-        existsP ("y", TClass, andP (inT (Var "y") (v 2), Id (TClass, m, dp (Var "x") (Var "y")))))))),
-      DefOperator ("DisjointUnion", 2, App (App (Const "BinUnion", App (App (Const "Times", Const "set1"), v 1)),
-        App (App (Const "Times", App (Const "Singleton", Const "set1")), v 2))),
-      DefMember ("Maps", 2, andP (App (Const "Set", m), App (App (App (Const "ClassMap", m), v 1), v 2))),
-      DefMember ("CardSucc", 1, andP (inT m (Const "On"), App (App (Const "CardLessEq", m), v 1))),
       DefPred ("True", 0, Pi ("P", TProp, Pi ("_", Var "P", Var "P"))),
       (* [WHY] The empty class and the universal class are the comprehensions {x | False} and
          {x | True} (as in NBGCompiler), so membership in them is the Kappa definition. *)
@@ -2397,14 +2305,6 @@ struct
       DefMember ("BinUnion", 2, orP (inT m (v 1), inT m (v 2))),
       DefMember ("BinInter", 2, andP (inT m (v 1), inT m (v 2))),
       DefMember ("Union", 1, existsP ("y", TClass, andP (inT (Var "y") (v 1), inT m (Var "y")))),
-      DefOperator ("Complement", 1, App (Const "Kappa", Lam ("c", TClass,
-        impl (inT (Var "c") (v 1), Const "False")))),
-      DefOperator ("Difference", 2, App (Const "Kappa", Lam ("d", TClass,
-        andP (inT (Var "d") (v 1), impl (inT (Var "d") (v 2), Const "False"))))),
-      DefOperator ("RelConverse", 1, App (Const "Kappa", Lam ("p", TClass,
-        existsP ("x", TClass, existsP ("y", TClass, andP (
-          Id (TClass, Var "p", App (App (Const "DOPair", Var "x"), Var "y")),
-          inT (App (App (Const "DOPair", Var "y"), Var "x")) (v 1))))))),
       (* [WHY] A class member must be a set, even when the defining condition
          is vacuous (Inter of the empty class) or is just equality (UPair). *)
       DefMember ("Inter", 1, andP (App (Const "Set", m),
@@ -2412,43 +2312,8 @@ struct
       DefMember ("Singleton", 1, andP (App (Const "Set", v 1), Id (TClass, m, v 1))),
       DefMember ("UPair", 2, andP (App (Const "Set", m),
                                   orP (Id (TClass, m, v 1), Id (TClass, m, v 2)))),
-      DefMember ("Restrict", 2, andP (inT m (v 1), inT (App (Const "DunaevPr1", m)) (v 2))),
-      (* [WHY] Match MKTD1 def_big_domain and the guarded def_value_at_arg.
-         Off-domain evaluation is V, so every set is a member of that value;
-         a represented empty value instead has no members. *)
-      DefMember ("Dom", 1, andP (App (Const "Set", m),
-        existsP ("y", TClass, inT (dp m (Var "y")) (v 1)))),
-      DefMember ("ValOf", 2, andP (App (Const "Set", m),
-        orP (
-          existsP ("s", TClass,
-            andP (inT (dp (v 2) (Var "s")) (v 1), inT m (Var "s"))),
-          impl (existsP ("s", TClass, inT (dp (v 2) (Var "s")) (v 1)),
-                Const "False")))),
-      DefPairMember ("SigmaModel", 1, andP (inT (Var "%x") (App (Const "Dom", v 1)),
-                                            inT (Var "%y") (App (App (Const "ValOf", v 1), Var "%x")))),
-      DefPred ("FamEqOver", 3, familyEqualityOver (v 1) (v 2) (v 3)),
-      DefPred ("FamInOver", 3, familyMembershipOver (v 1) (v 2) (v 3)),
-      DefPred ("FamEq", 2, familyOver "FamEqOver" (v 1) (v 2) (App (Const "Dom", v 2))),
-      DefPred ("FamIn", 2, familyOver "FamInOver" (v 1) (v 2) (App (Const "Dom", v 2))),
-      DefMember ("PiModel", 1, andP (App (Const "Set", m), App (App (Const "FamIn", m), v 1))),
-      (* [WHY] #8157: PiModel above is the historical POINTWISE predicate (kept: record 232 uses
-         it); on an empty domain it admits every set. PiGraph is the function-graph product of
-         MKTD1 def_dependent_product: a set graph whose members are all Dunaev pairs (x, y) with
-         x in Dom(B) and y in B(x), total on Dom(B) and single-valued. On an empty domain only
-         the empty graph is a member. *)
-      DefMember ("PiGraph", 1, andP (App (Const "Set", m),
-        andP (Pi ("p", TClass, impl (inT (Var "p") m,
-                existsP ("x", TClass, existsP ("y", TClass,
-                  andP (Id (TClass, Var "p", dp (Var "x") (Var "y")),
-                    andP (inT (Var "x") (App (Const "Dom", v 1)),
-                          inT (Var "y") (App (App (Const "ValOf", v 1), Var "x")))))))),
-          andP (Pi ("x", TClass, impl (inT (Var "x") (App (Const "Dom", v 1)),
-                  existsP ("y", TClass, inT (dp (Var "x") (Var "y")) m))),
-                App (Const "Func", m))))),
       (* class comprehension {x | phi} = Kappa (fn x => phi): members are the sets satisfying phi *)
-      DefMemberTyped ("Kappa", [Pi ("_", TClass, TProp)], andP (App (Const "Set", m), App (v 1, m))),
-      DefMember ("SubstVar", 3, orP (andP (Id (TClass, v 3, v 2), inT m (v 1)),
-                                     andP (impl (Id (TClass, v 3, v 2), Const "False"), inT m (v 3))))
+      DefMemberTyped ("Kappa", [Pi ("_", TClass, TProp)], andP (App (Const "Set", m), App (v 1, m)))
     ] @ wDefinitions @ strictWDefinitions
   end
 
@@ -2503,7 +2368,7 @@ struct
      definitions"): a membership rewrite  z in c(args) == body  is sound in the class model only
      if body is false whenever z is a proper class, because a proper class belongs to no class.
      properClassFalse m body is a syntactic sufficient condition: body is (a conjunction with)
-     Set(m) or m in X, a conjunction Set(a) and m = a, a disjunction of two such bodies, or an
+     Set(m) or m in X, a conjunction Set(a) and m = a, a disjunction (Or, or its body orP) of two such bodies, or an
      existential over such a body (the impredicative encodings of andP, orP and existsP above).
      omega is the one exception, false for proper m because V is inductive (Q := V); it is
      listed in membershipGuardExceptions with that reason. *)
@@ -2521,6 +2386,7 @@ struct
         | App (App (Const "In", x), _) => isM x
         | Sigma (_, App (Const "Set", a), Id (TClass, x, a')) => isM x andalso a = a'
         | Sigma (_, a, b) => go a orelse go b
+        | App (App (Const "Or", a), b) => go a andalso go b
         (* orP: Pi C:Prop. (a -> C) -> (b -> C) -> C *)
         | Pi (c, TProp, Pi (_, Pi (_, a, Var c1), Pi (_, Pi (_, b, Var c2), Var c3))) =>
             c = c1 andalso c = c2 andalso c = c3 andalso go a andalso go b
@@ -6515,7 +6381,6 @@ struct
     ("Iff", Pi ("_", TProp, Pi ("_", TProp, TProp))),
     ("Or", Pi ("_", TProp, Pi ("_", TProp, TProp))),
     ("Set", Pi ("_", TClass, TProp)),
-    ("Proper", Pi ("_", TClass, TProp)),
     ("Power", Pi ("_", TClass, TClass)),
     ("Ind", Pi ("_", TClass, TProp)),
     ("Trans", Pi ("_", TClass, TProp)),
@@ -6524,7 +6389,6 @@ struct
     ("On", TClass),
     ("choice", Pi ("_", TClass, TClass)),
     ("UPair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("Pair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("TaggedElement", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Mark", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("DOPair", Pi ("_", TClass, Pi ("_", TClass, TClass))),
@@ -6574,16 +6438,12 @@ struct
     ("pst_on_elim", Forall "x" TClass (Impl (In (Var "x") (Const "On")) (And (IsSet (Var "x")) (Ord (Var "x"))))),
     ("pst_peano_zero_not_succ", Pi ("n", TNat, Pi ("h", Id (TNat, Succ (Var "n"), NatLit 0), Const "False"))),
     ("pst_peano_succ_inj", Pi ("n", TNat, Pi ("m", TNat, Pi ("h", Id (TNat, Succ (Var "n"), Succ (Var "m")), Id (TNat, Var "n", Var "m"))))),
-    ("Card", Pi ("_", TClass, TProp)),
     ("CardOf", Pi ("_", TClass, TClass)),
     ("ClassMap", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TProp)))),
     ("AtMostOne", Pi ("_", Pi ("_", TClass, TProp), TProp)),
     ("Injective", Pi ("_", TClass, TProp)),
-    ("ClassInjection", Pi ("_", TClass, TProp)),
     ("CardLessEq", Pi ("_", TClass, Pi ("_", TClass, TProp))),
     ("ClassPreuniverse", Pi ("_", TClass, TProp)),
-    ("LimitOrd", Pi ("_", TClass, TProp)),
-    ("NonemptyLimitOrd", Pi ("_", TClass, TProp)),
     ("ClassUniverse", Pi ("_", TClass, TProp)),
     ("Hereditary", Pi ("_", TClass, TProp)),
     ("Powerful", Pi ("_", TClass, TProp)),
@@ -6595,21 +6455,8 @@ struct
     ("BinInter", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Union", Pi ("_", TClass, TClass)),
     ("Inter", Pi ("_", TClass, TClass)),
-    ("Complement", Pi ("_", TClass, TClass)),
-    ("Difference", Pi ("_", TClass, Pi ("_", TClass, TClass))),
     ("Singleton", Pi ("_", TClass, TClass)),
     ("Kappa", Pi ("_", Pi ("_", TClass, TProp), TClass)),  (* class comprehension; membership: definitionTable *)
-    ("ValOf", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("ClassFunction", Pi ("_", TClass, TProp)),
-    ("IdentityClassFunction", TClass),
-    ("IndexedUnionClosed", Pi ("_", TClass, TProp)),
-    ("FamEqOver", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TProp)))),
-    ("FamInOver", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TProp)))),
-    ("FamEq", Pi ("_", TClass, Pi ("_", TClass, TProp))),
-    ("FamIn", Pi ("_", TClass, Pi ("_", TClass, TProp))),
-    ("Image", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("RelConverse", Pi ("_", TClass, TClass)),
-    ("Dom", Pi ("_", TClass, TClass)),
     ("axm_extensionality", Forall "X" TClass (Forall "Y" TClass (Impl (Forall "z" TClass (Iff (In (Var "z") (Var "X")) (In (Var "z") (Var "Y"))))
                                                                      (Eq (Var "X") (Var "Y"))))),
     ("pst_ind_intro", Forall "X" TClass (Impl (And (In EmptySet (Var "X"))
@@ -6629,19 +6476,6 @@ struct
     (* [WHY] The dependent-sum model is SigmaModel (not Sigma, the type former), and its
        elements are Dunaev pairs, as in MKTD1 thm_sigma_model (FACTBOOK 7).  An opaque
        constant OPair stood here; it shared its name with the Kuratowski helper OPair. *)
-    ("SigmaModel", Pi ("_", TClass, TClass)),
-    ("PiModel", Pi ("_", TClass, TClass)),
-    ("RecOn", Pi ("_", Pi ("_", TClass, TClass), TClass)),  (* #8475: recursion on the ordinals, definitionTable *)
-    ("OrdIter", Pi ("_", TClass, Pi ("_", Pi ("_", TClass, Pi ("_", TClass, TClass)), Pi ("_", TClass, TClass)))),
-    ("OrdSum", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("OrdProduct", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("Times", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("DisjointUnion", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("Maps", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("CardSucc", Pi ("_", TClass, TClass)),
-    ("PiGraph", Pi ("_", TClass, TClass)),  (* #8157: function-graph product, definitionTable *)
-    ("Restrict", Pi ("_", TClass, Pi ("_", TClass, TClass))),
-    ("SubstVar", Pi ("_", TClass, Pi ("_", TClass, Pi ("_", TClass, TClass)))),
     ("axm_pair_set", Forall "A" TClass (Forall "B" TClass (Impl (And (IsSet (Var "A")) (IsSet (Var "B"))) (IsSet (UPair (Var "A") (Var "B")))))),
     ("axm_union_set", Forall "x" TClass (Impl (IsSet (Var "x")) (IsSet (App (Const "Union", Var "x"))))),
     ("axm_tarski_universes", Forall "X" TClass (Impl (IsSet (Var "X")) (Exists "U" TClass (And (App (Const "Universe", Var "U")) (In (Var "X") (Var "U"))))))
@@ -7178,6 +7012,9 @@ struct
       "use \"infinite_cardinals.mktd3\";\n",
       "\n",
       "section \"The next cardinal, the alephs and recursion on the cardinals\";\n",
+      "\n",
+      "# [WHY] #8475: Hartogs' class: the ordinals that are no larger than A.\n",
+      "member definition CardSucc (A : Class) (z : Class) := (And (In z On) (CardLessEq z A));\n",
       "\n",
       "term theorem thm_next_cardinal_below_power :\n",
       "  (Pi (A : Class) (_ : (Set A)) -> (Subset (CardSucc A) (CardOf (Power A))))\n",
@@ -8976,6 +8813,9 @@ struct
       "  (Pi (F : Class) -> (Iff (ClassFunction F) (ClassMap F (Dom F) V)))\n",
       "  := (fn (F : Class) => (def_iff (ClassFunction F)));\n",
       "\n",
+      "definition IdentityClassFunction : Class :=\n",
+      "  (Kappa (fn (p : Class) => (Exists Class (fn (x : Class) => (And (In x V) (Id Class p (DOPair x x)))))));\n",
+      "\n",
       "term theorem def_identity_class_function :\n",
       "  (Id Class IdentityClassFunction\n",
       "    (Kappa\n",
@@ -9032,6 +8872,8 @@ struct
       "  := (pst_empty_ord,\n",
       "       (fn (b : Class) (hb : (In b EmptySet)) =>\n",
       "         (false_elim (In (SuccOrd b) EmptySet) (pst_empty_no_elements b hb))));\n",
+      "\n",
+      "definition NonemptyLimitOrd (A : Class) : Prop := (And (LimitOrd A) (Not (Id Class A EmptySet)));\n",
       "\n",
       "term theorem thm_omega_nonempty_limit_ordinal :\n",
       "  (NonemptyLimitOrd omega)\n",
@@ -9163,6 +9005,8 @@ struct
       "  := (fn (F : Class) =>\n",
       "       (def_iff (Injective F)));\n",
       "\n",
+      "definition ClassInjection (F : Class) : Prop := (And (ClassFunction F) (Injective F));\n",
+      "\n",
       "term theorem def_class_injection :\n",
       "  (Pi (F : Class) -> (Iff (ClassInjection F) (And (ClassFunction F) (Injective F))))\n",
       "  := (fn (F : Class) => (def_iff (ClassInjection F)));\n",
@@ -9179,14 +9023,22 @@ struct
       "  := (fn (A B : Prop) =>\n",
       "       (def_iff (Or A B)));\n",
       "\n",
+      "definition Complement (A : Class) : Class := (Kappa (fn (c : Class) => (Not (In c A))));\n",
+      "\n",
       "term theorem def_complement :\n",
       "  (Pi (A : Class) -> (Id Class (Complement A) (Kappa (fn (c : Class) => (Not (In c A))))))\n",
       "  := (fn (A : Class) => (refl (Complement A)));\n",
+      "\n",
+      "definition Difference (A B : Class) : Class := (Kappa (fn (d : Class) => (And (In d A) (Not (In d B)))));\n",
       "\n",
       "term theorem def_difference :\n",
       "  (Pi (A B : Class) ->\n",
       "    (Id Class (Difference A B) (Kappa (fn (d : Class) => (And (In d A) (Not (In d B)))))))\n",
       "  := (fn (A B : Class) => (refl (Difference A B)));\n",
+      "\n",
+      "definition RelConverse (R : Class) : Class :=\n",
+      "  (Kappa (fn (p : Class) =>\n",
+      "    (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (And (Id Class p (DOPair x y)) (In (DOPair y x) R))))))));\n",
       "\n",
       "term theorem def_rel_converse :\n",
       "  (Pi (R : Class) ->\n",
@@ -9478,6 +9330,17 @@ struct
       "    (And (Pi (p : Class) (_ : (In p f)) ->\n",
       "           (some_family_entry F p))\n",
       "      (And (Pi (x : Class) (_ : (In x (Dom F))) -> (has_value f x))\n",
+      "        (Func f))));\n",
+      "\n",
+      "# [WHY] #8157: the product as a class of graphs, as MKTD1 def_dependent_product: f is a set of pairs (x, y) with x in\n",
+      "# Dom F and y in F x, total on Dom F and a function. On an empty domain only the empty graph is a member.\n",
+      "member definition PiGraph (F : Class) (f : Class) :=\n",
+      "  (And (Set f)\n",
+      "    (And\n",
+      "      (Pi (p : Class) (_ : (In p f)) ->\n",
+      "        (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (And (Id Class p (DOPair x y)) (And (In x (Dom F)) (In y (ValOf F x)))))))))\n",
+      "      (And\n",
+      "        (Pi (x : Class) (_ : (In x (Dom F))) -> (Exists Class (fn (y : Class) => (In (DOPair x y) f))))\n",
       "        (Func f))));\n",
       "\n",
       "term theorem thm_pigraph_set :\n",
@@ -10773,6 +10636,25 @@ struct
       "abbrevFm has_value (F x : Class) := (Exists Class (fn (s : Class) => (In (DOPair x s) F)));\n",
       "abbrevFm in_some_value (F x u : Class) := (Exists Class (fn (s : Class) => (And (In (DOPair x s) F) (In u s))));\n",
       "\n",
+      "# [WHY] As MKTD1 def_value_at_arg: outside its domain F has the value V, of which every set is a member, so that such\n",
+      "# a value differs from a value that is the empty class.\n",
+      "member definition Dom (F : Class) (z : Class) := (And (Set z) (Exists Class (fn (y : Class) => (In (DOPair z y) F))));\n",
+      "member definition ValOf (F x : Class) (z : Class) :=\n",
+      "  (And (Set z)\n",
+      "    (Or (Exists Class (fn (s : Class) => (And (In (DOPair x s) F) (In z s))))\n",
+      "      (Not (Exists Class (fn (s : Class) => (In (DOPair x s) F))))));\n",
+      "\n",
+      "# The values of the families F and G are equal, or members, at every x in A; FamEq and FamIn on the domain of G.\n",
+      "definition FamEqOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) -> (Id Class (ValOf F x) (ValOf G x)));\n",
+      "definition FamInOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) -> (In (ValOf F x) (ValOf G x)));\n",
+      "definition FamEq (F G : Class) : Prop := (FamEqOver F G (Dom G));\n",
+      "definition FamIn (F G : Class) : Prop := (FamInOver F G (Dom G));\n",
+      "\n",
+      "# The class of the pairs (x, y) with y in the value of F at x, given by its pairs.\n",
+      "pair definition SigmaModel (F : Class) (x y : Class) := (And (In x (Dom F)) (In y (ValOf F x)));\n",
+      "# [WHY] #8157: the pointwise product; on an empty domain every set is a member. PiGraph is the product of graphs.\n",
+      "member definition PiModel (F : Class) (f : Class) := (And (Set f) (FamIn f F));\n",
+      "\n",
       "term theorem thm_family_value_eval :\n",
       "  (Pi (F x z : Class) (_ : (In x (Dom F))) (_ : (Pi (s : Class) (_ : (In (DOPair x s) F)) -> (Subset s z))) ->\n",
       "    (Subset (ValOf F x) z))\n",
@@ -11262,6 +11144,8 @@ struct
       "  (And (In EmptySet On) (Pi (a : Class) (_ : (In a On)) -> (In (SuccOrd a) On)))\n",
       "  := ((pst_on_intro EmptySet (pst_empty_set, pst_empty_ord)), thm_successor_is_ordinal);\n",
       "\n",
+      "definition Card (A : Class) : Prop := (Exists Class (fn (K : Class) => (Id Class (CardOf K) A)));\n",
+      "\n",
       "term theorem def_is_card :\n",
       "  (Pi (C : Class) -> (Iff (Card C) (Exists Class (fn (K : Class) => (Id Class (CardOf K) C)))))\n",
       "  := (fn (C : Class) => (def_iff (Card C)));\n",
@@ -11588,6 +11472,7 @@ struct
       "\n",
       "subsection \"The sum\";\n",
       "abbrevTerm sum_step : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (SuccOrd x);\n",
+      "definition OrdSum (a b : Class) : Class := (OrdIter a sum_step b);\n",
       "# x is a + c for some c in b; x is in a or of this form.\n",
       "abbrevFm is_sum (a b x c : Class) := (And (In c b) (Id Class x (OrdSum a c)));\n",
       "abbrevFm sum_tail (a b x : Class) := (Exists Class (fn (c : Class) => (is_sum a b x c)));\n",
@@ -11838,6 +11723,7 @@ struct
       "\n",
       "subsection \"The product\";\n",
       "abbrevTerm product_step (a : Class) : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (OrdSum x a);\n",
+      "definition OrdProduct (a b : Class) : Class := (OrdIter EmptySet (product_step a) b);\n",
       "# x is a . c + d for some c in b and d in a.\n",
       "abbrevFm is_product (a b x c d : Class) := (And (In c b) (And (In d a) (Id Class x (OrdSum (OrdProduct a c) d))));\n",
       "abbrevFm product_at (a b x c : Class) := (Exists Class (fn (d : Class) => (is_product a b x c d)));\n",
@@ -12435,6 +12321,9 @@ struct
       "abbrevTerm iteration_step (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (f : Class) : Class :=\n",
       "  (BinUnion A (Union (applied_values S f)));\n",
       "abbrevTerm iteration_graph (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) : Class := (RecOn (fn (f : Class) => (iteration_step A S f)));\n",
+      "# S iterated b times from A: the value at b of the recursion whose step is iteration_step A S.\n",
+      "member definition OrdIter (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (z : Class) :=\n",
+      "  (And (Set z) (In z (ValOf (iteration_graph A S) b)));\n",
       "\n",
       "# q is the pair (c, y) and z is S c y.\n",
       "abbrevFm pair_applied (S : (Pi (_ : Class) (_ : Class) -> Class)) (q z c : Class) :=\n",
@@ -13185,6 +13074,7 @@ struct
       "\n",
       "abbrevFm time_second (B p x y : Class) := (And (In y B) (Id Class p (DOPair x y)));\n",
       "abbrevFm time_first (A B p x : Class) := (And (In x A) (Exists Class (fn (y : Class) => (time_second B p x y))));\n",
+      "member definition Times (A B : Class) (z : Class) := (And (Set z) (Exists Class (fn (x : Class) => (time_first A B z x))));\n",
       "\n",
       "term theorem thm_times_pair :\n",
       "  (Pi (A B x y : Class) (_ : (In x A)) (_ : (In y B)) -> (In (DOPair x y) (Times A B)))\n",
@@ -13408,6 +13298,7 @@ struct
       "\n",
       "abbrevTerm left_copy (A : Class) : Class := (Times set1 A);\n",
       "abbrevTerm right_copy (B : Class) : Class := (Times (Singleton set1) B);\n",
+      "definition DisjointUnion (A B : Class) : Class := (BinUnion (left_copy A) (right_copy B));\n",
       "\n",
       "term theorem thm_one_set :\n",
       "  (Set set1)\n",
@@ -13618,6 +13509,9 @@ struct
       "               (thm_map_pair_moves g f A C B x y mg mf (fn (u : Class) (hu : (In u A)) => (eq_sym (ValOf f u) (ValOf g u) (e u hu))) h))))));\n",
       "\n",
       "subsection \"The class of the functions from one set to another\";\n",
+      "# The functions from A to B that are sets.\n",
+      "member definition Maps (A B : Class) (f : Class) := (And (Set f) (ClassMap f A B));\n",
+      "\n",
       "term theorem thm_maps_map :\n",
       "  (Pi (A B f : Class) (_ : (In f (Maps A B))) -> (ClassMap f A B))\n",
       "  := (fn (A B f : Class) (h : (In f (Maps A B))) => (snd (typed (And (Set f) (ClassMap f A B)) h)));\n",
@@ -14107,6 +14001,8 @@ struct
       "\n",
       "section \"Steps of transfinite recursion and the families of the ideal model\";\n",
       "\n",
+      "definition LimitOrd (A : Class) : Prop := (And (Ord A) (Pi (b : Class) (_ : (In b A)) -> (In (SuccOrd b) A)));\n",
+      "\n",
       "term theorem thm_limit_ordinal_successor_closure_proj :\n",
       "  (Pi (A : Class) (_ : (LimitOrd A)) (b : Class) (_ : (In b A)) -> (In (SuccOrd b) A))\n",
       "  := (fn (A : Class) (limit : (LimitOrd A)) =>\n",
@@ -14131,6 +14027,9 @@ struct
       "    (In x (ValOf Vstage kap)))\n",
       "  := (fn (U Vstage RankOp kap x : Class) (h : (And (And (Pi (_ : (In x U)) -> (In (SuccOrd (ValOf RankOp x)) kap)) (Pi (_ : (In x U)) -> (In x (ValOf Vstage (SuccOrd (ValOf RankOp x)))))) (Pi (_ : (And (In (SuccOrd (ValOf RankOp x)) kap) (In x (ValOf Vstage (SuccOrd (ValOf RankOp x)))))) -> (In x (ValOf Vstage kap))))) (hxU : (In x U)) =>\n",
       "       ((snd h) (((fst (fst h)) hxU), ((snd (fst h)) hxU))));\n",
+      "\n",
+      "# The pairs of F whose first component is in A.\n",
+      "member definition Restrict (F A : Class) (z : Class) := (And (In z F) (In (DunaevPr1 z) A));\n",
       "\n",
       "term theorem thm_domain_restriction_elem_iff :\n",
       "  (Pi (F A z : Class) -> (Iff (In z (Restrict F A)) (And (In z F) (In (DunaevPr1 z) A))))\n",
@@ -14189,6 +14088,10 @@ struct
       "         in\n",
       "         (ex_intro Class (fn (y : Class) => (And (Id Class y (ValOf f x)) (In y (ValOf F x)))) (ValOf f x)\n",
       "           ((refl (ValOf f x)), (sec x (snd h)))) end);\n",
+      "\n",
+      "# The value of t[v/x] for variables as classes: t if v is x, and v otherwise.\n",
+      "member definition SubstVar (t x v : Class) (z : Class) :=\n",
+      "  (Or (And (Id Class v x) (In z t)) (And (Not (Id Class v x)) (In z v)));\n",
       "\n",
       "term theorem thm_reduced_var_subst_hit_and_miss :\n",
       "  (Pi (t x v u : Class) ->\n",
@@ -14262,6 +14165,10 @@ struct
       "\n",
       "section \"Relations as classes of Dunaev pairs, Cantor's theorem, fixed points\";\n",
       "\n",
+      "# The values of F on A.\n",
+      "definition Image (F A : Class) : Class :=\n",
+      "  (Kappa (fn (y : Class) => (Exists Class (fn (x : Class) => (And (In x A) (Id Class (ValOf F x) y))))));\n",
+      "\n",
       "term theorem thm_image_of_singleton :\n",
       "  (Pi (F x : Class) (_ : (Set x)) -> (Id Class (Image F (Singleton x)) (Singleton (ValOf F x))))\n",
       "  := (fn (F x : Class) (hx : (Set x)) =>\n",
@@ -14315,6 +14222,11 @@ struct
       "         (Image F (Singleton x))\n",
       "         (eq_sym (Image F (Singleton x)) (Singleton (ValOf F x)) (thm_image_of_singleton F x hx))\n",
       "         (eq_sym (Union (Singleton (ValOf F x))) (ValOf F x) (thm_union_singleton (ValOf F x) hv))));\n",
+      "\n",
+      "definition ClassFunction (F : Class) : Prop := (ClassMap F (Dom F) V);\n",
+      "# The union of a family of members of U, indexed by a member of U, is a member of U.\n",
+      "definition IndexedUnionClosed (U : Class) : Prop :=\n",
+      "  (Pi (D F : Class) (_ : (And (In D U) (And (ClassFunction F) (And (Subset D (Dom F)) (Subset (Image F D) U))))) -> (In (Union (Image F D)) U));\n",
       "\n",
       "term theorem thm_indexed_union_closed_elim :\n",
       "  (Pi (U : Class) (_ : (IndexedUnionClosed U)) (D F : Class) (_ : (And (In D U) (And (ClassFunction F) (And (Subset D (Dom F)) (Subset (Image F D) U))))) ->\n",
@@ -14661,6 +14573,8 @@ struct
       "  (Pi (z A : Class) (_ : (In z A)) -> (Set z))\n",
       "  := (fn (z A : Class) (h : (In z A)) => (typed (Set z) (ex_intro Class (fn (Y : Class) => (In z Y)) A h)));\n",
       "\n",
+      "definition Proper (A : Class) : Prop := (Not (Set A));\n",
+      "\n",
       "term theorem def_is_proper :\n",
       "  (Pi (K : Class) -> (Iff (Proper K) (Not (Set K))))\n",
       "  := (fn (K : Class) => (def_iff (Proper K)));\n",
@@ -14751,6 +14665,9 @@ struct
       "  := (fn (X Y Z : Class) (h1 : (Pi (z : Class) (_ : (In z X)) -> (In z Y))) (h2 : (Pi (z : Class) (_ : (In z Y)) -> (In z Z))) (z : Class) (hz : (In z X)) =>\n",
       "       (h2 z (h1 z hz)));\n",
       "\n",
+      "# The pair of classes is the Dunaev pair.\n",
+      "definition Pair (a b : Class) : Class := (DOPair a b);\n",
+      "\n",
       "term theorem def_dunaev_opair :\n",
       "  (Pi (a b : Class) -> (Id Class (Pair a b) (DOPair a b)))\n",
       "  := (fn (a b : Class) => (refl (DOPair a b)));\n",
@@ -14771,6 +14688,9 @@ struct
       "# X is closed under the rule of RecOn: from a function f on b whose pairs are in X to the pair (b, G f).\n",
       "abbrevFm recursion_closed (G : (Pi (_ : Class) -> Class)) (X : Class) :=\n",
       "  (Pi (b f : Class) (_ : (In b On)) (_ : (Subset f X)) (_ : (ClassMap f b V)) (_ : (Set f)) (_ : (Set (G f))) -> (In (DOPair b (G f)) X));\n",
+      "# [WHY] #8475: recursion on all ordinals; RecOn G is the least class closed under the rule.\n",
+      "member definition RecOn (G : (Pi (_ : Class) -> Class)) (z : Class) :=\n",
+      "  (And (Set z) (Pi (X : Class) (_ : (recursion_closed G X)) -> (In z X)));\n",
       "# p is the pair (b, G f) for a set function f on b, whose pairs are in RecOn G.\n",
       "abbrevFm derived_from (G : (Pi (_ : Class) -> Class)) (p b f : Class) :=\n",
       "  (And (In b On) (And (Subset f (RecOn G)) (And (ClassMap f b V) (And (Set f) (And (Set (G f)) (Id Class p (DOPair b (G f))))))));\n",
@@ -15632,6 +15552,7 @@ end;
       abbrevFm likewise (a formula); abbrevTerm, abbrevPrf NAME (params) : TYPE := TERM;
       definition NAME (params) : TYPE := TERM;   (a new symbol, equal to its body; TYPE is Prop or Class)
       member definition NAME (params) (z : Class) := TERM;   (a new class symbol: z in NAME params == TERM)
+      pair definition NAME (params) (x y : Class) := TERM;   (the same for its Dunaev pairs: DOPair x y in NAME params == TERM)
       constant NAME : TERM;
       term theorem NAME : TERM := TERM;
       term theorem NAME : TERM by TACTIC DEPTH;
@@ -15669,6 +15590,16 @@ struct
     | kindName KFm = "a formula"
     | kindName KTerm = "a class or object"
     | kindName KPrf = "a proof"
+
+  (* What a definition gives: the symbol applied to its parameters, its members, or its Dunaev pairs. *)
+  datatype Form = Equation | ByMembers | ByPairs
+  (* the form and the rest of a declaration whose first word is w, if it is a definition *)
+  fun definitionStart (w : string, rest : string) (next : string -> string * string) : (Form * string) option =
+    case w of
+        "definition" => SOME (Equation, rest)
+      | "member" => (case next rest of ("definition", r) => SOME (ByMembers, r) | _ => NONE)
+      | "pair" => (case next rest of ("definition", r) => SOME (ByPairs, r) | _ => NONE)
+      | _ => NONE
 
   datatype Entry =
       Section of int * string                 (* depth 1 = section, 2 = subsection *)
@@ -15970,8 +15901,8 @@ struct
     in ((name, params, body), typedParams, ty') end
 
   (* The definition of a new symbol, with the parameters written %1, %2, ... and the member %0, as in
-     DependentEval.Definition. Not checked here: DependentTypeChecker.define does. *)
-  fun readDefinition (file : string) (abbrevs : Abbreviation list) (member : bool) (text : string)
+     DependentEval.Definition (of a pair: %x and %y). Not checked here: DependentTypeChecker.define does. *)
+  fun readDefinition (file : string) (abbrevs : Abbreviation list) (form : Form) (text : string)
         : string * DependentEval.Definition =
     let
       val ((name, names, body), params, ty) = readAbbreviation file abbrevs text
@@ -15980,11 +15911,13 @@ struct
         | distinct (x :: xs) = not (List.exists (fn y => y = x) xs) andalso distinct xs
       val _ = if distinct names then () else err "two parameters have the same name"
       val (params', member') =
-        if not member then (params, [])
-        else case (ty, List.rev params) of
-                 (SOME _, _) => err "a member definition states no type; its symbol is a class"
-               | (NONE, (z, TClass) :: rest) => (List.rev rest, [(z, Var "%0")])
-               | _ => err "the last parameter of a member definition is the member, (z : Class)"
+        case (form, ty, List.rev params) of
+            (Equation, _, _) => (params, [])
+          | (_, SOME _, _) => err "a member or pair definition states no type; its symbol is a class"
+          | (ByMembers, NONE, (z, TClass) :: rest) => (List.rev rest, [(z, Var "%0")])
+          | (ByMembers, _, _) => err "the last parameter of a member definition is the member, (z : Class)"
+          | (ByPairs, NONE, (y, TClass) :: (x, TClass) :: rest) => (List.rev rest, [(x, Var "%x"), (y, Var "%y")])
+          | (ByPairs, _, _) => err "the last two parameters of a pair definition are the pair, (x y : Class)"
       val tys = List.map #2 params'
       val n = List.length tys
       val classes = List.all (fn t => t = TClass) tys
@@ -15993,13 +15926,16 @@ struct
       open DependentEval
     in
       (name,
-       if member then (if classes then DefMember (name, n, template) else DefMemberTyped (name, tys, template))
-       else case ty of
-                SOME TProp => if classes then DefPred (name, n, template) else DefType (name, tys, template)
-              | SOME TClass => if n = 0 then DefClass (name, template)
-                               else if classes then DefOperator (name, n, template)
-                               else err "the parameters of a class are classes; use 'member definition' for others"
-              | _ => err "states its type, Prop or Class: definition NAME (params) : TYPE := TERM")
+       case (form, ty) of
+           (ByMembers, _) => if classes then DefMember (name, n, template) else DefMemberTyped (name, tys, template)
+         | (ByPairs, _) => if classes then DefPairMember (name, n, template)
+                           else err "the parameters of a pair definition are classes"
+         | (Equation, SOME TProp) => if classes then DefPred (name, n, template) else DefType (name, tys, template)
+         | (Equation, SOME TClass) =>
+             if n = 0 then DefClass (name, template)
+             else if classes then DefOperator (name, n, template)
+             else err "the parameters of a class are classes; use 'member definition' for others"
+         | (Equation, _) => err "states its type, Prop or Class: definition NAME (params) : TYPE := TERM")
     end
 
   fun dirOf (path : string) : string =
@@ -16053,8 +15989,8 @@ struct
       fun notDefined p n =
         if List.exists (fn d => DependentEval.definitionHead d = n) (DependentEval.definitionTable ())
         then fail p (n ^ ": the name is already used by a definition") else ()
-      fun define p member text =
-        let val (n, d) = readDefinition p (!abbrevs) member text
+      fun define p form text =
+        let val (n, d) = readDefinition p (!abbrevs) form text
         in context := DependentTypeChecker.define (!context) d
                       handle DependentTypeChecker.TypeError m => fail p m;
            [Definition { name = n, definition = d, file = p }] end
@@ -16067,11 +16003,6 @@ struct
                 val (n, t) = nameAndRest p rest
                 val ty = expand p (!abbrevs) (readTermTokens p n (tokens p n t))
               in notDefined p n; context := !context @ [(n, ty)]; [Constant (n, ty)] end
-          | ("definition", rest) => define p false rest
-          | ("member", rest) =>
-              (case firstWord rest of
-                   ("definition", rest2) => define p true rest2
-                 | _ => fail p ("expected 'member definition', got: member " ^ rest))
           | ("term", rest) =>
               (case firstWord rest of
                    ("theorem", rest2) =>
@@ -16093,27 +16024,27 @@ struct
                      in abbrevs := a :: !abbrevs;
                         [Abbrev { kind = kind, name = n, params = params, ty = ty, body = body, file = p }]
                      end
-                 | NONE => fail p ("unknown declaration '" ^ w ^ "'"))
+                 | NONE => (case definitionStart (w, rest) firstWord of
+                                SOME (form, text) => define p form text
+                              | NONE => fail p ("unknown declaration '" ^ w ^ "'")))
     in walkFiles path decl end
 
   (* The declarations as the files write them, abbreviations not expanded. An abbreviation's type and
      body are read under fn (params) => ..., so that the parameters are variables. *)
   datatype SourceEntry =
       SourceAbbrev of { kind: Kind, name: string, params: string list, ty: Term option, term: Term }
-    | SourceDefinition of { name: string, member: bool, params: string list, ty: Term option, term: Term }
+    | SourceDefinition of { name: string, form: Form, params: string list, ty: Term option, term: Term }
     | SourceConstant of string * Term
     | SourceTheorem of { name: string, statement: Term, proof: Term option }
 
   fun sourceEntries (path : string) : (string * SourceEntry) list =
     let
-      fun definition p member text =
+      fun definition p form text =
         let val (n, params, ty, t) = abbreviationSource p text
-        in [(p, SourceDefinition { name = n, member = member, params = params, ty = ty, term = t })] end
+        in [(p, SourceDefinition { name = n, form = form, params = params, ty = ty, term = t })] end
       fun decl p d =
         case firstWord d of
-            ("definition", rest) => definition p false rest
-          | ("member", rest) => definition p true (#2 (firstWord rest))
-          | ("constant", rest) =>
+            ("constant", rest) =>
               let val (n, t) = nameAndRest p rest in [(p, SourceConstant (n, readTermTokens p n (tokens p n t)))] end
           | ("term", rest) =>
               (case firstWord rest of
@@ -16131,7 +16062,7 @@ struct
                    SOME kind =>
                      let val (n, params, ty, t) = abbreviationSource p rest
                      in [(p, SourceAbbrev { kind = kind, name = n, params = params, ty = ty, term = t })] end
-                 | NONE => [])
+                 | NONE => (case definitionStart (w, rest) firstWord of SOME (form, text) => definition p form text | NONE => []))
     in walkFiles path decl end
 
   (* (file, declaration, term) for every term of sourceEntries *)
@@ -16161,9 +16092,11 @@ struct
           | _ => NONE
       fun abbreviationName d =
         case firstWord d of
-            ("definition", rest) => SOME (#1 (firstWord rest))
-          | ("member", rest) => SOME (#1 (firstWord (#2 (firstWord rest))))
-          | (w, rest) => (case kindOfWord w of SOME _ => SOME (#1 (firstWord rest)) | NONE => NONE)
+            (w, rest) =>
+              (case (kindOfWord w, definitionStart (w, rest) firstWord) of
+                   (SOME _, _) => SOME (#1 (firstWord rest))
+                 | (NONE, SOME (_, text)) => SOME (#1 (firstWord text))
+                 | (NONE, NONE) => NONE)
       fun heading d = case firstWord d of ("section", _) => SOME 1 | ("subsection", _) => SOME 2 | _ => NONE
       (* [WHY] The words of the proofs are many; only the names of abbreviations are collected, found by
          binary search in their sorted vector, and the needed ones are marked in an array beside it. *)
