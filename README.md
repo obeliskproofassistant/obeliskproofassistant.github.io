@@ -19,4 +19,4 @@ What the kernels verified is recorded in
 `generated/theory_db.json` and `generated/MKTD3_library.json`.
 
 Definitions: `set_theory_prover/FACTBOOK.md`. Display rules:
-`set_theory_prover/docs/PRESENTATION_RULES.md`. Removed files: `docs/REMOVED_DOCUMENTS.md`.
+`set_theory_prover/docs/want/PRESENTATION_RULES.md`. Removed files: `docs/REMOVED_DOCUMENTS.md`.

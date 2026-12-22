@@ -1,7 +1,7 @@
 # PROJECT.dev.md: obeliskproofassistant.github.io
 
 Workspace rules: `/botworkspace/AGENTS.md`. Display rules for generated pages:
-`/botworkspace/set_theory_prover/docs/PRESENTATION_RULES.md`. This is a sensitive project: change
+`/botworkspace/set_theory_prover/docs/want/PRESENTATION_RULES.md`. This is a sensitive project: change
 it only when the user names it or approves.
 
 ## Commands
@@ -9,7 +9,7 @@ it only when the user names it or approves.
 | Task | Command |
 |---|---|
 | Locate an entry or former name and see which prover revision produced the local reports | From the sibling prover checkout, `python3 tools/theorem_lookup.py --provenance thm_universal_class_is_class_universe`. Omit the name to inspect provenance alone. |
-| Regenerate `NBGT/`, `BASE/`, `MKTD1/`, `MKTD2/`, `MKTD3/` and `generated/` | in `set_theory_prover`: `bash tools/export_site.sh` (runs `program/site/export_NBGT.ML`, `export_BASE.ML`, `program/export_MKTD1.ML`, `export_MKTD3.ML`, `export_MKTD2.ML`; about 16 min, detached) |
+| Regenerate the pages of the systems and `generated/` | in `set_theory_prover`: `bash tools/regen_site_detached.sh`; what it runs, and how to regenerate one system: `set_theory_prover/PROJECT.dev.md`, "Commands" |
 | Render the six current prover/bootstrap documentation pages to HTML | `python3 tools/render_prover_docs.py` (install `tools/requirements-docs.txt`; selected current contracts) |
 | Check local links | `python3 tools/check_html_links.py` |
 | Run the site tests | `python3 -B -m unittest discover -s tests`. Install `tools/requirements-docs.txt` for the renderer tests. The formula-display test uses Playwright, Chromium and system fonts. |
