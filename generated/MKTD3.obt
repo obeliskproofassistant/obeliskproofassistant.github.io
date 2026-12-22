@@ -1,6 +1,6 @@
 # GENERATED FILE - DO NOT EDIT BY HAND. From program/mktd3/theories/library.mktd3 by tools/mktd3_library_to_obt.py.
 # program/mktd3/theories/mktd3_types.obt
-# The types of MKTD3 that .mktd3 files use, with their rules, written by hand. nbg_to_obt.ML copies the
+# The types of MKTD3 that .mktd3 files use, with their rules, written by hand. mktd3_to_obt.ML copies the
 # blocks that a file needs into the .obt file it generates; the file alone is checked then.
 # The uniqueness rules hold in the model. The conversion of the MKTD3 kernel has only those of
 # Forall, Pi, And and Sigma.
@@ -2809,6 +2809,67 @@ abbrevPrf dp_in_mark
            z
            (pair (_. (Id Class (TaggedElement z own) (TaggedElement z own))) hzA
              (refl (TaggedElement z own)))))) ;
+
+abbrevPrf ms_up
+    (x : Class)
+    (y : Class)
+    (K : Class)
+    (hx : (In x y))
+    (hy : (In y K)) :
+  (In x (Union K))
+  := (exists_intro (w. (And (_ : (In w K)) * (In x w))) y (pair (_. (In x y)) hy hx)) ;
+
+abbrevPrf dp_component_set
+    (p : Class)
+    (s : Class)
+    (C : Class)
+    (setP : (Set p))
+    (setS : (Set s))
+    (from_part : (Forall (m : Class) -> (Forall (_ : (dp_mark m C s)) -> (In m p)))) :
+  (Set C)
+  := (axm_heredity C (Union (Union (Union (Union p))))
+       (pair (_. (Set (Union (Union (Union (Union p))))))
+         ((snd (def_subclass C (Union (Union (Union (Union p))))))
+           (fn (a : Class) =>
+             (fn (ha : (In a C)) =>
+               ((fn (setA : (Set a)) =>
+                  (ms_up a (Singleton a) (Union (Union (Union p))) (thm_singleton_self_in a setA)
+                    (ms_up (Singleton a) (Singleton (Singleton a)) (Union (Union p))
+                      (thm_singleton_self_in (Singleton a) (dp_set_sng a setA))
+                      (ms_up (Singleton (Singleton a)) (dp_sss a) (Union p)
+                        (thm_singleton_self_in (Singleton (Singleton a)) (dp_set_ss a setA))
+                        (ms_up (dp_sss a) (TaggedElement a s) p
+                          (thm_upair_left_in (dp_sss a) s (dp_set_sss a setA))
+                          (from_part (TaggedElement a s) (dp_in_mark a s C ha setS)))))))
+                 (thm_member_is_set a C ha)))))
+         (axm_union_set (Union (Union (Union p)))
+           (axm_union_set (Union (Union p)) (axm_union_set (Union p) (axm_union_set p setP)))))) ;
+
+Thm thm_dunaev_pair_components_set :
+  (Forall (A : Class) ->
+    (Forall (B : Class) -> (Forall (_ : (Set (DOPair A B))) -> (And (_ : (Set A)) * (Set B)))))
+  := (fn (A : Class) =>
+       (fn (B : Class) =>
+         (fn (setP : (Set (DOPair A B))) =>
+           (pair (_. (Set B))
+             (dp_component_set (DOPair A B) dp_tag1 A setP dp_set_tag1
+               (fn (m : Class) =>
+                 (fn (h : (dp_mark m A dp_tag1)) =>
+                   (or_inl (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h))))
+             (dp_component_set (DOPair A B) dp_tag2 B setP dp_set_tag2
+               (fn (m : Class) =>
+                 (fn (h : (dp_mark m B dp_tag2)) =>
+                   (or_inr (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h)))))))) ;
+
+Thm thm_dunaev_pair_swap_set :
+  (Forall (A : Class) ->
+    (Forall (B : Class) -> (Forall (_ : (Set (DOPair A B))) -> (Set (DOPair B A)))))
+  := (fn (A : Class) =>
+       (fn (B : Class) =>
+         (fn (setP : (Set (DOPair A B))) =>
+           ((fn (parts : (And (_ : (Set A)) * (Set B))) =>
+              (thm_dunaev_pair_set B A (pair (_. (Set A)) (snd parts) (fst parts))))
+             (thm_dunaev_pair_components_set A B setP))))) ;
 
 abbrevPrf dp_projection
     (A : Class)
