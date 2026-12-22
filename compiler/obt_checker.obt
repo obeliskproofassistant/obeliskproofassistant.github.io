@@ -3006,7 +3006,9 @@ abbrevTerm xComma : String := ", " ;
 abbrevTerm xLBrack : String := "[" ;
 abbrevTerm xRBrack : String := "]" ;
 abbrevTerm xBlank : String := " " ;
-abbrevTerm xDelay : String := "delay (fn () => " ;
+abbrevTerm xDelay : String := "delay" ;
+abbrevTerm xOnce : String := "once" ;
+abbrevTerm xLaterFn : String := " (fn () => " ;
 abbrevTerm xNowL : String := "now (L (" ;
 abbrevTerm xFn : String := ", fn " ;
 abbrevTerm xThen1 : String := " => " ;
@@ -3160,14 +3162,102 @@ Const listed (A : type) (fn1 (a1 : A) (a2 : String) : String) (l : (List A)) (r 
          =COMP= (cat xLBrack (joined A xComma (y1. y2. (fn1 y1 y2)) l (cat xRBrack r))) : String ;
 End ;
 
-# The names that are defined, as a search tree: ObtExtract.program looks through the list of the
+# What the rules of a function do with one argument that they name, as Use in obt_extract.ML: no rule needs it,
+# a rule gives it as its value and no rule needs it otherwise, or a rule needs it in its right side.
+Type Use
+  Formation
+    Use : type ;
+  Introduction
+    unused : Use ;
+    given : Use ;
+    kept : Use ;
+End ;
+
+Const useOf (u : Tm) (a : Arg) |- (useOf u a) : Use ;
+  Computation
+    (u : Tm) (p : Tm)
+      |- (useOf u (arg (nil String) p))
+         =COMP= (ite Use (andb (isMetaNoArg p) (isIn (headNameMeta p) (metas u))) (ite Use (isMetaNoArg u) given kept) unused) : Use ;
+    (u : Tm) (x : String) (xs : (List String)) (p : Tm)
+      |- (useOf u (arg (cons String x xs) p))
+         =COMP= unused : Use ;
+End ;
+
+Const joinUse (u : Use) (v : Use) |- (joinUse u v) : Use ;
+  Computation
+    (v : Use)
+      |- (joinUse unused v)
+         =COMP= v : Use ;
+    (joinUse given unused)
+         =COMP= given : Use ;
+    (joinUse given given)
+         =COMP= given : Use ;
+    (joinUse given kept)
+         =COMP= kept : Use ;
+    (v : Use)
+      |- (joinUse kept v)
+         =COMP= kept : Use ;
+End ;
+
+# the uses of the arguments args by the rule with the right side u, joined with the uses vs by other rules
+Const joinUses (u : Tm) (args : (List Arg)) (vs : (List Use)) |- (joinUses u args vs) : (List Use) ;
+  Computation
+    (u : Tm) (vs : (List Use))
+      |- (joinUses u (nil Arg) vs)
+         =COMP= vs : (List Use) ;
+    (u : Tm) (a : Arg) (args : (List Arg))
+      |- (joinUses u (cons Arg a args) (nil Use))
+         =COMP= (cons Use (useOf u a) (joinUses u args (nil Use))) : (List Use) ;
+    (u : Tm) (a : Arg) (args : (List Arg)) (v : Use) (vs : (List Use))
+      |- (joinUses u (cons Arg a args) (cons Use v vs))
+         =COMP= (cons Use (joinUse (useOf u a) v) (joinUses u args vs)) : (List Use) ;
+End ;
+
+Const usesOf (rs : (List Rule)) |- (usesOf rs) : (List Use) ;
+  Computation
+    (usesOf (nil Rule))
+         =COMP= (nil Use) : (List Use) ;
+    (ps : (List Premise)) (t : Tm) (ty : Tm) (rs : (List Rule))
+      |- (usesOf (cons Rule (rule ps t (none Tm) ty) rs))
+         =COMP= (usesOf rs) : (List Use) ;
+    (ps : (List Premise)) (t : Tm) (u : Tm) (ty : Tm) (rs : (List Rule))
+      |- (usesOf (cons Rule (rule ps t (some Tm u) ty) rs))
+         =COMP= (joinUses u (symArgs t) (usesOf rs)) : (List Use) ;
+End ;
+
+# the word that makes the Th of an argument computed later (obt_runtime.ML)
+Const laterWord (u : Use) |- (laterWord u) : String ;
+  Computation
+    (laterWord unused)
+         =COMP= xDelay : String ;
+    (laterWord given)
+         =COMP= xOnce : String ;
+    (laterWord kept)
+         =COMP= xDelay : String ;
+End ;
+
+# each argument with its word
+Const marked (us : (List Use)) (args : (List Arg)) |- (marked us args) : (List (Prod String Arg)) ;
+  Computation
+    (us : (List Use))
+      |- (marked us (nil Arg))
+         =COMP= (nil (Prod String Arg)) : (List (Prod String Arg)) ;
+    (a : Arg) (args : (List Arg))
+      |- (marked (nil Use) (cons Arg a args))
+         =COMP= (cons (Prod String Arg) (pair String Arg xDelay a) (marked (nil Use) args)) : (List (Prod String Arg)) ;
+    (u : Use) (us : (List Use)) (a : Arg) (args : (List Arg))
+      |- (marked (cons Use u us) (cons Arg a args))
+         =COMP= (cons (Prod String Arg) (pair String Arg (laterWord u) a) (marked us args)) : (List (Prod String Arg)) ;
+End ;
+
+# The names that are defined, each with the uses of its arguments, as a search tree: ObtExtract.written looks through the list of the
 # definitions, which takes a step for every one of them.
 Type Tree
   Formation
     Tree : type ;
   Introduction
     tip : Tree ;
-    (d1 : Tree) (x : String) (d2 : Tree) |- (bin d1 x d2) : Tree ;
+    (d1 : Tree) (x : String) (us : (List Use)) (d2 : Tree) |- (bin d1 x us d2) : Tree ;
 End ;
 
 Const nameLt (x : String) (y : String) |- (nameLt x y) : Bool ;
@@ -3194,19 +3284,29 @@ Const isDefined (d : Tree) (y : String) |- (isDefined d y) : Bool ;
     (y : String)
       |- (isDefined tip y)
          =COMP= false : Bool ;
-    (d1 : Tree) (x : String) (d2 : Tree) (y : String)
-      |- (isDefined (bin d1 x d2) y)
+    (d1 : Tree) (x : String) (us : (List Use)) (d2 : Tree) (y : String)
+      |- (isDefined (bin d1 x us d2) y)
          =COMP= (ite Bool (eqName x y) true (ite Bool (nameLt y x) (isDefined d1 y) (isDefined d2 y))) : Bool ;
 End ;
 
-Const insert (d : Tree) (y : String) |- (insert d y) : Tree ;
+Const usesIn (d : Tree) (y : String) |- (usesIn d y) : (List Use) ;
   Computation
     (y : String)
-      |- (insert tip y)
-         =COMP= (bin tip y tip) : Tree ;
-    (d1 : Tree) (x : String) (d2 : Tree) (y : String)
-      |- (insert (bin d1 x d2) y)
-         =COMP= (ite Tree (nameLt y x) (bin (insert d1 y) x d2) (bin d1 x (insert d2 y))) : Tree ;
+      |- (usesIn tip y)
+         =COMP= (nil Use) : (List Use) ;
+    (d1 : Tree) (x : String) (us : (List Use)) (d2 : Tree) (y : String)
+      |- (usesIn (bin d1 x us d2) y)
+         =COMP= (ite (List Use) (eqName x y) us (ite (List Use) (nameLt y x) (usesIn d1 y) (usesIn d2 y))) : (List Use) ;
+End ;
+
+Const insert (d : Tree) (y : String) (vs : (List Use)) |- (insert d y vs) : Tree ;
+  Computation
+    (y : String) (vs : (List Use))
+      |- (insert tip y vs)
+         =COMP= (bin tip y vs tip) : Tree ;
+    (d1 : Tree) (x : String) (us : (List Use)) (d2 : Tree) (y : String) (vs : (List Use))
+      |- (insert (bin d1 x us d2) y vs)
+         =COMP= (ite Tree (nameLt y x) (bin (insert d1 y vs) x us d2) (bin d1 x us (insert d2 y vs))) : Tree ;
 End ;
 
 # the names that one argument binds; a name that a later one hides gets a name no term uses
@@ -3399,7 +3499,8 @@ Const escapedBytes (l : (List UChar8)) (r : String) |- (escapedBytes l r) : (Lis
                   (explode (cat "\\" (cat (threeDigits (ord8 u)) (implode (escapedBytes l r)))))) : (List UChar8) ;
 End ;
 
-# expr: the SML expression of type V for a term; thunk: of type Th, computed when it is looked at.
+# expr: the SML expression of type V for a term; thunk: of type Th, computed when it is looked at;
+# w: the word delay or once.
 # d: the names that a function computes.
 Const expr (d : Tree) (t : Tm) (r : String) |- (expr d t r) : String ;
   and exprMeta (d : Tree) (m : String) (ts : (List Tm)) (r : String) |- (exprMeta d m ts r) : String ;
@@ -3408,9 +3509,10 @@ Const expr (d : Tree) (t : Tm) (r : String) |- (expr d t r) : String ;
   and succText (d : Tree) (ob : (Option Nat)) (args : (List Arg)) (r : String) |- (succText d ob args r) : String ;
   and exprSym (d : Tree) (f : String) (args : (List Arg)) (r : String) |- (exprSym d f args r) : String ;
   and literalOr (o : (Option (List UChar8))) (d : Tree) (f : String) (args : (List Arg)) (r : String) |- (literalOr o d f args r) : String ;
-  and thunk (d : Tree) (t : Tm) (r : String) |- (thunk d t r) : String ;
-  and thunkMeta (d : Tree) (m : String) (ts : (List Tm)) (r : String) |- (thunkMeta d m ts r) : String ;
-  and argument (d : Tree) (a : Arg) (r : String) |- (argument d a r) : String ;
+  and thunk (d : Tree) (w : String) (t : Tm) (r : String) |- (thunk d w t r) : String ;
+  and thunkMeta (d : Tree) (w : String) (m : String) (ts : (List Tm)) (r : String) |- (thunkMeta d w m ts r) : String ;
+  and argument (d : Tree) (w : String) (a : Arg) (r : String) |- (argument d w a r) : String ;
+  and argumentIn (d : Tree) (wa : (Prod String Arg)) (r : String) |- (argumentIn d wa r) : String ;
   Computation
     (d : Tree) (x : String) (r : String)
       |- (expr d (var x) r)
@@ -3429,7 +3531,7 @@ Const expr (d : Tree) (t : Tm) (r : String) |- (expr d t r) : String ;
          =COMP= (cat xForce (metaName m r)) : String ;
     (d : Tree) (m : String) (t : Tm) (ts : (List Tm)) (r : String)
       |- (exprMeta d m (cons Tm t ts) r)
-         =COMP= (cat xApForce (metaName m (cat xCloseSp (listed Tm (y1. y2. (thunk d y1 y2)) (cons Tm t ts) r)))) : String ;
+         =COMP= (cat xApForce (metaName m (cat xCloseSp (listed Tm (y1. y2. (thunk d xDelay y1 y2)) (cons Tm t ts) r)))) : String ;
     (d : Tree) (r : String)
       |- (exprZero d r)
          =COMP= (ite String (isDefined d wZero) (cat xOpen (symbolName wZero (cat xNilArgs r))) (cat xNZero r)) : String ;
@@ -3438,7 +3540,7 @@ Const expr (d : Tree) (t : Tm) (r : String) |- (expr d t r) : String ;
          =COMP= (ite String (isDefined d wSucc) (exprSym d wSucc args r) (succText d (numeralSym wSucc args) args r)) : String ;
     (d : Tree) (args : (List Arg)) (r : String)
       |- (succText d (none Nat) args r)
-         =COMP= (cat xSuccOpen (joined Arg xComma (y1. y2. (argument d y1 y2)) args (cat xClose r))) : String ;
+         =COMP= (cat xSuccOpen (joined Arg xComma (y1. y2. (argument d xDelay y1 y2)) args (cat xClose r))) : String ;
     (d : Tree) (k : Nat) (args : (List Arg)) (r : String)
       |- (succText d (some Nat k) args r)
          =COMP= (cat xN (cat (decimal k) r)) : String ;
@@ -3450,31 +3552,34 @@ Const expr (d : Tree) (t : Tm) (r : String) |- (expr d t r) : String ;
          =COMP= (cat xS1 (cat "\"" (implode (escapedBytes l (cat "\"" r))))) : String ;
     (d : Tree) (f : String) (args : (List Arg)) (r : String)
       |- (literalOr (none (List UChar8)) d f args r)
-         =COMP= (ite String (isDefined d f) (cat xOpen (symbolName f (cat xBlank (listed Arg (y1. y2. (argument d y1 y2)) args (cat xClose r))))) (cat xCOpen (quoted f (cat xComma (listed Arg (y1. y2. (argument d y1 y2)) args (cat xClose r)))))) : String ;
-    (d : Tree) (x : String) (r : String)
-      |- (thunk d (var x) r)
+         =COMP= (ite String (isDefined d f) (cat xOpen (symbolName f (cat xBlank (listed (Prod String Arg) (y1. y2. (argumentIn d y1 y2)) (marked (usesIn d f) args) (cat xClose r))))) (cat xCOpen (quoted f (cat xComma (listed Arg (y1. y2. (argument d xDelay y1 y2)) args (cat xClose r)))))) : String ;
+    (d : Tree) (w : String) (x : String) (r : String)
+      |- (thunk d w (var x) r)
          =COMP= (sVarName x r) : String ;
-    (d : Tree) (m : String) (ts : (List Tm)) (r : String)
-      |- (thunk d (meta m ts) r)
-         =COMP= (thunkMeta d m ts r) : String ;
-    (d : Tree) (m : String) (ts : (List Tm)) (r : String)
-      |- (thunk d (par m ts) r)
-         =COMP= (thunkMeta d m ts r) : String ;
-    (d : Tree) (f : String) (args : (List Arg)) (r : String)
-      |- (thunk d (sym f args) r)
-         =COMP= (cat xDelay (expr d (sym f args) (cat xClose r))) : String ;
-    (d : Tree) (m : String) (r : String)
-      |- (thunkMeta d m (nil Tm) r)
+    (d : Tree) (w : String) (m : String) (ts : (List Tm)) (r : String)
+      |- (thunk d w (meta m ts) r)
+         =COMP= (thunkMeta d w m ts r) : String ;
+    (d : Tree) (w : String) (m : String) (ts : (List Tm)) (r : String)
+      |- (thunk d w (par m ts) r)
+         =COMP= (thunkMeta d w m ts r) : String ;
+    (d : Tree) (w : String) (f : String) (args : (List Arg)) (r : String)
+      |- (thunk d w (sym f args) r)
+         =COMP= (cat w (cat xLaterFn (expr d (sym f args) (cat xClose r)))) : String ;
+    (d : Tree) (w : String) (m : String) (r : String)
+      |- (thunkMeta d w m (nil Tm) r)
          =COMP= (metaName m r) : String ;
-    (d : Tree) (m : String) (t : Tm) (ts : (List Tm)) (r : String)
-      |- (thunkMeta d m (cons Tm t ts) r)
-         =COMP= (cat xDelay (exprMeta d m (cons Tm t ts) (cat xClose r))) : String ;
-    (d : Tree) (t : Tm) (r : String)
-      |- (argument d (arg (nil String) t) r)
-         =COMP= (thunk d t r) : String ;
-    (d : Tree) (x : String) (xs : (List String)) (t : Tm) (r : String)
-      |- (argument d (arg (cons String x xs) t) r)
+    (d : Tree) (w : String) (m : String) (t : Tm) (ts : (List Tm)) (r : String)
+      |- (thunkMeta d w m (cons Tm t ts) r)
+         =COMP= (cat w (cat xLaterFn (exprMeta d m (cons Tm t ts) (cat xClose r)))) : String ;
+    (d : Tree) (w : String) (t : Tm) (r : String)
+      |- (argument d w (arg (nil String) t) r)
+         =COMP= (thunk d w t r) : String ;
+    (d : Tree) (w : String) (x : String) (xs : (List String)) (t : Tm) (r : String)
+      |- (argument d w (arg (cons String x xs) t) r)
          =COMP= (ite String (direct (arg (cons String x xs) t)) (metaName (headNameMeta t) r) (cat xNowL (cat (decimal (length String (cons String x xs))) (cat xFn (cat xLBrack (binderNames 0 (cons String x xs) (cat xRBrack (cat xThen1 (expr d t (cat xArity r)))))))))) : String ;
+    (d : Tree) (w : String) (a : Arg) (r : String)
+      |- (argumentIn d (pair String Arg w a) r)
+         =COMP= (argument d w a r) : String ;
 End ;
 
 # The tests of a left side, as Step in obt_extract.ML. (bad w): the left side is not a pattern, where
@@ -3602,7 +3707,7 @@ Const isOneName (xs : (List String)) |- (isOneName xs) : Bool ;
          =COMP= false : Bool ;
 End ;
 
-# a right side that is an argument is computed by a tail call (ObtRuntime.forceTail)
+# a right side that is an argument gives its value by ObtRuntime.forceTail
 Const rightSide (d : Tree) (t : Tm) (r : String) |- (rightSide d t r) : String ;
   and rightMeta (d : Tree) (m : String) (ts : (List Tm)) (r : String) |- (rightMeta d m ts r) : String ;
   Computation
@@ -3889,6 +3994,7 @@ abbrevTerm patterns : (List (Prod String (List Rule))) :=
   (cons (Prod String (List Rule)) (pattern "lt" "(n : Nat) |- (f 0 (succ n)) =COMP= true : A ; (f 0 0) =COMP= false : A ; (m : Nat) |- (f (succ m) 0) =COMP= false : A ; (m : Nat) (n : Nat) |- (f (succ m) (succ n)) =COMP= (f m n) : A ;")
   (cons (Prod String (List Rule)) (pattern "minus" "(m : Nat) |- (f m 0) =COMP= m : A ; (k : Nat) |- (f 0 (succ k)) =COMP= 0 : A ; (m : Nat) (k : Nat) |- (f (succ m) (succ k)) =COMP= (f m k) : A ;")
   (cons (Prod String (List Rule)) (pattern "plus" "(n : Nat) |- (f 0 n) =COMP= n : A ; (m : Nat) (n : Nat) |- (f (succ m) n) =COMP= (succ (f m n)) : A ;")
+  (cons (Prod String (List Rule)) (pattern "times" "(n : Nat) |- (f 0 n) =COMP= 0 : A ; (m : Nat) (n : Nat) |- (f (succ m) n) =COMP= ('plus n (f m n)) : A ;")
   (cons (Prod String (List Rule)) (pattern "andb" "(b : A) |- (f true b) =COMP= b : A ; (b : A) |- (f false b) =COMP= false : A ;")
   (cons (Prod String (List Rule)) (pattern "ite" "(A : type) (a : A) (b : A) |- (f A true a b) =COMP= a : A ; (A : type) (a : A) (b : A) |- (f A false a b) =COMP= b : A ;")
   (cons (Prod String (List Rule)) (pattern "bitValue" "(f b0) =COMP= 0 : A ; (f b1) =COMP= 1 : A ;")
@@ -3899,10 +4005,13 @@ abbrevTerm patterns : (List (Prod String (List Rule))) :=
   (cons (Prod String (List Rule)) (pattern "chr8" "(n : Nat) |- (f n) =COMP= (uchar8 ('bitOf n 128) ('bitOf ('below n 128) 64) ('bitOf ('below ('below n 128) 64) 32) ('bitOf ('below ('below ('below n 128) 64) 32) 16) ('bitOf ('below ('below ('below ('below n 128) 64) 32) 16) 8) ('bitOf ('below ('below ('below ('below ('below n 128) 64) 32) 16) 8) 4) ('bitOf ('below ('below ('below ('below ('below ('below n 128) 64) 32) 16) 8) 4) 2) ('bitOf ('below ('below ('below ('below ('below ('below ('below n 128) 64) 32) 16) 8) 4) 2) 1)) : A ;")
   (cons (Prod String (List Rule)) (pattern "eqBytes" "(u : UChar8) (l : (List UChar8)) (v : UChar8) (m : (List UChar8)) |- (f (cons UChar8 u l) (cons UChar8 v m)) =COMP= ('andb ('eq ('ord8 u) ('ord8 v)) (f l m)) : A ; (f (nil UChar8) (nil UChar8)) =COMP= true : A ; (u : UChar8) (l : (List UChar8)) |- (f (nil UChar8) (cons UChar8 u l)) =COMP= false : A ; (u : UChar8) (l : (List UChar8)) |- (f (cons UChar8 u l) (nil UChar8)) =COMP= false : A ;")
   (cons (Prod String (List Rule)) (pattern "eqString" "(l : (List UChar8)) (m : (List UChar8)) |- (f (implode l) (implode m)) =COMP= ('eqBytes l m) : A ;")
-  (nil (Prod String (List Rule))))))))))))))))) ;
+  (nil (Prod String (List Rule)))))))))))))))))) ;
+
+# the symbols that ObtRuntime.native takes for introduction forms: nothing is recognized if the file gives one of them rules
+abbrevTerm nativeForms : (List String) := (cons String "0" (cons String "succ" (cons String "true" (cons String "false" (cons String "b0" (cons String "b1" (cons String "uchar8" (cons String "nil" (cons String "cons" (cons String "implode" (nil String))))))))))) ;
 
 # the patterns that ObtRuntime.native computes; the others are only part of them
-abbrevTerm nativeKinds : (List String) := (cons String "eq" (cons String "lt" (cons String "minus" (cons String "plus" (cons String "ord8" (cons String "chr8" (cons String "eqString" (nil String)))))))) ;
+abbrevTerm nativeKinds : (List String) := (cons String "eq" (cons String "lt" (cons String "minus" (cons String "plus" (cons String "times" (cons String "ord8" (cons String "chr8" (cons String "eqString" (nil String))))))))) ;
 
 # computation rules, in the order of the file; or parameters and body
 Type Def
@@ -4023,6 +4132,16 @@ Const definitions (bs : (List Block)) (ds : (List (Prod String Def))) |- (defini
          =COMP= (addDef n (bodyDef ps t) (findDef n ds) ds (y1. (definitions bs y1))) : (Result (List (Prod String Def))) ;
 End ;
 
+Const defUses (e : Def) |- (defUses e) : (List Use) ;
+  Computation
+    (rs : (List Rule))
+      |- (defUses (rulesDef rs))
+         =COMP= (usesOf rs) : (List Use) ;
+    (ps : (List Premise)) (t : Tm)
+      |- (defUses (bodyDef ps t))
+         =COMP= (nil Use) : (List Use) ;
+End ;
+
 Const treeOf (ds : (List (Prod String Def))) (d : Tree) |- (treeOf ds d) : Tree ;
   Computation
     (d : Tree)
@@ -4030,7 +4149,7 @@ Const treeOf (ds : (List (Prod String Def))) (d : Tree) |- (treeOf ds d) : Tree 
          =COMP= d : Tree ;
     (n : String) (e : Def) (ds : (List (Prod String Def))) (d : Tree)
       |- (treeOf (cons (Prod String Def) (pair String Def n e) ds) d)
-         =COMP= (treeOf ds (insert d n)) : Tree ;
+         =COMP= (treeOf ds (insert d n (defUses e))) : Tree ;
 End ;
 
 # the first error of the rules
@@ -4196,6 +4315,7 @@ End ;
 
 Const program (n : String) (rd : (Result (List (Prod String Def)))) (vs : (List (Prod String Tm))) |- (program n rd vs) : (Result String) ;
   and programOr (n : String) (ds : (List (Prod String Def))) (vs : (List (Prod String Tm))) (on : (Option String)) |- (programOr n ds vs on) : (Result String) ;
+  and programIn (n : String) (ds : (List (Prod String Def))) (vs : (List (Prod String Tm))) (d : Tree) |- (programIn n ds vs d) : (Result String) ;
   Computation
     (n : String) (w : String) (vs : (List (Prod String Tm)))
       |- (program n (err (List (Prod String Def)) w) vs)
@@ -4208,7 +4328,10 @@ Const program (n : String) (rd : (Result (List (Prod String Def)))) (vs : (List 
          =COMP= (err String w) : (Result String) ;
     (n : String) (ds : (List (Prod String Def))) (vs : (List (Prod String Tm)))
       |- (programOr n ds vs (none String))
-         =COMP= (ok String (programText n (recognized (nil (Prod String String)) patterns ds) (treeOf ds tip) ds vs)) : (Result String) ;
+         =COMP= (programIn n ds vs (treeOf ds tip)) : (Result String) ;
+    (n : String) (ds : (List (Prod String Def))) (vs : (List (Prod String Tm))) (d : Tree)
+      |- (programIn n ds vs d)
+         =COMP= (ok String (programText n (ite (List (Prod String String)) (anyDefined d nativeForms) (nil (Prod String String)) (recognized (nil (Prod String String)) patterns ds)) d ds vs)) : (Result String) ;
 End ;
 
 # the program n of the theory file with the blocks rb, or the error of the reader or of the extraction
