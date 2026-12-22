@@ -1259,22 +1259,16 @@ end;
 
 (*** END MODULE: mktd3/odl/dependent_parser.ML ***)
 
-(*** BEGIN MODULE: mktd3/kernel/dependent_eval.ML ***)
+(*** BEGIN MODULE: mktd3/kernel/dependent_substitution.ML ***)
 (**
-  set_theory_prover/program/mktd3/kernel/dependent_eval.ML
-  Substitution, Normalization, and Definitional Equality for Dependent Terms.
+  set_theory_prover/program/mktd3/kernel/dependent_substitution.ML
+  Variables of MKTD3 kernel terms: free variables, fresh names, substitution, alpha-equivalence.
 
-  FEATURES & GUARANTEES:
-  1. Capture-Avoiding Substitution: Detects variable capture and performs
-     alpha-renaming of binders to guaranteed fresh names.
-  2. Fuel-Bounded Evaluation: WHNF reduction stops with the exception EvalFuelExhausted
-     after 20,000 steps (M5, 2026-12-03), so evaluation terminates and never returns a
-     partly evaluated term.
-  3. Sound Alpha-Equivalence: Compares bound scopes via de Bruijn variable
-     correspondence environments without variable conflation.
+  1. Capture-avoiding substitution: detects variable capture and renames the binder to a fresh name.
+  2. Alpha-equivalence compares bound variables through the list of pairs of binders above them.
 **)
 
-structure DependentEval =
+structure DependentSubstitution =
 struct
 
   open DependentSyntax
@@ -1448,6 +1442,116 @@ struct
             else
               Let (y, subst x replacement ty, subst x replacement e1, subst x replacement e2)
           end
+
+  (* Sound Alpha Equivalence via Bound Variable Renaming Environment *)
+  fun alphaEqEnv (renaming: (string * string) list) (t1: Term) (t2: Term) : bool =
+    case (t1, t2) of
+      (Universe i, Universe j) => i = j
+    | (SmallUniverse i, SmallUniverse j) => i = j
+    | (TProp, TProp) => true
+    | (TSet, TSet) => true
+    | (TClass, TClass) => true
+    | (TNat, TNat) => true
+    | (TSum (a, b), TSum (a2, b2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b], [a2, b2])
+    | (InL (a, b, x), InL (a2, b2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x], [a2, b2, x2])
+    | (InR (a, b, x), InR (a2, b2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x], [a2, b2, x2])
+    | (SumRec (a, b, p, l, r, v), SumRec (a2, b2, p2, l2, r2, v2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, p, l, r, v], [a2, b2, p2, l2, r2, v2])
+    | (TTree a, TTree a2) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a], [a2])
+    | (TW (a, b), TW (a2, b2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b], [a2, b2])
+    | (Sup (a, b, x, s), Sup (a2, b2, x2, s2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x, s], [a2, b2, x2, s2])
+    | (WRec (a, b, p, e, t), WRec (a2, b2, p2, e2, t2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, p, e, t], [a2, b2, p2, e2, t2])
+    | (Leaf (a, x), Leaf (a2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, x], [a2, x2])
+    | (Branch (a, l, r), Branch (a2, l2, r2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, l, r], [a2, l2, r2])
+    | (TreeRec (a, p, l, b, t), TreeRec (a2, p2, l2, b2, t2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, p, l, b, t], [a2, p2, l2, b2, t2])
+    | (TList a, TList b) => alphaEqEnv renaming a b
+    | (Nil a, Nil b) => alphaEqEnv renaming a b
+    | (Cons (a, h, t), Cons (b, j, u)) => ListPair.allEq (fn (x, y) => alphaEqEnv renaming x y) ([a, h, t], [b, j, u])
+    | (ListRec (a, p, z, s, t), ListRec (b, q, w, st, u)) =>
+        ListPair.allEq (fn (x, y) => alphaEqEnv renaming x y) ([a, p, z, s, t], [b, q, w, st, u])
+    | (NatLit n1, NatLit n2) => n1 = n2
+    | (Succ n1, Succ n2) => alphaEqEnv renaming n1 n2
+    | (Var x, Var y) =>
+        (* [WHY] SOUNDNESS (#8110, external report 2026-11-28): the innermost binder that binds
+           x or y must bind both. Taking the first pair for x alone ignored that y may be bound
+           again further in: with renaming [(B, P), (A, P)] both Var A and Var B matched Var P,
+           so Pi A B (A -> B) was alpha-equal to Pi P P (P -> P) and a closed term of type
+           False type-checked. *)
+        let
+          fun look [] = x = y
+            | look ((x', y') :: rest) =
+                if x' = x orelse y' = y then x' = x andalso y' = y else look rest
+        in
+          look renaming
+        end
+    | (Const c1, Const c2) => c1 = c2
+    | (Pi (x, a1, b1), Pi (y, a2, b2)) =>
+        alphaEqEnv renaming a1 a2 andalso
+        alphaEqEnv ((x, y) :: renaming) b1 b2
+    | (Sigma (x, a1, b1), Sigma (y, a2, b2)) =>
+        alphaEqEnv renaming a1 a2 andalso
+        alphaEqEnv ((x, y) :: renaming) b1 b2
+    | (Id (a1, u1, v1), Id (a2, u2, v2)) =>
+        alphaEqEnv renaming a1 a2 andalso
+        alphaEqEnv renaming u1 u2 andalso
+        alphaEqEnv renaming v1 v2
+    | (Lam (x, a1, b1), Lam (y, a2, b2)) =>
+        alphaEqEnv renaming a1 a2 andalso
+        alphaEqEnv ((x, y) :: renaming) b1 b2
+    | (Lam (x, _, Fst (Var x')), Const "fst") => x = x'
+    | (Const "fst", Lam (y, _, Fst (Var y'))) => y = y'
+    | (Lam (x, _, Snd (Var x')), Const "snd") => x = x'
+    | (Const "snd", Lam (y, _, Snd (Var y'))) => y = y'
+    | (Lam (x, _, App (f, Var x')), t2) =>
+        x = x' andalso
+        not (List.exists (fn v => v = x) (freeVars f)) andalso
+        alphaEqEnv renaming f t2
+    | (t1, Lam (y, _, App (g, Var y'))) =>
+        y = y' andalso
+        not (List.exists (fn v => v = y) (freeVars g)) andalso
+        alphaEqEnv renaming t1 g
+    | (App (f1, a1), App (f2, a2)) =>
+        alphaEqEnv renaming f1 f2 andalso alphaEqEnv renaming a1 a2
+    | (Pair (a1, b1), Pair (a2, b2)) =>
+        alphaEqEnv renaming a1 a2 andalso alphaEqEnv renaming b1 b2
+    | (Fst e1, Fst e2) => alphaEqEnv renaming e1 e2
+    | (Snd e1, Snd e2) => alphaEqEnv renaming e1 e2
+    | (Transport (a, p, x, y, e, px), Transport (b, q, u, v, f, qu)) =>
+        ListPair.allEq (fn (l, r) => alphaEqEnv renaming l r)
+          ([a, p, x, y, e, px], [b, q, u, v, f, qu])
+    | (Refl v1, Refl v2) => alphaEqEnv renaming v1 v2
+    | (NatRec (p1, b1, s1, t1), NatRec (p2, b2, s2, t2)) =>
+        alphaEqEnv renaming p1 p2 andalso
+        alphaEqEnv renaming b1 b2 andalso
+        alphaEqEnv renaming s1 s2 andalso
+        alphaEqEnv renaming t1 t2
+    | (Let (x, ty1, e1a, e1b), Let (y, ty2, e2a, e2b)) =>
+        alphaEqEnv renaming ty1 ty2 andalso
+        alphaEqEnv renaming e1a e2a andalso
+        alphaEqEnv ((x, y) :: renaming) e1b e2b
+    | _ => false
+
+  fun alphaEq (t1: Term) (t2: Term) : bool =
+    alphaEqEnv [] t1 t2
+
+end;
+
+(*** END MODULE: mktd3/kernel/dependent_substitution.ML ***)
+
+(*** BEGIN MODULE: mktd3/kernel/dependent_reduction.ML ***)
+(**
+  set_theory_prover/program/mktd3/kernel/dependent_reduction.ML
+  Computation of MKTD3 kernel terms: one step of a recursor or projection, evaluation, normalization.
+  Loaded after dependent_substitution.ML. Definitions are not unfolded here (dependent_definitions.ML).
+
+  Every evaluation has a bound on its steps and stops with the exception EvalFuelExhausted (M5), so it
+  terminates and never returns a partly evaluated term.
+**)
+
+structure DependentReduction =
+struct
+
+  open DependentSyntax
+  open DependentSubstitution
 
   (* [WHY] M5 (ticket #8136): running out of steps is an error.  Until then
      evaluation returned the term reached, so a conversion check could compare a partly
@@ -1788,95 +1892,23 @@ struct
   fun normalizeFuel fuel env t = makeNormalizer (fuelCounter fuel) env t
   fun normalize env t = normalizeFuel 20000 env t
 
-  (* Sound Alpha Equivalence via Bound Variable Renaming Environment *)
-  fun alphaEqEnv (renaming: (string * string) list) (t1: Term) (t2: Term) : bool =
-    case (t1, t2) of
-      (Universe i, Universe j) => i = j
-    | (SmallUniverse i, SmallUniverse j) => i = j
-    | (TProp, TProp) => true
-    | (TSet, TSet) => true
-    | (TClass, TClass) => true
-    | (TNat, TNat) => true
-    | (TSum (a, b), TSum (a2, b2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b], [a2, b2])
-    | (InL (a, b, x), InL (a2, b2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x], [a2, b2, x2])
-    | (InR (a, b, x), InR (a2, b2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x], [a2, b2, x2])
-    | (SumRec (a, b, p, l, r, v), SumRec (a2, b2, p2, l2, r2, v2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, p, l, r, v], [a2, b2, p2, l2, r2, v2])
-    | (TTree a, TTree a2) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a], [a2])
-    | (TW (a, b), TW (a2, b2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b], [a2, b2])
-    | (Sup (a, b, x, s), Sup (a2, b2, x2, s2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, x, s], [a2, b2, x2, s2])
-    | (WRec (a, b, p, e, t), WRec (a2, b2, p2, e2, t2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, b, p, e, t], [a2, b2, p2, e2, t2])
-    | (Leaf (a, x), Leaf (a2, x2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, x], [a2, x2])
-    | (Branch (a, l, r), Branch (a2, l2, r2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, l, r], [a2, l2, r2])
-    | (TreeRec (a, p, l, b, t), TreeRec (a2, p2, l2, b2, t2)) => ListPair.allEq (fn (u, v) => alphaEqEnv renaming u v) ([a, p, l, b, t], [a2, p2, l2, b2, t2])
-    | (TList a, TList b) => alphaEqEnv renaming a b
-    | (Nil a, Nil b) => alphaEqEnv renaming a b
-    | (Cons (a, h, t), Cons (b, j, u)) => ListPair.allEq (fn (x, y) => alphaEqEnv renaming x y) ([a, h, t], [b, j, u])
-    | (ListRec (a, p, z, s, t), ListRec (b, q, w, st, u)) =>
-        ListPair.allEq (fn (x, y) => alphaEqEnv renaming x y) ([a, p, z, s, t], [b, q, w, st, u])
-    | (NatLit n1, NatLit n2) => n1 = n2
-    | (Succ n1, Succ n2) => alphaEqEnv renaming n1 n2
-    | (Var x, Var y) =>
-        (* [WHY] SOUNDNESS (#8110, external report 2026-11-28): the innermost binder that binds
-           x or y must bind both. Taking the first pair for x alone ignored that y may be bound
-           again further in: with renaming [(B, P), (A, P)] both Var A and Var B matched Var P,
-           so Pi A B (A -> B) was alpha-equal to Pi P P (P -> P) and a closed term of type
-           False type-checked. *)
-        let
-          fun look [] = x = y
-            | look ((x', y') :: rest) =
-                if x' = x orelse y' = y then x' = x andalso y' = y else look rest
-        in
-          look renaming
-        end
-    | (Const c1, Const c2) => c1 = c2
-    | (Pi (x, a1, b1), Pi (y, a2, b2)) =>
-        alphaEqEnv renaming a1 a2 andalso
-        alphaEqEnv ((x, y) :: renaming) b1 b2
-    | (Sigma (x, a1, b1), Sigma (y, a2, b2)) =>
-        alphaEqEnv renaming a1 a2 andalso
-        alphaEqEnv ((x, y) :: renaming) b1 b2
-    | (Id (a1, u1, v1), Id (a2, u2, v2)) =>
-        alphaEqEnv renaming a1 a2 andalso
-        alphaEqEnv renaming u1 u2 andalso
-        alphaEqEnv renaming v1 v2
-    | (Lam (x, a1, b1), Lam (y, a2, b2)) =>
-        alphaEqEnv renaming a1 a2 andalso
-        alphaEqEnv ((x, y) :: renaming) b1 b2
-    | (Lam (x, _, Fst (Var x')), Const "fst") => x = x'
-    | (Const "fst", Lam (y, _, Fst (Var y'))) => y = y'
-    | (Lam (x, _, Snd (Var x')), Const "snd") => x = x'
-    | (Const "snd", Lam (y, _, Snd (Var y'))) => y = y'
-    | (Lam (x, _, App (f, Var x')), t2) =>
-        x = x' andalso
-        not (List.exists (fn v => v = x) (freeVars f)) andalso
-        alphaEqEnv renaming f t2
-    | (t1, Lam (y, _, App (g, Var y'))) =>
-        y = y' andalso
-        not (List.exists (fn v => v = y) (freeVars g)) andalso
-        alphaEqEnv renaming t1 g
-    | (App (f1, a1), App (f2, a2)) =>
-        alphaEqEnv renaming f1 f2 andalso alphaEqEnv renaming a1 a2
-    | (Pair (a1, b1), Pair (a2, b2)) =>
-        alphaEqEnv renaming a1 a2 andalso alphaEqEnv renaming b1 b2
-    | (Fst e1, Fst e2) => alphaEqEnv renaming e1 e2
-    | (Snd e1, Snd e2) => alphaEqEnv renaming e1 e2
-    | (Transport (a, p, x, y, e, px), Transport (b, q, u, v, f, qu)) =>
-        ListPair.allEq (fn (l, r) => alphaEqEnv renaming l r)
-          ([a, p, x, y, e, px], [b, q, u, v, f, qu])
-    | (Refl v1, Refl v2) => alphaEqEnv renaming v1 v2
-    | (NatRec (p1, b1, s1, t1), NatRec (p2, b2, s2, t2)) =>
-        alphaEqEnv renaming p1 p2 andalso
-        alphaEqEnv renaming b1 b2 andalso
-        alphaEqEnv renaming s1 s2 andalso
-        alphaEqEnv renaming t1 t2
-    | (Let (x, ty1, e1a, e1b), Let (y, ty2, e2a, e2b)) =>
-        alphaEqEnv renaming ty1 ty2 andalso
-        alphaEqEnv renaming e1a e2a andalso
-        alphaEqEnv ((x, y) :: renaming) e1b e2b
-    | _ => false
+end;
 
-  fun alphaEq (t1: Term) (t2: Term) : bool =
-    alphaEqEnv [] t1 t2
+(*** END MODULE: mktd3/kernel/dependent_reduction.ML ***)
+
+(*** BEGIN MODULE: mktd3/kernel/dependent_definitions.ML ***)
+(**
+  set_theory_prover/program/mktd3/kernel/dependent_definitions.ML
+  The registered definitions of MKTD3 (definitionTable), the guard on membership definitions, and unfolding.
+  Loaded after dependent_reduction.ML.
+**)
+
+structure DependentDefinitions =
+struct
+
+  open DependentSyntax
+  open DependentSubstitution
+  open DependentReduction
 
   (* Structural conservative definition unfolding for MKTD3-system conversion *)
   (* [WHY] #8096 step 3: the existential of a formula is the impredicative
@@ -2486,6 +2518,27 @@ struct
     end
 
   fun unfoldDefs t = unfoldDefsWith (fuelCounter 20000) t
+
+end;
+
+(*** END MODULE: mktd3/kernel/dependent_definitions.ML ***)
+
+(*** BEGIN MODULE: mktd3/kernel/dependent_eval.ML ***)
+(**
+  set_theory_prover/program/mktd3/kernel/dependent_eval.ML
+  Definitional equality of MKTD3 kernel terms (conv), and the structure DependentEval, through which the
+  type checker and the library use the evaluator: it contains the structures of
+    dependent_substitution.ML, dependent_reduction.ML, dependent_definitions.ML,
+  which are loaded before this file in this order.
+**)
+
+structure DependentEval =
+struct
+
+  open DependentSyntax
+  open DependentSubstitution
+  open DependentReduction
+  open DependentDefinitions
 
   (* Full computational conversion plus bounded definition exposure. Shared
      fuel covers both operands and every repeated beta/delta phase. A closed
@@ -5499,7 +5552,7 @@ end;
   whose type is the mathematical statement.
 **)
 
-(* [WHY] Requires dependent_syntax.ML, dependent_eval.ML and dependent_typechecker.ML to be
+(* [WHY] Requires the files of mktd3/kernel/ to be
    loaded first (all loaders do).  Loading them again here created a second, incompatible
    DependentSyntax.Term, so demo statements could not be checked in the library context. *)
 
@@ -9093,6 +9146,45 @@ struct
       "    ((axm_pair_set (dp_sss z) own ((dp_set_sss z (thm_member_is_set z C hzA)), own_set)),\n",
       "     (ex_intro Class (fn (a : Class) => (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own))))\n",
       "       z (hzA, (refl (TaggedElement z own))))));\n",
+      "\n",
+      "# ---- The components of a pair that is a set ----\n",
+      "# a in C has the tagged element {{{{a}}}, s} in p, so a is in Union (Union (Union (Union p))).\n",
+      "\n",
+      "# x in y and y in K give x in Union K\n",
+      "abbrevPrf ms_up (x y K : Class) (hx : (In x y)) (hy : (In y K)) : (In x (Union K)) :=\n",
+      "  (typed (In x (Union K)) (ex_intro Class (fn (w : Class) => (And (In w K) (In x w))) y (hy, hx)));\n",
+      "abbrevPrf dp_component_set (p s C : Class) (setP : (Set p)) (setS : (Set s))\n",
+      "    (from_part : (Pi (m : Class) (_ : (dp_mark m C s)) -> (In m p))) : (Set C) :=\n",
+      "  (axm_heredity C (Union (Union (Union (Union p))))\n",
+      "    (((snd (def_subclass C (Union (Union (Union (Union p))))))\n",
+      "       (fn (a : Class) (ha : (In a C)) =>\n",
+      "         ((fn (setA : (Set a)) =>\n",
+      "            (ms_up a (Singleton a) (Union (Union (Union p))) (thm_singleton_self_in a setA)\n",
+      "              (ms_up (Singleton a) (Singleton (Singleton a)) (Union (Union p))\n",
+      "                (thm_singleton_self_in (Singleton a) (dp_set_sng a setA))\n",
+      "                (ms_up (Singleton (Singleton a)) (dp_sss a) (Union p)\n",
+      "                  (thm_singleton_self_in (Singleton (Singleton a)) (dp_set_ss a setA))\n",
+      "                  (ms_up (dp_sss a) (TaggedElement a s) p (thm_upair_left_in (dp_sss a) s (dp_set_sss a setA))\n",
+      "                    (from_part (TaggedElement a s) (dp_in_mark a s C ha setS)))))))\n",
+      "          (thm_member_is_set a C ha)))),\n",
+      "     (axm_union_set (Union (Union (Union p)))\n",
+      "       (axm_union_set (Union (Union p)) (axm_union_set (Union p) (axm_union_set p setP))))));\n",
+      "\n",
+      "term theorem thm_dunaev_pair_components_set :\n",
+      "  (Pi (A B : Class) (_ : (Set (DOPair A B))) -> (And (Set A) (Set B)))\n",
+      "  := (fn (A B : Class) (setP : (Set (DOPair A B))) =>\n",
+      "       ((dp_component_set (DOPair A B) dp_tag1 A setP dp_set_tag1\n",
+      "          (fn (m : Class) (h : (dp_mark m A dp_tag1)) =>\n",
+      "            (typed (In m (DOPair A B)) (or_inl (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h)))),\n",
+      "        (dp_component_set (DOPair A B) dp_tag2 B setP dp_set_tag2\n",
+      "          (fn (m : Class) (h : (dp_mark m B dp_tag2)) =>\n",
+      "            (typed (In m (DOPair A B)) (or_inr (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h))))));\n",
+      "\n",
+      "term theorem thm_dunaev_pair_swap_set :\n",
+      "  (Pi (A B : Class) (_ : (Set (DOPair A B))) -> (Set (DOPair B A)))\n",
+      "  := (fn (A B : Class) (setP : (Set (DOPair A B))) =>\n",
+      "       ((fn (parts : (And (Set A) (Set B))) => (thm_dunaev_pair_set B A ((snd parts), (fst parts))))\n",
+      "         (thm_dunaev_pair_components_set A B setP)));\n",
       "\n",
       "# The projections: pr t p is the class of the a whose tagged element (a, t) is in p.\n",
       "definition pr (t p : Class) : Class := (Kappa (fn (a : Class) => (In (TaggedElement a t) p)));\n",
@@ -13033,7 +13125,7 @@ struct
     ("prelude.mktd3", String.concat [
       "theory MKTD3;\n",
       "# Notations and proof abbreviations shared by the .mktd3 files of the MKTD3 library. Each one is\n",
-      "# replaced by its body before the kernel checks anything (nbg_term_layer.ML.dev.md); the types of\n",
+      "# replaced by its body before the kernel checks anything (kernel_term_reader.ML.dev.md); the types of\n",
       "# the parameters are read for the reader of the file, and the kernel checks every expansion.\n",
       "\n",
       "# Logic: implication and conjunction are function and pair types; Exists is impredicative.\n",
@@ -15593,9 +15685,9 @@ end;
 
 (*** END MODULE: mktd3/theories/theory_source.ML ***)
 
-(*** BEGIN MODULE: mktd3/theories/nbg_term_layer.ML ***)
+(*** BEGIN MODULE: mktd3/theories/kernel_term_reader.ML ***)
 (**
-  set_theory_prover/program/mktd3/theories/nbg_term_layer.ML
+  set_theory_prover/program/mktd3/theories/kernel_term_reader.ML
   PLAN 11 step 4 (#8422): the term layer of .mktd3 files of the theory MKTD3. Declarations:
       theory MKTD3;   (theory MKTD2; in a .mktd2 file: the extension names the theory)
       use "file.mktd3";
@@ -15611,7 +15703,7 @@ end;
       term theorem NAME : TERM by TACTIC DEPTH;
   TERM is the concrete syntax of DependentSyntax.Term read by TheoryReader, with its abbreviations
   and the ascription (typed T e), which is let val asT : T = e in asT end.
-  Comments: # to the end of the line, and (* ... *). Invariants: nbg_term_layer.ML.dev.md.
+  Comments: # to the end of the line, and (* ... *). Invariants: kernel_term_reader.ML.dev.md.
 
   [WHY] Not trusted: it reads text and runs searches; every statement and proof it returns is
   checked by DependentTypeChecker before it counts (checkEntries).
@@ -15619,7 +15711,7 @@ end;
   (LibraryBase.routine, LibraryBase.classEquation).
 **)
 
-structure NbgTermLayer =
+structure KernelTermReader =
 struct
   open DependentSyntax
 
@@ -16293,7 +16385,7 @@ struct
     in go start entries [] end
 end;
 
-(*** END MODULE: mktd3/theories/nbg_term_layer.ML ***)
+(*** END MODULE: mktd3/theories/kernel_term_reader.ML ***)
 
 (*** BEGIN MODULE: mktd3/library/verified_theorems.ML ***)
 (**
@@ -16304,7 +16396,7 @@ end;
   FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD3-system Alignment):
     - Primary Mathematical Definitions (MKTD1-theory): program/mktd1/library/foundations.ML (Georgy Dunaev, Jul 28 2026)
     - Sequent Calculus & Inference Rules (MKTD1-system): program/mktd1/main/newchecker.ML (Georgy Dunaev, Mar 13 2026)
-    - Dependent Type Kernel (MKTD3-system): program/mktd3/kernel/dependent_eval.ML, program/mktd3/kernel/dependent_typechecker.ML
+    - Dependent Type Kernel (MKTD3-system): program/mktd3/kernel/
 
   INVARIANT:
     "Every theorem should have at least a mock (or a plan) of proof which your
@@ -16330,7 +16422,7 @@ end;
    repository root and from program/. *)
 fun mktd3Path (dir : string) (file : string) : string =
   case List.find (fn d => OS.FileSys.access (d ^ file, []))
-         ["mktd3/" ^ dir ^ "/", "program/mktd3/" ^ dir ^ "/", "/botworkspace/set_theory_prover/program/mktd3/" ^ dir ^ "/"] of
+         ["mktd3/" ^ dir ^ "/", "program/mktd3/" ^ dir ^ "/"] of
     SOME d => d ^ file
   | NONE => raise Fail ("file not found: mktd3/" ^ dir ^ "/" ^ file);
 
@@ -16339,20 +16431,20 @@ struct
   open LibraryBase
 
   (* The entries of the library: sections and theorems, in the order of checking. *)
-  val libraryEntries : NbgTermLayer.Entry list = NbgTermLayer.readEntries TheorySource.library
+  val libraryEntries : KernelTermReader.Entry list = KernelTermReader.readEntries TheorySource.library
   (* the symbols of the kernel, then the symbols and axioms of the library in the order of its files *)
   val globalTheoremContext : Context =
     LibraryBase.globalTheoremContext @
-    List.mapPartial (fn NbgTermLayer.Definition { name, definition, ... } => SOME (name, DependentTypeChecker.definitionType definition)
-                      | NbgTermLayer.Constant c => SOME c
+    List.mapPartial (fn KernelTermReader.Definition { name, definition, ... } => SOME (name, DependentTypeChecker.definitionType definition)
+                      | KernelTermReader.Constant c => SOME c
                       | _ => NONE) libraryEntries
   (* every abbreviation of the library is of the kind it is declared (decision mktd3/no-repetition) *)
-  val _ = NbgTermLayer.checkAbbreviations LibraryBase.globalTheoremContext libraryEntries
+  val _ = KernelTermReader.checkAbbreviations LibraryBase.globalTheoremContext libraryEntries
 
   (* [WHY] A record's number is its position (PLAN 11: positions are generated). *)
   val allTheorems : TheoremRecord list =
     let
-      val theorems = List.mapPartial (fn NbgTermLayer.Theorem th => SOME th | _ => NONE) libraryEntries
+      val theorems = List.mapPartial (fn KernelTermReader.Theorem th => SOME th | _ => NONE) libraryEntries
     in
       ListPair.map (fn ({ name, statement, proof, ... }, i) =>
                       { id = i, name = name, statement = statement, proofProgram = proof })
@@ -16700,12 +16792,12 @@ struct
   (* [WHY] A constant or axiom of a theory file is an assumption, whatever its name: it must be a row of one of the
      tables or a primitive symbol, so that no file can assume anything that the reports do not show. *)
   val _ =
-    case List.filter (fn NbgTermLayer.Constant (n, _) =>
+    case List.filter (fn KernelTermReader.Constant (n, _) =>
                              postulateClass n = NONE andalso not (List.exists (fn (m, _) => m = n) primitiveSymbols)
                        | _ => false) libraryEntries of
       [] => ()
     | bad => raise Fail ("The library declares constants that are in no table: " ^
-                         String.concatWith ", " (List.mapPartial (fn NbgTermLayer.Constant (n, _) => SOME n | _ => NONE) bad))
+                         String.concatWith ", " (List.mapPartial (fn KernelTermReader.Constant (n, _) => SOME n | _ => NONE) bad))
 
   val _ =
     case List.filter (fn (n, _, _) => not (List.exists (fn (m, _) => m = n) globalTheoremContext)) mktd3PostulateTable of
@@ -18124,9 +18216,9 @@ end;
 
 (*** END MODULE: experiments/lcf.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_compiler.ML ***)
+(*** BEGIN MODULE: mktd3/surface/proof_expressions.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_compiler.ML
+  set_theory_prover/program/mktd3/surface/proof_expressions.ML
   The Obelisk NBG Propositions-as-Types Compiler & Type Checker (Stages I & II).
   Architected & Implemented by Gemini 4 Argon.
 
@@ -18147,7 +18239,7 @@ end;
     - Successful compilation = Machine-Verified Mathematical Theorem.
 **)
 
-structure NBGCompiler =
+structure ProofExpressions =
 struct
 
   datatype TheoryLevel =
@@ -19051,197 +19143,158 @@ struct
     let val b = freshVar "b" (freeVarsTerm a)
     in TPi (b, ClassSort, TArrow (TIn (FVar b, a), TIn (CSucc (FVar b), a))) end
 
+  (* [WHY] #8509: the conversion of proof expressions is the one of the MKTD3 kernel, or weaker.
+     The kernel (dependent_definitions.ML and the theory files) defines some classes as terms, which
+     unfoldTerm unfolds, and the others by their members, which memberFormula lists: such a class
+     is no comprehension, and only a membership in it unfolds. The members of {x | phi} are
+     reached by EAxCompr alone, because unfolding them does not terminate for Russell's class.
+     tests/sml_slices/slice_ar_mktd3_unfolding.ML compares each unfolding with the kernel. *)
   fun unfoldTerm (t: Term) : Term =
     case t of
       Const "set1" => unfoldTerm (CSingleton CEmpty)
-    | Const "set2" => unfoldTerm (CUPair (CEmpty, Const "set1"))
+    | Const "set2" => unfoldTerm (CUPair (CEmpty, CSingleton CEmpty))
     | CEmpty => CKappa ("_u", TBottom)
     | CUniv => CKappa ("_u", TTop)
-    | CSingleton a =>
-        let val a' = unfoldTerm a
-            val v = freshVar "_u" (freeVarsTerm a')
-        in CKappa (v, TEq (FVar v, a')) end
-    | CUPair (a, b) =>
-        let val a' = unfoldTerm a
-            val b' = unfoldTerm b
-            val v = freshVar "_u" (unionVars (freeVarsTerm a') (freeVarsTerm b'))
-        in CKappa (v, TOr (TEq (FVar v, a'), TEq (FVar v, b'))) end
-    | COPair (a, b) =>
-        unfoldTerm (CUPair (CSingleton a, CUPair (a, b)))
-    | CBinUnion (a, b) =>
-        let val a' = unfoldTerm a
-            val b' = unfoldTerm b
-            val v = freshVar "_u" (unionVars (freeVarsTerm a') (freeVarsTerm b'))
-        in CKappa (v, TOr (TIn (FVar v, a'), TIn (FVar v, b'))) end
-    | CBinInter (a, b) =>
-        let val a' = unfoldTerm a
-            val b' = unfoldTerm b
-            val v = freshVar "_u" (unionVars (freeVarsTerm a') (freeVarsTerm b'))
-        in CKappa (v, TProd (TIn (FVar v, a'), TIn (FVar v, b'))) end
+    | COPair (a, b) => unfoldTerm (CUPair (CSingleton a, CUPair (a, b)))
+    | CSucc a => unfoldTerm (CBinUnion (a, CSingleton a))
     | CDiff (a, b) =>
-        let val a' = unfoldTerm a
-            val b' = unfoldTerm b
-            val v = freshVar "_u" (unionVars (freeVarsTerm a') (freeVarsTerm b'))
-        in CKappa (v, TProd (TIn (FVar v, a'), TArrow (TIn (FVar v, b'), TBottom))) end
-    | CUnion a =>
-        let val a' = unfoldTerm a
-            val x = freshVar "_x" (freeVarsTerm a')
-            val y = freshVar "_y" (unionVars [x] (freeVarsTerm a'))
-        in CKappa (x, TSigma (y, ClassSort, TProd (TIn (FVar x, FVar y), TIn (FVar y, a')))) end
-    | CInter a =>
-        let val a' = unfoldTerm a
-            val x = freshVar "_x" (freeVarsTerm a')
-            val y = freshVar "_y" (unionVars [x] (freeVarsTerm a'))
-        in CKappa (x, TPi (y, ClassSort, TArrow (TIn (FVar y, a'), TIn (FVar x, FVar y)))) end
-    | CPower a =>
-        let val a' = unfoldTerm a
-            val x = freshVar "_x" (freeVarsTerm a')
-        in CKappa (x, unfoldType (TSub (FVar x, a'))) end
-    | CSucc a =>
-        unfoldTerm (CBinUnion (a, CSingleton a))
-    | CKappa (x, phi) => CKappa (x, unfoldType phi)
-    | CEps (x, phi) => CEps (x, unfoldType phi)
-    | CIota (x, phi) => CIota (x, unfoldType phi)
+        let val d = freshVar "_d" (unionVars (freeVarsTerm a) (freeVarsTerm b))
+        in CKappa (d, unfoldType (TProd (TIn (FVar d, a), TNeg (TIn (FVar d, b))))) end
+    | CPr1 p => unfoldTerm (Fn ("pr", [Const "set1", p]))
+    | CPr2 p => unfoldTerm (Fn ("pr", [Const "set2", p]))
     | Fn ("Image", [f, domain]) =>
         let val avoid = unionVars (freeVarsTerm f) (freeVarsTerm domain)
             val x = freshVar "x" avoid
             val y = freshVar "y" (x :: avoid)
-        in CKappa (y, TSigma (x, ClassSort, TProd (TIn (FVar x, unfoldTerm domain),
-             TEq (Fn ("ValOf", [unfoldTerm f, FVar x]), FVar y)))) end
+        in CKappa (y, unfoldType (TSigma (x, ClassSort, TProd (TIn (FVar x, domain),
+             TEq (Fn ("ValOf", [f, FVar x]), FVar y))))) end
     | Fn ("pr", [tag, graph]) =>
         let val a = freshVar "_a" (unionVars (freeVarsTerm tag) (freeVarsTerm graph))
-        in CKappa (a, TIn (Fn ("TaggedElement", [FVar a, unfoldTerm tag]), unfoldTerm graph)) end
+        in CKappa (a, unfoldType (TIn (Fn ("TaggedElement", [FVar a, tag]), graph))) end
     | Fn (f, args) => Fn (f, List.map unfoldTerm args)
+    | CKappa (x, phi) => CKappa (x, unfoldType phi)
+    | CEps (x, phi) => CEps (x, unfoldType phi)
+    | CIota (x, phi) => CIota (x, unfoldType phi)
+    | CSingleton a => CSingleton (unfoldTerm a)
+    | CUPair (a, b) => CUPair (unfoldTerm a, unfoldTerm b)
     | CDOPair (a, b) => CDOPair (unfoldTerm a, unfoldTerm b)
-    | CPr1 p => unfoldTerm (Fn ("pr", [Const "set1", p]))
-    | CPr2 p => unfoldTerm (Fn ("pr", [Const "set2", p]))
-    | other => other
+    | CBinUnion (a, b) => CBinUnion (unfoldTerm a, unfoldTerm b)
+    | CBinInter (a, b) => CBinInter (unfoldTerm a, unfoldTerm b)
+    | CUnion a => CUnion (unfoldTerm a)
+    | CInter a => CInter (unfoldTerm a)
+    | CPower a => CPower (unfoldTerm a)
+    | Const _ => t
+    | BVar _ => t
+    | FVar _ => t
+    | COmega => t
+    | COn => t
+
+  (* The formula that z in K stands for, if K is defined by its members. The memberships in it are
+     memberships in smaller terms, so unfolding them ends. *)
+  and memberFormula (z: Term, class: Term) : Type option =
+    let val y = freshVar "_y" (unionVars (freeVarsTerm z) (freeVarsTerm class))
+    in
+      case class of
+        CBinUnion (a, b) => SOME (TOr (TIn (z, a), TIn (z, b)))
+      | CBinInter (a, b) => SOME (TProd (TIn (z, a), TIn (z, b)))
+      | CSingleton a => SOME (TProd (TSet a, TEq (z, a)))
+      | CUPair (a, b) => SOME (TProd (TSet z, TOr (TEq (z, a), TEq (z, b))))
+      | CUnion a => SOME (TSigma (y, ClassSort, TProd (TIn (FVar y, a), TIn (z, FVar y))))
+      | CInter a => SOME (TProd (TSet z, TPi (y, ClassSort, TArrow (TIn (FVar y, a), TIn (z, FVar y)))))
+      | CPower a => SOME (TProd (TSet z, TSub (z, a)))
+      | _ => NONE
+    end
+
+  (* What a predicate is defined as, one step; NONE for the connectives and the primitive formulas.
+     The formulas are those of the theory files, with their order of conjuncts and quantifiers. *)
+  and predicateDefinition (ty: Type) : Type option =
+    let
+      fun class (x, body) = TPi (x, ClassSort, body)
+      fun some (x, body) = TSigma (x, ClassSort, body)
+      fun away base terms = freshVar base (List.concat (List.map freeVarsTerm terms))
+      fun edge f x y = TIn (CDOPair (FVar x, FVar y), f)
+      fun injective f =
+        let val x = away "_x" [f] and u = away "_u" [f] and y = away "_y" [f]
+        in class (y, class (x, class (u, TArrow (edge f x y, TArrow (edge f u y, TEq (FVar x, FVar u)))))) end
+    in
+      case ty of
+        TNeg a => SOME (TArrow (a, TBottom))
+      | TIff (a, b) => SOME (TProd (TArrow (a, b), TArrow (b, a)))
+      | TProper a => SOME (TNeg (TSet a))
+      | TSub (a, b) =>
+          let val z = away "_z" [a, b] in SOME (class (z, TArrow (TIn (FVar z, a), TIn (FVar z, b)))) end
+      | TTrans a =>
+          let val y = away "_y" [a] in SOME (class (y, TArrow (TIn (FVar y, a), TSub (FVar y, a)))) end
+      | TOrd a =>
+          let val y = away "_y" [a]
+          in SOME (TProd (TTrans a, class (y, TArrow (TIn (FVar y, a), TTrans (FVar y))))) end
+      | TInd a => SOME (TProd (TIn (CEmpty, a), successorClosure a))
+      | TLimitOrd a => SOME (TProd (TOrd a, successorClosure a))
+      | TNonemptyLimitOrd a => SOME (TProd (TLimitOrd a, TNeg (TEq (a, CEmpty))))
+      | TFamily (r, f, g, d) =>
+          let val domain = case d of SOME a => a | NONE => Fn ("Dom", [g])
+              val i = away "x" [f, g, domain]
+              val fi = Fn ("ValOf", [f, FVar i]) and gi = Fn ("ValOf", [g, FVar i])
+              val compare = case r of FamilyEqual => TEq (fi, gi) | FamilyMember => TIn (fi, gi)
+          in SOME (class (i, TArrow (TIn (FVar i, domain), compare))) end
+      | THereditary u =>
+          let val b = away "_B" [u] and x = away "_X" [u]
+          in SOME (class (b, class (x,
+               TArrow (TProd (TSub (FVar b, FVar x), TIn (FVar x, u)), TIn (FVar b, u))))) end
+      | TPowerful u =>
+          let val b = away "_B" [u]
+          in SOME (class (b, TArrow (TIn (FVar b, u), TIn (CPower (FVar b), u)))) end
+      | TPairful u =>
+          let val a = away "_A" [u] and b = away "_B" [u]
+          in SOME (class (a, class (b,
+               TArrow (TProd (TIn (FVar a, u), TIn (FVar b, u)), TIn (CUPair (FVar a, FVar b), u))))) end
+      | TTight u =>
+          let val b = away "_B" [u]
+          in SOME (class (b, TArrow (TSub (FVar b, u),
+               TIff (TNeg (TIn (FVar b, u)), TNeg (TCardLess (FVar b, u)))))) end
+      | TClassPreuniverse u =>
+          SOME (TProd (TTrans u, TProd (THereditary u, TProd (TPowerful u, TProd (TPairful u, TTight u)))))
+      | TClassUniverse u => SOME (TProd (TIn (COmega, u), TClassPreuniverse u))
+      | TUniverse u => SOME (TProd (TClassUniverse u, TSet u))
+      | TFunc (f, a, b) =>
+          let
+            val avoid = [f, a, b]
+            val x = away "_x" avoid and y = away "_y" avoid and z = away "_z" avoid and p = away "_p" avoid
+            val single = class (x, class (y, class (z,
+              TArrow (TProd (edge f x y, edge f x z), TEq (FVar y, FVar z)))))
+            val pairs = class (p, TArrow (TIn (FVar p, f),
+              some (x, TProd (TIn (FVar x, a),
+                some (y, TProd (TIn (FVar y, b), TEq (FVar p, CDOPair (FVar x, FVar y))))))))
+            val total = class (x, TArrow (TIn (FVar x, a), some (y, TProd (TIn (FVar y, b), edge f x y))))
+          in SOME (TProd (single, TProd (pairs, total))) end
+      | TInjective (f, a, b) =>
+          SOME (TProd (TFunc (f, a, b), TProd (TFunc (f, Fn ("Dom", [f]), CUniv), injective f)))
+      | TCardLessEq (a, b) =>
+          let val g = away "_g" [a, b]
+          in SOME (some (g, TProd (TFunc (FVar g, a, b), injective (FVar g)))) end
+      | TCardLess (a, b) => SOME (TNeg (TCardLessEq (b, a)))
+      | _ => NONE
+    end
 
   and unfoldType (ty: Type) : Type =
-    case ty of
-      TProp => TProp
-    | TIn (a, b) => TIn (unfoldTerm a, unfoldTerm b)
-    | TEq (a, b) => TEq (unfoldTerm a, unfoldTerm b)
-    | TSet a => TSet (unfoldTerm a)
-    | TSub (a, b) =>
-        let val a' = unfoldTerm a
-            val b' = unfoldTerm b
-            val z = freshVar "_z" (unionVars (freeVarsTerm a') (freeVarsTerm b'))
-        in TPi (z, ClassSort, TArrow (TIn (FVar z, a'), TIn (FVar z, b'))) end
-    | TProper a =>
-        TArrow (TSet (unfoldTerm a), TBottom)
-    | TTrans a =>
-        let val a' = unfoldTerm a
-            val y = freshVar "_y" (freeVarsTerm a')
-        in TPi (y, ClassSort, TArrow (TIn (FVar y, a'), unfoldType (TSub (FVar y, a')))) end
-    | TFamily (r,f,g,d) =>
-        let val domain = case d of SOME a => a | NONE => Fn ("Dom",[g])
-            val i = freshVar "x" (freeVarsTerm f @ freeVarsTerm g @ freeVarsTerm domain)
-            val fx = Fn ("ValOf",[f,FVar i]) and gx = Fn ("ValOf",[g,FVar i])
-            val compare = case r of FamilyEqual => TEq (fx,gx) | FamilyMember => TIn (fx,gx)
-        in unfoldType (TPi (i,ClassSort,TArrow (TIn (FVar i,domain),compare))) end
-    | TLimitOrd a => unfoldType (TProd (TOrd a, successorClosure a))
-    | TNonemptyLimitOrd a => unfoldType (TProd (TLimitOrd a, TArrow (TEq (a, CEmpty), TBottom)))
-    | TClassPreuniverse u => unfoldType (TProd (TTrans u, TProd (THereditary u,
-          TProd (TPowerful u, TProd (TPairful u, TTight u)))))
-    | TOrd a =>
-        let val a' = unfoldTerm a
-            val y = freshVar "_y" (freeVarsTerm a')
-        in TProd (unfoldType (TTrans a'), TPi (y, ClassSort, TArrow (TIn (FVar y, a'), unfoldType (TTrans (FVar y))))) end
-    | TInd a =>
-        let val a' = unfoldTerm a
-            val y = freshVar "_y" (freeVarsTerm a')
-        in TProd (
-             TIn (unfoldTerm CEmpty, a'),
-             TPi (y, ClassSort, TArrow (TIn (FVar y, a'), TIn (unfoldTerm (CSucc (FVar y)), a')))
-           )
-        end
-    | THereditary a =>
-        let val a' = unfoldTerm a
-            val b = freshVar "_B" (freeVarsTerm a')
-            val x = freshVar "_X" (unionVars [b] (freeVarsTerm a'))
-        in TPi (b, ClassSort,
-             TPi (x, ClassSort,
-               TArrow (
-                 TProd (unfoldType (TSub (FVar b, FVar x)), TIn (FVar x, a')),
-                 TIn (FVar b, a')
-               )))
-        end
-    | TPowerful u =>
-        let val u' = unfoldTerm u
-            val b = freshVar "_B" (freeVarsTerm u')
-        in TPi (b, ClassSort,
-             TArrow (
-               TIn (FVar b, u'),
-               TIn (unfoldTerm (CPower (FVar b)), u')
-             ))
-        end
-    | TPairful u =>
-        let val u' = unfoldTerm u
-            val a = freshVar "_A" (freeVarsTerm u')
-            val b = freshVar "_B" (unionVars [a] (freeVarsTerm u'))
-        in TPi (a, ClassSort,
-             TPi (b, ClassSort,
-               TArrow (
-                 TProd (TIn (FVar a, u'), TIn (FVar b, u')),
-                 TIn (unfoldTerm (CUPair (FVar a, FVar b)), u')
-               )))
-        end
-    | TTight u =>
-        let val u' = unfoldTerm u
-            val b = freshVar "_B" (freeVarsTerm u')
-        in TPi (b, ClassSort,
-             TArrow (
-               unfoldType (TSub (FVar b, u')),
-               unfoldType (
-                 TIff (
-                   TArrow (TIn (FVar b, u'), TBottom),
-                   TArrow (TCardLess (FVar b, u'), TBottom)
-                 )
-               )))
-        end
-    | TCardLess (a, b) => unfoldType (TNeg (TCardLessEq (b,a)))
-    | TCardLessEq (a, b) =>
-        let val g = freshVar "_g" (unionVars (freeVarsTerm a) (freeVarsTerm b))
-        in unfoldType (TSigma (g, ClassSort, TInjective (FVar g,a,b))) end
-    | TUniverse u => unfoldType (TProd (TClassUniverse u, TSet u))
-    | TClassUniverse u => unfoldType (TProd (TIn (COmega, u), TClassPreuniverse u))
-    | TFunc (f, a, b) =>
-        let
-          val f' = unfoldTerm f and a' = unfoldTerm a and b' = unfoldTerm b
-          val avoid = freeVarsTerm f' @ freeVarsTerm a' @ freeVarsTerm b'
-          val x = freshVar "_x" avoid and y = freshVar "_y" avoid
-          val z = freshVar "_z" avoid and p = freshVar "_p" avoid
-          fun edge i j = TIn (CDOPair (FVar i,FVar j), f')
-          val single = TPi (x, ClassSort, TPi (y, ClassSort, TPi (z, ClassSort,
-            TArrow (TProd (edge x y, edge x z), TEq (FVar y,FVar z)))))
-          val pairs = TPi (p, ClassSort, TArrow (TIn (FVar p,f'), TSigma (x, ClassSort,
-            TProd (TIn (FVar x,a'), TSigma (y, ClassSort, TProd (TIn (FVar y,b'), TEq (FVar p, CDOPair (FVar x,FVar y))))))))
-          val total = TPi (x, ClassSort, TArrow (TIn (FVar x,a'), TSigma (y, ClassSort,
-            TProd (TIn (FVar y,b'), edge x y))))
-        in TProd (single,TProd (pairs,total)) end
-    | TInjective (f, a, b) =>
-        let
-          val f' = unfoldTerm f
-          val avoid = freeVarsTerm f'
-          val x = freshVar "_x" avoid and u = freshVar "_u" avoid and y = freshVar "_y" avoid
-          fun edge i = TIn (CDOPair (FVar i,FVar y),f')
-          val injective = TPi (x, ClassSort, TPi (u, ClassSort, TPi (y, ClassSort,
-            TArrow (edge x,TArrow (edge u,TEq (FVar x,FVar u))))))
-          val onDomain = unfoldType (TFunc (f', Fn ("Dom",[f']), CUniv))
-        in TProd (unfoldType (TFunc (f,a,b)), TProd (onDomain,injective)) end
-    | TArrow (a, b) => TArrow (unfoldType a, unfoldType b)
-    | TProd (a, b) => TProd (unfoldType a, unfoldType b)
-    | TOr (a, b) => TOr (unfoldType a, unfoldType b)
-    | TBottom => TBottom
-    | TTop => TTop
-    | TNeg a => TArrow (unfoldType a, TBottom)
-    | TIff (a, b) =>
-        let val a' = unfoldType a
-            val b' = unfoldType b
-        in TProd (TArrow (a', b'), TArrow (b', a')) end
-    | TPi (x, s, body) => TPi (x, s, unfoldType body)
-    | TSigma (x, s, body) => TSigma (x, s, unfoldType body)
+    case predicateDefinition ty of
+      SOME definition => unfoldType definition
+    | NONE =>
+        case ty of
+          TIn (z, class) =>
+            let val class' = unfoldTerm class
+            in case memberFormula (z, class') of
+                 SOME phi => unfoldType phi
+               | NONE => TIn (unfoldTerm z, class')
+            end
+        | TEq (a, b) => TEq (unfoldTerm a, unfoldTerm b)
+        | TSet a => TSet (unfoldTerm a)
+        | TArrow (a, b) => TArrow (unfoldType a, unfoldType b)
+        | TProd (a, b) => TProd (unfoldType a, unfoldType b)
+        | TOr (a, b) => TOr (unfoldType a, unfoldType b)
+        | TPi (x, s, body) => TPi (x, s, unfoldType body)
+        | TSigma (x, s, body) => TSigma (x, s, unfoldType body)
+        | _ => ty   (* TProp, TBottom, TTop *)
 
   (* Sound Alpha-Equivalence on Terms and Types *)
   fun alphaEqTerm (t1: Term, t2: Term) : bool =
@@ -19325,27 +19378,9 @@ struct
         in alphaEqType (substTermInType x1 (FVar z) b1, substTermInType x2 (FVar z) b2) end
     | _ => false
 
-  (* [WHY] #8234: MKTD3 defines binary intersection and union by membership (DefMember in
-     mktd3/kernel/dependent_eval.ML): z in (X n Y) is definitionally (z in X) /\ (z in Y), and
-     z in (X u Y) is (z in X) \/ (z in Y). This rewrite gives NBG the same conversion, so a
-     proof that unfolds a membership this way passes both checkers. *)
-  fun memberType (ty: Type) : Type =
-    case ty of
-      TIn (a, CBinInter (x, y)) => TProd (memberType (TIn (a, x)), memberType (TIn (a, y)))
-    | TIn (a, CBinUnion (x, y)) => TOr (memberType (TIn (a, x)), memberType (TIn (a, y)))
-    | TArrow (a, b) => TArrow (memberType a, memberType b)
-    | TProd (a, b) => TProd (memberType a, memberType b)
-    | TOr (a, b) => TOr (memberType a, memberType b)
-    | TIff (a, b) => TIff (memberType a, memberType b)
-    | TNeg a => TNeg (memberType a)
-    | TPi (x, s, b) => TPi (x, s, memberType b)
-    | TSigma (x, s, b) => TSigma (x, s, memberType b)
-    | _ => ty
-
   (* Definitional + Alpha Equivalence *)
   fun convType (t1: Type, t2: Type) : bool =
-    alphaEqType (t1, t2) orelse alphaEqType (unfoldType t1, unfoldType t2) orelse
-    alphaEqType (unfoldType (memberType t1), unfoldType (memberType t2))
+    alphaEqType (t1, t2) orelse alphaEqType (unfoldType t1, unfoldType t2)
 
   (* Syntactic / Alpha equality for types (fixing the bound-variable bug) *)
   fun eqType (t1: Type, t2: Type) : bool =
@@ -19446,20 +19481,6 @@ struct
       )
     )
 
-  val axPairing : Type =
-    TPi ("x", SetSort,
-      TPi ("y", SetSort,
-        TSigma ("p", SetSort,
-          TPi ("z", SetSort,
-            TProd (
-              TArrow (TIn (FVar "z", FVar "p"), TOr (TEq (FVar "z", FVar "x"), TEq (FVar "z", FVar "y"))),
-              TArrow (TOr (TEq (FVar "z", FVar "x"), TEq (FVar "z", FVar "y")), TIn (FVar "z", FVar "p"))
-            )
-          )
-        )
-      )
-    )
-
   val axFoundation : Type =
     TPi ("X", ClassSort,
       TArrow (
@@ -19491,14 +19512,6 @@ struct
   val axInfinity : Type =
     TProd (TSet COmega, TInd COmega)
 
-  val axLimitationOfSize : Type =
-    TPi ("X", ClassSort,
-      TIff (
-        TProper (FVar "X"),
-        TSigma ("F", ClassSort, TInjective (FVar "F", CUniv, FVar "X"))
-      )
-    )
-
   val axDOPairSet : Type =
     TPi ("x", ClassSort,
       TPi ("y", ClassSort,
@@ -19519,15 +19532,14 @@ struct
       )
     )
 
-  (* Standard NBG Initial Context *)
+  (* The postulates a proof expression may cite. Each stands for a theorem of the MKTD3 library:
+     proof_expression_to_kernel.ML gives its proof and checks it when it is loaded. *)
   val initialNBGContext : Context = [
     ("axm_extensionality", axExtensionality),
-    ("pst_pairing", axPairing),
     ("pst_foundation", axFoundation),
     ("pst_union", axUnion),
     ("pst_power", axPower),
     ("pst_infinity", axInfinity),
-    ("pst_limitation_of_size", axLimitationOfSize),
     ("pst_dunaev_pair_set", axDOPairSet),
     ("pst_dunaev_pair_swap_set", axDOPairSwapSet)
   ]
@@ -20698,20 +20710,20 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_compiler.ML ***)
+(*** END MODULE: mktd3/surface/proof_expressions.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_tactics.ML ***)
+(*** BEGIN MODULE: mktd3/surface/proof_expression_tactics.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_tactics.ML
+  set_theory_prover/program/mktd3/surface/proof_expression_tactics.ML
   First-Order Tactic Combinators, Boolean Algebra & Dunaev Relational Algebra
-  built on top of `NBGCompiler` (Stages I & II).
+  built on top of `ProofExpressions` (Stages I & II).
   Architected & Implemented by Gemini 4 Argon (Ticket TKT-625).
 **)
 
-structure NBGTactics =
+structure ProofExpressionTactics =
 struct
 
-  open NBGCompiler
+  open ProofExpressions
 
   (* ========================================================================= *)
   (* 1. Tactical Proof-Building Combinators                                    *)
@@ -20732,6 +20744,22 @@ struct
   (* Construct an instance of NBG comprehension schema z in {x | phi} <-> (Set(z) /\ phi[x:=z]) *)
   fun proveFromComprehension (x: string) (phi: Type) (z: Term) : Expr =
     EAxCompr (x, phi, z)
+
+  (* Membership in a class that is defined by its members (ProofExpressions.memberFormula): from a proof
+     of z in K a proof of the defining formula, and back. A comprehension {x | phi} is no such
+     class; its members are reached by EAxCompr. *)
+  fun elimMember (z: Term, class: Term) (prf: Expr) : Expr =
+    case memberFormula (z, class) of
+      SOME phi => EUnfold (prf, phi)
+    | NONE => raise TypeError ("elimMember: " ^ termToString class ^ " is not defined by its members")
+  fun introMember (z: Term, class: Term) (prf: Expr) : Expr = EFold (prf, TIn (z, class))
+
+  (* Inclusion: from the proof, for a variable z and a proof of z in A, that z in B *)
+  fun introSub (z: string, h: string) (a: Term, b: Term) (body: Expr) : Expr =
+    EFold (ETLam (z, ClassSort, ELam (h, TIn (FVar z, a), body)), TSub (a, b))
+  fun elimSub (a: Term, b: Term) (sub: Expr) (z: Term) (hIn: Expr) : Expr =
+    let val v = freshVar "z" (unionVars (freeVarsTerm a) (freeVarsTerm b))
+    in EApp (ETApp (EUnfold (sub, TPi (v, ClassSort, TArrow (TIn (FVar v, a), TIn (FVar v, b)))), z), hIn) end
 
   (* ========================================================================= *)
   (* 2. Biconditional & De Morgan Algebra Combinators                          *)
@@ -20950,542 +20978,166 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_tactics.ML ***)
+(*** END MODULE: mktd3/surface/proof_expression_tactics.ML ***)
 
 (*** BEGIN MODULE: mktd3/nbg/nbg_set_algebra.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_set_algebra.ML
-  Standard Library NBG Set & Class Boolean Algebra Lemmas (Stage I Predicative).
-  Architected & Implemented by Gemini 4 Argon (Ticket TKT-025).
-
-  Verified by NBGCompiler.typeCheck [].
+  Boolean algebra of classes: laws of intersection, union and inclusion as proof expressions.
+  Membership in A n B and A u B unfolds to its defining formula (ProofExpressionTactics.elimMember).
 **)
 
 structure NBGSetAlgebra =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
 
-  (* ========================================================================= *)
-  (* 1. Idempotence of Binary Class Intersection                               *)
-  (*    forall A:Class. forall x:Class. x in (A n A) <-> x in A                *)
-  (* ========================================================================= *)
+  local
+    val a = FVar "A" and b = FVar "B" and c = FVar "C" and x = FVar "x" and z = FVar "z"
+    fun classes names = introAllVars (List.map (fn n => (n, ClassSort)) names)
+    (* x in K <-> x in L, from the proof of each direction under a hypothesis *)
+    fun sameMembers (k, l) (h1, fwd) (h2, bwd) =
+      EIffIntro (ELam (h1, TIn (x, k), fwd), ELam (h2, TIn (x, l), bwd))
+    fun fromEmpty (t, h) goal = EAbort (EApp (ETApp (proofEmptyClassNoElements, t), EVar h), goal)
+  in
+
+  (* x in (A n A) <-> x in A *)
   val proofInterIdemp : Expr =
-    introAllVars [("A", ClassSort), ("x", ClassSort)]
-      (let
-        val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "A"))
-        val interKappa = CKappa ("_u", interPhi)
-        val comprX = EAxCompr ("_u", interPhi, FVar "x")
-        val fwd =
-          ELam ("hInInter", TIn (FVar "x", CBinInter (FVar "A", FVar "A")),
-            let
-              val unIn = EUnfold (EVar "hInInter", TIn (FVar "x", interKappa))
-              val unpacked = EApp (EFst comprX, unIn)
-            in
-              EFst (ESnd unpacked)
-            end)
-        val bwd =
-          ELam ("hInA", TIn (FVar "x", FVar "A"),
-            let
-              val hSetX = EApp (EAxHeredity (FVar "x", FVar "A"), EVar "hInA")
-              val pairInA = EPair (EVar "hInA", EVar "hInA")
-              val inKappa = EApp (ESnd comprX, EPair (hSetX, pairInA))
-            in
-              EFold (inKappa, TIn (FVar "x", CBinInter (FVar "A", FVar "A")))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let val k = CBinInter (a, a) in
+      classes ["A", "x"] (sameMembers (k, a)
+        ("h", EFst (elimMember (x, k) (EVar "h")))
+        ("hA", introMember (x, k) (EPair (EVar "hA", EVar "hA"))))
+    end
 
-  (* ========================================================================= *)
-  (* 2. Idempotence of Binary Class Union                                      *)
-  (*    forall A:Class. forall x:Class. x in (A u A) <-> x in A                *)
-  (* ========================================================================= *)
+  (* x in (A u A) <-> x in A *)
   val proofUnionIdemp : Expr =
-    introAllVars [("A", ClassSort), ("x", ClassSort)]
-      (let
-        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "A"))
-        val unionKappa = CKappa ("_u", unionPhi)
-        val comprX = EAxCompr ("_u", unionPhi, FVar "x")
-        val fwd =
-          ELam ("hInUnion", TIn (FVar "x", CBinUnion (FVar "A", FVar "A")),
-            let
-              val unIn = EUnfold (EVar "hInUnion", TIn (FVar "x", unionKappa))
-              val unpacked = EApp (EFst comprX, unIn)
-            in
-              ECase (ESnd unpacked, "hL", EVar "hL", "hR", EVar "hR")
-            end)
-        val bwd =
-          ELam ("hInA", TIn (FVar "x", FVar "A"),
-            let
-              val hSetX = EApp (EAxHeredity (FVar "x", FVar "A"), EVar "hInA")
-              val disjInA = EInl (EVar "hInA", TIn (FVar "x", FVar "A"))
-              val inKappa = EApp (ESnd comprX, EPair (hSetX, disjInA))
-            in
-              EFold (inKappa, TIn (FVar "x", CBinUnion (FVar "A", FVar "A")))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let val k = CBinUnion (a, a) in
+      classes ["A", "x"] (sameMembers (k, a)
+        ("h", ECase (elimMember (x, k) (EVar "h"), "hL", EVar "hL", "hR", EVar "hR"))
+        ("hA", introMember (x, k) (EInl (EVar "hA", TIn (x, a)))))
+    end
 
-  (* ========================================================================= *)
-  (* 3. Binary Intersection Left Inclusion / Absorption                        *)
-  (*    forall A:Class. forall B:Class. (A n B) c= A                           *)
-  (* ========================================================================= *)
+  (* (A n B) c= A *)
   val proofInterSubLeft : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort)]
-      (let
-        val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val interKappa = CKappa ("_u", interPhi)
-        val comprZ = EAxCompr ("_u", interPhi, FVar "z")
-        val body =
-          ETLam ("z", ClassSort,
-            ELam ("hInInter", TIn (FVar "z", CBinInter (FVar "A", FVar "B")),
-              let
-                val unIn = EUnfold (EVar "hInInter", TIn (FVar "z", interKappa))
-                val unpacked = EApp (EFst comprZ, unIn)
-              in
-                EFst (ESnd unpacked)
-              end))
-      in
-        EFold (body, TSub (CBinInter (FVar "A", FVar "B"), FVar "A"))
-      end)
+    let val k = CBinInter (a, b) in
+      classes ["A", "B"] (introSub ("z", "h") (k, a) (EFst (elimMember (z, k) (EVar "h"))))
+    end
 
-  (* ========================================================================= *)
-  (* 4. Binary Intersection Right Inclusion / Absorption                       *)
-  (*    forall A:Class. forall B:Class. (A n B) c= B                           *)
-  (* ========================================================================= *)
+  (* (A n B) c= B *)
   val proofInterSubRight : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort)]
-      (let
-        val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val interKappa = CKappa ("_u", interPhi)
-        val comprZ = EAxCompr ("_u", interPhi, FVar "z")
-        val body =
-          ETLam ("z", ClassSort,
-            ELam ("hInInter", TIn (FVar "z", CBinInter (FVar "A", FVar "B")),
-              let
-                val unIn = EUnfold (EVar "hInInter", TIn (FVar "z", interKappa))
-                val unpacked = EApp (EFst comprZ, unIn)
-              in
-                ESnd (ESnd unpacked)
-              end))
-      in
-        EFold (body, TSub (CBinInter (FVar "A", FVar "B"), FVar "B"))
-      end)
+    let val k = CBinInter (a, b) in
+      classes ["A", "B"] (introSub ("z", "h") (k, b) (ESnd (elimMember (z, k) (EVar "h"))))
+    end
 
-  (* ========================================================================= *)
-  (* 5. Binary Union Left Inclusion / Absorption                               *)
-  (*    forall A:Class. forall B:Class. A c= (A u B)                           *)
-  (* ========================================================================= *)
+  (* A c= (A u B) *)
   val proofUnionSubLeft : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort)]
-      (let
-        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val comprZ = EAxCompr ("_u", unionPhi, FVar "z")
-        val body =
-          ETLam ("z", ClassSort,
-            ELam ("hInA", TIn (FVar "z", FVar "A"),
-              let
-                val hSetZ = EApp (EAxHeredity (FVar "z", FVar "A"), EVar "hInA")
-                val disj = EInl (EVar "hInA", TIn (FVar "z", FVar "B"))
-                val inKappa = EApp (ESnd comprZ, EPair (hSetZ, disj))
-              in
-                EFold (inKappa, TIn (FVar "z", CBinUnion (FVar "A", FVar "B")))
-              end))
-      in
-        EFold (body, TSub (FVar "A", CBinUnion (FVar "A", FVar "B")))
-      end)
+    let val k = CBinUnion (a, b) in
+      classes ["A", "B"] (introSub ("z", "hA") (a, k) (introMember (z, k) (EInl (EVar "hA", TIn (z, b)))))
+    end
 
-  (* ========================================================================= *)
-  (* 6. Binary Union Right Inclusion / Absorption                              *)
-  (*    forall A:Class. forall B:Class. B c= (A u B)                           *)
-  (* ========================================================================= *)
+  (* B c= (A u B) *)
   val proofUnionSubRight : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort)]
-      (let
-        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val comprZ = EAxCompr ("_u", unionPhi, FVar "z")
-        val body =
-          ETLam ("z", ClassSort,
-            ELam ("hInB", TIn (FVar "z", FVar "B"),
-              let
-                val hSetZ = EApp (EAxHeredity (FVar "z", FVar "B"), EVar "hInB")
-                val disj = EInr (EVar "hInB", TIn (FVar "z", FVar "A"))
-                val inKappa = EApp (ESnd comprZ, EPair (hSetZ, disj))
-              in
-                EFold (inKappa, TIn (FVar "z", CBinUnion (FVar "A", FVar "B")))
-              end))
-      in
-        EFold (body, TSub (FVar "B", CBinUnion (FVar "A", FVar "B")))
-      end)
+    let val k = CBinUnion (a, b) in
+      classes ["A", "B"] (introSub ("z", "hB") (b, k) (introMember (z, k) (EInr (EVar "hB", TIn (z, a)))))
+    end
 
-  (* ========================================================================= *)
-  (* 7. Empty Class Intersection Absorption                                    *)
-  (*    forall A:Class. forall x:Class. x in (A n 0) -> _|_                    *)
-  (* ========================================================================= *)
+  (* x in (A n 0) -> _|_ *)
   val proofInterEmptyRight : Expr =
-    introAllVars [("A", ClassSort), ("x", ClassSort)]
-      (let
-        val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", CEmpty))
-        val interKappa = CKappa ("_u", interPhi)
-        val comprX = EAxCompr ("_u", interPhi, FVar "x")
-      in
-        ELam ("hInInter", TIn (FVar "x", CBinInter (FVar "A", CEmpty)),
-          let
-            val unIn = EUnfold (EVar "hInInter", TIn (FVar "x", interKappa))
-            val unpacked = EApp (EFst comprX, unIn)
-            val hInEmpty = ESnd (ESnd unpacked)
-          in
-            EApp (ETApp (proofEmptyClassNoElements, FVar "x"), hInEmpty)
-          end)
-      end)
+    let val k = CBinInter (a, CEmpty) in
+      classes ["A", "x"] (ELam ("h", TIn (x, k),
+        EApp (ETApp (proofEmptyClassNoElements, x), ESnd (elimMember (x, k) (EVar "h")))))
+    end
 
-  (* ========================================================================= *)
-  (* 8. Empty Class Union Identity                                             *)
-  (*    forall A:Class. forall x:Class. x in (A u 0) <-> x in A                *)
-  (* ========================================================================= *)
+  (* x in (A u 0) <-> x in A *)
   val proofUnionEmptyRight : Expr =
-    introAllVars [("A", ClassSort), ("x", ClassSort)]
-      (let
-        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", CEmpty))
-        val unionKappa = CKappa ("_u", unionPhi)
-        val comprX = EAxCompr ("_u", unionPhi, FVar "x")
-        val fwd =
-          ELam ("hInUnion", TIn (FVar "x", CBinUnion (FVar "A", CEmpty)),
-            let
-              val unIn = EUnfold (EVar "hInUnion", TIn (FVar "x", unionKappa))
-              val unpacked = EApp (EFst comprX, unIn)
-              val absR = EAbort (EApp (ETApp (proofEmptyClassNoElements, FVar "x"), EVar "hR"), TIn (FVar "x", FVar "A"))
-            in
-              ECase (ESnd unpacked, "hL", EVar "hL", "hR", absR)
-            end)
-        val bwd =
-          ELam ("hInA", TIn (FVar "x", FVar "A"),
-            let
-              val hSetX = EApp (EAxHeredity (FVar "x", FVar "A"), EVar "hInA")
-              val disjInA = EInl (EVar "hInA", TIn (FVar "x", CEmpty))
-              val inKappa = EApp (ESnd comprX, EPair (hSetX, disjInA))
-            in
-              EFold (inKappa, TIn (FVar "x", CBinUnion (FVar "A", CEmpty)))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let val k = CBinUnion (a, CEmpty) in
+      classes ["A", "x"] (sameMembers (k, a)
+        ("h", ECase (elimMember (x, k) (EVar "h"), "hL", EVar "hL", "hR", fromEmpty (x, "hR") (TIn (x, a))))
+        ("hA", introMember (x, k) (EInl (EVar "hA", TIn (x, CEmpty)))))
+    end
 
-  (* ========================================================================= *)
-  (* 9. Binary Class Intersection Commutativity                                *)
-  (*    forall A:Class. forall B:Class. forall x:Class.                        *)
-  (*      x in (A n B) <-> x in (B n A)                                        *)
-  (* ========================================================================= *)
+  (* x in (A n B) <-> x in (B n A) *)
   val proofInterComm : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort)]
-      (let
-        val interPhiAB = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val interPhiBA = TProd (TIn (FVar "_u", FVar "B"), TIn (FVar "_u", FVar "A"))
-        val comprAB = EAxCompr ("_u", interPhiAB, FVar "x")
-        val comprBA = EAxCompr ("_u", interPhiBA, FVar "x")
-        val fwd =
-          ELam ("hInAB", TIn (FVar "x", CBinInter (FVar "A", FVar "B")),
-            let
-              val unIn = EUnfold (EVar "hInAB", TIn (FVar "x", CKappa ("_u", interPhiAB)))
-              val unpacked = EApp (EFst comprAB, unIn)
-              val hSet = EFst unpacked
-              val hAB = ESnd unpacked
-              val hBA = EPair (ESnd hAB, EFst hAB)
-              val inKappaBA = EApp (ESnd comprBA, EPair (hSet, hBA))
-            in
-              EFold (inKappaBA, TIn (FVar "x", CBinInter (FVar "B", FVar "A")))
-            end)
-        val bwd =
-          ELam ("hInBA", TIn (FVar "x", CBinInter (FVar "B", FVar "A")),
-            let
-              val unIn = EUnfold (EVar "hInBA", TIn (FVar "x", CKappa ("_u", interPhiBA)))
-              val unpacked = EApp (EFst comprBA, unIn)
-              val hSet = EFst unpacked
-              val hBA = ESnd unpacked
-              val hAB = EPair (ESnd hBA, EFst hBA)
-              val inKappaAB = EApp (ESnd comprAB, EPair (hSet, hAB))
-            in
-              EFold (inKappaAB, TIn (FVar "x", CBinInter (FVar "A", FVar "B")))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let
+      val ab = CBinInter (a, b) and ba = CBinInter (b, a)
+      fun swap (k, l) h =
+        let val both = elimMember (x, k) (EVar h) in introMember (x, l) (EPair (ESnd both, EFst both)) end
+    in
+      classes ["A", "B", "x"] (sameMembers (ab, ba) ("hAB", swap (ab, ba) "hAB") ("hBA", swap (ba, ab) "hBA"))
+    end
 
-  (* ========================================================================= *)
-  (* 10. Binary Class Union Commutativity                                      *)
-  (*     forall A:Class. forall B:Class. forall x:Class.                       *)
-  (*       x in (A u B) <-> x in (B u A)                                       *)
-  (* ========================================================================= *)
+  (* x in (A u B) <-> x in (B u A) *)
   val proofUnionComm : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort)]
-      (let
-        val unionPhiAB = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val unionPhiBA = TOr (TIn (FVar "_u", FVar "B"), TIn (FVar "_u", FVar "A"))
-        val comprAB = EAxCompr ("_u", unionPhiAB, FVar "x")
-        val comprBA = EAxCompr ("_u", unionPhiBA, FVar "x")
-        val fwd =
-          ELam ("hInAB", TIn (FVar "x", CBinUnion (FVar "A", FVar "B")),
-            let
-              val unIn = EUnfold (EVar "hInAB", TIn (FVar "x", CKappa ("_u", unionPhiAB)))
-              val unpacked = EApp (EFst comprAB, unIn)
-              val hSet = EFst unpacked
-              val hAB = ESnd unpacked
-              val swapped = ECase (hAB, "hA", EInr (EVar "hA", TIn (FVar "x", FVar "B")),
-                                        "hB", EInl (EVar "hB", TIn (FVar "x", FVar "A")))
-              val inKappaBA = EApp (ESnd comprBA, EPair (hSet, swapped))
-            in
-              EFold (inKappaBA, TIn (FVar "x", CBinUnion (FVar "B", FVar "A")))
-            end)
-        val bwd =
-          ELam ("hInBA", TIn (FVar "x", CBinUnion (FVar "B", FVar "A")),
-            let
-              val unIn = EUnfold (EVar "hInBA", TIn (FVar "x", CKappa ("_u", unionPhiBA)))
-              val unpacked = EApp (EFst comprBA, unIn)
-              val hSet = EFst unpacked
-              val hBA = ESnd unpacked
-              val swapped = ECase (hBA, "hB", EInr (EVar "hB", TIn (FVar "x", FVar "A")),
-                                        "hA", EInl (EVar "hA", TIn (FVar "x", FVar "B")))
-              val inKappaAB = EApp (ESnd comprAB, EPair (hSet, swapped))
-            in
-              EFold (inKappaAB, TIn (FVar "x", CBinUnion (FVar "A", FVar "B")))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let
+      val ab = CBinUnion (a, b) and ba = CBinUnion (b, a)
+      fun swap (k, l) (p, q) h =   (* K is P u Q, L is Q u P *)
+        introMember (x, l) (ECase (elimMember (x, k) (EVar h),
+          "hP", EInr (EVar "hP", TIn (x, q)), "hQ", EInl (EVar "hQ", TIn (x, p))))
+    in
+      classes ["A", "B", "x"]
+        (sameMembers (ab, ba) ("hAB", swap (ab, ba) (a, b) "hAB") ("hBA", swap (ba, ab) (b, a) "hBA"))
+    end
 
-  (* ========================================================================= *)
-  (* 11. Empty Class Left Intersection Absorption                              *)
-  (*     forall A:Class. forall x:Class. x in (0 n A) -> _|_                   *)
-  (* ========================================================================= *)
+  (* x in (0 n A) -> _|_ *)
   val proofInterEmptyLeft : Expr =
-    introAllVars [("A", ClassSort), ("x", ClassSort)]
-      (let
-        val interPhi = TProd (TIn (FVar "_u", CEmpty), TIn (FVar "_u", FVar "A"))
-        val interKappa = CKappa ("_u", interPhi)
-        val comprX = EAxCompr ("_u", interPhi, FVar "x")
-      in
-        ELam ("hInInter", TIn (FVar "x", CBinInter (CEmpty, FVar "A")),
-          let
-            val unIn = EUnfold (EVar "hInInter", TIn (FVar "x", interKappa))
-            val unpacked = EApp (EFst comprX, unIn)
-            val hInEmpty = EFst (ESnd unpacked)
-          in
-            EApp (ETApp (proofEmptyClassNoElements, FVar "x"), hInEmpty)
-          end)
-      end)
+    let val k = CBinInter (CEmpty, a) in
+      classes ["A", "x"] (ELam ("h", TIn (x, k),
+        EApp (ETApp (proofEmptyClassNoElements, x), EFst (elimMember (x, k) (EVar "h")))))
+    end
 
-  (* ========================================================================= *)
-  (* 12. Empty Class Left Union Identity                                       *)
-  (*     forall A:Class. forall x:Class. x in (0 u A) <-> x in A               *)
-  (* ========================================================================= *)
+  (* x in (0 u A) <-> x in A *)
   val proofUnionEmptyLeft : Expr =
-    introAllVars [("A", ClassSort), ("x", ClassSort)]
-      (let
-        val unionPhi = TOr (TIn (FVar "_u", CEmpty), TIn (FVar "_u", FVar "A"))
-        val unionKappa = CKappa ("_u", unionPhi)
-        val comprX = EAxCompr ("_u", unionPhi, FVar "x")
-        val fwd =
-          ELam ("hInUnion", TIn (FVar "x", CBinUnion (CEmpty, FVar "A")),
-            let
-              val unIn = EUnfold (EVar "hInUnion", TIn (FVar "x", unionKappa))
-              val unpacked = EApp (EFst comprX, unIn)
-              val absL = EAbort (EApp (ETApp (proofEmptyClassNoElements, FVar "x"), EVar "hL"), TIn (FVar "x", FVar "A"))
-            in
-              ECase (ESnd unpacked, "hL", absL, "hR", EVar "hR")
-            end)
-        val bwd =
-          ELam ("hInA", TIn (FVar "x", FVar "A"),
-            let
-              val hSetX = EApp (EAxHeredity (FVar "x", FVar "A"), EVar "hInA")
-              val disjInA = EInr (EVar "hInA", TIn (FVar "x", CEmpty))
-              val inKappa = EApp (ESnd comprX, EPair (hSetX, disjInA))
-            in
-              EFold (inKappa, TIn (FVar "x", CBinUnion (CEmpty, FVar "A")))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let val k = CBinUnion (CEmpty, a) in
+      classes ["A", "x"] (sameMembers (k, a)
+        ("h", ECase (elimMember (x, k) (EVar "h"), "hL", fromEmpty (x, "hL") (TIn (x, a)), "hR", EVar "hR"))
+        ("hA", introMember (x, k) (EInr (EVar "hA", TIn (x, CEmpty)))))
+    end
 
-  (* ========================================================================= *)
-  (* 13. Subclass Inclusion Reflexivity                                        *)
-  (*     forall A:Class. A c= A                                                *)
-  (* ========================================================================= *)
-  val proofSubRefl : Expr =
-    introAllVars [("A", ClassSort)]
-      (let
-        val body =
-          ETLam ("z", ClassSort,
-            ELam ("hInA", TIn (FVar "z", FVar "A"),
-              EVar "hInA"))
-      in
-        EFold (body, TSub (FVar "A", FVar "A"))
-      end)
+  (* A c= A *)
+  val proofSubRefl : Expr = classes ["A"] (introSub ("z", "hA") (a, a) (EVar "hA"))
 
-  (* ========================================================================= *)
-  (* 14. Subclass Inclusion Transitivity                                       *)
-  (*     forall A:Class. forall B:Class. forall C:Class.                       *)
-  (*       (A c= B) -> (B c= C) -> (A c= C)                                    *)
-  (* ========================================================================= *)
+  (* (A c= B) -> (B c= C) -> (A c= C) *)
   val proofSubTrans : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("C", ClassSort)]
-      (ELam ("hAB", TSub (FVar "A", FVar "B"),
-        ELam ("hBC", TSub (FVar "B", FVar "C"),
-          let
-            val unAB = EUnfold (EVar "hAB", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TIn (FVar "z", FVar "B"))))
-            val unBC = EUnfold (EVar "hBC", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "B"), TIn (FVar "z", FVar "C"))))
-            val body =
-              ETLam ("z", ClassSort,
-                ELam ("hInA", TIn (FVar "z", FVar "A"),
-                  let
-                    val inB = EApp (ETApp (unAB, FVar "z"), EVar "hInA")
-                    val inC = EApp (ETApp (unBC, FVar "z"), inB)
-                  in
-                    inC
-                  end))
-          in
-            EFold (body, TSub (FVar "A", FVar "C"))
-          end)))
+    classes ["A", "B", "C"] (introImpls [("hAB", TSub (a, b)), ("hBC", TSub (b, c))]
+      (introSub ("z", "hA") (a, c)
+        (elimSub (b, c) (EVar "hBC") z (elimSub (a, b) (EVar "hAB") z (EVar "hA")))))
 
-  (* ========================================================================= *)
-  (* 15. Binary Intersection Inclusion (Greatest Lower Bound)                  *)
-  (*     forall A:Class. forall B:Class. forall C:Class.                       *)
-  (*       (C c= A) -> (C c= B) -> (C c= (A n B))                              *)
-  (* ========================================================================= *)
+  (* (C c= A) -> (C c= B) -> (C c= (A n B)) *)
   val proofInterSubBoth : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("C", ClassSort)]
-      (ELam ("hCA", TSub (FVar "C", FVar "A"),
-        ELam ("hCB", TSub (FVar "C", FVar "B"),
-          let
-            val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-            val comprZ = EAxCompr ("_u", interPhi, FVar "z")
-            val unCA = EUnfold (EVar "hCA", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "C"), TIn (FVar "z", FVar "A"))))
-            val unCB = EUnfold (EVar "hCB", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "C"), TIn (FVar "z", FVar "B"))))
-            val body =
-              ETLam ("z", ClassSort,
-                ELam ("hInC", TIn (FVar "z", FVar "C"),
-                  let
-                    val inA = EApp (ETApp (unCA, FVar "z"), EVar "hInC")
-                    val inB = EApp (ETApp (unCB, FVar "z"), EVar "hInC")
-                    val hSetZ = EApp (EAxHeredity (FVar "z", FVar "C"), EVar "hInC")
-                    val inKappa = EApp (ESnd comprZ, EPair (hSetZ, EPair (inA, inB)))
-                  in
-                    EFold (inKappa, TIn (FVar "z", CBinInter (FVar "A", FVar "B")))
-                  end))
-          in
-            EFold (body, TSub (FVar "C", CBinInter (FVar "A", FVar "B")))
-          end)))
+    let val k = CBinInter (a, b) in
+      classes ["A", "B", "C"] (introImpls [("hCA", TSub (c, a)), ("hCB", TSub (c, b))]
+        (introSub ("z", "hC") (c, k) (introMember (z, k)
+          (EPair (elimSub (c, a) (EVar "hCA") z (EVar "hC"), elimSub (c, b) (EVar "hCB") z (EVar "hC"))))))
+    end
 
-  (* ========================================================================= *)
-  (* 16. Binary Union Inclusion (Least Upper Bound)                            *)
-  (*     forall A:Class. forall B:Class. forall C:Class.                       *)
-  (*       (A c= C) -> (B c= C) -> ((A u B) c= C)                              *)
-  (* ========================================================================= *)
+  (* (A c= C) -> (B c= C) -> ((A u B) c= C) *)
   val proofUnionSubBoth : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("C", ClassSort)]
-      (ELam ("hAC", TSub (FVar "A", FVar "C"),
-        ELam ("hBC", TSub (FVar "B", FVar "C"),
-          let
-            val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-            val unionKappa = CKappa ("_u", unionPhi)
-            val comprZ = EAxCompr ("_u", unionPhi, FVar "z")
-            val unAC = EUnfold (EVar "hAC", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TIn (FVar "z", FVar "C"))))
-            val unBC = EUnfold (EVar "hBC", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "B"), TIn (FVar "z", FVar "C"))))
-            val body =
-              ETLam ("z", ClassSort,
-                ELam ("hInUnion", TIn (FVar "z", CBinUnion (FVar "A", FVar "B")),
-                  let
-                    val unIn = EUnfold (EVar "hInUnion", TIn (FVar "z", unionKappa))
-                    val unpacked = EApp (EFst comprZ, unIn)
-                    val disj = ESnd unpacked
-                    val caseA = EApp (ETApp (unAC, FVar "z"), EVar "hA")
-                    val caseB = EApp (ETApp (unBC, FVar "z"), EVar "hB")
-                  in
-                    ECase (disj, "hA", caseA, "hB", caseB)
-                  end))
-          in
-            EFold (body, TSub (CBinUnion (FVar "A", FVar "B"), FVar "C"))
-          end)))
+    let val k = CBinUnion (a, b) in
+      classes ["A", "B", "C"] (introImpls [("hAC", TSub (a, c)), ("hBC", TSub (b, c))]
+        (introSub ("z", "h") (k, c) (ECase (elimMember (z, k) (EVar "h"),
+          "hA", elimSub (a, c) (EVar "hAC") z (EVar "hA"),
+          "hB", elimSub (b, c) (EVar "hBC") z (EVar "hB")))))
+    end
 
-  (* ========================================================================= *)
-  (* 17. Intersection-over-Union Absorption Law                                *)
-  (*     forall A:Class. forall B:Class. forall x:Class.                       *)
-  (*       x in (A n (A u B)) <-> x in A                                       *)
-  (* ========================================================================= *)
+  (* x in (A n (A u B)) <-> x in A *)
   val proofInterUnionAbsorb : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort)]
-      (let
-        val unionAB = CBinUnion (FVar "A", FVar "B")
-        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val comprUnion = EAxCompr ("_u", unionPhi, FVar "x")
-        val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", unionAB))
-        val comprInter = EAxCompr ("_u", interPhi, FVar "x")
-        val fwd =
-          ELam ("hInInter", TIn (FVar "x", CBinInter (FVar "A", unionAB)),
-            let
-              val unIn = EUnfold (EVar "hInInter", TIn (FVar "x", CKappa ("_u", interPhi)))
-              val unpacked = EApp (EFst comprInter, unIn)
-            in
-              EFst (ESnd unpacked)
-            end)
-        val bwd =
-          ELam ("hInA", TIn (FVar "x", FVar "A"),
-            let
-              val hSetX = EApp (EAxHeredity (FVar "x", FVar "A"), EVar "hInA")
-              val disj = EInl (EVar "hInA", TIn (FVar "x", FVar "B"))
-              val inUnion = EFold (EApp (ESnd comprUnion, EPair (hSetX, disj)), TIn (FVar "x", unionAB))
-              val inKappaInter = EApp (ESnd comprInter, EPair (hSetX, EPair (EVar "hInA", inUnion)))
-            in
-              EFold (inKappaInter, TIn (FVar "x", CBinInter (FVar "A", unionAB)))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let val union = CBinUnion (a, b) val k = CBinInter (a, union) in
+      classes ["A", "B", "x"] (sameMembers (k, a)
+        ("h", EFst (elimMember (x, k) (EVar "h")))
+        ("hA", introMember (x, k)
+          (EPair (EVar "hA", introMember (x, union) (EInl (EVar "hA", TIn (x, b)))))))
+    end
 
-  (* ========================================================================= *)
-  (* 18. Union-over-Intersection Absorption Law                                *)
-  (*     forall A:Class. forall B:Class. forall x:Class.                       *)
-  (*       x in (A u (A n B)) <-> x in A                                       *)
-  (* ========================================================================= *)
+  (* x in (A u (A n B)) <-> x in A *)
   val proofUnionInterAbsorb : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort)]
-      (let
-        val interAB = CBinInter (FVar "A", FVar "B")
-        val interPhi = TProd (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", FVar "B"))
-        val comprInter = EAxCompr ("_u", interPhi, FVar "x")
-        val unionPhi = TOr (TIn (FVar "_u", FVar "A"), TIn (FVar "_u", interAB))
-        val comprUnion = EAxCompr ("_u", unionPhi, FVar "x")
-        val fwd =
-          ELam ("hInUnion", TIn (FVar "x", CBinUnion (FVar "A", interAB)),
-            let
-              val unIn = EUnfold (EVar "hInUnion", TIn (FVar "x", CKappa ("_u", unionPhi)))
-              val unpacked = EApp (EFst comprUnion, unIn)
-              val disj = ESnd unpacked
-              val caseInter =
-                let
-                  val unInter = EUnfold (EVar "hInter", TIn (FVar "x", CKappa ("_u", interPhi)))
-                  val unpackedInter = EApp (EFst comprInter, unInter)
-                in
-                  EFst (ESnd unpackedInter)
-                end
-            in
-              ECase (disj, "hA", EVar "hA", "hInter", caseInter)
-            end)
-        val bwd =
-          ELam ("hInA", TIn (FVar "x", FVar "A"),
-            let
-              val hSetX = EApp (EAxHeredity (FVar "x", FVar "A"), EVar "hInA")
-              val disj = EInl (EVar "hInA", TIn (FVar "x", interAB))
-              val inKappaUnion = EApp (ESnd comprUnion, EPair (hSetX, disj))
-            in
-              EFold (inKappaUnion, TIn (FVar "x", CBinUnion (FVar "A", interAB)))
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
+    let val inter = CBinInter (a, b) val k = CBinUnion (a, inter) in
+      classes ["A", "B", "x"] (sameMembers (k, a)
+        ("h", ECase (elimMember (x, k) (EVar "h"),
+          "hA", EVar "hA", "hInter", EFst (elimMember (x, inter) (EVar "hInter"))))
+        ("hA", introMember (x, k) (EInl (EVar "hA", TIn (x, inter)))))
+    end
 
+  end
 end;
 
 (*** END MODULE: mktd3/nbg/nbg_set_algebra.ML ***)
@@ -21500,8 +21152,8 @@ end;
 structure NBGFunctions =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
 
   (* Definition: Single-valued relation (functional property) *)
   (* forall x:Class. forall y1:Class. forall y2:Class. ([x, y1]_D in f /\ [x, y2]_D in f) -> y1 = y2 *)
@@ -21991,14 +21643,14 @@ end;
   Morse-Kelley Class Relations Algebra & Dunaev Tagged Pair Operations.
   Architected & Implemented by Antigravity (Tickets TKT-027, TKT-028).
 
-  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
 **)
 
 structure NBGRelationalAlgebra =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
   open NBGFunctions
 
   (* ========================================================================= *)
@@ -22598,14 +22250,14 @@ end;
   Morse-Kelley Class Function Spaces, Bijections & Inverse Compositions.
   Architected & Implemented by Antigravity (Tickets TKT-035, TKT-036).
 
-  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
 **)
 
 structure NBGFunctionSpaces =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
   open NBGFunctions
   open NBGRelationalAlgebra
 
@@ -23275,103 +22927,52 @@ end;
 
 (*** BEGIN MODULE: mktd3/nbg/nbg_power_theorems.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_power_theorems.ML
-  Power Class (CPower) Self-Membership & Subclass Elimination Theorems.
-  Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-628).
+  Members of a power class and of a singleton, as proof expressions.
+  Membership in P(A) and {x} unfolds to its defining formula (ProofExpressionTactics.elimMember).
 **)
 
 structure NBGPowerTheorems =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
 
-  (* Theorem: Reflexivity of Subclass *)
-  (* forall A:Class. A c= A *)
-  val proofSubRefl : Expr =
-    ETLam ("A", ClassSort,
-      EFold (
-        ETLam ("z", ClassSort, ELam ("hz", TIn (FVar "z", FVar "A"), EVar "hz")),
-        TSub (FVar "A", FVar "A")
-      ))
+  local
+    val a = FVar "A" and u = FVar "u" and x = FVar "x"
+    val pow = CPower a
+  in
 
-  (* Theorem: Singleton elimination *)
-  (* forall x:Class. forall u:Class. u in { v | v = x } -> u = x *)
+  (* A c= A *)
+  val proofSubRefl : Expr = ETLam ("A", ClassSort, introSub ("z", "hz") (a, a) (EVar "hz"))
+
+  (* u in {x} -> u = x *)
   val proofSingletonElimEq : Expr =
     introAllVars [("x", ClassSort), ("u", ClassSort)]
-      (ELam ("hInSing", TIn (FVar "u", CSingleton (FVar "x")),
-        let
-          val eqPhi = TEq (FVar "v", FVar "x")
-          val singX = CKappa ("v", eqPhi)
-          val unIn = EUnfold (EVar "hInSing", TIn (FVar "u", singX))
-          val comprU = EAxCompr ("v", eqPhi, FVar "u")
-          val unpacked = EApp (EFst comprU, unIn)
-        in
-          ESnd unpacked
-        end))
+      (ELam ("h", TIn (u, CSingleton x), ESnd (elimMember (u, CSingleton x) (EVar "h"))))
 
-  (* Theorem: Set is member of its power class *)
-  (* forall A:Class. Set(A) -> A in P(A) *)
-  (* Note: in MK_Impredicative mode because CPower definition quantifies over ClassSort *)
+  (* Set(A) -> A in P(A) *)
   val proofSelfInPower : Expr =
-    ETLam ("A", ClassSort,
-      ELam ("hSetA", TSet (FVar "A"),
-        let
-          val subPhi = TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "u"), TIn (FVar "z", FVar "A")))
-          val powKappa = CKappa ("u", subPhi)
-          val subAA = EUnfold (ETApp (proofSubRefl, FVar "A"), TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TIn (FVar "z", FVar "A"))))
-          val comprA = EAxCompr ("u", subPhi, FVar "A")
-          val inKappa = EApp (ESnd comprA, EPair (EVar "hSetA", subAA))
-        in
-          EFold (inKappa, TIn (FVar "A", CPower (FVar "A")))
-        end))
+    ETLam ("A", ClassSort, ELam ("hSet", TSet a,
+      introMember (a, pow) (EPair (EVar "hSet", ETApp (proofSubRefl, a)))))
 
-  (* Theorem: Power class elimination *)
-  (* forall A:Class. forall u:Class. u in P(A) -> u c= A *)
+  (* u in P(A) -> u c= A *)
   val proofPowerElimSub : Expr =
     introAllVars [("A", ClassSort), ("u", ClassSort)]
-      (ELam ("hInPow", TIn (FVar "u", CPower (FVar "A")),
-        let
-          val subPhi = TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "v"), TIn (FVar "z", FVar "A")))
-          val powKappa = CKappa ("v", subPhi)
-          val unIn = EUnfold (EVar "hInPow", TIn (FVar "u", powKappa))
-          val comprU = EAxCompr ("v", subPhi, FVar "u")
-          val unpacked = EApp (EFst comprU, unIn)
-        in
-          EFold (ESnd unpacked, TSub (FVar "u", FVar "A"))
-        end))
+      (ELam ("h", TIn (u, pow), ESnd (elimMember (u, pow) (EVar "h"))))
 
-  (* Theorem: Power class introduction from sethood and subclass *)
-  (* forall A:Class. forall u:Class. (Set(u) /\ u c= A) -> u in P(A) *)
+  (* (Set(u) /\ u c= A) -> u in P(A) *)
   val proofPowerIntroSub : Expr =
     introAllVars [("A", ClassSort), ("u", ClassSort)]
-      (ELam ("hSetSub", TProd (TSet (FVar "u"), TSub (FVar "u", FVar "A")),
-        let
-          val subPhi = TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "v"), TIn (FVar "z", FVar "A")))
-          val unSub = EUnfold (ESnd (EVar "hSetSub"), TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "u"), TIn (FVar "z", FVar "A"))))
-          val comprU = EAxCompr ("v", subPhi, FVar "u")
-          val inKappa = EApp (ESnd comprU, EPair (EFst (EVar "hSetSub"), unSub))
-        in
-          EFold (inKappa, TIn (FVar "u", CPower (FVar "A")))
-        end))
+      (ELam ("h", TProd (TSet u, TSub (u, a)), introMember (u, pow) (EVar "h")))
 
-  (* Theorem: Empty set is an element of every power class *)
-  (* forall A:Class. Set(0) -> 0 in P(A) *)
+  (* Set(0) -> 0 in P(A) *)
   val proofEmptyInPower : Expr =
-    ETLam ("A", ClassSort,
-      ELam ("hSet0", TSet CEmpty,
-        let
-          val subPhi = TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "v"), TIn (FVar "z", FVar "A")))
-          val sub0A =
-            ETLam ("z", ClassSort,
-              ELam ("hzIn0", TIn (FVar "z", CEmpty),
-                EAbort (EApp (ETApp (proofEmptyClassNoElements, FVar "z"), EVar "hzIn0"), TIn (FVar "z", FVar "A"))))
-          val compr0 = EAxCompr ("v", subPhi, CEmpty)
-          val inKappa = EApp (ESnd compr0, EPair (EVar "hSet0", sub0A))
-        in
-          EFold (inKappa, TIn (CEmpty, CPower (FVar "A")))
-        end))
+    ETLam ("A", ClassSort, ELam ("hSet", TSet CEmpty,
+      introMember (CEmpty, pow) (EPair (EVar "hSet",
+        introSub ("z", "hz") (CEmpty, a)
+          (EAbort (EApp (ETApp (proofEmptyClassNoElements, FVar "z"), EVar "hz"), TIn (FVar "z", a)))))))
 
+  end
 end;
 
 (*** END MODULE: mktd3/nbg/nbg_power_theorems.ML ***)
@@ -23382,14 +22983,14 @@ end;
   Morse-Kelley Class Equivalence Relations, Quotients & Homomorphism Theorems.
   Architected & Implemented by Antigravity (Tickets TKT-038, TKT-039, TKT-040).
 
-  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
 **)
 
 structure NBGQuotients =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
   open NBGFunctions
   open NBGRelationalAlgebra
   open NBGFunctionSpaces
@@ -23777,8 +23378,6 @@ struct
     introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort)]
       (let
         val cls = mkEquivClass (FVar "A", FVar "R", FVar "x")
-        val subPhi = TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "v"), TIn (FVar "z", FVar "A")))
-        val comprCls = EAxCompr ("v", subPhi, cls)
       in
         ELam ("hSetCls", TSet cls,
           let
@@ -23789,9 +23388,8 @@ struct
                 in
                   EApp (elimSub, EVar "hZinCls")
                 end))
-            val inKappa = EApp (ESnd comprCls, EPair (EVar "hSetCls", subPrf))
           in
-            EFold (inKappa, TIn (cls, CPower (FVar "A")))
+            introMember (cls, CPower (FVar "A")) (EPair (EVar "hSetCls", subPrf))
           end)
       end)
 
@@ -24339,14 +23937,14 @@ end;
   Morse-Kelley Class Orders, Bounds, Extremal Elements & Well-Foundations.
   Architected & Implemented by Antigravity (Tickets TKT-041, TKT-042, TKT-043).
 
-  Verified by NBGCompiler.typeCheckWithTheory NBGCompiler.MK_Impredicative [].
+  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
 **)
 
 structure NBGOrders =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
   open NBGFunctions
   open NBGRelationalAlgebra
   open NBGFunctionSpaces
@@ -25200,8 +24798,8 @@ end;
 structure NBGRegularity =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
 
   (* Theorem: No Self-Membership (Set(a) -> ~(a in a)) *)
   (* Derived purely constructively by instantiating EAxFoundation on { u | u = a } *)
@@ -25318,8 +24916,8 @@ end;
 structure NBGChoiceTheorems =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
 
   (* Theorem: Global Choice selects a set element from any non-empty class *)
   (* forall A:Class. forall z:Class. z in A -> (Set(eps x. x in A) /\ (eps x. x in A) in A) *)
@@ -25358,8 +24956,8 @@ end;
 structure NBGLimitationOfSize =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
 
   (* Theorem: Von Neumann's Theorem for Russell Class: *)
   (* The Russell class R = { x | x notin x } injects the Universal Class V: exists F. Injective(F, V, R) *)
@@ -25409,8 +25007,8 @@ end;
 structure NBGOrdinalProperties =
 struct
 
-  open NBGCompiler
-  open NBGTactics
+  open ProofExpressions
+  open ProofExpressionTactics
 
   (* Theorem: Empty Class is Transitive: Tr(0) *)
   val proofEmptyIsTransitive : Expr =
@@ -25543,7 +25141,7 @@ end;
 structure NBGQuatStage3 =
 struct
 
-  open NBGCompiler
+  open ProofExpressions
 
   (* Tarski Hierarchy of Theories: Tau (0) < Fau (1) < Qau (2) < Wau (3) *)
   datatype TheoryId =
@@ -25877,7 +25475,7 @@ struct
     end
 
   (* ========================================================================= *)
-  (* Meta-Level Proof Schemas & Verified Splicing into Stage 1 NBGCompiler     *)
+  (* Meta-Level Proof Schemas & Verified Splicing into Stage 1 ProofExpressions     *)
   (* ========================================================================= *)
 
   (* 1. Quoted Schema for Separation / Generalized Russell Subclass Theorem:   *)
@@ -25994,7 +25592,7 @@ end;
 structure NBGQuatExt =
 struct
 
-  open NBGCompiler
+  open ProofExpressions
   open NBGQuatStage3
 
   (* Guard ensuring meta-schemas are only instantiated in meta-theories Fau, Qau, Wau *)
@@ -26068,17 +25666,17 @@ end;
 
 (*** END MODULE: mktd3/nbg/nbg_quat_ext.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_surface_compiler.ML ***)
+(*** BEGIN MODULE: mktd3/surface/proof_expression_reader.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_surface_compiler.ML
+  set_theory_prover/program/mktd3/surface/proof_expression_reader.ML
   The Obelisk NBG Surface-Language Lexer, Parser & Verification Compiler.
   Architected & Implemented by Gemini 4 Argon (Ticket TKT-622).
 
   ARCHITECTURAL PRINCIPLE:
   In this programming language:
-    1. Types of programming language objects are literally formulas of NBG (`NBGCompiler.Type`).
+    1. Types of programming language objects are literally formulas of NBG (`ProofExpressions.Type`).
     2. Source code terms (`val` / `theorem` definitions) are literally formal proof objects
-       (`NBGCompiler.Expr`) of NBG theorems.
+       (`ProofExpressions.Expr`) of NBG theorems.
     3. Each verified declaration `theorem name : Formula = ProofTerm;` is added to the
        typing environment so subsequent programs can compose previously proven theorems
        as typed library functions/lemmas!
@@ -26086,13 +25684,13 @@ end;
        later (`theory NBGT; ... theory MKTD3;`).
     5. `formula` and `class` declarations, theorem binders, `h[a, b]`, `let val`, `elim_in`,
        `intro_in` and `use` are abbreviations: they are expanded into (1) and (2) before any
-       check, so they add no rule of proof (nbg_surface_compiler.ML.dev.md).
+       check, so they add no rule of proof (proof_expression_reader.ML.dev.md).
 **)
 
-structure NBGSurfaceCompiler =
+structure ProofExpressionReader =
 struct
 
-  open NBGCompiler
+  open ProofExpressions
 
   datatype Token =
       TokVal
@@ -28181,7 +27779,7 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_surface_compiler.ML ***)
+(*** END MODULE: mktd3/surface/proof_expression_reader.ML ***)
 
 (*** BEGIN MODULE: bridge/variant_bridge.ML ***)
 (**
@@ -28189,7 +27787,7 @@ end;
   Dual Semantics of typetheory.ML, Decoupled Brackets (Enc / Dec / Emb vs <|...|> / [|...|]),
   and Bidirectional Translation Bridge between:
     - MKTD1: MKTD1-system / MKTD1-prover (MKTD1-framework, MKTD1-theory: Fm, Ctx, Theory, Stmt, Prf, ProofsOf, Theorems)
-    - MKTD3: MKTD3-system / MKTD3-prover (MKTD3-framework, MKTD3-theory: Formulas-as-Types / NBGCompiler Curry-Howard)
+    - MKTD3: MKTD3-system / MKTD3-prover (MKTD3-framework, MKTD3-theory: Formulas-as-Types / ProofExpressions Curry-Howard)
 
   (by AGENTS.md principle 7: SML portable between Poly/ML and CakeML)
 **)
@@ -28197,7 +27795,7 @@ end;
 structure VariantBridge =
 struct
 
-  open NBGCompiler
+  open ProofExpressions
 
   (* ========================================================================= *)
   (* 1. CONFIGURATION TOGGLES (Mirrored in Web UI & Both Assistants)           *)
@@ -28213,32 +27811,14 @@ struct
       MK_ClassTheory          (* Default: Morse-Kelley impredicative class comprehension *)
     | NBG_ClassTheory         (* Optional: Von Neumann-Bernays-Godel predicative comprehension *)
 
-  (* Toggle 3: Presentation / Assistant Variant Mode (Strict MKTD1 / MKTD3 Nomenclature) *)
-  datatype AssistantVariantMode =
-      Variant1_MKTD1          (* MKTD1-framework / MKTD1-system / MKTD1-prover / MKTD1-theory *)
-    | Variant2_MKTD3          (* MKTD3-framework / MKTD3-system / MKTD3-prover / MKTD3-theory *)
-
-  (* Backwards-compatible SML value aliases for existing scripts *)
-  val Variant1_FirstOrder : AssistantVariantMode = Variant1_MKTD1
-  val Variant2_HigherOrder : AssistantVariantMode = Variant2_MKTD3
-
-  fun describeVariantMode (m: AssistantVariantMode) : string =
-    case m of
-      Variant1_MKTD1 =>
-        (nameMKTD1 ^ "-system / " ^ nameMKTD1 ^ "-prover (" ^ nameMKTD1 ^ "-framework, " ^ nameMKTD1 ^ "-theory)")
-    | Variant2_MKTD3 =>
-        (nameMKTD3 ^ "-system / " ^ nameMKTD3 ^ "-prover (" ^ nameMKTD3 ^ "-framework, " ^ nameMKTD3 ^ "-theory)")
-
   type GlobalDisplayConfig = {
     terminology: TerminologyMode,
-    objectTheory: ObjectTheoryMode,
-    variant: AssistantVariantMode
+    objectTheory: ObjectTheoryMode
   }
 
   val defaultDisplayConfig : GlobalDisplayConfig = {
     terminology = TermSchemaExplicit,
-    objectTheory = MK_ClassTheory,
-    variant = Variant1_MKTD1
+    objectTheory = MK_ClassTheory
   }
 
   fun terminologyLabel (mode: TerminologyMode) (hasParams: bool) (baseKind: string) : string =
@@ -28995,7 +28575,7 @@ struct
   (* 6. BIDIRECTIONAL TRANSLATION FUNCTIONS (MKTD3 <-> MKTD1)          *)
   (* ========================================================================= *)
 
-  (* 6.1 Translate MKTD3 Term (NBGCompiler.Term) -> MKTD1 ClassTerm *)
+  (* 6.1 Translate MKTD3 Term (ProofExpressions.Term) -> MKTD1 ClassTerm *)
   fun translateTermV2ToV1 (t: Term) : V1ClassTerm =
     case t of
       Const c => V1CConst c
@@ -30832,7 +30412,7 @@ struct
       translatePKernelDefToAnatomy (PKernelDef_prf ("def_reduced_var_subst", ["t", "x", "v", "u"])) NONE
     ]
 
-  (* NBGCompiler.Expr proofs for Domain Restriction, Dependent Sigma Family Comprehension,
+  (* ProofExpressions.Expr proofs for Domain Restriction, Dependent Sigma Family Comprehension,
      and Reduced 3-Argument Variable Substitution *)
   val proofDomainRestrictionCompr : Expr =
     let
