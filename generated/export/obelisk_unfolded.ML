@@ -2687,11 +2687,50 @@ struct
     ("false_elim", Pi ("P", TProp, Pi ("_", Const "False", Var "P")))
   ]
   fun falseRule name = Option.map #2 (List.find (fn (n, _) => n = name) falseRules)
+
+  (* The type of the symbol that a definition defines. *)
+  fun definitionType (d: Definition) : Term =
+    let
+      fun from tys result = List.foldr (fn (ty, acc) => Pi ("_", ty, acc)) result tys
+      fun classes n = List.tabulate (n, fn _ => TClass)
+    in
+      case d of
+        DefPred (_, n, _) => from (classes n) TProp
+      | DefMember (_, n, _) => from (classes n) TClass
+      | DefPairMember (_, n, _) => from (classes n) TClass
+      | DefMemberTyped (_, tys, _) => from tys TClass
+      | DefClass _ => TClass
+      | DefOperator (_, n, _) => from (classes n) TClass
+      | DefType (_, tys, _) => from tys TProp
+      | DefTerm (_, ty, _) => ty
+    end
+
+  (* Membership, the only constant without a definition, besides False, that the definitions use. *)
+  val membershipType : Term = Pi ("_", TClass, Pi ("_", TClass, TProp))
+
+  fun definitionsOf name = List.filter (fn d => definitionHead d = name) (definitionTable ())
+
+  (* A name with a fixed meaning has one type in every context, up to the names of bound variables.
+     [WHY] #8513: conversion unfolds a definition by its name, whatever the context says of it. With Bool : Prop,
+     the two elements of the registered Bool are proofs of one proposition, so proof irrelevance and a transport
+     prove False. The same holds for In, which conversion reads in the membership definitions. *)
   fun declared (name, ty) =
-    (declarationName name;
-     case falseRule name of
-         SOME ty' => if ty = ty' then () else raise TypeError ("A rule of False declared with another type: " ^ name)
-       | NONE => ())
+    let
+      fun only what ty' =
+        if ty = ty' orelse alphaEq ty ty' then () else raise TypeError (what ^ " declared with another type: " ^ name)
+    in
+      declarationName name;
+      case falseRule name of SOME ty' => only "A rule of False" ty' | NONE => ();
+      if name = "In" then only "Membership" membershipType else ();
+      List.app (only "A definition" o definitionType) (definitionsOf name)
+    end
+
+  (* A declaration with a body of its own cannot take the name of a definition: conversion would unfold the name to
+     the body of the definition, not to the declared one. *)
+  fun declaredNew (name, ty) =
+    (declared (name, ty);
+     if List.null (definitionsOf name) then ()
+     else raise TypeError ("The name of a definition is declared: " ^ name))
   fun projectionSignature ctx = List.app declared ctx
 
   (* Every free variable of a type in ctx and of the terms is the name of an entry of ctx.
@@ -3511,7 +3550,7 @@ struct
     case d of
       ValDecl (name, ty, expr) =>
         let
-          val _ = declared (name, ty)
+          val _ = declaredNew (name, ty)
           val _ = sortOf ctx ty
           val _ = check ctx expr ty
         in
@@ -3523,7 +3562,7 @@ struct
           val _ = declarationName name
           (* Construct dependent Pi type from parameters *)
           val fullTy = List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) retTy params
-          val _ = declared (name, fullTy)
+          val _ = declaredNew (name, fullTy)
           val _ = sortOf ctx fullTy
           val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
           val _ = check ctx fullBody fullTy
@@ -3541,7 +3580,7 @@ struct
              ordinary term; building a raw bodyCtx would expose locals as constants. *)
           val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
           val fullTy = infer ctx fullBody
-          val _ = declared (name, fullTy)
+          val _ = declaredNew (name, fullTy)
           fun requireSort [] result =
                 (case eval [] result of Universe _ => () | SmallUniverse _ => () | TProp => ()
                  | _ => raise TypeError "TypeDecl body is not a type")
@@ -3552,23 +3591,6 @@ struct
         in
           (name, fullTy) :: ctx
         end
-
-  (* The type of the symbol that a definition defines. *)
-  fun definitionType (d: Definition) : Term =
-    let
-      fun from tys result = List.foldr (fn (ty, acc) => Pi ("_", ty, acc)) result tys
-      fun classes n = List.tabulate (n, fn _ => TClass)
-    in
-      case d of
-        DefPred (_, n, _) => from (classes n) TProp
-      | DefMember (_, n, _) => from (classes n) TClass
-      | DefPairMember (_, n, _) => from (classes n) TClass
-      | DefMemberTyped (_, tys, _) => from tys TClass
-      | DefClass _ => TClass
-      | DefOperator (_, n, _) => from (classes n) TClass
-      | DefType (_, tys, _) => from tys TProp
-      | DefTerm (_, ty, _) => ty
-    end
 
   (* One definition in the context ctx: its symbol has a type; with every parameter (and the member) a class,
      or of its listed type, the body has the type of the defined side and no other free variable; and a
@@ -3606,12 +3628,12 @@ struct
       val c = definitionHead d
       val ty = definitionType d
       fun known () = (ignore (infer ctx (Const c)); true) handle TypeError _ => false
-      val _ = declared (c, ty)
-      val _ = if Option.isSome (falseRule c) orelse List.exists (fn (n, _) => n = c) ctx orelse known ()
+      val _ = declarationName c
+      val _ = if Option.isSome (falseRule c) orelse c = "In" orelse List.exists (fn (n, _) => n = c) ctx orelse known ()
               then raise TypeError ("definition " ^ c ^ ": the name is already used") else ()
       val _ = checkDefinition ctx d
     in
-      (case List.filter (fn d' => definitionHead d' = c) (definitionTable ()) of
+      (case definitionsOf c of
          [] => appendDefinition d
        | [d'] => if d = d' then () else raise TypeError ("definition " ^ c ^ ": there is another definition of it")
        | _ => raise TypeError ("definition " ^ c ^ ": the name is already used"));
