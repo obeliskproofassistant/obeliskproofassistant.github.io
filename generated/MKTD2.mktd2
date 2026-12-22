@@ -1147,6 +1147,42 @@ abbrevPrf dp_in_mark (z own C : Class) (hzA : (In z C)) (own_set : (Set own)) : 
      (ex_intro Class (fn (a : Class) => (And (In a C) (Id Class (TaggedElement z own) (TaggedElement a own))))
        z (hzA, (refl (TaggedElement z own))))));
 
+abbrevPrf ms_up (x y K : Class) (hx : (In x y)) (hy : (In y K)) : (In x (Union K)) :=
+  (typed (In x (Union K)) (ex_intro Class (fn (w : Class) => (And (In w K) (In x w))) y (hy, hx)));
+
+abbrevPrf dp_component_set (p s C : Class) (setP : (Set p)) (setS : (Set s))
+    (from_part : (Pi (m : Class) (_ : (dp_mark m C s)) -> (In m p))) : (Set C) :=
+  (axm_heredity C (Union (Union (Union (Union p))))
+    (((snd (def_subclass C (Union (Union (Union (Union p))))))
+       (fn (a : Class) (ha : (In a C)) =>
+         ((fn (setA : (Set a)) =>
+            (ms_up a (Singleton a) (Union (Union (Union p))) (thm_singleton_self_in a setA)
+              (ms_up (Singleton a) (Singleton (Singleton a)) (Union (Union p))
+                (thm_singleton_self_in (Singleton a) (dp_set_sng a setA))
+                (ms_up (Singleton (Singleton a)) (dp_sss a) (Union p)
+                  (thm_singleton_self_in (Singleton (Singleton a)) (dp_set_ss a setA))
+                  (ms_up (dp_sss a) (TaggedElement a s) p (thm_upair_left_in (dp_sss a) s (dp_set_sss a setA))
+                    (from_part (TaggedElement a s) (dp_in_mark a s C ha setS)))))))
+          (thm_member_is_set a C ha)))),
+     (axm_union_set (Union (Union (Union p)))
+       (axm_union_set (Union (Union p)) (axm_union_set (Union p) (axm_union_set p setP))))));
+
+term theorem thm_dunaev_pair_components_set :
+  (Pi (A B : Class) (_ : (Set (DOPair A B))) -> (And (Set A) (Set B)))
+  := (fn (A B : Class) (setP : (Set (DOPair A B))) =>
+       ((dp_component_set (DOPair A B) dp_tag1 A setP dp_set_tag1
+          (fn (m : Class) (h : (dp_mark m A dp_tag1)) =>
+            (typed (In m (DOPair A B)) (or_inl (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h)))),
+        (dp_component_set (DOPair A B) dp_tag2 B setP dp_set_tag2
+          (fn (m : Class) (h : (dp_mark m B dp_tag2)) =>
+            (typed (In m (DOPair A B)) (or_inr (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h))))));
+
+term theorem thm_dunaev_pair_swap_set :
+  (Pi (A B : Class) (_ : (Set (DOPair A B))) -> (Set (DOPair B A)))
+  := (fn (A B : Class) (setP : (Set (DOPair A B))) =>
+       ((fn (parts : (And (Set A) (Set B))) => (thm_dunaev_pair_set B A ((snd parts), (fst parts))))
+         (thm_dunaev_pair_components_set A B setP)));
+
 definition pr (t p : Class) : Class := (Kappa (fn (a : Class) => (In (TaggedElement a t) p)));
 
 definition DunaevPr1 (p : Class) : Class := (pr set1 p);
