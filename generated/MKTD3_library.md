@@ -9,7 +9,7 @@
 
 Agent-friendly Markdown edition generated directly from `set_theory_prover/program/mktd3/library/verified_theorems.ML` via `MKTD3_html_generator.ML` for **MKTD3**.
 
-- **At generation time:** 769/769 Mechanically Type-Checked Records (711 Derived Theorems, 48 Conservative Definitions, 10 Irreducible MK/NBG Axioms).
+- **At generation time:** 821/821 Mechanically Type-Checked Records (763 Derived Theorems, 48 Conservative Definitions, 10 Irreducible MK/NBG Axioms).
 - **Machine-Readable JSON Database:** [MKTD3_library.json](MKTD3_library.json)
 - **MKTD1: all entries (Markdown):** [MKTD1_entries.md](MKTD1_entries.md)
 
@@ -6932,5 +6932,473 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 - **Statement (ASCII):** `Tight(V)`
 - **Proof Term:** `let asT:Tight(V) = (λ(B:Class). (λ(s:(B ⊆ V)). ⟨(λ(n:((B ∈ V) → 𝟘)). let asT:((B ≺ V) → 𝟘) = (λ(l:(B ≺ V)). (let asT:((V ≼ B) → 𝟘) = l in asT thm_universal_class_injects_into_proper_class(B, let asT:proper(B) = let asT:(set(B) → 𝟘) = (λ(h:set(B)). (n thm_every_set_in_v(B, h))) in asT in asT))) in asT), (λ(n:((B ≺ V) → 𝟘)). let asT:((B ∈ V) → 𝟘) = (λ(h:(B ∈ V)). (n thm_set_less_than_universal_class(B, thm_in_v_is_set(B, h)))) in asT)⟩)) in asT`
 - **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent, axm_regularity, axm_size_limitation, axm_tarski_universes, pst_dneg_elim, axm_global_choice`
+- **Definitions Used:** `(none)`
+
+### NBG-770 `thm_rel_compose_edge` (Derived)
+
+- **Identifier:** `thm_rel_compose_edge` (`NBG-770`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(S:Class), Π(x:Class), Π(z:Class), ((DOPair(x, z) ∈ RelCompose(R, S)) ↔ (∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, z) ∈ S)))))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), Pi(x:Class), Pi(z:Class), ((DOPair(x, z) in RelCompose(R, S)) <-> (exists(x1:Class)(((DOPair(x, x1) in R) * (DOPair(x1, z) in S)))))`
+- **Proof Term:** `(λ(R:Class). (λ(S:Class). (λ(x:Class). (λ(z:Class). ⟨(λ(h:(DOPair(x, z) ∈ RelCompose(R, S))). ((snd(h) ∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, z) ∈ S)))) (λ(u:Class). (λ(hu:∃(y:Class)(((DOPair(x, z) = DOPair(u, y)) × (∃(x1:Class)(((DOPair(u, x1) ∈ R) × (DOPair(x1, y) ∈ S))))))). ((hu ∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, z) ∈ S)))) (λ(v:Class). (λ(hv:((DOPair(x, z) = DOPair(u, v)) × (∃(x1:Class)(((DOPair(u, x1) ∈ R) × (DOPair(x1, v) ∈ S)))))). ((λ(i:((x = u) × (z = v))). transport(Class, (λ(w:Class). ∃(x:Class)(((DOPair(w, x) ∈ R) × (DOPair(x, z) ∈ S)))), u, x, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) x) u) fst(i)), transport(Class, (λ(w:Class). ∃(x:Class)(((DOPair(u, x) ∈ R) × (DOPair(x, w) ∈ S)))), v, z, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) z) v) snd(i)), snd(hv)))) (((thm_dunaev_pair_injectivity(x, z) u) v) fst(hv)))))))))), (λ(k:∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, z) ∈ S)))). ((k (DOPair(x, z) ∈ RelCompose(R, S))) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ R) × (DOPair(v, z) ∈ S))). let asT:(DOPair(x, z) ∈ RelCompose(R, S)) = ⟨(thm_dunaev_pair_set(x, z) ⟨fst((thm_dunaev_pair_components_set(x, v) (thm_member_is_set(DOPair(x, v), R) fst(hv)))), snd((thm_dunaev_pair_components_set(v, z) (thm_member_is_set(DOPair(v, z), S) snd(hv))))⟩), (λ(C:Prop). (λ(k1:Π(a:Class), ((∃(y:Class)(((DOPair(x, z) = DOPair(a, y)) × (∃(x1:Class)(((DOPair(a, x1) ∈ R) × (DOPair(x1, y) ∈ S))))))) → C)). ((k1 x) (λ(C:Prop). (λ(k1:Π(y:Class), (((DOPair(x, z) = DOPair(x, y)) × (∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, y) ∈ S))))) → C)). ((k1 z) ⟨refl(DOPair(x, z)), k⟩))))))⟩ in asT))))⟩))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-771 `thm_rel_compose_pairs_only` (Derived)
+
+- **Identifier:** `thm_rel_compose_pairs_only` (`NBG-771`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(S:Class), ∀(p∈RelCompose(R, S))(∃(x:Class)(∃(y:Class)((p = DOPair(x, y)))))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), forall(p in RelCompose(R, S))(exists(x:Class)(exists(y:Class)((p = DOPair(x, y)))))`
+- **Proof Term:** `(λ(R:Class). (λ(S:Class). (λ(p:Class). (λ(h:(p ∈ RelCompose(R, S))). ((snd(h) ∃(x:Class)(∃(y:Class)((p = DOPair(x, y))))) (λ(x:Class). (λ(hx:∃(y:Class)(((p = DOPair(x, y)) × (∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, y) ∈ S))))))). ((hx ∃(x:Class)(∃(y:Class)((p = DOPair(x, y))))) (λ(y:Class). (λ(hy:((p = DOPair(x, y)) × (∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, y) ∈ S)))))). (λ(C:Prop). (λ(k:Π(a:Class), ((∃(y:Class)((p = DOPair(a, y)))) → C)). ((k x) (λ(C:Prop). (λ(k:Π(b:Class), ((p = DOPair(x, b)) → C)). ((k y) fst(hy)))))))))))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-772 `thm_rel_converse_pair` (Derived)
+
+- **Identifier:** `thm_rel_converse_pair` (`NBG-772`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ RelConverse(R)) ↔ (DOPair(y, x) ∈ R))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in RelConverse(R)) <-> (DOPair(y, x) in R))`
+- **Proof Term:** `(λ(R:Class). (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelConverse(R))). ((λ(c:(set(x) × set(y))). (fst((((thm_rel_converse_edge(R, x) y) fst(c)) snd(c))) h)) (thm_dunaev_pair_components_set(x, y) (thm_member_is_set(DOPair(x, y), RelConverse(R)) h)))), (λ(h:(DOPair(y, x) ∈ R)). ((λ(c:(set(y) × set(x))). (snd((((thm_rel_converse_edge(R, x) y) snd(c)) fst(c))) h)) (thm_dunaev_pair_components_set(y, x) (thm_member_is_set(DOPair(y, x), R) h))))⟩)))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-773 `thm_rel_converse_pairs_only` (Derived)
+
+- **Identifier:** `thm_rel_converse_pairs_only` (`NBG-773`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), ∀(p∈RelConverse(R))(∃(x:Class)(∃(y:Class)((p = DOPair(x, y)))))`
+- **Statement (ASCII):** `Pi(R:Class), forall(p in RelConverse(R))(exists(x:Class)(exists(y:Class)((p = DOPair(x, y)))))`
+- **Proof Term:** `(λ(R:Class). (λ(p:Class). (λ(h:(p ∈ RelConverse(R))). ((snd(let asT:(set(p) × (∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (DOPair(y, x) ∈ R)))))) = h in asT) ∃(x:Class)(∃(y:Class)((p = DOPair(x, y))))) (λ(x:Class). (λ(hx:∃(y:Class)(((p = DOPair(x, y)) × (DOPair(y, x) ∈ R)))). ((hx ∃(x:Class)(∃(y:Class)((p = DOPair(x, y))))) (λ(y:Class). (λ(hy:((p = DOPair(x, y)) × (DOPair(y, x) ∈ R))). (λ(C:Prop). (λ(k:Π(a:Class), ((∃(y:Class)((p = DOPair(a, y)))) → C)). ((k x) (λ(C:Prop). (λ(k:Π(b:Class), ((p = DOPair(x, b)) → C)). ((k y) fst(hy))))))))))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-774 `thm_rel_converse_involutive` (Derived)
+
+- **Identifier:** `thm_rel_converse_involutive` (`NBG-774`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), ((∀(p∈R)(∃(x:Class)(∃(y:Class)((p = DOPair(x, y)))))) → (RelConverse(RelConverse(R)) = R))`
+- **Statement (ASCII):** `Pi(R:Class), ((forall(p in R)(exists(x:Class)(exists(y:Class)((p = DOPair(x, y)))))) -> (RelConverse(RelConverse(R)) = R))`
+- **Proof Term:** `(λ(R:Class). (λ(po:∀(p∈R)(∃(x:Class)(∃(y:Class)((p = DOPair(x, y)))))). (((thm_pair_classes_equal(RelConverse(RelConverse(R)), R) thm_rel_converse_pairs_only(RelConverse(R))) po) (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelConverse(RelConverse(R)))). (fst((thm_rel_converse_pair(R, y) x)) (fst((thm_rel_converse_pair(RelConverse(R), x) y)) h))), (λ(h:(DOPair(x, y) ∈ R)). (snd((thm_rel_converse_pair(RelConverse(R), x) y)) (snd((thm_rel_converse_pair(R, y) x)) h)))⟩)))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-775 `thm_rel_compose_associative` (Derived)
+
+- **Identifier:** `thm_rel_compose_associative` (`NBG-775`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(S:Class), Π(T:Class), (RelCompose(RelCompose(R, S), T) = RelCompose(R, RelCompose(S, T)))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), Pi(T:Class), (RelCompose(RelCompose(R, S), T) = RelCompose(R, RelCompose(S, T)))`
+- **Proof Term:** `(λ(R:Class). (λ(S:Class). (λ(T:Class). (((thm_pair_classes_equal(RelCompose(RelCompose(R, S), T), RelCompose(R, RelCompose(S, T))) thm_rel_compose_pairs_only(RelCompose(R, S), T)) thm_rel_compose_pairs_only(R, RelCompose(S, T))) (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelCompose(RelCompose(R, S), T))). (((fst(((thm_rel_compose_edge(RelCompose(R, S), T) x) y)) h) (DOPair(x, y) ∈ RelCompose(R, RelCompose(S, T)))) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ RelCompose(R, S)) × (DOPair(v, y) ∈ T))). (((fst(((thm_rel_compose_edge(R, S) x) v)) fst(hv)) (DOPair(x, y) ∈ RelCompose(R, RelCompose(S, T)))) (λ(u:Class). (λ(hu:((DOPair(x, u) ∈ R) × (DOPair(u, v) ∈ S))). (snd(((thm_rel_compose_edge(R, RelCompose(S, T)) x) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ R) × (DOPair(a, y) ∈ RelCompose(S, T))) → C)). ((k u) ⟨fst(hu), (snd(((thm_rel_compose_edge(S, T) u) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(u, a) ∈ S) × (DOPair(a, y) ∈ T)) → C)). ((k v) ⟨snd(hu), snd(hv)⟩))))⟩))))))))))), (λ(h:(DOPair(x, y) ∈ RelCompose(R, RelCompose(S, T)))). (((fst(((thm_rel_compose_edge(R, RelCompose(S, T)) x) y)) h) (DOPair(x, y) ∈ RelCompose(RelCompose(R, S), T))) (λ(u:Class). (λ(hu:((DOPair(x, u) ∈ R) × (DOPair(u, y) ∈ RelCompose(S, T)))). (((fst(((thm_rel_compose_edge(S, T) u) y)) snd(hu)) (DOPair(x, y) ∈ RelCompose(RelCompose(R, S), T))) (λ(v:Class). (λ(hv:((DOPair(u, v) ∈ S) × (DOPair(v, y) ∈ T))). (snd(((thm_rel_compose_edge(RelCompose(R, S), T) x) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ RelCompose(R, S)) × (DOPair(a, y) ∈ T)) → C)). ((k v) ⟨(snd(((thm_rel_compose_edge(R, S) x) v)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ R) × (DOPair(a, v) ∈ S)) → C)). ((k u) ⟨fst(hu), fst(hv)⟩)))), snd(hv)⟩)))))))))))⟩))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-776 `thm_converse_of_composition` (Derived)
+
+- **Identifier:** `thm_converse_of_composition` (`NBG-776`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(S:Class), (RelConverse(RelCompose(R, S)) = RelCompose(RelConverse(S), RelConverse(R)))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), (RelConverse(RelCompose(R, S)) = RelCompose(RelConverse(S), RelConverse(R)))`
+- **Proof Term:** `(λ(R:Class). (λ(S:Class). (((thm_pair_classes_equal(RelConverse(RelCompose(R, S)), RelCompose(RelConverse(S), RelConverse(R))) thm_rel_converse_pairs_only(RelCompose(R, S))) thm_rel_compose_pairs_only(RelConverse(S), RelConverse(R))) (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelConverse(RelCompose(R, S)))). (((fst(((thm_rel_compose_edge(R, S) y) x)) (fst((thm_rel_converse_pair(RelCompose(R, S), x) y)) h)) (DOPair(x, y) ∈ RelCompose(RelConverse(S), RelConverse(R)))) (λ(v:Class). (λ(hv:((DOPair(y, v) ∈ R) × (DOPair(v, x) ∈ S))). (snd(((thm_rel_compose_edge(RelConverse(S), RelConverse(R)) x) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ RelConverse(S)) × (DOPair(a, y) ∈ RelConverse(R))) → C)). ((k v) ⟨(snd((thm_rel_converse_pair(S, x) v)) snd(hv)), (snd((thm_rel_converse_pair(R, v) y)) fst(hv))⟩)))))))), (λ(h:(DOPair(x, y) ∈ RelCompose(RelConverse(S), RelConverse(R)))). (snd((thm_rel_converse_pair(RelCompose(R, S), x) y)) (snd(((thm_rel_compose_edge(R, S) y) x)) (((fst(((thm_rel_compose_edge(RelConverse(S), RelConverse(R)) x) y)) h) ∃(x1:Class)(((DOPair(y, x1) ∈ R) × (DOPair(x1, x) ∈ S)))) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ RelConverse(S)) × (DOPair(v, y) ∈ RelConverse(R)))). (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(y, a) ∈ R) × (DOPair(a, x) ∈ S)) → C)). ((k v) ⟨(fst((thm_rel_converse_pair(R, v) y)) snd(hv)), (fst((thm_rel_converse_pair(S, x) v)) fst(hv))⟩)))))))))⟩)))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-777 `thm_converse_function_iff_injective` (Derived)
+
+- **Identifier:** `thm_converse_function_iff_injective` (`NBG-777`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), (function(RelConverse(R)) ↔ Injective(R))`
+- **Statement (ASCII):** `Pi(R:Class), (function(RelConverse(R)) <-> Injective(R))`
+- **Proof Term:** `(λ(R:Class). ⟨(λ(f:function(RelConverse(R))). let asT:Injective(R) = let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ R) → ((DOPair(u, y) ∈ R) → (x = u))) = (λ(y:Class). (λ(x:Class). (λ(u:Class). (λ(hx:(DOPair(x, y) ∈ R)). (λ(hu:(DOPair(u, y) ∈ R)). ((((thm_func_unique(RelConverse(R), f) y) x) u) ⟨(snd((thm_rel_converse_pair(R, y) x)) hx), (snd((thm_rel_converse_pair(R, y) u)) hu)⟩)))))) in asT in asT), (λ(j:Injective(R)). let asT:function(RelConverse(R)) = let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ RelConverse(R)) × (DOPair(x, z) ∈ RelConverse(R))) → (y = z)) = (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h:((DOPair(x, y) ∈ RelConverse(R)) × (DOPair(x, z) ∈ RelConverse(R)))). (((((thm_injective_unique(R, j) x) y) z) (fst((thm_rel_converse_pair(R, x) y)) fst(h))) (fst((thm_rel_converse_pair(R, x) z)) snd(h))))))) in asT in asT)⟩)`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-778 `thm_converse_injective_iff_function` (Derived)
+
+- **Identifier:** `thm_converse_injective_iff_function` (`NBG-778`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), (Injective(RelConverse(R)) ↔ function(R))`
+- **Statement (ASCII):** `Pi(R:Class), (Injective(RelConverse(R)) <-> function(R))`
+- **Proof Term:** `(λ(R:Class). ⟨(λ(j:Injective(RelConverse(R))). let asT:function(R) = let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ R) × (DOPair(x, z) ∈ R)) → (y = z)) = (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h:((DOPair(x, y) ∈ R) × (DOPair(x, z) ∈ R))). (((((thm_injective_unique(RelConverse(R), j) x) y) z) (snd((thm_rel_converse_pair(R, y) x)) fst(h))) (snd((thm_rel_converse_pair(R, z) x)) snd(h))))))) in asT in asT), (λ(f:function(R)). let asT:Injective(RelConverse(R)) = let asT:Π(y:Class), Π(x:Class), Π(u:Class), ((DOPair(x, y) ∈ RelConverse(R)) → ((DOPair(u, y) ∈ RelConverse(R)) → (x = u))) = (λ(y:Class). (λ(x:Class). (λ(u:Class). (λ(hx:(DOPair(x, y) ∈ RelConverse(R))). (λ(hu:(DOPair(u, y) ∈ RelConverse(R))). ((((thm_func_unique(R, f) y) x) u) ⟨(fst((thm_rel_converse_pair(R, x) y)) hx), (fst((thm_rel_converse_pair(R, u) y)) hu)⟩)))))) in asT in asT)⟩)`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-779 `thm_composition_of_functions` (Derived)
+
+- **Identifier:** `thm_composition_of_functions` (`NBG-779`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(S:Class), (function(R) → (function(S) → function(RelCompose(R, S))))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), (function(R) -> (function(S) -> function(RelCompose(R, S))))`
+- **Proof Term:** `(λ(R:Class). (λ(S:Class). (λ(fR:function(R)). (λ(fS:function(S)). let asT:function(RelCompose(R, S)) = let asT:Π(x:Class), Π(y:Class), Π(z:Class), (((DOPair(x, y) ∈ RelCompose(R, S)) × (DOPair(x, z) ∈ RelCompose(R, S))) → (y = z)) = (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h:((DOPair(x, y) ∈ RelCompose(R, S)) × (DOPair(x, z) ∈ RelCompose(R, S)))). (((fst(((thm_rel_compose_edge(R, S) x) y)) fst(h)) (y = z)) (λ(u:Class). (λ(hu:((DOPair(x, u) ∈ R) × (DOPair(u, y) ∈ S))). (((fst(((thm_rel_compose_edge(R, S) x) z)) snd(h)) (y = z)) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ R) × (DOPair(v, z) ∈ S))). ((((thm_func_unique(S, fS) v) y) z) ⟨transport(Class, (λ(w:Class). (DOPair(w, y) ∈ S)), u, v, ((((thm_func_unique(R, fR) x) u) v) ⟨fst(hu), fst(hv)⟩), snd(hu)), snd(hv)⟩))))))))))) in asT in asT))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-780 `thm_composition_of_injective_relations` (Derived)
+
+- **Identifier:** `thm_composition_of_injective_relations` (`NBG-780`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(S:Class), (Injective(R) → (Injective(S) → Injective(RelCompose(R, S))))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(S:Class), (Injective(R) -> (Injective(S) -> Injective(RelCompose(R, S))))`
+- **Proof Term:** `(λ(R:Class). (λ(S:Class). (λ(jR:Injective(R)). (λ(jS:Injective(S)). (fst(thm_converse_function_iff_injective(RelCompose(R, S))) transport(Class, (λ(w:Class). function(w)), RelCompose(RelConverse(S), RelConverse(R)), RelConverse(RelCompose(R, S)), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) RelConverse(RelCompose(R, S))) RelCompose(RelConverse(S), RelConverse(R))) thm_converse_of_composition(R, S)), ((thm_composition_of_functions(RelConverse(S), RelConverse(R)) (snd(thm_converse_function_iff_injective(S)) jS)) (snd(thm_converse_function_iff_injective(R)) jR))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-781 `thm_composition_of_class_maps` (Derived)
+
+- **Identifier:** `thm_composition_of_class_maps` (`NBG-781`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(G:Class), Π(A:Class), Π(B:Class), Π(C:Class), ((F : A → B) → ((G : B → C) → (RelCompose(F, G) : A → C)))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(G:Class), Pi(A:Class), Pi(B:Class), Pi(C:Class), ((F : A -> B) -> ((G : B -> C) -> (RelCompose(F, G) : A -> C)))`
+- **Proof Term:** `(λ(F:Class). (λ(G:Class). (λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(mF:(F : A → B)). (λ(mG:(G : B → C)). let asT:(RelCompose(F, G) : A → C) = let asT:(function(RelCompose(F, G)) × ((∀(p∈RelCompose(F, G))(∃(x∈A)(∃(y∈C)((p = DOPair(x, y)))))) × (∀(x∈A)(∃(y∈C)((DOPair(x, y) ∈ RelCompose(F, G))))))) = ⟨((thm_composition_of_functions(F, G) ((thm_class_map_func(F, A) B) mF)) ((thm_class_map_func(G, B) C) mG)), ⟨(λ(p:Class). (λ(hp:(p ∈ RelCompose(F, G))). ((snd(hp) ∃(x∈A)(∃(y∈C)((p = DOPair(x, y))))) (λ(x:Class). (λ(hx:∃(y:Class)(((p = DOPair(x, y)) × (∃(x1:Class)(((DOPair(x, x1) ∈ F) × (DOPair(x1, y) ∈ G))))))). ((hx ∃(x∈A)(∃(y∈C)((p = DOPair(x, y))))) (λ(y:Class). (λ(hy:((p = DOPair(x, y)) × (∃(x1:Class)(((DOPair(x, x1) ∈ F) × (DOPair(x1, y) ∈ G)))))). ((snd(hy) ∃(x∈A)(∃(y∈C)((p = DOPair(x, y))))) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ F) × (DOPair(v, y) ∈ G))). (λ(C1:Prop). (λ(k:Π(a:Class), (((a ∈ A) × (∃(y∈C)((p = DOPair(a, y))))) → C1)). ((k x) ⟨fst((((((thm_class_map_pair(F, A) B) x) v) mF) fst(hv))), (λ(C1:Prop). (λ(k:Π(b:Class), (((b ∈ C) × (p = DOPair(x, b))) → C1)). ((k y) ⟨snd((((((thm_class_map_pair(G, B) C) v) y) mG) snd(hv))), fst(hy)⟩)))⟩)))))))))))))), (λ(x:Class). (λ(hx:(x ∈ A)). ((((((thm_class_map_total(F, A) B) mF) x) hx) ∃(z∈C)((DOPair(x, z) ∈ RelCompose(F, G)))) (λ(y:Class). (λ(hy:((y ∈ B) × (DOPair(x, y) ∈ F))). ((((((thm_class_map_total(G, B) C) mG) y) fst(hy)) ∃(z∈C)((DOPair(x, z) ∈ RelCompose(F, G)))) (λ(z:Class). (λ(hz:((z ∈ C) × (DOPair(y, z) ∈ G))). (λ(C1:Prop). (λ(k:Π(x1:Class), (((x1 ∈ C) × (DOPair(x, x1) ∈ RelCompose(F, G))) → C1)). ((k z) ⟨fst(hz), (snd(((thm_rel_compose_edge(F, G) x) z)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ F) × (DOPair(a, z) ∈ G)) → C)). ((k y) ⟨snd(hy), snd(hz)⟩))))⟩)))))))))))⟩⟩ in asT in asT)))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-782 `thm_value_of_composition` (Derived)
+
+- **Identifier:** `thm_value_of_composition` (`NBG-782`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(G:Class), Π(A:Class), Π(B:Class), Π(C:Class), Π(x:Class), ((F : A → B) → ((G : B → C) → ((x ∈ A) → (ValOf(RelCompose(F, G), x) = ValOf(G, ValOf(F, x))))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(G:Class), Pi(A:Class), Pi(B:Class), Pi(C:Class), Pi(x:Class), ((F : A -> B) -> ((G : B -> C) -> ((x in A) -> (ValOf(RelCompose(F, G), x) = ValOf(G, ValOf(F, x))))))`
+- **Proof Term:** `(λ(F:Class). (λ(G:Class). (λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(x:Class). (λ(mF:(F : A → B)). (λ(mG:(G : B → C)). (λ(hx:(x ∈ A)). ((λ(vF:((ValOf(F, x) ∈ B) × (DOPair(x, ValOf(F, x)) ∈ F))). (((thm_value_of_graph_pair(RelCompose(F, G), x) ValOf(G, ValOf(F, x))) ((thm_composition_of_functions(F, G) ((thm_class_map_func(F, A) B) mF)) ((thm_class_map_func(G, B) C) mG))) (snd(((thm_rel_compose_edge(F, G) x) ValOf(G, ValOf(F, x)))) (λ(C1:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ F) × (DOPair(a, ValOf(G, ValOf(F, x))) ∈ G)) → C1)). ((k ValOf(F, x)) ⟨snd(vF), snd(((((thm_class_map_value_pair(G, B) C) ValOf(F, x)) mG) fst(vF)))⟩)))))) ((((thm_class_map_value_pair(F, A) B) x) mF) hx)))))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-783 `thm_composition_onto` (Derived)
+
+- **Identifier:** `thm_composition_onto` (`NBG-783`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(G:Class), Π(B:Class), Π(C:Class), ((G : B → C) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))) → ((∀(y∈C)(∃(x:Class)((DOPair(x, y) ∈ G)))) → ∀(y∈C)(∃(x:Class)((DOPair(x, y) ∈ RelCompose(F, G)))))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(G:Class), Pi(B:Class), Pi(C:Class), ((G : B -> C) -> ((forall(y in B)(exists(x:Class)((DOPair(x, y) in F)))) -> ((forall(y in C)(exists(x:Class)((DOPair(x, y) in G)))) -> forall(y in C)(exists(x:Class)((DOPair(x, y) in RelCompose(F, G)))))))`
+- **Proof Term:** `(λ(F:Class). (λ(G:Class). (λ(B:Class). (λ(C:Class). (λ(mG:(G : B → C)). (λ(oF:∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))). (λ(oG:∀(y∈C)(∃(x:Class)((DOPair(x, y) ∈ G)))). (λ(z:Class). (λ(hz:(z ∈ C)). ((((oG z) hz) ∃(x:Class)((DOPair(x, z) ∈ RelCompose(F, G)))) (λ(y:Class). (λ(hy:(DOPair(y, z) ∈ G)). ((((oF y) fst((((((thm_class_map_pair(G, B) C) y) z) mG) hy))) ∃(x:Class)((DOPair(x, z) ∈ RelCompose(F, G)))) (λ(x:Class). (λ(hx:(DOPair(x, y) ∈ F)). (λ(C:Prop). (λ(k:Π(x1:Class), ((DOPair(x1, z) ∈ RelCompose(F, G)) → C)). ((k x) (snd(((thm_rel_compose_edge(F, G) x) z)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ F) × (DOPair(a, z) ∈ G)) → C)). ((k y) ⟨hx, hy⟩))))))))))))))))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-784 `thm_equal_after_map_onto` (Derived)
+
+- **Identifier:** `thm_equal_after_map_onto` (`NBG-784`, kind: `Derived`)
+- **Statement (Unicode):** `Π(P:Class), Π(G:Class), Π(H:Class), Π(A:Class), Π(B:Class), Π(C:Class), ((P : A → B) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ P)))) → ((G : B → C) → ((H : B → C) → ((RelCompose(P, G) = RelCompose(P, H)) → (G = H))))))`
+- **Statement (ASCII):** `Pi(P:Class), Pi(G:Class), Pi(H:Class), Pi(A:Class), Pi(B:Class), Pi(C:Class), ((P : A -> B) -> ((forall(y in B)(exists(x:Class)((DOPair(x, y) in P)))) -> ((G : B -> C) -> ((H : B -> C) -> ((RelCompose(P, G) = RelCompose(P, H)) -> (G = H))))))`
+- **Proof Term:** `(λ(P:Class). (λ(G:Class). (λ(H:Class). (λ(A:Class). (λ(B:Class). (λ(C:Class). (λ(mP:(P : A → B)). (λ(o:∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ P)))). (λ(mG:(G : B → C)). (λ(mH:(H : B → C)). (λ(q:(RelCompose(P, G) = RelCompose(P, H))). ((((((thm_maps_with_same_values_equal(G, H) B) C) C) mG) mH) (λ(y:Class). (λ(hy:(y ∈ B)). ((((o y) hy) (ValOf(G, y) = ValOf(H, y))) (λ(x:Class). (λ(hx:(DOPair(x, y) ∈ P)). ((λ(xA:(x ∈ A)). transport(Class, (λ(w:Class). (ValOf(G, w) = ValOf(H, w))), ValOf(P, x), y, (((thm_value_of_graph_pair(P, x) y) ((thm_class_map_func(P, A) B) mP)) hx), ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) ValOf(G, ValOf(P, x))) ValOf(RelCompose(P, G), x)) ValOf(H, ValOf(P, x))) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) ValOf(RelCompose(P, G), x)) ValOf(G, ValOf(P, x))) (((((((thm_value_of_composition(P, G) A) B) C) x) mP) mG) xA))) transport(Class, (λ(w:Class). (ValOf(w, x) = ValOf(H, ValOf(P, x)))), RelCompose(P, H), RelCompose(P, G), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) RelCompose(P, G)) RelCompose(P, H)) q), (((((((thm_value_of_composition(P, H) A) B) C) x) mP) mH) xA))))) fst((((((thm_class_map_pair(P, A) B) x) y) mP) hx))))))))))))))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-785 `thm_inverse_of_bijection` (Derived)
+
+- **Identifier:** `thm_inverse_of_bijection` (`NBG-785`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (Injective(F) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))) → ((RelConverse(F) : B → A) × (Injective(RelConverse(F)) × (∀(y∈A)(∃(x:Class)((DOPair(x, y) ∈ RelConverse(F))))))))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), ((F : A -> B) -> (Injective(F) -> ((forall(y in B)(exists(x:Class)((DOPair(x, y) in F)))) -> ((RelConverse(F) : B -> A) * (Injective(RelConverse(F)) * (forall(y in A)(exists(x:Class)((DOPair(x, y) in RelConverse(F))))))))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(m:(F : A → B)). (λ(j:Injective(F)). (λ(o:∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))). ⟨let asT:(RelConverse(F) : B → A) = let asT:(function(RelConverse(F)) × ((∀(p∈RelConverse(F))(∃(x∈B)(∃(y∈A)((p = DOPair(x, y)))))) × (∀(x∈B)(∃(y∈A)((DOPair(x, y) ∈ RelConverse(F))))))) = ⟨(snd(thm_converse_function_iff_injective(F)) j), ⟨(λ(p:Class). (λ(hp:(p ∈ RelConverse(F))). ((snd(let asT:(set(p) × (∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (DOPair(y, x) ∈ F)))))) = hp in asT) ∃(x∈B)(∃(y∈A)((p = DOPair(x, y))))) (λ(y:Class). (λ(hy:∃(x:Class)(((p = DOPair(y, x)) × (DOPair(x, y) ∈ F)))). ((hy ∃(x∈B)(∃(y∈A)((p = DOPair(x, y))))) (λ(x:Class). (λ(hx:((p = DOPair(y, x)) × (DOPair(x, y) ∈ F))). ((λ(c:((x ∈ A) × (y ∈ B))). (λ(C:Prop). (λ(k:Π(a:Class), (((a ∈ B) × (∃(y∈A)((p = DOPair(a, y))))) → C)). ((k y) ⟨snd(c), (λ(C:Prop). (λ(k:Π(b:Class), (((b ∈ A) × (p = DOPair(y, b))) → C)). ((k x) ⟨fst(c), fst(hx)⟩)))⟩)))) (((((thm_class_map_pair(F, A) B) x) y) m) snd(hx))))))))))), (λ(y:Class). (λ(hy:(y ∈ B)). ((((o y) hy) ∃(x∈A)((DOPair(y, x) ∈ RelConverse(F)))) (λ(x:Class). (λ(hx:(DOPair(x, y) ∈ F)). (λ(C:Prop). (λ(k:Π(x1:Class), (((x1 ∈ A) × (DOPair(y, x1) ∈ RelConverse(F))) → C)). ((k x) ⟨fst((((((thm_class_map_pair(F, A) B) x) y) m) hx)), (snd((thm_rel_converse_pair(F, y) x)) hx)⟩))))))))⟩⟩ in asT in asT, ⟨(snd(thm_converse_injective_iff_function(F)) ((thm_class_map_func(F, A) B) m)), (λ(x:Class). (λ(hx:(x ∈ A)). ((((((thm_class_map_total(F, A) B) m) x) hx) ∃(y:Class)((DOPair(y, x) ∈ RelConverse(F)))) (λ(y:Class). (λ(hy:((y ∈ B) × (DOPair(x, y) ∈ F))). (λ(C:Prop). (λ(k:Π(x1:Class), ((DOPair(x1, x) ∈ RelConverse(F)) → C)). ((k y) (snd((thm_rel_converse_pair(F, y) x)) snd(hy))))))))))⟩⟩))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-786 `thm_identity_is_class_map` (Derived)
+
+- **Identifier:** `thm_identity_is_class_map` (`NBG-786`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), (Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))) : A → A)`
+- **Statement (ASCII):** `Pi(A:Class), (Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, x))))) : A -> A)`
+- **Proof Term:** `(λ(A:Class). ((thm_operation_map(A, A) (λ(x:Class). x)) (λ(x:Class). (λ(hx:(x ∈ A)). hx))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-787 `thm_identity_pair` (Derived)
+
+- **Identifier:** `thm_identity_pair` (`NBG-787`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x)))))) ↔ ((x ∈ A) × (y = x)))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, x)))))) <-> ((x in A) * (y = x)))`
+- **Proof Term:** `(λ(A:Class). (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))))). ⟨fst((((((thm_class_map_pair(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), A) A) x) y) thm_identity_is_class_map(A)) h)), (((thm_operation_map_value_of_pair(A, (λ(x:Class). x)) x) y) h)⟩), (λ(h:((x ∈ A) × (y = x))). transport(Class, (λ(w:Class). (DOPair(x, w) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))))), x, y, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) y) x) snd(h)), ((((thm_operation_map_pair(A, A) (λ(x:Class). x)) (λ(x:Class). (λ(hx:(x ∈ A)). hx))) x) fst(h))))⟩)))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-788 `thm_compose_identity_left` (Derived)
+
+- **Identifier:** `thm_compose_identity_left` (`NBG-788`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), F) = F))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), ((F : A -> B) -> (RelCompose(Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, x))))), F) = F))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(m:(F : A → B)). (((thm_pair_classes_equal(RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), F), F) thm_rel_compose_pairs_only(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), F)) ((thm_class_map_pairs_only(F, A) B) m)) (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), F))). (((fst(((thm_rel_compose_edge(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), F) x) y)) h) (DOPair(x, y) ∈ F)) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x)))))) × (DOPair(v, y) ∈ F))). transport(Class, (λ(w:Class). (DOPair(w, y) ∈ F)), v, x, snd((fst((thm_identity_pair(A, x) v)) fst(hv))), snd(hv)))))), (λ(h:(DOPair(x, y) ∈ F)). (snd(((thm_rel_compose_edge(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), F) x) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x)))))) × (DOPair(a, y) ∈ F)) → C)). ((k x) ⟨(snd((thm_identity_pair(A, x) x)) ⟨fst((((((thm_class_map_pair(F, A) B) x) y) m) h)), refl(x)⟩), h⟩)))))⟩)))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-789 `thm_compose_identity_right` (Derived)
+
+- **Identifier:** `thm_compose_identity_right` (`NBG-789`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (RelCompose(F, Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))) = F))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), ((F : A -> B) -> (RelCompose(F, Kappa((fun (p:Class). exists(x in B)((p = DOPair(x, x)))))) = F))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(m:(F : A → B)). (((thm_pair_classes_equal(RelCompose(F, Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))), F) thm_rel_compose_pairs_only(F, Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x))))))) ((thm_class_map_pairs_only(F, A) B) m)) (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelCompose(F, Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))))). (((fst(((thm_rel_compose_edge(F, Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))) x) y)) h) (DOPair(x, y) ∈ F)) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ F) × (DOPair(v, y) ∈ Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))))). transport(Class, (λ(w:Class). (DOPair(x, w) ∈ F)), v, y, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) y) v) snd((fst((thm_identity_pair(B, v) y)) snd(hv)))), fst(hv)))))), (λ(h:(DOPair(x, y) ∈ F)). (snd(((thm_rel_compose_edge(F, Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))) x) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ F) × (DOPair(a, y) ∈ Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x))))))) → C)). ((k y) ⟨h, (snd((thm_identity_pair(B, y) y)) ⟨snd((((((thm_class_map_pair(F, A) B) x) y) m) h)), refl(y)⟩)⟩)))))⟩)))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-790 `thm_function_then_inverse` (Derived)
+
+- **Identifier:** `thm_function_then_inverse` (`NBG-790`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (Injective(F) → (RelCompose(F, RelConverse(F)) = Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), ((F : A -> B) -> (Injective(F) -> (RelCompose(F, RelConverse(F)) = Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, x))))))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(m:(F : A → B)). (λ(j:Injective(F)). (((thm_pair_classes_equal(RelCompose(F, RelConverse(F)), Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x)))))) thm_rel_compose_pairs_only(F, RelConverse(F))) ((thm_class_map_pairs_only(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), A) A) thm_identity_is_class_map(A))) (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelCompose(F, RelConverse(F)))). (((fst(((thm_rel_compose_edge(F, RelConverse(F)) x) y)) h) (DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))))) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ F) × (DOPair(v, y) ∈ RelConverse(F)))). (snd((thm_identity_pair(A, x) y)) ⟨fst((((((thm_class_map_pair(F, A) B) x) v) m) fst(hv))), (((((thm_injective_unique(F, j) v) y) x) (fst((thm_rel_converse_pair(F, v) y)) snd(hv))) fst(hv))⟩))))), (λ(h:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))))). ((λ(e:((x ∈ A) × (y = x))). ((((((thm_class_map_total(F, A) B) m) x) fst(e)) (DOPair(x, y) ∈ RelCompose(F, RelConverse(F)))) (λ(v:Class). (λ(hv:((v ∈ B) × (DOPair(x, v) ∈ F))). (snd(((thm_rel_compose_edge(F, RelConverse(F)) x) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ F) × (DOPair(a, y) ∈ RelConverse(F))) → C)). ((k v) ⟨snd(hv), (snd((thm_rel_converse_pair(F, v) y)) transport(Class, (λ(w:Class). (DOPair(w, v) ∈ F)), x, y, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) y) x) snd(e)), snd(hv)))⟩)))))))) (fst((thm_identity_pair(A, x) y)) h)))⟩))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-791 `thm_inverse_then_function` (Derived)
+
+- **Identifier:** `thm_inverse_then_function` (`NBG-791`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))) → (RelCompose(RelConverse(F), F) = Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x))))))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), ((F : A -> B) -> ((forall(y in B)(exists(x:Class)((DOPair(x, y) in F)))) -> (RelCompose(RelConverse(F), F) = Kappa((fun (p:Class). exists(x in B)((p = DOPair(x, x))))))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(m:(F : A → B)). (λ(o:∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))). (((thm_pair_classes_equal(RelCompose(RelConverse(F), F), Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))) thm_rel_compose_pairs_only(RelConverse(F), F)) ((thm_class_map_pairs_only(Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x))))), B) B) thm_identity_is_class_map(B))) (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ RelCompose(RelConverse(F), F))). (((fst(((thm_rel_compose_edge(RelConverse(F), F) x) y)) h) (DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x))))))) (λ(v:Class). (λ(hv:((DOPair(x, v) ∈ RelConverse(F)) × (DOPair(v, y) ∈ F))). ((λ(k:(DOPair(v, x) ∈ F)). (snd((thm_identity_pair(B, x) y)) ⟨snd((((((thm_class_map_pair(F, A) B) v) x) m) k)), ((((thm_func_unique(F, ((thm_class_map_func(F, A) B) m)) v) y) x) ⟨snd(hv), k⟩)⟩)) (fst((thm_rel_converse_pair(F, x) v)) fst(hv))))))), (λ(h:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x))))))). ((λ(e:((x ∈ B) × (y = x))). ((((o x) fst(e)) (DOPair(x, y) ∈ RelCompose(RelConverse(F), F))) (λ(v:Class). (λ(hv:(DOPair(v, x) ∈ F)). (snd(((thm_rel_compose_edge(RelConverse(F), F) x) y)) (λ(C:Prop). (λ(k:Π(a:Class), (((DOPair(x, a) ∈ RelConverse(F)) × (DOPair(a, y) ∈ F)) → C)). ((k v) ⟨(snd((thm_rel_converse_pair(F, x) v)) hv), transport(Class, (λ(w:Class). (DOPair(v, w) ∈ F)), x, y, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) y) x) snd(e)), hv)⟩)))))))) (fst((thm_identity_pair(B, x) y)) h)))⟩))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-792 `thm_equivalence_class_member` (Derived)
+
+- **Identifier:** `thm_equivalence_class_member` (`NBG-792`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(x:Class), Π(y:Class), ((y ∈ EquivClass(R, x)) ↔ (DOPair(x, y) ∈ R))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(x:Class), Pi(y:Class), ((y in EquivClass(R, x)) <-> (DOPair(x, y) in R))`
+- **Proof Term:** `(λ(R:Class). (λ(x:Class). (λ(y:Class). ⟨(λ(h:(y ∈ EquivClass(R, x))). snd(h)), (λ(h:(DOPair(x, y) ∈ R)). let asT:(y ∈ EquivClass(R, x)) = ⟨snd((thm_dunaev_pair_components_set(x, y) (thm_member_is_set(DOPair(x, y), R) h))), h⟩ in asT)⟩)))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-793 `thm_member_of_own_equivalence_class` (Derived)
+
+- **Identifier:** `thm_member_of_own_equivalence_class` (`NBG-793`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), (Equivalence(A, R) → ((x ∈ A) → (x ∈ EquivClass(R, x))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), (Equivalence(A, R) -> ((x in A) -> (x in EquivClass(R, x))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(e:Equivalence(A, R)). (λ(hx:(x ∈ A)). (snd((thm_equivalence_class_member(R, x) x)) ((fst(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = e in asT)) x) hx)))))))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-794 `thm_equivalence_class_subset` (Derived)
+
+- **Identifier:** `thm_equivalence_class_subset` (`NBG-794`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), (Equivalence(A, R) → (EquivClass(R, x) ⊆ A))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), (Equivalence(A, R) -> (EquivClass(R, x) c= A))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(e:Equivalence(A, R)). let asT:(EquivClass(R, x) ⊆ A) = (λ(y:Class). (λ(h:(y ∈ EquivClass(R, x))). snd((((fst(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = e in asT) x) y) (fst((thm_equivalence_class_member(R, x) y)) h))))) in asT))))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-795 `thm_equivalence_class_of_related_subset` (Derived)
+
+- **Identifier:** `thm_equivalence_class_of_related_subset` (`NBG-795`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (Equivalence(A, R) → ((DOPair(x, y) ∈ R) → (EquivClass(R, y) ⊆ EquivClass(R, x))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), Pi(y:Class), (Equivalence(A, R) -> ((DOPair(x, y) in R) -> (EquivClass(R, y) c= EquivClass(R, x))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(y:Class). (λ(e:Equivalence(A, R)). (λ(h:(DOPair(x, y) ∈ R)). let asT:(EquivClass(R, y) ⊆ EquivClass(R, x)) = (λ(z:Class). (λ(hz:(z ∈ EquivClass(R, y))). (snd((thm_equivalence_class_member(R, x) z)) (((((snd(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = e in asT))) x) y) z) h) (fst((thm_equivalence_class_member(R, y) z)) hz))))) in asT))))))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-796 `thm_equivalence_classes_equal_iff_related` (Derived)
+
+- **Identifier:** `thm_equivalence_classes_equal_iff_related` (`NBG-796`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (Equivalence(A, R) → ((y ∈ A) → ((EquivClass(R, x) = EquivClass(R, y)) ↔ (DOPair(x, y) ∈ R))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), Pi(y:Class), (Equivalence(A, R) -> ((y in A) -> ((EquivClass(R, x) = EquivClass(R, y)) <-> (DOPair(x, y) in R))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(y:Class). (λ(e:Equivalence(A, R)). (λ(hy:(y ∈ A)). ⟨(λ(q:(EquivClass(R, x) = EquivClass(R, y))). (fst((thm_equivalence_class_member(R, x) y)) transport(Class, (λ(w:Class). (y ∈ w)), EquivClass(R, y), EquivClass(R, x), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) EquivClass(R, x)) EquivClass(R, y)) q), (((thm_member_of_own_equivalence_class(A, R) y) e) hy)))), (λ(h:(DOPair(x, y) ∈ R)). (thm_subset_antisym(EquivClass(R, x), EquivClass(R, y)) ⟨((((thm_equivalence_class_of_related_subset(A, R) y) x) e) (((fst(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = e in asT))) x) y) h)), ((((thm_equivalence_class_of_related_subset(A, R) x) y) e) h)⟩))⟩))))))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_omega_set, axm_extensionality`
+- **Definitions Used:** `(none)`
+
+### NBG-797 `thm_equivalence_classes_with_common_member_equal` (Derived)
+
+- **Identifier:** `thm_equivalence_classes_with_common_member_equal` (`NBG-797`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), Π(z:Class), (Equivalence(A, R) → ((z ∈ EquivClass(R, x)) → ((z ∈ EquivClass(R, y)) → (EquivClass(R, x) = EquivClass(R, y)))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), Pi(y:Class), Pi(z:Class), (Equivalence(A, R) -> ((z in EquivClass(R, x)) -> ((z in EquivClass(R, y)) -> (EquivClass(R, x) = EquivClass(R, y)))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(e:Equivalence(A, R)). (λ(hx:(z ∈ EquivClass(R, x))). (λ(hy:(z ∈ EquivClass(R, y))). ((λ(ry:(DOPair(y, z) ∈ R)). (snd(((((thm_equivalence_classes_equal_iff_related(A, R) x) y) e) fst((((fst(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = e in asT) y) z) ry)))) (((((snd(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = e in asT))) x) z) y) (fst((thm_equivalence_class_member(R, x) z)) hx)) (((fst(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = e in asT))) y) z) ry)))) (fst((thm_equivalence_class_member(R, y) z)) hy))))))))))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_omega_set, axm_extensionality`
+- **Definitions Used:** `(none)`
+
+### NBG-798 `thm_equivalence_class_in_quotient` (Derived)
+
+- **Identifier:** `thm_equivalence_class_in_quotient` (`NBG-798`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), (set(A) → (Equivalence(A, R) → ((x ∈ A) → (EquivClass(R, x) ∈ Quotient(A, R)))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), (set(A) -> (Equivalence(A, R) -> ((x in A) -> (EquivClass(R, x) in Quotient(A, R)))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(sA:set(A)). (λ(e:Equivalence(A, R)). (λ(hx:(x ∈ A)). let asT:(EquivClass(R, x) ∈ Quotient(A, R)) = ⟨(axm_heredity(EquivClass(R, x), A) ⟨((thm_equivalence_class_subset(A, R) x) e), sA⟩), (λ(C:Prop). (λ(k:Π(u:Class), (((u ∈ A) × (EquivClass(R, x) = EquivClass(R, u))) → C)). ((k x) ⟨hx, refl(EquivClass(R, x))⟩)))⟩ in asT))))))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-799 `thm_quotient_is_set` (Derived)
+
+- **Identifier:** `thm_quotient_is_set` (`NBG-799`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → set(Quotient(A, R))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), (set(A) -> (Equivalence(A, R) -> set(Quotient(A, R))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(sA:set(A)). (λ(e:Equivalence(A, R)). (axm_heredity(Quotient(A, R), 𝒫(A)) ⟨let asT:(Quotient(A, R) ⊆ 𝒫(A)) = (λ(c:Class). (λ(hc:(c ∈ Quotient(A, R))). ((snd(hc) (c ∈ 𝒫(A))) (λ(x:Class). (λ(hx:((x ∈ A) × (c = EquivClass(R, x)))). let asT:(c ∈ 𝒫(A)) = ⟨fst(hc), transport(Class, (λ(w:Class). (w ⊆ A)), EquivClass(R, x), c, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) c) EquivClass(R, x)) snd(hx)), ((thm_equivalence_class_subset(A, R) x) e))⟩ in asT))))) in asT, axm_exponent(A, sA)⟩)))))`
+- **Axioms Used:** `axm_heredity, axm_exponent, axm_pair_set, axm_union_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-800 `thm_quotient_map_is_class_map` (Derived)
+
+- **Identifier:** `thm_quotient_map_is_class_map` (`NBG-800`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → (Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))) : A → Quotient(A, R))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), (set(A) -> (Equivalence(A, R) -> (Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, EquivClass(R, x)))))) : A -> Quotient(A, R))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(sA:set(A)). (λ(e:Equivalence(A, R)). ((thm_operation_map(A, Quotient(A, R)) (λ(x:Class). EquivClass(R, x))) (λ(x:Class). (λ(hx:(x ∈ A)). ((((thm_equivalence_class_in_quotient(A, R) x) sA) e) hx))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-801 `thm_quotient_map_onto` (Derived)
+
+- **Identifier:** `thm_quotient_map_onto` (`NBG-801`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → ∀(y∈Quotient(A, R))(∃(x:Class)((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))))))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), (set(A) -> (Equivalence(A, R) -> forall(y in Quotient(A, R))(exists(x:Class)((DOPair(x, y) in Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, EquivClass(R, x)))))))))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(sA:set(A)). (λ(e:Equivalence(A, R)). (λ(c:Class). (λ(hc:(c ∈ Quotient(A, R))). ((snd(hc) ∃(x:Class)((DOPair(x, c) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x))))))))) (λ(x:Class). (λ(hx:((x ∈ A) × (c = EquivClass(R, x)))). (λ(C:Prop). (λ(k:Π(x1:Class), ((DOPair(x1, c) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x))))))) → C)). ((k x) transport(Class, (λ(w:Class). (DOPair(x, w) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))))), EquivClass(R, x), c, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) c) EquivClass(R, x)) snd(hx)), ((((thm_operation_map_pair(A, Quotient(A, R)) (λ(x:Class). EquivClass(R, x))) (λ(x:Class). (λ(hx:(x ∈ A)). ((((thm_equivalence_class_in_quotient(A, R) x) sA) e) hx)))) x) fst(hx)))))))))))))))`
+- **Axioms Used:** `axm_heredity, axm_pair_set, axm_union_set, axm_exponent, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-802 `thm_value_at_chosen_member` (Derived)
+
+- **Identifier:** `thm_value_at_chosen_member` (`NBG-802`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(R:Class), Π(x:Class), (Equivalence(A, R) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → ((x ∈ A) → (ValOf(F, choice(EquivClass(R, x))) = ValOf(F, x)))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(R:Class), Pi(x:Class), (Equivalence(A, R) -> ((Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in R) -> (ValOf(F, x) = ValOf(F, y)))) -> ((x in A) -> (ValOf(F, choice(EquivClass(R, x))) = ValOf(F, x)))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(e:Equivalence(A, R)). (λ(r:Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))). (λ(hx:(x ∈ A)). ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) ValOf(F, x)) ValOf(F, choice(EquivClass(R, x)))) (((r x) choice(EquivClass(R, x))) (fst((thm_equivalence_class_member(R, x) choice(EquivClass(R, x)))) axm_global_choice(EquivClass(R, x), (λ(C:Prop). (λ(k:∀(y∈EquivClass(R, x))(C)). ((k x) (((thm_member_of_own_equivalence_class(A, R) x) e) hx)))))))))))))))`
+- **Axioms Used:** `axm_global_choice, axm_heredity, axm_pair_set, axm_union_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-803 `thm_induced_map_into` (Derived)
+
+- **Identifier:** `thm_induced_map_into` (`NBG-803`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → ∀(c∈Quotient(A, R))((ValOf(F, choice(c)) ∈ B)))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), Pi(R:Class), (Equivalence(A, R) -> ((F : A -> B) -> ((Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in R) -> (ValOf(F, x) = ValOf(F, y)))) -> forall(c in Quotient(A, R))((ValOf(F, choice(c)) in B)))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(R:Class). (λ(e:Equivalence(A, R)). (λ(m:(F : A → B)). (λ(r:Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))). (λ(c:Class). (λ(hc:(c ∈ Quotient(A, R))). ((snd(hc) (ValOf(F, choice(c)) ∈ B)) (λ(x:Class). (λ(hx:((x ∈ A) × (c = EquivClass(R, x)))). transport(Class, (λ(w:Class). (ValOf(F, choice(w)) ∈ B)), EquivClass(R, x), c, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) c) EquivClass(R, x)) snd(hx)), transport(Class, (λ(k:Class). (k ∈ B)), ValOf(F, x), ValOf(F, choice(EquivClass(R, x))), ((((λ(x1:Class). (λ(y:Class). (λ(h:(x1 = y)). transport(Class, (λ(w:Class). (w = x1)), x1, y, h, refl(x1))))) ValOf(F, choice(EquivClass(R, x)))) ValOf(F, x)) (((((thm_value_at_chosen_member(F, A) R) x) e) r) fst(hx))), fst(((((thm_class_map_value_pair(F, A) B) x) m) fst(hx)))))))))))))))))`
+- **Axioms Used:** `axm_global_choice, axm_heredity, axm_pair_set, axm_union_set, axm_omega_set, axm_extensionality`
+- **Definitions Used:** `(none)`
+
+### NBG-804 `thm_induced_map_is_class_map` (Derived)
+
+- **Identifier:** `thm_induced_map_is_class_map` (`NBG-804`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → (Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))) : Quotient(A, R) → B))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), Pi(R:Class), (Equivalence(A, R) -> ((F : A -> B) -> ((Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in R) -> (ValOf(F, x) = ValOf(F, y)))) -> (Kappa((fun (p:Class). exists(c in Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))) : Quotient(A, R) -> B))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(R:Class). (λ(e:Equivalence(A, R)). (λ(m:(F : A → B)). (λ(r:Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))). ((thm_operation_map(Quotient(A, R), B) (λ(c:Class). ValOf(F, choice(c)))) (((((thm_induced_map_into(F, A) B) R) e) m) r)))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent, axm_global_choice`
+- **Definitions Used:** `(none)`
+
+### NBG-805 `thm_factorization_through_quotient` (Derived)
+
+- **Identifier:** `thm_factorization_through_quotient` (`NBG-805`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → (RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))) = F)))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), Pi(R:Class), (set(A) -> (Equivalence(A, R) -> ((F : A -> B) -> ((Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in R) -> (ValOf(F, x) = ValOf(F, y)))) -> (RelCompose(Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((fun (p:Class). exists(c in Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))) = F)))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(R:Class). (λ(sA:set(A)). (λ(e:Equivalence(A, R)). (λ(m:(F : A → B)). (λ(r:Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))). (((λ(mq:(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))) : A → Quotient(A, R))). (λ(mi:(Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))) : Quotient(A, R) → B)). ((((((thm_maps_with_same_values_equal(RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))), F) A) B) B) (((((thm_composition_of_class_maps(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))) A) Quotient(A, R)) B) mq) mi)) m) (λ(x:Class). (λ(hx:(x ∈ A)). ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) ValOf(RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))), x)) ValOf(Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))), ValOf(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), x))) ValOf(F, x)) (((((((thm_value_of_composition(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))) A) Quotient(A, R)) B) x) mq) mi) hx)) transport(Class, (λ(w:Class). (ValOf(Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))), w) = ValOf(F, x))), EquivClass(R, x), ValOf(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), x), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) ValOf(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), x)) EquivClass(R, x)) ((((thm_operation_map_value(A, Quotient(A, R)) (λ(x:Class). EquivClass(R, x))) (λ(x:Class). (λ(hx:(x ∈ A)). ((((thm_equivalence_class_in_quotient(A, R) x) sA) e) hx)))) x) hx)), ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) ValOf(Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))), EquivClass(R, x))) ValOf(F, choice(EquivClass(R, x)))) ValOf(F, x)) ((((thm_operation_map_value(Quotient(A, R), B) (λ(c:Class). ValOf(F, choice(c)))) (((((thm_induced_map_into(F, A) B) R) e) m) r)) EquivClass(R, x)) ((((thm_equivalence_class_in_quotient(A, R) x) sA) e) hx))) (((((thm_value_at_chosen_member(F, A) R) x) e) r) hx))))))))) ((thm_quotient_map_is_class_map(A, R) sA) e)) (((((thm_induced_map_is_class_map(F, A) B) R) e) m) r))))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent, axm_global_choice`
+- **Definitions Used:** `(none)`
+
+### NBG-806 `thm_induced_map_unique` (Derived)
+
+- **Identifier:** `thm_induced_map_unique` (`NBG-806`, kind: `Derived`)
+- **Statement (Unicode):** `Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), Π(G:Class), (set(A) → (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → ((G : Quotient(A, R) → B) → ((RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), G) = F) → (G = Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))))))))))`
+- **Statement (ASCII):** `Pi(F:Class), Pi(A:Class), Pi(B:Class), Pi(R:Class), Pi(G:Class), (set(A) -> (Equivalence(A, R) -> ((F : A -> B) -> ((Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in R) -> (ValOf(F, x) = ValOf(F, y)))) -> ((G : Quotient(A, R) -> B) -> ((RelCompose(Kappa((fun (p:Class). exists(x in A)((p = DOPair(x, EquivClass(R, x)))))), G) = F) -> (G = Kappa((fun (p:Class). exists(c in Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))))))))))`
+- **Proof Term:** `(λ(F:Class). (λ(A:Class). (λ(B:Class). (λ(R:Class). (λ(G:Class). (λ(sA:set(A)). (λ(e:Equivalence(A, R)). (λ(m:(F : A → B)). (λ(r:Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))). (λ(mG:(G : Quotient(A, R) → B)). (λ(q:(RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), G) = F)). (((((((((thm_equal_after_map_onto(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), G) Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))) A) Quotient(A, R)) B) ((thm_quotient_map_is_class_map(A, R) sA) e)) ((thm_quotient_map_onto(A, R) sA) e)) mG) (((((thm_induced_map_is_class_map(F, A) B) R) e) m) r)) ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), G)) F) RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))))) q) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))))) F) ((((((thm_factorization_through_quotient(F, A) B) R) sA) e) m) r)))))))))))))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent, axm_global_choice`
+- **Definitions Used:** `(none)`
+
+### NBG-807 `thm_converse_of_partial_order` (Derived)
+
+- **Identifier:** `thm_converse_of_partial_order` (`NBG-807`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), (PartialOrder(A, R) → PartialOrder(A, RelConverse(R)))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), (PartialOrder(A, R) -> PartialOrder(A, RelConverse(R)))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(h:PartialOrder(A, R)). let asT:PartialOrder(A, RelConverse(R)) = let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ RelConverse(R)) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ RelConverse(R)))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ RelConverse(R)) → ((DOPair(y, x) ∈ RelConverse(R)) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ RelConverse(R)) → ((DOPair(y, z) ∈ RelConverse(R)) → (DOPair(x, z) ∈ RelConverse(R)))))))) = ⟨(λ(x:Class). (λ(y:Class). (λ(k:(DOPair(x, y) ∈ RelConverse(R))). ((λ(m:((y ∈ A) × (x ∈ A))). ⟨snd(m), fst(m)⟩) (((fst(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT) y) x) (fst((thm_rel_converse_pair(R, x) y)) k)))))), ⟨(λ(x:Class). (λ(hx:(x ∈ A)). (snd((thm_rel_converse_pair(R, x) x)) ((fst(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT)) x) hx)))), ⟨(λ(x:Class). (λ(y:Class). (λ(k:(DOPair(x, y) ∈ RelConverse(R))). (λ(l:(DOPair(y, x) ∈ RelConverse(R))). ((((fst(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT))) x) y) (fst((thm_rel_converse_pair(R, y) x)) l)) (fst((thm_rel_converse_pair(R, x) y)) k)))))), (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(k:(DOPair(x, y) ∈ RelConverse(R))). (λ(l:(DOPair(y, z) ∈ RelConverse(R))). (snd((thm_rel_converse_pair(R, x) z)) (((((snd(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT))) z) y) x) (fst((thm_rel_converse_pair(R, y) z)) l)) (fst((thm_rel_converse_pair(R, x) y)) k))))))))⟩⟩⟩ in asT in asT)))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-808 `thm_converse_of_linear_order` (Derived)
+
+- **Identifier:** `thm_converse_of_linear_order` (`NBG-808`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), (LinearOrder(A, R) → LinearOrder(A, RelConverse(R)))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), (LinearOrder(A, R) -> LinearOrder(A, RelConverse(R)))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(h:LinearOrder(A, R)). ((λ(u:(PartialOrder(A, R) × (Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ (DOPair(y, x) ∈ R))))))). let asT:LinearOrder(A, RelConverse(R)) = let asT:(PartialOrder(A, RelConverse(R)) × (Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ RelConverse(R)) ∨ (DOPair(y, x) ∈ RelConverse(R))))))) = ⟨(thm_converse_of_partial_order(A, R) fst(u)), (λ(x:Class). (λ(y:Class). (λ(hx:(x ∈ A)). (λ(hy:(y ∈ A)). (((let asT:Π(C:Prop), (((DOPair(y, x) ∈ R) → C) → (((DOPair(x, y) ∈ R) → C) → C)) = ((((snd(u) y) x) hy) hx) in asT ((DOPair(x, y) ∈ RelConverse(R)) ∨ (DOPair(y, x) ∈ RelConverse(R)))) (λ(l:(DOPair(y, x) ∈ R)). (λ(C:Prop). (λ(l1:((DOPair(x, y) ∈ RelConverse(R)) → C)). (λ(r:((DOPair(y, x) ∈ RelConverse(R)) → C)). (l1 (snd((thm_rel_converse_pair(R, x) y)) l))))))) (λ(r:(DOPair(x, y) ∈ R)). (λ(C:Prop). (λ(l:((DOPair(x, y) ∈ RelConverse(R)) → C)). (λ(r1:((DOPair(y, x) ∈ RelConverse(R)) → C)). (r1 (snd((thm_rel_converse_pair(R, y) x)) r)))))))))))⟩ in asT in asT) let asT:(PartialOrder(A, R) × (Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ (DOPair(y, x) ∈ R)))))) = h in asT))))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-809 `thm_least_member_unique` (Derived)
+
+- **Identifier:** `thm_least_member_unique` (`NBG-809`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), Π(n:Class), (PartialOrder(A, R) → (((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R)))) → (((n ∈ S) × (∀(x∈S)((DOPair(n, x) ∈ R)))) → (m = n))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(S:Class), Pi(m:Class), Pi(n:Class), (PartialOrder(A, R) -> (((m in S) * (forall(x in S)((DOPair(m, x) in R)))) -> (((n in S) * (forall(x in S)((DOPair(n, x) in R)))) -> (m = n))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(S:Class). (λ(m:Class). (λ(n:Class). (λ(h:PartialOrder(A, R)). (λ(hm:((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R))))). (λ(hn:((n ∈ S) × (∀(x∈S)((DOPair(n, x) ∈ R))))). ((((fst(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT))) m) n) ((snd(hm) n) fst(hn))) ((snd(hn) m) fst(hm)))))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-810 `thm_least_member_is_minimal` (Derived)
+
+- **Identifier:** `thm_least_member_is_minimal` (`NBG-810`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), (PartialOrder(A, R) → (((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R)))) → ((m ∈ S) × (∀(x∈S)(((DOPair(x, m) ∈ R) → (x = m)))))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(S:Class), Pi(m:Class), (PartialOrder(A, R) -> (((m in S) * (forall(x in S)((DOPair(m, x) in R)))) -> ((m in S) * (forall(x in S)(((DOPair(x, m) in R) -> (x = m)))))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(S:Class). (λ(m:Class). (λ(h:PartialOrder(A, R)). (λ(hm:((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R))))). ⟨fst(hm), (λ(x:Class). (λ(hx:(x ∈ S)). (λ(l:(DOPair(x, m) ∈ R)). ((((fst(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT))) x) m) l) ((snd(hm) x) hx)))))⟩))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-811 `thm_minimal_member_of_linear_order_is_least` (Derived)
+
+- **Identifier:** `thm_minimal_member_of_linear_order_is_least` (`NBG-811`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), (LinearOrder(A, R) → ((S ⊆ A) → (((m ∈ S) × (∀(x∈S)(((DOPair(x, m) ∈ R) → (x = m))))) → ((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R)))))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(S:Class), Pi(m:Class), (LinearOrder(A, R) -> ((S c= A) -> (((m in S) * (forall(x in S)(((DOPair(x, m) in R) -> (x = m))))) -> ((m in S) * (forall(x in S)((DOPair(m, x) in R)))))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(S:Class). (λ(m:Class). (λ(h:LinearOrder(A, R)). (λ(s:(S ⊆ A)). (λ(hm:((m ∈ S) × (∀(x∈S)(((DOPair(x, m) ∈ R) → (x = m)))))). ((λ(u:(PartialOrder(A, R) × (Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ (DOPair(y, x) ∈ R))))))). ⟨fst(hm), (λ(x:Class). (λ(hx:(x ∈ S)). (((λ(mA:(m ∈ A)). (λ(xA:(x ∈ A)). (((let asT:Π(C:Prop), (((DOPair(m, x) ∈ R) → C) → (((DOPair(x, m) ∈ R) → C) → C)) = ((((snd(u) m) x) mA) xA) in asT (DOPair(m, x) ∈ R)) (λ(l:(DOPair(m, x) ∈ R)). l)) (λ(r:(DOPair(x, m) ∈ R)). transport(Class, (λ(w:Class). (DOPair(m, w) ∈ R)), m, x, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) x) m) (((snd(hm) x) hx) r)), ((fst(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = fst(u) in asT)) m) mA)))))) (((thm_subset_member(S, A) s) m) fst(hm))) (((thm_subset_member(S, A) s) x) hx))))⟩) let asT:(PartialOrder(A, R) × (Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ (DOPair(y, x) ∈ R)))))) = h in asT))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-812 `thm_greatest_member_is_supremum` (Derived)
+
+- **Identifier:** `thm_greatest_member_is_supremum` (`NBG-812`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), ((S ⊆ A) → (((m ∈ S) × (∀(x∈S)((DOPair(x, m) ∈ R)))) → ((m ∈ Kappa((λ(u:Class). ((u ∈ A) × (∀(x∈S)((DOPair(x, u) ∈ R))))))) × (∀(x∈Kappa((λ(u:Class). ((u ∈ A) × (∀(x∈S)((DOPair(x, u) ∈ R)))))))((DOPair(m, x) ∈ R))))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(S:Class), Pi(m:Class), ((S c= A) -> (((m in S) * (forall(x in S)((DOPair(x, m) in R)))) -> ((m in Kappa((fun (u:Class). ((u in A) * (forall(x in S)((DOPair(x, u) in R))))))) * (forall(x in Kappa((fun (u:Class). ((u in A) * (forall(x in S)((DOPair(x, u) in R)))))))((DOPair(m, x) in R))))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(S:Class). (λ(m:Class). (λ(s:(S ⊆ A)). (λ(hm:((m ∈ S) × (∀(x∈S)((DOPair(x, m) ∈ R))))). ⟨let asT:(m ∈ Kappa((λ(u:Class). ((u ∈ A) × (∀(x∈S)((DOPair(x, u) ∈ R))))))) = ⟨(thm_member_is_set(m, S) fst(hm)), ⟨(((thm_subset_member(S, A) s) m) fst(hm)), snd(hm)⟩⟩ in asT, (λ(u:Class). (λ(hu:(u ∈ Kappa((λ(u:Class). ((u ∈ A) × (∀(x∈S)((DOPair(x, u) ∈ R)))))))). ((snd(snd(hu)) m) fst(hm))))⟩))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-813 `thm_strict_order_asymmetric` (Derived)
+
+- **Identifier:** `thm_strict_order_asymmetric` (`NBG-813`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (StrictOrder(A, R) → ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → 𝟘)))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), Pi(y:Class), (StrictOrder(A, R) -> ((DOPair(x, y) in R) -> ((DOPair(y, x) in R) -> Void)))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(y:Class). (λ(h:StrictOrder(A, R)). (λ(l:(DOPair(x, y) ∈ R)). (λ(r:(DOPair(y, x) ∈ R)). ((λ(u:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((Π(x:Class), ((DOPair(x, x) ∈ R) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))). ((fst(snd(u)) x) (((((snd(snd(u)) x) y) x) l) r))) let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((Π(x:Class), ((DOPair(x, x) ∈ R) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))))) = h in asT))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-814 `thm_strict_part_pair` (Derived)
+
+- **Identifier:** `thm_strict_part_pair` (`NBG-814`, kind: `Derived`)
+- **Statement (Unicode):** `Π(R:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) ↔ ((DOPair(x, y) ∈ R) × ((x = y) → 𝟘)))`
+- **Statement (ASCII):** `Pi(R:Class), Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in Kappa((fun (p:Class). ((p in R) * ((pr1(p) = pr2(p)) -> Void))))) <-> ((DOPair(x, y) in R) * ((x = y) -> Void)))`
+- **Proof Term:** `(λ(R:Class). (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘)))))). ⟨fst(snd(h)), (λ(e:(x = y)). (snd(snd(h)) ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) pr1(DOPair(x, y))) x) pr2(DOPair(x, y))) thm_dunaev_pr1_derived(x, y)) ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) x) y) pr2(DOPair(x, y))) e) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) pr2(DOPair(x, y))) y) thm_dunaev_pr2_derived(x, y))))))⟩), (λ(h:((DOPair(x, y) ∈ R) × ((x = y) → 𝟘))). let asT:(DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) = ⟨(thm_member_is_set(DOPair(x, y), R) fst(h)), ⟨fst(h), (λ(e:(pr1(DOPair(x, y)) = pr2(DOPair(x, y)))). (snd(h) ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) x) pr1(DOPair(x, y))) y) ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) pr1(DOPair(x, y))) x) thm_dunaev_pr1_derived(x, y))) ((((((λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h1:(x = y)). (λ(h2:(y = z)). transport(Class, (λ(w:Class). (x = w)), y, z, h2, h1)))))) pr1(DOPair(x, y))) pr2(DOPair(x, y))) y) e) thm_dunaev_pr2_derived(x, y)))))⟩⟩ in asT)⟩)))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-815 `thm_strict_part_of_partial_order` (Derived)
+
+- **Identifier:** `thm_strict_part_of_partial_order` (`NBG-815`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), (PartialOrder(A, R) → StrictOrder(A, Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), (PartialOrder(A, R) -> StrictOrder(A, Kappa((fun (p:Class). ((p in R) * ((pr1(p) = pr2(p)) -> Void))))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(h:PartialOrder(A, R)). let asT:StrictOrder(A, Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) = let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) → ((x ∈ A) × (y ∈ A)))) × ((Π(x:Class), ((DOPair(x, x) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) → ((DOPair(y, z) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) → (DOPair(x, z) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘)))))))))) = ⟨(λ(x:Class). (λ(y:Class). (λ(k:(DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘)))))). (((fst(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT) x) y) fst((fst((thm_strict_part_pair(R, x) y)) k)))))), ⟨(λ(x:Class). (λ(k:(DOPair(x, x) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘)))))). (snd((fst((thm_strict_part_pair(R, x) x)) k)) refl(x)))), (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(k:(DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘)))))). (λ(l:(DOPair(y, z) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘)))))). (((λ(a:((DOPair(x, y) ∈ R) × ((x = y) → 𝟘))). (λ(b:((DOPair(y, z) ∈ R) × ((y = z) → 𝟘))). (snd((thm_strict_part_pair(R, x) z)) ⟨(((((snd(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT))) x) y) z) fst(a)) fst(b)), (λ(e:(x = z)). (snd(a) ((((fst(snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((∀(x∈A)((DOPair(x, x) ∈ R))) × ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R))))))) = h in asT))) x) y) fst(a)) transport(Class, (λ(w:Class). (DOPair(y, w) ∈ R)), z, x, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) x) z) e), fst(b)))))⟩))) (fst((thm_strict_part_pair(R, x) y)) k)) (fst((thm_strict_part_pair(R, y) z)) l)))))))⟩⟩ in asT in asT)))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set`
+- **Definitions Used:** `(none)`
+
+### NBG-816 `thm_well_order_has_least` (Derived)
+
+- **Identifier:** `thm_well_order_has_least` (`NBG-816`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(S:Class), (WellOrder(A, R) → ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((m = x) ∨ (DOPair(m, x) ∈ R)))))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(S:Class), (WellOrder(A, R) -> ((S c= A) -> ((exists(x:Class)((x in S))) -> exists(m in S)(forall(x in S)(((m = x) \/ (DOPair(m, x) in R)))))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(S:Class). (λ(h:WellOrder(A, R)). (λ(s:(S ⊆ A)). (λ(ne:∃(x:Class)((x ∈ S))). (((((snd(snd(let asT:(StrictOrder(A, R) × ((Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))) × (Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘)))))))) = h in asT)) S) s) ne) ∃(m∈S)(∀(x∈S)(((m = x) ∨ (DOPair(m, x) ∈ R))))) (λ(m:Class). (λ(hm:((m ∈ S) × (∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘))))). (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ S) × (∀(x1∈S)(((x = x1) ∨ (DOPair(x, x1) ∈ R))))) → C)). ((k m) ⟨fst(hm), (λ(x:Class). (λ(hx:(x ∈ S)). (((let asT:Π(C:Prop), (((DOPair(m, x) ∈ R) → C) → ((((m = x) ∨ (DOPair(x, m) ∈ R)) → C) → C)) = ((((fst(snd(let asT:(StrictOrder(A, R) × ((Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))) × (Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘)))))))) = h in asT)) m) x) (((thm_subset_member(S, A) s) m) fst(hm))) (((thm_subset_member(S, A) s) x) hx)) in asT ((m = x) ∨ (DOPair(m, x) ∈ R))) (λ(l:(DOPair(m, x) ∈ R)). (λ(C:Prop). (λ(l1:((m = x) → C)). (λ(r:((DOPair(m, x) ∈ R) → C)). (r l)))))) (λ(r:((m = x) ∨ (DOPair(x, m) ∈ R))). (((let asT:Π(C:Prop), (((m = x) → C) → (((DOPair(x, m) ∈ R) → C) → C)) = r in asT ((m = x) ∨ (DOPair(m, x) ∈ R))) (λ(e:(m = x)). (λ(C:Prop). (λ(l:((m = x) → C)). (λ(r:((DOPair(m, x) ∈ R) → C)). (l e)))))) (λ(g:(DOPair(x, m) ∈ R)). false_elim(((m = x) ∨ (DOPair(m, x) ∈ R)), (((snd(hm) x) hx) g))))))))⟩))))))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-817 `thm_well_order_induction` (Derived)
+
+- **Identifier:** `thm_well_order_induction` (`NBG-817`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(P:(Class → Prop)), (WellOrder(A, R) → ((∀(x∈A)(((Π(y:Class), ((DOPair(y, x) ∈ R) → (P y))) → (P x)))) → ∀(x∈A)((P x))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(P:(Class -> Prop)), (WellOrder(A, R) -> ((forall(x in A)(((Pi(y:Class), ((DOPair(y, x) in R) -> (P y))) -> (P x)))) -> forall(x in A)((P x))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(P:(Class → Prop)). (λ(h:WellOrder(A, R)). (λ(step:∀(x∈A)(((Π(y:Class), ((DOPair(y, x) ∈ R) → (P y))) → (P x)))). (λ(x:Class). (λ(hx:(x ∈ A)). pst_dneg_elim((P x), (λ(n:((P x) → 𝟘)). (((((snd(snd(let asT:(StrictOrder(A, R) × ((Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))) × (Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘)))))))) = h in asT)) Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘))))) let asT:(Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘)))) ⊆ A) = (λ(y:Class). (λ(hy:(y ∈ Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘)))))). fst(snd(hy)))) in asT) (λ(C:Prop). (λ(k:∀(y∈Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘)))))(C)). ((k x) let asT:(x ∈ Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘))))) = ⟨(thm_member_is_set(x, A) hx), ⟨hx, n⟩⟩ in asT)))) 𝟘) (λ(m:Class). (λ(hm:((m ∈ Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘))))) × (∀(x∈Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘)))))(((DOPair(x, m) ∈ R) → 𝟘))))). (snd(snd(fst(hm))) (((step m) fst(snd(fst(hm)))) (λ(y:Class). (λ(l:(DOPair(y, m) ∈ R)). pst_dneg_elim((P y), (λ(q:((P y) → 𝟘)). (((snd(hm) y) let asT:(y ∈ Kappa((λ(y:Class). ((y ∈ A) × ((P y) → 𝟘))))) = ((λ(yA:(y ∈ A)). ⟨(thm_member_is_set(y, A) yA), ⟨yA, q⟩⟩) fst((((fst(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((Π(x:Class), ((DOPair(x, x) ∈ R) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))))) = fst(let asT:(StrictOrder(A, R) × ((Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))) × (Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘)))))))) = h in asT) in asT) y) m) l))) in asT) l)))))))))))))))))))`
+- **Axioms Used:** `pst_dneg_elim`
+- **Definitions Used:** `(none)`
+
+### NBG-818 `thm_initial_segment_monotone` (Derived)
+
+- **Identifier:** `thm_initial_segment_monotone` (`NBG-818`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (StrictOrder(A, R) → ((DOPair(x, y) ∈ R) → (Kappa((λ(y:Class). (DOPair(y, x) ∈ R))) ⊆ Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R))))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), Pi(y:Class), (StrictOrder(A, R) -> ((DOPair(x, y) in R) -> (Kappa((fun (y:Class). (DOPair(y, x) in R))) c= Kappa((fun (y1:Class). (DOPair(y1, y) in R))))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(y:Class). (λ(h:StrictOrder(A, R)). (λ(l:(DOPair(x, y) ∈ R)). let asT:(Kappa((λ(y:Class). (DOPair(y, x) ∈ R))) ⊆ Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R)))) = (λ(z:Class). (λ(hz:(z ∈ Kappa((λ(y:Class). (DOPair(y, x) ∈ R))))). let asT:(z ∈ Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R)))) = ⟨fst(hz), (((((snd(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((Π(x:Class), ((DOPair(x, x) ∈ R) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))))) = h in asT)) z) x) y) snd(hz)) l)⟩ in asT)) in asT))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-819 `thm_initial_segment_determines_member` (Derived)
+
+- **Identifier:** `thm_initial_segment_determines_member` (`NBG-819`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (WellOrder(A, R) → ((x ∈ A) → ((y ∈ A) → ((Kappa((λ(y:Class). (DOPair(y, x) ∈ R))) = Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R)))) → (x = y)))))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(R:Class), Pi(x:Class), Pi(y:Class), (WellOrder(A, R) -> ((x in A) -> ((y in A) -> ((Kappa((fun (y:Class). (DOPair(y, x) in R))) = Kappa((fun (y1:Class). (DOPair(y1, y) in R)))) -> (x = y)))))`
+- **Proof Term:** `(λ(A:Class). (λ(R:Class). (λ(x:Class). (λ(y:Class). (λ(h:WellOrder(A, R)). (λ(hx:(x ∈ A)). (λ(hy:(y ∈ A)). (λ(e:(Kappa((λ(y:Class). (DOPair(y, x) ∈ R))) = Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R))))). (((let asT:Π(C:Prop), (((DOPair(x, y) ∈ R) → C) → ((((x = y) ∨ (DOPair(y, x) ∈ R)) → C) → C)) = ((((fst(snd(let asT:(StrictOrder(A, R) × ((Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))) × (Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘)))))))) = h in asT)) x) y) hx) hy) in asT (x = y)) (λ(l:(DOPair(x, y) ∈ R)). false_elim((x = y), ((fst(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((Π(x:Class), ((DOPair(x, x) ∈ R) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))))) = fst(let asT:(StrictOrder(A, R) × ((Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))) × (Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘)))))))) = h in asT) in asT)) x) snd(let asT:(set(x) × (DOPair(x, x) ∈ R)) = transport(Class, (λ(w:Class). (x ∈ w)), Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R))), Kappa((λ(y:Class). (DOPair(y, x) ∈ R))), ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) Kappa((λ(y:Class). (DOPair(y, x) ∈ R)))) Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R)))) e), let asT:(x ∈ Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R)))) = ⟨(thm_member_is_set(x, A) hx), l⟩ in asT) in asT))))) (λ(r:((x = y) ∨ (DOPair(y, x) ∈ R))). (((let asT:Π(C:Prop), (((x = y) → C) → (((DOPair(y, x) ∈ R) → C) → C)) = r in asT (x = y)) (λ(q:(x = y)). q)) (λ(g:(DOPair(y, x) ∈ R)). false_elim((x = y), ((fst(snd(let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))) × ((Π(x:Class), ((DOPair(x, x) ∈ R) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))))) = fst(let asT:(StrictOrder(A, R) × ((Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))) × (Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ R) → 𝟘)))))))) = h in asT) in asT)) y) snd(let asT:(set(y) × (DOPair(y, y) ∈ R)) = transport(Class, (λ(w:Class). (y ∈ w)), Kappa((λ(y:Class). (DOPair(y, x) ∈ R))), Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R))), e, let asT:(y ∈ Kappa((λ(y:Class). (DOPair(y, x) ∈ R)))) = ⟨(thm_member_is_set(y, A) hy), g⟩ in asT) in asT)))))))))))))))`
+- **Axioms Used:** `(none -- pure lambda-term)`
+- **Definitions Used:** `(none)`
+
+### NBG-820 `thm_membership_on_pair` (Derived)
+
+- **Identifier:** `thm_membership_on_pair` (`NBG-820`, kind: `Derived`)
+- **Statement (Unicode):** `Π(A:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ A) × (y ∈ A)) × (x ∈ y)))))))) ↔ (((x ∈ A) × (y ∈ A)) × (x ∈ y)))`
+- **Statement (ASCII):** `Pi(A:Class), Pi(x:Class), Pi(y:Class), ((DOPair(x, y) in Kappa((fun (p:Class). exists(x:Class)(exists(y:Class)(((p = DOPair(x, y)) * (((x in A) * (y in A)) * (x in y)))))))) <-> (((x in A) * (y in A)) * (x in y)))`
+- **Proof Term:** `(λ(A:Class). (λ(x:Class). (λ(y:Class). ⟨(λ(h:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ A) × (y ∈ A)) × (x ∈ y))))))))). ((snd(h) (((x ∈ A) × (y ∈ A)) × (x ∈ y))) (λ(u:Class). (λ(hu:∃(v:Class)(((DOPair(x, y) = DOPair(u, v)) × (((u ∈ A) × (v ∈ A)) × (u ∈ v))))). ((hu (((x ∈ A) × (y ∈ A)) × (x ∈ y))) (λ(v:Class). (λ(hv:((DOPair(x, y) = DOPair(u, v)) × (((u ∈ A) × (v ∈ A)) × (u ∈ v)))). ((λ(i:((x = u) × (y = v))). transport(Class, (λ(w:Class). (((w ∈ A) × (y ∈ A)) × (w ∈ y))), u, x, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) x) u) fst(i)), transport(Class, (λ(w:Class). (((u ∈ A) × (w ∈ A)) × (u ∈ w))), v, y, ((((λ(x:Class). (λ(y:Class). (λ(h:(x = y)). transport(Class, (λ(w:Class). (w = x)), x, y, h, refl(x))))) y) v) snd(i)), snd(hv)))) (((thm_dunaev_pair_injectivity(x, y) u) v) fst(hv)))))))))), (λ(h:(((x ∈ A) × (y ∈ A)) × (x ∈ y))). let asT:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ A) × (y ∈ A)) × (x ∈ y)))))))) = ⟨(thm_dunaev_pair_set(x, y) ⟨(thm_member_is_set(x, A) fst(fst(h))), (thm_member_is_set(y, A) snd(fst(h)))⟩), (λ(C:Prop). (λ(k:Π(u:Class), ((∃(v:Class)(((DOPair(x, y) = DOPair(u, v)) × (((u ∈ A) × (v ∈ A)) × (u ∈ v))))) → C)). ((k x) (λ(C:Prop). (λ(k:Π(v:Class), (((DOPair(x, y) = DOPair(x, v)) × (((x ∈ A) × (v ∈ A)) × (x ∈ v))) → C)). ((k y) ⟨refl(DOPair(x, y)), h⟩))))))⟩ in asT)⟩)))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent`
+- **Definitions Used:** `(none)`
+
+### NBG-821 `thm_membership_well_orders_ordinals` (Derived)
+
+- **Identifier:** `thm_membership_well_orders_ordinals` (`NBG-821`, kind: `Derived`)
+- **Statement (Unicode):** `Π(I:Class), ((I ⊆ On) → WellOrder(I, Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))))`
+- **Statement (ASCII):** `Pi(I:Class), ((I c= On) -> WellOrder(I, Kappa((fun (p:Class). exists(x:Class)(exists(y:Class)(((p = DOPair(x, y)) * (((x in I) * (y in I)) * (x in y)))))))))`
+- **Proof Term:** `(λ(I:Class). (λ(s:(I ⊆ On)). let asT:WellOrder(I, Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) = let asT:(StrictOrder(I, Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) × ((Π(x:Class), Π(y:Class), ((x ∈ I) → ((y ∈ I) → ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) ∨ ((x = y) ∨ (DOPair(y, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))))))) × (Π(S:Class), ((S ⊆ I) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → 𝟘)))))))) = ⟨let asT:StrictOrder(I, Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) = let asT:((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → ((x ∈ I) × (y ∈ I)))) × ((Π(x:Class), ((DOPair(x, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → 𝟘)) × (Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → ((DOPair(y, z) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → (DOPair(x, z) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))))))) = ⟨(λ(x:Class). (λ(y:Class). (λ(h:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))). fst((fst((thm_membership_on_pair(I, x) y)) h))))), ⟨(λ(x:Class). (λ(h:(DOPair(x, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))). thm_no_class_in_itself(x, snd((fst((thm_membership_on_pair(I, x) x)) h))))), (λ(x:Class). (λ(y:Class). (λ(z:Class). (λ(h:(DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))). (λ(k:(DOPair(y, z) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))). (((λ(a:(((x ∈ I) × (y ∈ I)) × (x ∈ y))). (λ(b:(((y ∈ I) × (z ∈ I)) × (y ∈ z))). (snd((thm_membership_on_pair(I, x) z)) ⟨⟨fst(fst(a)), snd(fst(b))⟩, (((thm_subset_member(y, z) ((thm_trans_member_subset(z, y) fst(snd((((thm_subset_member(I, On) s) z) snd(fst(b)))))) snd(b))) x) snd(a))⟩))) (fst((thm_membership_on_pair(I, x) y)) h)) (fst((thm_membership_on_pair(I, y) z)) k)))))))⟩⟩ in asT in asT, ⟨(λ(x:Class). (λ(y:Class). (λ(hx:(x ∈ I)). (λ(hy:(y ∈ I)). (((let asT:Π(C:Prop), (((x ∈ y) → C) → ((((x = y) ∨ (y ∈ x)) → C) → C)) = ((thm_ordinal_trichotomy(x, y) (((thm_subset_member(I, On) s) x) hx)) (((thm_subset_member(I, On) s) y) hy)) in asT ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) ∨ ((x = y) ∨ (DOPair(y, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))))) (λ(l:(x ∈ y)). (λ(C:Prop). (λ(l1:((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → C)). (λ(r:(((x = y) ∨ (DOPair(y, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))) → C)). (l1 (snd((thm_membership_on_pair(I, x) y)) ⟨⟨hx, hy⟩, l⟩))))))) (λ(r:((x = y) ∨ (y ∈ x))). (λ(C:Prop). (λ(l:((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → C)). (λ(r1:(((x = y) ∨ (DOPair(y, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))) → C)). (r1 (((let asT:Π(C:Prop), (((x = y) → C) → (((y ∈ x) → C) → C)) = r in asT ((x = y) ∨ (DOPair(y, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))))) (λ(e:(x = y)). (λ(C:Prop). (λ(l:((x = y) → C)). (λ(r:((DOPair(y, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → C)). (l e)))))) (λ(g:(y ∈ x)). (λ(C:Prop). (λ(l:((x = y) → C)). (λ(r:((DOPair(y, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → C)). (r (snd((thm_membership_on_pair(I, y) x)) ⟨⟨hy, hx⟩, g⟩))))))))))))))))), (λ(S:Class). (λ(t:(S ⊆ I)). (λ(ne:∃(x:Class)((x ∈ S))). ((thm_minimal_member(S, ne) ∃(m∈S)(∀(x∈S)(((DOPair(x, m) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → 𝟘)))) (λ(m:Class). (λ(hm:((m ∈ S) × (∀(y∈m)(((y ∈ S) → 𝟘))))). (λ(C:Prop). (λ(k:Π(x:Class), (((x ∈ S) × (∀(x1∈S)(((DOPair(x1, x) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))) → 𝟘)))) → C)). ((k m) ⟨fst(hm), (λ(x:Class). (λ(hx:(x ∈ S)). (λ(l:(DOPair(x, m) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y))))))))). (((snd(hm) x) snd((fst((thm_membership_on_pair(I, x) m)) l))) hx))))⟩)))))))))⟩⟩ in asT in asT))`
+- **Axioms Used:** `axm_extensionality, axm_heredity, axm_pair_set, axm_omega_set, axm_union_set, axm_exponent, axm_regularity, pst_dneg_elim`
 - **Definitions Used:** `(none)`
 

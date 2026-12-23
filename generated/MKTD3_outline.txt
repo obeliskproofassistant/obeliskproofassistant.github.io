@@ -792,6 +792,48 @@ Symb Aleph : (Class → Class)
   Notation Aleph call "Aleph"   # Aleph(x)
   Def Aleph(a) := OrdIter(ω, aleph_step, a)
   where aleph_step := (λ(c:Class). (λ(x:Class). CardSucc(x)))
+Symb RelCompose : (Class → (Class → Class))
+  Notation RelCompose call "RelCompose"   # RelCompose(x, y)
+  Def (p ∈ RelCompose(R, S)) := (set(p) × (∃(x:Class)(∃(y:Class)((((composite_edge(R, S) p) x) y)))))
+  where (((composite_edge(R, S) p) x) y) := ((p = DOPair(x, y)) × ((rel_comp(R, S) x) y))
+  where ((rel_comp(f, g) v) w) := ∃(x:Class)((((comp_step(f, g) v) w) x))
+  where (((comp_step(f, g) v) w) x) := ((DOPair(v, x) ∈ f) × (DOPair(x, w) ∈ g))
+Symb Equivalence : (Class → (Class → Prop))
+  Notation Equivalence call "Equivalence"   # Equivalence(x, y)
+  Def Equivalence(A, R) := (relation_on(A, R) × (reflexive_on(A, R) × (symmetric(R) × transitive(R))))
+  where relation_on(A, R) := Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))
+  where reflexive_on(A, R) := Π(x:Class), ((x ∈ A) → (DOPair(x, x) ∈ R))
+  where symmetric(R) := Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (DOPair(y, x) ∈ R))
+  where transitive(R) := Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))
+Symb EquivClass : (Class → (Class → Class))
+  Notation EquivClass call "EquivClass"   # EquivClass(x, y)
+  Def (y ∈ EquivClass(R, x)) := (set(y) × (DOPair(x, y) ∈ R))
+Symb Quotient : (Class → (Class → Class))
+  Notation Quotient call "Quotient"   # Quotient(x, y)
+  Def (c ∈ Quotient(A, R)) := (set(c) × (∃(x∈A)((c = EquivClass(R, x)))))
+Symb PartialOrder : (Class → (Class → Prop))
+  Notation PartialOrder call "PartialOrder"   # PartialOrder(x, y)
+  Def PartialOrder(A, R) := (relation_on(A, R) × (reflexive_on(A, R) × (antisymmetric(R) × transitive(R))))
+  where relation_on(A, R) := Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))
+  where reflexive_on(A, R) := Π(x:Class), ((x ∈ A) → (DOPair(x, x) ∈ R))
+  where antisymmetric(R) := Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → (x = y)))
+  where transitive(R) := Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))
+Symb LinearOrder : (Class → (Class → Prop))
+  Notation LinearOrder call "LinearOrder"   # LinearOrder(x, y)
+  Def LinearOrder(A, R) := (PartialOrder(A, R) × total_on(A, R))
+  where total_on(A, R) := Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ (DOPair(y, x) ∈ R))))
+Symb StrictOrder : (Class → (Class → Prop))
+  Notation StrictOrder call "StrictOrder"   # StrictOrder(x, y)
+  Def StrictOrder(A, R) := (relation_on(A, R) × (irreflexive(R) × transitive(R)))
+  where relation_on(A, R) := Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → ((x ∈ A) × (y ∈ A)))
+  where irreflexive(R) := Π(x:Class), ((DOPair(x, x) ∈ R) → 𝟘)
+  where transitive(R) := Π(x:Class), Π(y:Class), Π(z:Class), ((DOPair(x, y) ∈ R) → ((DOPair(y, z) ∈ R) → (DOPair(x, z) ∈ R)))
+Symb WellOrder : (Class → (Class → Prop))
+  Notation WellOrder call "WellOrder"   # WellOrder(x, y)
+  Def WellOrder(A, R) := (StrictOrder(A, R) × (trichotomous_on(A, R) × well_founded_on(A, R)))
+  where trichotomous_on(A, R) := Π(x:Class), Π(y:Class), ((x ∈ A) → ((y ∈ A) → ((DOPair(x, y) ∈ R) ∨ ((x = y) ∨ (DOPair(y, x) ∈ R)))))
+  where well_founded_on(A, R) := Π(S:Class), ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m:Class)((first_in(R, S) m))))
+  where (first_in(R, S) m) := ((m ∈ S) × (Π(x:Class), ((x ∈ S) → ((DOPair(x, m) ∈ R) → 𝟘))))
 
 # = The propositional axioms and first proofs
 
@@ -2488,6 +2530,155 @@ Thm thm_universal_class_hereditary
   Hereditary(V)
 Thm thm_universal_class_tight
   Tight(V)
+
+# = The algebra of relations and class functions
+
+# == The pairs of a composition and of a converse
+
+Thm thm_rel_compose_edge
+  Π(R:Class), Π(S:Class), Π(x:Class), Π(z:Class), ((DOPair(x, z) ∈ RelCompose(R, S)) ↔ (∃(x1:Class)(((DOPair(x, x1) ∈ R) × (DOPair(x1, z) ∈ S)))))
+Thm thm_rel_compose_pairs_only
+  Π(R:Class), Π(S:Class), ∀(p∈RelCompose(R, S))(∃(x:Class)(∃(y:Class)((p = DOPair(x, y)))))
+Thm thm_rel_converse_pair
+  Π(R:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ RelConverse(R)) ↔ (DOPair(y, x) ∈ R))
+Thm thm_rel_converse_pairs_only
+  Π(R:Class), ∀(p∈RelConverse(R))(∃(x:Class)(∃(y:Class)((p = DOPair(x, y)))))
+
+# == Equations between relations
+
+Thm thm_rel_converse_involutive
+  Π(R:Class), ((∀(p∈R)(∃(x:Class)(∃(y:Class)((p = DOPair(x, y)))))) → (RelConverse(RelConverse(R)) = R))
+Thm thm_rel_compose_associative
+  Π(R:Class), Π(S:Class), Π(T:Class), (RelCompose(RelCompose(R, S), T) = RelCompose(R, RelCompose(S, T)))
+Thm thm_converse_of_composition
+  Π(R:Class), Π(S:Class), (RelConverse(RelCompose(R, S)) = RelCompose(RelConverse(S), RelConverse(R)))
+
+# == Functions and injective relations
+
+Thm thm_converse_function_iff_injective
+  Π(R:Class), (function(RelConverse(R)) ↔ Injective(R))
+Thm thm_converse_injective_iff_function
+  Π(R:Class), (Injective(RelConverse(R)) ↔ function(R))
+Thm thm_composition_of_functions
+  Π(R:Class), Π(S:Class), (function(R) → (function(S) → function(RelCompose(R, S))))
+Thm thm_composition_of_injective_relations
+  Π(R:Class), Π(S:Class), (Injective(R) → (Injective(S) → Injective(RelCompose(R, S))))
+
+# == Class functions from A to B
+
+Thm thm_composition_of_class_maps
+  Π(F:Class), Π(G:Class), Π(A:Class), Π(B:Class), Π(C:Class), ((F : A → B) → ((G : B → C) → (RelCompose(F, G) : A → C)))
+Thm thm_value_of_composition
+  Π(F:Class), Π(G:Class), Π(A:Class), Π(B:Class), Π(C:Class), Π(x:Class), ((F : A → B) → ((G : B → C) → ((x ∈ A) → (ValOf(RelCompose(F, G), x) = ValOf(G, ValOf(F, x))))))
+Thm thm_composition_onto
+  Π(F:Class), Π(G:Class), Π(B:Class), Π(C:Class), ((G : B → C) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))) → ((∀(y∈C)(∃(x:Class)((DOPair(x, y) ∈ G)))) → ∀(y∈C)(∃(x:Class)((DOPair(x, y) ∈ RelCompose(F, G)))))))
+Thm thm_equal_after_map_onto
+  Π(P:Class), Π(G:Class), Π(H:Class), Π(A:Class), Π(B:Class), Π(C:Class), ((P : A → B) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ P)))) → ((G : B → C) → ((H : B → C) → ((RelCompose(P, G) = RelCompose(P, H)) → (G = H))))))
+Thm thm_inverse_of_bijection
+  Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (Injective(F) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))) → ((RelConverse(F) : B → A) × (Injective(RelConverse(F)) × (∀(y∈A)(∃(x:Class)((DOPair(x, y) ∈ RelConverse(F))))))))))
+
+# == Identity functions
+
+Thm thm_identity_is_class_map
+  Π(A:Class), (Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))) : A → A)
+Thm thm_identity_pair
+  Π(A:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x)))))) ↔ ((x ∈ A) × (y = x)))
+Thm thm_compose_identity_left
+  Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))), F) = F))
+Thm thm_compose_identity_right
+  Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (RelCompose(F, Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x)))))) = F))
+Thm thm_function_then_inverse
+  Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → (Injective(F) → (RelCompose(F, RelConverse(F)) = Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, x))))))))
+Thm thm_inverse_then_function
+  Π(F:Class), Π(A:Class), Π(B:Class), ((F : A → B) → ((∀(y∈B)(∃(x:Class)((DOPair(x, y) ∈ F)))) → (RelCompose(RelConverse(F), F) = Kappa((λ(p:Class). ∃(x∈B)((p = DOPair(x, x))))))))
+
+# = Equivalence relations and quotients
+
+# == Equivalence classes
+
+Thm thm_equivalence_class_member
+  Π(R:Class), Π(x:Class), Π(y:Class), ((y ∈ EquivClass(R, x)) ↔ (DOPair(x, y) ∈ R))
+Thm thm_member_of_own_equivalence_class
+  Π(A:Class), Π(R:Class), Π(x:Class), (Equivalence(A, R) → ((x ∈ A) → (x ∈ EquivClass(R, x))))
+Thm thm_equivalence_class_subset
+  Π(A:Class), Π(R:Class), Π(x:Class), (Equivalence(A, R) → (EquivClass(R, x) ⊆ A))
+Thm thm_equivalence_class_of_related_subset
+  Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (Equivalence(A, R) → ((DOPair(x, y) ∈ R) → (EquivClass(R, y) ⊆ EquivClass(R, x))))
+Thm thm_equivalence_classes_equal_iff_related
+  Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (Equivalence(A, R) → ((y ∈ A) → ((EquivClass(R, x) = EquivClass(R, y)) ↔ (DOPair(x, y) ∈ R))))
+Thm thm_equivalence_classes_with_common_member_equal
+  Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), Π(z:Class), (Equivalence(A, R) → ((z ∈ EquivClass(R, x)) → ((z ∈ EquivClass(R, y)) → (EquivClass(R, x) = EquivClass(R, y)))))
+
+# == The quotient of a set
+
+Thm thm_equivalence_class_in_quotient
+  Π(A:Class), Π(R:Class), Π(x:Class), (set(A) → (Equivalence(A, R) → ((x ∈ A) → (EquivClass(R, x) ∈ Quotient(A, R)))))
+Thm thm_quotient_is_set
+  Π(A:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → set(Quotient(A, R))))
+Thm thm_quotient_map_is_class_map
+  Π(A:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → (Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))) : A → Quotient(A, R))))
+Thm thm_quotient_map_onto
+  Π(A:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → ∀(y∈Quotient(A, R))(∃(x:Class)((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))))))))
+
+# == Functions on the quotient
+
+Thm thm_value_at_chosen_member
+  Π(F:Class), Π(A:Class), Π(R:Class), Π(x:Class), (Equivalence(A, R) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → ((x ∈ A) → (ValOf(F, choice(EquivClass(R, x))) = ValOf(F, x)))))
+Thm thm_induced_map_into
+  Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → ∀(c∈Quotient(A, R))((ValOf(F, choice(c)) ∈ B)))))
+Thm thm_induced_map_is_class_map
+  Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → (Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))) : Quotient(A, R) → B))))
+Thm thm_factorization_through_quotient
+  Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), (set(A) → (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → (RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c)))))))) = F)))))
+Thm thm_induced_map_unique
+  Π(F:Class), Π(A:Class), Π(B:Class), Π(R:Class), Π(G:Class), (set(A) → (Equivalence(A, R) → ((F : A → B) → ((Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ R) → (ValOf(F, x) = ValOf(F, y)))) → ((G : Quotient(A, R) → B) → ((RelCompose(Kappa((λ(p:Class). ∃(x∈A)((p = DOPair(x, EquivClass(R, x)))))), G) = F) → (G = Kappa((λ(p:Class). ∃(c∈Quotient(A, R))((p = DOPair(c, ValOf(F, choice(c))))))))))))))
+
+# = Orders
+
+# == The converse order
+
+Thm thm_converse_of_partial_order
+  Π(A:Class), Π(R:Class), (PartialOrder(A, R) → PartialOrder(A, RelConverse(R)))
+Thm thm_converse_of_linear_order
+  Π(A:Class), Π(R:Class), (LinearOrder(A, R) → LinearOrder(A, RelConverse(R)))
+
+# == Least members, minimal members and suprema
+
+Thm thm_least_member_unique
+  Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), Π(n:Class), (PartialOrder(A, R) → (((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R)))) → (((n ∈ S) × (∀(x∈S)((DOPair(n, x) ∈ R)))) → (m = n))))
+Thm thm_least_member_is_minimal
+  Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), (PartialOrder(A, R) → (((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R)))) → ((m ∈ S) × (∀(x∈S)(((DOPair(x, m) ∈ R) → (x = m)))))))
+Thm thm_minimal_member_of_linear_order_is_least
+  Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), (LinearOrder(A, R) → ((S ⊆ A) → (((m ∈ S) × (∀(x∈S)(((DOPair(x, m) ∈ R) → (x = m))))) → ((m ∈ S) × (∀(x∈S)((DOPair(m, x) ∈ R)))))))
+Thm thm_greatest_member_is_supremum
+  Π(A:Class), Π(R:Class), Π(S:Class), Π(m:Class), ((S ⊆ A) → (((m ∈ S) × (∀(x∈S)((DOPair(x, m) ∈ R)))) → ((m ∈ Kappa((λ(u:Class). ((u ∈ A) × (∀(x∈S)((DOPair(x, u) ∈ R))))))) × (∀(x∈Kappa((λ(u:Class). ((u ∈ A) × (∀(x∈S)((DOPair(x, u) ∈ R)))))))((DOPair(m, x) ∈ R))))))
+
+# == Strict orders
+
+Thm thm_strict_order_asymmetric
+  Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (StrictOrder(A, R) → ((DOPair(x, y) ∈ R) → ((DOPair(y, x) ∈ R) → 𝟘)))
+Thm thm_strict_part_pair
+  Π(R:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))) ↔ ((DOPair(x, y) ∈ R) × ((x = y) → 𝟘)))
+Thm thm_strict_part_of_partial_order
+  Π(A:Class), Π(R:Class), (PartialOrder(A, R) → StrictOrder(A, Kappa((λ(p:Class). ((p ∈ R) × ((pr1(p) = pr2(p)) → 𝟘))))))
+
+# == Well-orders
+
+Thm thm_well_order_has_least
+  Π(A:Class), Π(R:Class), Π(S:Class), (WellOrder(A, R) → ((S ⊆ A) → ((∃(x:Class)((x ∈ S))) → ∃(m∈S)(∀(x∈S)(((m = x) ∨ (DOPair(m, x) ∈ R)))))))
+Thm thm_well_order_induction
+  Π(A:Class), Π(R:Class), Π(P:(Class → Prop)), (WellOrder(A, R) → ((∀(x∈A)(((Π(y:Class), ((DOPair(y, x) ∈ R) → (P y))) → (P x)))) → ∀(x∈A)((P x))))
+Thm thm_initial_segment_monotone
+  Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (StrictOrder(A, R) → ((DOPair(x, y) ∈ R) → (Kappa((λ(y:Class). (DOPair(y, x) ∈ R))) ⊆ Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R))))))
+Thm thm_initial_segment_determines_member
+  Π(A:Class), Π(R:Class), Π(x:Class), Π(y:Class), (WellOrder(A, R) → ((x ∈ A) → ((y ∈ A) → ((Kappa((λ(y:Class). (DOPair(y, x) ∈ R))) = Kappa((λ(y1:Class). (DOPair(y1, y) ∈ R)))) → (x = y)))))
+
+# == Membership well-orders the ordinals
+
+Thm thm_membership_on_pair
+  Π(A:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ A) × (y ∈ A)) × (x ∈ y)))))))) ↔ (((x ∈ A) × (y ∈ A)) × (x ∈ y)))
+Thm thm_membership_well_orders_ordinals
+  Π(I:Class), ((I ⊆ On) → WellOrder(I, Kappa((λ(p:Class). ∃(x:Class)(∃(y:Class)(((p = DOPair(x, y)) × (((x ∈ I) × (y ∈ I)) × (x ∈ y)))))))))
 
 # = Not yet sorted
 
