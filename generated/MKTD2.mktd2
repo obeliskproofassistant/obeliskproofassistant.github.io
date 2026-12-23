@@ -8835,3 +8835,820 @@ term theorem thm_universal_class_tight :
                      (typed (Proper B) (typed (Not (Set B)) (fn (h : (Set B)) => (n (thm_every_set_in_v B h)))))))))),
            (fn (n : (Not (CardLess B V))) =>
              (typed (Not (In B V)) (fn (h : (In B V)) => (n (thm_set_less_than_universal_class B (thm_in_v_is_set B h)))))))));
+
+section "The algebra of relations and class functions";
+
+abbrevFm composite_edge (R S p x y : Class) := (And (Id Class p (DOPair x y)) (rel_comp R S x y));
+
+member definition RelCompose (R S : Class) (p : Class) :=
+  (And (Set p) (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (composite_edge R S p x y))))));
+
+subsection "The pairs of a composition and of a converse";
+
+term theorem thm_rel_compose_edge :
+  (Pi (R S x z : Class) -> (Iff (In (DOPair x z) (RelCompose R S)) (rel_comp R S x z)))
+  := (fn (R S x z : Class) =>
+       ((fn (h : (In (DOPair x z) (RelCompose R S))) =>
+           ((snd h) (rel_comp R S x z)
+             (fn (u : Class) (hu : (Exists Class (fn (y : Class) => (composite_edge R S (DOPair x z) u y)))) =>
+               (hu (rel_comp R S x z)
+                 (fn (v : Class) (hv : (composite_edge R S (DOPair x z) u v)) =>
+                   ((fn (i : (And (Id Class x u) (Id Class z v))) =>
+                      (transport Class (fn (w : Class) => (rel_comp R S w z)) u x (eq_sym x u (fst i))
+                        (transport Class (fn (w : Class) => (rel_comp R S u w)) v z (eq_sym z v (snd i)) (snd hv))))
+                     (thm_dunaev_pair_injectivity x z u v (fst hv)))))))),
+         (fn (k : (rel_comp R S x z)) =>
+           (k (In (DOPair x z) (RelCompose R S))
+             (fn (v : Class) (hv : (comp_step R S x z v)) =>
+               (typed (In (DOPair x z) (RelCompose R S))
+                 ((thm_dunaev_pair_set x z
+                     ((fst (thm_dunaev_pair_components_set x v (thm_member_is_set (DOPair x v) R (fst hv)))),
+                       (snd (thm_dunaev_pair_components_set v z (thm_member_is_set (DOPair v z) S (snd hv)))))),
+                   (ex_intro Class (fn (a : Class) => (Exists Class (fn (y : Class) => (composite_edge R S (DOPair x z) a y)))) x
+                     (ex_intro Class (fn (y : Class) => (composite_edge R S (DOPair x z) x y)) z ((refl (DOPair x z)), k))))))))));
+
+term theorem thm_rel_compose_pairs_only :
+  (Pi (R S : Class) -> (pairs_only (RelCompose R S)))
+  := (fn (R S p : Class) (h : (In p (RelCompose R S))) =>
+       ((snd h) (is_pair p)
+         (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (composite_edge R S p x y)))) =>
+           (hx (is_pair p)
+             (fn (y : Class) (hy : (composite_edge R S p x y)) =>
+               (ex_intro Class (fn (a : Class) => (pair_starting p a)) x
+                 (ex_intro Class (fn (b : Class) => (Id Class p (DOPair x b))) y (fst hy))))))));
+
+term theorem thm_rel_converse_pair :
+  (Pi (R x y : Class) -> (Iff (In (DOPair x y) (RelConverse R)) (In (DOPair y x) R)))
+  := (fn (R x y : Class) =>
+       ((fn (h : (In (DOPair x y) (RelConverse R))) =>
+           ((fn (c : (And (Set x) (Set y))) => ((fst (thm_rel_converse_edge R x y (fst c) (snd c))) h))
+             (thm_dunaev_pair_components_set x y (thm_member_is_set (DOPair x y) (RelConverse R) h)))),
+         (fn (h : (In (DOPair y x) R)) =>
+           ((fn (c : (And (Set y) (Set x))) => ((snd (thm_rel_converse_edge R x y (snd c) (fst c))) h))
+             (thm_dunaev_pair_components_set y x (thm_member_is_set (DOPair y x) R h))))));
+
+term theorem thm_rel_converse_pairs_only :
+  (Pi (R : Class) -> (pairs_only (RelConverse R)))
+  := (fn (R p : Class) (h : (In p (RelConverse R))) =>
+       ((snd (typed (And (Set p) (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (converse_edge R p x y)))))) h)) (is_pair p)
+         (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (converse_edge R p x y)))) =>
+           (hx (is_pair p)
+             (fn (y : Class) (hy : (converse_edge R p x y)) =>
+               (ex_intro Class (fn (a : Class) => (pair_starting p a)) x
+                 (ex_intro Class (fn (b : Class) => (Id Class p (DOPair x b))) y (fst hy))))))));
+
+subsection "Equations between relations";
+
+term theorem thm_rel_converse_involutive :
+  (Pi (R : Class) (_ : (pairs_only R)) -> (Id Class (RelConverse (RelConverse R)) R))
+  := (fn (R : Class) (po : (pairs_only R)) =>
+       (thm_pair_classes_equal (RelConverse (RelConverse R)) R (thm_rel_converse_pairs_only (RelConverse R)) po
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) (RelConverse (RelConverse R)))) =>
+               ((fst (thm_rel_converse_pair R y x)) ((fst (thm_rel_converse_pair (RelConverse R) x y)) h))),
+             (fn (h : (In (DOPair x y) R)) =>
+               ((snd (thm_rel_converse_pair (RelConverse R) x y)) ((snd (thm_rel_converse_pair R y x)) h)))))));
+
+term theorem thm_rel_compose_associative :
+  (Pi (R S T : Class) -> (Id Class (RelCompose (RelCompose R S) T) (RelCompose R (RelCompose S T))))
+  := (fn (R S T : Class) =>
+       (thm_pair_classes_equal (RelCompose (RelCompose R S) T) (RelCompose R (RelCompose S T))
+         (thm_rel_compose_pairs_only (RelCompose R S) T) (thm_rel_compose_pairs_only R (RelCompose S T))
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) (RelCompose (RelCompose R S) T))) =>
+               ((fst (thm_rel_compose_edge (RelCompose R S) T x y)) h (In (DOPair x y) (RelCompose R (RelCompose S T)))
+                 (fn (v : Class) (hv : (comp_step (RelCompose R S) T x y v)) =>
+                   ((fst (thm_rel_compose_edge R S x v)) (fst hv) (In (DOPair x y) (RelCompose R (RelCompose S T)))
+                     (fn (u : Class) (hu : (comp_step R S x v u)) =>
+                       ((snd (thm_rel_compose_edge R (RelCompose S T) x y))
+                         (ex_intro Class (fn (a : Class) => (comp_step R (RelCompose S T) x y a)) u
+                           ((fst hu),
+                             ((snd (thm_rel_compose_edge S T u y))
+                               (ex_intro Class (fn (a : Class) => (comp_step S T u y a)) v ((snd hu), (snd hv)))))))))))),
+             (fn (h : (In (DOPair x y) (RelCompose R (RelCompose S T)))) =>
+               ((fst (thm_rel_compose_edge R (RelCompose S T) x y)) h (In (DOPair x y) (RelCompose (RelCompose R S) T))
+                 (fn (u : Class) (hu : (comp_step R (RelCompose S T) x y u)) =>
+                   ((fst (thm_rel_compose_edge S T u y)) (snd hu) (In (DOPair x y) (RelCompose (RelCompose R S) T))
+                     (fn (v : Class) (hv : (comp_step S T u y v)) =>
+                       ((snd (thm_rel_compose_edge (RelCompose R S) T x y))
+                         (ex_intro Class (fn (a : Class) => (comp_step (RelCompose R S) T x y a)) v
+                           (((snd (thm_rel_compose_edge R S x v))
+                               (ex_intro Class (fn (a : Class) => (comp_step R S x v a)) u ((fst hu), (fst hv)))),
+                             (snd hv)))))))))))));
+
+term theorem thm_converse_of_composition :
+  (Pi (R S : Class) -> (Id Class (RelConverse (RelCompose R S)) (RelCompose (RelConverse S) (RelConverse R))))
+  := (fn (R S : Class) =>
+       (thm_pair_classes_equal (RelConverse (RelCompose R S)) (RelCompose (RelConverse S) (RelConverse R))
+         (thm_rel_converse_pairs_only (RelCompose R S)) (thm_rel_compose_pairs_only (RelConverse S) (RelConverse R))
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) (RelConverse (RelCompose R S)))) =>
+               ((fst (thm_rel_compose_edge R S y x)) ((fst (thm_rel_converse_pair (RelCompose R S) x y)) h)
+                 (In (DOPair x y) (RelCompose (RelConverse S) (RelConverse R)))
+                 (fn (v : Class) (hv : (comp_step R S y x v)) =>
+                   ((snd (thm_rel_compose_edge (RelConverse S) (RelConverse R) x y))
+                     (ex_intro Class (fn (a : Class) => (comp_step (RelConverse S) (RelConverse R) x y a)) v
+                       (((snd (thm_rel_converse_pair S x v)) (snd hv)), ((snd (thm_rel_converse_pair R v y)) (fst hv)))))))),
+             (fn (h : (In (DOPair x y) (RelCompose (RelConverse S) (RelConverse R)))) =>
+               ((snd (thm_rel_converse_pair (RelCompose R S) x y))
+                 ((snd (thm_rel_compose_edge R S y x))
+                   ((fst (thm_rel_compose_edge (RelConverse S) (RelConverse R) x y)) h (rel_comp R S y x)
+                     (fn (v : Class) (hv : (comp_step (RelConverse S) (RelConverse R) x y v)) =>
+                       (ex_intro Class (fn (a : Class) => (comp_step R S y x a)) v
+                         (((fst (thm_rel_converse_pair R v y)) (snd hv)), ((fst (thm_rel_converse_pair S x v)) (fst hv)))))))))))));
+
+subsection "Functions and injective relations";
+
+term theorem thm_converse_function_iff_injective :
+  (Pi (R : Class) -> (Iff (Func (RelConverse R)) (Injective R)))
+  := (fn (R : Class) =>
+       ((fn (f : (Func (RelConverse R))) =>
+           (typed (Injective R)
+             (typed (injective_unfolded R)
+               (fn (y x u : Class) (hx : (In (DOPair x y) R)) (hu : (In (DOPair u y) R)) =>
+                 (thm_func_unique (RelConverse R) f y x u (((snd (thm_rel_converse_pair R y x)) hx), ((snd (thm_rel_converse_pair R y u)) hu))))))),
+         (fn (j : (Injective R)) =>
+           (typed (Func (RelConverse R))
+             (typed (func_unfolded (RelConverse R))
+               (fn (x y z : Class) (h : (And (In (DOPair x y) (RelConverse R)) (In (DOPair x z) (RelConverse R)))) =>
+                 (thm_injective_unique R j x y z ((fst (thm_rel_converse_pair R x y)) (fst h)) ((fst (thm_rel_converse_pair R x z)) (snd h)))))))));
+
+term theorem thm_converse_injective_iff_function :
+  (Pi (R : Class) -> (Iff (Injective (RelConverse R)) (Func R)))
+  := (fn (R : Class) =>
+       ((fn (j : (Injective (RelConverse R))) =>
+           (typed (Func R)
+             (typed (func_unfolded R)
+               (fn (x y z : Class) (h : (And (In (DOPair x y) R) (In (DOPair x z) R))) =>
+                 (thm_injective_unique (RelConverse R) j x y z ((snd (thm_rel_converse_pair R y x)) (fst h)) ((snd (thm_rel_converse_pair R z x)) (snd h))))))),
+         (fn (f : (Func R)) =>
+           (typed (Injective (RelConverse R))
+             (typed (injective_unfolded (RelConverse R))
+               (fn (y x u : Class) (hx : (In (DOPair x y) (RelConverse R))) (hu : (In (DOPair u y) (RelConverse R))) =>
+                 (thm_func_unique R f y x u (((fst (thm_rel_converse_pair R x y)) hx), ((fst (thm_rel_converse_pair R u y)) hu)))))))));
+
+term theorem thm_composition_of_functions :
+  (Pi (R S : Class) (_ : (Func R)) (_ : (Func S)) -> (Func (RelCompose R S)))
+  := (fn (R S : Class) (fR : (Func R)) (fS : (Func S)) =>
+       (typed (Func (RelCompose R S))
+         (typed (func_unfolded (RelCompose R S))
+           (fn (x y z : Class) (h : (And (In (DOPair x y) (RelCompose R S)) (In (DOPair x z) (RelCompose R S)))) =>
+             ((fst (thm_rel_compose_edge R S x y)) (fst h) (Id Class y z)
+               (fn (u : Class) (hu : (comp_step R S x y u)) =>
+                 ((fst (thm_rel_compose_edge R S x z)) (snd h) (Id Class y z)
+                   (fn (v : Class) (hv : (comp_step R S x z v)) =>
+                     (thm_func_unique S fS v y z
+                       ((transport Class (fn (w : Class) => (In (DOPair w y) S)) u v (thm_func_unique R fR x u v ((fst hu), (fst hv))) (snd hu)), (snd hv)))))))))));
+
+term theorem thm_composition_of_injective_relations :
+  (Pi (R S : Class) (_ : (Injective R)) (_ : (Injective S)) -> (Injective (RelCompose R S)))
+  := (fn (R S : Class) (jR : (Injective R)) (jS : (Injective S)) =>
+       ((fst (thm_converse_function_iff_injective (RelCompose R S)))
+         (transport Class (fn (w : Class) => (Func w)) (RelCompose (RelConverse S) (RelConverse R)) (RelConverse (RelCompose R S))
+           (eq_sym (RelConverse (RelCompose R S)) (RelCompose (RelConverse S) (RelConverse R)) (thm_converse_of_composition R S))
+           (thm_composition_of_functions (RelConverse S) (RelConverse R)
+             ((snd (thm_converse_function_iff_injective S)) jS) ((snd (thm_converse_function_iff_injective R)) jR)))));
+
+subsection "Class functions from A to B";
+
+abbrevFm onto (F B : Class) := (Pi (y : Class) (_ : (In y B)) -> (Exists Class (fn (x : Class) => (In (DOPair x y) F))));
+
+term theorem thm_composition_of_class_maps :
+  (Pi (F G A B C : Class) (_ : (ClassMap F A B)) (_ : (ClassMap G B C)) -> (ClassMap (RelCompose F G) A C))
+  := (fn (F G A B C : Class) (mF : (ClassMap F A B)) (mG : (ClassMap G B C)) =>
+       (typed (ClassMap (RelCompose F G) A C)
+         (typed (class_map_unfolded (RelCompose F G) A C)
+           ((thm_composition_of_functions F G (thm_class_map_func F A B mF) (thm_class_map_func G B C mG)),
+             ((fn (p : Class) (hp : (In p (RelCompose F G))) =>
+                 ((snd hp) (pair_in A C p)
+                   (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (composite_edge F G p x y)))) =>
+                     (hx (pair_in A C p)
+                       (fn (y : Class) (hy : (composite_edge F G p x y)) =>
+                         ((snd hy) (pair_in A C p)
+                           (fn (v : Class) (hv : (comp_step F G x y v)) =>
+                             (ex_intro Class (fn (a : Class) => (And (In a A) (pair_from C p a))) x
+                               ((fst (thm_class_map_pair F A B x v mF (fst hv))),
+                                 (ex_intro Class (fn (b : Class) => (And (In b C) (Id Class p (DOPair x b)))) y
+                                   ((snd (thm_class_map_pair G B C v y mG (snd hv))), (fst hy)))))))))))),
+               (fn (x : Class) (hx : (In x A)) =>
+                 (thm_class_map_total F A B mF x hx (Exists Class (fn (z : Class) => (And (In z C) (In (DOPair x z) (RelCompose F G)))))
+                   (fn (y : Class) (hy : (And (In y B) (In (DOPair x y) F))) =>
+                     (thm_class_map_total G B C mG y (fst hy) (Exists Class (fn (z : Class) => (And (In z C) (In (DOPair x z) (RelCompose F G)))))
+                       (fn (z : Class) (hz : (And (In z C) (In (DOPair y z) G))) =>
+                         (ex_intro Class (fn (z : Class) => (And (In z C) (In (DOPair x z) (RelCompose F G)))) z
+                           ((fst hz),
+                             ((snd (thm_rel_compose_edge F G x z))
+                               (ex_intro Class (fn (a : Class) => (comp_step F G x z a)) y ((snd hy), (snd hz))))))))))))))));
+
+term theorem thm_value_of_composition :
+  (Pi (F G A B C x : Class) (_ : (ClassMap F A B)) (_ : (ClassMap G B C)) (_ : (In x A)) -> (Id Class (ValOf (RelCompose F G) x) (ValOf G (ValOf F x))))
+  := (fn (F G A B C x : Class) (mF : (ClassMap F A B)) (mG : (ClassMap G B C)) (hx : (In x A)) =>
+       ((fn (vF : (And (In (ValOf F x) B) (In (DOPair x (ValOf F x)) F))) =>
+          (thm_value_of_graph_pair (RelCompose F G) x (ValOf G (ValOf F x))
+            (thm_composition_of_functions F G (thm_class_map_func F A B mF) (thm_class_map_func G B C mG))
+            ((snd (thm_rel_compose_edge F G x (ValOf G (ValOf F x))))
+              (ex_intro Class (fn (a : Class) => (comp_step F G x (ValOf G (ValOf F x)) a)) (ValOf F x)
+                ((snd vF), (snd (thm_class_map_value_pair G B C (ValOf F x) mG (fst vF))))))))
+         (thm_class_map_value_pair F A B x mF hx)));
+
+term theorem thm_composition_onto :
+  (Pi (F G B C : Class) (_ : (ClassMap G B C)) (_ : (onto F B)) (_ : (onto G C)) -> (onto (RelCompose F G) C))
+  := (fn (F G B C : Class) (mG : (ClassMap G B C)) (oF : (onto F B)) (oG : (onto G C)) (z : Class) (hz : (In z C)) =>
+       (oG z hz (Exists Class (fn (x : Class) => (In (DOPair x z) (RelCompose F G))))
+         (fn (y : Class) (hy : (In (DOPair y z) G)) =>
+           (oF y (fst (thm_class_map_pair G B C y z mG hy)) (Exists Class (fn (x : Class) => (In (DOPair x z) (RelCompose F G))))
+             (fn (x : Class) (hx : (In (DOPair x y) F)) =>
+               (ex_intro Class (fn (x : Class) => (In (DOPair x z) (RelCompose F G))) x
+                 ((snd (thm_rel_compose_edge F G x z)) (ex_intro Class (fn (a : Class) => (comp_step F G x z a)) y (hx, hy)))))))));
+
+term theorem thm_equal_after_map_onto :
+  (Pi (P G H A B C : Class) (_ : (ClassMap P A B)) (_ : (onto P B)) (_ : (ClassMap G B C)) (_ : (ClassMap H B C)) (_ : (Id Class (RelCompose P G) (RelCompose P H))) -> (Id Class G H))
+  := (fn (P G H A B C : Class) (mP : (ClassMap P A B)) (o : (onto P B)) (mG : (ClassMap G B C)) (mH : (ClassMap H B C)) (q : (Id Class (RelCompose P G) (RelCompose P H))) =>
+       (thm_maps_with_same_values_equal G H B C C mG mH
+         (fn (y : Class) (hy : (In y B)) =>
+           (o y hy (Id Class (ValOf G y) (ValOf H y))
+             (fn (x : Class) (hx : (In (DOPair x y) P)) =>
+               ((fn (xA : (In x A)) =>
+                  (transport Class (fn (w : Class) => (Id Class (ValOf G w) (ValOf H w))) (ValOf P x) y
+                    (thm_value_of_graph_pair P x y (thm_class_map_func P A B mP) hx)
+                    (eq_trans (ValOf G (ValOf P x)) (ValOf (RelCompose P G) x) (ValOf H (ValOf P x))
+                      (eq_sym (ValOf (RelCompose P G) x) (ValOf G (ValOf P x)) (thm_value_of_composition P G A B C x mP mG xA))
+                      (transport Class (fn (w : Class) => (Id Class (ValOf w x) (ValOf H (ValOf P x)))) (RelCompose P H) (RelCompose P G)
+                        (eq_sym (RelCompose P G) (RelCompose P H) q) (thm_value_of_composition P H A B C x mP mH xA)))))
+                 (fst (thm_class_map_pair P A B x y mP hx))))))));
+
+term theorem thm_inverse_of_bijection :
+  (Pi (F A B : Class) (_ : (ClassMap F A B)) (_ : (Injective F)) (_ : (onto F B)) ->
+    (And (ClassMap (RelConverse F) B A) (And (Injective (RelConverse F)) (onto (RelConverse F) A))))
+  := (fn (F A B : Class) (m : (ClassMap F A B)) (j : (Injective F)) (o : (onto F B)) =>
+       ((typed (ClassMap (RelConverse F) B A)
+           (typed (class_map_unfolded (RelConverse F) B A)
+             (((snd (thm_converse_function_iff_injective F)) j),
+               ((fn (p : Class) (hp : (In p (RelConverse F))) =>
+                   ((snd (typed (And (Set p) (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (converse_edge F p x y)))))) hp)) (pair_in B A p)
+                     (fn (y : Class) (hy : (Exists Class (fn (x : Class) => (converse_edge F p y x)))) =>
+                       (hy (pair_in B A p)
+                         (fn (x : Class) (hx : (converse_edge F p y x)) =>
+                           ((fn (c : (And (In x A) (In y B))) =>
+                              (ex_intro Class (fn (a : Class) => (And (In a B) (pair_from A p a))) y
+                                ((snd c), (ex_intro Class (fn (b : Class) => (And (In b A) (Id Class p (DOPair y b)))) x ((fst c), (fst hx))))))
+                             (thm_class_map_pair F A B x y m (snd hx)))))))),
+                 (fn (y : Class) (hy : (In y B)) =>
+                   (o y hy (Exists Class (fn (x : Class) => (And (In x A) (In (DOPair y x) (RelConverse F)))))
+                     (fn (x : Class) (hx : (In (DOPair x y) F)) =>
+                       (ex_intro Class (fn (x : Class) => (And (In x A) (In (DOPair y x) (RelConverse F)))) x
+                         ((fst (thm_class_map_pair F A B x y m hx)), ((snd (thm_rel_converse_pair F y x)) hx)))))))))),
+         (((snd (thm_converse_injective_iff_function F)) (thm_class_map_func F A B m)),
+           (fn (x : Class) (hx : (In x A)) =>
+             (thm_class_map_total F A B m x hx (Exists Class (fn (y : Class) => (In (DOPair y x) (RelConverse F))))
+               (fn (y : Class) (hy : (And (In y B) (In (DOPair x y) F))) =>
+                 (ex_intro Class (fn (y : Class) => (In (DOPair y x) (RelConverse F))) y ((snd (thm_rel_converse_pair F y x)) (snd hy)))))))));
+
+subsection "Identity functions";
+
+abbrevTerm identity_on (A : Class) : Class := (map_of A (fn (x : Class) => x));
+
+term theorem thm_identity_is_class_map :
+  (Pi (A : Class) -> (ClassMap (identity_on A) A A))
+  := (fn (A : Class) => (thm_operation_map A A (fn (x : Class) => x) (fn (x : Class) (hx : (In x A)) => hx)));
+
+term theorem thm_identity_pair :
+  (Pi (A x y : Class) -> (Iff (In (DOPair x y) (identity_on A)) (And (In x A) (Id Class y x))))
+  := (fn (A x y : Class) =>
+       ((fn (h : (In (DOPair x y) (identity_on A))) =>
+           ((fst (thm_class_map_pair (identity_on A) A A x y (thm_identity_is_class_map A) h)), (thm_operation_map_value_of_pair A (fn (x : Class) => x) x y h))),
+         (fn (h : (And (In x A) (Id Class y x))) =>
+           (transport Class (fn (w : Class) => (In (DOPair x w) (identity_on A))) x y (eq_sym y x (snd h))
+             (thm_operation_map_pair A A (fn (x : Class) => x) (fn (x : Class) (hx : (In x A)) => hx) x (fst h))))));
+
+term theorem thm_compose_identity_left :
+  (Pi (F A B : Class) (_ : (ClassMap F A B)) -> (Id Class (RelCompose (identity_on A) F) F))
+  := (fn (F A B : Class) (m : (ClassMap F A B)) =>
+       (thm_pair_classes_equal (RelCompose (identity_on A) F) F (thm_rel_compose_pairs_only (identity_on A) F) (thm_class_map_pairs_only F A B m)
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) (RelCompose (identity_on A) F))) =>
+               ((fst (thm_rel_compose_edge (identity_on A) F x y)) h (In (DOPair x y) F)
+                 (fn (v : Class) (hv : (comp_step (identity_on A) F x y v)) =>
+                   (transport Class (fn (w : Class) => (In (DOPair w y) F)) v x (snd ((fst (thm_identity_pair A x v)) (fst hv))) (snd hv))))),
+             (fn (h : (In (DOPair x y) F)) =>
+               ((snd (thm_rel_compose_edge (identity_on A) F x y))
+                 (ex_intro Class (fn (a : Class) => (comp_step (identity_on A) F x y a)) x
+                   (((snd (thm_identity_pair A x x)) ((fst (thm_class_map_pair F A B x y m h)), (refl x))), h))))))));
+
+term theorem thm_compose_identity_right :
+  (Pi (F A B : Class) (_ : (ClassMap F A B)) -> (Id Class (RelCompose F (identity_on B)) F))
+  := (fn (F A B : Class) (m : (ClassMap F A B)) =>
+       (thm_pair_classes_equal (RelCompose F (identity_on B)) F (thm_rel_compose_pairs_only F (identity_on B)) (thm_class_map_pairs_only F A B m)
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) (RelCompose F (identity_on B)))) =>
+               ((fst (thm_rel_compose_edge F (identity_on B) x y)) h (In (DOPair x y) F)
+                 (fn (v : Class) (hv : (comp_step F (identity_on B) x y v)) =>
+                   (transport Class (fn (w : Class) => (In (DOPair x w) F)) v y (eq_sym y v (snd ((fst (thm_identity_pair B v y)) (snd hv)))) (fst hv))))),
+             (fn (h : (In (DOPair x y) F)) =>
+               ((snd (thm_rel_compose_edge F (identity_on B) x y))
+                 (ex_intro Class (fn (a : Class) => (comp_step F (identity_on B) x y a)) y
+                   (h, ((snd (thm_identity_pair B y y)) ((snd (thm_class_map_pair F A B x y m h)), (refl y)))))))))));
+
+term theorem thm_function_then_inverse :
+  (Pi (F A B : Class) (_ : (ClassMap F A B)) (_ : (Injective F)) -> (Id Class (RelCompose F (RelConverse F)) (identity_on A)))
+  := (fn (F A B : Class) (m : (ClassMap F A B)) (j : (Injective F)) =>
+       (thm_pair_classes_equal (RelCompose F (RelConverse F)) (identity_on A) (thm_rel_compose_pairs_only F (RelConverse F))
+         (thm_class_map_pairs_only (identity_on A) A A (thm_identity_is_class_map A))
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) (RelCompose F (RelConverse F)))) =>
+               ((fst (thm_rel_compose_edge F (RelConverse F) x y)) h (In (DOPair x y) (identity_on A))
+                 (fn (v : Class) (hv : (comp_step F (RelConverse F) x y v)) =>
+                   ((snd (thm_identity_pair A x y))
+                     ((fst (thm_class_map_pair F A B x v m (fst hv))),
+                       (thm_injective_unique F j v y x ((fst (thm_rel_converse_pair F v y)) (snd hv)) (fst hv))))))),
+             (fn (h : (In (DOPair x y) (identity_on A))) =>
+               ((fn (e : (And (In x A) (Id Class y x))) =>
+                  (thm_class_map_total F A B m x (fst e) (In (DOPair x y) (RelCompose F (RelConverse F)))
+                    (fn (v : Class) (hv : (And (In v B) (In (DOPair x v) F))) =>
+                      ((snd (thm_rel_compose_edge F (RelConverse F) x y))
+                        (ex_intro Class (fn (a : Class) => (comp_step F (RelConverse F) x y a)) v
+                          ((snd hv),
+                            ((snd (thm_rel_converse_pair F v y))
+                              (transport Class (fn (w : Class) => (In (DOPair w v) F)) x y (eq_sym y x (snd e)) (snd hv)))))))))
+                 ((fst (thm_identity_pair A x y)) h)))))));
+
+term theorem thm_inverse_then_function :
+  (Pi (F A B : Class) (_ : (ClassMap F A B)) (_ : (onto F B)) -> (Id Class (RelCompose (RelConverse F) F) (identity_on B)))
+  := (fn (F A B : Class) (m : (ClassMap F A B)) (o : (onto F B)) =>
+       (thm_pair_classes_equal (RelCompose (RelConverse F) F) (identity_on B) (thm_rel_compose_pairs_only (RelConverse F) F)
+         (thm_class_map_pairs_only (identity_on B) B B (thm_identity_is_class_map B))
+         (fn (x y : Class) =>
+           ((fn (h : (In (DOPair x y) (RelCompose (RelConverse F) F))) =>
+               ((fst (thm_rel_compose_edge (RelConverse F) F x y)) h (In (DOPair x y) (identity_on B))
+                 (fn (v : Class) (hv : (comp_step (RelConverse F) F x y v)) =>
+                   ((fn (k : (In (DOPair v x) F)) =>
+                      ((snd (thm_identity_pair B x y))
+                        ((snd (thm_class_map_pair F A B v x m k)), (thm_func_unique F (thm_class_map_func F A B m) v y x ((snd hv), k)))))
+                     ((fst (thm_rel_converse_pair F x v)) (fst hv)))))),
+             (fn (h : (In (DOPair x y) (identity_on B))) =>
+               ((fn (e : (And (In x B) (Id Class y x))) =>
+                  (o x (fst e) (In (DOPair x y) (RelCompose (RelConverse F) F))
+                    (fn (v : Class) (hv : (In (DOPair v x) F)) =>
+                      ((snd (thm_rel_compose_edge (RelConverse F) F x y))
+                        (ex_intro Class (fn (a : Class) => (comp_step (RelConverse F) F x y a)) v
+                          (((snd (thm_rel_converse_pair F x v)) hv),
+                            (transport Class (fn (w : Class) => (In (DOPair v w) F)) x y (eq_sym y x (snd e)) hv)))))))
+                 ((fst (thm_identity_pair B x y)) h)))))));
+
+section "Equivalence relations and quotients";
+
+abbrevFm reflexive_on (A R : Class) := (Pi (x : Class) (_ : (In x A)) -> (In (DOPair x x) R));
+
+abbrevFm symmetric (R : Class) := (Pi (x y : Class) (_ : (In (DOPair x y) R)) -> (In (DOPair y x) R));
+
+abbrevFm transitive (R : Class) := (Pi (x y z : Class) (_ : (In (DOPair x y) R)) (_ : (In (DOPair y z) R)) -> (In (DOPair x z) R));
+
+abbrevFm relation_on (A R : Class) := (Pi (x y : Class) (_ : (In (DOPair x y) R)) -> (And (In x A) (In y A)));
+
+definition Equivalence (A R : Class) : Prop := (And (relation_on A R) (And (reflexive_on A R) (And (symmetric R) (transitive R))));
+
+member definition EquivClass (R x : Class) (y : Class) := (And (Set y) (In (DOPair x y) R));
+
+member definition Quotient (A R : Class) (c : Class) := (And (Set c) (Exists Class (fn (x : Class) => (And (In x A) (Id Class c (EquivClass R x))))));
+
+abbrevFm equivalence_unfolded (A R : Class) := (And (relation_on A R) (And (reflexive_on A R) (And (symmetric R) (transitive R))));
+
+abbrevPrf eq_relation (A R : Class) (e : (Equivalence A R)) : (relation_on A R) := (fst (typed (equivalence_unfolded A R) e));
+
+abbrevPrf eq_reflexive (A R : Class) (e : (Equivalence A R)) : (reflexive_on A R) := (fst (snd (typed (equivalence_unfolded A R) e)));
+
+abbrevPrf eq_symmetric (A R : Class) (e : (Equivalence A R)) : (symmetric R) := (fst (snd (snd (typed (equivalence_unfolded A R) e))));
+
+abbrevPrf eq_transitive (A R : Class) (e : (Equivalence A R)) : (transitive R) := (snd (snd (snd (typed (equivalence_unfolded A R) e))));
+
+subsection "Equivalence classes";
+
+term theorem thm_equivalence_class_member :
+  (Pi (R x y : Class) -> (Iff (In y (EquivClass R x)) (In (DOPair x y) R)))
+  := (fn (R x y : Class) =>
+       ((fn (h : (In y (EquivClass R x))) => (snd h)),
+         (fn (h : (In (DOPair x y) R)) =>
+           (typed (In y (EquivClass R x)) ((snd (thm_dunaev_pair_components_set x y (thm_member_is_set (DOPair x y) R h))), h)))));
+
+term theorem thm_member_of_own_equivalence_class :
+  (Pi (A R x : Class) (_ : (Equivalence A R)) (_ : (In x A)) -> (In x (EquivClass R x)))
+  := (fn (A R x : Class) (e : (Equivalence A R)) (hx : (In x A)) =>
+       ((snd (thm_equivalence_class_member R x x)) (eq_reflexive A R e x hx)));
+
+term theorem thm_equivalence_class_subset :
+  (Pi (A R x : Class) (_ : (Equivalence A R)) -> (Subset (EquivClass R x) A))
+  := (fn (A R x : Class) (e : (Equivalence A R)) =>
+       (typed (Subset (EquivClass R x) A)
+         (fn (y : Class) (h : (In y (EquivClass R x))) => (snd (eq_relation A R e x y ((fst (thm_equivalence_class_member R x y)) h))))));
+
+term theorem thm_equivalence_class_of_related_subset :
+  (Pi (A R x y : Class) (_ : (Equivalence A R)) (_ : (In (DOPair x y) R)) -> (Subset (EquivClass R y) (EquivClass R x)))
+  := (fn (A R x y : Class) (e : (Equivalence A R)) (h : (In (DOPair x y) R)) =>
+       (typed (Subset (EquivClass R y) (EquivClass R x))
+         (fn (z : Class) (hz : (In z (EquivClass R y))) =>
+           ((snd (thm_equivalence_class_member R x z)) (eq_transitive A R e x y z h ((fst (thm_equivalence_class_member R y z)) hz))))));
+
+term theorem thm_equivalence_classes_equal_iff_related :
+  (Pi (A R x y : Class) (_ : (Equivalence A R)) (_ : (In y A)) -> (Iff (Id Class (EquivClass R x) (EquivClass R y)) (In (DOPair x y) R)))
+  := (fn (A R x y : Class) (e : (Equivalence A R)) (hy : (In y A)) =>
+       ((fn (q : (Id Class (EquivClass R x) (EquivClass R y))) =>
+           ((fst (thm_equivalence_class_member R x y))
+             (in_equal y (EquivClass R y) (EquivClass R x) (thm_member_of_own_equivalence_class A R y e hy) (eq_sym (EquivClass R x) (EquivClass R y) q)))),
+         (fn (h : (In (DOPair x y) R)) =>
+           (thm_subset_antisym (EquivClass R x) (EquivClass R y)
+             ((thm_equivalence_class_of_related_subset A R y x e (eq_symmetric A R e x y h)), (thm_equivalence_class_of_related_subset A R x y e h))))));
+
+term theorem thm_equivalence_classes_with_common_member_equal :
+  (Pi (A R x y z : Class) (_ : (Equivalence A R)) (_ : (In z (EquivClass R x))) (_ : (In z (EquivClass R y))) -> (Id Class (EquivClass R x) (EquivClass R y)))
+  := (fn (A R x y z : Class) (e : (Equivalence A R)) (hx : (In z (EquivClass R x))) (hy : (In z (EquivClass R y))) =>
+       ((fn (ry : (In (DOPair y z) R)) =>
+          ((snd (thm_equivalence_classes_equal_iff_related A R x y e (fst (eq_relation A R e y z ry))))
+            (eq_transitive A R e x z y ((fst (thm_equivalence_class_member R x z)) hx) (eq_symmetric A R e y z ry))))
+         ((fst (thm_equivalence_class_member R y z)) hy)));
+
+subsection "The quotient of a set";
+
+term theorem thm_equivalence_class_in_quotient :
+  (Pi (A R x : Class) (_ : (Set A)) (_ : (Equivalence A R)) (_ : (In x A)) -> (In (EquivClass R x) (Quotient A R)))
+  := (fn (A R x : Class) (sA : (Set A)) (e : (Equivalence A R)) (hx : (In x A)) =>
+       (typed (In (EquivClass R x) (Quotient A R))
+         ((axm_heredity (EquivClass R x) A ((thm_equivalence_class_subset A R x e), sA)),
+           (ex_intro Class (fn (u : Class) => (And (In u A) (Id Class (EquivClass R x) (EquivClass R u)))) x (hx, (refl (EquivClass R x)))))));
+
+term theorem thm_quotient_is_set :
+  (Pi (A R : Class) (_ : (Set A)) (_ : (Equivalence A R)) -> (Set (Quotient A R)))
+  := (fn (A R : Class) (sA : (Set A)) (e : (Equivalence A R)) =>
+       (axm_heredity (Quotient A R) (Power A)
+         ((typed (Subset (Quotient A R) (Power A))
+             (fn (c : Class) (hc : (In c (Quotient A R))) =>
+               ((snd hc) (In c (Power A))
+                 (fn (x : Class) (hx : (And (In x A) (Id Class c (EquivClass R x)))) =>
+                   (typed (In c (Power A))
+                     ((fst hc), (transport Class (fn (w : Class) => (Subset w A)) (EquivClass R x) c (eq_sym c (EquivClass R x) (snd hx)) (thm_equivalence_class_subset A R x e)))))))),
+           (axm_exponent A sA))));
+
+abbrevTerm quotient_map (A R : Class) : Class := (map_of A (fn (x : Class) => (EquivClass R x)));
+
+term theorem thm_quotient_map_is_class_map :
+  (Pi (A R : Class) (_ : (Set A)) (_ : (Equivalence A R)) -> (ClassMap (quotient_map A R) A (Quotient A R)))
+  := (fn (A R : Class) (sA : (Set A)) (e : (Equivalence A R)) =>
+       (thm_operation_map A (Quotient A R) (fn (x : Class) => (EquivClass R x)) (fn (x : Class) (hx : (In x A)) => (thm_equivalence_class_in_quotient A R x sA e hx))));
+
+term theorem thm_quotient_map_onto :
+  (Pi (A R : Class) (_ : (Set A)) (_ : (Equivalence A R)) -> (onto (quotient_map A R) (Quotient A R)))
+  := (fn (A R : Class) (sA : (Set A)) (e : (Equivalence A R)) (c : Class) (hc : (In c (Quotient A R))) =>
+       ((snd hc) (Exists Class (fn (x : Class) => (In (DOPair x c) (quotient_map A R))))
+         (fn (x : Class) (hx : (And (In x A) (Id Class c (EquivClass R x)))) =>
+           (ex_intro Class (fn (x : Class) => (In (DOPair x c) (quotient_map A R))) x
+             (transport Class (fn (w : Class) => (In (DOPair x w) (quotient_map A R))) (EquivClass R x) c (eq_sym c (EquivClass R x) (snd hx))
+               (thm_operation_map_pair A (Quotient A R) (fn (x : Class) => (EquivClass R x))
+                 (fn (x : Class) (hx : (In x A)) => (thm_equivalence_class_in_quotient A R x sA e hx)) x (fst hx)))))));
+
+subsection "Functions on the quotient";
+
+abbrevFm respects (F R : Class) := (Pi (x y : Class) (_ : (In (DOPair x y) R)) -> (Id Class (ValOf F x) (ValOf F y)));
+
+abbrevTerm induced_map (F A R : Class) : Class := (map_of (Quotient A R) (fn (c : Class) => (ValOf F (choice c))));
+
+term theorem thm_value_at_chosen_member :
+  (Pi (F A R x : Class) (_ : (Equivalence A R)) (_ : (respects F R)) (_ : (In x A)) -> (Id Class (ValOf F (choice (EquivClass R x))) (ValOf F x)))
+  := (fn (F A R x : Class) (e : (Equivalence A R)) (r : (respects F R)) (hx : (In x A)) =>
+       (eq_sym (ValOf F x) (ValOf F (choice (EquivClass R x)))
+         (r x (choice (EquivClass R x))
+           ((fst (thm_equivalence_class_member R x (choice (EquivClass R x))))
+             (axm_global_choice (EquivClass R x)
+               (ex_intro Class (fn (y : Class) => (In y (EquivClass R x))) x (thm_member_of_own_equivalence_class A R x e hx)))))));
+
+term theorem thm_induced_map_into :
+  (Pi (F A B R : Class) (_ : (Equivalence A R)) (_ : (ClassMap F A B)) (_ : (respects F R)) -> (op_into (Quotient A R) B (fn (c : Class) => (ValOf F (choice c)))))
+  := (fn (F A B R : Class) (e : (Equivalence A R)) (m : (ClassMap F A B)) (r : (respects F R)) (c : Class) (hc : (In c (Quotient A R))) =>
+       ((snd hc) (In (ValOf F (choice c)) B)
+         (fn (x : Class) (hx : (And (In x A) (Id Class c (EquivClass R x)))) =>
+           (transport Class (fn (w : Class) => (In (ValOf F (choice w)) B)) (EquivClass R x) c (eq_sym c (EquivClass R x) (snd hx))
+             (ms_member_from_eq (ValOf F x) B (ValOf F (choice (EquivClass R x))) (thm_value_at_chosen_member F A R x e r (fst hx))
+               (fst (thm_class_map_value_pair F A B x m (fst hx))))))));
+
+term theorem thm_induced_map_is_class_map :
+  (Pi (F A B R : Class) (_ : (Equivalence A R)) (_ : (ClassMap F A B)) (_ : (respects F R)) -> (ClassMap (induced_map F A R) (Quotient A R) B))
+  := (fn (F A B R : Class) (e : (Equivalence A R)) (m : (ClassMap F A B)) (r : (respects F R)) =>
+       (thm_operation_map (Quotient A R) B (fn (c : Class) => (ValOf F (choice c))) (thm_induced_map_into F A B R e m r)));
+
+term theorem thm_factorization_through_quotient :
+  (Pi (F A B R : Class) (_ : (Set A)) (_ : (Equivalence A R)) (_ : (ClassMap F A B)) (_ : (respects F R)) -> (Id Class (RelCompose (quotient_map A R) (induced_map F A R)) F))
+  := (fn (F A B R : Class) (sA : (Set A)) (e : (Equivalence A R)) (m : (ClassMap F A B)) (r : (respects F R)) =>
+       ((fn (mq : (ClassMap (quotient_map A R) A (Quotient A R))) (mi : (ClassMap (induced_map F A R) (Quotient A R) B)) =>
+          (thm_maps_with_same_values_equal (RelCompose (quotient_map A R) (induced_map F A R)) F A B B
+            (thm_composition_of_class_maps (quotient_map A R) (induced_map F A R) A (Quotient A R) B mq mi) m
+            (fn (x : Class) (hx : (In x A)) =>
+              (eq_trans (ValOf (RelCompose (quotient_map A R) (induced_map F A R)) x) (ValOf (induced_map F A R) (ValOf (quotient_map A R) x)) (ValOf F x)
+                (thm_value_of_composition (quotient_map A R) (induced_map F A R) A (Quotient A R) B x mq mi hx)
+                (transport Class (fn (w : Class) => (Id Class (ValOf (induced_map F A R) w) (ValOf F x))) (EquivClass R x) (ValOf (quotient_map A R) x)
+                  (eq_sym (ValOf (quotient_map A R) x) (EquivClass R x)
+                    (thm_operation_map_value A (Quotient A R) (fn (x : Class) => (EquivClass R x))
+                      (fn (x : Class) (hx : (In x A)) => (thm_equivalence_class_in_quotient A R x sA e hx)) x hx))
+                  (eq_trans (ValOf (induced_map F A R) (EquivClass R x)) (ValOf F (choice (EquivClass R x))) (ValOf F x)
+                    (thm_operation_map_value (Quotient A R) B (fn (c : Class) => (ValOf F (choice c))) (thm_induced_map_into F A B R e m r)
+                      (EquivClass R x) (thm_equivalence_class_in_quotient A R x sA e hx))
+                    (thm_value_at_chosen_member F A R x e r hx)))))))
+         (thm_quotient_map_is_class_map A R sA e) (thm_induced_map_is_class_map F A B R e m r)));
+
+term theorem thm_induced_map_unique :
+  (Pi (F A B R G : Class) (_ : (Set A)) (_ : (Equivalence A R)) (_ : (ClassMap F A B)) (_ : (respects F R)) (_ : (ClassMap G (Quotient A R) B)) (_ : (Id Class (RelCompose (quotient_map A R) G) F)) ->
+    (Id Class G (induced_map F A R)))
+  := (fn (F A B R G : Class) (sA : (Set A)) (e : (Equivalence A R)) (m : (ClassMap F A B)) (r : (respects F R)) (mG : (ClassMap G (Quotient A R) B)) (q : (Id Class (RelCompose (quotient_map A R) G) F)) =>
+       (thm_equal_after_map_onto (quotient_map A R) G (induced_map F A R) A (Quotient A R) B
+         (thm_quotient_map_is_class_map A R sA e) (thm_quotient_map_onto A R sA e) mG (thm_induced_map_is_class_map F A B R e m r)
+         (eq_trans (RelCompose (quotient_map A R) G) F (RelCompose (quotient_map A R) (induced_map F A R)) q
+           (eq_sym (RelCompose (quotient_map A R) (induced_map F A R)) F (thm_factorization_through_quotient F A B R sA e m r)))));
+
+section "Orders";
+
+abbrevFm antisymmetric (R : Class) := (Pi (x y : Class) (_ : (In (DOPair x y) R)) (_ : (In (DOPair y x) R)) -> (Id Class x y));
+
+abbrevFm irreflexive (R : Class) := (Pi (x : Class) -> (Not (In (DOPair x x) R)));
+
+abbrevFm total_on (A R : Class) := (Pi (x y : Class) (_ : (In x A)) (_ : (In y A)) -> (Or (In (DOPair x y) R) (In (DOPair y x) R)));
+
+abbrevFm trichotomous_on (A R : Class) :=
+  (Pi (x y : Class) (_ : (In x A)) (_ : (In y A)) -> (Or (In (DOPair x y) R) (Or (Id Class x y) (In (DOPair y x) R))));
+
+abbrevFm first_in (R S m : Class) := (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Not (In (DOPair x m) R))));
+
+abbrevFm well_founded_on (A R : Class) :=
+  (Pi (S : Class) (_ : (Subset S A)) (_ : (Exists Class (fn (x : Class) => (In x S)))) -> (Exists Class (fn (m : Class) => (first_in R S m))));
+
+definition PartialOrder (A R : Class) : Prop := (And (relation_on A R) (And (reflexive_on A R) (And (antisymmetric R) (transitive R))));
+
+definition LinearOrder (A R : Class) : Prop := (And (PartialOrder A R) (total_on A R));
+
+definition StrictOrder (A R : Class) : Prop := (And (relation_on A R) (And (irreflexive R) (transitive R)));
+
+definition WellOrder (A R : Class) : Prop := (And (StrictOrder A R) (And (trichotomous_on A R) (well_founded_on A R)));
+
+abbrevFm partial_order_unfolded (A R : Class) := (And (relation_on A R) (And (reflexive_on A R) (And (antisymmetric R) (transitive R))));
+
+abbrevPrf po_relation (A R : Class) (h : (PartialOrder A R)) : (relation_on A R) := (fst (typed (partial_order_unfolded A R) h));
+
+abbrevPrf po_reflexive (A R : Class) (h : (PartialOrder A R)) : (reflexive_on A R) := (fst (snd (typed (partial_order_unfolded A R) h)));
+
+abbrevPrf po_antisymmetric (A R : Class) (h : (PartialOrder A R)) : (antisymmetric R) := (fst (snd (snd (typed (partial_order_unfolded A R) h))));
+
+abbrevPrf po_transitive (A R : Class) (h : (PartialOrder A R)) : (transitive R) := (snd (snd (snd (typed (partial_order_unfolded A R) h))));
+
+abbrevFm strict_order_unfolded (A R : Class) := (And (relation_on A R) (And (irreflexive R) (transitive R)));
+
+abbrevFm well_order_unfolded (A R : Class) := (And (StrictOrder A R) (And (trichotomous_on A R) (well_founded_on A R)));
+
+abbrevPrf wo_strict (A R : Class) (h : (WellOrder A R)) : (strict_order_unfolded A R) :=
+  (typed (strict_order_unfolded A R) (fst (typed (well_order_unfolded A R) h)));
+
+abbrevPrf wo_trichotomous (A R : Class) (h : (WellOrder A R)) : (trichotomous_on A R) := (fst (snd (typed (well_order_unfolded A R) h)));
+
+abbrevPrf wo_founded (A R : Class) (h : (WellOrder A R)) : (well_founded_on A R) := (snd (snd (typed (well_order_unfolded A R) h)));
+
+subsection "The converse order";
+
+term theorem thm_converse_of_partial_order :
+  (Pi (A R : Class) (_ : (PartialOrder A R)) -> (PartialOrder A (RelConverse R)))
+  := (fn (A R : Class) (h : (PartialOrder A R)) =>
+       (typed (PartialOrder A (RelConverse R))
+         (typed (partial_order_unfolded A (RelConverse R))
+           ((fn (x y : Class) (k : (In (DOPair x y) (RelConverse R))) =>
+               ((fn (m : (And (In y A) (In x A))) => ((snd m), (fst m))) (po_relation A R h y x ((fst (thm_rel_converse_pair R x y)) k)))),
+             ((fn (x : Class) (hx : (In x A)) => ((snd (thm_rel_converse_pair R x x)) (po_reflexive A R h x hx))),
+               ((fn (x y : Class) (k : (In (DOPair x y) (RelConverse R))) (l : (In (DOPair y x) (RelConverse R))) =>
+                   (po_antisymmetric A R h x y ((fst (thm_rel_converse_pair R y x)) l) ((fst (thm_rel_converse_pair R x y)) k))),
+                 (fn (x y z : Class) (k : (In (DOPair x y) (RelConverse R))) (l : (In (DOPair y z) (RelConverse R))) =>
+                   ((snd (thm_rel_converse_pair R x z))
+                     (po_transitive A R h z y x ((fst (thm_rel_converse_pair R y z)) l) ((fst (thm_rel_converse_pair R x y)) k))))))))));
+
+term theorem thm_converse_of_linear_order :
+  (Pi (A R : Class) (_ : (LinearOrder A R)) -> (LinearOrder A (RelConverse R)))
+  := (fn (A R : Class) (h : (LinearOrder A R)) =>
+       ((fn (u : (And (PartialOrder A R) (total_on A R))) =>
+          (typed (LinearOrder A (RelConverse R))
+            (typed (And (PartialOrder A (RelConverse R)) (total_on A (RelConverse R)))
+              ((thm_converse_of_partial_order A R (fst u)),
+                (fn (x y : Class) (hx : (In x A)) (hy : (In y A)) =>
+                  (or_elim (In (DOPair y x) R) (In (DOPair x y) R) ((snd u) y x hy hx) (Or (In (DOPair x y) (RelConverse R)) (In (DOPair y x) (RelConverse R)))
+                    (fn (l : (In (DOPair y x) R)) =>
+                      (or_inl (In (DOPair x y) (RelConverse R)) (In (DOPair y x) (RelConverse R)) ((snd (thm_rel_converse_pair R x y)) l)))
+                    (fn (r : (In (DOPair x y) R)) =>
+                      (or_inr (In (DOPair x y) (RelConverse R)) (In (DOPair y x) (RelConverse R)) ((snd (thm_rel_converse_pair R y x)) r)))))))))
+         (typed (And (PartialOrder A R) (total_on A R)) h)));
+
+subsection "Least members, minimal members and suprema";
+
+abbrevFm least_in (R S m : Class) := (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (In (DOPair m x) R)));
+
+abbrevFm minimal_in (R S m : Class) := (And (In m S) (Pi (x : Class) (_ : (In x S)) (_ : (In (DOPair x m) R)) -> (Id Class x m)));
+
+abbrevFm greatest_in (R S m : Class) := (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (In (DOPair x m) R)));
+
+abbrevTerm upper_bounds (A R S : Class) : Class :=
+  (Kappa (fn (u : Class) => (And (In u A) (Pi (x : Class) (_ : (In x S)) -> (In (DOPair x u) R)))));
+
+abbrevFm supremum (A R S s : Class) := (least_in R (upper_bounds A R S) s);
+
+term theorem thm_least_member_unique :
+  (Pi (A R S m n : Class) (_ : (PartialOrder A R)) (_ : (least_in R S m)) (_ : (least_in R S n)) -> (Id Class m n))
+  := (fn (A R S m n : Class) (h : (PartialOrder A R)) (hm : (least_in R S m)) (hn : (least_in R S n)) =>
+       (po_antisymmetric A R h m n ((snd hm) n (fst hn)) ((snd hn) m (fst hm))));
+
+term theorem thm_least_member_is_minimal :
+  (Pi (A R S m : Class) (_ : (PartialOrder A R)) (_ : (least_in R S m)) -> (minimal_in R S m))
+  := (fn (A R S m : Class) (h : (PartialOrder A R)) (hm : (least_in R S m)) =>
+       ((fst hm), (fn (x : Class) (hx : (In x S)) (l : (In (DOPair x m) R)) => (po_antisymmetric A R h x m l ((snd hm) x hx)))));
+
+term theorem thm_minimal_member_of_linear_order_is_least :
+  (Pi (A R S m : Class) (_ : (LinearOrder A R)) (_ : (Subset S A)) (_ : (minimal_in R S m)) -> (least_in R S m))
+  := (fn (A R S m : Class) (h : (LinearOrder A R)) (s : (Subset S A)) (hm : (minimal_in R S m)) =>
+       ((fn (u : (And (PartialOrder A R) (total_on A R))) =>
+          ((fst hm),
+            (fn (x : Class) (hx : (In x S)) =>
+              ((fn (mA : (In m A)) (xA : (In x A)) =>
+                 (or_elim (In (DOPair m x) R) (In (DOPair x m) R) ((snd u) m x mA xA) (In (DOPair m x) R)
+                   (fn (l : (In (DOPair m x) R)) => l)
+                   (fn (r : (In (DOPair x m) R)) =>
+                     (transport Class (fn (w : Class) => (In (DOPair m w) R)) m x (eq_sym x m ((snd hm) x hx r)) (po_reflexive A R (fst u) m mA)))))
+                (thm_subset_member S A s m (fst hm)) (thm_subset_member S A s x hx)))))
+         (typed (And (PartialOrder A R) (total_on A R)) h)));
+
+term theorem thm_greatest_member_is_supremum :
+  (Pi (A R S m : Class) (_ : (Subset S A)) (_ : (greatest_in R S m)) -> (supremum A R S m))
+  := (fn (A R S m : Class) (s : (Subset S A)) (hm : (greatest_in R S m)) =>
+       ((typed (In m (upper_bounds A R S)) ((thm_member_is_set m S (fst hm)), ((thm_subset_member S A s m (fst hm)), (snd hm)))),
+         (fn (u : Class) (hu : (In u (upper_bounds A R S))) => ((snd (snd hu)) m (fst hm)))));
+
+subsection "Strict orders";
+
+term theorem thm_strict_order_asymmetric :
+  (Pi (A R x y : Class) (_ : (StrictOrder A R)) (_ : (In (DOPair x y) R)) -> (Not (In (DOPair y x) R)))
+  := (fn (A R x y : Class) (h : (StrictOrder A R)) (l : (In (DOPair x y) R)) (r : (In (DOPair y x) R)) =>
+       ((fn (u : (strict_order_unfolded A R)) => ((fst (snd u)) x ((snd (snd u)) x y x l r))) (typed (strict_order_unfolded A R) h)));
+
+abbrevTerm strict_part (R : Class) : Class := (Kappa (fn (p : Class) => (And (In p R) (Not (Id Class (DunaevPr1 p) (DunaevPr2 p))))));
+
+term theorem thm_strict_part_pair :
+  (Pi (R x y : Class) -> (Iff (In (DOPair x y) (strict_part R)) (And (In (DOPair x y) R) (Not (Id Class x y)))))
+  := (fn (R x y : Class) =>
+       ((fn (h : (In (DOPair x y) (strict_part R))) =>
+           ((fst (snd h)),
+             (fn (e : (Id Class x y)) =>
+               ((snd (snd h))
+                 (eq_trans (DunaevPr1 (DOPair x y)) x (DunaevPr2 (DOPair x y)) (thm_dunaev_pr1_derived x y)
+                   (eq_trans x y (DunaevPr2 (DOPair x y)) e (eq_sym (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y)))))))),
+         (fn (h : (And (In (DOPair x y) R) (Not (Id Class x y)))) =>
+           (typed (In (DOPair x y) (strict_part R))
+             ((thm_member_is_set (DOPair x y) R (fst h)),
+               ((fst h),
+                 (fn (e : (Id Class (DunaevPr1 (DOPair x y)) (DunaevPr2 (DOPair x y)))) =>
+                   ((snd h)
+                     (eq_trans x (DunaevPr1 (DOPair x y)) y (eq_sym (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y))
+                       (eq_trans (DunaevPr1 (DOPair x y)) (DunaevPr2 (DOPair x y)) y e (thm_dunaev_pr2_derived x y)))))))))));
+
+term theorem thm_strict_part_of_partial_order :
+  (Pi (A R : Class) (_ : (PartialOrder A R)) -> (StrictOrder A (strict_part R)))
+  := (fn (A R : Class) (h : (PartialOrder A R)) =>
+       (typed (StrictOrder A (strict_part R))
+         (typed (strict_order_unfolded A (strict_part R))
+           ((fn (x y : Class) (k : (In (DOPair x y) (strict_part R))) => (po_relation A R h x y (fst ((fst (thm_strict_part_pair R x y)) k)))),
+             ((fn (x : Class) (k : (In (DOPair x x) (strict_part R))) => ((snd ((fst (thm_strict_part_pair R x x)) k)) (refl x))),
+               (fn (x y z : Class) (k : (In (DOPair x y) (strict_part R))) (l : (In (DOPair y z) (strict_part R))) =>
+                 ((fn (a : (And (In (DOPair x y) R) (Not (Id Class x y)))) (b : (And (In (DOPair y z) R) (Not (Id Class y z)))) =>
+                    ((snd (thm_strict_part_pair R x z))
+                      ((po_transitive A R h x y z (fst a) (fst b)),
+                        (fn (e : (Id Class x z)) =>
+                          ((snd a) (po_antisymmetric A R h x y (fst a)
+                            (transport Class (fn (w : Class) => (In (DOPair y w) R)) z x (eq_sym x z e) (fst b))))))))
+                   ((fst (thm_strict_part_pair R x y)) k) ((fst (thm_strict_part_pair R y z)) l))))))));
+
+subsection "Well-orders";
+
+term theorem thm_well_order_has_least :
+  (Pi (A R S : Class) (_ : (WellOrder A R)) (_ : (Subset S A)) (_ : (Exists Class (fn (x : Class) => (In x S)))) ->
+    (Exists Class (fn (m : Class) => (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Or (Id Class m x) (In (DOPair m x) R)))))))
+  := (fn (A R S : Class) (h : (WellOrder A R)) (s : (Subset S A)) (ne : (Exists Class (fn (x : Class) => (In x S)))) =>
+       (wo_founded A R h S s ne (Exists Class (fn (m : Class) => (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Or (Id Class m x) (In (DOPair m x) R))))))
+         (fn (m : Class) (hm : (first_in R S m)) =>
+           (ex_intro Class (fn (m : Class) => (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Or (Id Class m x) (In (DOPair m x) R))))) m
+             ((fst hm),
+               (fn (x : Class) (hx : (In x S)) =>
+                 (or_elim (In (DOPair m x) R) (Or (Id Class m x) (In (DOPair x m) R))
+                   (wo_trichotomous A R h m x (thm_subset_member S A s m (fst hm)) (thm_subset_member S A s x hx))
+                   (Or (Id Class m x) (In (DOPair m x) R))
+                   (fn (l : (In (DOPair m x) R)) => (or_inr (Id Class m x) (In (DOPair m x) R) l))
+                   (fn (r : (Or (Id Class m x) (In (DOPair x m) R))) =>
+                     (or_elim (Id Class m x) (In (DOPair x m) R) r (Or (Id Class m x) (In (DOPair m x) R))
+                       (fn (e : (Id Class m x)) => (or_inl (Id Class m x) (In (DOPair m x) R) e))
+                       (fn (g : (In (DOPair x m) R)) => (false_elim (Or (Id Class m x) (In (DOPair m x) R)) ((snd hm) x hx g))))))))))));
+
+term theorem thm_well_order_induction :
+  (Pi (A R : Class) (P : (Pi (_ : Class) -> Prop)) (_ : (WellOrder A R)) (_ : (Pi (x : Class) (_ : (In x A)) (_ : (Pi (y : Class) (_ : (In (DOPair y x) R)) -> (P y))) -> (P x))) (x : Class) (_ : (In x A)) -> (P x))
+  := (fn (A R : Class) (P : (Pi (_ : Class) -> Prop)) (h : (WellOrder A R)) (step : (Pi (x : Class) (_ : (In x A)) (_ : (Pi (y : Class) (_ : (In (DOPair y x) R)) -> (P y))) -> (P x))) (x : Class) (hx : (In x A)) =>
+       (pst_dneg_elim (P x)
+         (fn (n : (Not (P x))) =>
+           (wo_founded A R h (Kappa (fn (y : Class) => (And (In y A) (Not (P y)))))
+             (typed (Subset (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))) A)
+               (fn (y : Class) (hy : (In y (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))))) => (fst (snd hy))))
+             (ex_intro Class (fn (y : Class) => (In y (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))))) x
+               (typed (In x (Kappa (fn (y : Class) => (And (In y A) (Not (P y)))))) ((thm_member_is_set x A hx), (hx, n))))
+             False
+             (fn (m : Class) (hm : (first_in R (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))) m)) =>
+               ((snd (snd (fst hm)))
+                 (step m (fst (snd (fst hm)))
+                   (fn (y : Class) (l : (In (DOPair y m) R)) =>
+                     (pst_dneg_elim (P y)
+                       (fn (q : (Not (P y))) =>
+                         ((snd hm) y
+                           (typed (In y (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))))
+                             ((fn (yA : (In y A)) => ((thm_member_is_set y A yA), (yA, q))) (fst ((fst (wo_strict A R h)) y m l))))
+                           l)))))))))));
+
+abbrevTerm initial_segment (R x : Class) : Class := (Kappa (fn (y : Class) => (In (DOPair y x) R)));
+
+term theorem thm_initial_segment_monotone :
+  (Pi (A R x y : Class) (_ : (StrictOrder A R)) (_ : (In (DOPair x y) R)) -> (Subset (initial_segment R x) (initial_segment R y)))
+  := (fn (A R x y : Class) (h : (StrictOrder A R)) (l : (In (DOPair x y) R)) =>
+       (typed (Subset (initial_segment R x) (initial_segment R y))
+         (fn (z : Class) (hz : (In z (initial_segment R x))) =>
+           (typed (In z (initial_segment R y))
+             ((fst hz), ((snd (snd (typed (strict_order_unfolded A R) h))) z x y (snd hz) l))))));
+
+term theorem thm_initial_segment_determines_member :
+  (Pi (A R x y : Class) (_ : (WellOrder A R)) (_ : (In x A)) (_ : (In y A)) (_ : (Id Class (initial_segment R x) (initial_segment R y))) -> (Id Class x y))
+  := (fn (A R x y : Class) (h : (WellOrder A R)) (hx : (In x A)) (hy : (In y A)) (e : (Id Class (initial_segment R x) (initial_segment R y))) =>
+       (or_elim (In (DOPair x y) R) (Or (Id Class x y) (In (DOPair y x) R)) (wo_trichotomous A R h x y hx hy) (Id Class x y)
+         (fn (l : (In (DOPair x y) R)) =>
+           (false_elim (Id Class x y)
+             ((fst (snd (wo_strict A R h))) x
+               (snd (typed (And (Set x) (In (DOPair x x) R))
+                 (in_equal x (initial_segment R y) (initial_segment R x) (typed (In x (initial_segment R y)) ((thm_member_is_set x A hx), l))
+                   (eq_sym (initial_segment R x) (initial_segment R y) e)))))))
+         (fn (r : (Or (Id Class x y) (In (DOPair y x) R))) =>
+           (or_elim (Id Class x y) (In (DOPair y x) R) r (Id Class x y)
+             (fn (q : (Id Class x y)) => q)
+             (fn (g : (In (DOPair y x) R)) =>
+               (false_elim (Id Class x y)
+                 ((fst (snd (wo_strict A R h))) y
+                   (snd (typed (And (Set y) (In (DOPair y y) R))
+                     (in_equal y (initial_segment R x) (initial_segment R y) (typed (In y (initial_segment R x)) ((thm_member_is_set y A hy), g)) e))))))))));
+
+subsection "Membership well-orders the ordinals";
+
+abbrevFm member_pair (A p x y : Class) := (And (Id Class p (DOPair x y)) (And (And (In x A) (In y A)) (In x y)));
+
+abbrevTerm membership_on (A : Class) : Class := (Kappa (fn (p : Class) => (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (member_pair A p x y)))))));
+
+term theorem thm_membership_on_pair :
+  (Pi (A x y : Class) -> (Iff (In (DOPair x y) (membership_on A)) (And (And (In x A) (In y A)) (In x y))))
+  := (fn (A x y : Class) =>
+       ((fn (h : (In (DOPair x y) (membership_on A))) =>
+           ((snd h) (And (And (In x A) (In y A)) (In x y))
+             (fn (u : Class) (hu : (Exists Class (fn (v : Class) => (member_pair A (DOPair x y) u v)))) =>
+               (hu (And (And (In x A) (In y A)) (In x y))
+                 (fn (v : Class) (hv : (member_pair A (DOPair x y) u v)) =>
+                   ((fn (i : (And (Id Class x u) (Id Class y v))) =>
+                      (transport Class (fn (w : Class) => (And (And (In w A) (In y A)) (In w y))) u x (eq_sym x u (fst i))
+                        (transport Class (fn (w : Class) => (And (And (In u A) (In w A)) (In u w))) v y (eq_sym y v (snd i)) (snd hv))))
+                     (thm_dunaev_pair_injectivity x y u v (fst hv)))))))),
+         (fn (h : (And (And (In x A) (In y A)) (In x y))) =>
+           (typed (In (DOPair x y) (membership_on A))
+             ((thm_dunaev_pair_set x y ((thm_member_is_set x A (fst (fst h))), (thm_member_is_set y A (snd (fst h))))),
+               (ex_intro Class (fn (u : Class) => (Exists Class (fn (v : Class) => (member_pair A (DOPair x y) u v)))) x
+                 (ex_intro Class (fn (v : Class) => (member_pair A (DOPair x y) x v)) y ((refl (DOPair x y)), h))))))));
+
+term theorem thm_membership_well_orders_ordinals :
+  (Pi (I : Class) (_ : (Subset I On)) -> (WellOrder I (membership_on I)))
+  := (fn (I : Class) (s : (Subset I On)) =>
+       (typed (WellOrder I (membership_on I))
+         (typed (well_order_unfolded I (membership_on I))
+           ((typed (StrictOrder I (membership_on I))
+               (typed (strict_order_unfolded I (membership_on I))
+                 ((fn (x y : Class) (h : (In (DOPair x y) (membership_on I))) => (fst ((fst (thm_membership_on_pair I x y)) h))),
+                   ((fn (x : Class) (h : (In (DOPair x x) (membership_on I))) => (thm_no_class_in_itself x (snd ((fst (thm_membership_on_pair I x x)) h)))),
+                     (fn (x y z : Class) (h : (In (DOPair x y) (membership_on I))) (k : (In (DOPair y z) (membership_on I))) =>
+                       ((fn (a : (And (And (In x I) (In y I)) (In x y))) (b : (And (And (In y I) (In z I)) (In y z))) =>
+                          ((snd (thm_membership_on_pair I x z))
+                            (((fst (fst a)), (snd (fst b))),
+                              (thm_subset_member y z (thm_trans_member_subset z y (fst (snd (thm_subset_member I On s z (snd (fst b))))) (snd b)) x (snd a)))))
+                         ((fst (thm_membership_on_pair I x y)) h) ((fst (thm_membership_on_pair I y z)) k))))))),
+             ((fn (x y : Class) (hx : (In x I)) (hy : (In y I)) =>
+                 (or_elim (In x y) (Or (Id Class x y) (In y x)) (thm_ordinal_trichotomy x y (thm_subset_member I On s x hx) (thm_subset_member I On s y hy))
+                   (Or (In (DOPair x y) (membership_on I)) (Or (Id Class x y) (In (DOPair y x) (membership_on I))))
+                   (fn (l : (In x y)) =>
+                     (or_inl (In (DOPair x y) (membership_on I)) (Or (Id Class x y) (In (DOPair y x) (membership_on I)))
+                       ((snd (thm_membership_on_pair I x y)) ((hx, hy), l))))
+                   (fn (r : (Or (Id Class x y) (In y x))) =>
+                     (or_inr (In (DOPair x y) (membership_on I)) (Or (Id Class x y) (In (DOPair y x) (membership_on I)))
+                       (or_elim (Id Class x y) (In y x) r (Or (Id Class x y) (In (DOPair y x) (membership_on I)))
+                         (fn (e : (Id Class x y)) => (or_inl (Id Class x y) (In (DOPair y x) (membership_on I)) e))
+                         (fn (g : (In y x)) =>
+                           (or_inr (Id Class x y) (In (DOPair y x) (membership_on I)) ((snd (thm_membership_on_pair I y x)) ((hy, hx), g))))))))),
+               (fn (S : Class) (t : (Subset S I)) (ne : (Exists Class (fn (x : Class) => (In x S)))) =>
+                 (thm_minimal_member S ne (Exists Class (fn (m : Class) => (first_in (membership_on I) S m)))
+                   (fn (m : Class) (hm : (And (In m S) (Pi (y : Class) (_ : (In y m)) -> (Not (In y S))))) =>
+                     (ex_intro Class (fn (m : Class) => (first_in (membership_on I) S m)) m
+                       ((fst hm),
+                         (fn (x : Class) (hx : (In x S)) (l : (In (DOPair x m) (membership_on I))) =>
+                           ((snd hm) x (snd ((fst (thm_membership_on_pair I x m)) l)) hx))))))))))));
