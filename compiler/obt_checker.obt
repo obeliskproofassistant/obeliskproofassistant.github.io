@@ -219,8 +219,9 @@ Const chr8 (n : Nat) |- (chr8 n) : UChar8 ;
       |- (chr8 n) =COMP= (uchar8 (bitOf n 128) (bitOf (below n 128) 64) (bitOf (below (below n 128) 64) 32) (bitOf (below (below (below n 128) 64) 32) 16) (bitOf (below (below (below (below n 128) 64) 32) 16) 8) (bitOf (below (below (below (below (below n 128) 64) 32) 16) 8) 4) (bitOf (below (below (below (below (below (below n 128) 64) 32) 16) 8) 4) 2) (bitOf (below (below (below (below (below (below (below n 128) 64) 32) 16) 8) 4) 2) 1)) : UChar8 ;
 End ;
 
-# [WHY] The rules of eqNat, lt, minus, plus, andb, ite, those from bitValue to chr8, eqBytes and eqName are the
-# patterns of obt_extract.ML: the program computes these functions on machine values.
+# [WHY] The rules of eqNat, lt, minus, plus, andb, ite, those from bitValue to chr8, eqBytes, eqName and
+# those below that make a string from numbers are the patterns of obt_extract.ML: the program computes these
+# functions on machine values.
 # The rule for two lists that are not empty stands first: the program tries the rules in their order.
 Const eqBytes (l : (List UChar8)) (m : (List UChar8)) |- (eqBytes l m) : Bool ;
   Computation
@@ -3009,6 +3010,7 @@ abbrevTerm xBlank : String := " " ;
 abbrevTerm xDelay : String := "delay" ;
 abbrevTerm xOnce : String := "once" ;
 abbrevTerm xLaterFn : String := " (fn () => " ;
+abbrevTerm xNow : String := "now (" ;
 abbrevTerm xNowL : String := "now (L (" ;
 abbrevTerm xFn : String := ", fn " ;
 abbrevTerm xThen1 : String := " => " ;
@@ -3499,6 +3501,20 @@ Const escapedBytes (l : (List UChar8)) (r : String) |- (escapedBytes l r) : (Lis
                   (explode (cat "\\" (cat (threeDigits (ord8 u)) (implode (escapedBytes l r)))))) : (List UChar8) ;
 End ;
 
+Const isNumber (o : (Option Nat)) |- (isNumber o) : Bool ;
+  Computation
+    (isNumber (none Nat)) =COMP= false : Bool ;
+    (k : Nat) |- (isNumber (some Nat k)) =COMP= true : Bool ;
+End ;
+
+# (sym f args) is a value as it stands: isForm of obt_extract.ML
+Const isForm (d : Tree) (f : String) (args : (List Arg)) |- (isForm d f args) : Bool ;
+  Computation
+    (d : Tree) (f : String) (args : (List Arg))
+      |- (isForm d f args)
+         =COMP= (andb (notb (isDefined d f)) (orb (notb (isSuccTm f args)) (isNumber (numeralSym f args)))) : Bool ;
+End ;
+
 # expr: the SML expression of type V for a term; thunk: of type Th, computed when it is looked at;
 # w: the word delay or once.
 # d: the names that a function computes.
@@ -3564,7 +3580,7 @@ Const expr (d : Tree) (t : Tm) (r : String) |- (expr d t r) : String ;
          =COMP= (thunkMeta d w m ts r) : String ;
     (d : Tree) (w : String) (f : String) (args : (List Arg)) (r : String)
       |- (thunk d w (sym f args) r)
-         =COMP= (cat w (cat xLaterFn (expr d (sym f args) (cat xClose r)))) : String ;
+         =COMP= (ite String (isForm d f args) (cat xNow (expr d (sym f args) (cat xClose r))) (cat w (cat xLaterFn (expr d (sym f args) (cat xClose r))))) : String ;
     (d : Tree) (w : String) (m : String) (r : String)
       |- (thunkMeta d w m (nil Tm) r)
          =COMP= (metaName m r) : String ;
@@ -4005,13 +4021,16 @@ abbrevTerm patterns : (List (Prod String (List Rule))) :=
   (cons (Prod String (List Rule)) (pattern "chr8" "(n : Nat) |- (f n) =COMP= (uchar8 ('bitOf n 128) ('bitOf ('below n 128) 64) ('bitOf ('below ('below n 128) 64) 32) ('bitOf ('below ('below ('below n 128) 64) 32) 16) ('bitOf ('below ('below ('below ('below n 128) 64) 32) 16) 8) ('bitOf ('below ('below ('below ('below ('below n 128) 64) 32) 16) 8) 4) ('bitOf ('below ('below ('below ('below ('below ('below n 128) 64) 32) 16) 8) 4) 2) ('bitOf ('below ('below ('below ('below ('below ('below ('below n 128) 64) 32) 16) 8) 4) 2) 1)) : A ;")
   (cons (Prod String (List Rule)) (pattern "eqBytes" "(u : UChar8) (l : (List UChar8)) (v : UChar8) (m : (List UChar8)) |- (f (cons UChar8 u l) (cons UChar8 v m)) =COMP= ('andb ('eq ('ord8 u) ('ord8 v)) (f l m)) : A ; (f (nil UChar8) (nil UChar8)) =COMP= true : A ; (u : UChar8) (l : (List UChar8)) |- (f (nil UChar8) (cons UChar8 u l)) =COMP= false : A ; (u : UChar8) (l : (List UChar8)) |- (f (cons UChar8 u l) (nil UChar8)) =COMP= false : A ;")
   (cons (Prod String (List Rule)) (pattern "eqString" "(l : (List UChar8)) (m : (List UChar8)) |- (f (implode l) (implode m)) =COMP= ('eqBytes l m) : A ;")
-  (nil (Prod String (List Rule)))))))))))))))))) ;
+  (cons (Prod String (List Rule)) (pattern "codesBytes" "(f (nil Nat)) =COMP= (nil UChar8) : A ; (n : Nat) (l : (List Nat)) |- (f (cons Nat n l)) =COMP= (cons UChar8 ('chr8 n) (f l)) : A ;")
+  (cons (Prod String (List Rule)) (pattern "fromCodes" "(l : (List Nat)) |- (f l) =COMP= (implode ('codesBytes l)) : A ;")
+  (cons (Prod String (List Rule)) (pattern "charString" "(n : Nat) |- (f n) =COMP= (implode (cons UChar8 ('chr8 n) (nil UChar8))) : A ;")
+  (nil (Prod String (List Rule))))))))))))))))))))) ;
 
 # the symbols that ObtRuntime.native takes for introduction forms: nothing is recognized if the file gives one of them rules
 abbrevTerm nativeForms : (List String) := (cons String "0" (cons String "succ" (cons String "true" (cons String "false" (cons String "b0" (cons String "b1" (cons String "uchar8" (cons String "nil" (cons String "cons" (cons String "implode" (nil String))))))))))) ;
 
 # the patterns that ObtRuntime.native computes; the others are only part of them
-abbrevTerm nativeKinds : (List String) := (cons String "eq" (cons String "lt" (cons String "minus" (cons String "plus" (cons String "times" (cons String "ord8" (cons String "chr8" (cons String "eqString" (nil String))))))))) ;
+abbrevTerm nativeKinds : (List String) := (cons String "eq" (cons String "lt" (cons String "minus" (cons String "plus" (cons String "times" (cons String "ord8" (cons String "chr8" (cons String "eqString" (cons String "fromCodes" (cons String "charString" (nil String))))))))))) ;
 
 # computation rules, in the order of the file; or parameters and body
 Type Def
