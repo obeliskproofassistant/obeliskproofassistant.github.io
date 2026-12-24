@@ -1,8 +1,8 @@
-# program/obt/obt_checker.obt
-# The checker and the extractor of theory files, written as a theory file: the same as obt_checker.ML
+# program/obt/obt_type_checker.obt
+# The type checker and the extractor of theory files, written as a theory file: the same as obt_type_checker.ML
 # and obt_extract.ML.
-# Check:  ./obelisk compile program/obt/obt_checker.obt     Run:  ./obelisk extract program/obt/obt_checker.obt
-# Plan: docs/want/SELF_HOSTING_PLAN.md. Correspondence and choices: obt_checker.obt.dev.md.
+# Check:  ./obelisk compile program/obt/obt_type_checker.obt     Run:  ./obelisk extract program/obt/obt_type_checker.obt
+# Plan: docs/want/SELF_HOSTING_PLAN.md. Correspondence and choices: obt_type_checker.obt.dev.md.
 
 # ==== data ====
 
@@ -78,7 +78,7 @@ Type String
 End ;
 
 # A name is a String.
-# Terms, as the datatype Tm of obt_checker.ML: (var x), (sym f args), (meta m ts), (par m ts); an
+# Terms, as the datatype Tm of obt_type_checker.ML: (var x), (sym f args), (meta m ts), (par m ts); an
 # argument (arg xs t) binds the names xs in t.
 Type Tm
   Formation
@@ -221,7 +221,7 @@ End ;
 
 # [WHY] The rules of eqNat, lt, minus, plus, andb, ite, those from bitValue to chr8, eqBytes, eqName and
 # those below that make a string from numbers are the patterns of obt_extract.ML: the program computes these
-# functions on machine values.
+# functions on unbounded integers and machine bytes.
 # The rule for two lists that are not empty stands first: the program tries the rules in their order.
 Const eqBytes (l : (List UChar8)) (m : (List UChar8)) |- (eqBytes l m) : Bool ;
   Computation
@@ -232,7 +232,7 @@ Const eqBytes (l : (List UChar8)) (m : (List UChar8)) |- (eqBytes l m) : Bool ;
     (u : UChar8) (l : (List UChar8)) |- (eqBytes (cons UChar8 u l) (nil UChar8)) =COMP= false : Bool ;
 End ;
 
-# two names are equal; most of the time of the checker goes into this function
+# two names are equal; most of the time of the type checker goes into this function
 Const eqName (x : String) (y : String) |- (eqName x y) : Bool ;
   Computation
     (l : (List UChar8)) (m : (List UChar8)) |- (eqName (implode l) (implode m)) =COMP= (eqBytes l m) : Bool ;
@@ -331,7 +331,7 @@ Const beforePercent (x : String) |- (beforePercent x) : String ;
          =COMP= (ite (List UChar8) (eqNat (ord8 u) 37) (nil UChar8) (cons UChar8 u (bytesBeforePercent l))) : (List UChar8) ;
 End ;
 
-# the new name for x with the counter c, as in obt_checker.ML
+# the new name for x with the counter c, as in obt_type_checker.ML
 Const fresh (x : String) (c : Nat) |- (fresh x c) : String ;
   Computation
     (x : String) (c : Nat) |- (fresh x c) =COMP= (cat (beforePercent x) (cat "%" (decimal c))) : String ;
@@ -357,7 +357,7 @@ Const occurs (x : String) (t : Tm) |- (occurs x t) : Bool ;
       |- (occursTms x (cons Tm t ts)) =COMP= (orb (occurs x t) (occursTms x ts)) : Bool ;
 End ;
 
-# Equal up to the names of bound variables. [WHY] obt_checker.ML puts one new name for the bound
+# Equal up to the names of bound variables. [WHY] obt_type_checker.ML puts one new name for the bound
 # names of both sides; here env pairs the bound names of the two sides, innermost first, and a
 # variable is bound by the first pair that names it on its side: the same answer, without new names.
 Const same (t : Tm) (u : Tm) |- (same t u) : Bool ;
@@ -408,7 +408,7 @@ Const same (t : Tm) (u : Tm) |- (same t u) : Bool ;
 End ;
 
 # Substitution: (subst s c t) is t with s put for its free variables, and the counter after the
-# new names (bound names are renamed, so that nothing is captured), as subst in obt_checker.ML.
+# new names (bound names are renamed, so that nothing is captured), as subst in obt_type_checker.ML.
 Const subst (s : (List (Prod String Tm))) (c : Nat) (t : Tm) |- (subst s c t) : (Prod Tm Nat) ;
   and lookupOr (s : (List (Prod String Tm))) (x : String) (d : Tm) |- (lookupOr s x d) : Tm ;
   and substTms (s : (List (Prod String Tm))) (c : Nat) (ts : (List Tm)) |- (substTms s c ts) : (Prod (List Tm) Nat) ;
@@ -470,11 +470,19 @@ End ;
 
 # ==== characters ====
 
+Const twice (n : Nat) |- (twice n) : Nat ;
+  Computation
+    (n : Nat) |- (twice n) =COMP= (plus n n) : Nat ;
+End ;
+
+# [WHY] By doubling: with a rule for succ, a numeral of 20 digits would take more steps than any computer makes.
 Const times10 (m : Nat) |- (times10 m) : Nat ;
   Computation
-    (times10 0) =COMP= 0 : Nat ;
-    (m : Nat) |- (times10 (succ m)) =COMP= (plus 10 (times10 m)) : Nat ;
+    (m : Nat) |- (times10 m) =COMP= (twice (plus (twice (twice m)) m)) : Nat ;
 End ;
+
+# 100000, which as a numeral would be so many succ
+abbrevTerm hundredThousand : Nat := (times10 (times10 (times10 (times10 (times10 1))))) ;
 
 # the value of decimal digits
 Const digitsValue (acc : Nat) (ds : (List Nat)) |- (digitsValue acc ds) : Nat ;
@@ -562,7 +570,7 @@ Type Result (A : type)
     (message : String) |- (err A message) : (Result A) ;
 End ;
 
-# Word, Num and Mark of obt_checker.ML
+# Word, Num and Mark of obt_type_checker.ML
 Type Token
   Formation
     Token : type ;
@@ -584,7 +592,7 @@ Const byteTokens (n : Nat) (ws : (List Nat)) |- (byteTokens n ws) : (List Token)
          =COMP= (cons Token (tword (ite String (lt n w) "b0" "b1")) (byteTokens (below n w) ws)) : (List Token) ;
 End ;
 
-# The tokens of a string, as literal in obt_checker.ML: acc holds its codes from the last one, inner the
+# The tokens of a string, as literal in obt_type_checker.ML: acc holds its codes from the last one, inner the
 # tokens of the list after them.
 Const stringTokens (acc : (List Nat)) (inner : (List Token)) |- (stringTokens acc inner) : (List Token) ;
   Computation
@@ -596,7 +604,7 @@ Const stringTokens (acc : (List Nat)) (inner : (List Token)) |- (stringTokens ac
                   (append Token inner (cons Token (tmark ")") (nil Token))))))))))) : (List Token) ;
 End ;
 
-# The tokens of a text with their line numbers, as tokenize in obt_checker.ML.
+# The tokens of a text with their line numbers, as tokenize in obt_type_checker.ML.
 Const tokenize (text : String) |- (tokenize text) : (Result (List (Prod Token Nat))) ;
   and go (n : Nat) (cs : (List Nat)) |- (go n cs) : (Result (List (Prod Token Nat))) ;
   and goChar (n : Nat) (c : Nat) (cs : (List Nat)) |- (goChar n c cs) : (Result (List (Prod Token Nat))) ;
@@ -694,6 +702,7 @@ abbrevTerm mExpected : String := "expected " ;
 abbrevTerm mFound : String := ", found " ;
 abbrevTerm mTheEnd : String := "the end" ;
 abbrevTerm mATerm : String := "a term" ;
+abbrevTerm mANumeral : String := "a numeral up to 100000" ;
 abbrevTerm mAName : String := "a name" ;
 abbrevTerm mQuote : String := "'" ;
 abbrevTerm mHas : String := "' has " ;
@@ -713,7 +722,7 @@ abbrevTerm mComputation : String := ", Computation: expected an equation, t = u 
 abbrevTerm mAParameter : String := "a parameter, ( NAME : ... )" ;
 abbrevTerm mBlockKinds : String := "Type, Const, Axm, Schema, Thm or an abbreviation" ;
 
-# Names of obt_checker.ML: the bound names, the premises with their numbers of arguments, and the
+# Names of obt_type_checker.ML: the bound names, the premises with their numbers of arguments, and the
 # names that take no arguments of their own (theorems)
 Type Names
   Formation
@@ -737,7 +746,7 @@ Const theoremsOf (nm : Names) |- (theoremsOf nm) : (List String) ;
     (v : (List String)) (m : (List (Prod String Nat))) (t : (List String)) |- (theoremsOf (names v m t)) =COMP= t : (List String) ;
 End ;
 
-# bind in obt_checker.ML
+# bind in obt_type_checker.ML
 Const bindVars (xs : (List String)) (nm : Names) |- (bindVars xs nm) : Names ;
   Computation
     (xs : (List String)) (v : (List String)) (m : (List (Prod String Nat))) (t : (List String)) |- (bindVars xs (names v m t)) =COMP= (names (append String xs v) m t) : Names ;
@@ -815,7 +824,7 @@ Const numOf (o : (Option Token)) |- (numOf o) : Nat ;
     (x : String) |- (numOf (some Token (tmark x))) =COMP= 0 : Nat ;
 End ;
 
-# text' in obt_checker.ML: a token as the file writes it
+# text' in obt_type_checker.ML: a token as the file writes it
 Const shown (o : (Option Token)) |- (shown o) : String ;
   Computation
     (shown (none Token)) =COMP= mTheEnd : String ;
@@ -839,14 +848,14 @@ Const at (k : Nat) (ts : (List (Prod Token Nat))) |- (at k ts) : (Option Token) 
     (k : Nat) (p : (Prod Token Nat)) (rest : (List (Prod Token Nat))) |- (at (succ k) (cons (Prod Token Nat) p rest)) =COMP= (at k rest) : (Option Token) ;
 End ;
 
-# advance in obt_checker.ML
+# advance in obt_type_checker.ML
 Const adv (ts : (List (Prod Token Nat))) |- (adv ts) : (List (Prod Token Nat)) ;
   Computation
     (adv (nil (Prod Token Nat))) =COMP= (nil (Prod Token Nat)) : (List (Prod Token Nat)) ;
     (p : (Prod Token Nat)) (rest : (List (Prod Token Nat))) |- (adv (cons (Prod Token Nat) p rest)) =COMP= rest : (List (Prod Token Nat)) ;
 End ;
 
-# "line n: " before the next token, as fail in obt_checker.ML
+# "line n: " before the next token, as fail in obt_type_checker.ML
 Const linePrefix (ts : (List (Prod Token Nat))) |- (linePrefix ts) : String ;
   Computation
     (linePrefix (nil (Prod Token Nat))) =COMP= "" : String ;
@@ -863,7 +872,7 @@ Const failWith (message : String) |- (failWith message) : (Result (List Block)) 
     (message : String) |- (failWith message) =COMP= (err (List Block) message) : (Result (List Block)) ;
 End ;
 
-# mark and keyword in obt_checker.ML: the next token is Mark m (Word w), and k goes on after it
+# mark and keyword in obt_type_checker.ML: the next token is Mark m (Word w), and k goes on after it
 Const expectMark (m : String) (ts : (List (Prod Token Nat))) (k (a1 : (List (Prod Token Nat))) : (Result (List Block))) |- (expectMark m ts (y1. (k y1))) : (Result (List Block)) ;
   Computation
     (m : String) (ts : (List (Prod Token Nat))) (k (a1 : (List (Prod Token Nat))) : (Result (List Block))) |- (expectMark m ts (y1. (k y1))) =COMP= (ite (Result (List Block)) (isMark (peek ts) m) (k (adv ts)) (fail m ts)) : (Result (List Block)) ;
@@ -879,7 +888,7 @@ Const rdName (ts : (List (Prod Token Nat))) (k (a1 : String) (a2 : (List (Prod T
     (ts : (List (Prod Token Nat))) (k (a1 : String) (a2 : (List (Prod Token Nat))) : (Result (List Block))) |- (rdName ts (y1. y2. (k y1 y2))) =COMP= (ite (Result (List Block)) (isAnyWord (peek ts)) (k (wordOf (peek ts)) (adv ts)) (fail mAName ts)) : (Result (List Block)) ;
 End ;
 
-# distinctNames in obt_checker.ML: the first name that comes again later
+# distinctNames in obt_type_checker.ML: the first name that comes again later
 Const firstTwice (xs : (List String)) |- (firstTwice xs) : (Option String) ;
   Computation
     (firstTwice (nil String)) =COMP= (none String) : (Option String) ;
@@ -968,7 +977,7 @@ Const isSeparator (w : String) (o : (Option Token)) |- (isSeparator w o) : Bool 
       |- (isSeparator w o) =COMP= (ite Bool (takesBar w) (isMark o tBar) (orb (isMark o tArrow) (orb (isMark o tDArrow) (isMark o tStar)))) : Bool ;
 End ;
 
-# The reader of terms, as term ... inner in obt_checker.ML: each function reads from the tokens ts
+# The reader of terms, as term ... inner in obt_type_checker.ML: each function reads from the tokens ts
 # and gives what it has read, with the tokens after it, to k.
 Const rdTerm (nm : Names) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (List (Prod Token Nat))) : (Result (List Block))) |- (rdTerm nm ts (y1. y2. (k y1 y2))) : (Result (List Block)) ;
   and rdWord (nm : Names) (w : String) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (List (Prod Token Nat))) : (Result (List Block))) |- (rdWord nm w ts (y1. y2. (k y1 y2))) : (Result (List Block)) ;
@@ -988,7 +997,7 @@ Const rdTerm (nm : Names) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (Lis
   Computation
     (nm : Names) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (List (Prod Token Nat))) : (Result (List Block)))
       |- (rdTerm nm ts (y1. y2. (k y1 y2)))
-         =COMP= (ite (Result (List Block)) (isNum (peek ts)) (k (numeral (numOf (peek ts))) (adv ts)) (ite (Result (List Block)) (isMark (peek ts) tLparen) (rdInner nm (adv ts) (t. ts1. (expectMark tRparen ts1 (ts2. (k t ts2))))) (ite (Result (List Block)) (isAnyWord (peek ts)) (rdWord nm (wordOf (peek ts)) (adv ts) (y1. y2. (k y1 y2))) (fail mATerm ts)))) : (Result (List Block)) ;
+         =COMP= (ite (Result (List Block)) (isNum (peek ts)) (ite (Result (List Block)) (lt hundredThousand (numOf (peek ts))) (fail mANumeral ts) (k (numeral (numOf (peek ts))) (adv ts))) (ite (Result (List Block)) (isMark (peek ts) tLparen) (rdInner nm (adv ts) (t. ts1. (expectMark tRparen ts1 (ts2. (k t ts2))))) (ite (Result (List Block)) (isAnyWord (peek ts)) (rdWord nm (wordOf (peek ts)) (adv ts) (y1. y2. (k y1 y2))) (fail mATerm ts)))) : (Result (List Block)) ;
     (nm : Names) (w : String) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (List (Prod Token Nat))) : (Result (List Block)))
       |- (rdWord nm w ts (y1. y2. (k y1 y2)))
          =COMP= (ite (Result (List Block)) (isIn w (varsOf nm)) (k (var w) ts) (wordMeta w (findMeta w (metasOf nm)) ts (y1. y2. (k y1 y2)))) : (Result (List Block)) ;
@@ -1051,7 +1060,7 @@ Const rdTerm (nm : Names) (ts : (List (Prod Token Nat))) (k (a1 : Tm) (a2 : (Lis
          =COMP= (ite (Result (List Block)) (andb (isMark (at 1 ts) tLparen) (andb (isAnyWord (at 2 ts)) (isMark (at 3 ts) tColon))) (rdTerm nm (adv (adv (adv (adv ts)))) (a. ts1. (expectMark tRparen ts1 (ts2. (ite (Result (List Block)) (isSeparator w (peek ts2)) (rdTerm (bindVars (cons String (wordOf (at 2 ts)) (nil String)) nm) (adv ts2) (b. ts3. (k (sym w (cons Arg (arg (nil String) a) (cons Arg (arg (cons String (wordOf (at 2 ts)) (nil String)) b) (nil Arg)))) ts3))) (fail (ite String (takesBar w) tBar mArrows) ts2)))))) (rdArguments nm (adv ts) (as. ts1. (k (sym w as) ts1)))) : (Result (List Block)) ;
 End ;
 
-# isPremise in obt_checker.ML: after the token k, the parentheses that open there are closed
+# isPremise in obt_type_checker.ML: after the token k, the parentheses that open there are closed
 Const closeAt (ts : (List (Prod Token Nat))) (k : Nat) (d : Nat) |- (closeAt ts k d) : Nat ;
   Computation
     (ts : (List (Prod Token Nat))) (k : Nat) (d : Nat)
@@ -1128,7 +1137,7 @@ Const neqb (a : Bool) (b : Bool) |- (neqb a b) : Bool ;
     (b : Bool) |- (neqb false b) =COMP= b : Bool ;
 End ;
 
-# the check of the sections of a Type block (order in obt_checker.ML), then r
+# the check of the sections of a Type block (order in obt_type_checker.ML), then r
 Const orderRules (n : String) (h : String) (rs : (List Rule)) (r : (Result (List Block))) |- (orderRules n h rs r) : (Result (List Block)) ;
   Computation
     (n : String) (h : String) (r : (Result (List Block))) |- (orderRules n h (nil Rule) r) =COMP= r : (Result (List Block)) ;
@@ -1240,7 +1249,7 @@ Const rdProof (nm : Names) (w : String) (n : String) (st : Tm) (ts : (List (Prod
          =COMP= (ite (Result (List Block)) (eqName w wAxm) (k (axiomBlock n (nil Premise) st) ts) (expectMark tDefine ts (ts1. (rdTerm nm ts1 (pf. ts2. (k (theoremBlock n st pf) ts2)))))) : (Result (List Block)) ;
 End ;
 
-# The blocks of a file, as blocks in obt_checker.ML; ths: the theorems declared before
+# The blocks of a file, as blocks in obt_type_checker.ML; ths: the theorems declared before
 Const rdBlocks (ths : (List String)) (ts : (List (Prod Token Nat))) |- (rdBlocks ths ts) : (Result (List Block)) ;
   and rdBlockWord (ths : (List String)) (w : String) (ts : (List (Prod Token Nat))) |- (rdBlockWord ths w ts) : (Result (List Block)) ;
   and rdSchema (ths : (List String)) (ts : (List (Prod Token Nat))) |- (rdSchema ths ts) : (Result (List Block)) ;
@@ -1274,7 +1283,7 @@ Const readTokens (r : (Result (List (Prod Token Nat)))) |- (readTokens r) : (Res
     (m : String) |- (readTokens (err (List (Prod Token Nat)) m)) =COMP= (err (List Block) m) : (Result (List Block)) ;
 End ;
 
-# The blocks of a text, as read in obt_checker.ML, or its error message.
+# The blocks of a text, as read in obt_type_checker.ML, or its error message.
 Const read (text : String) |- (read text) : (Result (List Block)) ;
   Computation
     (text : String) |- (read text) =COMP= (readTokens (tokenize text)) : (Result (List Block)) ;
@@ -1311,7 +1320,7 @@ Type Unit
     unit : Unit ;
 End ;
 
-# the errors of obt_checker.ML: ObtError and Unsolved
+# the errors of obt_type_checker.ML: ObtError and Unsolved
 Type Err
   Formation
     Err : type ;
@@ -1320,7 +1329,7 @@ Type Err
     (m : String) |- (unsolved m) : Err ;
 End ;
 
-# Context of obt_checker.ML: x : A, and the premises of the rule that is being declared
+# Context of obt_type_checker.ML: x : A, and the premises of the rule that is being declared
 Type Context
   Formation
     Context : type ;
@@ -1328,7 +1337,7 @@ Type Context
     (vars : (List (Prod String Tm))) (pars : (List Premise)) |- (context vars pars) : Context ;
 End ;
 
-# Inferred of obt_checker.ML: what `infer` answered for a context and a term, a type or an error
+# Inferred of obt_type_checker.ML: what `infer` answered for a context and a term, a type or an error
 Type Inferred
   Formation
     Inferred : type ;
@@ -1337,7 +1346,7 @@ Type Inferred
     (ctx : Context) (t : Tm) (m : String) |- (noType ctx t m) : Inferred ;
 End ;
 
-# what obt_checker.ML keeps in references: the counter of new names, the steps and the memory
+# what obt_type_checker.ML keeps in references: the counter of new names, the steps and the memory
 Type State
   Formation
     State : type ;
@@ -1345,7 +1354,7 @@ Type State
     (c : Nat) (n : Nat) (r : (List Inferred)) |- (st c n r) : State ;
 End ;
 
-# Theory of obt_checker.ML
+# Theory of obt_type_checker.ML
 Type Theory
   Formation
     Theory : type ;
@@ -1354,7 +1363,7 @@ Type Theory
       |- (theory typings equations sorts inclusions theorems) : Theory ;
 End ;
 
-# Verdict of obt_checker.ML
+# Verdict of obt_type_checker.ML
 Type Verdict
   Formation
     Verdict : type ;
@@ -1422,15 +1431,10 @@ Const extend (ctx : Context) (x : String) (a : Tm) |- (extend ctx x a) : Context
     (v : (List (Prod String Tm))) (p : (List Premise)) (x : String) (a : Tm) |- (extend (context v p) x a) =COMP= (context (cons (Prod String Tm) (pair String Tm x a) v) p) : Context ;
 End ;
 
-Const twice (n : Nat) |- (twice n) : Nat ;
-  Computation
-    (n : Nat) |- (twice n) =COMP= (plus n n) : Nat ;
-End ;
+# [WHY] Equations may go on for ever, or grow: limit of obt_type_checker.ML
+abbrevTerm stepLimit : Nat := hundredThousand ;
 
-# [WHY] Equations may go on for ever, or grow: limit of obt_checker.ML, from its binary digits
-abbrevTerm stepLimit : Nat := (twice (twice (twice (twice (twice (plus (twice (twice (plus (twice (twice (plus (twice (plus (twice (twice (twice (twice (twice (plus (twice 1) 1)))))) 1)) 1))) 1))) 1)))))) ;
-
-# step in obt_checker.ML
+# step in obt_type_checker.ML
 Const step (s : State) (k (a1 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (step s (y1. (k y1)) (y1. y2. (h y1 y2))) : Ans ;
   Computation
     (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
@@ -1487,7 +1491,7 @@ Const substS (sub : (List (Prod String Tm))) (t : Tm) (s : State) (k (a1 : Tm) (
     (t : Tm) (c : Nat) (n : Nat) (r : (List Inferred)) (k (a1 : Tm) (a2 : State) : Ans) |- (substOf (pair Tm Nat t c) n r (y1. y2. (k y1 y2))) =COMP= (k t (st c n r)) : Ans ;
 End ;
 
-# sameTyped, samePremise, sameContext in obt_checker.ML
+# sameTyped, samePremise, sameContext in obt_type_checker.ML
 Const sameTyped (xs : (List (Prod String Tm))) (ys : (List (Prod String Tm))) |- (sameTyped xs ys) : Bool ;
   Computation
     (sameTyped (nil (Prod String Tm)) (nil (Prod String Tm))) =COMP= true : Bool ;
@@ -1514,7 +1518,7 @@ Const sameContext (c : Context) (d : Context) |- (sameContext c d) : Bool ;
       |- (sameContext (context v p) (context w q)) =COMP= (andb (sameTyped v w) (samePremises p q)) : Bool ;
 End ;
 
-# remember in obt_checker.ML: the last answers, the newest first
+# remember in obt_type_checker.ML: the last answers, the newest first
 Const firstInferred (n : Nat) (l : (List Inferred)) |- (firstInferred n l) : (List Inferred) ;
   Computation
     (l : (List Inferred)) |- (firstInferred 0 l) =COMP= (nil Inferred) : (List Inferred) ;
@@ -1534,7 +1538,7 @@ Const rememberError (ctx : Context) (t : Tm) (e : Err) (s : State) |- (rememberE
     (ctx : Context) (t : Tm) (m : String) (s : State) |- (rememberError ctx t (unsolved m) s) =COMP= s : State ;
 End ;
 
-# recall in obt_checker.ML, on the memory of the state
+# recall in obt_type_checker.ML, on the memory of the state
 Const recall (ctx : Context) (t : Tm) (s : State) |- (recall ctx t s) : (Option Inferred) ;
   and recallIn (ctx : Context) (t : Tm) (l : (List Inferred)) |- (recallIn ctx t l) : (Option Inferred) ;
   Computation
@@ -1576,7 +1580,7 @@ Const isSolved (m : String) (sol : (List (Prod String (Prod (List String) Tm))))
       |- (isSolved m (cons (Prod String (Prod (List String) Tm)) (pair String (Prod (List String) Tm) n e) sol)) =COMP= (orb (eqName n m) (isSolved m sol)) : Bool ;
 End ;
 
-# instantiate in obt_checker.ML: the solution put for the Metas of t; Unsolved m for a Meta without one
+# instantiate in obt_type_checker.ML: the solution put for the Metas of t; Unsolved m for a Meta without one
 Const instantiate (sol : (List (Prod String (Prod (List String) Tm)))) (t : Tm) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (instantiate sol t s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and instMeta (sol : (List (Prod String (Prod (List String) Tm)))) (m : String) (o : (Option (Prod (List String) Tm))) (ts : (List Tm)) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (instMeta sol m o ts s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and instTms (sol : (List (Prod String (Prod (List String) Tm)))) (ts : (List Tm)) (s : State) (k (a1 : (List Tm)) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (instTms sol ts s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
@@ -1614,7 +1618,7 @@ Const instantiate (sol : (List (Prod String (Prod (List String) Tm)))) (t : Tm) 
          =COMP= (freshNames xs s (ys. s1. (substS (zipSub xs (toVarList ys)) u s1 (u1. s2. (instantiate sol u1 s2 (u2. s3. (instArgs sol rest s3 (as. s4. (k (cons Arg (arg ys u2) as) s4)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))))))) : Ans ;
 End ;
 
-# show in obt_checker.ML
+# show in obt_type_checker.ML
 Const optSucc (o : (Option Nat)) |- (optSucc o) : (Option Nat) ;
   Computation
     (optSucc (none Nat)) =COMP= (none Nat) : (Option Nat) ;
@@ -1755,7 +1759,7 @@ Const varName (t : Tm) |- (varName t) : String ;
     (m : String) (a : (List Tm)) |- (varName (par m a)) =COMP= "" : String ;
 End ;
 
-# The judgement `A is a type` is written A : type: isType in obt_checker.ML
+# The judgement `A is a type` is written A : type: isType in obt_type_checker.ML
 abbrevTerm isTypeTm : Tm := (sym wType0 (nil Arg)) ;
 
 Const isSymTm (t : Tm) |- (isSymTm t) : Bool ;
@@ -1814,7 +1818,7 @@ Const ruleSubject (r : Rule) |- (ruleSubject r) : Tm ;
     (ps : (List Premise)) (t : Tm) (o : (Option Tm)) (a : Tm) |- (ruleSubject (rule ps t o a)) =COMP= t : Tm ;
 End ;
 
-# the symbol of the subject of a rule: about in obt_checker.ML, nil when it is no symbol
+# the symbol of the subject of a rule: about in obt_type_checker.ML, nil when it is no symbol
 Const ruleHead (r : Rule) |- (ruleHead r) : String ;
   Computation
     (r : Rule) |- (ruleHead r) =COMP= (headName (ruleSubject r)) : String ;
@@ -1855,7 +1859,7 @@ Const otherIsSym (r : Rule) |- (otherIsSym r) : Bool ;
     (ps : (List Premise)) (t : Tm) (u : Tm) (a : Tm) |- (otherIsSym (rule ps t (some Tm u) a)) =COMP= (isSymTm u) : Bool ;
 End ;
 
-# isWide in obt_checker.ML: a is a type that an inclusion can give
+# isWide in obt_type_checker.ML: a is a type that an inclusion can give
 Const isWide (th : Theory) (a : Tm) |- (isWide th a) : Bool ;
   and anyOtherHead (f : String) (rs : (List Rule)) |- (anyOtherHead f rs) : Bool ;
   Computation
@@ -1864,7 +1868,7 @@ Const isWide (th : Theory) (a : Tm) |- (isWide th a) : Bool ;
     (f : String) (r : Rule) (rs : (List Rule)) |- (anyOtherHead f (cons Rule r rs)) =COMP= (orb (andb (otherIsSym r) (eqName f (otherHead r))) (anyOtherHead f rs)) : Bool ;
 End ;
 
-# computes in obt_checker.ML
+# computes in obt_type_checker.ML
 Const computes (th : Theory) (t : Tm) |- (computes th t) : Bool ;
   and computesArgs (th : Theory) (args : (List Arg)) |- (computesArgs th args) : Bool ;
   Computation
@@ -1873,14 +1877,14 @@ Const computes (th : Theory) (t : Tm) |- (computes th t) : Bool ;
     (th : Theory) (xs : (List String)) (u : Tm) (rest : (List Arg)) |- (computesArgs th (cons Arg (arg xs u) rest)) =COMP= (orb (computes th u) (computesArgs th rest)) : Bool ;
 End ;
 
-# differ in obt_checker.ML: two symbols that no equation rewrites, and not the same one
+# differ in obt_type_checker.ML: two symbols that no equation rewrites, and not the same one
 Const differ (th : Theory) (a : Tm) (b : Tm) |- (differ th a b) : Bool ;
   Computation
     (th : Theory) (a : Tm) (b : Tm) |- (differ th a b) =COMP= (andb (isSymTm a) (andb (isSymTm b) (andb (notb (eqName (headName a) (headName b)))
       (andb (notb (anyAbout (headName a) (thEquations th))) (notb (anyAbout (headName b) (thEquations th))))))) : Bool ;
 End ;
 
-# direct in obt_checker.ML: (x. y. (m x y)), what is put for m binds exactly the names of the argument
+# direct in obt_type_checker.ML: (x. y. (m x y)), what is put for m binds exactly the names of the argument
 Const direct (a : Arg) |- (direct a) : Bool ;
   and sameVars (xs : (List String)) (us : (List Tm)) |- (sameVars xs us) : Bool ;
   Computation
@@ -1901,7 +1905,7 @@ Const allDirect (args : (List Arg)) |- (allDirect args) : Bool ;
     (a : Arg) (rest : (List Arg)) |- (allDirect (cons Arg a rest)) =COMP= (andb (direct a) (allDirect rest)) : Bool ;
 End ;
 
-# settled in obt_checker.ML: an argument (x. (m x)) whose m has a solution already
+# settled in obt_type_checker.ML: an argument (x. (m x)) whose m has a solution already
 Const settled (a : Arg) (sol : (List (Prod String (Prod (List String) Tm)))) |- (settled a sol) : Bool ;
   Computation
     (xs : (List String)) (m : String) (us : (List Tm)) (sol : (List (Prod String (Prod (List String) Tm))))
@@ -2011,7 +2015,7 @@ Const premiseNames (ps : (List Premise)) |- (premiseNames ps) : String ;
     (n : String) (params : (List (Prod String Tm))) (a : Tm) (ps : (List Premise)) |- (premiseNamesRest (cons Premise (premise n params a) ps)) =COMP= (cat mComma (cat n (premiseNamesRest ps))) : String ;
 End ;
 
-# matchForm in obt_checker.ML for a Meta: the names of its arguments that are bound variables
+# matchForm in obt_type_checker.ML for a Meta: the names of its arguments that are bound variables
 Const boundNames (args : (List Tm)) (bound : (List String)) |- (boundNames args bound) : (List String) ;
   Computation
     (bound : (List String)) |- (boundNames (nil Tm) bound) =COMP= (nil String) : (List String) ;
@@ -2046,7 +2050,7 @@ Const matchMeta (ctx : Context) (m : String) (args : (List Tm)) (t : Tm) (bound 
                     (some (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm)))) (pair (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm))) (cons (Prod String (Prod (List String) Tm)) (pair String (Prod (List String) Tm) m (pair (List String) Tm names t)) sol) later)))) : (Option (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm))))) ;
 End ;
 
-# the context inside an argument, given names for what it binds: binders in obt_checker.ML gives
+# the context inside an argument, given names for what it binds: binders in obt_type_checker.ML gives
 # functions; here they are data, applied by underApply
 Type Under
   Formation
@@ -2075,7 +2079,7 @@ Const stuckMessage (o : (Option String)) (waiting : (List Premise)) (t : Tm) |- 
     (waiting : (List Premise)) (t : Tm) |- (stuckMessage (none String) waiting t) =COMP= (cat eCannotFind (cat (premiseNames waiting) (cat eIn (show t)))) : String ;
 End ;
 
-# The rules at work, as match ... solve in obt_checker.ML: one block, as the functions call each other
+# The rules at work, as match ... solve in obt_type_checker.ML: one block, as the functions call each other
 Const match (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List String)) (ss : (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm))))) (s : State) (k (a1 : (Option (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (match th ctx p t bound ss s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and matchAfter (th : Theory) (ctx : Context) (p : Tm) (t : Tm) (bound : (List String)) (ss : (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm))))) (o : (Option (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm)))))) (s : State) (k (a1 : (Option (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (matchAfter th ctx p t bound ss o s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and matchReduced (th : Theory) (ctx : Context) (p : Tm) (bound : (List String)) (ss : (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm))))) (o : (Option Tm)) (s : State) (k (a1 : (Option (Prod (List (Prod String (Prod (List String) Tm))) (List (Prod Context (Prod Tm Tm)))))) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (matchReduced th ctx p bound ss o s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
@@ -2580,7 +2584,7 @@ abbrevTerm dHasRules : String := " already has rules" ;
 abbrevTerm dAxiom : String := "Axiom" ;
 abbrevTerm dTheoremPart : String := "Theorem" ;
 
-# rigid in obt_checker.ML: inside its own declaration a premise variable stands for itself
+# rigid in obt_type_checker.ML: inside its own declaration a premise variable stands for itself
 Const rigid (t : Tm) |- (rigid t) : Tm ;
   and rigidArgs (args : (List Arg)) |- (rigidArgs args) : (List Arg) ;
   and rigidTms (ts : (List Tm)) |- (rigidTms ts) : (List Tm) ;
@@ -2601,7 +2605,7 @@ Const rigidParams (ps : (List (Prod String Tm))) |- (rigidParams ps) : (List (Pr
     (x : String) (a : Tm) (ps : (List (Prod String Tm))) |- (rigidParams (cons (Prod String Tm) (pair String Tm x a) ps)) =COMP= (cons (Prod String Tm) (pair String Tm x (rigid a)) (rigidParams ps)) : (List (Prod String Tm)) ;
 End ;
 
-# metas in obt_checker.ML: the Metas of t, with repetitions
+# metas in obt_type_checker.ML: the Metas of t, with repetitions
 Const metas (t : Tm) |- (metas t) : (List String) ;
   and metasArgs (args : (List Arg)) |- (metasArgs args) : (List String) ;
   and metasTms (ts : (List Tm)) |- (metasTms ts) : (List String) ;
@@ -2651,7 +2655,7 @@ Const joinWith (w : String) (xs : (List String)) |- (joinWith w xs) : String ;
     (w : String) (x : String) (xs : (List String)) |- (joinRest w (cons String x xs)) =COMP= (cat w (cat x (joinRest w xs))) : String ;
 End ;
 
-# mentions in obt_checker.ML
+# mentions in obt_type_checker.ML
 Const mentions (names : (List String)) (t : Tm) |- (mentions names t) : Bool ;
   and mentionsArgs (names : (List String)) (args : (List Arg)) |- (mentionsArgs names args) : Bool ;
   and mentionsTms (names : (List String)) (ts : (List Tm)) |- (mentionsTms names ts) : Bool ;
@@ -2694,7 +2698,7 @@ Const hasFormation (secs : (List (Prod String (List Rule)))) |- (hasFormation se
       =COMP= (orb (andb (eqName n wFormation) (notb (isNoRule rs))) (hasFormation secs)) : Bool ;
 End ;
 
-# attempt in obt_checker.ML: no steps yet, and nothing remembered
+# attempt in obt_type_checker.ML: no steps yet, and nothing remembered
 Const startAttempt (s : State) |- (startAttempt s) : State ;
   Computation
     (c : Nat) (n : Nat) (r : (List Inferred)) |- (startAttempt (st c n r)) =COMP= (st c 0 (nil Inferred)) : State ;
@@ -2731,7 +2735,7 @@ Const addTheorem (th : Theory) (n : String) (a : Tm) |- (addTheorem th n a) : Th
       |- (addTheorem (theory a b c d e) n t) =COMP= (theory a b c d (cons (Prod String Tm) (pair String Tm n t) e)) : Theory ;
 End ;
 
-# the last premise and the earlier ones: List.rev premises in declareRule of obt_checker.ML
+# the last premise and the earlier ones: List.rev premises in declareRule of obt_type_checker.ML
 Type Split
   Formation
     Split : type ;
@@ -2800,7 +2804,7 @@ Const headNameMeta (t : Tm) |- (headNameMeta t) : String ;
     (m : String) (a : (List Tm)) |- (headNameMeta (par m a)) =COMP= "" : String ;
 End ;
 
-# The declarations of obt_checker.ML
+# The declarations of obt_type_checker.ML
 Const distinct (what : String) (xs : (List String)) (s : State) (k (a1 : Unit) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (distinct what xs s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and about (q : Rule) (s : State) (k (a1 : String) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (about q s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
   and anyAboutName (n : String) (rs : (List Rule)) (s : State) (k (a1 : Bool) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans) |- (anyAboutName n rs s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
@@ -2910,7 +2914,7 @@ Const distinct (what : String) (xs : (List String)) (s : State) (k (a1 : Unit) (
          =COMP= (check th (context (nil (Prod String Tm)) (nil Premise)) pr st s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) : Ans ;
 End ;
 
-# checkBlocks in obt_checker.ML: the verdicts of the blocks, in order; Unsolved, which it does not catch, goes to h
+# checkBlocks in obt_type_checker.ML: the verdicts of the blocks, in order; Unsolved, which it does not catch, goes to h
 Const blocks (th : Theory) (out : (List Verdict)) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans) |- (blocks th out bs s (y1. y2. (h y1 y2))) : Ans ;
   and typeSections (th : Theory) (out : (List Verdict)) (name : String) (secs : (List (Prod String (List Rule)))) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans) |- (typeSections th out name secs bs s (y1. y2. (h y1 y2))) : Ans ;
   and typeRules (th : Theory) (out : (List Verdict)) (name : String) (sec : String) (i : Nat) (rs : (List Rule)) (secs : (List (Prod String (List Rule)))) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans) |- (typeRules th out name sec i rs secs bs s (y1. y2. (h y1 y2))) : Ans ;
@@ -3809,7 +3813,7 @@ Const clause (d : Tree) (nx : String) (q : Rule) (r : String) |- (clause d nx q 
          =COMP= (cat xFnOpen (listed String (y1. y2. (cat y1 y2)) (argNames xArgPre 0 args) (cat xThen1 (render d nx (leftSteps args) u (cat xOtherThen (cat nx (cat xArgsCloseCase r))))))) : String ;
 End ;
 
-# Rules that compute on machine values: alike, patterns and recognized of obt_extract.ML. The premises
+# Rules that compute on unbounded integers, bytes and strings: alike, patterns and recognized of obt_extract.ML. The premises
 # that are renamed are ev; (none ...) if the terms differ.
 Const findLeft (m : String) (ev : (List (Prod String String))) |- (findLeft m ev) : (Option String) ;
   Computation
