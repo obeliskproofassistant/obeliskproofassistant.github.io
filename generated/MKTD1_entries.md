@@ -319,7 +319,7 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Kernel Note:** Kernel-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
 - **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.417) (3.01-3.417)
+## 3. Set/Class-Theoretic Foundations (3.01-3.434) (3.01-3.434)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -4191,9 +4191,203 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `9674 (expanded: 89744964472593984)`
 - **Standalone Certificate:** [proofs/thm_syntax_codes_in_hf.html](../MKTD1/theorems/thm_syntax_codes_in_hf.html)
 
-### 3.344 `def_ordinal_iteration_step` — One step of an iteration along the ordinals (Definition)
+### 3.344 `def_not_free_closed` — Classes closed under the rules for a name that is not free (Definition)
 
-- **Identifier:** `def_ordinal_iteration_step` (entry `3.344`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_not_free_closed` (entry `3.344`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(x:Class)∀(R:Class)(NotFreeClosed(x,R)⟷((opairK(∅,∅)∈R)∧((opairK(Succ(∅),∅)∈R)∧((∀(p:Class)(((p∈FormulaCodes)∧(p∈R))⟶(opairK(Succ(Succ(∅)),p)∈R)))∧((∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((p∈R)∧(q∈R))))⟶(opairK(Succ(Succ(Succ(∅))),opairK(p,q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((p∈R)∧(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(∅)))),opairK(p,q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((p∈R)∧(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK(p,q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((p∈R)∧(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK(p,q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈TermCodes)∧((q∈TermCodes)∧((p∈R)∧(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(p,q))∈R)))∧((∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),p)∈R)))∧((∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((p=x)∨(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((p=x)∨(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈ArgumentCodes)∧(q∈R)))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK(p,q))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈NameCodes)∧((r∈FormulaCodes)∧((q=x)∨(r∈R)))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK(p,opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),q),r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((p∈R)∧((q∈R)∧(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK(p,opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈FormulaCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈FormulaCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p)∈R)))∧((∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((p=x)∨(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((p=x)∨(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((p=x)∨(q∈R))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q))∈R)))∧((∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈ArgumentCodes)∧(q∈R)))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK(p,q))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈NameCodes)∧((r∈FormulaCodes)∧((q=x)∨(r∈R)))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK(p,opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),q),r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈FormulaCodes)∧((q∈TermCodes)∧((r∈TermCodes)∧((p∈R)∧((q∈R)∧(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK(p,opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈TermCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈TermCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈TermCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈TermCodes)∧((q∈R)∧((p=x)∨(r∈R))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r)))∈R)))∧((∅∈R)∧∀(p:Class)∀(q:Class)(((p∈TermCodes)∧((q∈ArgumentCodes)∧((p∈R)∧(q∈R))))⟶(opairK(p,q)∈R))))))))))))))))))))))))))))))))))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(NotFreeClosed([x@Class.Expression],[R@Class.Expression])⟷((opairK(∅,∅)∈[R@Class.Expression])∧((opairK(Succ(∅),∅)∈[R@Class.Expression])∧((∀([p@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧([p@Class.Expression]∈[R@Class.Expression]))⟶(opairK(Succ(Succ(∅)),[p@Class.Expression])∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(∅))),opairK([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(∅)))),opairK([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈TermCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧¬([p@Class.Expression]=[x@Class.Expression]))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),[p@Class.Expression])∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]=[x@Class.Expression])∨([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]=[x@Class.Expression])∨([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈ArgumentCodes)∧([q@Class.Expression]∈[R@Class.Expression])))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈NameCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression])))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK([p@Class.Expression],opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[q@Class.Expression]),[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧(([q@Class.Expression]∈[R@Class.Expression])∧([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK([p@Class.Expression],opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧¬([p@Class.Expression]=[x@Class.Expression]))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression])∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]=[x@Class.Expression])∨([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]=[x@Class.Expression])∨([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([p@Class.Expression]=[x@Class.Expression])∨([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈ArgumentCodes)∧([q@Class.Expression]∈[R@Class.Expression])))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈NameCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression])))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK([p@Class.Expression],opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[q@Class.Expression]),[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈TermCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧(([q@Class.Expression]∈[R@Class.Expression])∧([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK([p@Class.Expression],opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈[R@Class.Expression])∧(([p@Class.Expression]=[x@Class.Expression])∨([r@Class.Expression]∈[R@Class.Expression]))))))⟶(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∅∈[R@Class.Expression])∧∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈ArgumentCodes)∧(([p@Class.Expression]∈[R@Class.Expression])∧([q@Class.Expression]∈[R@Class.Expression]))))⟶(opairK([p@Class.Expression],[q@Class.Expression])∈[R@Class.Expression]))))))))))))))))))))))))))))))))))`
+- **Proof Term:** `PKernelDef_prf ("def_not_free_closed")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_not_free_closed (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (def_not_free_closed, PKernelDef_prf): NotFreeClosed(x, R) holds iff the class R is closed under the rules for codes in which the name with code x is not free: one rule for each formation step of codes. The code of a variable needs another name; under a binder of x nothing is required of the part in its scope. Used in def_not_free_codes.
+- **Standalone Certificate:** [proofs/def_not_free_closed.html](../MKTD1/definitions/def_not_free_closed.html)
+
+### 3.345 `def_not_free_codes` — Class of the codes in which a name is not free (Definition)
+
+- **Identifier:** `def_not_free_codes` (entry `3.345`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(x:Class)(NotFreeCodes(x)={z|∀(R:Class)(NotFreeClosed(x,R)⟶(z∈R))}))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(NotFreeCodes([x@Class.Expression])={[z@Class.Expression]|∀([R@Variable]:[Class@Type])(NotFreeClosed([x@Class.Expression],[R@Class.Expression])⟶([z@Class.Expression]∈[R@Class.Expression]))}))`
+- **Proof Term:** `PKernelDef_prf ("def_not_free_codes")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_not_free_codes (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (def_not_free_codes, PKernelDef_prf): NotFreeCodes(x) is the least class R with NotFreeClosed(x, R): the codes of terms, formulas and lists of terms in which the name with code x is not free. Being not free is defined, so the rules need no negation except the inequality of names.
+- **Standalone Certificate:** [proofs/def_not_free_codes.html](../MKTD1/definitions/def_not_free_codes.html)
+
+### 3.346 `thm_not_free_codes_closed` — Rules for a name that is not free in a code (Theorem)
+
+- **Identifier:** `thm_not_free_codes_closed` (entry `3.346`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)NotFreeClosed(x,NotFreeCodes(x)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])NotFreeClosed([x@Class.Expression],NotFreeCodes([x@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (63959 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_not_free_closed, def_is_set, def_not_free_codes, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
+- **Kernel Prf Nodes:** `63959 (expanded: 857507391785)`
+- **Standalone Certificate:** [proofs/thm_not_free_codes_closed.html](../MKTD1/theorems/thm_not_free_codes_closed.html)
+
+### 3.347 `thm_not_free_codes_induction` — Induction on codes in which a name is not free (Theorem)
+
+- **Identifier:** `thm_not_free_codes_induction` (entry `3.347`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(R:Class)(NotFreeClosed(x,R)⟶(NotFreeCodes(x)⊆R)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(NotFreeClosed([x@Class.Expression],[R@Class.Expression])⟶(NotFreeCodes([x@Class.Expression])⊆[R@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (392 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
+- **Definitions Used:** `def_subclass, def_is_set, def_not_free_codes, def_class_eq`
+- **Kernel Prf Nodes:** `392 (expanded: 606)`
+- **Standalone Certificate:** [proofs/thm_not_free_codes_induction.html](../MKTD1/theorems/thm_not_free_codes_induction.html)
+
+### 3.348 `thm_not_free_codes_are_codes` — A code in which a name is not free is a code (Theorem)
+
+- **Identifier:** `thm_not_free_codes_are_codes` (entry `3.348`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(c∈NotFreeCodes(x))((c∈TermCodes)∨((c∈FormulaCodes)∨(c∈ArgumentCodes))))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀(c∈NotFreeCodes([x@Class.Expression]))(([c@Class.Expression]∈TermCodes)∨(([c@Class.Expression]∈FormulaCodes)∨([c@Class.Expression]∈ArgumentCodes))))`
+- **Proof Term:** `PForaR_prf (...)  (16094 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_syntax_closed, def_formula_codes, def_kuratowski_pair, def_unordered_pair, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_term_codes, def_argument_codes, def_variable_codes`
+- **Kernel Prf Nodes:** `16094 (expanded: 84352478735943419)`
+- **Standalone Certificate:** [proofs/thm_not_free_codes_are_codes.html](../MKTD1/theorems/thm_not_free_codes_are_codes.html)
+
+### 3.349 `def_substitution_closed` — Classes closed under the rules for substitution in codes (Definition)
+
+- **Identifier:** `def_substitution_closed` (entry `3.349`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(R:Class)(SubstitutionClosed(x,s,R)⟷((opairK(opairK(∅,∅),opairK(∅,∅))∈R)∧((opairK(opairK(Succ(∅),∅),opairK(Succ(∅),∅))∈R)∧((∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(opairK(p,q)∈R)))⟶(opairK(opairK(Succ(Succ(∅)),p),opairK(Succ(Succ(∅)),q))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧((opairK(p,r)∈R)∧(opairK(q,u)∈R))))))⟶(opairK(opairK(Succ(Succ(Succ(∅))),opairK(p,q)),opairK(Succ(Succ(Succ(∅))),opairK(r,u)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧((opairK(p,r)∈R)∧(opairK(q,u)∈R))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(∅)))),opairK(p,q)),opairK(Succ(Succ(Succ(Succ(∅)))),opairK(r,u)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧((opairK(p,r)∈R)∧(opairK(q,u)∈R))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK(p,q)),opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK(r,u)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧((opairK(p,r)∈R)∧(opairK(q,u)∈R))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK(p,q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK(r,u)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈TermCodes)∧((q∈TermCodes)∧((r∈TermCodes)∧((u∈TermCodes)∧((opairK(p,r)∈R)∧(opairK(q,u)∈R))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(p,q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(r,u)))∈R)))∧((((x∈NameCodes)∧(s∈FormulaCodes))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),x),s)∈R))∧((∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),p),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),p))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧(((p=x)∧(r=q))∨((¬(p=x))∧((opairK(q,r)∈R)∧((q∈NotFreeCodes(x))∨(s∈NotFreeCodes(p)))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧(((p=x)∧(r=q))∨((¬(p=x))∧((opairK(q,r)∈R)∧((q∈NotFreeCodes(x))∨(s∈NotFreeCodes(p)))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈ArgumentCodes)∧((r∈ArgumentCodes)∧(opairK(q,r)∈R))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK(p,q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK(p,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈NameCodes)∧((q∈NameCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧(((q=x)∧(u=r))∨((¬(q=x))∧((opairK(r,u)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(q))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK(p,opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),q),r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK(p,opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),q),u))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)∀(w:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧((v∈FormulaCodes)∧((w∈FormulaCodes)∧((opairK(p,u)∈R)∧((opairK(q,v)∈R)∧(opairK(r,w)∈R)))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK(p,opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK(u,opairK(v,w))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈FormulaCodes)∧((u∈TermCodes)∧((v∈FormulaCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧((v∈FormulaCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈FormulaCodes)∧((u∈TermCodes)∧((v∈FormulaCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧((v∈FormulaCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((((x∈NameCodes)∧(s∈TermCodes))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),x),s)∈R))∧((∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧(((p=x)∧(r=q))∨((¬(p=x))∧((opairK(q,r)∈R)∧((q∈NotFreeCodes(x))∨(s∈NotFreeCodes(p)))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧(((p=x)∧(r=q))∨((¬(p=x))∧((opairK(q,r)∈R)∧((q∈NotFreeCodes(x))∨(s∈NotFreeCodes(p)))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈FormulaCodes)∧(((p=x)∧(r=q))∨((¬(p=x))∧((opairK(q,r)∈R)∧((q∈NotFreeCodes(x))∨(s∈NotFreeCodes(p)))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈ArgumentCodes)∧((r∈ArgumentCodes)∧(opairK(q,r)∈R))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK(p,q)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK(p,r)))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈NameCodes)∧((q∈NameCodes)∧((r∈FormulaCodes)∧((u∈FormulaCodes)∧(((q=x)∧(u=r))∨((¬(q=x))∧((opairK(r,u)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(q))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK(p,opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),q),r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK(p,opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),q),u))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)∀(w:Class)(((p∈FormulaCodes)∧((q∈TermCodes)∧((r∈TermCodes)∧((u∈FormulaCodes)∧((v∈TermCodes)∧((w∈TermCodes)∧((opairK(p,u)∈R)∧((opairK(q,v)∈R)∧(opairK(r,w)∈R)))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK(p,opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK(u,opairK(v,w))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈TermCodes)∧((u∈TermCodes)∧((v∈TermCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈TermCodes)∧((u∈FormulaCodes)∧((v∈TermCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈TermCodes)∧((r∈TermCodes)∧((u∈TermCodes)∧((v∈TermCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((r∈TermCodes)∧((u∈FormulaCodes)∧((v∈TermCodes)∧((opairK(q,u)∈R)∧(((p=x)∧(v=r))∨((¬(p=x))∧((opairK(r,v)∈R)∧((r∈NotFreeCodes(x))∨(s∈NotFreeCodes(p))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(q,r))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),p),opairK(u,v))))∈R)))∧((opairK(∅,∅)∈R)∧∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈TermCodes)∧((q∈ArgumentCodes)∧((r∈TermCodes)∧((u∈ArgumentCodes)∧((opairK(p,r)∈R)∧(opairK(q,u)∈R))))))⟶(opairK(opairK(p,q),opairK(r,u))∈R))))))))))))))))))))))))))))))))))))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(SubstitutionClosed([x@Class.Expression],[s@Class.Expression],[R@Class.Expression])⟷((opairK(opairK(∅,∅),opairK(∅,∅))∈[R@Class.Expression])∧((opairK(opairK(Succ(∅),∅),opairK(Succ(∅),∅))∈[R@Class.Expression])∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(opairK([p@Class.Expression],[q@Class.Expression])∈[R@Class.Expression])))⟶(opairK(opairK(Succ(Succ(∅)),[p@Class.Expression]),opairK(Succ(Succ(∅)),[q@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧((opairK([p@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK(opairK(Succ(Succ(Succ(∅))),opairK([p@Class.Expression],[q@Class.Expression])),opairK(Succ(Succ(Succ(∅))),opairK([r@Class.Expression],[u@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧((opairK([p@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(∅)))),opairK([p@Class.Expression],[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(∅)))),opairK([r@Class.Expression],[u@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧((opairK([p@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK([p@Class.Expression],[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK([r@Class.Expression],[u@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧((opairK([p@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK([p@Class.Expression],[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK([r@Class.Expression],[u@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈TermCodes)∧(([u@Class.Expression]∈TermCodes)∧((opairK([p@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK([p@Class.Expression],[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK([r@Class.Expression],[u@Class.Expression])))∈[R@Class.Expression])))∧(((([x@Class.Expression]∈NameCodes)∧([s@Class.Expression]∈FormulaCodes))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),[x@Class.Expression]),[s@Class.Expression])∈[R@Class.Expression]))∧((∀([p@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧¬([p@Class.Expression]=[x@Class.Expression]))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),[p@Class.Expression]),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),[p@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧((([p@Class.Expression]=[x@Class.Expression])∧([r@Class.Expression]=[q@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([q@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(([q@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression])))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧((([p@Class.Expression]=[x@Class.Expression])∧([r@Class.Expression]=[q@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([q@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(([q@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression])))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈ArgumentCodes)∧(([r@Class.Expression]∈ArgumentCodes)∧(opairK([q@Class.Expression],[r@Class.Expression])∈[R@Class.Expression]))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK([p@Class.Expression],[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK([p@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈NameCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧((([q@Class.Expression]=[x@Class.Expression])∧([u@Class.Expression]=[r@Class.Expression]))∨((¬([q@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([q@Class.Expression]))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK([p@Class.Expression],opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[q@Class.Expression]),[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK([p@Class.Expression],opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[q@Class.Expression]),[u@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧(([v@Class.Expression]∈FormulaCodes)∧(([w@Class.Expression]∈FormulaCodes)∧((opairK([p@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((opairK([q@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(opairK([r@Class.Expression],[w@Class.Expression])∈[R@Class.Expression])))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK([p@Class.Expression],opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK([u@Class.Expression],opairK([v@Class.Expression],[w@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈TermCodes)∧(([v@Class.Expression]∈FormulaCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧(([v@Class.Expression]∈FormulaCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈TermCodes)∧(([v@Class.Expression]∈FormulaCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧(([v@Class.Expression]∈FormulaCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧(((([x@Class.Expression]∈NameCodes)∧([s@Class.Expression]∈TermCodes))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[x@Class.Expression]),[s@Class.Expression])∈[R@Class.Expression]))∧((∀([p@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧¬([p@Class.Expression]=[x@Class.Expression]))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧((([p@Class.Expression]=[x@Class.Expression])∧([r@Class.Expression]=[q@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([q@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(([q@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression])))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧((([p@Class.Expression]=[x@Class.Expression])∧([r@Class.Expression]=[q@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([q@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(([q@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression])))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈FormulaCodes)∧((([p@Class.Expression]=[x@Class.Expression])∧([r@Class.Expression]=[q@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([q@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(([q@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression])))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈ArgumentCodes)∧(([r@Class.Expression]∈ArgumentCodes)∧(opairK([q@Class.Expression],[r@Class.Expression])∈[R@Class.Expression]))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK([p@Class.Expression],[q@Class.Expression])),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK([p@Class.Expression],[r@Class.Expression])))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈NameCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(([u@Class.Expression]∈FormulaCodes)∧((([q@Class.Expression]=[x@Class.Expression])∧([u@Class.Expression]=[r@Class.Expression]))∨((¬([q@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([q@Class.Expression]))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK([p@Class.Expression],opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[q@Class.Expression]),[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK([p@Class.Expression],opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[q@Class.Expression]),[u@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])∀([w@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈TermCodes)∧(([u@Class.Expression]∈FormulaCodes)∧(([v@Class.Expression]∈TermCodes)∧(([w@Class.Expression]∈TermCodes)∧((opairK([p@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((opairK([q@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(opairK([r@Class.Expression],[w@Class.Expression])∈[R@Class.Expression])))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK([p@Class.Expression],opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK([u@Class.Expression],opairK([v@Class.Expression],[w@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈TermCodes)∧(([u@Class.Expression]∈TermCodes)∧(([v@Class.Expression]∈TermCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈TermCodes)∧(([u@Class.Expression]∈FormulaCodes)∧(([v@Class.Expression]∈TermCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈TermCodes)∧(([r@Class.Expression]∈TermCodes)∧(([u@Class.Expression]∈TermCodes)∧(([v@Class.Expression]∈TermCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧((∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([p@Class.Expression]∈NameCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(([r@Class.Expression]∈TermCodes)∧(([u@Class.Expression]∈FormulaCodes)∧(([v@Class.Expression]∈TermCodes)∧((opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])∧((([p@Class.Expression]=[x@Class.Expression])∧([v@Class.Expression]=[r@Class.Expression]))∨((¬([p@Class.Expression]=[x@Class.Expression]))∧((opairK([r@Class.Expression],[v@Class.Expression])∈[R@Class.Expression])∧(([r@Class.Expression]∈NotFreeCodes([x@Class.Expression]))∨([s@Class.Expression]∈NotFreeCodes([p@Class.Expression]))))))))))))⟶(opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([q@Class.Expression],[r@Class.Expression]))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),[p@Class.Expression]),opairK([u@Class.Expression],[v@Class.Expression]))))∈[R@Class.Expression])))∧((opairK(∅,∅)∈[R@Class.Expression])∧∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([p@Class.Expression]∈TermCodes)∧(([q@Class.Expression]∈ArgumentCodes)∧(([r@Class.Expression]∈TermCodes)∧(([u@Class.Expression]∈ArgumentCodes)∧((opairK([p@Class.Expression],[r@Class.Expression])∈[R@Class.Expression])∧(opairK([q@Class.Expression],[u@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK(opairK([p@Class.Expression],[q@Class.Expression]),opairK([r@Class.Expression],[u@Class.Expression]))∈[R@Class.Expression]))))))))))))))))))))))))))))))))))))`
+- **Proof Term:** `PKernelDef_prf ("def_substitution_closed")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_substitution_closed (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (def_substitution_closed, PKernelDef_prf): SubstitutionClosed(x, s, R) holds iff the class R contains, for each formation step of codes, the pair of a code and the result of putting the code s for the name x in it. Under a binder of x nothing changes; under a binder of another name y, x is not free in the body or y is not free in s, so nothing is captured. Used in def_substitution_pairs.
+- **Standalone Certificate:** [proofs/def_substitution_closed.html](../MKTD1/definitions/def_substitution_closed.html)
+
+### 3.350 `def_substitution_pairs` — Class of the substitution pairs of codes (Definition)
+
+- **Identifier:** `def_substitution_pairs` (entry `3.350`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(x:Class)∀(s:Class)(SubstitutionPairs(x,s)={z|∀(R:Class)(SubstitutionClosed(x,s,R)⟶(z∈R))}))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])(SubstitutionPairs([x@Class.Expression],[s@Class.Expression])={[z@Class.Expression]|∀([R@Variable]:[Class@Type])(SubstitutionClosed([x@Class.Expression],[s@Class.Expression],[R@Class.Expression])⟶([z@Class.Expression]∈[R@Class.Expression]))}))`
+- **Proof Term:** `PKernelDef_prf ("def_substitution_pairs")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_substitution_pairs (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (def_substitution_pairs, PKernelDef_prf): SubstitutionPairs(x, s) is the least class R with SubstitutionClosed(x, s, R): the Kuratowski pairs (c, d) where the code d is the result of putting the code s for the name x in the code c without capture. As in the kernel, a substitution that would capture has no result; nothing is renamed.
+- **Standalone Certificate:** [proofs/def_substitution_pairs.html](../MKTD1/definitions/def_substitution_pairs.html)
+
+### 3.351 `thm_substitution_pairs_closed` — Rules for substitution in codes (Theorem)
+
+- **Identifier:** `thm_substitution_pairs_closed` (entry `3.351`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(s:Class)SubstitutionClosed(x,s,SubstitutionPairs(x,s)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])SubstitutionClosed([x@Class.Expression],[s@Class.Expression],SubstitutionPairs([x@Class.Expression],[s@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (102670 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_substitution_closed, def_is_set, def_substitution_pairs, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
+- **Kernel Prf Nodes:** `102670 (expanded: 1715015129302)`
+- **Standalone Certificate:** [proofs/thm_substitution_pairs_closed.html](../MKTD1/theorems/thm_substitution_pairs_closed.html)
+
+### 3.352 `thm_substitution_pairs_induction` — Induction on substitutions in codes (Theorem)
+
+- **Identifier:** `thm_substitution_pairs_induction` (entry `3.352`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(R:Class)(SubstitutionClosed(x,s,R)⟶(SubstitutionPairs(x,s)⊆R)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(SubstitutionClosed([x@Class.Expression],[s@Class.Expression],[R@Class.Expression])⟶(SubstitutionPairs([x@Class.Expression],[s@Class.Expression])⊆[R@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (409 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
+- **Definitions Used:** `def_subclass, def_is_set, def_substitution_pairs, def_class_eq`
+- **Kernel Prf Nodes:** `409 (expanded: 623)`
+- **Standalone Certificate:** [proofs/thm_substitution_pairs_induction.html](../MKTD1/theorems/thm_substitution_pairs_induction.html)
+
+### 3.353 `thm_substitution_pairs_same_sort` — Substitution in codes keeps the sort (Theorem)
+
+- **Identifier:** `thm_substitution_pairs_same_sort` (entry `3.353`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(z∈SubstitutionPairs(x,s))(∃(dg46253:Class)∃(dg46254:Class)((z=opairK(dg46253,dg46254))∧(((dg46253∈TermCodes)∧(dg46254∈TermCodes))∨(((dg46253∈FormulaCodes)∧(dg46254∈FormulaCodes))∨((dg46253∈ArgumentCodes)∧(dg46254∈ArgumentCodes)))))))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀(z∈SubstitutionPairs([x@Class.Expression],[s@Class.Expression]))(∃([dg46253@Variable]:[Class@Type])∃([dg46254@Variable]:[Class@Type])(([z@Class.Expression]=opairK([dg46253@Class.Expression],[dg46254@Class.Expression]))∧((([dg46253@Class.Expression]∈TermCodes)∧([dg46254@Class.Expression]∈TermCodes))∨((([dg46253@Class.Expression]∈FormulaCodes)∧([dg46254@Class.Expression]∈FormulaCodes))∨(([dg46253@Class.Expression]∈ArgumentCodes)∧([dg46254@Class.Expression]∈ArgumentCodes)))))))`
+- **Proof Term:** `PForaR_prf (...)  (34336 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_is_set, def_subclass, def_substitution_pairs, def_class_eq, def_substitution_closed, def_kuratowski_pair, def_unordered_pair, def_syntax_closed, def_formula_codes, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_term_codes, def_argument_codes, def_variable_codes`
+- **Kernel Prf Nodes:** `34336 (expanded: 174093379692134241)`
+- **Standalone Certificate:** [proofs/thm_substitution_pairs_same_sort.html](../MKTD1/theorems/thm_substitution_pairs_same_sort.html)
+
+### 3.354 `thm_substitution_not_free` — Substitution for a name that is not free changes nothing (Theorem)
+
+- **Identifier:** `thm_substitution_not_free` (entry `3.354`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(c∈NotFreeCodes(x))(opairK(c,c)∈SubstitutionPairs(x,s)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀(c∈NotFreeCodes([x@Class.Expression]))(opairK([c@Class.Expression],[c@Class.Expression])∈SubstitutionPairs([x@Class.Expression],[s@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (44904 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_kuratowski_pair, def_unordered_pair, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_substitution_closed, def_substitution_pairs`
+- **Kernel Prf Nodes:** `44904 (expanded: 106330927344448)`
+- **Standalone Certificate:** [proofs/thm_substitution_not_free.html](../MKTD1/theorems/thm_substitution_not_free.html)
+
+### 3.355 `def_context_closed` — Classes closed under adding a formula code to a list (Definition)
+
+- **Identifier:** `def_context_closed` (entry `3.355`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(∀(R:Class)(ContextClosed(R)⟷((∅∈R)∧∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈R))⟶(opairK(p,q)∈R)))))`
+- **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])(ContextClosed([R@Class.Expression])⟷((∅∈[R@Class.Expression])∧∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧([q@Class.Expression]∈[R@Class.Expression]))⟶(opairK([p@Class.Expression],[q@Class.Expression])∈[R@Class.Expression])))))`
+- **Proof Term:** `PKernelDef_prf ("def_context_closed")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_context_closed (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (def_context_closed, PKernelDef_prf): ContextClosed(R) holds iff the empty set is in R and, for the code p of a formula and q in R, the Kuratowski pair (p, q) is in R. Used in def_context_codes.
+- **Standalone Certificate:** [proofs/def_context_closed.html](../MKTD1/definitions/def_context_closed.html)
+
+### 3.356 `def_context_codes` — Class of the codes of contexts (Definition)
+
+- **Identifier:** `def_context_codes` (entry `3.356`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(ContextCodes={z|∀(R:Class)(ContextClosed(R)⟶(z∈R))})`
+- **Schema of Types (Unicode):** `(ContextCodes={[z@Class.Expression]|∀([R@Variable]:[Class@Type])(ContextClosed([R@Class.Expression])⟶([z@Class.Expression]∈[R@Class.Expression]))})`
+- **Proof Term:** `PKernelDef_prf ("def_context_codes")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_context_codes (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (def_context_codes, PKernelDef_prf): ContextCodes is the least class R with ContextClosed(R): the lists of codes of formulas, as nested Kuratowski pairs ending in the empty set. They code the contexts of sequents.
+- **Standalone Certificate:** [proofs/def_context_codes.html](../MKTD1/definitions/def_context_codes.html)
+
+### 3.357 `thm_context_codes_closed` — The codes of contexts are closed under adding a formula (Theorem)
+
+- **Identifier:** `thm_context_codes_closed` (entry `3.357`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `ContextClosed(ContextCodes)`
+- **Schema of Types (Unicode):** `ContextClosed(ContextCodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (1311 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair`
+- **Kernel Prf Nodes:** `1311 (expanded: 285834318265)`
+- **Standalone Certificate:** [proofs/thm_context_codes_closed.html](../MKTD1/theorems/thm_context_codes_closed.html)
+
+### 3.358 `thm_context_codes_induction` — Induction on codes of contexts (Theorem)
+
+- **Identifier:** `thm_context_codes_induction` (entry `3.358`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(∀(R:Class)(ContextClosed(R)⟶(ContextCodes⊆R)))`
+- **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])(ContextClosed([R@Class.Expression])⟶(ContextCodes⊆[R@Class.Expression])))`
+- **Proof Term:** `PForaR_prf (...)  (375 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
+- **Definitions Used:** `def_subclass, def_is_set, def_context_codes, def_class_eq`
+- **Kernel Prf Nodes:** `375 (expanded: 589)`
+- **Standalone Certificate:** [proofs/thm_context_codes_induction.html](../MKTD1/theorems/thm_context_codes_induction.html)
+
+### 3.359 `def_sequent_codes` — Class of the codes of sequents (Definition)
+
+- **Identifier:** `def_sequent_codes` (entry `3.359`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Formula (Unicode):** `(SequentCodes={z|∃(p:Class)∃(q:Class)(((p∈ContextCodes)∧(q∈FormulaCodes))∧(z=opairK(p,q)))})`
+- **Schema of Types (Unicode):** `(SequentCodes={[z@Class.Expression]|∃([p@Variable]:[Class@Type])∃([q@Variable]:[Class@Type])((([p@Class.Expression]∈ContextCodes)∧([q@Class.Expression]∈FormulaCodes))∧([z@Class.Expression]=opairK([p@Class.Expression],[q@Class.Expression])))})`
+- **Proof Term:** `PKernelDef_prf ("def_sequent_codes")  (1 kernel proof node)`
+- **Axioms Used:** `(none)`
+- **Definitions Used:** `def_sequent_codes (this entry)`
+- **Kernel Prf Nodes:** `1`
+- **Kernel Note:** Conservative definition (def_sequent_codes, PKernelDef_prf): SequentCodes is the class of the Kuratowski pairs (p, q) with p in ContextCodes and q in FormulaCodes: the sequent with context p and conclusion q. The theory is not part of the code, because the derivability predicate of PLAN 10 is about one theory.
+- **Standalone Certificate:** [proofs/def_sequent_codes.html](../MKTD1/definitions/def_sequent_codes.html)
+
+### 3.360 `thm_sequent_codes_in_hf` — The codes of sequents are hereditarily finite (Theorem)
+
+- **Identifier:** `thm_sequent_codes_in_hf` (entry `3.360`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(SequentCodes⊆VStageGraph(ω))`
+- **Schema of Types (Unicode):** `(SequentCodes⊆VStageGraph(ω))`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (880 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_subclass, def_is_set, def_sequent_codes, def_class_eq, def_kuratowski_pair, def_unary_union, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_context_codes, def_context_closed, def_term_codes, def_formula_codes, def_argument_codes, def_syntax_closed, def_name_codes, def_name_closed, def_variable_codes`
+- **Kernel Prf Nodes:** `880 (expanded: 180196462723784849)`
+- **Standalone Certificate:** [proofs/thm_sequent_codes_in_hf.html](../MKTD1/theorems/thm_sequent_codes_in_hf.html)
+
+### 3.361 `def_ordinal_iteration_step` — One step of an iteration along the ordinals (Definition)
+
+- **Identifier:** `def_ordinal_iteration_step` (entry `3.361`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a:Class)∀(f:Class)(OrdIterationStep(S,a,f)=(a∪⋃{y|∃(c∈Dom(f))(y=S(f(c)))})))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])(OrdIterationStep([S@Class.Expression],[a@Class.Expression],[f@Class.Expression])=([a@Class.Expression]∪⋃{[y@Class.Expression]|∃(c∈Dom([f@Class.Expression]))([y@Class.Expression]=[S@Class.Expression]([f@Class.Expression]([c@Class.Expression])))})))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_iteration_step")  (1 kernel proof node)`
@@ -4202,9 +4396,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_iteration_step.html](../MKTD1/definitions/def_ordinal_iteration_step.html)
 
-### 3.345 `def_ordinal_iteration_solution` — F solves the iteration of S from a on all ordinals (Definition)
+### 3.362 `def_ordinal_iteration_solution` — F solves the iteration of S from a on all ordinals (Definition)
 
-- **Identifier:** `def_ordinal_iteration_solution` (entry `3.345`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_iteration_solution` (entry `3.362`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a:Class)∀(F:Class)(OrdIterationSolution(S,a,F)⟷(((F class-function)∧(Dom(F)=On))∧∀(b∈On)(F(b)=(a∪⋃{y|∃(c∈b)(y=S(F(c)))})))))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])(OrdIterationSolution([S@Class.Expression],[a@Class.Expression],[F@Class.Expression])⟷((([F@Class.Expression] class-function)∧(Dom([F@Class.Expression])=On))∧∀(b∈On)([F@Class.Expression]([b@Class.Expression])=([a@Class.Expression]∪⋃{[y@Class.Expression]|∃(c∈[b@Class.Expression])([y@Class.Expression]=[S@Class.Expression]([F@Class.Expression]([c@Class.Expression])))})))))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_iteration_solution")  (1 kernel proof node)`
@@ -4213,9 +4407,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_iteration_solution.html](../MKTD1/definitions/def_ordinal_iteration_solution.html)
 
-### 3.346 `def_ordinal_iteration` — The iteration of S from a along the ordinals (Definition)
+### 3.363 `def_ordinal_iteration` — The iteration of S from a along the ordinals (Definition)
 
-- **Identifier:** `def_ordinal_iteration` (entry `3.346`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_iteration` (entry `3.363`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a:Class)(OrdIteration(S,a)={z|∀(F:Class)(OrdIterationSolution(S,a,F)⟶(z∈F))}))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])(OrdIteration([S@Class.Expression],[a@Class.Expression])={[z@Class.Expression]|∀([F@Variable]:[Class@Type])(OrdIterationSolution([S@Class.Expression],[a@Class.Expression],[F@Class.Expression])⟶([z@Class.Expression]∈[F@Class.Expression]))}))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_iteration")  (1 kernel proof node)`
@@ -4224,9 +4418,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_iteration.html](../MKTD1/definitions/def_ordinal_iteration.html)
 
-### 3.347 `def_ordinal_successor_map` — The successor map on the ordinals (Definition)
+### 3.364 `def_ordinal_successor_map` — The successor map on the ordinals (Definition)
 
-- **Identifier:** `def_ordinal_successor_map` (entry `3.347`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_successor_map` (entry `3.364`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(OrdSuccessorMap={p|∃(x∈On)(p=(x,Succ(x)))})`
 - **Schema of Types (Unicode):** `(OrdSuccessorMap={[p@Class.Expression]|∃(x∈On)([p@Class.Expression]=([x@Class.Expression],Succ([x@Class.Expression])))})`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_successor_map")  (1 kernel proof node)`
@@ -4235,9 +4429,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_successor_map.html](../MKTD1/definitions/def_ordinal_successor_map.html)
 
-### 3.348 `def_ordinal_sum` — The sum of two ordinals (Definition)
+### 3.365 `def_ordinal_sum` — The sum of two ordinals (Definition)
 
-- **Identifier:** `def_ordinal_sum` (entry `3.348`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_sum` (entry `3.365`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(OrdSum(a,b)=OrdIteration(OrdSuccessorMap,a)(b)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(OrdSum([a@Class.Expression],[b@Class.Expression])=OrdIteration(OrdSuccessorMap,[a@Class.Expression])([b@Class.Expression])))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_sum")  (1 kernel proof node)`
@@ -4246,9 +4440,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_sum.html](../MKTD1/definitions/def_ordinal_sum.html)
 
-### 3.349 `def_ordinal_product_map` — The map that adds a to an ordinal (Definition)
+### 3.366 `def_ordinal_product_map` — The map that adds a to an ordinal (Definition)
 
-- **Identifier:** `def_ordinal_product_map` (entry `3.349`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_product_map` (entry `3.366`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)(OrdProductMap(a)={p|∃(x∈On)(p=(x,OrdSum(x,a)))}))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])(OrdProductMap([a@Class.Expression])={[p@Class.Expression]|∃(x∈On)([p@Class.Expression]=([x@Class.Expression],OrdSum([x@Class.Expression],[a@Class.Expression])))}))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_product_map")  (1 kernel proof node)`
@@ -4257,9 +4451,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_product_map.html](../MKTD1/definitions/def_ordinal_product_map.html)
 
-### 3.350 `def_ordinal_product` — The product of two ordinals (Definition)
+### 3.367 `def_ordinal_product` — The product of two ordinals (Definition)
 
-- **Identifier:** `def_ordinal_product` (entry `3.350`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_product` (entry `3.367`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(OrdProd(a,b)=OrdIteration(OrdProductMap(a),∅)(b)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(OrdProd([a@Class.Expression],[b@Class.Expression])=OrdIteration(OrdProductMap([a@Class.Expression]),∅)([b@Class.Expression])))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_product")  (1 kernel proof node)`
@@ -4268,9 +4462,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_product.html](../MKTD1/definitions/def_ordinal_product.html)
 
-### 3.351 `def_ordinal_power_map` — The map that multiplies an ordinal by a (Definition)
+### 3.368 `def_ordinal_power_map` — The map that multiplies an ordinal by a (Definition)
 
-- **Identifier:** `def_ordinal_power_map` (entry `3.351`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_power_map` (entry `3.368`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)(OrdPowerMap(a)={p|∃(x∈On)(p=(x,OrdProd(x,a)))}))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])(OrdPowerMap([a@Class.Expression])={[p@Class.Expression]|∃(x∈On)([p@Class.Expression]=([x@Class.Expression],OrdProd([x@Class.Expression],[a@Class.Expression])))}))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_power_map")  (1 kernel proof node)`
@@ -4279,9 +4473,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_power_map.html](../MKTD1/definitions/def_ordinal_power_map.html)
 
-### 3.352 `def_ordinal_power` — The power of two ordinals (Definition)
+### 3.369 `def_ordinal_power` — The power of two ordinals (Definition)
 
-- **Identifier:** `def_ordinal_power` (entry `3.352`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_ordinal_power` (entry `3.369`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(OrdPow(a,b)=OrdIteration(OrdPowerMap(a),Succ(∅))(b)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(OrdPow([a@Class.Expression],[b@Class.Expression])=OrdIteration(OrdPowerMap([a@Class.Expression]),Succ(∅))([b@Class.Expression])))`
 - **Proof Term:** `PKernelDef_prf ("def_ordinal_power")  (1 kernel proof node)`
@@ -4290,9 +4484,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_ordinal_power.html](../MKTD1/definitions/def_ordinal_power.html)
 
-### 3.353 `thm_ordinal_iteration_solution` — The iteration of S from a set solves its recursion (Theorem)
+### 3.370 `thm_ordinal_iteration_solution` — The iteration of S from a set solves its recursion (Theorem)
 
-- **Identifier:** `thm_ordinal_iteration_solution` (entry `3.353`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_iteration_solution` (entry `3.370`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a:Class)((a set)⟶OrdIterationSolution(S,a,OrdIteration(S,a))))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])(([a@Class.Expression] set)⟶OrdIterationSolution([S@Class.Expression],[a@Class.Expression],OrdIteration([S@Class.Expression],[a@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (15731 kernel proof nodes)`
@@ -4301,9 +4495,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `15731 (expanded: 95800305848)`
 - **Standalone Certificate:** [proofs/thm_ordinal_iteration_solution.html](../MKTD1/theorems/thm_ordinal_iteration_solution.html)
 
-### 3.354 `thm_ordinal_iteration_in_on` — An iteration of a map on the ordinals has ordinal values (Theorem)
+### 3.371 `thm_ordinal_iteration_in_on` — An iteration of a map on the ordinals has ordinal values (Theorem)
 
-- **Identifier:** `thm_ordinal_iteration_in_on` (entry `3.354`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_iteration_in_on` (entry `3.371`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a∈On)((∀(x∈On)(S(x)∈On))⟶∀(b∈On)(OrdIteration(S,a)(b)∈On)))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀(a∈On)((∀(x∈On)([S@Class.Expression]([x@Class.Expression])∈On))⟶∀(b∈On)(OrdIteration([S@Class.Expression],[a@Class.Expression])([b@Class.Expression])∈On)))`
 - **Proof Term:** `PForaR_prf (...)  (39493 kernel proof nodes)`
@@ -4312,9 +4506,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `39493 (expanded: 95960352851)`
 - **Standalone Certificate:** [proofs/thm_ordinal_iteration_in_on.html](../MKTD1/theorems/thm_ordinal_iteration_in_on.html)
 
-### 3.355 `thm_ordinal_iteration_members` — The members of a value of an iteration (Theorem)
+### 3.372 `thm_ordinal_iteration_members` — The members of a value of an iteration (Theorem)
 
-- **Identifier:** `thm_ordinal_iteration_members` (entry `3.355`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_iteration_members` (entry `3.372`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a∈On)((∀(x∈On)(S(x)∈On))⟶∀(b∈On)(∀(z:Class)((z∈OrdIteration(S,a)(b))⟷((z∈a)∨∃(c∈b)(z∈S(OrdIteration(S,a)(c))))))))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀(a∈On)((∀(x∈On)([S@Class.Expression]([x@Class.Expression])∈On))⟶∀(b∈On)(∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdIteration([S@Class.Expression],[a@Class.Expression])([b@Class.Expression]))⟷(([z@Class.Expression]∈[a@Class.Expression])∨∃(c∈[b@Class.Expression])([z@Class.Expression]∈[S@Class.Expression](OrdIteration([S@Class.Expression],[a@Class.Expression])([c@Class.Expression]))))))))`
 - **Proof Term:** `PForaR_prf (...)  (3967 kernel proof nodes)`
@@ -4323,9 +4517,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `3967 (expanded: 383521324827)`
 - **Standalone Certificate:** [proofs/thm_ordinal_iteration_members.html](../MKTD1/theorems/thm_ordinal_iteration_members.html)
 
-### 3.356 `thm_ordinal_sum_in_on` — The sum of two ordinals is an ordinal (Theorem)
+### 3.373 `thm_ordinal_sum_in_on` — The sum of two ordinals is an ordinal (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_in_on` (entry `3.356`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_in_on` (entry `3.373`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(OrdSum(a,b)∈On)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(OrdSum([a@Class.Expression],[b@Class.Expression])∈On)))`
 - **Proof Term:** `PForaR_prf (...)  (620 kernel proof nodes)`
@@ -4334,9 +4528,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `620 (expanded: 95972260599)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_in_on.html](../MKTD1/theorems/thm_ordinal_sum_in_on.html)
 
-### 3.357 `thm_ordinal_sum_members` — The members of a + b: the members of a and a + c for c < b (Theorem)
+### 3.374 `thm_ordinal_sum_members` — The members of a + b: the members of a and a + c for c < b (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_members` (entry `3.357`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_members` (entry `3.374`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶∀(z:Class)((z∈OrdSum(a,b))⟷((z∈a)∨∃(c∈b)(z=OrdSum(a,c))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdSum([a@Class.Expression],[b@Class.Expression]))⟷(([z@Class.Expression]∈[a@Class.Expression])∨∃(c∈[b@Class.Expression])([z@Class.Expression]=OrdSum([a@Class.Expression],[c@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (19170 kernel proof nodes)`
@@ -4345,9 +4539,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `19170 (expanded: 1919022499471)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_members.html](../MKTD1/theorems/thm_ordinal_sum_members.html)
 
-### 3.358 `thm_ordinal_sum_zero` — a + 0 = a (Theorem)
+### 3.375 `thm_ordinal_sum_zero` — a + 0 = a (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_zero` (entry `3.358`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_zero` (entry `3.375`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈On)(OrdSum(a,∅)=a))`
 - **Schema of Types (Unicode):** `(∀(a∈On)(OrdSum([a@Class.Expression],∅)=[a@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (425 kernel proof nodes)`
@@ -4356,9 +4550,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `425 (expanded: 3838045022250)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_zero.html](../MKTD1/theorems/thm_ordinal_sum_zero.html)
 
-### 3.359 `thm_ordinal_zero_sum` — 0 + b = b (Theorem)
+### 3.376 `thm_ordinal_zero_sum` — 0 + b = b (Theorem)
 
-- **Identifier:** `thm_ordinal_zero_sum` (entry `3.359`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_zero_sum` (entry `3.376`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(b∈On)(OrdSum(∅,b)=b))`
 - **Schema of Types (Unicode):** `(∀(b∈On)(OrdSum(∅,[b@Class.Expression])=[b@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (4827 kernel proof nodes)`
@@ -4367,9 +4561,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `4827 (expanded: 3838045032229)`
 - **Standalone Certificate:** [proofs/thm_ordinal_zero_sum.html](../MKTD1/theorems/thm_ordinal_zero_sum.html)
 
-### 3.360 `thm_ordinal_sum_successor` — a + (b + 1) = (a + b) + 1 (Theorem)
+### 3.377 `thm_ordinal_sum_successor` — a + (b + 1) = (a + b) + 1 (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_successor` (entry `3.360`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_successor` (entry `3.377`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(OrdSum(a,(b∪{b}))=(OrdSum(a,b)∪{OrdSum(a,b)}))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(OrdSum([a@Class.Expression],([b@Class.Expression]∪{[b@Class.Expression]}))=(OrdSum([a@Class.Expression],[b@Class.Expression])∪{OrdSum([a@Class.Expression],[b@Class.Expression])}))))`
 - **Proof Term:** `PForaR_prf (...)  (9313 kernel proof nodes)`
@@ -4378,9 +4572,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `9313 (expanded: 17463154145319)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_successor.html](../MKTD1/theorems/thm_ordinal_sum_successor.html)
 
-### 3.361 `thm_ordinal_sum_one` — a + 1 is the successor of a (Theorem)
+### 3.378 `thm_ordinal_sum_one` — a + 1 is the successor of a (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_one` (entry `3.361`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_one` (entry `3.378`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈On)(OrdSum(a,(∅∪{∅}))=(a∪{a})))`
 - **Schema of Types (Unicode):** `(∀(a∈On)(OrdSum([a@Class.Expression],(∅∪{∅}))=([a@Class.Expression]∪{[a@Class.Expression]})))`
 - **Proof Term:** `PForaR_prf (...)  (2694 kernel proof nodes)`
@@ -4389,9 +4583,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `2694 (expanded: 21301199201360)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_one.html](../MKTD1/theorems/thm_ordinal_sum_one.html)
 
-### 3.362 `thm_ordinal_sum_limit` — a + b is the union of a + c over c < b, for a limit b > 0 (Theorem)
+### 3.379 `thm_ordinal_sum_limit` — a + b is the union of a + c over c < b, for a limit b > 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_limit` (entry `3.362`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_limit` (entry `3.379`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(LimitOrd(b)⟶((∅∈b)⟶(OrdSum(a,b)=⋃{y|∃(c∈b)(y=OrdSum(a,c))})))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(LimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶(OrdSum([a@Class.Expression],[b@Class.Expression])=⋃{[y@Class.Expression]|∃(c∈[b@Class.Expression])([y@Class.Expression]=OrdSum([a@Class.Expression],[c@Class.Expression]))})))))`
 - **Proof Term:** `PForaR_prf (...)  (5430 kernel proof nodes)`
@@ -4400,9 +4594,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `5430 (expanded: 11802051839659)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_limit.html](../MKTD1/theorems/thm_ordinal_sum_limit.html)
 
-### 3.363 `thm_ordinal_sum_right_monotone` — If b < c, then a + b < a + c (Theorem)
+### 3.380 `thm_ordinal_sum_right_monotone` — If b < c, then a + b < a + c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_right_monotone` (entry `3.363`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_right_monotone` (entry `3.380`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((b∈c)⟶(OrdSum(a,b)∈OrdSum(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(([b@Class.Expression]∈[c@Class.Expression])⟶(OrdSum([a@Class.Expression],[b@Class.Expression])∈OrdSum([a@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (176 kernel proof nodes)`
@@ -4411,9 +4605,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `176 (expanded: 1919022499646)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_right_monotone.html](../MKTD1/theorems/thm_ordinal_sum_right_monotone.html)
 
-### 3.364 `thm_ordinal_sum_reflects_order` — If a + b < a + c, then b < c (Theorem)
+### 3.381 `thm_ordinal_sum_reflects_order` — If a + b < a + c, then b < c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_reflects_order` (entry `3.364`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_reflects_order` (entry `3.381`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((OrdSum(a,b)∈OrdSum(a,c))⟶(b∈c))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶((OrdSum([a@Class.Expression],[b@Class.Expression])∈OrdSum([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]∈[c@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (3044 kernel proof nodes)`
@@ -4422,9 +4616,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `3044 (expanded: 2015001852606)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_reflects_order.html](../MKTD1/theorems/thm_ordinal_sum_reflects_order.html)
 
-### 3.365 `thm_ordinal_sum_left_cancellation` — If a + b = a + c, then b = c (Theorem)
+### 3.382 `thm_ordinal_sum_left_cancellation` — If a + b = a + c, then b = c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_left_cancellation` (entry `3.365`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_left_cancellation` (entry `3.382`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((OrdSum(a,b)=OrdSum(a,c))⟶(b=c))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶((OrdSum([a@Class.Expression],[b@Class.Expression])=OrdSum([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]=[c@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (1060 kernel proof nodes)`
@@ -4433,9 +4627,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1060 (expanded: 3838045019195)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_left_cancellation.html](../MKTD1/theorems/thm_ordinal_sum_left_cancellation.html)
 
-### 3.366 `thm_ordinal_sum_left_monotone` — If a <= b, then a + c <= b + c (Theorem)
+### 3.383 `thm_ordinal_sum_left_monotone` — If a <= b, then a + c <= b + c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_left_monotone` (entry `3.366`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_left_monotone` (entry `3.383`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((a⊆b)⟶(OrdSum(a,c)⊆OrdSum(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶(OrdSum([a@Class.Expression],[c@Class.Expression])⊆OrdSum([b@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (6529 kernel proof nodes)`
@@ -4444,9 +4638,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `6529 (expanded: 9883029310543)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_left_monotone.html](../MKTD1/theorems/thm_ordinal_sum_left_monotone.html)
 
-### 3.367 `thm_ordinal_sum_contains_left` — a <= a + b (Theorem)
+### 3.384 `thm_ordinal_sum_contains_left` — a <= a + b (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_contains_left` (entry `3.367`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_contains_left` (entry `3.384`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(a⊆OrdSum(a,b))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶([a@Class.Expression]⊆OrdSum([a@Class.Expression],[b@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (108 kernel proof nodes)`
@@ -4455,9 +4649,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `108 (expanded: 1919022499578)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_left.html](../MKTD1/theorems/thm_ordinal_sum_contains_left.html)
 
-### 3.368 `thm_ordinal_sum_contains_right` — b <= a + b (Theorem)
+### 3.385 `thm_ordinal_sum_contains_right` — b <= a + b (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_contains_right` (entry `3.368`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_contains_right` (entry `3.385`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(b⊆OrdSum(a,b))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶([b@Class.Expression]⊆OrdSum([a@Class.Expression],[b@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (5267 kernel proof nodes)`
@@ -4466,9 +4660,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `5267 (expanded: 5949012049071)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_right.html](../MKTD1/theorems/thm_ordinal_sum_contains_right.html)
 
-### 3.369 `thm_ordinal_sum_associative` — (a + b) + c = a + (b + c) (Theorem)
+### 3.386 `thm_ordinal_sum_associative` — (a + b) + c = a + (b + c) (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_associative` (entry `3.369`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_associative` (entry `3.386`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶(OrdSum(OrdSum(a,b),c)=OrdSum(a,OrdSum(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(OrdSum(OrdSum([a@Class.Expression],[b@Class.Expression]),[c@Class.Expression])=OrdSum([a@Class.Expression],OrdSum([b@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (13276 kernel proof nodes)`
@@ -4477,9 +4671,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `13276 (expanded: 27634100169753)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_associative.html](../MKTD1/theorems/thm_ordinal_sum_associative.html)
 
-### 3.370 `thm_ordinal_sum_is_limit` — a + b is a limit if b > 0 is a limit (Theorem)
+### 3.387 `thm_ordinal_sum_is_limit` — a + b is a limit if b > 0 is a limit (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_is_limit` (entry `3.370`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_is_limit` (entry `3.387`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(LimitOrd(b)⟶((∅∈b)⟶LimitOrd(OrdSum(a,b))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(LimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶LimitOrd(OrdSum([a@Class.Expression],[b@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (6073 kernel proof nodes)`
@@ -4488,9 +4682,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `6073 (expanded: 38860318554794)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_is_limit.html](../MKTD1/theorems/thm_ordinal_sum_is_limit.html)
 
-### 3.371 `thm_ordinal_subtraction` — If a <= b, then a + c = b for some ordinal c (Theorem)
+### 3.388 `thm_ordinal_subtraction` — If a <= b, then a + c = b for some ordinal c (Theorem)
 
-- **Identifier:** `thm_ordinal_subtraction` (entry `3.371`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_subtraction` (entry `3.388`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶((a⊆b)⟶∃(c∈On)(OrdSum(a,c)=b))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶∃(c∈On)(OrdSum([a@Class.Expression],[c@Class.Expression])=[b@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (717 kernel proof nodes)`
@@ -4499,9 +4693,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `717 (expanded: 7964006829332)`
 - **Standalone Certificate:** [proofs/thm_ordinal_subtraction.html](../MKTD1/theorems/thm_ordinal_subtraction.html)
 
-### 3.372 `thm_ordinal_product_in_on` — The product of two ordinals is an ordinal (Theorem)
+### 3.389 `thm_ordinal_product_in_on` — The product of two ordinals is an ordinal (Theorem)
 
-- **Identifier:** `thm_ordinal_product_in_on` (entry `3.372`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_in_on` (entry `3.389`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(OrdProd(a,b)∈On)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(OrdProd([a@Class.Expression],[b@Class.Expression])∈On)))`
 - **Proof Term:** `PForaR_prf (...)  (658 kernel proof nodes)`
@@ -4510,9 +4704,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `658 (expanded: 383887613271)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_in_on.html](../MKTD1/theorems/thm_ordinal_product_in_on.html)
 
-### 3.373 `thm_ordinal_product_one_step` — The members of a b: the members of a c + a for c < b (Theorem)
+### 3.390 `thm_ordinal_product_one_step` — The members of a b: the members of a c + a for c < b (Theorem)
 
-- **Identifier:** `thm_ordinal_product_one_step` (entry `3.373`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_one_step` (entry `3.390`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶∀(z:Class)((z∈OrdProd(a,b))⟷((z∈∅)∨∃(c∈b)(z∈OrdSum(OrdProd(a,c),a))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdProd([a@Class.Expression],[b@Class.Expression]))⟷(([z@Class.Expression]∈∅)∨∃(c∈[b@Class.Expression])([z@Class.Expression]∈OrdSum(OrdProd([a@Class.Expression],[c@Class.Expression]),[a@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (2891 kernel proof nodes)`
@@ -4521,9 +4715,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `2891 (expanded: 2494585180357)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_one_step.html](../MKTD1/theorems/thm_ordinal_product_one_step.html)
 
-### 3.374 `thm_ordinal_product_members` — The members of a b: a c + r for c < b and r < a (Theorem)
+### 3.391 `thm_ordinal_product_members` — The members of a b: a c + r for c < b and r < a (Theorem)
 
-- **Identifier:** `thm_ordinal_product_members` (entry `3.374`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_members` (entry `3.391`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶∀(z:Class)((z∈OrdProd(a,b))⟷(∃(c∈b)(∃(r∈a)(z=OrdSum(OrdProd(a,c),r)))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdProd([a@Class.Expression],[b@Class.Expression]))⟷(∃(c∈[b@Class.Expression])(∃(r∈[a@Class.Expression])([z@Class.Expression]=OrdSum(OrdProd([a@Class.Expression],[c@Class.Expression]),[r@Class.Expression])))))))`
 - **Proof Term:** `PForaR_prf (...)  (4329 kernel proof nodes)`
@@ -4532,9 +4726,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `4329 (expanded: 9594990597166)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_members.html](../MKTD1/theorems/thm_ordinal_product_members.html)
 
-### 3.375 `thm_ordinal_product_zero` — a 0 = 0 (Theorem)
+### 3.392 `thm_ordinal_product_zero` — a 0 = 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_product_zero` (entry `3.375`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_zero` (entry `3.392`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈On)(OrdProd(a,∅)=∅))`
 - **Schema of Types (Unicode):** `(∀(a∈On)(OrdProd([a@Class.Expression],∅)=∅))`
 - **Proof Term:** `PForaR_prf (...)  (484 kernel proof nodes)`
@@ -4543,9 +4737,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `484 (expanded: 9594990609252)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_zero.html](../MKTD1/theorems/thm_ordinal_product_zero.html)
 
-### 3.376 `thm_ordinal_zero_product` — 0 a = 0 (Theorem)
+### 3.393 `thm_ordinal_zero_product` — 0 a = 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_zero_product` (entry `3.376`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_zero_product` (entry `3.393`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈On)(OrdProd(∅,a)=∅))`
 - **Schema of Types (Unicode):** `(∀(a∈On)(OrdProd(∅,[a@Class.Expression])=∅))`
 - **Proof Term:** `PForaR_prf (...)  (483 kernel proof nodes)`
@@ -4554,9 +4748,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `483 (expanded: 9594990609251)`
 - **Standalone Certificate:** [proofs/thm_ordinal_zero_product.html](../MKTD1/theorems/thm_ordinal_zero_product.html)
 
-### 3.377 `thm_ordinal_product_successor` — a (b + 1) = a b + a (Theorem)
+### 3.394 `thm_ordinal_product_successor` — a (b + 1) = a b + a (Theorem)
 
-- **Identifier:** `thm_ordinal_product_successor` (entry `3.377`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_successor` (entry `3.394`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(OrdProd(a,(b∪{b}))=OrdSum(OrdProd(a,b),a))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(OrdProd([a@Class.Expression],([b@Class.Expression]∪{[b@Class.Expression]}))=OrdSum(OrdProd([a@Class.Expression],[b@Class.Expression]),[a@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (7195 kernel proof nodes)`
@@ -4565,9 +4759,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `7195 (expanded: 54883712345929)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_successor.html](../MKTD1/theorems/thm_ordinal_product_successor.html)
 
-### 3.378 `thm_ordinal_product_one` — a 1 = a (Theorem)
+### 3.395 `thm_ordinal_product_one` — a 1 = a (Theorem)
 
-- **Identifier:** `thm_ordinal_product_one` (entry `3.378`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_one` (entry `3.395`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈On)(OrdProd(a,(∅∪{∅}))=a))`
 - **Schema of Types (Unicode):** `(∀(a∈On)(OrdProd([a@Class.Expression],(∅∪{∅}))=[a@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (3182 kernel proof nodes)`
@@ -4576,9 +4770,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `3182 (expanded: 68316755073100)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_one.html](../MKTD1/theorems/thm_ordinal_product_one.html)
 
-### 3.379 `thm_ordinal_one_product` — 1 b = b (Theorem)
+### 3.396 `thm_ordinal_one_product` — 1 b = b (Theorem)
 
-- **Identifier:** `thm_ordinal_one_product` (entry `3.379`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_one_product` (entry `3.396`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(b∈On)(OrdProd((∅∪{∅}),b)=b))`
 - **Schema of Types (Unicode):** `(∀(b∈On)(OrdProd((∅∪{∅}),[b@Class.Expression])=[b@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (10972 kernel proof nodes)`
@@ -4587,9 +4781,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `10972 (expanded: 27633853670288)`
 - **Standalone Certificate:** [proofs/thm_ordinal_one_product.html](../MKTD1/theorems/thm_ordinal_one_product.html)
 
-### 3.380 `thm_ordinal_product_limit` — a b is the union of a c over c < b, for a limit b (Theorem)
+### 3.397 `thm_ordinal_product_limit` — a b is the union of a c over c < b, for a limit b (Theorem)
 
-- **Identifier:** `thm_ordinal_product_limit` (entry `3.380`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_limit` (entry `3.397`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(LimitOrd(b)⟶(OrdProd(a,b)=⋃{y|∃(c∈b)(y=OrdProd(a,c))}))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(LimitOrd([b@Class.Expression])⟶(OrdProd([a@Class.Expression],[b@Class.Expression])=⋃{[y@Class.Expression]|∃(c∈[b@Class.Expression])([y@Class.Expression]=OrdProd([a@Class.Expression],[c@Class.Expression]))}))))`
 - **Proof Term:** `PForaR_prf (...)  (4505 kernel proof nodes)`
@@ -4598,9 +4792,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `4505 (expanded: 48358840637058)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_limit.html](../MKTD1/theorems/thm_ordinal_product_limit.html)
 
-### 3.381 `thm_ordinal_product_right_monotone` — If a > 0 and b < c, then a b < a c (Theorem)
+### 3.398 `thm_ordinal_product_right_monotone` — If a > 0 and b < c, then a b < a c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_right_monotone` (entry `3.381`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_right_monotone` (entry `3.398`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((∅∈a)⟶((b∈c)⟶(OrdProd(a,b)∈OrdProd(a,c))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶((∅∈[a@Class.Expression])⟶(([b@Class.Expression]∈[c@Class.Expression])⟶(OrdProd([a@Class.Expression],[b@Class.Expression])∈OrdProd([a@Class.Expression],[c@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (382 kernel proof nodes)`
@@ -4609,9 +4803,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `382 (expanded: 13816923233310)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_right_monotone.html](../MKTD1/theorems/thm_ordinal_product_right_monotone.html)
 
-### 3.382 `thm_ordinal_product_right_weakly_monotone` — If b <= c, then a b <= a c (Theorem)
+### 3.399 `thm_ordinal_product_right_weakly_monotone` — If b <= c, then a b <= a c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_right_weakly_monotone` (entry `3.382`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_right_weakly_monotone` (entry `3.399`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((b⊆c)⟶(OrdProd(a,b)⊆OrdProd(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(([b@Class.Expression]⊆[c@Class.Expression])⟶(OrdProd([a@Class.Expression],[b@Class.Expression])⊆OrdProd([a@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (592 kernel proof nodes)`
@@ -4620,9 +4814,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `592 (expanded: 19189981195166)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_right_weakly_monotone.html](../MKTD1/theorems/thm_ordinal_product_right_weakly_monotone.html)
 
-### 3.383 `thm_ordinal_product_left_monotone` — If a <= b, then a c <= b c (Theorem)
+### 3.400 `thm_ordinal_product_left_monotone` — If a <= b, then a c <= b c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_left_monotone` (entry `3.383`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_left_monotone` (entry `3.400`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((a⊆b)⟶(OrdProd(a,c)⊆OrdProd(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶(OrdProd([a@Class.Expression],[c@Class.Expression])⊆OrdProd([b@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (7327 kernel proof nodes)`
@@ -4631,9 +4825,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `7327 (expanded: 50278402061641)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_left_monotone.html](../MKTD1/theorems/thm_ordinal_product_left_monotone.html)
 
-### 3.384 `thm_ordinal_product_left_cancellation` — If a > 0 and a b = a c, then b = c (Theorem)
+### 3.401 `thm_ordinal_product_left_cancellation` — If a > 0 and a b = a c, then b = c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_left_cancellation` (entry `3.384`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_left_cancellation` (entry `3.401`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((∅∈a)⟶((OrdProd(a,b)=OrdProd(a,c))⟶(b=c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶((∅∈[a@Class.Expression])⟶((OrdProd([a@Class.Expression],[b@Class.Expression])=OrdProd([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]=[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (927 kernel proof nodes)`
@@ -4642,9 +4836,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `927 (expanded: 27633846486740)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_left_cancellation.html](../MKTD1/theorems/thm_ordinal_product_left_cancellation.html)
 
-### 3.385 `thm_ordinal_product_contains_right` — If a > 0, then b <= a b (Theorem)
+### 3.402 `thm_ordinal_product_contains_right` — If a > 0, then b <= a b (Theorem)
 
-- **Identifier:** `thm_ordinal_product_contains_right` (entry `3.385`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_contains_right` (entry `3.402`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶((∅∈a)⟶(b⊆OrdProd(a,b)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶((∅∈[a@Class.Expression])⟶([b@Class.Expression]⊆OrdProd([a@Class.Expression],[b@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (6258 kernel proof nodes)`
@@ -4653,9 +4847,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `6258 (expanded: 42218544959875)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_contains_right.html](../MKTD1/theorems/thm_ordinal_product_contains_right.html)
 
-### 3.386 `thm_ordinal_product_distributive` — a (b + c) = a b + a c (Theorem)
+### 3.403 `thm_ordinal_product_distributive` — a (b + c) = a b + a c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_distributive` (entry `3.386`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_distributive` (entry `3.403`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶(OrdProd(a,OrdSum(b,c))=OrdSum(OrdProd(a,b),OrdProd(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(OrdProd([a@Class.Expression],OrdSum([b@Class.Expression],[c@Class.Expression]))=OrdSum(OrdProd([a@Class.Expression],[b@Class.Expression]),OrdProd([a@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (23064 kernel proof nodes)`
@@ -4664,9 +4858,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `23064 (expanded: 138074112656522)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_distributive.html](../MKTD1/theorems/thm_ordinal_product_distributive.html)
 
-### 3.387 `thm_ordinal_product_associative` — (a b) c = a (b c) (Theorem)
+### 3.404 `thm_ordinal_product_associative` — (a b) c = a (b c) (Theorem)
 
-- **Identifier:** `thm_ordinal_product_associative` (entry `3.387`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_associative` (entry `3.404`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶(OrdProd(OrdProd(a,b),c)=OrdProd(a,OrdProd(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(OrdProd(OrdProd([a@Class.Expression],[b@Class.Expression]),[c@Class.Expression])=OrdProd([a@Class.Expression],OrdProd([b@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (27848 kernel proof nodes)`
@@ -4675,9 +4869,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `27848 (expanded: 412783080301425)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_associative.html](../MKTD1/theorems/thm_ordinal_product_associative.html)
 
-### 3.388 `thm_ordinal_product_is_limit` — a b is a limit if b is a limit (Theorem)
+### 3.405 `thm_ordinal_product_is_limit` — a b is a limit if b is a limit (Theorem)
 
-- **Identifier:** `thm_ordinal_product_is_limit` (entry `3.388`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_is_limit` (entry `3.405`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(LimitOrd(b)⟶LimitOrd(OrdProd(a,b)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(LimitOrd([b@Class.Expression])⟶LimitOrd(OrdProd([a@Class.Expression],[b@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (8918 kernel proof nodes)`
@@ -4686,9 +4880,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `8918 (expanded: 81750170385109)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_is_limit.html](../MKTD1/theorems/thm_ordinal_product_is_limit.html)
 
-### 3.389 `thm_ordinal_division` — Division with remainder: b = a q + r with r < a (Theorem)
+### 3.406 `thm_ordinal_division` — Division with remainder: b = a q + r with r < a (Theorem)
 
-- **Identifier:** `thm_ordinal_division` (entry `3.389`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_division` (entry `3.406`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶((∅∈a)⟶∃(q∈On)(∃(r∈a)(b=OrdSum(OrdProd(a,q),r))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶((∅∈[a@Class.Expression])⟶∃(q∈On)(∃(r∈[a@Class.Expression])([b@Class.Expression]=OrdSum(OrdProd([a@Class.Expression],[q@Class.Expression]),[r@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (3871 kernel proof nodes)`
@@ -4697,9 +4891,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `3871 (expanded: 94032080587493)`
 - **Standalone Certificate:** [proofs/thm_ordinal_division.html](../MKTD1/theorems/thm_ordinal_division.html)
 
-### 3.390 `thm_ordinal_division_unique` — Quotient and remainder are unique (Theorem)
+### 3.407 `thm_ordinal_division_unique` — Quotient and remainder are unique (Theorem)
 
-- **Identifier:** `thm_ordinal_division_unique` (entry `3.390`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_division_unique` (entry `3.407`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶∀(r:Class)∀(s:Class)((((r∈a)∧(s∈a))∧(OrdSum(OrdProd(a,b),r)=OrdSum(OrdProd(a,c),s)))⟶((b=c)∧(r=s)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶∀([r@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])(((([r@Class.Expression]∈[a@Class.Expression])∧([s@Class.Expression]∈[a@Class.Expression]))∧(OrdSum(OrdProd([a@Class.Expression],[b@Class.Expression]),[r@Class.Expression])=OrdSum(OrdProd([a@Class.Expression],[c@Class.Expression]),[s@Class.Expression])))⟶(([b@Class.Expression]=[c@Class.Expression])∧([r@Class.Expression]=[s@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (5067 kernel proof nodes)`
@@ -4708,9 +4902,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `5067 (expanded: 28017763058092)`
 - **Standalone Certificate:** [proofs/thm_ordinal_division_unique.html](../MKTD1/theorems/thm_ordinal_division_unique.html)
 
-### 3.391 `thm_ordinal_power_in_on` — The power of two ordinals is an ordinal (Theorem)
+### 3.408 `thm_ordinal_power_in_on` — The power of two ordinals is an ordinal (Theorem)
 
-- **Identifier:** `thm_ordinal_power_in_on` (entry `3.391`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_in_on` (entry `3.408`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(OrdPow(a,b)∈On)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(OrdPow([a@Class.Expression],[b@Class.Expression])∈On)))`
 - **Proof Term:** `PForaR_prf (...)  (692 kernel proof nodes)`
@@ -4719,9 +4913,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `692 (expanded: 1247637217031)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_in_on.html](../MKTD1/theorems/thm_ordinal_power_in_on.html)
 
-### 3.392 `thm_ordinal_power_one_step` — The members of a^b: 0 and the members of a^c a for c < b (Theorem)
+### 3.409 `thm_ordinal_power_one_step` — The members of a^b: 0 and the members of a^c a for c < b (Theorem)
 
-- **Identifier:** `thm_ordinal_power_one_step` (entry `3.392`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_one_step` (entry `3.409`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶∀(z:Class)((z∈OrdPow(a,b))⟷((z∈(∅∪{∅}))∨∃(c∈b)(z∈OrdProd(OrdPow(a,c),a))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdPow([a@Class.Expression],[b@Class.Expression]))⟷(([z@Class.Expression]∈(∅∪{∅}))∨∃(c∈[b@Class.Expression])([z@Class.Expression]∈OrdProd(OrdPow([a@Class.Expression],[c@Class.Expression]),[a@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (2959 kernel proof nodes)`
@@ -4730,9 +4924,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `2959 (expanded: 7101252074727)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_one_step.html](../MKTD1/theorems/thm_ordinal_power_one_step.html)
 
-### 3.393 `thm_ordinal_power_zero` — a^0 = 1 (Theorem)
+### 3.410 `thm_ordinal_power_zero` — a^0 = 1 (Theorem)
 
-- **Identifier:** `thm_ordinal_power_zero` (entry `3.393`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_zero` (entry `3.410`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈On)(OrdPow(a,∅)=(∅∪{∅})))`
 - **Schema of Types (Unicode):** `(∀(a∈On)(OrdPow([a@Class.Expression],∅)=(∅∪{∅})))`
 - **Proof Term:** `PForaR_prf (...)  (425 kernel proof nodes)`
@@ -4741,9 +4935,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `425 (expanded: 14202504172762)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_zero.html](../MKTD1/theorems/thm_ordinal_power_zero.html)
 
-### 3.394 `thm_ordinal_power_successor` — If a > 0, then a^(b + 1) = a^b a (Theorem)
+### 3.411 `thm_ordinal_power_successor` — If a > 0, then a^(b + 1) = a^b a (Theorem)
 
-- **Identifier:** `thm_ordinal_power_successor` (entry `3.394`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_successor` (entry `3.411`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶((∅∈a)⟶(OrdPow(a,(b∪{b}))=OrdProd(OrdPow(a,b),a)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶((∅∈[a@Class.Expression])⟶(OrdPow([a@Class.Expression],([b@Class.Expression]∪{[b@Class.Expression]}))=OrdProd(OrdPow([a@Class.Expression],[b@Class.Expression]),[a@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (9249 kernel proof nodes)`
@@ -4752,9 +4946,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `9249 (expanded: 145561918083099)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_successor.html](../MKTD1/theorems/thm_ordinal_power_successor.html)
 
-### 3.395 `thm_ordinal_power_one` — If a > 0, then a^1 = a (Theorem)
+### 3.412 `thm_ordinal_power_one` — If a > 0, then a^1 = a (Theorem)
 
-- **Identifier:** `thm_ordinal_power_one` (entry `3.395`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_one` (entry `3.412`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈On)((∅∈a)⟶(OrdPow(a,(∅∪{∅}))=a)))`
 - **Schema of Types (Unicode):** `(∀(a∈On)((∅∈[a@Class.Expression])⟶(OrdPow([a@Class.Expression],(∅∪{∅}))=[a@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (3191 kernel proof nodes)`
@@ -4763,9 +4957,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `3191 (expanded: 187398297851076)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_one.html](../MKTD1/theorems/thm_ordinal_power_one.html)
 
-### 3.396 `thm_ordinal_one_power` — 1^b = 1 (Theorem)
+### 3.413 `thm_ordinal_one_power` — 1^b = 1 (Theorem)
 
-- **Identifier:** `thm_ordinal_one_power` (entry `3.396`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_one_power` (entry `3.413`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(b∈On)(OrdPow((∅∪{∅}),b)=(∅∪{∅})))`
 - **Schema of Types (Unicode):** `(∀(b∈On)(OrdPow((∅∪{∅}),[b@Class.Expression])=(∅∪{∅})))`
 - **Proof Term:** `PForaR_prf (...)  (4114 kernel proof nodes)`
@@ -4774,9 +4968,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `4114 (expanded: 83766896517888)`
 - **Standalone Certificate:** [proofs/thm_ordinal_one_power.html](../MKTD1/theorems/thm_ordinal_one_power.html)
 
-### 3.397 `thm_ordinal_power_limit` — a^b is the union of a^c over c < b, for a limit b > 0 (Theorem)
+### 3.414 `thm_ordinal_power_limit` — a^b is the union of a^c over c < b, for a limit b > 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_power_limit` (entry `3.397`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_limit` (entry `3.414`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(LimitOrd(b)⟶((∅∈b)⟶(OrdPow(a,b)=⋃{y|∃(c∈b)(y=OrdPow(a,c))})))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(LimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶(OrdPow([a@Class.Expression],[b@Class.Expression])=⋃{[y@Class.Expression]|∃(c∈[b@Class.Expression])([y@Class.Expression]=OrdPow([a@Class.Expression],[c@Class.Expression]))})))))`
 - **Proof Term:** `PForaR_prf (...)  (4744 kernel proof nodes)`
@@ -4785,9 +4979,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `4744 (expanded: 59305291092859)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_limit.html](../MKTD1/theorems/thm_ordinal_power_limit.html)
 
-### 3.398 `thm_ordinal_power_right_weakly_monotone` — If b <= c, then a^b <= a^c (Theorem)
+### 3.415 `thm_ordinal_power_right_weakly_monotone` — If b <= c, then a^b <= a^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_right_weakly_monotone` (entry `3.398`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_right_weakly_monotone` (entry `3.415`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((b⊆c)⟶(OrdPow(a,b)⊆OrdPow(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(([b@Class.Expression]⊆[c@Class.Expression])⟶(OrdPow([a@Class.Expression],[b@Class.Expression])⊆OrdPow([a@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (351 kernel proof nodes)`
@@ -4796,9 +4990,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `351 (expanded: 21303756224529)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_right_weakly_monotone.html](../MKTD1/theorems/thm_ordinal_power_right_weakly_monotone.html)
 
-### 3.399 `thm_ordinal_power_right_monotone` — If a > 1 and b < c, then a^b < a^c (Theorem)
+### 3.416 `thm_ordinal_power_right_monotone` — If a > 1 and b < c, then a^b < a^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_right_monotone` (entry `3.399`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_right_monotone` (entry `3.416`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶(((∅∪{∅})∈a)⟶((b∈c)⟶(OrdPow(a,b)∈OrdPow(a,c))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(((∅∪{∅})∈[a@Class.Expression])⟶(([b@Class.Expression]∈[c@Class.Expression])⟶(OrdPow([a@Class.Expression],[b@Class.Expression])∈OrdPow([a@Class.Expression],[c@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (1456 kernel proof nodes)`
@@ -4807,9 +5001,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `1456 (expanded: 98831456937604)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_right_monotone.html](../MKTD1/theorems/thm_ordinal_power_right_monotone.html)
 
-### 3.400 `thm_ordinal_power_left_monotone` — If a <= b, then a^c <= b^c (Theorem)
+### 3.417 `thm_ordinal_power_left_monotone` — If a <= b, then a^c <= b^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_left_monotone` (entry `3.400`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_left_monotone` (entry `3.417`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶((a⊆b)⟶(OrdPow(a,c)⊆OrdPow(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶(OrdPow([a@Class.Expression],[c@Class.Expression])⊆OrdPow([b@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (5013 kernel proof nodes)`
@@ -4818,9 +5012,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `5013 (expanded: 94515051144485)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_left_monotone.html](../MKTD1/theorems/thm_ordinal_power_left_monotone.html)
 
-### 3.401 `thm_ordinal_power_left_cancellation` — If a > 1 and a^b = a^c, then b = c (Theorem)
+### 3.418 `thm_ordinal_power_left_cancellation` — If a > 1 and a^b = a^c, then b = c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_left_cancellation` (entry `3.401`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_left_cancellation` (entry `3.418`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶(((∅∪{∅})∈a)⟶((OrdPow(a,b)=OrdPow(a,c))⟶(b=c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(((∅∪{∅})∈[a@Class.Expression])⟶((OrdPow([a@Class.Expression],[b@Class.Expression])=OrdPow([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]=[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (927 kernel proof nodes)`
@@ -4829,9 +5023,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `927 (expanded: 197662913895328)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_left_cancellation.html](../MKTD1/theorems/thm_ordinal_power_left_cancellation.html)
 
-### 3.402 `thm_ordinal_power_contains_exponent` — If a > 1, then b <= a^b (Theorem)
+### 3.419 `thm_ordinal_power_contains_exponent` — If a > 1, then b <= a^b (Theorem)
 
-- **Identifier:** `thm_ordinal_power_contains_exponent` (entry `3.402`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_contains_exponent` (entry `3.419`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(((∅∪{∅})∈a)⟶(b⊆OrdPow(a,b)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(((∅∪{∅})∈[a@Class.Expression])⟶([b@Class.Expression]⊆OrdPow([a@Class.Expression],[b@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (6258 kernel proof nodes)`
@@ -4840,9 +5034,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `6258 (expanded: 298989645280277)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_contains_exponent.html](../MKTD1/theorems/thm_ordinal_power_contains_exponent.html)
 
-### 3.403 `thm_ordinal_power_of_sum` — a^(b + c) = a^b a^c (Theorem)
+### 3.420 `thm_ordinal_power_of_sum` — a^(b + c) = a^b a^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_of_sum` (entry `3.403`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_of_sum` (entry `3.420`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶(OrdPow(a,OrdSum(b,c))=OrdProd(OrdPow(a,b),OrdPow(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(OrdPow([a@Class.Expression],OrdSum([b@Class.Expression],[c@Class.Expression]))=OrdProd(OrdPow([a@Class.Expression],[b@Class.Expression]),OrdPow([a@Class.Expression],[c@Class.Expression])))))`
 - **Proof Term:** `PForaR_prf (...)  (36352 kernel proof nodes)`
@@ -4851,9 +5045,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `36352 (expanded: 1106526128250967)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_of_sum.html](../MKTD1/theorems/thm_ordinal_power_of_sum.html)
 
-### 3.404 `thm_ordinal_power_of_product` — a^(b c) = (a^b)^c (Theorem)
+### 3.421 `thm_ordinal_power_of_product` — a^(b c) = (a^b)^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_of_product` (entry `3.404`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_of_product` (entry `3.421`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈On)∧(b∈On))∧(c∈On))⟶(OrdPow(a,OrdProd(b,c))=OrdPow(OrdPow(a,b),c))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))∧([c@Class.Expression]∈On))⟶(OrdPow([a@Class.Expression],OrdProd([b@Class.Expression],[c@Class.Expression]))=OrdPow(OrdPow([a@Class.Expression],[b@Class.Expression]),[c@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (26048 kernel proof nodes)`
@@ -4862,9 +5056,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `26048 (expanded: 2806041547944585)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_of_product.html](../MKTD1/theorems/thm_ordinal_power_of_product.html)
 
-### 3.405 `thm_ordinal_power_is_limit` — a^b is a limit if a > 1 and b > 0 is a limit (Theorem)
+### 3.422 `thm_ordinal_power_is_limit` — a^b is a limit if a > 1 and b > 0 is a limit (Theorem)
 
-- **Identifier:** `thm_ordinal_power_is_limit` (entry `3.405`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_is_limit` (entry `3.422`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈On)∧(b∈On))⟶(LimitOrd(b)⟶((∅∈b)⟶(((∅∪{∅})∈a)⟶LimitOrd(OrdPow(a,b)))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈On)∧([b@Class.Expression]∈On))⟶(LimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶(((∅∪{∅})∈[a@Class.Expression])⟶LimitOrd(OrdPow([a@Class.Expression],[b@Class.Expression])))))))`
 - **Proof Term:** `PForaR_prf (...)  (9625 kernel proof nodes)`
@@ -4873,9 +5067,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `9625 (expanded: 444171526487630)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_is_limit.html](../MKTD1/theorems/thm_ordinal_power_is_limit.html)
 
-### 3.406 `thm_class_injects_into_sum` — A injects into A + B (Theorem)
+### 3.423 `thm_class_injects_into_sum` — A injects into A + B (Theorem)
 
-- **Identifier:** `thm_class_injects_into_sum` (entry `3.406`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_injects_into_sum` (entry `3.423`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(A≼ClassSum(A,B)))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])([A@Class.Expression]≼ClassSum([A@Class.Expression],[B@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (31686 kernel proof nodes)`
@@ -4884,9 +5078,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `31686 (expanded: 169066660)`
 - **Standalone Certificate:** [proofs/thm_class_injects_into_sum.html](../MKTD1/theorems/thm_class_injects_into_sum.html)
 
-### 3.407 `thm_union_injects_into_sum` — The union of two classes injects into their disjoint sum (Theorem)
+### 3.424 `thm_union_injects_into_sum` — The union of two classes injects into their disjoint sum (Theorem)
 
-- **Identifier:** `thm_union_injects_into_sum` (entry `3.407`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_union_injects_into_sum` (entry `3.424`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A∪B)≼ClassSum(A,B)))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]∪[B@Class.Expression])≼ClassSum([A@Class.Expression],[B@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (41696 kernel proof nodes)`
@@ -4895,9 +5089,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `41696 (expanded: 183517742)`
 - **Standalone Certificate:** [proofs/thm_union_injects_into_sum.html](../MKTD1/theorems/thm_union_injects_into_sum.html)
 
-### 3.408 `thm_class_product_distributive` — Multiplication of cardinalities distributes over addition (Theorem)
+### 3.425 `thm_class_product_distributive` — Multiplication of cardinalities distributes over addition (Theorem)
 
-- **Identifier:** `thm_class_product_distributive` (entry `3.408`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_distributive` (entry `3.425`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)(|ClassProduct(A,ClassSum(B,C))|=|ClassSum(ClassProduct(A,B),ClassProduct(A,C))|))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])(|ClassProduct([A@Class.Expression],ClassSum([B@Class.Expression],[C@Class.Expression]))|=|ClassSum(ClassProduct([A@Class.Expression],[B@Class.Expression]),ClassProduct([A@Class.Expression],[C@Class.Expression]))|))`
 - **Proof Term:** `PForaR_prf (...)  (122 kernel proof nodes)`
@@ -4906,9 +5100,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `122 (expanded: 1185010104)`
 - **Standalone Certificate:** [proofs/thm_class_product_distributive.html](../MKTD1/theorems/thm_class_product_distributive.html)
 
-### 3.409 `thm_universal_class_is_tight` — The universal class is tight (Theorem)
+### 3.426 `thm_universal_class_is_tight` — The universal class is tight (Theorem)
 
-- **Identifier:** `thm_universal_class_is_tight` (entry `3.409`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_universal_class_is_tight` (entry `3.426`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `Tight(V)`
 - **Schema of Types (Unicode):** `Tight(V)`
 - **Proof Term:** `PAlias_prf ("bwd") (...)  (3019 kernel proof nodes)`
@@ -4917,9 +5111,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `3019 (expanded: 192936397629)`
 - **Standalone Certificate:** [proofs/thm_universal_class_is_tight.html](../MKTD1/theorems/thm_universal_class_is_tight.html)
 
-### 3.410 `thm_m_bisimulation` — Coinduction: a bisimulation on an M-type relates only equal trees (Theorem)
+### 3.427 `thm_m_bisimulation` — Coinduction: a bisimulation on an M-type relates only equal trees (Theorem)
 
-- **Identifier:** `thm_m_bisimulation` (entry `3.410`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_bisimulation` (entry `3.427`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(R:Class)((∀(t:Class)∀(u:Class)(((t,u)∈R)⟶((t∈MType(F))∧((u∈MType(F))∧((t(∅)=u(∅))∧∀(b∈F(t(∅)))((MTail(t,(t(∅),b)),MTail(u,(u(∅),b)))∈R))))))⟶∀(t:Class)∀(u:Class)(((t,u)∈R)⟶(t=u))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])((∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])⟶(([t@Class.Expression]∈MType([F@Class.Expression]))∧(([u@Class.Expression]∈MType([F@Class.Expression]))∧(([t@Class.Expression](∅)=[u@Class.Expression](∅))∧∀(b∈[F@Class.Expression]([t@Class.Expression](∅)))((MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression])),MTail([u@Class.Expression],([u@Class.Expression](∅),[b@Class.Expression])))∈[R@Class.Expression]))))))⟶∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])⟶([t@Class.Expression]=[u@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (54597 kernel proof nodes)`
@@ -4928,9 +5122,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `54597 (expanded: 114505681)`
 - **Standalone Certificate:** [proofs/thm_m_bisimulation.html](../MKTD1/theorems/thm_m_bisimulation.html)
 
-### 3.411 `def_m_coalgebra_hom` — Coalgebra homomorphism into an M-type (Definition)
+### 3.428 `def_m_coalgebra_hom` — Coalgebra homomorphism into an M-type (Definition)
 
-- **Identifier:** `def_m_coalgebra_hom` (entry `3.411`, kind: `Definition`, status: `Definitional (Kernel AST)`)
+- **Identifier:** `def_m_coalgebra_hom` (entry `3.428`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(F:Class)∀(X:Class)∀(a:Class)∀(s:Class)∀(H:Class)(MCoalgHom(F,X,a,s,H)⟷(∀(x∈X)((H(x)∈MType(F))∧((H(x)(∅)=a(x))∧∀(b∈F(a(x)))((s(x)(b)∈X)∧(MTail(H(x),(a(x),b))=H(s(x)(b)))))))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])(MCoalgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[s@Class.Expression],[H@Class.Expression])⟷(∀(x∈[X@Class.Expression])(([H@Class.Expression]([x@Class.Expression])∈MType([F@Class.Expression]))∧(([H@Class.Expression]([x@Class.Expression])(∅)=[a@Class.Expression]([x@Class.Expression]))∧∀(b∈[F@Class.Expression]([a@Class.Expression]([x@Class.Expression])))(([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])∈[X@Class.Expression])∧(MTail([H@Class.Expression]([x@Class.Expression]),([a@Class.Expression]([x@Class.Expression]),[b@Class.Expression]))=[H@Class.Expression]([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])))))))))`
 - **Proof Term:** `PKernelDef_prf ("def_m_coalgebra_hom")  (1 kernel proof node)`
@@ -4940,9 +5134,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Conservative definition (def_m_coalgebra_hom, PKernelDef_prf): MCoalgHom(F, X, a, s, H) holds iff H maps every state x in X to an M-tree in MType(F) with root label a(x) and branch subtrees H(s(x)(b)). Used in thm_m_corecursion_unique.
 - **Standalone Certificate:** [proofs/def_m_coalgebra_hom.html](../MKTD1/definitions/def_m_coalgebra_hom.html)
 
-### 3.412 `thm_m_corecursion` — Existence of corecursion into an M-type whose fibres are sets (Theorem)
+### 3.429 `thm_m_corecursion` — Existence of corecursion into an M-type whose fibres are sets (Theorem)
 
-- **Identifier:** `thm_m_corecursion` (entry `3.412`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_corecursion` (entry `3.429`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(X:Class)∀(a:Class)∀(s:Class)(((F set-valued)∧∀(x∈X)((a(x)∈Dom(F))∧∀(b∈F(a(x)))(s(x)(b)∈X)))⟶∃(H:Class)(((H class-function)∧(Dom(H)=X))∧MCoalgHom(F,X,a,s,H))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])((([F@Class.Expression] set-valued)∧∀(x∈[X@Class.Expression])(([a@Class.Expression]([x@Class.Expression])∈Dom([F@Class.Expression]))∧∀(b∈[F@Class.Expression]([a@Class.Expression]([x@Class.Expression])))([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])∈[X@Class.Expression])))⟶∃([H@Variable]:[Class@Type])((([H@Class.Expression] class-function)∧(Dom([H@Class.Expression])=[X@Class.Expression]))∧MCoalgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[s@Class.Expression],[H@Class.Expression]))))`
 - **Proof Term:** `PForaR_prf (...)  (48981129 kernel proof nodes)`
@@ -4951,9 +5145,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `48981129 (expanded: 127128934417)`
 - **Standalone Certificate:** [proofs/thm_m_corecursion.html](../MKTD1/theorems/thm_m_corecursion.html)
 
-### 3.413 `thm_m_corecursion_unique` — Uniqueness of corecursion into an M-type (Theorem)
+### 3.430 `thm_m_corecursion_unique` — Uniqueness of corecursion into an M-type (Theorem)
 
-- **Identifier:** `thm_m_corecursion_unique` (entry `3.413`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_corecursion_unique` (entry `3.430`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(X:Class)∀(a:Class)∀(s:Class)∀(H:Class)∀(G:Class)((MCoalgHom(F,X,a,s,H)∧MCoalgHom(F,X,a,s,G))⟶FamEqOver(H,G,X)))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([G@Variable]:[Class@Type])((MCoalgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[s@Class.Expression],[H@Class.Expression])∧MCoalgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[s@Class.Expression],[G@Class.Expression]))⟶FamEqOver([H@Class.Expression],[G@Class.Expression],[X@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (635 kernel proof nodes)`
@@ -4962,18 +5156,18 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `635 (expanded: 179368982)`
 - **Standalone Certificate:** [proofs/thm_m_corecursion_unique.html](../MKTD1/theorems/thm_m_corecursion_unique.html)
 
-### 3.414 `axm_pair_set` — “Pairing”(the unordered pair of two sets is a set) (Axiom)
+### 3.431 `axm_pair_set` — “Pairing”(the unordered pair of two sets is a set) (Axiom)
 
-- **Identifier:** `axm_pair_set` (entry `3.414`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Identifier:** `axm_pair_set` (entry `3.431`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(((A set)∧(B set))⟶({A,B} set)))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression] set)∧([B@Class.Expression] set))⟶({[A@Class.Expression],[B@Class.Expression]} set)))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PPairSetAx_prf`
 - **Kernel Note:** The kernel rule PairSetAx. The members of {A, B} are given by the definition of the unordered pair; this axiom gives its sethood.
 - **Standalone Certificate:** [proofs/axm_pair_set.html](../MKTD1/axioms/axm_pair_set.html)
 
-### 3.415 `thm_set1_singleton` — The ordinal one is the singleton of the empty set (Theorem)
+### 3.432 `thm_set1_singleton` — The ordinal one is the singleton of the empty set (Theorem)
 
-- **Identifier:** `thm_set1_singleton` (entry `3.415`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set1_singleton` (entry `3.432`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(set1={set0})`
 - **Schema of Types (Unicode):** `(set1={set0})`
 - **Proof Term:** `PAlias_prf ("use") (...)  (3088 kernel proof nodes)`
@@ -4982,9 +5176,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `3088 (expanded: 20354)`
 - **Standalone Certificate:** [proofs/thm_set1_singleton.html](../MKTD1/theorems/thm_set1_singleton.html)
 
-### 3.416 `thm_set2_pair` — The ordinal two is the pair of zero and one (Theorem)
+### 3.433 `thm_set2_pair` — The ordinal two is the pair of zero and one (Theorem)
 
-- **Identifier:** `thm_set2_pair` (entry `3.416`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set2_pair` (entry `3.433`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(set2={set0,set1})`
 - **Schema of Types (Unicode):** `(set2={set0,set1})`
 - **Proof Term:** `PAlias_prf ("use") (...)  (15183 kernel proof nodes)`
@@ -4993,9 +5187,9 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Prf Nodes:** `15183 (expanded: 71551)`
 - **Standalone Certificate:** [proofs/thm_set2_pair.html](../MKTD1/theorems/thm_set2_pair.html)
 
-### 3.417 `thm_numeral_tags_distinct` — The three Dunaev pair tags are pairwise distinct (Theorem)
+### 3.434 `thm_numeral_tags_distinct` — The three Dunaev pair tags are pairwise distinct (Theorem)
 
-- **Identifier:** `thm_numeral_tags_distinct` (entry `3.417`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_numeral_tags_distinct` (entry `3.434`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((¬(set0=set1))∧((¬(set0=set2))∧¬(set1=set2)))`
 - **Schema of Types (Unicode):** `((¬(set0=set1))∧((¬(set0=set2))∧¬(set1=set2)))`
 - **Proof Term:** `PAndR_prf (..., ...)  (37394 kernel proof nodes)`

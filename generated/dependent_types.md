@@ -16,7 +16,7 @@ Directly generated from `mktd1/main/all.ML` via `mktd1/library/order_dependent_t
 - **MKTD3-system JSON Database:** [MKTD3_library.json](MKTD3_library.json)
 - **Plain-Text Specification:** [MKTD1_entries.txt](MKTD1_entries.txt)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.417) (3.01-3.417)
+## 3. Set/Class-Theoretic Foundations (3.01-3.434) (3.01-3.434)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
