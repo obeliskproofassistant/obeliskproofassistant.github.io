@@ -44,9 +44,6 @@ async function unfoldProof(link) {
   proof.removeAttribute('id');
   const body = document.createElement('div');
   body.className = 'ol-proof-body';
-  // QED. and the proof stand under Proof.: the same margin as the row
-  const margin = / *$/.exec(row.previousSibling?.textContent ?? '')[0];
-  body.style.marginLeft = margin.length + 'ch';
   body.append(document.importNode(proof, true));
   const fold = document.createElement('button');
   fold.type = 'button';
@@ -54,7 +51,7 @@ async function unfoldProof(link) {
   fold.title = 'Fold the proof';
   const open = document.createElement('span');
   open.className = 'ol-proof';
-  open.append(fold, body, margin + 'QED.\n');
+  open.append(fold, body, 'QED.\n');
   fold.addEventListener('click', () => { open.replaceWith(row); link.focus(); });
   row.replaceWith(open);
   fold.focus();
@@ -76,11 +73,11 @@ document.addEventListener('click', event => {
 // text of the entry after the name, a second click folds it. Without this script, or with a modifier key,
 // the name is an ordinary link to the entry.
 document.addEventListener('click', event => {
-  const link = event.target.closest?.('pre a[href^="#"]');
+  const link = event.target.closest?.('.derivation a[href^="#"]');
   if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const id = link.getAttribute('href').slice(1);
   if (!/(^|--)f\d+$/.test(id)) return;
-  const text = document.getElementById(id)?.querySelector('pre');
+  const text = document.getElementById(id)?.querySelector('code');
   if (!text) return;
   event.preventDefault();
   if (link.nextElementSibling?.dataset.formula === id) {

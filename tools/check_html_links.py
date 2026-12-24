@@ -29,8 +29,8 @@ SKIP_DIRS = {".git", ".claude", "archive", "node_modules", "__pycache__"}
 SYSTEMS = ("MKTD1", "MKTD2", "MKTD3")
 # The machine-readable report of each system, next to its outline as a theory file in generated/.
 DATABASES = {"MKTD1": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3": "MKTD3_library.json"}
-# The first word of an outline row; a row starts its line or, for a lemma, is indented by four.
-ROW_RE = re.compile(r"(?:    )?(Sort|Var|Metavar|Param|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
+# The first word of an outline row, which starts its line.
+ROW_RE = re.compile(r"(Sort|Var|Metavar|Param|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
                     r"( Schema)? +(\S+)")
 SCROLL_RE = re.compile(r"\bscrollToText\(\s*(['\"])(.*?)\1\s*\)")
 
@@ -119,8 +119,8 @@ def outline_errors(path):
             destination = href if href.startswith("symbols/") else "symbols/"
         elif system == "MKTD1" and kind in ("Notation", "Judgement"):
             destination = f"symbols/{name}.html"
-        elif system == "MKTD1" and kind == "Rul" and name.startswith("P"):
-            # a constructor of the kernel's proof type; PInCtx_prf has a page name of its own
+        elif system == "MKTD1" and kind == "Rul" and not name.startswith("rul_"):
+            # a constructor of the kernel's proof type; that of InCtx has a page name of its own
             destination = href if href.startswith("proofs/rule_") else "proofs/rule_"
         elif system == "MKTD1":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
