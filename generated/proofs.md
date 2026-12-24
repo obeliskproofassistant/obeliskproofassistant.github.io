@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
 
-Agent-friendly Markdown edition of all 296 kernel theorems and inference rules in `MKTD1-system`.
+Agent-friendly Markdown edition of all 298 kernel theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD3-system Formulas-as-Types Markdown:** [MKTD3_library.md](MKTD3_library.md)
@@ -3310,13 +3310,35 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Kernel Note:** Kernel theorem thm_reduced_var_subst_laws, for arbitrary classes: the hit law (v = x) -> (SubstVar(t, x, v) = t), the miss law (~(v = x)) -> (SubstVar(t, x, v) = v), SubstVar(x, x, v) = v and SubstVar(a, x, x) = a.
 - **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](../MKTD1/theorems/thm_reduced_var_subst_laws.html)
 
-## 5. Incompleteness-Related Statements (5.01-5.27) (5.01-5.27)
+## 5. Incompleteness-Related Statements (5.01-5.29) (5.01-5.29)
 
 Formalized Löb's theorem and Gödel's second incompleteness theorem.
 
-### 5.26 `thm_loeb` — Löb's theorem (Theorem)
+### 5.26 `thm_code_of_no_self_member` — The code of a formula with a binder, written out (Theorem)
 
-- **Identifier:** `thm_loeb` (entry `5.26`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_code_of_no_self_member` (entry `5.26`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(Enc(‹∀(x:Class)¬(x∈x)›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))),opairK(Succ(Succ(∅)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅)))))))))))))))`
+- **Schema of Types (Unicode):** `(Enc(‹∀([x@Variable]:[Class@Type])¬([x@Class.Expression]∈[x@Class.Expression])›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))),opairK(Succ(Succ(∅)),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))),opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅)))))))))))))))`
+- **Proof Term:** `PAlias_prf ("use") (...)  (1686 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_enc_bot, axm_enc_forall, axm_comprehension_intro, axm_comprehension_elim, axm_enc_variable, axm_enc_neg, axm_enc_in`
+- **Definitions Used:** `def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_is_set`
+- **Kernel Prf Nodes:** `1686 (expanded: 660735)`
+- **Standalone Certificate:** [proofs/thm_code_of_no_self_member.html](../MKTD1/theorems/thm_code_of_no_self_member.html)
+
+### 5.27 `thm_code_of_no_self_member_is_formula_code` — The code of a formula with a binder is a member of FormulaCodes (Theorem)
+
+- **Identifier:** `thm_code_of_no_self_member_is_formula_code` (entry `5.27`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(Enc(‹∀(x:Class)¬(x∈x)›)∈FormulaCodes)`
+- **Schema of Types (Unicode):** `(Enc(‹∀([x@Variable]:[Class@Type])¬([x@Class.Expression]∈[x@Class.Expression])›)∈FormulaCodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (6230 kernel proof nodes)`
+- **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_enc_bot, axm_enc_forall, axm_comprehension_intro, axm_comprehension_elim, axm_enc_variable, axm_enc_neg, axm_enc_in, axm_pair_set, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
+- **Definitions Used:** `def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_is_set, def_syntax_closed, def_formula_codes, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_term_codes, def_argument_codes, def_variable_codes, def_name_closed, def_name_codes`
+- **Kernel Prf Nodes:** `6230 (expanded: 6764973926388409)`
+- **Standalone Certificate:** [proofs/thm_code_of_no_self_member_is_formula_code.html](../MKTD1/theorems/thm_code_of_no_self_member_is_formula_code.html)
+
+### 5.28 `thm_loeb` — Löb's theorem (Theorem)
+
+- **Identifier:** `thm_loeb` (entry `5.28`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢𝛗)⟶⟦𝛗⟧›)⟶(𝒯,[]⊢𝛗)›))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢[𝛗@Fm.Expression])⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝒯,[]⊢[𝛗@Fm.Expression])›))`
 - **Proof Term:** `PKernelDef_prf ("thm_loeb")  (1 kernel proof node)`
@@ -3326,9 +3348,9 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
-### 5.27 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
+### 5.29 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
-- **Identifier:** `thm_second_incompleteness` (entry `5.27`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_second_incompleteness` (entry `5.29`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Schema of Types (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Proof Term:** `PKernelDef_prf ("thm_second_incompleteness")  (1 kernel proof node)`
