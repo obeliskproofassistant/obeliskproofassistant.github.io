@@ -5,1953 +5,1674 @@ Lightweight Markdown mirror of `generated/symbols.html` (279 registered tokens a
 
 ### 1. `ᶜᵒᵈᵉ` (Goedel-Dunaev syntactic class code superscript)
 - **ASCII**: `^code`
-- **LaTeX**: `{}^{\mathsf{code}}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/enc.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Goedel-Dunaev syntactic class code superscript &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 2. `μ_Variable` (Explicit Typed Term Interpretation / Valuation for Variable sort (mu_Variable))
 - **ASCII**: `mu_Variable`
-- **LaTeX**: `\mu_{\mathsf{Variable}}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/mu-interpretation.html`
 - **Definition**: [Primitive Semantic Valuation] Natural-Language Definition: Explicit valuation for the syntactic Variable sort.
 
 ### 3. `μ_Nat` (Explicit Typed Term Interpretation / Valuation for Nat sort (mu_Nat))
 - **ASCII**: `mu_Nat`
-- **LaTeX**: `\mu_{\mathsf{Nat}}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/mu-interpretation.html`
 - **Definition**: [Primitive Semantic Valuation] Natural-Language Definition: Explicit valuation for the Nat sort.
 
 ### 4. `μ_A` (Explicit Typed Term Interpretation / Valuation (mu_A : A.Expression -> Class.Expression))
 - **ASCII**: `mu_A`
-- **LaTeX**: `\mu_A`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/mu-interpretation.html`
 - **Definition**: [Primitive Semantic Valuation] Natural-Language Definition: Explicit Tarski-Dunaev valuation / interpretation mapping a syntactic expression of sort A.Expression to its semantic denotation in A.
 
 ### 5. `⟾` (Meta-level functional AST constructor / higher-order binder arrow ==> (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication -->, MKTD3 type arrow ->, and set-function graph notation))
 - **ASCII**: `==>`
-- **LaTeX**: `{\color{#c084fc}{\Longrightarrow}}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level functional AST constructor / higher-order binder arrow ==&gt; (Isabelle/HOL4 style: genuine functional type in the metatheory, distinct from formula implication --&gt;, MKTD3 type arrow -&gt;, and set-function graph notation) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 6. `↦` (AST constructor display / surface notation projection |-> (dStr))
 - **ASCII**: `|->`
-- **LaTeX**: `\mapsto`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/expression-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: AST constructor display / surface notation projection |-&gt; (dStr) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 7. `∘` (Meta-level constructor composition (o))
 - **ASCII**: `o`
-- **LaTeX**: `\circ`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Meta-level constructor composition (o) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 8. `∃!` (Exists and unique quantifier binder)
 - **ASCII**: `exists!`
-- **LaTeX**: `\exists!`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/exists-uniq-binder.html`
 - **Definition**: [Defined Binder] Formal Definition (def_exists_unique_binder): Unique existence binder: (∃!(v:A)⟦𝛗⟧) ⟷ ((∃(v:A)⟦𝛗⟧) ∧ (!(v:A)⟦𝛗⟧)).
 
 ### 9. `𝒯` (Recursively Enumerable Base Class Theory T)
 - **ASCII**: `Tau`
-- **LaTeX**: `\mathcal{T}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/theory-tau.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Recursively Enumerable Base Class Theory T &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 10. `ℱ` (Non-r.e. Theory F of the Intended Model)
 - **ASCII**: `Fau`
-- **LaTeX**: `\mathcal{F}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/theory-fau.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Non-r.e. Theory F of the Intended Model &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 11. `𝒲` (Theory variable W (W : Theory))
 - **ASCII**: `W`
-- **LaTeX**: `\mathcal{W}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Theory variable W (W : Theory) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 12. `𝒱` (Universal class of all sets V)
 - **ASCII**: `V`
-- **LaTeX**: `\mathcal{V}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/universal-class-const.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Universal class of all sets V &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 13. `𝒫` (Powerclass / Exponent unary functional symbol)
 - **ASCII**: `Power`
-- **LaTeX**: `\mathcal{P}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/power-op.html`
 - **Definition**: [Defined / Axiomatic Operator] Formal Specification (axm_exponent): Powerclass / exponent operator: 𝒫(X) = {y | y ⊆ X}; by Axiom axm_exponent, if x is a set then 𝒫(x) is a set.
 
 ### 14. `𝛂` (Formula variable alpha (𝛂 : Fm))
 - **ASCII**: `alpha`
-- **LaTeX**: `\boldsymbol{\alpha}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/formula-metavariables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Formula variable alpha (𝛂 : Fm) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/formula-metavariables.html.
 
 ### 15. `𝛃` (Formula variable beta (𝛃 : Fm))
 - **ASCII**: `beta`
-- **LaTeX**: `\boldsymbol{\beta}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/formula-metavariables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Formula variable beta (𝛃 : Fm) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/formula-metavariables.html.
 
 ### 16. `𝛄` (Formula variable gamma (𝛄 : Fm))
 - **ASCII**: `gamma`
-- **LaTeX**: `\boldsymbol{\gamma}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/formula-metavariables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Formula variable gamma (𝛄 : Fm) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/formula-metavariables.html.
 
 ### 17. `𝛗` (Formula variable phi (𝛗 : Fm))
 - **ASCII**: `phi`
-- **LaTeX**: `\boldsymbol{\varphi}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/formula-metavariables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Formula variable phi (𝛗 : Fm) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/formula-metavariables.html.
 
 ### 18. `𝛙` (Formula variable psi (𝛙 : Fm))
 - **ASCII**: `psi`
-- **LaTeX**: `\boldsymbol{\psi}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/formula-metavariables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Formula variable psi (𝛙 : Fm) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/formula-metavariables.html.
 
 ### 19. `𝛘` (Formula variable chi (𝛘 : Fm))
 - **ASCII**: `chi`
-- **LaTeX**: `\boldsymbol{\chi}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/formula-metavariables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Formula variable chi (𝛘 : Fm) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/formula-metavariables.html.
 
 ### 20. `⟦` (Left antiquotation bracket)
 - **ASCII**: `[|`
-- **LaTeX**: `[\![ `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/antiquotation.html`
 - **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Left antiquotation bracket ⟦u⟧ (constructor EAnti, NOTATION.txt): takes u : A.Expression one metalevel down to A by splicing it into the surrounding quotation. Evaluation is the separate constructor EEval, written eval(u). Dual of quotation ‹ › / ⟨ ⟩.
 
 ### 21. `⟧` (Right antiquotation bracket)
 - **ASCII**: `|]`
-- **LaTeX**: ` ]\!]`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/antiquotation.html`
 - **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Right antiquotation bracket closing ⟦u⟧.
 
 ### 22. `⦃` (Left variable-name bracket {| x |})
 - **ASCII**: `{|`
-- **LaTeX**: `\{\!\lvert `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/metalevel-brackets.html`
 - **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Left binder-variable splice bracket ⦃v⦄ injecting a metavariable v:Variable into a binding site or bound occurrence.
 
 ### 23. `⦄` (Right variable-name bracket {| x |})
 - **ASCII**: `|}`
-- **LaTeX**: `\rvert\!\}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/metalevel-brackets.html`
 - **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Right binder-variable splice bracket ⦃v⦄.
 
 ### 24. `⦇` (Left bracket of the explicit substitution e(|t/x|) (ESubst))
 - **ASCII**: `(||`
-- **LaTeX**: `\llparenthesis `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/explicit-substitution.html`
 - **Definition**: [Primitive Metalevel Delimiter] Natural-Language Definition: Left metalevel substitution / grouping delimiter ⦇...⦈.
 
 ### 25. `⦈` (Right bracket of the explicit substitution e(|t/x|) (ESubst))
 - **ASCII**: `||)`
-- **LaTeX**: `\rrparenthesis `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/explicit-substitution.html`
 - **Definition**: [Primitive Metalevel Delimiter] Natural-Language Definition: Right metalevel substitution / grouping delimiter ⦇...⦈.
 
 ### 26. `‹` (Left object-language syntactic quotation bracket &lt;phi&gt;)
 - **ASCII**: `<|`
-- **LaTeX**: `\langle `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/quotation.html`
 - **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Left syntactic quotation bracket ‹e› reifying an object-language formula or term e:A into its syntactic AST representation of sort A.Expression (e.g., Fm = Bool.Expression).
 
 ### 27. `›` (Right object-language syntactic quotation bracket &lt;phi&gt;)
 - **ASCII**: `|>`
-- **LaTeX**: `\rangle `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/quotation.html`
 - **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Right syntactic quotation bracket ‹e› closing a quoted syntactic expression of sort A.Expression.
 
-### 28. `⟨` (Left quotation angle bracket (LaTeX form of the quotation))
+### 28. `⟨` (Left quotation angle bracket)
 - **ASCII**: `<`
-- **LaTeX**: `\langle `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/quotation.html`
-- **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Left angle bracket: syntactic quotation ⟨φ⟩ (LaTeX \langle\varphi\rangle; Unicode form ‹φ›, NOTATION.txt), constructor HQuote : A → A.Expression. With a comma, ⟨a, b⟩ is an ordered or dependent pair. Angle brackets are never antiquotation brackets; antiquotation is ⟦u⟧.
+- **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Left angle bracket: syntactic quotation ⟨φ⟩ (Unicode form ‹φ›, NOTATION.txt), constructor HQuote : A → A.Expression. With a comma, ⟨a, b⟩ is an ordered or dependent pair. Angle brackets are never antiquotation brackets; antiquotation is ⟦u⟧.
 
-### 29. `⟩` (Right quotation angle bracket (LaTeX form of the quotation))
+### 29. `⟩` (Right quotation angle bracket)
 - **ASCII**: `>`
-- **LaTeX**: `\rangle `
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/quotation.html`
 - **Definition**: [Primitive Reflection Operator] Natural-Language Definition: Right angle bracket closing a quotation ⟨φ⟩ or a pair ⟨a, b⟩ (see the left bracket).
 
 ### 30. `↪` (Syntactic / semantic theory embedding arrow (Emb))
 - **ASCII**: `Emb`
-- **LaTeX**: `\hookrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/emb.html`
 - **Definition**: [Primitive Metatheoretic Operator] Natural-Language Definition: Syntactic/semantic theory embedding arrow (Emb).
 
-### 31. `𝟙` (Unit / Top type in MKTD3-system (ASCII: Unit, LaTeX: 1 / top))
+### 31. `𝟙` (Unit / Top type in MKTD3-system (ASCII: Unit))
 - **ASCII**: `Unit`
-- **LaTeX**: `\mathbf{1}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/unit-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Top type in MKTD3-system (ASCII: Unit, LaTeX: 1 / top) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Top type in MKTD3-system (ASCII: Unit) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 32. `𝟘` (Void / Empty / Bottom type in MKTD3-system (ASCII: Void, LaTeX: 0 / bottom))
+### 32. `𝟘` (Void / Empty / Bottom type in MKTD3-system (ASCII: Void))
 - **ASCII**: `Void`
-- **LaTeX**: `\mathbf{0}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/void-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty / Bottom type in MKTD3-system (ASCII: Void, LaTeX: 0 / bottom) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty / Bottom type in MKTD3-system (ASCII: Void) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 33. `←→` (Logical bi-implication / equivalence connective on formulas (MKTD1-system: &lt;--&gt; / longleftrightarrow: leftarrow+rightarrow))
 - **ASCII**: `<-->`
-- **LaTeX**: `\longleftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iff-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Logical bi-implication / equivalence connective on formulas (MKTD1-system: &amp;lt;--&amp;gt; / longleftrightarrow: leftarrow+rightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 34. `⟷` (Logical bi-implication / equivalence connective on formulas (MKTD1-system: &lt;--&gt; / longleftrightarrow))
 - **ASCII**: `<-->`
-- **LaTeX**: `\longleftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iff-conn.html`
 - **Definition**: [Defined Connective] Formal Definition: Logical equivalence (“𝛂 if and only if 𝛃”): (𝛂 ⟷ 𝛃) ≡ ((𝛂 → 𝛃) ∧ (𝛃 → 𝛂)).
 
 ### 35. `⇔` (Logical bi-implication / equivalence connective on formulas (MKTD1-system: &lt;--&gt; / longleftrightarrow / Leftrightarrow))
 - **ASCII**: `<-->`
-- **LaTeX**: `\Leftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iff-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Logical bi-implication / equivalence connective on formulas (MKTD1-system: &amp;lt;--&amp;gt; / longleftrightarrow / Leftrightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 36. `—→` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow))
 - **ASCII**: `-->`
-- **LaTeX**: `\longrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 37. `-→` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow))
 - **ASCII**: `-->`
-- **LaTeX**: `\longrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 38. `⟶` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow))
 - **ASCII**: `-->`
-- **LaTeX**: `\longrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 39. `⇒` (Material implication connective on formulas (MKTD1-system: --&gt; / longrightarrow / Rightarrow))
 - **ASCII**: `-->`
-- **LaTeX**: `\Rightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Material implication connective on formulas (MKTD1-system: --&amp;gt; / longrightarrow / Rightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 40. `⇐` (Converse implication connective on formulas (MKTD1-system: &lt;-- / Leftarrow))
 - **ASCII**: `<--`
-- **LaTeX**: `\Leftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / Leftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 41. `⟸` (Converse implication connective on formulas (MKTD1-system: &lt;-- / Longleftarrow))
 - **ASCII**: `<--`
-- **LaTeX**: `\Longleftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / Longleftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 42. `—↤` (Converse implication connective on formulas (MKTD1-system: &lt;-- / longleftarrow))
 - **ASCII**: `<--`
-- **LaTeX**: `\longleftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / longleftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 43. `↤-` (Converse implication connective on formulas (MKTD1-system: &lt;-- / leftarrow-))
 - **ASCII**: `<--`
-- **LaTeX**: `\leftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/impl-conn.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Converse implication connective on formulas (MKTD1-system: &amp;lt;-- / leftarrow-) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 44. `↔` (Type-level equivalence / bi-arrow (MKTD3-system: &lt;-&gt; / leftrightarrow))
 - **ASCII**: `<->`
-- **LaTeX**: `\leftrightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/type-iff.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Type-level equivalence / bi-arrow (MKTD3-system: &amp;lt;-&amp;gt; / leftrightarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 45. `→` (Function space / type arrow (MKTD3-system: -&gt; / rightarrow))
 - **ASCII**: `->`
-- **LaTeX**: `\rightarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
 - **Definition**: [Primitive Connective] Natural-Language Definition: Material implication (“if 𝛂 then 𝛃”) and function type arrow, characterized by A01 (Weakening), A02 (Frege distribution), and Rule rul_modus_ponens (Modus Ponens).
 
 ### 46. `↤` (Leftward arrow (MKTD3-system: &lt;- / leftarrow))
 - **ASCII**: `<-`
-- **LaTeX**: `\leftarrow`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/func-arrow.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Leftward arrow (MKTD3-system: &amp;lt;- / leftarrow) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 47. `×` (Binary Cartesian product type in MKTD3-system (ASCII: *, LaTeX: times))
+### 47. `×` (Binary Cartesian product type in MKTD3-system (ASCII: *))
 - **ASCII**: `*`
-- **LaTeX**: `\times`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/prod-type.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Binary Cartesian product type in MKTD3-system (ASCII: *, LaTeX: times) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Binary Cartesian product type in MKTD3-system (ASCII: *) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 48. `∧` (Logical conjunction connective)
 - **ASCII**: `/\`
-- **LaTeX**: `\land`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/and-conn.html`
 - **Definition**: [Primitive / Axiomatic Connective] Natural-Language Definition: Logical conjunction (“both 𝛂 and 𝛃 hold”), characterized by A03 (left projection), A04 (right projection), and A05 (conjunction introduction).
 
 ### 49. `∨` (Logical disjunction connective)
 - **ASCII**: `\/`
-- **LaTeX**: `\lor`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/or-conn.html`
 - **Definition**: [Primitive / Axiomatic Connective] Natural-Language Definition: Inclusive logical disjunction (“at least one of 𝛂 or 𝛃 holds”), characterized by A06, A07 (injections), and A08 (case analysis).
 
 ### 50. `⊥` (Falsum / logical falsity constant)
 - **ASCII**: `F`
-- **LaTeX**: `\bot`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/bot-const.html`
 - **Definition**: [Primitive / Axiomatic] Natural-Language &amp; Axiomatic Definition: Falsum / logical absurdity (“the unconditionally false proposition / canonical false value in Bool”), characterized by Axiom A11 (axm_prop_ex_falso: ⊥ → 𝛂, Ex Falso Quodlibet).
 
 ### 51. `⊤` (Verum / logical truth constant)
 - **ASCII**: `T`
-- **LaTeX**: `\top`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/top-const.html`
 - **Definition**: [Primitive / Axiomatic] Natural-Language &amp; Axiomatic Definition: Verum / logical truth constant (“the unconditionally true proposition / canonical truth value in Bool”), postulated as a theorem by Axiom A13 (axm_prop_verum: ⊤).
 
 ### 52. `∀` (Universal quantifier binder)
 - **ASCII**: `forall`
-- **LaTeX**: `\forall`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/forall-binder.html`
 - **Definition**: [Primitive Binder &amp; Defined Bounded Macro] Definition: Universal quantifier (“for all x:A, 𝛗(x) holds”), governed by Rules rul_forall_instantiation (FI) and rul_forall_abstraction (FA). Bounded form is a defined macro: ∀(x∈Y),𝛗 ≡ ∀(x:Class),((x∈Y)→𝛗).
 
 ### 53. `∃` (Existential quantifier binder)
 - **ASCII**: `exists`
-- **LaTeX**: `\exists`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/exists-binder.html`
 - **Definition**: [Primitive Binder &amp; Defined Bounded Macro] Definition: Existential quantifier (“there exists at least one x:A such that 𝛗(x) holds”), governed by Rules rul_exists_instantiation (EI) and rul_exists_abstraction (EA). Bounded form is a defined macro: ∃(x∈Y),𝛗 ≡ ∃(x:Class),((x∈Y)∧𝛗).
 
 ### 54. `∈` (Class membership binary predicate symbol)
 - **ASCII**: `in`
-- **LaTeX**: `\in`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/in-pred.html`
 - **Definition**: [Primitive / Undefinable] Natural-Language Definition: Binary class-membership relation (“class x is an element/member of class Y”). Undefinable primitive at the root of the class-theoretic ontology; governed by Class Comprehension (thm_class_comprehension / thm_class_comprehension_at_class), Sethood (def_is_set), and Extensionality (thm_extensionality). Never used for typing (use :).
 
 ### 55. `∉` (Negated class membership binary predicate symbol)
 - **ASCII**: `notin`
-- **LaTeX**: `\notin`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/notin-pred.html`
 - **Definition**: [Defined Relation] Natural-Language &amp; Formal Definition: Negated class membership relation (“class x is not an element of class Y”), defined as (x ∉ Y) ⟷ ¬(x ∈ Y).
 
 ### 56. `⊆` (Subclass inclusion binary predicate symbol)
 - **ASCII**: `c=`
-- **LaTeX**: `\subseteq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/sub-pred.html`
 - **Definition**: [Defined Relation] Formal Definition (def_subclass): Subclass inclusion: ∀(X:Class)∀(Y:Class)((X ⊆ Y) ⟷ (∀(z:Class)((z∈X) → (z∈Y)))).
 
 ### 57. `∅` (Empty set / empty class constant)
 - **ASCII**: `EmptySet`
-- **LaTeX**: `\emptyset`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/emptyset-const.html`
 - **Definition**: [Defined Constant] Formal Definition (def_empty_set): Empty set/class: ∅ = {x | ⊥} — the unique class containing no elements.
 
 ### 58. `⋃` (Unary union functional symbol)
 - **ASCII**: `Union`
-- **LaTeX**: `\bigcup`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/bigunion-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_unary_union): Unary union: ∀(X:Class)(⋃X = {z | ∃(y:Class)((z∈y) ∧ (y∈X))}).
 
 ### 59. `⋂` (Unary intersection functional symbol)
 - **ASCII**: `Inter`
-- **LaTeX**: `\bigcap`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/biginter-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_unary_intersection): Unary intersection: ∀(X:Class)(⋂X = {z | ∀(y:Class)((y∈X) → (z∈y))}).
 
 ### 60. `∪` (Binary union functional symbol)
 - **ASCII**: `u+`
-- **LaTeX**: `\cup`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/binunion-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_binary_union): Binary union: ∀(A:Class)∀(B:Class)((A ∪ B) = {x | (x∈A) ∨ (x∈B)}).
 
 ### 61. `∩` (Binary intersection functional symbol)
 - **ASCII**: `n+`
-- **LaTeX**: `\cap`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/bininter-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_binary_intersection): Binary intersection: ∀(A:Class)∀(B:Class)((A ∩ B) = {x | (x∈A) ∧ (x∈B)}).
 
 ### 62. `⊢` (Formal derivability turnstile predicate symbol)
 - **ASCII**: `|-`
-- **LaTeX**: `\vdash`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/turnstile-derivability.html`
 - **Definition**: [Primitive Metatheoretic Judgment] Natural-Language Definition: Formal derivability turnstile (𝒲, C ⊢ 𝛗) asserting that syntactic formula 𝛗:Fm is formally derivable in theory 𝒲:Theory from hypothesis context C:Ctx.
 
 ### 63. `≼` (Less than or equal in cardinality predicate symbol)
 - **ASCII**: `≼`
-- **LaTeX**: `\preccurlyeq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-leq-pred.html`
 - **Definition**: Cardinality injection order def_card_less_eq. An injective class-map maps A into B.
 
 ### 64. `≺` (Strictly less in cardinality predicate symbol)
 - **ASCII**: `<`
-- **LaTeX**: `\prec`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/card-lt-pred.html`
 - **Definition**: [Defined Relation] Formal Definition (def_card_less): Strict cardinality order: (A ≺ B) ⟷ ¬(B ≼ A).
 
 ### 65. `≡` (Definitional / syntactic identity symbol)
 - **ASCII**: `===`
-- **LaTeX**: `\equiv`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/definitional-eq.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definitional / syntactic identity symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 66. `Σ` (Dependent sum binder / type constructor (Sigma))
 - **ASCII**: `Sigma`
-- **LaTeX**: `\Sigma`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/sigma-binder.html`
 - **Definition**: [Defined Binder / Type Constructor] Formal Definition (thm_sigma_model): Dependent sum over a family B: (x,y) ∈ Σ(B) ⟷ ((x∈Dom(B)) ∧ (y∈B(x))).
 
 ### 67. `Π` (Dependent product binder / type constructor (Pi))
 - **ASCII**: `Pi`
-- **LaTeX**: `\Pi`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/pi-binder.html`
 - **Definition**: [Defined Binder / Type Constructor] Formal Definition (thm_sigma_model): Dependent product over a family B: (f : Π(B)) ⟷ ((f is a family) ∧ (Dom(f)=Dom(B)) ∧ ∀(x∈Dom(B))(f(x)∈B(x))).
 
 ### 68. `λ` (Lambda abstraction binder)
 - **ASCII**: `fn`
-- **LaTeX**: `\lambda`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/lambda-binder.html`
 - **Definition**: [Defined / Primitive Binder] Formal Definition (thm_sigma_model): Function / family abstraction (λ(x:A). t(x)); on classes, (λx. t) = {(x,s) | s sss t} satisfying (λx. t)(x) = t (thm_family_evaluation).
 
 ### 69. `ι` (Definite description binder)
 - **ASCII**: `iota`
-- **LaTeX**: `\iota`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/iota-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Definite description binder &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 70. `ε` (Hilbert epsilon choice binder over sets)
 - **ASCII**: `eps`
-- **LaTeX**: `\varepsilon`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/eps-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Hilbert epsilon choice binder over sets &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 71. `ϵ` (Hilbert epsilon choice binder over classes)
 - **ASCII**: `ϵ`
-- **LaTeX**: `\epsilon`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/eps-class-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Hilbert epsilon choice binder over classes &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 72. `κ` (Class comprehension binder { x | phi })
 - **ASCII**: `kappa`
-- **LaTeX**: `\kappa`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 73. `ω` (Smallest successor-inductive ordinal and subseteq-minimal successor-inductive class)
 - **ASCII**: `omega`
-- **LaTeX**: `\omega`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/omega-const.html`
 - **Definition**: [Defined Constant] Formal Definition (def_inductive_class): Smallest successor-inductive ordinal and ⊆-minimal successor-inductive class: ∀(x:Class)((x∈ω) ⟷ (∀(Q:Class)(Ind(Q) → (x∈Q)))).
 
 ### 74. `¬` (Logical negation connective)
 - **ASCII**: `~`
-- **LaTeX**: `\neg`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/neg-conn.html`
 - **Definition**: [Axiomatic / Defined Connective] Formal &amp; Natural-Language Definition: Logical negation (“not 𝛂”), characterized by A09 (¬𝛂)→(𝛂→⊥), A10, and A12 𝛂∨(¬𝛂).
 
 ### 75. `[]` (Empty hypothesis context [])
 - **ASCII**: `[]`
-- **LaTeX**: `[\,]`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/empty-list-const.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Empty hypothesis context [] &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 76. `{` (Class comprehension binder { x | phi })
 - **ASCII**: `{`
-- **LaTeX**: `\{`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 77. `}` (Class comprehension binder { x | phi })
 - **ASCII**: `}`
-- **LaTeX**: `\}`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 78. `|` (Class comprehension binder { x | phi })
 - **ASCII**: `|`
-- **LaTeX**: `\mid`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/class-comprehension.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class comprehension binder { x | phi } &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 79. `@` (Printer annotation: [x @ S] shows the sort S of the written symbol x (not the typing colon))
 - **ASCII**: `@`
-- **LaTeX**: `@`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/stored-type-brackets.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Printer annotation: [x @ S] shows the sort S of the written symbol x (not the typing colon) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 80. `!` (At-most-one / uniqueness quantifier binder)
 - **ASCII**: `!`
-- **LaTeX**: `!`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/uniq-binder.html`
 - **Definition**: [Defined Binder] Formal Definition (def_at_most_one_binder): At-most-one binder: (!(v:A)⟦𝛗⟧) ⟷ ∀(v₁:A)∀(v₂:A)((𝛗[v₁/v] ∧ 𝛗[v₂/v]) → (v₁ = v₂)).
 
 ### 81. `/` (Substitution [t/x])
 - **ASCII**: `/`
-- **LaTeX**: `/`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/implicit-substitution.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Substitution [t/x] &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 82. `0` (von Neumann natural number 0 = empty set)
 - **ASCII**: `0`
-- **LaTeX**: `0`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-0.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 0 = empty set &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 83. `1` (von Neumann natural number 1 = {0})
 - **ASCII**: `1`
-- **LaTeX**: `1`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-1.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 1 = {0} &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 84. `2` (von Neumann natural number 2 = {0,1})
 - **ASCII**: `2`
-- **LaTeX**: `2`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-2.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 2 = {0,1} &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 85. `3` (von Neumann natural number 3 = {0,1,2})
 - **ASCII**: `3`
-- **LaTeX**: `3`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/numeral-3.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: von Neumann natural number 3 = {0,1,2} &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 86. `≠` (Extensional inequality binary predicate symbol)
 - **ASCII**: `!=`
-- **LaTeX**: `\neq`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/neq-pred.html`
 - **Definition**: [Defined Relation] Natural-Language &amp; Formal Definition: Negated identity relation (“X and Y denote distinct objects”), defined as (X ≠ Y) ⟷ ¬(X = Y).
 
 ### 87. `=` (Extensional equality binary predicate symbol)
 - **ASCII**: `=`
-- **LaTeX**: `=`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/eq-pred.html`
 - **Definition**: [Primitive / Extensional] Natural-Language Definition: Identity relation (“X and Y denote the same object”); on classes, characterized by Left/Right ∈-Soundness (thm_left_in_sound, thm_right_in_sound), Extensionality (∀(z:Class)((z∈X)⟷(z∈Y)))→(X=Y) (thm_extensionality), and Intensionality (thm_intensionality).
 
 ### 88. `valOf` (Evaluation of a function/family)
 - **ASCII**: `valOf`
-- **LaTeX**: `\mathsf{valOf}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/valof-op.html`
 - **Definition**: [Defined Operator] Formal Definition (thm_dependent_conditional_true): Value / fiber evaluation of a class relation at argument x: F(x) = ⋃{y | (x,y) ∈ F}.
 
 ### 89. `mu_A` (Explicit Typed Term Interpretation / Valuation (mu_A : A.Expression -> Class.Expression))
 - **ASCII**: `mu_A`
-- **LaTeX**: `\mu_A`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/mu-interpretation.html`
 - **Definition**: [Primitive Semantic Valuation] Natural-Language Definition: Explicit Tarski-Dunaev valuation / interpretation mapping a syntactic expression of sort A.Expression to its semantic denotation in A.
 
 ### 90. `Model` (Inner set model constant (Model))
 - **ASCII**: `Model`
-- **LaTeX**: `\mathsf{Model}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/model-const.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Inner set model constant (Model) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 91. `Class` (Class)
 - **ASCII**: `Class`
-- **LaTeX**: `\mathsf{Class}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-type.html`
 - **Definition**: [Primitive Default Type / Conglomerate] Natural-Language Definition: The default object type of all classes (both sets and proper classes); in conglomerate semantics, the constant-true predicate λ(C:Class).⊤.
 
 ### 92. `Set` (Is a set unary predicate symbol)
 - **ASCII**: `Set`
-- **LaTeX**: `\mathsf{Set}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-pred.html`
 - **Definition**: [Defined Predicate / Restricted Domain] Formal Definition (def_is_set): Denotes sethood (X set) ⟷ ∃(Y:Class)(X ∈ Y); note that variables in binders always use the default type Class, never Set.
 
 ### 93. `set` (Is a set unary predicate symbol)
 - **ASCII**: `set`
-- **LaTeX**: `\,\mathsf{set}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_is_set): ∀(X:Class)((X set) ⟷ (∃(Y:Class)(X ∈ Y))) — a class is a set iff it is an element of some class.
 
 ### 94. `proper` (Is a proper class unary predicate symbol)
 - **ASCII**: `proper`
-- **LaTeX**: `\,\mathsf{proper}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/proper-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_is_proper_class): ∀(K:Class)((K proper) ⟷ (¬(K set))) — a class is a proper class iff it is not a set.
 
 ### 95. `Tr` (Transitivity unary predicate symbol)
 - **ASCII**: `Tr`
-- **LaTeX**: `\mathrm{Tr}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/trans-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_transitive_class): Transitive class predicate: ∀(X:Class)(Tr(X) ⟷ (∀(y:Class)((y∈X) → (y ⊆ X)))).
 
 ### 96. `Ord` (Ordinality unary predicate symbol)
 - **ASCII**: `Ord`
-- **LaTeX**: `\mathrm{Ord}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ord-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_ordinal_class): Ordinal class predicate: ∀(X:Class)(Ord(X) ⟷ (Tr(X) ∧ (∀(y:Class)((y∈X) → Tr(y))))).
 
 ### 97. `On` (Class of all ordinal sets On constant)
 - **ASCII**: `On`
-- **LaTeX**: `\mathbf{On}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/on-const.html`
 - **Definition**: [Defined Constant] Formal Definition (def_class_of_ordinals): Class of all ordinal sets: On = {x | Ord(x)}.
 
 ### 98. `Dom` (Domain unary functional symbol)
 - **ASCII**: `Dom`
-- **LaTeX**: `\mathrm{Dom}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/dom-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_big_domain): Domain of a class relation: Dom(F) = {x | ∃(y:Class)((x,y) ∈ F)}.
 
 ### 99. `IF` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `IF`
-- **LaTeX**: `\mathbf{IF}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
 - **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧ = {⦃v⦄ | (⟦𝛙⟧ ∧ (⦃v⦄∈A)) ∨ ((¬⟦𝛙⟧) ∧ (⦃v⦄∈B))} where ¬(Enc(⦃v⦄) ∈ FV(𝛙:Fm)).
 
 ### 100. `THEN` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `THEN`
-- **LaTeX**: `\mathbf{THEN}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
 - **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Then-branch delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
 ### 101. `ELSE` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `ELSE`
-- **LaTeX**: `\mathbf{ELSE}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
 - **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Else-branch delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
 ### 102. `FI` (Class conditional IF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `FI`
-- **LaTeX**: `\mathbf{FI}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
 - **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Closing delimiter of class conditional ⟦IF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
 ### 103. `simple_if` (Polymorphic non-dependent conditional functional symbol (simple_if))
 - **ASCII**: `simple_if`
-- **LaTeX**: `\mathsf{simple\_if}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/simple-if.html`
 - **Definition**: [Defined Operator] Formal Definition (thm_simple_conditional_true): Polymorphic non-dependent conditional over Tₑ:Type: simple_if(Tₑ,⊤,t₁,t₂)=t₁ ∧ simple_if(Tₑ,⊥,t₁,t₂)=t₂.
 
 ### 104. `if_dep` (Dependent conditional functional symbol (if_dep))
 - **ASCII**: `if_dep`
-- **LaTeX**: `\mathsf{if}_{\mathsf{dep}}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/conditionals-if-dep.html`
 - **Definition**: [Defined Operator] Formal Definition (thm_dependent_conditional_true): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
 
 ### 105. `if_dep` (Dependent conditional functional symbol (if_dep))
 - **ASCII**: `if_dep`
-- **LaTeX**: `\mathsf{if}_{\mathsf{dep}}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/conditionals-if-dep.html`
 - **Definition**: [Defined Operator] Formal Definition (thm_dependent_conditional_true): Dependent conditional over type family Tₑ:Bool→Type: (if_dep(b,t₁,t₂):⟦Tₑ(b)⟧) ∧ (if_dep(⊤,t₁,t₂)=t₁) ∧ (if_dep(⊥,t₁,t₂)=t₂).
 
 ### 106. `singleton` (Has exactly one element unary predicate symbol)
 - **ASCII**: `singleton`
-- **LaTeX**: `\mathsf{singleton}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/singleton-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_is_singleton): ∀(s:Class)((s singleton) ⟷ ∃(y:Class)((y set) ∧ (s = {y}))).
 
 ### 107. `set-valued` (Is set-valued unary predicate symbol)
 - **ASCII**: `set-valued`
-- **LaTeX**: `\mathsf{set\text{-}valued}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-valued-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_is_set_valued): ∀(F:Class)((F set-valued) ⟷ ∀(x:Class)((x ∈ Dom(F)) ⟶ (F(x) set))).
 
 ### 108. `concentrated set values` (Has concentrated set values unary multi-word predicate symbol)
 - **ASCII**: `concentrated set values`
-- **LaTeX**: `\mathsf{concentrated\ set\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/concentrated-pred.html`
 - **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "concentrated set values")] Formal Definition (def_has_concentrated_values): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) ⟶ ({y | (x,y) ∈ F} singleton))).
 
 ### 109. `flat proper values` (Has flat proper values unary multi-word predicate symbol)
 - **ASCII**: `flat proper values`
-- **LaTeX**: `\mathsf{flat\ proper\ values}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/flat-pred.html`
 - **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "flat proper values")] Formal Definition (def_flat_values): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) ⟶ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
 
 ### 110. `family` (Is a family unary predicate symbol)
 - **ASCII**: `family`
-- **LaTeX**: `\mathsf{family}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (def_family): Set-and-class-valued family defined via the two multi-word predicate symbols: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
 ### 111. `Family` (Family predicate / sort)
 - **ASCII**: `Family`
-- **LaTeX**: `\mathsf{Family}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (def_family): Set-and-class-valued family: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
 ### 112. `class-function` (Is a class-function unary predicate symbol)
 - **ASCII**: `class-function`
-- **LaTeX**: `\mathsf{class\text{-}function}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-func-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "class-function")] Formal Definition (def_class_function): ∀(F:Class)((F class-function) ⟷ ((F family) ∧ (F set-valued))).
 
 ### 113. `injective` (Is injective unary predicate symbol)
 - **ASCII**: `injective`
-- **LaTeX**: `\mathsf{injective}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/injective-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "injective")] Formal Definition (def_injective): ∀(F:Class)((F injective) ⟷ ∀(y:Class)!(x:Class)((x ∈ Dom(F)) ∧ (F(x) = y))).
 
 ### 114. `class-injection` (Is a class-injection unary predicate symbol)
 - **ASCII**: `class-injection`
-- **LaTeX**: `\mathsf{class\text{-}injection}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-injection-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "class-injection")] Formal Definition (def_class_injection): ∀(F:Class)((F class-injection) ⟷ ((F class-function) ∧ (F injective))).
 
 ### 115. `function` (Is a set-sized function unary predicate symbol)
 - **ASCII**: `function`
-- **LaTeX**: `\mathsf{function}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (def_set_function): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
 
 ### 116. `Func` (Function predicate / sort)
 - **ASCII**: `Func`
-- **LaTeX**: `\mathsf{Func}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (def_set_function): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
 
 ### 117. `semi-singleton` (Has at most one element unary predicate symbol)
 - **ASCII**: `semi-singleton`
-- **LaTeX**: `\mathsf{semi\text{-}singleton}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/semi-singleton-pred.html`
 - **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm)] Formal Definition (def_semi_singleton): At-most-one-element class: ∀(s:Class)((s semi-singleton) ⟷ ∀(u:Class)∀(v:Class)(((u ∈ s) ∧ (v ∈ s)) ⟶ (u = v))).
 
 ### 118. `sss` (Semi-singleton subset binary predicate symbol)
 - **ASCII**: `sss`
-- **LaTeX**: `\mathsf{sss}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/sss-pred.html`
 - **Definition**: [Defined Relation] Formal Definition (def_semi_singleton_subclass): Semi-singleton subclass relation: (s sss A) ⟷ ((s semi-singleton) ∧ (s ⊆ A)).
 
 ### 119. `Hereditary` (Is hereditary unary predicate symbol)
 - **ASCII**: `Hereditary`
-- **LaTeX**: `\mathsf{Hereditary}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/hereditary-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_hereditary_class): Subclass-closed class: Hereditary(U) ⟷ ∀(x∈U)((𝒫(x) ∩ 𝒱) ⊆ U).
 
 ### 120. `Powerful` (Is powerful unary predicate symbol)
 - **ASCII**: `Powerful`
-- **LaTeX**: `\mathsf{Powerful}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/powerful-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_powerful_class): Power-set-closed class: Powerful(U) ⟷ ∀(x∈U)(𝒫(x) ∈ U).
 
 ### 121. `Pairful` (Is pairful unary predicate symbol)
 - **ASCII**: `Pairful`
-- **LaTeX**: `\mathsf{Pairful}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pairful-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_pairful_class): Unordered-pair-closed class: Pairful(U) ⟷ ∀(x∈U)∀(y∈U)({x,y} ∈ U).
 
 ### 122. `Tight` (Is tight unary predicate symbol)
 - **ASCII**: `Tight`
-- **LaTeX**: `\mathsf{Tight}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/tight-pred.html`
 - **Definition**: For each subclass B of U, B belongs to U exactly when B is strictly smaller than U. See def_tight_class.
 
 ### 123. `mark` (Dunaev class-list mark functional symbol (mark))
 - **ASCII**: `mark`
-- **LaTeX**: `\mathrm{mark}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/mark-op.html`
 - **Definition**: mark(A,n) collects the tagged elements of A at coordinate n together with its header. See def_mark.
 
 ### 124. `opairK` (Set-restricted Kuratowski ordered pair functional symbol opairK(a, b) = {{a,a},{a,b}} (def_kuratowski_pair, distinct from Dunaev's class pair (A, B) in def_dunaev_ordered_pair))
 - **ASCII**: `opairK`
-- **LaTeX**: `\mathrm{opair}_K`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ordered-pair.html`
 - **Definition**: [Defined Binary Functional Symbol (Syntactic Type: Class.Expression × Class.Expression → Class.Expression)] Formal Definition (def_kuratowski_pair): Kuratowski set-level ordered pair: ∀(a:Class)∀(b:Class)(opairK(a, b) = {{a, a}, {a, b}}).
 
 ### 125. `pr` (Projection at a tag)
 - **ASCII**: `pr`
-- **LaTeX**: `\mathrm{pr}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_tagged_projection.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Projection at a tag &mdash; formally specified at MKTD1_entries.htmldefinitions/def_tagged_projection.html.
 
 ### 126. `pr1` (First projection functional symbol of Dunaev pair (pr1))
 - **ASCII**: `pr1`
-- **LaTeX**: `\mathrm{pr}_1`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pr1-op.html`
 - **Definition**: pr1(L) = pr(set1)(L) by def_first_projection.
 
 ### 127. `pr2` (Second projection functional symbol of Dunaev pair (pr2))
 - **ASCII**: `pr2`
-- **LaTeX**: `\mathrm{pr}_2`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pr2-op.html`
 - **Definition**: pr2(L) = pr(set2)(L) by def_second_projection.
 
 ### 128. `Sigma` (Dependent sum class Sigma(B))
 - **ASCII**: `Sigma`
-- **LaTeX**: `\Sigma`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/sigma-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Dependent sum class Sigma(B) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 129. `Pi` (Dependent product class Pi(B))
 - **ASCII**: `Pi`
-- **LaTeX**: `\Pi`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pi-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Dependent product class Pi(B) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 130. `Arrow` (Function space Arrow(A, X) of set functions from A to X)
 - **ASCII**: `Arrow`
-- **LaTeX**: `\mathrm{Arrow}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/arrow-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Function space Arrow(A, X) of set functions from A to X &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 131. `WClosed` (Tree-closure predicate WClosed(B, X))
 - **ASCII**: `WClosed`
-- **LaTeX**: `\mathrm{WClosed}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/w-closed-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Tree-closure predicate WClosed(B, X) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 132. `MType` (M-type of coinductive polynomial trees)
 - **ASCII**: `MType`
-- **LaTeX**: `\mathrm{M}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/m-type-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: M-type of coinductive polynomial trees &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 133. `PureGraph` (Pure graph predicate PureGraph(G): every member is an ordered pair of sets)
 - **ASCII**: `PureGraph`
-- **LaTeX**: `\mathrm{PureGraph}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_pure_graph.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Pure graph predicate PureGraph(G): every member is an ordered pair of sets &mdash; formally specified at MKTD1_entries.htmldefinitions/def_pure_graph.html.
 
 ### 134. `MPaths` (Class MPaths of finite address codes of M-type trees)
 - **ASCII**: `MPaths`
-- **LaTeX**: `\mathrm{MPaths}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_m_paths.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Class MPaths of finite address codes of M-type trees &mdash; formally specified at MKTD1_entries.htmldefinitions/def_m_paths.html.
 
 ### 135. `MTail` (Subtree MTail(t, c) of an M-type tree after the first letter c)
 - **ASCII**: `MTail`
-- **LaTeX**: `\mathrm{MTail}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_m_tail.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Subtree MTail(t, c) of an M-type tree after the first letter c &mdash; formally specified at MKTD1_entries.htmldefinitions/def_m_tail.html.
 
 ### 136. `MInvariant` (Observation invariant MInvariant(B, X) defining the M-type)
 - **ASCII**: `MInvariant`
-- **LaTeX**: `\mathrm{MInvariant}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_m_invariant.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Observation invariant MInvariant(B, X) defining the M-type &mdash; formally specified at MKTD1_entries.htmldefinitions/def_m_invariant.html.
 
 ### 137. `WType` (W-type WType(B) of well-founded trees)
 - **ASCII**: `WType`
-- **LaTeX**: `\mathrm{W}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/w-type-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: W-type WType(B) of well-founded trees &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 138. `NatModel` (Set-theoretic model of natural numbers unary predicate symbol (NatModel))
 - **ASCII**: `NatModel`
-- **LaTeX**: `\mathsf{NatModel}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/nat-model-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic model of natural numbers unary predicate symbol (NatModel) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 139. `Ind` (Is successor-inductive (Peano-inductive) unary predicate symbol)
 - **ASCII**: `Ind`
-- **LaTeX**: `\mathrm{Ind}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ind-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_inductive_class): Narrowest Peano successor-inductive class predicate: ∀(X:Class)(Ind(X) ⟷ ((∅∈X) ∧ (∀(a:Class)((a∈X) → ((a∪{a})∈X))))).
 
 ### 140. `Card` (Is a cardinal unary predicate symbol)
 - **ASCII**: `Card`
-- **LaTeX**: `\mathrm{Card}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/card-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_is_cardinal): Initial-ordinal cardinal predicate: Card(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈On) ∧ (C ≼ w)} (def_cardinality).
 
 ### 141. `class-preuniverse` (Class satisfying the five preuniverse closure conditions)
 - **ASCII**: `class-preuniverse`
-- **LaTeX**: `\text{class-preuniverse}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-preuniverse-pred.html`
 - **Definition**: The five class-preuniverse closure conditions are defined in def_class_preuniverse.
 
 ### 142. `class-universe` (Class-preuniverse containing omega)
 - **ASCII**: `class-universe`
-- **LaTeX**: `\text{class-universe}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-universe-pred.html`
 - **Definition**: The conjunction of omega membership and class-preuniverse is defined in def_class_universe.
 
 ### 143. `universe` (Is a Grothendieck/Tarski universe unary predicate symbol)
 - **ASCII**: `universe`
-- **LaTeX**: `\mathsf{universe}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/universe-pred.html`
 - **Definition**: The conjunction of class-universe and sethood is defined in def_universe.
 
 ### 144. `LimitOrd` (Successor-closed ordinal class)
 - **ASCII**: `LimitOrd`
-- **LaTeX**: `\mathrm{LimitOrd}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/limit-ord-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Successor-closed ordinal class &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 145. `NonemptyLimitOrd` (Nonempty successor-closed ordinal class)
 - **ASCII**: `NonemptyLimitOrd`
-- **LaTeX**: `\mathrm{NonemptyLimitOrd}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_nonempty_limit_ordinal_class.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Nonempty successor-closed ordinal class &mdash; formally specified at MKTD1_entries.htmldefinitions/def_nonempty_limit_ordinal_class.html.
 
 ### 146. `TaggedElement` (Tagged element at a coordinate)
 - **ASCII**: `TaggedElement`
-- **LaTeX**: `\mathrm{TaggedElement}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_tagged_element.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Tagged element at a coordinate &mdash; formally specified at MKTD1_entries.htmldefinitions/def_tagged_element.html.
 
 ### 147. `ClassList` (Finite marker list of classes)
 - **ASCII**: `ClassList`
-- **LaTeX**: `\mathrm{ClassList}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_class_lists.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Finite marker list of classes &mdash; formally specified at MKTD1_entries.htmldefinitions/def_class_lists.html.
 
 ### 148. `IdentityClassFunction` (Identity class function on all sets)
 - **ASCII**: `IdentityClassFunction`
-- **LaTeX**: `\mathrm{IdentityClassFunction}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_identity_class_function.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Identity class function on all sets &mdash; formally specified at MKTD1_entries.htmldefinitions/def_identity_class_function.html.
 
 ### 149. `ClassSum` (The disjoint sum of two classes)
 - **ASCII**: `ClassSum`
-- **LaTeX**: `\mathrm{ClassSum}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_class_sum.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The disjoint sum of two classes &mdash; formally specified at MKTD1_entries.htmldefinitions/def_class_sum.html.
 
 ### 150. `ClassProduct` (The product of two classes: the pairs (a, b) with a in A and b in B)
 - **ASCII**: `ClassProduct`
-- **LaTeX**: `\mathrm{ClassProduct}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_class_product.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The product of two classes: the pairs (a, b) with a in A and b in B &mdash; formally specified at MKTD1_entries.htmldefinitions/def_class_product.html.
 
 ### 151. `OrdIterationStep` (One step of an iteration along the ordinals)
 - **ASCII**: `OrdIterationStep`
-- **LaTeX**: `\mathrm{OrdIterationStep}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_iteration_step.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: One step of an iteration along the ordinals &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_iteration_step.html.
 
 ### 152. `OrdIterationSolution` (F solves the iteration of S from a on all ordinals)
 - **ASCII**: `OrdIterationSolution`
-- **LaTeX**: `\mathrm{OrdIterationSolution}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_iteration_solution.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: F solves the iteration of S from a on all ordinals &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_iteration_solution.html.
 
 ### 153. `OrdIteration` (The iteration of S from a along the ordinals)
 - **ASCII**: `OrdIteration`
-- **LaTeX**: `\mathrm{OrdIteration}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_iteration.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The iteration of S from a along the ordinals &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_iteration.html.
 
 ### 154. `OrdSuccessorMap` (The successor map on the ordinals)
 - **ASCII**: `OrdSuccessorMap`
-- **LaTeX**: `\mathrm{OrdSuccessorMap}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_successor_map.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The successor map on the ordinals &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_successor_map.html.
 
 ### 155. `OrdSum` (The sum of two ordinals)
 - **ASCII**: `OrdSum`
-- **LaTeX**: `\mathrm{OrdSum}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_sum.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The sum of two ordinals &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_sum.html.
 
 ### 156. `OrdProductMap` (The map that adds a to an ordinal)
 - **ASCII**: `OrdProductMap`
-- **LaTeX**: `\mathrm{OrdProductMap}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_product_map.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The map that adds a to an ordinal &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_product_map.html.
 
 ### 157. `OrdProd` (The product of two ordinals)
 - **ASCII**: `OrdProd`
-- **LaTeX**: `\mathrm{OrdProd}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_product.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The product of two ordinals &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_product.html.
 
 ### 158. `OrdPowerMap` (The map that multiplies an ordinal by a)
 - **ASCII**: `OrdPowerMap`
-- **LaTeX**: `\mathrm{OrdPowerMap}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_power_map.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The map that multiplies an ordinal by a &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_power_map.html.
 
 ### 159. `OrdPow` (The power of two ordinals)
 - **ASCII**: `OrdPow`
-- **LaTeX**: `\mathrm{OrdPow}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_ordinal_power.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The power of two ordinals &mdash; formally specified at MKTD1_entries.htmldefinitions/def_ordinal_power.html.
 
 ### 160. `SuccCard` (The successor cardinal of a class: the ordinals that inject into it)
 - **ASCII**: `SuccCard`
-- **LaTeX**: `\mathrm{SuccCard}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_successor_cardinal.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The successor cardinal of a class: the ordinals that inject into it &mdash; formally specified at MKTD1_entries.htmldefinitions/def_successor_cardinal.html.
 
 ### 161. `LimitCard` (A limit cardinal: a nonempty cardinal that is not a successor cardinal)
 - **ASCII**: `LimitCard`
-- **LaTeX**: `\mathrm{LimitCard}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_limit_cardinal.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: A limit cardinal: a nonempty cardinal that is not a successor cardinal &mdash; formally specified at MKTD1_entries.htmldefinitions/def_limit_cardinal.html.
 
 ### 162. `Functions` (The class of functions from a class X to a class A)
 - **ASCII**: `Functions`
-- **LaTeX**: `\mathrm{Functions}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_functions_class.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The class of functions from a class X to a class A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_functions_class.html.
 
 ### 163. `IndexedUnionClosed` (Indexed-union closure unary predicate symbol)
 - **ASCII**: `IndexedUnionClosed`
-- **LaTeX**: `\mathrm{IndexedUnionClosed}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/indexed-union-closed-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Indexed-union closure unary predicate symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 164. `VStageLaws` (Von Neumann cumulative hierarchy recursion laws predicate symbol)
 - **ASCII**: `VStageLaws`
-- **LaTeX**: `\mathrm{VStageLaws}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/v-stage-laws-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Von Neumann cumulative hierarchy recursion laws predicate symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 165. `VStageGraph` (Canonical von Neumann cumulative hierarchy graph constant)
 - **ASCII**: `VStageGraph`
-- **LaTeX**: `\mathrm{VStageGraph}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/v-stage-graph-const.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Canonical von Neumann cumulative hierarchy graph constant &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 166. `SetRankLaws` (Mirimanoff-von Neumann set rank recursion laws binary predicate symbol)
 - **ASCII**: `SetRankLaws`
-- **LaTeX**: `\mathrm{SetRankLaws}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-rank-laws-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Mirimanoff-von Neumann set rank recursion laws binary predicate symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 167. `SetRankGraph` (Canonical Mirimanoff-von Neumann set rank graph constant)
 - **ASCII**: `SetRankGraph`
-- **LaTeX**: `\mathrm{SetRankGraph}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-rank-graph-const.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Canonical Mirimanoff-von Neumann set rank graph constant &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 168. `Restrict` (Domain restriction binary functional symbol Restrict(F, A))
 - **ASCII**: `Restrict`
-- **LaTeX**: `\mathrm{Restrict}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/restrict-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_domain_restriction): Domain restriction of a class relation or function F to class A: Restrict(F, A) = {z : Class | (z ∈ F) ∧ (pr1(z) ∈ A)}.
 
 ### 169. `set0` (The numeral set0)
 - **ASCII**: `set0`
-- **LaTeX**: `\mathrm{set}_0`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_set0.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The numeral set0 &mdash; formally specified at MKTD1_entries.htmldefinitions/def_set0.html.
 
 ### 170. `set1` (The numeral set1)
 - **ASCII**: `set1`
-- **LaTeX**: `\mathrm{set}_1`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_set1.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The numeral set1 &mdash; formally specified at MKTD1_entries.htmldefinitions/def_set1.html.
 
 ### 171. `set2` (The numeral set2)
 - **ASCII**: `set2`
-- **LaTeX**: `\mathrm{set}_2`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_set2.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The numeral set2 &mdash; formally specified at MKTD1_entries.htmldefinitions/def_set2.html.
 
 ### 172. `Succ` (Successor Succ(a) = a u {a})
 - **ASCII**: `Succ`
-- **LaTeX**: `\mathrm{Succ}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_successor.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Successor Succ(a) = a u {a} &mdash; formally specified at MKTD1_entries.htmldefinitions/def_successor.html.
 
 ### 173. `TotalOn` (TotalOn(f, A): f has a pair (x, y) for every x in A)
 - **ASCII**: `TotalOn`
-- **LaTeX**: `\mathrm{TotalOn}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_total_on.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: TotalOn(f, A): f has a pair (x, y) for every x in A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_total_on.html.
 
 ### 174. `SingleValued` (SingleValued(f): f has at most one pair (x, y) for each x)
 - **ASCII**: `SingleValued`
-- **LaTeX**: `\mathrm{SingleValued}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_single_valued.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: SingleValued(f): f has at most one pair (x, y) for each x &mdash; formally specified at MKTD1_entries.htmldefinitions/def_single_valued.html.
 
 ### 175. `MapsInto` (MapsInto(F, A, U): F(x) is in U for every x in A)
 - **ASCII**: `MapsInto`
-- **LaTeX**: `\mathrm{MapsInto}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_maps_into.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: MapsInto(F, A, U): F(x) is in U for every x in A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_maps_into.html.
 
 ### 176. `FamEqOver` (FamEqOver(F, G, A): F and G agree on A)
 - **ASCII**: `FamEqOver`
-- **LaTeX**: `\mathrm{FamEqOver}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_family_equality_over.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: FamEqOver(F, G, A): F and G agree on A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_family_equality_over.html.
 
 ### 177. `FamEq` (FamEq(F, G): F and G agree on Dom(G))
 - **ASCII**: `FamEq`
-- **LaTeX**: `\mathrm{FamEq}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_family_equality.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: FamEq(F, G): F and G agree on Dom(G) &mdash; formally specified at MKTD1_entries.htmldefinitions/def_family_equality.html.
 
 ### 178. `FamInOver` (FamInOver(F, G, A): F(x) belongs to G(x) for every x in A)
 - **ASCII**: `FamInOver`
-- **LaTeX**: `\mathrm{FamInOver}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_family_membership_over.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: FamInOver(F, G, A): F(x) belongs to G(x) for every x in A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_family_membership_over.html.
 
 ### 179. `FamIn` (FamIn(F, G): F(x) belongs to G(x) for every x in Dom(G))
 - **ASCII**: `FamIn`
-- **LaTeX**: `\mathrm{FamIn}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_family_membership.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: FamIn(F, G): F(x) belongs to G(x) for every x in Dom(G) &mdash; formally specified at MKTD1_entries.htmldefinitions/def_family_membership.html.
 
 ### 180. `GraphAgree` (GraphAgree(g, h): value agreement at pr1(z) implies membership agreement at z)
 - **ASCII**: `GraphAgree`
-- **LaTeX**: `\mathrm{GraphAgree}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_graph_agreement.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: GraphAgree(g, h): value agreement at pr1(z) implies membership agreement at z &mdash; formally specified at MKTD1_entries.htmldefinitions/def_graph_agreement.html.
 
 ### 181. `RecursionLaw` (Recursion law RecursionLaw(F, G, A): F(B) = G(Restrict(F, B)) for every B in A)
 - **ASCII**: `RecursionLaw`
-- **LaTeX**: `\mathrm{RecursionLaw}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_recursion_law.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Recursion law RecursionLaw(F, G, A): F(B) = G(Restrict(F, B)) for every B in A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_recursion_law.html.
 
 ### 182. `ApproxOn` (ApproxOn(G, f, A): f is a G-approximation with domain A)
 - **ASCII**: `ApproxOn`
-- **LaTeX**: `\mathrm{ApproxOn}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_approximation_on.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: ApproxOn(G, f, A): f is a G-approximation with domain A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_approximation_on.html.
 
 ### 183. `RecSolution` (RecSolution(G, F): F is a global G-recursion class-function on On)
 - **ASCII**: `RecSolution`
-- **LaTeX**: `\mathrm{RecSolution}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_recursion_solution.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: RecSolution(G, F): F is a global G-recursion class-function on On &mdash; formally specified at MKTD1_entries.htmldefinitions/def_recursion_solution.html.
 
 ### 184. `MCoalgHom` (MCoalgHom(B, X, a, s, h): h is a coalgebra homomorphism from (X, a, s) into MType(B))
 - **ASCII**: `MCoalgHom`
-- **LaTeX**: `\mathrm{MCoalgHom}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_m_coalgebra_hom.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: MCoalgHom(B, X, a, s, h): h is a coalgebra homomorphism from (X, a, s) into MType(B) &mdash; formally specified at MKTD1_entries.htmldefinitions/def_m_coalgebra_hom.html.
 
 ### 185. `WAlgHom` (WAlgHom(B, X, a, h): h is an algebra homomorphism from WType(B) to (X, a))
 - **ASCII**: `WAlgHom`
-- **LaTeX**: `\mathrm{WAlgHom}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_w_algebra_hom.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: WAlgHom(B, X, a, h): h is an algebra homomorphism from WType(B) to (X, a) &mdash; formally specified at MKTD1_entries.htmldefinitions/def_w_algebra_hom.html.
 
 ### 186. `AlephSequence` (AlephSequence(A): A(b) is the b-th infinite cardinal for every ordinal b)
 - **ASCII**: `AlephSequence`
-- **LaTeX**: `\mathrm{AlephSequence}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_aleph_sequence.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: AlephSequence(A): A(b) is the b-th infinite cardinal for every ordinal b &mdash; formally specified at MKTD1_entries.htmldefinitions/def_aleph_sequence.html.
 
 ### 187. `Inaccessible` (Inaccessible(k): k is a strongly inaccessible cardinal)
 - **ASCII**: `Inaccessible`
-- **LaTeX**: `\mathrm{Inaccessible}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_inaccessible.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Inaccessible(k): k is a strongly inaccessible cardinal &mdash; formally specified at MKTD1_entries.htmldefinitions/def_inaccessible.html.
 
 ### 188. `NameClosed` (NameClosed(N): N contains the empty name and is closed under adding a character of 8 bits)
 - **ASCII**: `NameClosed`
-- **LaTeX**: `\mathrm{NameClosed}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_name_closed.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: NameClosed(N): N contains the empty name and is closed under adding a character of 8 bits &mdash; formally specified at MKTD1_entries.htmldefinitions/def_name_closed.html.
 
 ### 189. `NameCodes` (NameCodes: the lists of bits of names)
 - **ASCII**: `NameCodes`
-- **LaTeX**: `\mathrm{NameCodes}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_name_codes.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: NameCodes: the lists of bits of names &mdash; formally specified at MKTD1_entries.htmldefinitions/def_name_codes.html.
 
 ### 190. `VariableCodes` (VariableCodes: the codes (8, n) of class variables)
 - **ASCII**: `VariableCodes`
-- **LaTeX**: `\mathrm{VariableCodes}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_variable_codes.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: VariableCodes: the codes (8, n) of class variables &mdash; formally specified at MKTD1_entries.htmldefinitions/def_variable_codes.html.
 
 ### 191. `SyntaxClosed` (SyntaxClosed(T, F, L): T, F, L are closed under the formation of codes of terms, formulas and lists of terms)
 - **ASCII**: `SyntaxClosed`
-- **LaTeX**: `\mathrm{SyntaxClosed}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_syntax_closed.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: SyntaxClosed(T, F, L): T, F, L are closed under the formation of codes of terms, formulas and lists of terms &mdash; formally specified at MKTD1_entries.htmldefinitions/def_syntax_closed.html.
 
 ### 192. `TermCodes` (TermCodes: the codes of class terms)
 - **ASCII**: `TermCodes`
-- **LaTeX**: `\mathrm{TermCodes}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_term_codes.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: TermCodes: the codes of class terms &mdash; formally specified at MKTD1_entries.htmldefinitions/def_term_codes.html.
 
 ### 193. `FormulaCodes` (FormulaCodes: the codes of formulas)
 - **ASCII**: `FormulaCodes`
-- **LaTeX**: `\mathrm{FormulaCodes}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_formula_codes.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: FormulaCodes: the codes of formulas &mdash; formally specified at MKTD1_entries.htmldefinitions/def_formula_codes.html.
 
 ### 194. `ArgumentCodes` (ArgumentCodes: the lists of codes of class terms)
 - **ASCII**: `ArgumentCodes`
-- **LaTeX**: `\mathrm{ArgumentCodes}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_argument_codes.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: ArgumentCodes: the lists of codes of class terms &mdash; formally specified at MKTD1_entries.htmldefinitions/def_argument_codes.html.
 
 ### 195. `TransfiniteApprox` (Transfinite recursion approximation binary predicate symbol TransfiniteApprox(G, g))
 - **ASCII**: `TransfiniteApprox`
-- **LaTeX**: `\mathrm{TransfiniteApprox}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/transfinite-approx-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_transfinite_approximation): Transfinite recursion approximation predicate on ordinal domains: TransfiniteApprox(G, g) ⟷ ((g function) ∧ (Dom(g) ∈ On) ∧ ∀(B:Class)∀(X:Class)(((B ∈ Dom(g)) ∧ (X = Restrict(g, B))) → (g(B) = G(X)))).
 
 ### 196. `TransfiniteRec` (Canonical transfinite recursion class-function graph operator TransfiniteRec(G))
 - **ASCII**: `TransfiniteRec`
-- **LaTeX**: `\mathrm{TransfiniteRec}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/transfinite-rec-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_transfinite_recursion_graph): Canonical transfinite recursion class-function graph on On: TransfiniteRec(G) = ⋃{g : Class | TransfiniteApprox(G, g)}.
 
 ### 197. `VonNeumannStepG` (Von Neumann cumulative hierarchy transfinite step generator VonNeumannStepG(f))
 - **ASCII**: `VonNeumannStepG`
-- **LaTeX**: `\mathrm{VonNeumannStepG}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/von-neumann-step-g-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_von_neumann_step_generator): Von Neumann cumulative hierarchy transfinite step generator: VonNeumannStepG(f) = ⋃{Y : Class | ∃(B:Class)((B ∈ Dom(f)) ∧ (Y = 𝒫(f(B))))}.
 
 ### 198. `SubstVar` (Reduced variable-substitution operator on classes SubstVar(t, x, v) = IF v = x THEN t ELSE v FI)
 - **ASCII**: `SubstVar`
-- **LaTeX**: `\mathrm{SubstVar}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/subst-var-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Reduced variable-substitution operator on classes SubstVar(t, x, v) = IF v = x THEN t ELSE v FI &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 199. `PiModel` (Set-theoretic dependent product section model PiModel(B))
 - **ASCII**: `PiModel`
-- **LaTeX**: `\mathrm{PiModel}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pi-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic dependent product section model PiModel(B) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 200. `H` (Class variable H (class-function / relation))
 - **ASCII**: `H`
-- **LaTeX**: `H`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable H (class-function / relation) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 201. `h` (Class variable h (function / approximation))
 - **ASCII**: `h`
-- **LaTeX**: `h`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable h (function / approximation) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 202. `I` (Class variable I (index set))
 - **ASCII**: `I`
-- **LaTeX**: `I`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable I (index set) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 203. `R` (Class variable R (rank operator graph or relation))
 - **ASCII**: `R`
-- **LaTeX**: `R`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable R (rank operator graph or relation) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 204. `eval` (Metatheoretic formula valuation / truth evaluation (eval))
 - **ASCII**: `eval`
-- **LaTeX**: `\mathsf{eval}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/eval.html`
 - **Definition**: [Primitive Semantic Valuation] Natural-Language Definition: Type-expression and formula evaluation mapping A:Type.Expression to eval(A):Type and 𝛗:Fm to ⟦𝛗⟧:Bool.
 
 ### 205. `let` (Explicit let-binder let x = t in e)
 - **ASCII**: `let`
-- **LaTeX**: `\mathsf{let}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/let-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Explicit let-binder let x = t in e &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 206. `in` (Scope keyword of the explicit let-binder)
 - **ASCII**: `in`
-- **LaTeX**: `\mathsf{in}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/let-binder.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Scope keyword of the explicit let-binder &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 207. `Type` (MKTD1 type sort and MKTD3 universe levels)
 - **ASCII**: `Type`
-- **LaTeX**: `\mathsf{Type}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/type-sort.html`
 - **Definition**: [Primitive Metasort] Natural-Language Definition: The sort of all types. It is not itself a type; an MKTD1 type annotation is a large type (a predicate on the classes).
 
 ### 208. `Ctx` (Typing & Hypothesis Context sort (Ctx))
 - **ASCII**: `Ctx`
-- **LaTeX**: `\mathsf{Ctx}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ctx-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Typing &amp; Hypothesis Context sort (Ctx) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 209. `Fm` (Object Formula syntactic sort (Fm = Bool.Expression))
 - **ASCII**: `Fm`
-- **LaTeX**: `\mathsf{Fm}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fm-sort.html`
 - **Definition**: [Primitive Syntactic Sort] Formal &amp; Natural-Language Definition: Fm ≡ Bool.Expression — the syntactic sort of object-language formula ASTs, inhabited by Greek formula variables (𝛂,𝛃,𝛄,𝛗,𝛙,𝛘:Fm) and quoted formulas ‹...›.
 
 ### 210. `Variable` (Syntactic variable identifier sort (Variable))
 - **ASCII**: `Variable`
-- **LaTeX**: `\mathsf{Variable}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variable-sort.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Syntactic variable identifier sort (Variable) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variable-sort.html.
 
 ### 211. `Expression` (Parameterized syntactic AST expression sort constructor (A.Expression))
 - **ASCII**: `Expression`
-- **LaTeX**: `\mathsf{Expression}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/expression-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Parameterized syntactic AST expression sort constructor (A.Expression) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 212. `Stmt` (Metatheoretic Sequent / Statement sort (Stmt))
 - **ASCII**: `Stmt`
-- **LaTeX**: `\mathsf{Stmt}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/stmt-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Metatheoretic Sequent / Statement sort (Stmt) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 213. `Theory` (Object & Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD3-theory in MKTD3-system))
 - **ASCII**: `Theory`
-- **LaTeX**: `\mathsf{Theory}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/theory-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Object &amp; Metatheory sort (Theory; MKTD1-theory in MKTD1-system, MKTD3-theory in MKTD3-system) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 214. `Prf` (Formal Proof Certificate sort (Prf))
 - **ASCII**: `Prf`
-- **LaTeX**: `\mathsf{Prf}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/prf-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formal Proof Certificate sort (Prf) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 215. `Term` (Polymorphic Term sort (Term / Term.Expression)
 - **ASCII**: `Term`
-- **LaTeX**: `\mathsf{Term}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/lcewip-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Polymorphic Term sort (Term / Term.Expression &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 216. `LOE` (Large Object Expression sort (LOE)
 - **ASCII**: `LOE`
-- **LaTeX**: `\mathsf{LOE}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/lcewip-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Large Object Expression sort (LOE &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 217. `LCEWIP` (Polymorphic Term Expression sort (Term.Expression, formerly LCEWIP))
 - **ASCII**: `LCEWIP`
-- **LaTeX**: `\mathsf{Term.Expression}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/lcewip-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Polymorphic Term Expression sort (Term.Expression, formerly LCEWIP) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 218. `Enc` (Syntax & Context Variable Encoding functional symbol)
 - **ASCII**: `Enc`
-- **LaTeX**: `\mathsf{Enc}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/enc.html`
 - **Definition**: [Primitive Metatheoretic Operator] Natural-Language Definition: Injective Gödel-Dunaev encoding mapping syntactic expressions u:A.Expression into MKTD1 classes Enc(u):Class.
 
 ### 219. `Dec` (Syntax & Context Variable Decoding / Reification functional symbol (Dec))
 - **ASCII**: `Dec`
-- **LaTeX**: `\mathsf{Dec}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/dec.html`
 - **Definition**: [Primitive Metatheoretic Operator] Natural-Language Definition: Partial inverse decoding operator mapping class codes back into typed syntactic expressions A.Expression.
 
 ### 220. `Emb` (Structure-Preserving Syntactic & Semantic Embedding functional symbol (Emb))
 - **ASCII**: `Emb`
-- **LaTeX**: `\mathsf{Emb}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/emb.html`
 - **Definition**: [Primitive Metatheoretic Operator] Natural-Language Definition: Structure-preserving syntactic/semantic embedding of a lower-level sort or subtheory into a richer sort or theory.
 
 ### 221. `Fm.FV` (Formula Free Variables functional symbol (Fm.FV : Fm -> Class.Expression)
 - **ASCII**: `Fm.FV`
-- **LaTeX**: `\mathrm{Fm.FV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fv-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Free Variables functional symbol (Fm.FV : Fm -&gt; Class.Expression &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 222. `Ctx.FV` (Context Free Variables functional symbol (Ctx.FV : Ctx.Expression -> Class.Expression)
 - **ASCII**: `Ctx.FV`
-- **LaTeX**: `\mathrm{Ctx.FV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fv-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Context Free Variables functional symbol (Ctx.FV : Ctx.Expression -&gt; Class.Expression &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 223. `ClassTerm.FV` (Class-Term Free Variables functional symbol (ClassTerm.FV : Class.Expression -> Class.Expression)
 - **ASCII**: `ClassTerm.FV`
-- **LaTeX**: `\mathrm{ClassTerm.FV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fv-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Free Variables functional symbol (ClassTerm.FV : Class.Expression -&gt; Class.Expression &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 224. `FV` (Free Variables functional symbol (Fm.FV, Ctx.FV, ClassTerm.FV))
 - **ASCII**: `FV`
-- **LaTeX**: `\mathrm{FV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fv-op.html`
 - **Definition**: [Primitive Syntactic Hygiene Operator] Natural-Language Definition: Type-qualified operator (Fm.FV, Ctx.FV, ClassTerm.FV) returning the class of encoded free variables occurring unbound in a syntactic expression (note: the 2-argument predicate Fm.IFV(x,𝛙) is preferred over x ∈ Fm.FV(𝛙)).
 
 ### 225. `Fm.IFV` (Formula Is-Free-Variable binary predicate symbol (Fm.IFV : Variable.Expression * Fm -> Fm)
 - **ASCII**: `Fm.IFV`
-- **LaTeX**: `\mathrm{Fm.IFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ifv-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Is-Free-Variable binary predicate symbol (Fm.IFV : Variable.Expression * Fm -&gt; Fm &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 226. `Ctx.IFV` (Context Is-Free-Variable binary predicate symbol (Ctx.IFV : Variable.Expression * Ctx.Expression -> Fm)
 - **ASCII**: `Ctx.IFV`
-- **LaTeX**: `\mathrm{Ctx.IFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ifv-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Context Is-Free-Variable binary predicate symbol (Ctx.IFV : Variable.Expression * Ctx.Expression -&gt; Fm &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 227. `ClassTerm.IFV` (Class-Term Is-Free-Variable binary predicate symbol (ClassTerm.IFV : Variable.Expression * Class.Expression -> Fm)
 - **ASCII**: `ClassTerm.IFV`
-- **LaTeX**: `\mathrm{ClassTerm.IFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ifv-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Is-Free-Variable binary predicate symbol (ClassTerm.IFV : Variable.Expression * Class.Expression -&gt; Fm &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 228. `IFV` (Is Free Variable binary predicate symbol (Fm.IFV, Ctx.IFV, ClassTerm.IFV))
 - **ASCII**: `IFV`
-- **LaTeX**: `\mathrm{IFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ifv-pred.html`
 - **Definition**: [Primitive Syntactic Hygiene Predicate] Natural-Language Definition: Type-qualified 2-argument predicate (Fm.IFV(x,𝛙), Ctx.IFV(v,C), ClassTerm.IFV(x,k)) asserting that a variable occurs free in a formula, context, or class term.
 
 ### 229. `Fm.FFI` (Formula Free-For-Instantiation ternary predicate symbol (Fm.FFI : X.Expression * Variable.Expression * Fm -> Fm)
 - **ASCII**: `Fm.FFI`
-- **LaTeX**: `\mathrm{Fm.FFI}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ffi-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Formula Free-For-Instantiation ternary predicate symbol (Fm.FFI : X.Expression * Variable.Expression * Fm -&gt; Fm &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 230. `ClassTerm.FFI` (Class-Term Free-For-Instantiation ternary predicate symbol (ClassTerm.FFI : X.Expression * Variable.Expression * Class.Expression -> Fm)
 - **ASCII**: `ClassTerm.FFI`
-- **LaTeX**: `\mathrm{ClassTerm.FFI}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ffi-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Class-Term Free-For-Instantiation ternary predicate symbol (ClassTerm.FFI : X.Expression * Variable.Expression * Class.Expression -&gt; Fm &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 231. `FFI` (Free For Instantiation capture-avoidance predicate symbol (Fm.FFI, ClassTerm.FFI))
 - **ASCII**: `FFI`
-- **LaTeX**: `\mathrm{FFI}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ffi-pred.html`
 - **Definition**: [Primitive Syntactic Hygiene Predicate] Natural-Language Definition: Type-qualified 3-argument predicate Fm.FFI((t:X.Expression),x,𝛗) (“Free For Instantiation”) holding iff no free variable of term expression t becomes bound when substituted for free occurrences of variable x in formula 𝛗.
 
 ### 232. `ClassTerm` (Syntactic Class Term sort (Class.Expression / ClassTerm))
 - **ASCII**: `ClassTerm`
-- **LaTeX**: `\mathsf{ClassTerm}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/expression-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Syntactic Class Term sort (Class.Expression / ClassTerm) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 233. `NFV` (Not Free Variable eigenvariable predicate symbol (NFV))
 - **ASCII**: `NFV`
-- **LaTeX**: `\mathrm{NFV}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/nfv-pred.html`
 - **Definition**: [Primitive Syntactic Hygiene Predicate] Natural-Language Definition: NFV(X,x,(𝛃:Fm)) asserts that variable x of sort X does not occur free in syntactic formula 𝛃:Fm.
 
 ### 234. `Fresh` (Variable freshness predicate symbol (Fresh))
 - **ASCII**: `Fresh`
-- **LaTeX**: `\mathrm{Fresh}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/fresh-pred.html`
 - **Definition**: [Primitive Syntactic Hygiene Predicate] Natural-Language Definition: Variable freshness predicate asserting that a variable does not occur in a given syntactic expression or context.
 
 ### 235. `Name` (Syntactic variable-name sort (Name))
 - **ASCII**: `Name`
-- **LaTeX**: `\mathsf{Name}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/name-sort.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Syntactic variable-name sort (Name) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 236. `Bool` (Semantic Boolean truth-value type (Bool))
 - **ASCII**: `Bool`
-- **LaTeX**: `\mathsf{Bool}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/bool-sort.html`
 - **Definition**: [Primitive Semantic Type] Natural-Language Definition: The 2-element semantic truth-value conglomerate inhabited by truth values (⊤/true, ⊥/false) and eliminated by simple_if (thm_simple_conditional_true) and if_dep (thm_dependent_conditional_true).
 
 ### 237. `true` (Boolean truth value (true : Bool, distinct from formula Verum T / top and Unit type))
 - **ASCII**: `true`
-- **LaTeX**: `\mathsf{true}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/bool-true.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Boolean truth value (true : Bool, distinct from formula Verum T / top and Unit type) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 238. `false` (Boolean falsity value (false : Bool, distinct from formula Falsum F / bottom and Void type))
 - **ASCII**: `false`
-- **LaTeX**: `\mathsf{false}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/bool-false.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Boolean falsity value (false : Bool, distinct from formula Falsum F / bottom and Void type) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 239. `Unit` (Unit / Singleton Top type in MKTD3-system (Unit : Type)
 - **ASCII**: `Unit`
-- **LaTeX**: `\mathsf{Unit}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/unit-type.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Unit / Singleton Top type in MKTD3-system (Unit : Type &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 240. `Void` (Void / Empty Bottom type in MKTD3-system (Void : Type)
 - **ASCII**: `Void`
-- **LaTeX**: `\mathsf{Void}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/void-type.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Void / Empty Bottom type in MKTD3-system (Void : Type &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 241. `Prop` (Curry-Howard Universe of Propositions (Prop))
 - **ASCII**: `Prop`
-- **LaTeX**: `\mathsf{Prop}`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/prop-sort.html`
 - **Definition**: [Primitive Curry-Howard Universe] Natural-Language Definition: In MKTD3-system, the universe of propositions-as-types where each formula A:Prop is the type of its proof terms p:A.
 
 ### 242. `A` (Class variable or type variable A)
 - **ASCII**: `A`
-- **LaTeX**: `A`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable or type variable A &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 243. `B` (Class variable or family variable B)
 - **ASCII**: `B`
-- **LaTeX**: `B`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable or family variable B &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 244. `C` (Class variable C)
 - **ASCII**: `C`
-- **LaTeX**: `C`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable C &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 245. `D` (Class variable D)
 - **ASCII**: `D`
-- **LaTeX**: `D`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable D &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 246. `F` (Class variable F (relation / family / class-function))
 - **ASCII**: `F`
-- **LaTeX**: `F`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable F (relation / family / class-function) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 247. `G` (Context expression variable G (G : Ctx.Expression))
 - **ASCII**: `G`
-- **LaTeX**: `G`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Context expression variable G (G : Ctx.Expression) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 248. `K` (Class variable K)
 - **ASCII**: `K`
-- **LaTeX**: `K`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable K &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 249. `L` (Class variable L (Dunaev class-list))
 - **ASCII**: `L`
-- **LaTeX**: `L`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable L (Dunaev class-list) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 250. `Q` (Class variable Q (successor-inductive class))
 - **ASCII**: `Q`
-- **LaTeX**: `Q`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable Q (successor-inductive class) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 251. `Tₑ` (Type-family variable Tₑ)
 - **ASCII**: `T_e`
-- **LaTeX**: `T_e`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Type-family variable Tₑ &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 252. `T_e` (Type-family variable T_e)
 - **ASCII**: `T_e`
-- **LaTeX**: `T_e`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Type-family variable T_e &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 253. `U` (Class variable U (Grothendieck/Tarski universe))
 - **ASCII**: `U`
-- **LaTeX**: `U`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable U (Grothendieck/Tarski universe) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 254. `W` (Class variable W)
 - **ASCII**: `W`
-- **LaTeX**: `W`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable W &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 255. `X` (Class variable or type variable X)
 - **ASCII**: `X`
-- **LaTeX**: `X`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable or type variable X &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 256. `Y` (Class variable Y)
 - **ASCII**: `Y`
-- **LaTeX**: `Y`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable Y &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 257. `Z` (Class variable Z)
 - **ASCII**: `Z`
-- **LaTeX**: `Z`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable Z &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 258. `a` (Class variable a)
 - **ASCII**: `a`
-- **LaTeX**: `a`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable a &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 259. `b` (Class variable or boolean variable b)
 - **ASCII**: `b`
-- **LaTeX**: `b`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable or boolean variable b &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 260. `c` (Class variable c)
 - **ASCII**: `c`
-- **LaTeX**: `c`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable c &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 261. `f` (Class variable f (function / family))
 - **ASCII**: `f`
-- **LaTeX**: `f`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable f (function / family) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 262. `g` (Class variable g (function))
 - **ASCII**: `g`
-- **LaTeX**: `g`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable g (function) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 263. `k` (Class expression variable k (k : Class.Expression))
 - **ASCII**: `k`
-- **LaTeX**: `k`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class expression variable k (k : Class.Expression) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 264. `m` (Class variable m (natural number))
 - **ASCII**: `m`
-- **LaTeX**: `m`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable m (natural number) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 265. `n` (Class variable n (natural number / tag index))
 - **ASCII**: `n`
-- **LaTeX**: `n`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable n (natural number / tag index) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 266. `p` (Proposition or pair variable p)
 - **ASCII**: `p`
-- **LaTeX**: `p`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Proposition or pair variable p &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 267. `q` (Class variable q)
 - **ASCII**: `q`
-- **LaTeX**: `q`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable q &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 268. `s` (Class variable s)
 - **ASCII**: `s`
-- **LaTeX**: `s`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable s &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 269. `t` (Term expression variable t (t : X.Expression))
 - **ASCII**: `t`
-- **LaTeX**: `t`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Term expression variable t (t : X.Expression) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 270. `t₁` (Branch term variable t₁)
 - **ASCII**: `t_1`
-- **LaTeX**: `t_1`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Branch term variable t₁ &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 271. `t₂` (Branch term variable t₂)
 - **ASCII**: `t_2`
-- **LaTeX**: `t_2`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Branch term variable t₂ &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 272. `t1` (Branch term variable t1)
 - **ASCII**: `t1`
-- **LaTeX**: `t_1`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Branch term variable t1 &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 273. `t2` (Branch term variable t2)
 - **ASCII**: `t2`
-- **LaTeX**: `t_2`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Branch term variable t2 &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 274. `u` (Class variable u)
 - **ASCII**: `u`
-- **LaTeX**: `u`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable u &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 275. `v` (Variable-name variable v (v : Variable) or class variable v)
 - **ASCII**: `v`
-- **LaTeX**: `v`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Variable-name variable v (v : Variable) or class variable v &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 276. `w` (Class variable w)
 - **ASCII**: `w`
-- **LaTeX**: `w`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable w &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 277. `x` (Class variable x (or variable-name variable x : Name))
 - **ASCII**: `x`
-- **LaTeX**: `x`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable x (or variable-name variable x : Name) &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 278. `y` (Class variable y)
 - **ASCII**: `y`
-- **LaTeX**: `y`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable y &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
 
 ### 279. `z` (Class variable z)
 - **ASCII**: `z`
-- **LaTeX**: `z`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/variables.html`
 - **Definition**: [Typed Variable / Metavariable] Natural-Language Definition: Class variable z &mdash; bound or free schematic variable governed by capture-avoiding substitution (FFI) and free-variable hygiene (FV); see symbols/variables.html.
