@@ -1,5 +1,5 @@
 <!-- AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND.
-     Source files: set_theory_prover/program/mktd1/main/newchecker.ML,
+     Source files: set_theory_prover/program/mktd1/main/all.ML,
                    set_theory_prover/program/mktd1/kernel/typetheory.ML,
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Dependent Types, Families, Σ/Π & Universes
 
-Directly generated from `mktd1/main/newchecker.ML` via `mktd1/library/order_dependent_types.txt`.
+Directly generated from `mktd1/main/all.ML` via `mktd1/library/order_dependent_types.txt`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD3-system Formulas-as-Types Markdown:** [MKTD3_library.md](MKTD3_library.md)

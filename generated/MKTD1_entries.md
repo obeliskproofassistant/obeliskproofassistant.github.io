@@ -1,5 +1,5 @@
 <!-- AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND.
-     Source files: set_theory_prover/program/mktd1/main/newchecker.ML,
+     Source files: set_theory_prover/program/mktd1/main/all.ML,
                    set_theory_prover/program/mktd1/kernel/typetheory.ML,
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
@@ -4886,7 +4886,7 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Kernel Note:** Kernel theorem thm_reduced_var_subst_laws, for arbitrary classes: the hit law (v = x) -> (SubstVar(t, x, v) = t), the miss law (~(v = x)) -> (SubstVar(t, x, v) = v), SubstVar(x, x, v) = v and SubstVar(a, x, x) = a.
 - **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](../MKTD1/theorems/thm_reduced_var_subst_laws.html)
 
-## 5. Incompleteness-Related Statements (5.01-5.10) (5.01-5.10)
+## 5. Incompleteness-Related Statements (5.01-5.27) (5.01-5.27)
 
 Formalized Löb's theorem and Gödel's second incompleteness theorem.
 
@@ -4896,7 +4896,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Formula (Unicode):** `(Enc(‹⊥›)=opairK(∅,∅))`
 - **Schema of Types (Unicode):** `(Enc(‹⊥›)=opairK(∅,∅))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "bot"): Enc sends the quotation of a falsity to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former bot): Enc sends the quotation of falsity to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_bot.html](../MKTD1/axioms/axm_enc_bot.html)
 
 ### 5.02 `axm_enc_top` — Code of truth (Axiom)
@@ -4905,66 +4905,221 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Formula (Unicode):** `(Enc(‹⊤›)=opairK(Succ(∅),∅))`
 - **Schema of Types (Unicode):** `(Enc(‹⊤›)=opairK(Succ(∅),∅))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "top"): Enc sends the quotation of a truth to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former top): Enc sends the quotation of truth to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_top.html](../MKTD1/axioms/axm_enc_top.html)
 
-### 5.03 `axm_enc_neg` — Code of negation (Axiom)
+### 5.03 `axm_enc_neg` — Code of a negation (Axiom)
 
 - **Identifier:** `axm_enc_neg` (entry `5.03`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹¬⟦𝛂⟧›)=opairK(Succ(Succ(∅)),Enc(𝛂))))`
 - **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹¬⟦[𝛂@Fm.Expression]⟧›)=opairK(Succ(Succ(∅)),Enc([𝛂@Fm.Expression]))))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "neg"): Enc sends the quotation of a negation to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former neg): Enc sends the quotation of a negation to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_neg.html](../MKTD1/axioms/axm_enc_neg.html)
 
-### 5.04 `axm_enc_impl` — Code of implication (Axiom)
+### 5.04 `axm_enc_impl` — Code of an implication (Axiom)
 
 - **Identifier:** `axm_enc_impl` (entry `5.04`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧⟶⟦𝛃⟧›)=opairK(Succ(Succ(Succ(∅))),opairK(Enc(𝛂),Enc(𝛃)))))`
 - **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Fm@Type])(Enc(‹⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(∅))),opairK(Enc([𝛂@Fm.Expression]),Enc([𝛃@Fm.Expression])))))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "impl"): Enc sends the quotation of a implication to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former impl): Enc sends the quotation of an implication to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_impl.html](../MKTD1/axioms/axm_enc_impl.html)
 
-### 5.05 `axm_enc_and` — Code of conjunction (Axiom)
+### 5.05 `axm_enc_and` — Code of a conjunction (Axiom)
 
 - **Identifier:** `axm_enc_and` (entry `5.05`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧∧⟦𝛃⟧›)=opairK(Succ(Succ(Succ(Succ(∅)))),opairK(Enc(𝛂),Enc(𝛃)))))`
 - **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Fm@Type])(Enc(‹⟦[𝛂@Fm.Expression]⟧∧⟦[𝛃@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(∅)))),opairK(Enc([𝛂@Fm.Expression]),Enc([𝛃@Fm.Expression])))))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "and"): Enc sends the quotation of a conjunction to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former and): Enc sends the quotation of a conjunction to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_and.html](../MKTD1/axioms/axm_enc_and.html)
 
-### 5.06 `axm_enc_or` — Code of disjunction (Axiom)
+### 5.06 `axm_enc_or` — Code of a disjunction (Axiom)
 
 - **Identifier:** `axm_enc_or` (entry `5.06`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧∨⟦𝛃⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK(Enc(𝛂),Enc(𝛃)))))`
 - **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Fm@Type])(Enc(‹⟦[𝛂@Fm.Expression]⟧∨⟦[𝛃@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(∅))))),opairK(Enc([𝛂@Fm.Expression]),Enc([𝛃@Fm.Expression])))))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "or"): Enc sends the quotation of a disjunction to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former or): Enc sends the quotation of a disjunction to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_or.html](../MKTD1/axioms/axm_enc_or.html)
 
-### 5.07 `axm_enc_iff` — Code of equivalence (Axiom)
+### 5.07 `axm_enc_iff` — Code of an equivalence (Axiom)
 
 - **Identifier:** `axm_enc_iff` (entry `5.07`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧⟷⟦𝛃⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK(Enc(𝛂),Enc(𝛃)))))`
 - **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Fm@Type])(Enc(‹⟦[𝛂@Fm.Expression]⟧⟷⟦[𝛃@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))),opairK(Enc([𝛂@Fm.Expression]),Enc([𝛃@Fm.Expression])))))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "iff"): Enc sends the quotation of a equivalence to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former iff): Enc sends the quotation of an equivalence to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_iff.html](../MKTD1/axioms/axm_enc_iff.html)
 
-### 5.08 `axm_enc_in` — Code of membership (Axiom)
+### 5.08 `axm_enc_in` — Code of a membership formula (Axiom)
 
 - **Identifier:** `axm_enc_in` (entry `5.08`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
 - **Formula (Unicode):** `(∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧∈⟦𝛃⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(Enc(𝛂),Enc(𝛃)))))`
 - **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Class.Expression@Type])∀([𝛃@Variable]:[Class.Expression@Type])(Enc(‹⟦[𝛂@Class.Expression.Expression]⟧∈⟦[𝛃@Class.Expression.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))),opairK(Enc([𝛂@Class.Expression.Expression]),Enc([𝛃@Class.Expression.Expression])))))`
 - **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
-- **Kernel Note:** Kernel rule EncAx (PEncAx_prf "in"): Enc sends the quotation of a membership to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former in): Enc sends the quotation of a membership formula to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
 - **Standalone Certificate:** [proofs/axm_enc_in.html](../MKTD1/axioms/axm_enc_in.html)
 
-### 5.09 `thm_loeb` — Löb's theorem (Theorem)
+### 5.09 `axm_enc_variable` — Code of a class variable (Axiom)
 
-- **Identifier:** `thm_loeb` (entry `5.09`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `axm_enc_variable` (entry `5.09`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(Enc(‹x›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))))`
+- **Schema of Types (Unicode):** `(Enc(‹[x@Class.Expression]›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former variable): Enc sends the quotation of a class variable to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_variable.html](../MKTD1/axioms/axm_enc_variable.html)
+
+### 5.10 `axm_enc_formula_variable` — Code of a formula variable (Axiom)
+
+- **Identifier:** `axm_enc_formula_variable` (entry `5.10`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(Enc(‹x›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))))`
+- **Schema of Types (Unicode):** `(Enc(‹[x@Fm]›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,∅))))))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former formula_variable): Enc sends the quotation of a formula variable to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_formula_variable.html](../MKTD1/axioms/axm_enc_formula_variable.html)
+
+### 5.11 `axm_enc_forall` — Code of a universal quantification (Axiom)
+
+- **Identifier:** `axm_enc_forall` (entry `5.11`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹∀(x:Class)⟦𝛂⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(Enc(‹x›),Enc(𝛂)))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹∀([x@Variable]:[Class@Type])⟦[𝛂@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))),opairK(Enc(‹[x@Class.Expression]›),Enc([𝛂@Fm.Expression])))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former forall): Enc sends the quotation of a universal quantification to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_forall.html](../MKTD1/axioms/axm_enc_forall.html)
+
+### 5.12 `axm_enc_exists` — Code of an existential quantification (Axiom)
+
+- **Identifier:** `axm_enc_exists` (entry `5.12`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹∃(x:Class)⟦𝛂⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(Enc(‹x›),Enc(𝛂)))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹∃([x@Variable]:[Class@Type])⟦[𝛂@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))),opairK(Enc(‹[x@Class.Expression]›),Enc([𝛂@Fm.Expression])))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former exists): Enc sends the quotation of an existential quantification to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_exists.html](../MKTD1/axioms/axm_enc_exists.html)
+
+### 5.13 `axm_enc_comprehension` — Code of a class comprehension (Axiom)
+
+- **Identifier:** `axm_enc_comprehension` (entry `5.13`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹{x|⟦𝛂⟧}›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(Enc(‹x›),Enc(𝛂)))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹{[x@Class.Expression]|⟦[𝛂@Fm.Expression]⟧}›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))),opairK(Enc(‹[x@Class.Expression]›),Enc([𝛂@Fm.Expression])))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former comprehension): Enc sends the quotation of a class comprehension to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_comprehension.html](../MKTD1/axioms/axm_enc_comprehension.html)
+
+### 5.14 `axm_enc_set_epsilon` — Code of a choice term among sets (Axiom)
+
+- **Identifier:** `axm_enc_set_epsilon` (entry `5.14`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹εx.⟦𝛂⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(Enc(‹x›),Enc(𝛂)))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹ε[x@Class.Expression].⟦[𝛂@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))),opairK(Enc(‹[x@Class.Expression]›),Enc([𝛂@Fm.Expression])))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former set_epsilon): Enc sends the quotation of a choice term among sets to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_set_epsilon.html](../MKTD1/axioms/axm_enc_set_epsilon.html)
+
+### 5.15 `axm_enc_class_epsilon` — Code of a choice term among classes (Axiom)
+
+- **Identifier:** `axm_enc_class_epsilon` (entry `5.15`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹ϵx.⟦𝛂⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(Enc(‹x›),Enc(𝛂)))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹ϵ[x@Class.Expression].⟦[𝛂@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))),opairK(Enc(‹[x@Class.Expression]›),Enc([𝛂@Fm.Expression])))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former class_epsilon): Enc sends the quotation of a choice term among classes to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_class_epsilon.html](../MKTD1/axioms/axm_enc_class_epsilon.html)
+
+### 5.16 `axm_enc_operator` — Code of a defined class operator (Axiom)
+
+- **Identifier:** `axm_enc_operator` (entry `5.16`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂1:Class.Expression)(Enc(‹𝒫(⟦𝛂1⟧)›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,∅)))))))))))))))))))))))))))))))))))))))),opairK(Enc(𝛂1),∅)))))`
+- **Schema of Types (Unicode):** `(∀([𝛂1@Variable]:[Class.Expression@Type])(Enc(‹𝒫(⟦[𝛂1@Class.Expression.Expression]⟧)›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,∅)))))))))))))))))))))))))))))))))))))))),opairK(Enc([𝛂1@Class.Expression.Expression]),∅)))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Judgements:** `[(𝛂:Fm)]`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former operator, def_power_class): Enc sends the quotation of a defined class operator to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_operator.html](../MKTD1/axioms/axm_enc_operator.html)
+
+### 5.17 `axm_enc_predicate` — Code of a defined predicate (Axiom)
+
+- **Identifier:** `axm_enc_predicate` (entry `5.17`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂1:Class.Expression)∀(𝛂2:Class.Expression)(Enc(‹⟦𝛂1⟧⊆⟦𝛂2⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,∅)))))))))))))))))))))))),opairK(Enc(𝛂1),opairK(Enc(𝛂2),∅))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂1@Variable]:[Class.Expression@Type])∀([𝛂2@Variable]:[Class.Expression@Type])(Enc(‹⟦[𝛂1@Class.Expression.Expression]⟧⊆⟦[𝛂2@Class.Expression.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,∅)))))))))))))))))))))))),opairK(Enc([𝛂1@Class.Expression.Expression]),opairK(Enc([𝛂2@Class.Expression.Expression]),∅))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Judgements:** `[(𝛂:Fm)]`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former predicate, def_subclass): Enc sends the quotation of a defined predicate to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_predicate.html](../MKTD1/axioms/axm_enc_predicate.html)
+
+### 5.18 `axm_enc_class_binder` — Code of a defined class binder (Axiom)
+
+- **Identifier:** `axm_enc_class_binder` (entry `5.18`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹ιx.⟦𝛂⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,∅)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),opairK(Enc(‹x›),Enc(𝛂))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹ι[x@Class.Expression].⟦[𝛂@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,∅)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),opairK(Enc(‹[x@Class.Expression]›),Enc([𝛂@Fm.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former class_binder, def_description): Enc sends the quotation of a defined class binder to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_class_binder.html](../MKTD1/axioms/axm_enc_class_binder.html)
+
+### 5.19 `axm_enc_formula_binder` — Code of a defined formula binder (Axiom)
+
+- **Identifier:** `axm_enc_formula_binder` (entry `5.19`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)(Enc(‹∃!(x:Class)⟦𝛂⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),∅)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),opairK(Enc(‹x›),Enc(𝛂))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])(Enc(‹∃!([x@Variable]:[Class@Type])⟦[𝛂@Fm.Expression]⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))),opairK(opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),opairK(Succ(∅),opairK(∅,opairK(∅,opairK(Succ(∅),opairK(∅,opairK(Succ(∅),∅)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),opairK(Enc(‹[x@Class.Expression]›),Enc([𝛂@Fm.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former formula_binder, def_exists_unique): Enc sends the quotation of a defined formula binder to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_formula_binder.html](../MKTD1/axioms/axm_enc_formula_binder.html)
+
+### 5.20 `axm_enc_class_conditional` — Code of a conditional between classes (Axiom)
+
+- **Identifier:** `axm_enc_class_conditional` (entry `5.20`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Class.Expression)∀(𝛄:Class.Expression)(Enc(‹⟦IF ⟦𝛂⟧ THEN ⟦𝛃⟧ ELSE ⟦𝛄⟧ FI⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK(Enc(𝛂),opairK(Enc(𝛃),Enc(𝛄))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Class.Expression@Type])∀([𝛄@Variable]:[Class.Expression@Type])(Enc(‹⟦IF ⟦[𝛂@Fm.Expression]⟧ THEN ⟦[𝛃@Class.Expression.Expression]⟧ ELSE ⟦[𝛄@Class.Expression.Expression]⟧ FI⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))),opairK(Enc([𝛂@Fm.Expression]),opairK(Enc([𝛃@Class.Expression.Expression]),Enc([𝛄@Class.Expression.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former class_conditional): Enc sends the quotation of a conditional between classes to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_class_conditional.html](../MKTD1/axioms/axm_enc_class_conditional.html)
+
+### 5.21 `axm_enc_formula_conditional` — Code of a conditional between formulas (Axiom)
+
+- **Identifier:** `axm_enc_formula_conditional` (entry `5.21`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Fm)∀(𝛄:Fm)(Enc(‹⟦IF ⟦𝛂⟧ THEN ⟦𝛃⟧ ELSE ⟦𝛄⟧ FI⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK(Enc(𝛂),opairK(Enc(𝛃),Enc(𝛄))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Fm@Type])∀([𝛄@Variable]:[Fm@Type])(Enc(‹⟦IF ⟦[𝛂@Fm.Expression]⟧ THEN ⟦[𝛃@Fm.Expression]⟧ ELSE ⟦[𝛄@Fm.Expression]⟧ FI⟧›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))),opairK(Enc([𝛂@Fm.Expression]),opairK(Enc([𝛃@Fm.Expression]),Enc([𝛄@Fm.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former formula_conditional): Enc sends the quotation of a conditional between formulas to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_formula_conditional.html](../MKTD1/axioms/axm_enc_formula_conditional.html)
+
+### 5.22 `axm_enc_class_substitution` — Code of an explicit substitution in a class term (Axiom)
+
+- **Identifier:** `axm_enc_class_substitution` (entry `5.22`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧⦇⟦𝛃⟧/x⦈›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Class.Expression@Type])∀([𝛃@Variable]:[Class.Expression@Type])(Enc(‹⟦[𝛂@Class.Expression.Expression]⟧⦇⟦[𝛃@Class.Expression.Expression]⟧/x⦈›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))),opairK(Enc(‹[x@Class.Expression]›),opairK(Enc([𝛃@Class.Expression.Expression]),Enc([𝛂@Class.Expression.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former class_substitution, class): Enc sends the quotation of an explicit substitution in a class term to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_class_substitution.html](../MKTD1/axioms/axm_enc_class_substitution.html)
+
+### 5.23 `axm_enc_formula_substitution` — Code of an explicit substitution in a formula (Axiom)
+
+- **Identifier:** `axm_enc_formula_substitution` (entry `5.23`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧⦇⟦𝛃⟧/x⦈›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Class.Expression@Type])(Enc(‹⟦[𝛂@Fm.Expression]⟧⦇⟦[𝛃@Class.Expression.Expression]⟧/x⦈›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))),opairK(Enc(‹[x@Class.Expression]›),opairK(Enc([𝛃@Class.Expression.Expression]),Enc([𝛂@Fm.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former formula_substitution, class): Enc sends the quotation of an explicit substitution in a formula to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_formula_substitution.html](../MKTD1/axioms/axm_enc_formula_substitution.html)
+
+### 5.24 `axm_enc_class_let` — Code of a let-binding in a class term (Axiom)
+
+- **Identifier:** `axm_enc_class_let` (entry `5.24`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹(let x = ⟦𝛃⟧ in ⟦𝛂⟧)›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Class.Expression@Type])∀([𝛃@Variable]:[Class.Expression@Type])(Enc(‹(let x = ⟦[𝛃@Class.Expression.Expression]⟧ in ⟦[𝛂@Class.Expression.Expression]⟧)›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅))))))))))))))))))))))),opairK(Enc(‹[x@Class.Expression]›),opairK(Enc([𝛃@Class.Expression.Expression]),Enc([𝛂@Class.Expression.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former class_let, class): Enc sends the quotation of a let-binding in a class term to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_class_let.html](../MKTD1/axioms/axm_enc_class_let.html)
+
+### 5.25 `axm_enc_formula_let` — Code of a let-binding in a formula (Axiom)
+
+- **Identifier:** `axm_enc_formula_let` (entry `5.25`, kind: `Axiom`, status: `Axiom Schema (Kernel Rule Without Premises)`)
+- **Formula (Unicode):** `(∀(𝛂:Fm)∀(𝛃:Class.Expression)(Enc(‹(let x = ⟦𝛃⟧ in ⟦𝛂⟧)›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))`
+- **Schema of Types (Unicode):** `(∀([𝛂@Variable]:[Fm@Type])∀([𝛃@Variable]:[Class.Expression@Type])(Enc(‹(let x = ⟦[𝛃@Class.Expression.Expression]⟧ in ⟦[𝛂@Fm.Expression]⟧)›)=opairK(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(Succ(∅)))))))))))))))))))))))),opairK(Enc(‹[x@Class.Expression]›),opairK(Enc([𝛃@Class.Expression.Expression]),Enc([𝛂@Fm.Expression]))))))`
+- **Proof Term:** `schema (kernel rule without premises); kernel proof node: PEncAx_prf`
+- **Kernel Note:** Kernel rule EncAx (PEncAx_prf, former formula_let, class): Enc sends the quotation of a let-binding in a formula to a Kuratowski pair of sets, its tag (a numeral) and the codes of its parts; a name is coded by the list of its bits, 8 for each character. There is one axiom for each name of the variable. A statement of F only, true in the structure of the model article, where Enc is the coding of object-level trees into V_omega. Step 1 of plan 10 (Loeb and Goedel II by arithmetisation).
+- **Standalone Certificate:** [proofs/axm_enc_formula_let.html](../MKTD1/axioms/axm_enc_formula_let.html)
+
+### 5.26 `thm_loeb` — Löb's theorem (Theorem)
+
+- **Identifier:** `thm_loeb` (entry `5.26`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢𝛗)⟶⟦𝛗⟧›)⟶(𝒯,[]⊢𝛗)›))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢[𝛗@Fm.Expression])⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝒯,[]⊢[𝛗@Fm.Expression])›))`
 - **Proof Term:** `PKernelDef_prf ("thm_loeb")  (1 kernel proof node)`
@@ -4974,9 +5129,9 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
-### 5.10 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
+### 5.27 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
-- **Identifier:** `thm_second_incompleteness` (entry `5.10`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_second_incompleteness` (entry `5.27`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Schema of Types (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Proof Term:** `PKernelDef_prf ("thm_second_incompleteness")  (1 kernel proof node)`

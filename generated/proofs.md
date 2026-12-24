@@ -1,5 +1,5 @@
 <!-- AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND.
-     Source files: set_theory_prover/program/mktd1/main/newchecker.ML,
+     Source files: set_theory_prover/program/mktd1/main/all.ML,
                    set_theory_prover/program/mktd1/kernel/typetheory.ML,
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
@@ -3211,13 +3211,13 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Kernel Note:** Kernel theorem thm_reduced_var_subst_laws, for arbitrary classes: the hit law (v = x) -> (SubstVar(t, x, v) = t), the miss law (~(v = x)) -> (SubstVar(t, x, v) = v), SubstVar(x, x, v) = v and SubstVar(a, x, x) = a.
 - **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](../MKTD1/theorems/thm_reduced_var_subst_laws.html)
 
-## 5. Incompleteness-Related Statements (5.01-5.10) (5.01-5.10)
+## 5. Incompleteness-Related Statements (5.01-5.27) (5.01-5.27)
 
 Formalized Löb's theorem and Gödel's second incompleteness theorem.
 
-### 5.09 `thm_loeb` — Löb's theorem (Theorem)
+### 5.26 `thm_loeb` — Löb's theorem (Theorem)
 
-- **Identifier:** `thm_loeb` (entry `5.09`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_loeb` (entry `5.26`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢𝛗)⟶⟦𝛗⟧›)⟶(𝒯,[]⊢𝛗)›))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢[𝛗@Fm.Expression])⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝒯,[]⊢[𝛗@Fm.Expression])›))`
 - **Proof Term:** `PKernelDef_prf ("thm_loeb")  (1 kernel proof node)`
@@ -3227,9 +3227,9 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
-### 5.10 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
+### 5.27 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
-- **Identifier:** `thm_second_incompleteness` (entry `5.10`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_second_incompleteness` (entry `5.27`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Schema of Types (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Proof Term:** `PKernelDef_prf ("thm_second_incompleteness")  (1 kernel proof node)`

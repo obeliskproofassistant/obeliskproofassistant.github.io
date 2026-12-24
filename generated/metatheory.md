@@ -1,5 +1,5 @@
 <!-- AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND.
-     Source files: set_theory_prover/program/mktd1/main/newchecker.ML,
+     Source files: set_theory_prover/program/mktd1/main/all.ML,
                    set_theory_prover/program/mktd1/kernel/typetheory.ML,
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Metatheory, Explicit Substitution & Incompleteness
 
-Directly generated from `mktd1/main/newchecker.ML` via `mktd1/library/order_metatheory.txt`.
+Directly generated from `mktd1/main/all.ML` via `mktd1/library/order_metatheory.txt`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD3-system Formulas-as-Types Markdown:** [MKTD3_library.md](MKTD3_library.md)
@@ -125,13 +125,13 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Kernel Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝒲. Only the internal axiom schema Pr_𝒯(‹𝛗›) ⟶ 𝛗 would make the r.e. base theory 𝒯 trivial, by Löb's theorem (thm_loeb). For ℱ it is soundness (rul_soundness_of_full_theory) instantiated at 𝛙 := ⟨ℱ, C ⊢ 𝛗⟩.
 - **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](../MKTD1/axioms/axm_meta_conecessitation.html)
 
-## 5. Incompleteness-Related Statements (5.01-5.10) (5.01-5.10)
+## 5. Incompleteness-Related Statements (5.01-5.27) (5.01-5.27)
 
 Formalized Löb's theorem and Gödel's second incompleteness theorem.
 
-### 5.09 `thm_loeb` — Löb's theorem (Theorem)
+### 5.26 `thm_loeb` — Löb's theorem (Theorem)
 
-- **Identifier:** `thm_loeb` (entry `5.09`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_loeb` (entry `5.26`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢𝛗)⟶⟦𝛗⟧›)⟶(𝒯,[]⊢𝛗)›))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢[𝛗@Fm.Expression])⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝒯,[]⊢[𝛗@Fm.Expression])›))`
 - **Proof Term:** `PKernelDef_prf ("thm_loeb")  (1 kernel proof node)`
@@ -141,9 +141,9 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
-### 5.10 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
+### 5.27 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
-- **Identifier:** `thm_second_incompleteness` (entry `5.10`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_second_incompleteness` (entry `5.27`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
 - **Formula (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Schema of Types (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Proof Term:** `PKernelDef_prf ("thm_second_incompleteness")  (1 kernel proof node)`
