@@ -435,6 +435,31 @@ proof
   show (VStageGraph)(On) = V by use (lem_value_at_proper_class [VStageGraph, On]) thm_burali_forti_on_proper;
 qed;
 
+# ---- mktd1/theories/family_models.mktd1 ----
+# The model of a dependent sum: for a family F, a pair (x, y) belongs to the class of the pairs (a, b)
+# with a in Dom(F) and b in F(a) exactly when x in Dom(F) and y in F(x).
+section "Sums of families";
+abbrevTerm Sum (F) := {s | exists a b. s = (a, b) /\ a in Dom(F) /\ b in F(a)};
+
+lemma lem_sigma_model : forall F x y. F family --> (x in Dom(F) /\ y in F(x) <--> (x, y) in Sum(F))
+proof
+  take F x y; assume h : F family;
+  have f : x in Dom(F) /\ y in F(x) --> (x, y) in Sum(F) proof
+    assume m : x in Dom(F) /\ y in F(x);
+    have s : (x, y) set by use (lem_dunaev_pair_set [x, y]) (andI (in_set (andE1 m)) (in_set (andE2 m)));
+    have e : exists b. (x, y) = (x, b) /\ x in Dom(F) /\ b in F(x) by exI {exists b. (x, y) = (x, b) /\ x in Dom(F) /\ b in F(x)} [y] (andI (refl [(x, y)]) m);
+    show (x, y) in Sum(F) by bwd (compr [Sum(F)] [(x, y)]) (andI s (exI {exists a b. (x, y) = (a, b) /\ a in Dom(F) /\ b in F(a)} [x] e));
+  qed;
+  have g : (x, y) in Sum(F) --> x in Dom(F) /\ y in F(x) proof
+    assume m : (x, y) in Sum(F);
+    obtain a where p : exists b. (x, y) = (a, b) /\ a in Dom(F) /\ b in F(a) by andE2 (fwd (compr [Sum(F)] [(x, y)]) m);
+    obtain b where q : (x, y) = (a, b) /\ a in Dom(F) /\ b in F(a) by p;
+    note e = use (thm_dunaev_opair_injective [x, y, a, b]) (andE1 q);
+    show x in Dom(F) /\ y in F(x) by rewrite [eqSym (andE1 e), eqSym (andE2 e)] (andE2 q);
+  qed;
+  show x in Dom(F) /\ y in F(x) <--> (x, y) in Sum(F) by iff f g;
+qed;
+
 # ---- mktd1/theories/proper_universe.mktd1 ----
 # Every set-sized subclass of a proper tight class belongs to it; induction equates the class to V.
 section "Proper tight classes and universes";
@@ -482,6 +507,128 @@ proof
   have tr : U n+ On = On by eqI (subI s1) (subI s2);
   have st : U = (VStageGraph)(U n+ On) by rewrite [eqSym tr] (eqTrans eqV (eqSym lem_von_neumann_stage_at_on));
   show NonemptyLimitOrd(U n+ On) /\ U = (VStageGraph)(U n+ On) by andI (use (thm_universe_inter_on_is_limit_ordinal [U]) (andE2 h)) st;
+qed;
+
+# ---- mktd1/theories/class_function_graphs.mktd1 ----
+# A class of pairs of sets that gives each first component one second component is a class function,
+# and its value there is that second component.
+section "Class functions from their graphs";
+
+lemma lem_single_valued_graph_value : forall F x y. SingleValued(F) --> (x, y) in F --> F(x) = y
+proof
+  take F x y; assume s : SingleValued(F); assume m : (x, y) in F;
+  have u : forall z. (x, z) in F --> z = y proof
+    take z; assume n : (x, z) in F;
+    show z = y by eqSym (use (inst (fwd (unfold def_single_valued [F]) s) [x, y, z]) (andI m n));
+  qed;
+  show F(x) = y by use (lem_eval_unique_pair [F, x, y]) (andI m (andI (andE2 (fwd (lem_dunaev_pair_set_iff [x, y]) (in_set m))) u));
+qed;
+
+lemma lem_class_function_from_graph : forall F. PureGraph(F) --> SingleValued(F) --> F class-function
+proof
+  take F; assume p : PureGraph(F); assume s : SingleValued(F);
+  have v : forall x. x in Dom(F) --> F(x) set proof
+    take x; assume d : x in Dom(F);
+    obtain y where m : (x, y) in F by andE2 (fwd (elem def_big_domain [F] [x]) d);
+    show F(x) set by rewrite [eqSym (use (use (lem_single_valued_graph_value [F, x, y]) s) m)] (andE2 (fwd (lem_dunaev_pair_set_iff [x, y]) (in_set m)));
+  qed;
+  have c : forall x. x in Dom(F) --> F(x) set --> exists! y. (x, y) in F proof
+    take x; assume d : x in Dom(F); assume i : F(x) set;
+    have u : forall y z. (x, y) in F /\ (x, z) in F --> y = z by inst (fwd (unfold def_single_valued [F]) s) [x];
+    obtain y where m : (x, y) in F by andE2 (fwd (elem def_big_domain [F] [x]) d);
+    show exists! y. (x, y) in F by uniqueI {exists! y. (x, y) in F} (exI {exists y. (x, y) in F} [y] m) u;
+  qed;
+  have f : forall x. x in Dom(F) --> F(x) proper --> forall b. (x, b) in F --> b singleton proof
+    take x; assume d : x in Dom(F); assume i : F(x) proper;
+    show forall b. (x, b) in F --> b singleton by botE (negE (fwd (unfold def_is_proper_class [F(x)]) i) (use (inst v [x]) d));
+  qed;
+  have fam : F family by bwd (unfold def_family [F]) (andI (bwd (unfold def_has_concentrated_values [F]) c) (andI (bwd (unfold def_flat_values [F]) f) p));
+  show F class-function by bwd (unfold def_class_function [F]) (andI fam (bwd (unfold def_is_set_valued [F]) v));
+qed;
+
+# ---- mktd1/theories/class_preuniverses.mktd1 ----
+# Ordinal boundary cases and the closure conditions of class-preuniverses.
+section "Class-preuniverses";
+
+lemma thm_empty_limit_ordinal : LimitOrd(EmptySet)
+proof
+  have c : forall B. B in EmptySet --> B u+ {B} in EmptySet proof
+    take B; assume h : B in EmptySet;
+    show B u+ {B} in EmptySet by botE (negE (thm_not_in_emptyset [B]) h);
+  qed;
+  show LimitOrd(EmptySet) by bwd (unfold def_limit_ordinal [EmptySet]) (andI thm_emptyset_is_ordinal c);
+qed;
+
+# Pair closure at 1 would put {1, 1} in omega; that ordinal would hold 0, but its only member is 1.
+abbrevTerm One := EmptySet u+ {EmptySet};
+lemma thm_omega_not_class_preuniverse : ~ (omega class-preuniverse)
+proof
+  note i = fwd (unfold def_inductive_class [omega]) thm_omega_inductive;
+  note z = andE1 i;
+  have o : One in omega by use (inst (andE2 i) [EmptySet]) z;
+  have s : EmptySet in One by bwd (elem def_binary_union [EmptySet, {EmptySet}] [EmptySet]) (andI (in_set z) (orI2 {EmptySet in EmptySet} (bwd (elem def_singleton [EmptySet] [EmptySet]) (andI (in_set z) (refl [EmptySet])))));
+  have n : EmptySet = One --> Bot proof
+    assume e : EmptySet = One;
+    show Bot by negE (thm_not_in_emptyset [EmptySet]) (subE (eqSub2 e) s);
+  qed;
+  have b : omega class-preuniverse --> Bot proof
+    assume h : omega class-preuniverse;
+    have p : {One, One} in omega by use (inst (fwd (unfold def_pairful_class [omega]) (andE2 (fwd (unfold def_class_preuniverse [omega]) h))) [One, One]) (andI o o);
+    note t = andE1 (fwd (unfold def_ordinal_class [{One, One}]) (use (thm_elem_of_ordinal_is_ordinal [omega, {One, One}]) (andI thm_omega_ordinal p)));
+    note c = use (inst (fwd (unfold def_transitive_class [{One, One}]) t) [One]) (use (lem_upair_member_left [One, One]) (in_set o));
+    show Bot by orE (use (lem_upair_member_cases [One, One, EmptySet]) (subE c s)) n n;
+  qed;
+  show ~ (omega class-preuniverse) by negI b;
+qed;
+
+definition def_identity_class_function : IdentityClassFunction = {p | exists x. x in V /\ p = (x, x)};
+abbrevTerm I := IdentityClassFunction;
+abbrevTerm J := {p | exists x. x in V /\ p = (x, x)};
+lemma thm_identity_class_function : I class-function /\ Dom(I) = V /\ (forall a. a in V --> (I)(a) = a)
+proof
+  note d = unfold def_identity_class_function [];
+  have m : forall a. a in V --> (a, a) in J proof
+    take a; assume h : a in V;
+    show (a, a) in J by bwd (compr [J] [(a, a)]) (andI (use (lem_dunaev_pair_set [a, a]) (andI (in_set h) (in_set h))) (exI {exists x. x in V /\ (a, a) = (x, x)} [a] (andI h (refl [(a, a)]))));
+  qed;
+  have e : forall a b. (a, b) in J --> a = b proof
+    take a b; assume h : (a, b) in J;
+    obtain w where q : w in V /\ (a, b) = (w, w) by andE2 (fwd (compr [J] [(a, b)]) h);
+    note r = use (thm_dunaev_opair_injective [a, b, w, w]) (andE2 q);
+    show a = b by eqTrans (andE1 r) (eqSym (andE2 r));
+  qed;
+  have p : forall z. z in J --> exists a b. a set /\ b set /\ z = (a, b) proof
+    take z; assume h : z in J;
+    obtain w where q : w in V /\ z = (w, w) by andE2 (fwd (compr [J] [z]) h);
+    note s = in_set (andE1 q);
+    show exists a b. a set /\ b set /\ z = (a, b) by exI {exists a b. a set /\ b set /\ z = (a, b)} [w] (exI {exists b. w set /\ b set /\ z = (w, b)} [w] (andI s (andI s (andE2 q))));
+  qed;
+  have u : forall x y z. (x, y) in J /\ (x, z) in J --> y = z proof
+    take x y z; assume h : (x, y) in J /\ (x, z) in J;
+    show y = z by eqTrans (eqSym (use (inst e [x, y]) (andE1 h))) (use (inst e [x, z]) (andE2 h));
+  qed;
+  note sv = bwd (unfold def_single_valued [J]) u;
+  note cf = use (use (lem_class_function_from_graph [J]) (bwd (unfold def_pure_graph [J]) p)) sv;
+  have i : forall x. x in Dom(J) --> x in V proof
+    take x; assume h : x in Dom(J);
+    show x in V by use (thm_set_in_universal_class [x]) (in_set h);
+  qed;
+  have o : forall x. x in V --> x in Dom(J) proof
+    take x; assume h : x in V;
+    show x in Dom(J) by bwd (elem def_big_domain [J] [x]) (andI (in_set h) (exI {exists b. (x, b) in J} [x] (use (inst m [x]) h)));
+  qed;
+  have v : forall a. a in V --> (J)(a) = a proof
+    take a; assume h : a in V;
+    show (J)(a) = a by use (use (lem_single_valued_graph_value [J, a, a]) sv) (use (inst m [a]) h);
+  qed;
+  show I class-function /\ Dom(I) = V /\ (forall a. a in V --> (I)(a) = a) by rewrite [eqSym d] (andI cf (andI (eqI (subI i) (subI o)) v));
+qed;
+
+lemma thm_universe_union_closed_from_indexed_union : forall U. Tr(U) /\ IndexedUnionClosed(U) --> forall x. x in U --> Union(x) in U
+proof
+  take U; assume h : Tr(U) /\ IndexedUnionClosed(U);
+  note i = thm_identity_class_function;
+  show forall x. x in U --> Union(x) in U by use (lem_union_closed_from_identity_witness [U, I]) (andI h (andI (andE1 i) (andI (eqSub2 (andE1 (andE2 i))) (andE2 (andE2 i)))));
 qed;
 
 # ---- mktd1/theories/empty_recursion_approximation.mktd1 ----
