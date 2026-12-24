@@ -17,9 +17,6 @@ class TestProofTreesAndTools(unittest.TestCase):
         self.assertIn("renderDependencyDAG", dag_text)
         self.assertIn("hasCycle", dag_text)
 
-        proofs_html = (REPO_DIR / "MKTD1/proofs.html").read_text(encoding="utf-8")
-        self.assertIn("MathJax", proofs_html)
-
 
 if __name__ == "__main__":
     unittest.main()

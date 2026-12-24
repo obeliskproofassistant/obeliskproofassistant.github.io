@@ -18,9 +18,11 @@ STRAY_TEX_CMD_RE = re.compile(
 
 
 def read_entry_pages():
-    """MKTD1/entries.html (the index of names) and the section pages that hold the rows (#8217)."""
+    """MKTD1/entries.html (the index of names) and the page of every entry (#8217)."""
     mktd1 = os.path.join(SITE_DIR, "MKTD1")
-    pages = [os.path.join(mktd1, "entries.html")] + sorted(glob.glob(os.path.join(mktd1, "sections", "sec-*.html")))
+    pages = [os.path.join(mktd1, "entries.html")]
+    for kind in ("axioms", "definitions", "rules", "statements", "theorems"):
+        pages += sorted(glob.glob(os.path.join(mktd1, kind, "*.html")))
     text = ""
     for page in pages:
         with open(page, "r", encoding="utf-8") as f:
@@ -29,29 +31,16 @@ def read_entry_pages():
 
 
 class TestLatexRendering(unittest.TestCase):
-    def test_theory_database_has_no_double_escaped_latex(self):
+    def test_generated_pages_show_no_latex(self):
+        """Operator 2026-12-24: the pages of the systems show Unicode and ASCII only."""
         with open(DB_PATH, "r", encoding="utf-8") as f:
-            db = json.load(f)
-
-        offenders = []
-
-        def check_obj(obj, path=""):
-            if isinstance(obj, dict):
-                for k, v in obj.items():
-                    check_obj(v, f"{path}.{k}")
-            elif isinstance(obj, list):
-                for i, v in enumerate(obj):
-                    check_obj(v, f"{path}[{i}]")
-            elif isinstance(obj, str) and "latex" in path.lower():
-                if DOUBLE_BACKSLASH_CMD_RE.search(obj):
-                    offenders.append((path, obj))
-
-        check_obj(db)
-        self.assertEqual(
-            offenders,
-            [],
-            f"Found double-escaped LaTeX commands in generated/theory_db.json: {offenders[:5]}",
-        )
+            self.assertNotIn("latex", f.read().lower())
+        for system in ("MKTD1", "MKTD2", "MKTD3"):
+            for path in glob.glob(os.path.join(SITE_DIR, system, "**", "*.html"), recursive=True):
+                with open(path, "r", encoding="utf-8") as f:
+                    text = f.read()
+                for mark in ("MathJax", "formula-latex", "(LaTeX)", "\\href{"):
+                    self.assertNotIn(mark, text, os.path.relpath(path, SITE_DIR))
 
     def test_html_pages_have_no_double_escaped_latex_or_missing_mathjax(self):
         html_files = sorted(glob.glob(os.path.join(SITE_DIR, "**", "*.html"), recursive=True))
@@ -150,20 +139,8 @@ class TestLatexRendering(unittest.TestCase):
             f"MKTD1/entries.html contains leaked ANSI CSI color codes: {leaked[:10]}",
         )
 
-    def test_embedding_html_wires_mathjax_and_format_toggles(self):
-        embedding_html = os.path.join(SITE_DIR, "embedding.html")
-        with open(embedding_html, "r", encoding="utf-8") as f:
-            txt = f.read()
-        self.assertIn("window.MathJax", txt)
-        self.assertIn("tex-mml-chtml.js", txt)
-        self.assertIn("setFormatMode", txt)
-        self.assertIn("typesetPromise", txt)
-
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
         mtxt = read_entry_pages()
-        statement = os.path.join(SITE_DIR, "MKTD1", "statements", "stm_base_subtheory_of_full.html")
-        with open(statement, encoding="utf-8") as page:
-            self.assertIn(r"\mathcal{F}", page.read())
         # The typed interpretation notation mu_A is defined on the symbol pages; kernel entry notes
         # in MKTD1/entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
         with open(os.path.join(SITE_DIR, "MKTD1/symbols", "index.html"), "r", encoding="utf-8") as f:

@@ -52,8 +52,6 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         entries_html = (REPO_DIR / "MKTD1" / "entries.html").read_text(encoding="utf-8")
         self.assertIn('id="axm_prop_weakening"', entries_html)
         self.assertIn('id="axm_comprehension_intro"', entries_html)
-        embedding_html = (REPO_DIR / "embedding.html").read_text(encoding="utf-8")
-        self.assertIn("scrollTargetIntoContainer", embedding_html)
 
     def test_mobile_responsive_rules_keep_portals_accessible(self):
         index_html = (REPO_DIR / "index.html").read_text(encoding="utf-8")
@@ -65,20 +63,16 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         comp_page = (REPO_DIR / "MKTD1" / "symbols" / "class-comprehension.html").read_text(encoding="utf-8")
         self.assertIn("CpKappa", comp_page)
         self.assertIn("Binder", comp_page)
-        self.assertIn('id="thm_class_comprehension"', comp_page)
+        self.assertIn('href="../theorems/thm_class_comprehension.html"', comp_page)
         theorem = (REPO_DIR / "MKTD1/theorems/thm_class_comprehension.html").read_text(encoding="utf-8")
-        self.assertIn("#axm_comprehension_intro", theorem)
-        self.assertIn('id="symbol-defining-axioms"', comp_page)
-        entries_html = "".join(path.read_text(encoding="utf-8")
-                               for path in sorted((REPO_DIR / "MKTD1/sections").glob("sec-*.html")))
-        self.assertIn('id="axm_comprehension_intro"', entries_html)
-        self.assertIn('id="axm_prop_verum"', entries_html)
+        self.assertIn('href="../axioms/axm_comprehension_intro.html"', theorem)
+        entry = (REPO_DIR / "MKTD1/axioms/axm_comprehension_intro.html").read_text(encoding="utf-8")
         for token in ("{", "|", "}"):
             self.assertIn(
                 f'href="../symbols/class-comprehension.html" class="sym-link" title="Class comprehension',
-                entries_html,
+                entry,
             )
-            self.assertIn(f">{token}</a>", entries_html)
+            self.assertIn(f">{token}</a>", entry)
 
 
 if __name__ == "__main__":

@@ -10,38 +10,6 @@ if (window.self !== window.top && window.name === 'portal-outline') {
   }
 }
 
-for (const button of document.querySelectorAll('button[data-hide-format]')) {
-  const format = button.dataset.hideFormat;
-  const body = document.body;
-
-  function isHidden() {
-    if (format === 'latex') {
-      return getComputedStyle(body).getPropertyValue('--latex-display').trim() === 'none';
-    }
-    return body.classList.contains('hide-' + format);
-  }
-
-  function syncButton() {
-    const hidden = isHidden();
-    button.classList.toggle('active', hidden);
-    button.setAttribute('aria-pressed', String(hidden));
-  }
-
-  syncButton();
-  button.addEventListener('click', () => {
-    const hide = !isHidden();
-    if (format === 'latex') {
-      body.style.setProperty('--latex-display', hide ? 'none' : 'initial');
-      if (!hide && window.MathJax?.typesetPromise) {
-        window.MathJax.typesetPromise();
-      }
-    } else {
-      body.classList.toggle('hide-' + format, hide);
-    }
-    syncButton();
-  });
-}
-
 // Outlines: a click on (...) in "Proof. (...) QED." loads the page with the proof and shows its
 // element #proof in place; "Proof." folds it again. Without this script, with a modifier key, from a
 // local file and for a very long proof, (...) is an ordinary link to that page.
@@ -128,32 +96,4 @@ document.addEventListener('click', event => {
   }
   link.after(open);
   link.setAttribute('aria-expanded', 'true');
-});
-
-// Section pages: a click on "All fields" shows the record from its own page in the row; "Fewer fields"
-// shows the short row again. Otherwise the link leads to that page.
-async function openRecord(link) {
-  const response = await fetch(link.href);
-  if (!response.ok) throw new Error(response.statusText);
-  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-  const record = page.querySelector('.internal-entity-table');
-  if (!record) throw new Error('no record on the page');
-  const short = link.closest('.internal-entity-table');
-  moveTo(record, page, response.url, link.closest('.external-row').id + '--');
-  const full = document.importNode(record, true);
-  const fold = document.createElement('button');
-  fold.type = 'button';
-  fold.textContent = 'Fewer fields';
-  fold.addEventListener('click', () => { full.replaceWith(short); link.focus(); });
-  full.createCaption().append(fold);
-  short.replaceWith(full);
-  fold.focus();
-  window.MathJax?.typesetPromise?.([full]);
-}
-
-document.addEventListener('click', event => {
-  const link = event.target.closest?.('a.record-link');
-  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  openRecord(link).catch(() => { location.href = link.href; });
 });

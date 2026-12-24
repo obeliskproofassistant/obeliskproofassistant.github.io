@@ -139,12 +139,6 @@ class LinkCheckerTests(unittest.TestCase):
         self.write("index.html", '<a href="file:///tmp/a">file</a><a href="../outside">escape</a>')
         self.assertEqual(len(self.report()["errors"]), 2)
 
-    def test_section_button_requires_generated_section(self):
-        self.write("embedding.html", '<button onclick="scrollToText(\'1. Logic\')">go</button>')
-        self.assertEqual(len(self.report()["scroll_to_text_errors"]), 1)
-        self.write("MKTD1/sections/sec-1.html", '<h1>Logic</h1>')
-        self.assertTrue(self.report()["ok"])
-
     def test_unknown_dynamic_text_target_is_not_silently_certified(self):
         self.write("index.html", '<button onclick="scrollToText(\'unknown\')">go</button>')
         self.assertFalse(self.report()["ok"])

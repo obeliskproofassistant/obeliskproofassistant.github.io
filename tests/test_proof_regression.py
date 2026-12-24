@@ -53,29 +53,24 @@ class TestProofRegression(unittest.TestCase):
             cls.gen_db = json.load(f)
         with open(GENERATED_ENTRIES_PATH, "r", encoding="utf-8") as f:
             cls.gen_entries_html = f.read()
-        # [WHY] #8217: entries.html is an index of names; the rows are on the section pages
-        cls.gen_sections_html = "".join(
-            section.read_text(encoding="utf-8")
-            for section in sorted(Path(SITE_DIR, "MKTD1/sections").glob("sec-*.html")))
-        cls.gen_entries_html += cls.gen_sections_html
-        # [WHY] set_theory_prover #8434: a section page states an entry; its other fields are on the entry's own page
+        # [WHY] #8217: entries.html is an index of names; the table of an entry is only on the entry's own page
+        cls.entry_pages = {e["name"]: Path(SITE_DIR, "MKTD1", entry_path(e)).read_text(encoding="utf-8")
+                           for e in cls.gen_db["entries"]}
+        cls.all_entries_html = cls.gen_entries_html + "".join(cls.entry_pages.values())
         cls.definition_html = Path(SITE_DIR, "MKTD1/definitions/def_empty_set.html").read_text(encoding="utf-8")
 
     def test_ml_generated_entries_and_db_policy(self):
         """MKTD1/entries.html and generated/theory_db.json must be ML-generated with Unicode default, table-inside-a-table, and algorithmic links for all tokens."""
-        self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", self.gen_entries_html)
-        self.assertIn("mode-unicode", self.gen_entries_html)
-        self.assertIn("hide-ansii", self.gen_entries_html)
-        self.assertNotIn("mode-membership", self.gen_entries_html)
-        self.assertNotIn("Explicit Term Interpretation", self.gen_entries_html)
-        self.assertIn('class="external-row"', self.gen_entries_html)
-        self.assertIn('class="internal-entity-table"', self.gen_entries_html)
-        self.assertIn('class="sym-link"', self.gen_entries_html)
-        self.assertIn(r'\href{../symbols/', self.definition_html)
-        self.assertIn('id="label-class-comprehension"', self.gen_entries_html)
+        self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", self.all_entries_html)
+        self.assertNotIn("mode-membership", self.all_entries_html)
+        self.assertNotIn("Explicit Term Interpretation", self.all_entries_html)
+        self.assertIn('class="external-row"', self.all_entries_html)
+        self.assertIn('class="internal-entity-table"', self.all_entries_html)
+        self.assertIn('class="sym-link"', self.all_entries_html)
+        self.assertIn('id="label-class-comprehension"', self.all_entries_html)
         for tok in ("𝛂", "𝛃", "⟦", "⟧", "(", ")", "{", "}", "x", "A"):
-            self.assertIn(f'>{tok}</a>', self.gen_entries_html, f"Token {tok!r} must be clickable in MKTD1/entries.html")
-        clean_entries = re.sub(r"<[^>]+>", "", self.gen_entries_html)
+            self.assertIn(f'>{tok}</a>', self.all_entries_html, f"Token {tok!r} must be clickable in MKTD1/entries.html")
+        clean_entries = re.sub(r"<[^>]+>", "", self.all_entries_html)
         self.assertIn("(∃(K:Class)⊤)", clean_entries)
         for bad in ("∈Class", "∈ Class", "∈Prop", "∈ Prop", "∈Bool", "∈ Bool"):
             # a whole word: ClassProduct(A,B) is a class and may follow the membership sign
@@ -111,30 +106,16 @@ class TestProofRegression(unittest.TestCase):
                 self.assertFalse((Path(SITE_DIR) / "MKTD1/proofs" / (former + ".html")).exists())
 
     def test_ml_generated_subpages_and_nbg_library(self):
-        """All system subpages must exist and carry the ML provenance header and Unicode default."""
+        """All system subpages must exist and carry the ML provenance comment, and no table of an entry."""
         expected_pages = [
             "MKTD1/entries.html",
-            "MKTD1/entries_header.html",
             "MKTD3/library.html",
             "MKTD2/outline.html",
             "MKTD1/proofs.html",
             "MKTD1/symbols/index.html",
             "MKTD1/dependent_types.html",
             "MKTD1/metatheory.html",
-            "MKTD1/sections/sec-1.html",
-            "MKTD1/sections/sec-2.html",
-            "MKTD1/sections/sec-3.html",
-            "MKTD1/sections/sec-4.html",
-            "MKTD1/sections/sec-5.html",
-            "MKTD3/sections/sec-1.html",
-            "MKTD3/sections/sec-2.html",
-            "MKTD3/sections/sec-3.html",
-            "MKTD3/sections/sec-4.html",
         ]
-        # [WHY] #8086: MKTD1/entries_header.html is the frame only, and MKTD3/library.html lists
-        # entry names with links; the entry tables of MKTD3 are on the mktd3_nbg-sec-*.html pages.
-        pages_without_entity_table = ("MKTD1/symbols/index.html", "MKTD1/entries_header.html", "MKTD3/library.html", "MKTD2/outline.html",
-                                     "MKTD1/entries.html", "MKTD1/proofs.html", "MKTD1/dependent_types.html")
         for rel in expected_pages:
             path = os.path.join(SITE_DIR, rel)
             self.assertTrue(os.path.isfile(path), f"Missing ML-generated page: {path}")
@@ -148,14 +129,11 @@ class TestProofRegression(unittest.TestCase):
                 self.assertIn('class="ol-name"', html)
             else:
                 self.assertIn("AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND", html, rel)
-                self.assertIn("mode-unicode", html, f"Unicode default missing in {rel}")
-                self.assertIn("hide-ansii", html, f"Hide ASCII default missing in {rel}")
             for asset, attr in (("css/formula_display.css", "href"), ("js/formula_display.js", "src")):
                 url = os.path.relpath(os.path.join(SITE_DIR, asset), os.path.dirname(path))
                 self.assertIn(f'{attr}="{url}"', html, rel)
             self.assertNotIn("mode-membership", html, f"Forbidden CSS hack mode-membership in {rel}")
-            if rel not in pages_without_entity_table:
-                self.assertIn('class="internal-entity-table"', html, f"Vertical internal table missing in {rel}")
+            self.assertNotIn('class="internal-entity-table"', html, f"{rel} shows the table of an entry")
         nbg_json_path = os.path.join(SITE_DIR, "generated", "MKTD3_library.json")
         self.assertTrue(os.path.isfile(nbg_json_path))
         with open(nbg_json_path, "r", encoding="utf-8") as f:
@@ -180,7 +158,7 @@ class TestProofRegression(unittest.TestCase):
         thm_a03 = next(t for t in nbg_lib["theorems"] if t["name"] == "thm_a03")
         self.assertIn("(λ(A:Prop). (λ(B:Prop). (λ(p:(A × B)). fst(p)))) ≡ (λ(A:Prop). (λ(B:Prop). fst))", thm_a03["proof_unicode"])
         self.assertIn("Π(A:Prop), Π(B:Prop), ((A × B) → A)", thm_a03["statement_unicode"])
-        self.assertNotIn("rel-in\">∈", self.gen_entries_html)
+        self.assertNotIn("rel-in\">∈", self.all_entries_html)
 
     def test_database_entries_count(self):
         """Database sections and entry order must derive directly from set_theory_prover/program/mktd1/library/order_sec*.txt."""
@@ -267,7 +245,7 @@ class TestProofRegression(unittest.TestCase):
         # Plain-text rules separate premise and conclusion with the inference bar " ─── "
         # (html_generator.ML sInferBarSep), not the sequent turnstile.
         self.assertEqual(eea["formula_unicode"], "((⟦𝛂⟧⟶⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)⟶⟦𝛃⟧))")
-        self.assertNotIn("∃(x : Class) (φ → ψ)", self.gen_entries_html)
+        self.assertNotIn("∃(x : Class) (φ → ψ)", self.all_entries_html)
 
         # axm_prop_neg_elim is Negation Elimination; axm_prop_neg_intro is Negation Introduction (Reductio Ad Absurdum)
         eneg_elim = by_name["axm_prop_neg_elim"]
@@ -344,7 +322,6 @@ class TestProofRegression(unittest.TestCase):
             html = page.read_text(encoding="utf-8")
             for word in ("IF", "THEN", "ELSE", "FI"):
                 self.assertRegex(html, f'href="../symbols/class-if-then-else.html"[^>]*>{word}</a>')
-                self.assertIn(r"\href{../symbols/class-if-then-else.html}{\mathbf{" + word + "}}", html)
 
     def test_symbol_summaries_identify_the_checked_system(self):
         symbols = Path(SITE_DIR, "MKTD1/symbols")
@@ -402,7 +379,7 @@ class TestProofRegression(unittest.TestCase):
         for page in expected_pages:
             full_path = os.path.join(sym_dir, page)
             self.assertTrue(os.path.isfile(full_path), f"Missing personal symbol page: {full_path}")
-        gen_html = self.gen_entries_html
+        gen_html = self.all_entries_html
         gen_symbols = os.path.join(SITE_DIR, "MKTD1/symbols", "index.html")
         with open(gen_symbols, "r", encoding="utf-8") as f:
             sym_html = f.read()
@@ -428,21 +405,21 @@ class TestProofRegression(unittest.TestCase):
             number = re.search(r'<span class="ol-num">([1-9]\d*)\s*</span>', row)
             self.assertIsNotNone(number)
             theorem = (gen / "theorems" / f"{theorem_name}.html").read_text()
-            self.assertIn(f"<h1>Theorem {number.group(1)}", theorem)
+            self.assertIn(f"<title>Theorem {number.group(1)}", theorem)
+            self.assertNotIn("<header", theorem)
+            self.assertNotIn("<nav", theorem)
             self.assertIn("Theorem details", theorem)
             self.assertIn('href="../proofs/', theorem)
-            for view in ("Unicode", "LaTeX", "ASCII"):
+            for view in ("Unicode", "ASCII"):
                 self.assertIn(f"Formula ({view})", theorem)
 
     def test_example_a_binder_tooltips_and_metalevel_badges(self):
         """Example A: Class is never free/bound; binders look like bound variables with '(binder)' suffix; metalevel badges 0/1."""
-        self.assertNotIn("Bound or free Class", self.gen_entries_html)
-        self.assertNotIn("Bound Class ", self.gen_entries_html)
-        self.assertNotIn("Free Class ", self.gen_entries_html)
+        self.assertNotIn("Bound or free Class", self.all_entries_html)
+        self.assertNotIn("Bound Class ", self.all_entries_html)
+        self.assertNotIn("Free Class ", self.all_entries_html)
         # The binder declaration owns an anchor for uses in its scope.
-        idx = self.gen_sections_html.index('id="def_empty_set"')
-        def_empty_block = self.gen_sections_html[idx:idx + 3000]
-        self.assertRegex(def_empty_block,
+        self.assertRegex(self.definition_html,
                          r'<span class="ansi-light-yellow"><span id="binding-[0-9-]+">x</span>')
         self.assertIn('<span class="metalevel-badge"', self.definition_html)
         # Personal symbol pages for distinct symbols
@@ -469,15 +446,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
     def test_example_b_sml_kernel_ast_and_schema_of_types(self):
-        """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula across 3 notations, on the entry's own page."""
+        """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula in both notations, on the entry's own page."""
         self.assertNotIn('<th class="field-name">Schema of Types', self.gen_entries_html)
-        self.assertEqual(self.gen_entries_html.count('class="sym-link record-link"'), len(self.gen_db["entries"]))
-        idx = self.gen_sections_html.find('id="axm_prop_weakening"')
-        self.assertGreaterEqual(idx, 0)
-        a01_block = self.gen_sections_html[idx:idx + 35000]
-        # List pages (MKTD1/entries.html) do not show Proof Term
-        self.assertNotIn('<th class="field-name">Proof Term</th>', a01_block)
-        self.assertNotIn('<th class="field-name">SML Kernel AST</th>', a01_block)
         # Standalone personal page DOES show Proof Term with full functional symbol and arguments
         a01_page = os.path.join(SITE_DIR, "MKTD1", "axioms", "axm_prop_weakening.html")
         with open(a01_page, "r", encoding="utf-8") as f:
@@ -486,7 +456,6 @@ class TestProofRegression(unittest.TestCase):
         # [WHY] the row prints the kernel proof value (types/entry_proofs.ML), not a typed-in string
         self.assertIn('PA1_prf', a01_content)
         self.assertIn('<th class="field-name">Schema of Types (Unicode)</th>', a01_content)
-        self.assertIn('<th class="field-name">Schema of Types (LaTeX)</th>', a01_content)
         self.assertIn('<th class="field-name">Schema of Types (ASCII)</th>', a01_content)
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertTrue(by_name["axm_prop_weakening"]["prf_constructor"].startswith("PA1_prf"))
@@ -513,13 +482,6 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn("axm_global_choice", universe_entry["axioms_used"])
         self.assertIn("axm_pair_set", universe_entry["axioms_used"])
 
-        # In list (MKTD1/entries.html), no proof steps or proof terms are shown
-        idx = self.gen_sections_html.find('id="thm_universal_class_is_class_universe"')
-        self.assertGreaterEqual(idx, 0)
-        list_block = self.gen_sections_html[idx:idx + 150000]
-        self.assertNotIn('<th class="field-name">Formal Kernel Proof</th>', list_block)
-        self.assertNotIn("Step 1 (ω ∈ V", list_block)
-
         # On personal page proofs/thm_universal_class_is_class_universe.html, Proof Term is displayed as a proof term, not prose steps
         theorem_path = os.path.join(SITE_DIR, "MKTD1", "theorems", "thm_universal_class_is_class_universe.html")
         with open(theorem_path, "r", encoding="utf-8") as f:
@@ -545,7 +507,7 @@ class TestProofRegression(unittest.TestCase):
     def test_tickets_t6_t7_w6_verification(self):
         """Verify complete implementation of tickets T6, T7, and W6."""
         # W6: build hash and date live in generated/BUILD.json (one file, #8086);
-        # the provenance line at the top of each page links to it instead of embedding the stamp.
+        # the provenance line at the top of an index page links to it instead of embedding the stamp.
         self.assertIn('href="../generated/BUILD.json" data-build-json', self.gen_entries_html)
         self.assertNotIn("Build Hash:", self.gen_entries_html)
         with open(os.path.join(SITE_DIR, "generated", "BUILD.json"), encoding="utf-8") as fh:
@@ -565,7 +527,7 @@ class TestProofRegression(unittest.TestCase):
                     if stamp.encode() in content:
                         self.fail(f"{page.relative_to(SITE_DIR)} embeds the build stamp {stamp}")
         self.assertIn("program/mktd1/library/entries.ML:", self.definition_html)
-        self.assertNotIn("github.com/georgydunaev/set_theory_prover", self.gen_entries_html)
+        self.assertNotIn("github.com/georgydunaev/set_theory_prover", self.all_entries_html)
 
         # W6: Changelog artifact and page
         changelog_md = os.path.join(SITE_DIR, "CHANGELOG.md")

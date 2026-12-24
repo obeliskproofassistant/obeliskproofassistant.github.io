@@ -163,7 +163,7 @@ class TestSiteShellInvariants(unittest.TestCase):
 
     def test_site_shell_html_inventory_non_empty(self) -> None:
         names = {p.relative_to(REPO_DIR).as_posix() for p in self.html_files}
-        for expected in ("index.html", "about.html", "embedding.html", "reading-a-proof/index.html"):
+        for expected in ("index.html", "about.html", "reading-a-proof/index.html"):
             self.assertIn(expected, names)
 
     def test_nojekyll_exists(self) -> None:

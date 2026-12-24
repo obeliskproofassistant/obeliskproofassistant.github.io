@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check local HTML links, files, anchors, and embedding section buttons.
+"""Check local HTML links, files and anchors.
 
 Run from any directory: python3 path/to/tools/check_html_links.py [--max N].
 Archived pages under archive/ are not scanned. External URL schemes
@@ -242,15 +242,8 @@ def run_verification(root=SITE_DIR):
                 if anchor not in parse(target).anchors:
                     errors.append((relative, link, "missing anchor"))
         for label in page.scroll_targets:
-            # embedding.html routes numbered buttons to generated section files.
-            section = re.match(r"\s*([1-5])\s*[.)]", label)
-            if section:
-                target = root / "MKTD1/sections" / f"sec-{section[1]}.html"
-                if not target.is_file():
-                    scroll_errors.append((relative, label, "missing section"))
-            else:
-                # Do not claim to verify arbitrary dynamic JavaScript targets.
-                scroll_errors.append((relative, label, "unsupported dynamic text target"))
+            # Do not claim to verify arbitrary dynamic JavaScript targets.
+            scroll_errors.append((relative, label, "unsupported dynamic text target"))
     return {
         "ok": not errors and not scroll_errors,
         "errors": errors,
