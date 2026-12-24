@@ -2644,7 +2644,7 @@ end;
   FOUNDATIONAL SEMANTICS:
     - The mathematical signature formalizes classical set theory with explicit
       postulates. The pure dependent core also computes by structural recursion.
-    - This checker validates derivations; it does not emit bytecode. ODL programs
+    - This type checker validates derivations; it does not emit bytecode. ODL programs
       checked by it may implement compilers and produce ordinary instruction data.
     - Classical logic and Choice are distinct assumptions. The supplied theorem
       signature specifies its set-theoretic and choice postulates explicitly.
@@ -4454,7 +4454,7 @@ struct
       | _ => t
     end
 
-  (* The type of a term that the checker has accepted, and the class of a type. *)
+  (* The type of a term that the type checker has accepted, and the class of a type. *)
   fun typeOf (env : Env) t : Term =
     case t of
       Var x =>
@@ -6399,7 +6399,7 @@ struct
 
   (* ------------------------------------------------------------------------ *)
   (* Proof terms. [WHY] Nothing here is trusted: each function returns a term,  *)
-  (* and the checker checks the finished term against the statement.            *)
+  (* and the type checker checks the finished term against the statement.       *)
   (* ------------------------------------------------------------------------ *)
 
   (* t : ty, with the type written out. [WHY] Application needs the type of the function to be a
@@ -17588,7 +17588,7 @@ end;
 
   FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD3-system Alignment):
     - Primary Mathematical Definitions (MKTD1-theory): program/mktd1/library/foundations.ML (Georgy Dunaev, Jul 28 2026)
-    - Sequent Calculus & Inference Rules (MKTD1-system): program/mktd1/main/newchecker.ML (Georgy Dunaev, Mar 13 2026)
+    - Sequent Calculus & Inference Rules (MKTD1-system): program/mktd1/main/all.ML (Georgy Dunaev, Mar 13 2026)
     - Dependent Type Kernel (MKTD3-system): program/mktd3/kernel/
 
   INVARIANT:
@@ -19301,7 +19301,7 @@ struct
   fun impl_intro p (Thm (h, q)) =
       Thm (List.filter (fn x => not (form_eq (x, p))) h, Impl (p, q))
 
-  (* Biconditional Introduction & Elimination (IffI from mktd1/main/newchecker.ML:9071) *)
+  (* Biconditional Introduction & Elimination (IffI from mktd1/main/all.ML:9071) *)
   fun iff_intro (Thm (h1, Impl (p1, q1))) (Thm (h2, Impl (q2, p2))) =
       if form_eq (p1, p2) andalso form_eq (q1, q2) then
         Thm (h1 @ h2, Iff (p1, q1))
