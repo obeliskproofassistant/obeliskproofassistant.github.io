@@ -2775,6 +2775,41 @@ Const isNoneTm (o : (Option Tm)) |- (isNoneTm o) : Bool ;
     (t : Tm) |- (isNoneTm (some Tm t)) =COMP= false : Bool ;
 End ;
 
+# the symbols that typing rules are about
+Const typedSymbols (rs : (List Rule)) |- (typedSymbols rs) : (List String) ;
+  and withSymbolOf (t : Tm) (names : (List String)) |- (withSymbolOf t names) : (List String) ;
+  Computation
+    (typedSymbols (nil Rule)) =COMP= (nil String) : (List String) ;
+    (ps : (List Premise)) (t : Tm) (o : (Option Tm)) (a : Tm) (rs : (List Rule))
+      |- (typedSymbols (cons Rule (rule ps t o a) rs)) =COMP= (ite (List String) (isNoneTm o) (withSymbolOf t (typedSymbols rs)) (typedSymbols rs)) : (List String) ;
+    (f : String) (args : (List Arg)) (names : (List String)) |- (withSymbolOf (sym f args) names) =COMP= (cons String f names) : (List String) ;
+    (x : String) (names : (List String)) |- (withSymbolOf (var x) names) =COMP= names : (List String) ;
+    (m : String) (ts : (List Tm)) (names : (List String)) |- (withSymbolOf (meta m ts) names) =COMP= names : (List String) ;
+    (m : String) (ts : (List Tm)) (names : (List String)) |- (withSymbolOf (par m ts) names) =COMP= names : (List String) ;
+End ;
+
+Const formationRules (secs : (List (Prod String (List Rule)))) |- (formationRules secs) : (List Rule) ;
+  Computation
+    (formationRules (nil (Prod String (List Rule)))) =COMP= (nil Rule) : (List Rule) ;
+    (n : String) (rs : (List Rule)) (secs : (List (Prod String (List Rule))))
+      |- (formationRules (cons (Prod String (List Rule)) (pair String (List Rule) n rs) secs)) =COMP= (ite (List Rule) (eqName n wFormation) (append Rule rs (formationRules secs)) (formationRules secs)) : (List Rule) ;
+End ;
+
+# the first of the names that is known
+Const firstKnown (known : (List String)) (names : (List String)) |- (firstKnown known names) : (Option String) ;
+  Computation
+    (known : (List String)) |- (firstKnown known (nil String)) =COMP= (none String) : (Option String) ;
+    (known : (List String)) (n : String) (names : (List String))
+      |- (firstKnown known (cons String n names)) =COMP= (ite (Option String) (isIn n known) (some String n) (firstKnown known names)) : (Option String) ;
+End ;
+
+# the symbol of a Formation rule of a Type block that a rule above is already about
+Const symbolDeclaredAbove (th : Theory) (secs : (List (Prod String (List Rule)))) |- (symbolDeclaredAbove th secs) : (Option String) ;
+  Computation
+    (th : Theory) (secs : (List (Prod String (List Rule))))
+      |- (symbolDeclaredAbove th secs) =COMP= (firstKnown (typedSymbols (thTypings th)) (typedSymbols (formationRules secs))) : (Option String) ;
+End ;
+
 Const someTm (o : (Option Tm)) |- (someTm o) : Tm ;
   Computation
     (someTm (none Tm)) =COMP= (var "") : Tm ;
@@ -2929,7 +2964,10 @@ Const blocks (th : Theory) (out : (List Verdict)) (bs : (List Block)) (s : State
          =COMP= (ansVerdicts (reverse Verdict (nil Verdict) out)) : Ans ;
     (th : Theory) (out : (List Verdict)) (name : String) (secs : (List (Prod String (List Rule)))) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (blocks th out (cons Block (typeBlock name secs) bs) s (y1. y2. (h y1 y2)))
-         =COMP= (ite Ans (hasFormation secs) (typeSections th out name secs bs s (y1. y2. (h y1 y2))) (blocks th (cons Verdict (verdict name wType dRule (some String (cat dTypeBlock (cat name dNoFormation)))) out) bs s (y1. y2. (h y1 y2)))) : Ans ;
+         =COMP= (ite Ans (hasFormation secs)
+           (ite Ans (isNoneName (symbolDeclaredAbove th secs)) (typeSections th out name secs bs s (y1. y2. (h y1 y2)))
+             (blocks th (cons Verdict (verdict name wType dRule (some String (cat (optName (symbolDeclaredAbove th secs)) dDeclared))) out) bs s (y1. y2. (h y1 y2))))
+           (blocks th (cons Verdict (verdict name wType dRule (some String (cat dTypeBlock (cat name dNoFormation)))) out) bs s (y1. y2. (h y1 y2)))) : Ans ;
     (th : Theory) (out : (List Verdict)) (tys : (List (Prod String Rule))) (cs : (List Rule)) (bs : (List Block)) (s : State) (h (a1 : Err) (a2 : State) : Ans)
       |- (blocks th out (cons Block (constBlock tys cs) bs) s (y1. y2. (h y1 y2)))
          =COMP= (typings th out (typingNames tys) true tys cs bs s (y1. y2. (h y1 y2))) : Ans ;
