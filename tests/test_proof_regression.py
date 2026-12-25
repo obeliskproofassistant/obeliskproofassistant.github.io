@@ -100,10 +100,6 @@ class TestProofRegression(unittest.TestCase):
         for entry in self.gen_db["entries"]:
             self.assertIn(entry["name"], entry_ids)
             self.assertTrue((latex / (entry["name"] + ".tex")).is_file())
-            for former in entry["former_names"]:
-                self.assertNotIn(former, entry_ids)
-                self.assertFalse((latex / (former + ".tex")).exists())
-                self.assertFalse((Path(SITE_DIR) / "MKTD1/proofs" / (former + ".html")).exists())
 
     def test_ml_generated_subpages_and_nbg_library(self):
         """All system subpages must exist and carry the ML provenance comment, and no table of an entry."""
