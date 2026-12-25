@@ -1,0 +1,302 @@
+# texts/functional_analysis/polarisation.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), sections
+# 7.1, 7.2 and 7.4: a complex inner product is determined by its norm (the polarisation identity), and an operator by the
+# numbers <x, T x>. The notes have the parallelogram identity (Proposition 7.1.11) but do not state the polarisation
+# identity; with it the equations of Remark 7.4.10 need only be known for x = y, and the two descriptions of an orthogonal
+# sum in Remark 7.2.5 (a) agree.
+#
+# Not treated: that a norm with the parallelogram identity comes from an inner product (the other half of 7.1.11), and the
+# polarisation identity of a real space; operator_from_quadratic_form is false there, as a rotation of the plane by 90
+# degrees shows. Norms are not formalised: |x|^2 is written <x, x>. How to read the parameters:
+#   H, H2, K      the vector spaces and the complex numbers, as abelian groups
+#   iH, iK        multiplication by the imaginary unit i in H and in K; other scalars are not needed
+#   Sesquilinear  additive in both arguments, <x, i y> = i <x, y> and <i x, y> = -i <x, y>
+#   Halving       a + a = b + b gives a = b
+use "operators.obt";
+use "inner_product.obt";
+use "normal.obt";
+
+abbrevFm ImaginaryUnit (K : AbelianGroup) (iK : (Map K K)) :=
+  (And (add : (Additive K K iK)) * (Forall (a : (el K)) -> (Id (el K) (iK (iK a)) (gneg K a)))) ;
+abbrevFm Halving (K : AbelianGroup) :=
+  (Forall (a : (el K)) -> (Forall (b : (el K)) -> (Forall (e : (Id (el K) (gadd K a a) (gadd K b b))) -> (Id (el K) a b)))) ;
+abbrevFm ComplexScalars (K : AbelianGroup) (iK : (Map K K)) := (And (iu : (ImaginaryUnit K iK)) * (Halving K)) ;
+abbrevFm ComplexLinear (H : AbelianGroup) (H2 : AbelianGroup) (iH : (Map H H)) (iH2 : (Map H2 H2)) (T : (Map H H2)) :=
+  (And (add : (Additive H H2 T)) * (Forall (x : (el H)) -> (Id (el H2) (T (iH x)) (iH2 (T x))))) ;
+abbrevFm Linear (H : AbelianGroup) (iH : (Map H H)) (T : (Map H H)) := (ComplexLinear H H iH iH T) ;
+abbrevFm TurnsLeft (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (g : (Form H K)) :=
+  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g (iH x)) y) (gneg K (iK ((g x) y)))))) ;
+abbrevFm TurnsRight (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (g : (Form H K)) :=
+  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g x) (iH y)) (iK ((g x) y))))) ;
+abbrevFm Sesquilinear (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (g : (Form H K)) :=
+  (And (l : (AdditiveLeft H K g)) * (And (r : (AdditiveRight H K g)) * (And (tl : (TurnsLeft H K iH iK g)) * (TurnsRight H K iH iK g)))) ;
+abbrevFm DefiniteForm (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (g : (Form H K)) :=
+  (And (s : (Sesquilinear H K iH iK g)) * (Definite H K g)) ;
+
+abbrevTerm double (K : AbelianGroup) (a : (el K)) : (el K) := (gadd K a a) ;
+# |x + y|^2 - |x - y|^2
+abbrevTerm Polar (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (x : (el H)) (y : (el H)) : (el K) :=
+  (gadd K ((g (gadd H x y)) (gadd H x y)) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))))) ;
+
+# (a + b) + (b - a) = 2 b
+Schema group_sum_difference (K : AbelianGroup) (a : (el K)) (b : (el K))
+    : (Id (el K) (gadd K (gadd K a b) (gadd K b (gneg K a))) (double K b)) :=
+  (eq_trans (el K) (gadd K (gadd K a b) (gadd K b (gneg K a))) (gadd K (gadd K b a) (gadd K b (gneg K a))) (gadd K b b)
+    (eq_map (el K) (el K) (t. (gadd K t (gadd K b (gneg K a)))) (gadd K a b) (gadd K b a) (gcomm K a b))
+    (eq_trans (el K) (gadd K (gadd K b a) (gadd K b (gneg K a))) (gadd K (gadd K b b) (gadd K a (gneg K a))) (gadd K b b)
+      (group_medial K b a b (gneg K a))
+      (eq_trans (el K) (gadd K (gadd K b b) (gadd K a (gneg K a))) (gadd K (gadd K b b) (gzero K)) (gadd K b b)
+        (eq_map (el K) (el K) (t. (gadd K (gadd K b b) t)) (gadd K a (gneg K a)) (gzero K) (group_neg_right K a))
+        (group_zero_right K (gadd K b b))))) ;
+
+# |x + y|^2 - |x - y|^2 = 2 <x, y> + 2 <y, x>
+Schema polar_sum (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (g : (Form H K))
+    (gs : (Sesquilinear H K iH iK g)) (x : (el H)) (y : (el H))
+    : (Id (el K) (Polar H K g x y) (gadd K (double K ((g x) y)) (double K ((g y) x)))) :=
+  (eq_trans (el K) (gadd K ((g (gadd H x y)) (gadd H x y)) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gadd K (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gneg K (gadd K (gadd K ((g x) x) (gneg K ((g x) y))) (gadd K (gneg K ((g y) x)) ((g y) y))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g y) x) ((g y) x)))
+    (group_add_eq K ((g (gadd H x y)) (gadd H x y)) (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y)))) (gneg K (gadd K (gadd K ((g x) x) (gneg K ((g x) y))) (gadd K (gneg K ((g y) x)) ((g y) y))))
+      (square_of_sum H K (r. s. ((g r) s)) (r. s. m. ((((fst gs) r) s) m)) (r. s. m. ((((fst (snd gs)) r) s) m)) x y)
+      (eq_map (el K) (el K) (t. (gneg K t)) ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))) (gadd K (gadd K ((g x) x) (gneg K ((g x) y))) (gadd K (gneg K ((g y) x)) ((g y) y)))
+        (square_of_difference H K (r. s. ((g r) s)) (r. s. m. ((((fst gs) r) s) m)) (r. s. m. ((((fst (snd gs)) r) s) m)) x y)))
+    (eq_trans (el K) (gadd K (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gneg K (gadd K (gadd K ((g x) x) (gneg K ((g x) y))) (gadd K (gneg K ((g y) x)) ((g y) y))))) (gadd K (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gadd K (gadd K ((g x) y) (gneg K ((g x) x))) (gadd K ((g y) x) (gneg K ((g y) y))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g y) x) ((g y) x)))
+      (eq_map (el K) (el K) (t. (gadd K (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) t)) (gneg K (gadd K (gadd K ((g x) x) (gneg K ((g x) y))) (gadd K (gneg K ((g y) x)) ((g y) y)))) (gadd K (gadd K ((g x) y) (gneg K ((g x) x))) (gadd K ((g y) x) (gneg K ((g y) y))))
+        (eq_trans (el K) (gneg K (gadd K (gadd K ((g x) x) (gneg K ((g x) y))) (gadd K (gneg K ((g y) x)) ((g y) y)))) (gadd K (gneg K (gadd K ((g x) x) (gneg K ((g x) y)))) (gneg K (gadd K (gneg K ((g y) x)) ((g y) y)))) (gadd K (gadd K ((g x) y) (gneg K ((g x) x))) (gadd K ((g y) x) (gneg K ((g y) y))))
+          (group_neg_add K (gadd K ((g x) x) (gneg K ((g x) y))) (gadd K (gneg K ((g y) x)) ((g y) y)))
+          (group_add_eq K (gneg K (gadd K ((g x) x) (gneg K ((g x) y)))) (gadd K ((g x) y) (gneg K ((g x) x))) (gneg K (gadd K (gneg K ((g y) x)) ((g y) y))) (gadd K ((g y) x) (gneg K ((g y) y)))
+            (group_neg_sub K ((g x) x) ((g x) y))
+            (eq_trans (el K) (gneg K (gadd K (gneg K ((g y) x)) ((g y) y))) (gadd K (gneg K (gneg K ((g y) x))) (gneg K ((g y) y))) (gadd K ((g y) x) (gneg K ((g y) y)))
+              (group_neg_add K (gneg K ((g y) x)) ((g y) y))
+              (eq_map (el K) (el K) (t. (gadd K t (gneg K ((g y) y)))) (gneg K (gneg K ((g y) x))) ((g y) x)
+                (group_neg_neg K ((g y) x)))))))
+      (eq_trans (el K) (gadd K (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gadd K (gadd K ((g x) y) (gneg K ((g x) x))) (gadd K ((g y) x) (gneg K ((g y) y))))) (gadd K (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g x) y) (gneg K ((g x) x)))) (gadd K (gadd K ((g y) x) ((g y) y)) (gadd K ((g y) x) (gneg K ((g y) y))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g y) x) ((g y) x)))
+        (group_medial K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y)) (gadd K ((g x) y) (gneg K ((g x) x))) (gadd K ((g y) x) (gneg K ((g y) y))))
+        (group_add_eq K (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g x) y) (gneg K ((g x) x)))) (gadd K ((g x) y) ((g x) y)) (gadd K (gadd K ((g y) x) ((g y) y)) (gadd K ((g y) x) (gneg K ((g y) y)))) (gadd K ((g y) x) ((g y) x))
+          (group_sum_difference K ((g x) x) ((g x) y))
+          (eq_trans (el K) (gadd K (gadd K ((g y) x) ((g y) y)) (gadd K ((g y) x) (gneg K ((g y) y)))) (gadd K (gadd K ((g y) y) ((g y) x)) (gadd K ((g y) x) (gneg K ((g y) y)))) (gadd K ((g y) x) ((g y) x))
+            (eq_map (el K) (el K) (t. (gadd K t (gadd K ((g y) x) (gneg K ((g y) y))))) (gadd K ((g y) x) ((g y) y)) (gadd K ((g y) y) ((g y) x))
+              (gcomm K ((g y) x) ((g y) y)))
+            (group_sum_difference K ((g y) y) ((g y) x))))))) ;
+
+# -i (2 i b - 2 i c) = 2 b - 2 c
+Schema turn_back (K : AbelianGroup) (iK : (Map K K)) (iu : (ImaginaryUnit K iK)) (b : (el K)) (c : (el K))
+    : (Id (el K) (gneg K (iK (gadd K (double K (iK b)) (double K (gneg K (iK c)))))) (gadd K (double K b) (double K (gneg K c)))) :=
+  (eq_trans (el K) (gneg K (iK (gadd K (gadd K (iK b) (iK b)) (gadd K (gneg K (iK c)) (gneg K (iK c)))))) (gneg K (gadd K (gadd K (gneg K b) (gneg K b)) (gadd K c c))) (gadd K (gadd K b b) (gadd K (gneg K c) (gneg K c)))
+    (eq_map (el K) (el K) (t. (gneg K t)) (iK (gadd K (gadd K (iK b) (iK b)) (gadd K (gneg K (iK c)) (gneg K (iK c))))) (gadd K (gadd K (gneg K b) (gneg K b)) (gadd K c c))
+      (eq_trans (el K) (iK (gadd K (gadd K (iK b) (iK b)) (gadd K (gneg K (iK c)) (gneg K (iK c))))) (gadd K (iK (gadd K (iK b) (iK b))) (iK (gadd K (gneg K (iK c)) (gneg K (iK c))))) (gadd K (gadd K (gneg K b) (gneg K b)) (gadd K c c))
+        (((fst iu) (gadd K (iK b) (iK b))) (gadd K (gneg K (iK c)) (gneg K (iK c))))
+        (eq_trans (el K) (gadd K (iK (gadd K (iK b) (iK b))) (iK (gadd K (gneg K (iK c)) (gneg K (iK c))))) (gadd K (gadd K (iK (iK b)) (iK (iK b))) (gadd K (iK (gneg K (iK c))) (iK (gneg K (iK c))))) (gadd K (gadd K (gneg K b) (gneg K b)) (gadd K c c))
+          (group_add_eq K (iK (gadd K (iK b) (iK b))) (gadd K (iK (iK b)) (iK (iK b))) (iK (gadd K (gneg K (iK c)) (gneg K (iK c)))) (gadd K (iK (gneg K (iK c))) (iK (gneg K (iK c))))
+            (((fst iu) (iK b)) (iK b))
+            (((fst iu) (gneg K (iK c))) (gneg K (iK c))))
+          (group_add_eq K (gadd K (iK (iK b)) (iK (iK b))) (gadd K (gneg K b) (gneg K b)) (gadd K (iK (gneg K (iK c))) (iK (gneg K (iK c)))) (gadd K c c)
+            (group_add_eq K (iK (iK b)) (gneg K b) (iK (iK b)) (gneg K b) ((snd iu) b) ((snd iu) b))
+            (group_add_eq K (iK (gneg K (iK c))) c (iK (gneg K (iK c))) c
+              (eq_trans (el K) (iK (gneg K (iK c))) (gneg K (iK (iK c))) c
+                (group_hom_neg K K (r. (iK r)) (r. s. (((fst iu) r) s)) (iK c))
+                (eq_trans (el K) (gneg K (iK (iK c))) (gneg K (gneg K c)) c
+                  (eq_map (el K) (el K) (t. (gneg K t)) (iK (iK c)) (gneg K c) ((snd iu) c))
+                  (group_neg_neg K c)))
+              (eq_trans (el K) (iK (gneg K (iK c))) (gneg K (iK (iK c))) c
+                (group_hom_neg K K (r. (iK r)) (r. s. (((fst iu) r) s)) (iK c))
+                (eq_trans (el K) (gneg K (iK (iK c))) (gneg K (gneg K c)) c
+                  (eq_map (el K) (el K) (t. (gneg K t)) (iK (iK c)) (gneg K c) ((snd iu) c))
+                  (group_neg_neg K c))))))))
+    (eq_trans (el K) (gneg K (gadd K (gadd K (gneg K b) (gneg K b)) (gadd K c c))) (gadd K (gneg K (gadd K (gneg K b) (gneg K b))) (gneg K (gadd K c c))) (gadd K (gadd K b b) (gadd K (gneg K c) (gneg K c)))
+      (group_neg_add K (gadd K (gneg K b) (gneg K b)) (gadd K c c))
+      (group_add_eq K (gneg K (gadd K (gneg K b) (gneg K b))) (gadd K b b) (gneg K (gadd K c c)) (gadd K (gneg K c) (gneg K c))
+        (eq_trans (el K) (gneg K (gadd K (gneg K b) (gneg K b))) (gadd K (gneg K (gneg K b)) (gneg K (gneg K b))) (gadd K b b)
+          (group_neg_add K (gneg K b) (gneg K b))
+          (group_add_eq K (gneg K (gneg K b)) b (gneg K (gneg K b)) b (group_neg_neg K b) (group_neg_neg K b)))
+        (group_neg_add K c c)))) ;
+
+# The polarisation identity: (|x + y|^2 - |x - y|^2) - i (|x + i y|^2 - |x - i y|^2) = 4 <x, y>
+Schema polarisation (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (iu : (ImaginaryUnit K iK))
+    (g : (Form H K)) (gs : (Sesquilinear H K iH iK g)) (x : (el H)) (y : (el H))
+    : (Id (el K) (gadd K (Polar H K g x y) (gneg K (iK (Polar H K g x (iH y))))) (double K (double K ((g x) y)))) :=
+  (eq_trans (el K) (gadd K (gadd K ((g (gadd H x y)) (gadd H x y)) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gneg K (iK (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))))) (gadd K (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g y) x) ((g y) x))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y)))
+    (group_add_eq K (gadd K ((g (gadd H x y)) (gadd H x y)) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g y) x) ((g y) x))) (gneg K (iK (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x))))
+      (polar_sum H K iH iK g gs x y)
+      (eq_trans (el K) (gneg K (iK (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))))) (gneg K (iK (gadd K (gadd K (iK ((g x) y)) (iK ((g x) y))) (gadd K (gneg K (iK ((g y) x))) (gneg K (iK ((g y) x))))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x))))
+        (eq_map (el K) (el K) (t. (gneg K t)) (iK (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))) (iK (gadd K (gadd K (iK ((g x) y)) (iK ((g x) y))) (gadd K (gneg K (iK ((g y) x))) (gneg K (iK ((g y) x))))))
+          (eq_map (el K) (el K) (t. (iK t)) (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))) (gadd K (gadd K (iK ((g x) y)) (iK ((g x) y))) (gadd K (gneg K (iK ((g y) x))) (gneg K (iK ((g y) x)))))
+            (eq_trans (el K) (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))) (gadd K (gadd K ((g x) (iH y)) ((g x) (iH y))) (gadd K ((g (iH y)) x) ((g (iH y)) x))) (gadd K (gadd K (iK ((g x) y)) (iK ((g x) y))) (gadd K (gneg K (iK ((g y) x))) (gneg K (iK ((g y) x)))))
+              (polar_sum H K iH iK g gs x (iH y))
+              (group_add_eq K (gadd K ((g x) (iH y)) ((g x) (iH y))) (gadd K (iK ((g x) y)) (iK ((g x) y))) (gadd K ((g (iH y)) x) ((g (iH y)) x)) (gadd K (gneg K (iK ((g y) x))) (gneg K (iK ((g y) x))))
+                (group_add_eq K ((g x) (iH y)) (iK ((g x) y)) ((g x) (iH y)) (iK ((g x) y))
+                  (((snd (snd (snd gs))) x) y)
+                  (((snd (snd (snd gs))) x) y))
+                (group_add_eq K ((g (iH y)) x) (gneg K (iK ((g y) x))) ((g (iH y)) x) (gneg K (iK ((g y) x)))
+                  (((fst (snd (snd gs))) y) x)
+                  (((fst (snd (snd gs))) y) x))))))
+        (turn_back K iK iu ((g x) y) ((g y) x))))
+    (eq_trans (el K) (gadd K (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g y) x) ((g y) x))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x))))) (gadd K (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y))) (gadd K (gadd K ((g y) x) ((g y) x)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y)))
+      (group_medial K (gadd K ((g x) y) ((g x) y)) (gadd K ((g y) x) ((g y) x)) (gadd K ((g x) y) ((g x) y)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x))))
+      (eq_trans (el K) (gadd K (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y))) (gadd K (gadd K ((g y) x) ((g y) x)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x))))) (gadd K (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y))) (gzero K)) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y)))
+        (eq_map (el K) (el K) (t. (gadd K (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y))) t)) (gadd K (gadd K ((g y) x) ((g y) x)) (gadd K (gneg K ((g y) x)) (gneg K ((g y) x)))) (gzero K)
+          (group_sum_neg K ((g y) x) ((g y) x)))
+        (group_zero_right K (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y))))))) ;
+
+# so two forms with the same values <x, x> are equal
+Schema form_determined (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (ks : (ComplexScalars K iK))
+    (f : (Form H K)) (fs : (Sesquilinear H K iH iK f)) (g : (Form H K)) (gs : (Sesquilinear H K iH iK g))
+    (e(x : (el H)) : (Id (el K) ((f x) x) ((g x) x))) (x : (el H)) (y : (el H))
+    : (Id (el K) ((f x) y) ((g x) y)) :=
+  ((((snd ks) ((f x) y)) ((g x) y))
+    ((((snd ks) (gadd K ((f x) y) ((f x) y))) (gadd K ((g x) y) ((g x) y)))
+      (eq_trans (el K) (gadd K (gadd K ((f x) y) ((f x) y)) (gadd K ((f x) y) ((f x) y))) (gadd K (gadd K ((f (gadd H x y)) (gadd H x y)) (gneg K ((f (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gneg K (iK (gadd K ((f (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y)))
+        (eq_sym (el K) (gadd K (gadd K ((f (gadd H x y)) (gadd H x y)) (gneg K ((f (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gneg K (iK (gadd K ((f (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))))) (gadd K (gadd K ((f x) y) ((f x) y)) (gadd K ((f x) y) ((f x) y)))
+          (polarisation H K iH iK (fst ks) f fs x y))
+        (eq_trans (el K) (gadd K (gadd K ((f (gadd H x y)) (gadd H x y)) (gneg K ((f (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gneg K (iK (gadd K ((f (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))))) (gadd K (gadd K ((g (gadd H x y)) (gadd H x y)) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gneg K (iK (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))))) (gadd K (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g x) y)))
+          (group_add_eq K (gadd K ((f (gadd H x y)) (gadd H x y)) (gneg K ((f (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gadd K ((g (gadd H x y)) (gadd H x y)) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))))) (gneg K (iK (gadd K ((f (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))))) (gneg K (iK (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))))
+            (group_add_eq K ((f (gadd H x y)) (gadd H x y)) ((g (gadd H x y)) (gadd H x y)) (gneg K ((f (gadd H x (gneg H y))) (gadd H x (gneg H y)))) (gneg K ((g (gadd H x (gneg H y))) (gadd H x (gneg H y))))
+              (e (gadd H x y))
+              (eq_map (el K) (el K) (t. (gneg K t)) ((f (gadd H x (gneg H y))) (gadd H x (gneg H y))) ((g (gadd H x (gneg H y))) (gadd H x (gneg H y)))
+                (e (gadd H x (gneg H y)))))
+            (eq_map (el K) (el K) (t. (gneg K t)) (iK (gadd K ((f (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))) (iK (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))))
+              (eq_map (el K) (el K) (t. (iK t)) (gadd K ((f (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))) (gadd K ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))))
+                (group_add_eq K ((f (gadd H x (iH y))) (gadd H x (iH y))) ((g (gadd H x (iH y))) (gadd H x (iH y))) (gneg K ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))) (gneg K ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))))
+                  (e (gadd H x (iH y)))
+                  (eq_map (el K) (el K) (t. (gneg K t)) ((f (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y)))) ((g (gadd H x (gneg H (iH y)))) (gadd H x (gneg H (iH y))))
+                    (e (gadd H x (gneg H (iH y)))))))))
+          (polarisation H K iH iK (fst ks) g gs x y))))) ;
+
+# the form <S x, T y> for complex linear S and T, and its laws
+abbrevTerm Pulled (H : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup) (g : (Form H2 K)) (S : (Map H H2)) (T : (Map H H2)) : (Form H K) :=
+  (fn (x : (el H)) => (fn (y : (el H)) => ((g (S x)) (T y)))) ;
+Schema pulled_sesquilinear (H : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iH2 : (Map H2 H2))
+    (iK : (Map K K)) (g : (Form H2 K)) (gs : (Sesquilinear H2 K iH2 iK g)) (S : (Map H H2))
+    (Sl : (ComplexLinear H H2 iH iH2 S)) (T : (Map H H2)) (Tl : (ComplexLinear H H2 iH iH2 T))
+    : (Sesquilinear H K iH iK (Pulled H H2 K g S T)) :=
+  (pair (h. (And (r : (AdditiveRight H K (Pulled H H2 K g S T))) * (And (tl : (TurnsLeft H K iH iK (Pulled H H2 K g S T))) * (TurnsRight H K iH iK (Pulled H H2 K g S T)))))
+    (fn (x : (el H)) => (fn (y : (el H)) => (fn (z : (el H)) =>
+      (eq_trans (el K) ((g (S (gadd H x y))) (T z)) ((g (gadd H2 (S x) (S y))) (T z)) (gadd K ((g (S x)) (T z)) ((g (S y)) (T z)))
+        (eq_map (el H2) (el K) (t. ((g t) (T z))) (S (gadd H x y)) (gadd H2 (S x) (S y)) (((fst Sl) x) y))
+        ((((fst gs) (S x)) (S y)) (T z))))))
+    (pair (h. (And (tl : (TurnsLeft H K iH iK (Pulled H H2 K g S T))) * (TurnsRight H K iH iK (Pulled H H2 K g S T))))
+      (fn (x : (el H)) => (fn (y : (el H)) => (fn (z : (el H)) =>
+        (eq_trans (el K) ((g (S x)) (T (gadd H y z))) ((g (S x)) (gadd H2 (T y) (T z))) (gadd K ((g (S x)) (T y)) ((g (S x)) (T z)))
+          (eq_map (el H2) (el K) (t. ((g (S x)) t)) (T (gadd H y z)) (gadd H2 (T y) (T z)) (((fst Tl) y) z))
+          ((((fst (snd gs)) (S x)) (T y)) (T z))))))
+      (pair (h. (TurnsRight H K iH iK (Pulled H H2 K g S T)))
+        (fn (x : (el H)) => (fn (y : (el H)) =>
+          (eq_trans (el K) ((g (S (iH x))) (T y)) ((g (iH2 (S x))) (T y)) (gneg K (iK ((g (S x)) (T y))))
+            (eq_map (el H2) (el K) (t. ((g t) (T y))) (S (iH x)) (iH2 (S x)) ((snd Sl) x))
+            (((fst (snd (snd gs))) (S x)) (T y)))))
+        (fn (x : (el H)) => (fn (y : (el H)) =>
+          (eq_trans (el K) ((g (S x)) (T (iH y))) ((g (S x)) (iH2 (T y))) (iK ((g (S x)) (T y)))
+            (eq_map (el H2) (el K) (t. ((g (S x)) t)) (T (iH y)) (iH2 (T y)) ((snd Tl) y))
+            (((snd (snd (snd gs))) (S x)) (T y)))))))) ;
+
+# the identity is complex linear
+abbrevTerm identity (H : AbelianGroup) : (Map H H) := (fn (x : (el H)) => x) ;
+Schema identity_linear (H : AbelianGroup) (iH : (Map H H))
+    : (ComplexLinear H H iH iH (identity H)) :=
+  (pair (h. (Forall (x : (el H)) -> (Id (el H) (iH x) (iH x)))) (fn (x : (el H)) => (fn (y : (el H)) => (refl (gadd H x y)))) (fn (x : (el H)) => (refl (iH x)))) ;
+
+# If <x, S x> = <x, T x> for all x, then S = T.
+Schema operator_from_quadratic_form (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K))
+    (ks : (ComplexScalars K iK)) (g : (Form H K)) (gsd : (DefiniteForm H K iH iK g)) (S : (Map H H)) (Sl : (Linear H iH S))
+    (T : (Map H H)) (Tl : (Linear H iH T)) (e(x : (el H)) : (Id (el K) ((g x) (S x)) ((g x) (T x)))) (x : (el H))
+    : (Id (el H) (S x) (T x)) :=
+  (separates_right H K g (fst (snd (fst gsd))) (snd gsd) (S x) (T x)
+    (w. (form_determined H K iH iK ks (Pulled H H K g (identity H) S) (pulled_sesquilinear H H K iH iH iK g (fst gsd) (identity H) (identity_linear H iH) S Sl) (Pulled H H K g (identity H) T) (pulled_sesquilinear H H K iH iH iK g (fst gsd) (identity H) (identity_linear H iH) T Tl) (x. (e x)) w x))) ;
+
+# T is symmetric if and only if every <x, T x> is real, that is, its own conjugate (Remark 7.4.10, self-adjoint operators).
+Schema real_form_of_symmetric (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (g : (Form H K))
+    (gh : (Hermitian H K conj g)) (T : (Map H H)) (Ts : (Symmetric H K g T)) (x : (el H))
+    : (Id (el K) (conj ((g x) (T x))) ((g x) (T x))) :=
+  (eq_trans (el K) (conj ((g x) (T x))) ((g (T x)) x) ((g x) (T x))
+    (eq_sym (el K) ((g (T x)) x) (conj ((g x) (T x))) ((gh (T x)) x))
+    ((Ts x) x)) ;
+Schema symmetric_from_real_form (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K))
+    (ks : (ComplexScalars K iK)) (conj : (Map K K)) (g : (Form H K)) (gs : (Sesquilinear H K iH iK g))
+    (gh : (Hermitian H K conj g)) (T : (Map H H)) (Tl : (Linear H iH T))
+    (e(x : (el H)) : (Id (el K) (conj ((g x) (T x))) ((g x) (T x))))
+    : (Symmetric H K g T) :=
+  (fn (x : (el H)) => (fn (y : (el H)) =>
+    (form_determined H K iH iK ks (Pulled H H K g T (identity H)) (pulled_sesquilinear H H K iH iH iK g gs T Tl (identity H) (identity_linear H iH)) (Pulled H H K g (identity H) T) (pulled_sesquilinear H H K iH iH iK g gs (identity H) (identity_linear H iH) T Tl) (x. (eq_trans (el K) ((g (T x)) x) (conj ((g x) (T x))) ((g x) (T x)) ((gh (T x)) x) (e x))) x y))) ;
+
+# T keeps inner products, and |T x| = |S x|
+abbrevFm KeepsProducts (H : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (g2 : (Form H2 K)) (T : (Map H H2)) :=
+  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g2 (T x)) (T y)) ((g x) y)))) ;
+abbrevFm SameNorms (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (S : (Map H H)) (T : (Map H H)) :=
+  (Forall (x : (el H)) -> (Id (el K) ((g (T x)) (T x)) ((g (S x)) (S x)))) ;
+
+# Remark 7.4.10, unitary operators: if |T x| = |x| for all x, then <T x, T y> = <x, y> for all x and y.
+Schema isometry_from_norms (H : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iH2 : (Map H2 H2))
+    (iK : (Map K K)) (ks : (ComplexScalars K iK)) (g : (Form H K)) (gs : (Sesquilinear H K iH iK g)) (g2 : (Form H2 K))
+    (gs2 : (Sesquilinear H2 K iH2 iK g2)) (T : (Map H H2)) (Tl : (ComplexLinear H H2 iH iH2 T))
+    (e : (KeepsNorms H H2 K g g2 T))
+    : (KeepsProducts H H2 K g g2 T) :=
+  (fn (x : (el H)) => (fn (y : (el H)) =>
+    (form_determined H K iH iK ks (Pulled H H2 K g2 T T) (pulled_sesquilinear H H2 K iH iH2 iK g2 gs2 T Tl T Tl) g gs (x. (e x)) x y))) ;
+
+# Remark 7.4.10, normal operators: if |T x| = |S x| for all x, where S is the adjoint of T, then S T = T S.
+Schema normal_from_norms (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (ks : (ComplexScalars K iK))
+    (conj : (Map K K)) (g : (Form H K)) (gsd : (DefiniteForm H K iH iK g)) (gh : (Hermitian H K conj g)) (S : (Map H H))
+    (Sl : (Linear H iH S)) (T : (Map H H)) (Tl : (Linear H iH T)) (ST : (Adjoint H K g S T)) (e : (SameNorms H K g S T))
+    : (Commute H S T) :=
+  (fn (x : (el H)) =>
+    (normal_from_inner_products H K (r. s. ((g r) s)) (r. (T r)) (r. (S r)) (r. s. ((ST r) s)) (r. s. (((adjoint_symmetric H K conj g gh S T ST) r) s)) (r. s. m. ((((fst (fst gsd)) r) s) m)) (r. h. (((snd gsd) r) h))
+      (x. y. (form_determined H K iH iK ks (Pulled H H K g T T) (pulled_sesquilinear H H K iH iH iK g (fst gsd) T Tl T Tl) (Pulled H H K g S S) (pulled_sesquilinear H H K iH iH iK g (fst gsd) S Sl S Sl) (x. (e x)) x y))
+      x)) ;
+
+# |x + y|^2 = |x|^2 + |y|^2 gives <x, y> + <y, x> = 0.
+Schema cross_terms (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K)) (g : (Form H K))
+    (gs : (Sesquilinear H K iH iK g)) (x : (el H)) (y : (el H))
+    (e : (Id (el K) ((g (gadd H x y)) (gadd H x y)) (gadd K ((g x) x) ((g y) y))))
+    : (Id (el K) (gadd K ((g x) y) ((g y) x)) (gzero K)) :=
+  (group_cancel K (gadd K ((g x) x) ((g y) y)) (gadd K ((g x) y) ((g y) x)) (gzero K)
+    (eq_trans (el K) (gadd K (gadd K ((g x) x) ((g y) y)) (gadd K ((g x) y) ((g y) x))) (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gadd K (gadd K ((g x) x) ((g y) y)) (gzero K))
+      (eq_sym (el K) (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gadd K (gadd K ((g x) x) ((g y) y)) (gadd K ((g x) y) ((g y) x)))
+        (eq_trans (el K) (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) y) ((g y) x))) (gadd K (gadd K ((g x) x) ((g y) y)) (gadd K ((g x) y) ((g y) x)))
+          (eq_map (el K) (el K) (t. (gadd K (gadd K ((g x) x) ((g x) y)) t)) (gadd K ((g y) x) ((g y) y)) (gadd K ((g y) y) ((g y) x))
+            (gcomm K ((g y) x) ((g y) y)))
+          (group_medial K ((g x) x) ((g x) y) ((g y) y) ((g y) x))))
+      (eq_trans (el K) (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y))) ((g (gadd H x y)) (gadd H x y)) (gadd K (gadd K ((g x) x) ((g y) y)) (gzero K))
+        (eq_sym (el K) ((g (gadd H x y)) (gadd H x y)) (gadd K (gadd K ((g x) x) ((g x) y)) (gadd K ((g y) x) ((g y) y)))
+          (square_of_sum H K (r. s. ((g r) s)) (r. s. m. ((((fst gs) r) s) m)) (r. s. m. ((((fst (snd gs)) r) s) m)) x y))
+        (eq_trans (el K) ((g (gadd H x y)) (gadd H x y)) (gadd K ((g x) x) ((g y) y)) (gadd K (gadd K ((g x) x) ((g y) y)) (gzero K))
+          e
+          (eq_sym (el K) (gadd K (gadd K ((g x) x) ((g y) y)) (gzero K)) (gadd K ((g x) x) ((g y) y))
+            (group_zero_right K (gadd K ((g x) x) ((g y) y)))))))) ;
+
+# Remark 7.2.5 (a): if |x + y|^2 = |x|^2 + |y|^2 for all x in X and y in Y, and Y contains i y with y, then X and Y are orthogonal.
+abbrevFm Pythagorean (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (X : (Subset H)) (Y : (Subset H)) :=
+  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Forall (h : (X x)) -> (Forall (k : (Y y)) ->
+    (Id (el K) ((g (gadd H x y)) (gadd H x y)) (gadd K ((g x) x) ((g y) y))))))) ;
+Schema orthogonal_from_pythagoras (H : AbelianGroup) (K : AbelianGroup) (iH : (Map H H)) (iK : (Map K K))
+    (ks : (ComplexScalars K iK)) (g : (Form H K)) (gs : (Sesquilinear H K iH iK g)) (X : (Subset H)) (Y : (Subset H))
+    (Yi(y : (el H)) (h : (Y y)) : (Y (iH y))) (e : (Pythagorean H K g X Y))
+    : (Orthogonal H K g X Y) :=
+  (fn (x : (el H)) => (fn (y : (el H)) => (fn (xX : (X x)) => (fn (yY : (Y y)) =>
+    ((((snd ks) ((g x) y)) (gzero K))
+      (eq_trans (el K) (gadd K ((g x) y) ((g x) y)) (gadd K ((g x) y) ((g y) x)) (gadd K (gzero K) (gzero K))
+        (eq_map (el K) (el K) (t. (gadd K ((g x) y) t)) ((g x) y) ((g y) x)
+          (group_sub_zero K ((g x) y) ((g y) x)
+            (eq_trans (el K) (gadd K ((g x) y) (gneg K ((g y) x))) (gneg K (gneg K (gadd K ((g x) y) (gneg K ((g y) x))))) (gzero K)
+              (eq_sym (el K) (gneg K (gneg K (gadd K ((g x) y) (gneg K ((g y) x))))) (gadd K ((g x) y) (gneg K ((g y) x)))
+                (group_neg_neg K (gadd K ((g x) y) (gneg K ((g y) x)))))
+              (eq_trans (el K) (gneg K (gneg K (gadd K ((g x) y) (gneg K ((g y) x))))) (gneg K (gzero K)) (gzero K)
+                (eq_map (el K) (el K) (t. (gneg K t)) (gneg K (gadd K ((g x) y) (gneg K ((g y) x)))) (gzero K)
+                  (eq_trans (el K) (gneg K (gadd K ((g x) y) (gneg K ((g y) x)))) (iK (iK (gadd K ((g x) y) (gneg K ((g y) x))))) (gzero K)
+                    (eq_sym (el K) (iK (iK (gadd K ((g x) y) (gneg K ((g y) x))))) (gneg K (gadd K ((g x) y) (gneg K ((g y) x))))
+                      ((snd (fst ks)) (gadd K ((g x) y) (gneg K ((g y) x)))))
+                    (eq_trans (el K) (iK (iK (gadd K ((g x) y) (gneg K ((g y) x))))) (iK (gzero K)) (gzero K)
+                      (eq_map (el K) (el K) (t. (iK t)) (iK (gadd K ((g x) y) (gneg K ((g y) x)))) (gzero K)
+                        (eq_trans (el K) (iK (gadd K ((g x) y) (gneg K ((g y) x)))) (gadd K (iK ((g x) y)) (gneg K (iK ((g y) x)))) (gzero K)
+                          (group_hom_sub K K (r. (iK r)) (r. s. (((fst (fst ks)) r) s)) ((g x) y) ((g y) x))
+                          (eq_trans (el K) (gadd K (iK ((g x) y)) (gneg K (iK ((g y) x)))) (gadd K ((g x) (iH y)) ((g (iH y)) x)) (gzero K)
+                            (eq_sym (el K) (gadd K ((g x) (iH y)) ((g (iH y)) x)) (gadd K (iK ((g x) y)) (gneg K (iK ((g y) x))))
+                              (group_add_eq K ((g x) (iH y)) (iK ((g x) y)) ((g (iH y)) x) (gneg K (iK ((g y) x)))
+                                (((snd (snd (snd gs))) x) y)
+                                (((fst (snd (snd gs))) y) x)))
+                            (cross_terms H K iH iK g gs x (iH y) ((((e x) (iH y)) xX) (Yi y yY))))))
+                      (group_hom_zero K K (r. (iK r)) (r. s. (((fst (fst ks)) r) s))))))
+                (group_cancel K (gzero K) (gneg K (gzero K)) (gzero K)
+                  (eq_trans (el K) (gadd K (gzero K) (gneg K (gzero K))) (gzero K) (gadd K (gzero K) (gzero K))
+                    (group_neg_right K (gzero K))
+                    (eq_sym (el K) (gadd K (gzero K) (gzero K)) (gzero K) (gzero_left K (gzero K)))))))))
+        (eq_trans (el K) (gadd K ((g x) y) ((g y) x)) (gzero K) (gadd K (gzero K) (gzero K))
+          (cross_terms H K iH iK g gs x y ((((e x) y) xX) yY))
+          (eq_sym (el K) (gadd K (gzero K) (gzero K)) (gzero K) (gzero_left K (gzero K)))))))))) ;

@@ -1,0 +1,319 @@
+# texts/differential_geometry/plane_curvature.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023), Lemma 3.2.5: the quotient
+# R(x, y, y, x) / Q(x, y) with Q(x, y) = <x, x><y, y> - <x, y><y, x> is the same for all bases x, y of a non-degenerate plane. Also (ii) => (iii) of
+# Lemma 3.2.2: if Q(x, y) is invertible for one basis of a plane, it is for every other.
+#
+# This is linear algebra, and it is proved here in full, over any commutative ring K in which r + r determines r; the notes have
+# the real numbers. How to read the parameters:
+#   K, V          the ring; the vector space V as an abelian group, with the multiplication (scale c u)
+#   form          <u, v>, bilinear and symmetric. It need not be non-degenerate on V; only Q(x, y) must be invertible
+#   (T x y z w)   the curvature R(x, y, z, w): linear in every argument, with the two skew symmetries of the notes
+#   SamePlane     x, y and u, v are linear combinations of each other. For bases of a plane E this says that the plane is the same.
+#                 That x, y are linearly independent is no premise
+#   i, i'         1 / Q(x, y) and 1 / Q(u, v): elements with Q(x, y) i = 1 and Q(u, v) i' = 1
+# For a semi-Riemannian manifold, V is the tangent space at p, and the premises on T are Proposition 3.1.7 (1) to (3).
+use "../common/commutative_ring.obt";
+use "curvature_tensor.obt";
+
+# ---- linear and skew forms ----
+
+abbrevFm Halving (K : CommutativeRing) := (Forall (r : (rel K)) -> (Forall (s : (rel K)) -> (Forall (e : (Id (rel K) (radd K r r) (radd K s s))) -> (Id (rel K) r s)))) ;
+abbrevFm Linear (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (f(u : (el V)) : (rel K)) :=
+  (Both (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (f (gadd V u v)) (radd K (f u) (f v)))))
+    (Forall (c : (rel K)) -> (Forall (u : (el V)) -> (Id (rel K) (f (scale c u)) (rmul K c (f u)))))) ;
+# linear in the first argument, and B(u, v) = -B(v, u); so linear in the second as well
+abbrevFm SkewForm (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (B(u : (el V)) (v : (el V)) : (rel K)) :=
+  (Both (Forall (v : (el V)) -> (Linear K V scale (u. (B u v))))
+    (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (B u v) (rneg K (B v u)))))) ;
+abbrevTerm comb (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (a : (rel K)) (b : (rel K)) (x : (el V)) (y : (el V)) : (el V) :=
+  (gadd V (scale a x) (scale b y)) ;
+# a d - b c
+abbrevTerm det (K : CommutativeRing) (a : (rel K)) (b : (rel K)) (c : (rel K)) (d : (rel K)) : (rel K) := (gsub (additive K) (rmul K a d) (rmul K b c)) ;
+
+# f(a x + b y) = a f(x) + b f(y)
+Schema linear_comb (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (f(u : (el V)) : (rel K)) (h : (Linear K V scale f)) (a : (rel K)) (b : (rel K)) (x : (el V)) (y : (el V))
+    : (Id (rel K) (f (comb K V scale a b x y)) (radd K (rmul K a (f x)) (rmul K b (f y)))) :=
+  (eq_trans (rel K) (f (comb K V scale a b x y)) (radd K (f (scale a x)) (f (scale b y))) (radd K (rmul K a (f x)) (rmul K b (f y)))
+    (((fst h) (scale a x)) (scale b y))
+    (group_add_eq (additive K) (f (scale a x)) (rmul K a (f x)) (f (scale b y)) (rmul K b (f y)) (((snd h) a) x) (((snd h) b) y))) ;
+
+# with B(u, v) also B(v, u) is linear in u, and skew
+Schema skew_swap (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (B(u : (el V)) (v : (el V)) : (rel K))
+    (h : (SkewForm K V scale B))
+    : (SkewForm K V scale (u. v. (B v u))) :=
+  (both (Forall (v : (el V)) -> (Linear K V scale (u. (B v u)))) (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (B v u) (rneg K (B u v)))))
+    (fn (t : (el V)) =>
+      (both (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (B t (gadd V u v)) (radd K (B t u) (B t v)))))
+        (Forall (c : (rel K)) -> (Forall (u : (el V)) -> (Id (rel K) (B t (scale c u)) (rmul K c (B t u)))))
+        (fn (u : (el V)) => (fn (v : (el V)) =>
+          (eq_trans (rel K) (B t (gadd V u v)) (rneg K (B (gadd V u v) t)) (radd K (B t u) (B t v))
+            (((snd h) t) (gadd V u v))
+            (eq_trans (rel K) (rneg K (B (gadd V u v) t)) (rneg K (radd K (B u t) (B v t))) (radd K (B t u) (B t v))
+            (group_neg_eq (additive K) (B (gadd V u v) t) (radd K (B u t) (B v t)) (((fst ((fst h) t)) u) v))
+            (eq_trans (rel K) (rneg K (radd K (B u t) (B v t))) (radd K (rneg K (B u t)) (rneg K (B v t))) (radd K (B t u) (B t v))
+            (group_neg_add (additive K) (B u t) (B v t))
+            (group_add_eq (additive K) (rneg K (B u t)) (B t u) (rneg K (B v t)) (B t v) (eq_sym (rel K) (B t u) (rneg K (B u t)) (((snd h) t) u)) (eq_sym (rel K) (B t v) (rneg K (B v t)) (((snd h) t) v))))))))
+        (fn (c : (rel K)) => (fn (u : (el V)) =>
+          (eq_trans (rel K) (B t (scale c u)) (rneg K (B (scale c u) t)) (rmul K c (B t u))
+            (((snd h) t) (scale c u))
+            (eq_trans (rel K) (rneg K (B (scale c u) t)) (rneg K (rmul K c (B u t))) (rmul K c (B t u))
+            (group_neg_eq (additive K) (B (scale c u) t) (rmul K c (B u t)) (((snd ((fst h) t)) c) u))
+            (eq_trans (rel K) (rneg K (rmul K c (B u t))) (rmul K c (rneg K (B u t))) (rmul K c (B t u))
+            (eq_sym (rel K) (rmul K c (rneg K (B u t))) (rneg K (rmul K c (B u t))) (ring_mul_neg K c (B u t)))
+            (eq_map (rel K) (rel K) (u. (rmul K c u)) (rneg K (B u t)) (B t u) (eq_sym (rel K) (B t u) (rneg K (B u t)) (((snd h) t) u))))))))))
+    (fn (u : (el V)) => (fn (v : (el V)) => (((snd h) v) u)))) ;
+
+# B(x, x) = 0
+Schema skew_diagonal (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (B(u : (el V)) (v : (el V)) : (rel K))
+    (halve : (Halving K)) (h : (SkewForm K V scale B)) (x : (el V))
+    : (Id (rel K) (B x x) (rzero K)) :=
+  ((((halve (B x x)) (rzero K)) (eq_trans (rel K) (radd K (B x x) (B x x)) (radd K (B x x) (rneg K (B x x))) (radd K (rzero K) (rzero K))
+    (eq_map (rel K) (rel K) (u. (radd K (B x x) u)) (B x x) (rneg K (B x x)) (((snd h) x) x))
+    (eq_trans (rel K) (radd K (B x x) (rneg K (B x x))) (rzero K) (radd K (rzero K) (rzero K))
+    (group_neg_right (additive K) (B x x))
+    (eq_sym (rel K) (radd K (rzero K) (rzero K)) (rzero K) (gzero_left (additive K) (rzero K))))))) ;
+
+# B(x, c x + d y) = d B(x, y) and B(y, c x + d y) = -(c B(x, y))
+Schema skew_first_basis (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (B(u : (el V)) (v : (el V)) : (rel K))
+    (halve : (Halving K)) (h : (SkewForm K V scale B))
+    (c : (rel K)) (d : (rel K)) (x : (el V)) (y : (el V))
+    : (Id (rel K) (B x (comb K V scale c d x y)) (rmul K d (B x y))) :=
+  (eq_trans (rel K) (B x (comb K V scale c d x y)) (radd K (rmul K c (B x x)) (rmul K d (B x y))) (rmul K d (B x y))
+    (linear_comb K V scale (u. (B x u)) ((fst (skew_swap K V scale (u. v. (B u v)) h)) x) c d x y)
+    (eq_trans (rel K) (radd K (rmul K c (B x x)) (rmul K d (B x y))) (radd K (rzero K) (rmul K d (B x y))) (rmul K d (B x y))
+    (group_add_eq (additive K) (rmul K c (B x x)) (rzero K) (rmul K d (B x y)) (rmul K d (B x y)) (eq_trans (rel K) (rmul K c (B x x)) (rmul K c (rzero K)) (rzero K)
+    (eq_map (rel K) (rel K) (u. (rmul K c u)) (B x x) (rzero K) (skew_diagonal K V scale (u. v. (B u v)) halve h x))
+    (ring_mul_zero K c)) (refl (rmul K d (B x y))))
+    (gzero_left (additive K) (rmul K d (B x y))))) ;
+
+Schema skew_second_basis (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (B(u : (el V)) (v : (el V)) : (rel K))
+    (halve : (Halving K)) (h : (SkewForm K V scale B))
+    (c : (rel K)) (d : (rel K)) (x : (el V)) (y : (el V))
+    : (Id (rel K) (B y (comb K V scale c d x y)) (rneg K (rmul K c (B x y)))) :=
+  (eq_trans (rel K) (B y (comb K V scale c d x y)) (radd K (rmul K c (B y x)) (rmul K d (B y y))) (rneg K (rmul K c (B x y)))
+    (linear_comb K V scale (u. (B y u)) ((fst (skew_swap K V scale (u. v. (B u v)) h)) y) c d x y)
+    (eq_trans (rel K) (radd K (rmul K c (B y x)) (rmul K d (B y y))) (radd K (rneg K (rmul K c (B x y))) (rzero K)) (rneg K (rmul K c (B x y)))
+    (group_add_eq (additive K) (rmul K c (B y x)) (rneg K (rmul K c (B x y))) (rmul K d (B y y)) (rzero K) (eq_trans (rel K) (rmul K c (B y x)) (rmul K c (rneg K (B x y))) (rneg K (rmul K c (B x y)))
+    (eq_map (rel K) (rel K) (u. (rmul K c u)) (B y x) (rneg K (B x y)) (((snd h) y) x))
+    (ring_mul_neg K c (B x y))) (eq_trans (rel K) (rmul K d (B y y)) (rmul K d (rzero K)) (rzero K)
+    (eq_map (rel K) (rel K) (u. (rmul K d u)) (B y y) (rzero K) (skew_diagonal K V scale (u. v. (B u v)) halve h y))
+    (ring_mul_zero K d)))
+    (group_zero_right (additive K) (rneg K (rmul K c (B x y)))))) ;
+
+# B(a x + b y, c x + d y) = (a d - b c) B(x, y)
+Schema skew_change_of_basis (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (B(u : (el V)) (v : (el V)) : (rel K))
+    (halve : (Halving K)) (h : (SkewForm K V scale B))
+    (a : (rel K)) (b : (rel K)) (c : (rel K)) (d : (rel K)) (x : (el V)) (y : (el V))
+    : (Id (rel K) (B (comb K V scale a b x y) (comb K V scale c d x y)) (rmul K (det K a b c d) (B x y))) :=
+  (eq_trans (rel K) (B (comb K V scale a b x y) (comb K V scale c d x y)) (radd K (rmul K a (B x (comb K V scale c d x y))) (rmul K b (B y (comb K V scale c d x y)))) (rmul K (det K a b c d) (B x y))
+    (linear_comb K V scale (u. (B u (comb K V scale c d x y))) ((fst h) (comb K V scale c d x y)) a b x y)
+    (eq_trans (rel K) (radd K (rmul K a (B x (comb K V scale c d x y))) (rmul K b (B y (comb K V scale c d x y)))) (gsub (additive K) (rmul K (B x y) (rmul K a d)) (rmul K (B x y) (rmul K b c))) (rmul K (det K a b c d) (B x y))
+    (group_add_eq (additive K) (rmul K a (B x (comb K V scale c d x y))) (rmul K (B x y) (rmul K a d)) (rmul K b (B y (comb K V scale c d x y))) (rneg K (rmul K (B x y) (rmul K b c))) (eq_trans (rel K) (rmul K a (B x (comb K V scale c d x y))) (rmul K a (rmul K d (B x y))) (rmul K (B x y) (rmul K a d))
+      (eq_map (rel K) (rel K) (u. (rmul K a u)) (B x (comb K V scale c d x y)) (rmul K d (B x y)) (skew_first_basis K V scale (u. v. (B u v)) halve h c d x y))
+      (eq_trans (rel K) (rmul K a (rmul K d (B x y))) (rmul K (rmul K a d) (B x y)) (rmul K (B x y) (rmul K a d))
+      (eq_sym (rel K) (rmul K (rmul K a d) (B x y)) (rmul K a (rmul K d (B x y))) (rmul_assoc K a d (B x y)))
+      (rmul_comm K (rmul K a d) (B x y)))) (eq_trans (rel K) (rmul K b (B y (comb K V scale c d x y))) (rmul K b (rneg K (rmul K c (B x y)))) (rneg K (rmul K (B x y) (rmul K b c)))
+      (eq_map (rel K) (rel K) (u. (rmul K b u)) (B y (comb K V scale c d x y)) (rneg K (rmul K c (B x y))) (skew_second_basis K V scale (u. v. (B u v)) halve h c d x y))
+      (eq_trans (rel K) (rmul K b (rneg K (rmul K c (B x y)))) (rneg K (rmul K b (rmul K c (B x y)))) (rneg K (rmul K (B x y) (rmul K b c)))
+      (ring_mul_neg K b (rmul K c (B x y)))
+      (group_neg_eq (additive K) (rmul K b (rmul K c (B x y))) (rmul K (B x y) (rmul K b c)) (eq_trans (rel K) (rmul K b (rmul K c (B x y))) (rmul K (rmul K b c) (B x y)) (rmul K (B x y) (rmul K b c))
+    (eq_sym (rel K) (rmul K (rmul K b c) (B x y)) (rmul K b (rmul K c (B x y))) (rmul_assoc K b c (B x y)))
+    (rmul_comm K (rmul K b c) (B x y)))))))
+    (eq_trans (rel K) (gsub (additive K) (rmul K (B x y) (rmul K a d)) (rmul K (B x y) (rmul K b c))) (rmul K (B x y) (det K a b c d)) (rmul K (det K a b c d) (B x y))
+    (eq_sym (rel K) (rmul K (B x y) (det K a b c d)) (gsub (additive K) (rmul K (B x y) (rmul K a d)) (rmul K (B x y) (rmul K b c))) (ring_mul_sub K (B x y) (rmul K a d) (rmul K b c)))
+    (rmul_comm K (B x y) (det K a b c d))))) ;
+
+# ---- forms with the symmetries of the curvature ----
+
+abbrevFm CurvatureForm (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (T(x : (el V)) (y : (el V)) (z : (el V)) (w : (el V)) : (rel K)) :=
+  (Both (Forall (z : (el V)) -> (Forall (w : (el V)) -> (SkewForm K V scale (x. y. (T x y z w)))))
+    (Forall (x : (el V)) -> (Forall (y : (el V)) -> (SkewForm K V scale (z. w. (T x y z w)))))) ;
+
+# (3.8): R(u, v, v, u) = (a d - b c)^2 R(x, y, y, x) for u = a x + b y and v = c x + d y
+Schema curvature_form_basis (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (T(x : (el V)) (y : (el V)) (z : (el V)) (w : (el V)) : (rel K)) (halve : (Halving K)) (h : (CurvatureForm K V scale T))
+    (a : (rel K)) (b : (rel K)) (c : (rel K)) (d : (rel K)) (x : (el V)) (y : (el V))
+    : (Id (rel K) (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)) (rmul K (det K a b c d) (rmul K (det K a b c d) (T x y y x)))) :=
+  (eq_trans (rel K) (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)) (rmul K (det K a b c d) (T x y (comb K V scale c d x y) (comb K V scale a b x y))) (rmul K (det K a b c d) (rmul K (det K a b c d) (T x y y x)))
+    (skew_change_of_basis K V scale (u. v. (T u v (comb K V scale c d x y) (comb K V scale a b x y))) halve (((fst h) (comb K V scale c d x y)) (comb K V scale a b x y)) a b c d x y)
+    (eq_map (rel K) (rel K) (u. (rmul K (det K a b c d) u)) (T x y (comb K V scale c d x y) (comb K V scale a b x y)) (rmul K (det K a b c d) (T x y y x)) (skew_change_of_basis K V scale (u. v. (T x y v u)) halve (skew_swap K V scale (u. v. (T x y u v)) (((snd h) x) y)) a b c d x y))) ;
+
+# <x, w><y, z> - <x, z><y, w>, a form with the same symmetries. Its value at (x, y, y, x) is Q(x, y).
+abbrevTerm formPlane (K : CommutativeRing) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel K)) (x : (el V)) (y : (el V)) (z : (el V)) (w : (el V)) : (rel K) :=
+  (gsub (additive K) (rmul K (form x w) (form y z)) (rmul K (form x z) (form y w))) ;
+abbrevTerm areaForm (K : CommutativeRing) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel K)) (x : (el V)) (y : (el V)) : (rel K) := (formPlane K V form x y y x) ;
+# bilinear and symmetric
+abbrevFm SymmetricForm (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (form(u : (el V)) (v : (el V)) : (rel K)) :=
+  (Both (Forall (v : (el V)) -> (Linear K V scale (u. (form u v)))) (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (form u v) (form v u))))) ;
+
+# linear and skew in x, y
+Schema form_plane_first (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (form(u : (el V)) (v : (el V)) : (rel K)) (s : (SymmetricForm K V scale form))
+    (z : (el V)) (w : (el V))
+    : (SkewForm K V scale (x. y. (formPlane K V form x y z w))) :=
+  (both (Forall (t : (el V)) -> (Linear K V scale (u. (formPlane K V form u t z w)))) (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (formPlane K V form u v z w) (rneg K (formPlane K V form v u z w)))))
+    (fn (t : (el V)) =>
+      (both (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (formPlane K V form (gadd V u v) t z w) (radd K (formPlane K V form u t z w) (formPlane K V form v t z w)))))
+        (Forall (c : (rel K)) -> (Forall (u : (el V)) -> (Id (rel K) (formPlane K V form (scale c u) t z w) (rmul K c (formPlane K V form u t z w)))))
+        (fn (u : (el V)) => (fn (v : (el V)) =>
+          (eq_trans (rel K) (formPlane K V form (gadd V u v) t z w) (gsub (additive K) (radd K (rmul K (form u w) (form t z)) (rmul K (form v w) (form t z))) (radd K (rmul K (form u z) (form t w)) (rmul K (form v z) (form t w)))) (radd K (formPlane K V form u t z w) (formPlane K V form v t z w))
+          (group_sub_eq (additive K) (rmul K (form (gadd V u v) w) (form t z)) (radd K (rmul K (form u w) (form t z)) (rmul K (form v w) (form t z))) (rmul K (form (gadd V u v) z) (form t w)) (radd K (rmul K (form u z) (form t w)) (rmul K (form v z) (form t w))) (eq_trans (rel K) (rmul K (form (gadd V u v) w) (form t z)) (rmul K (radd K (form u w) (form v w)) (form t z)) (radd K (rmul K (form u w) (form t z)) (rmul K (form v w) (form t z)))
+            (eq_map (rel K) (rel K) (u. (rmul K u (form t z))) (form (gadd V u v) w) (radd K (form u w) (form v w)) (((fst ((fst s) w)) u) v))
+            (ring_distrib_right K (form u w) (form v w) (form t z))) (eq_trans (rel K) (rmul K (form (gadd V u v) z) (form t w)) (rmul K (radd K (form u z) (form v z)) (form t w)) (radd K (rmul K (form u z) (form t w)) (rmul K (form v z) (form t w)))
+            (eq_map (rel K) (rel K) (u. (rmul K u (form t w))) (form (gadd V u v) z) (radd K (form u z) (form v z)) (((fst ((fst s) z)) u) v))
+            (ring_distrib_right K (form u z) (form v z) (form t w))))
+          (group_sum_sub (additive K) (rmul K (form u w) (form t z)) (rmul K (form v w) (form t z)) (rmul K (form u z) (form t w)) (rmul K (form v z) (form t w))))))
+        (fn (c : (rel K)) => (fn (u : (el V)) =>
+          (eq_trans (rel K) (formPlane K V form (scale c u) t z w) (gsub (additive K) (rmul K c (rmul K (form u w) (form t z))) (rmul K c (rmul K (form u z) (form t w)))) (rmul K c (formPlane K V form u t z w))
+          (group_sub_eq (additive K) (rmul K (form (scale c u) w) (form t z)) (rmul K c (rmul K (form u w) (form t z))) (rmul K (form (scale c u) z) (form t w)) (rmul K c (rmul K (form u z) (form t w))) (eq_trans (rel K) (rmul K (form (scale c u) w) (form t z)) (rmul K (rmul K c (form u w)) (form t z)) (rmul K c (rmul K (form u w) (form t z)))
+            (eq_map (rel K) (rel K) (u. (rmul K u (form t z))) (form (scale c u) w) (rmul K c (form u w)) (((snd ((fst s) w)) c) u))
+            (rmul_assoc K c (form u w) (form t z))) (eq_trans (rel K) (rmul K (form (scale c u) z) (form t w)) (rmul K (rmul K c (form u z)) (form t w)) (rmul K c (rmul K (form u z) (form t w)))
+            (eq_map (rel K) (rel K) (u. (rmul K u (form t w))) (form (scale c u) z) (rmul K c (form u z)) (((snd ((fst s) z)) c) u))
+            (rmul_assoc K c (form u z) (form t w))))
+          (eq_sym (rel K) (rmul K c (formPlane K V form u t z w)) (gsub (additive K) (rmul K c (rmul K (form u w) (form t z))) (rmul K c (rmul K (form u z) (form t w)))) (ring_mul_sub K c (rmul K (form u w) (form t z)) (rmul K (form u z) (form t w)))))))))
+    (fn (u : (el V)) => (fn (v : (el V)) =>
+      (eq_trans (rel K) (formPlane K V form u v z w) (gsub (additive K) (rmul K (form v z) (form u w)) (rmul K (form v w) (form u z))) (rneg K (formPlane K V form v u z w))
+        (group_sub_eq (additive K) (rmul K (form u w) (form v z)) (rmul K (form v z) (form u w)) (rmul K (form u z) (form v w)) (rmul K (form v w) (form u z)) (rmul_comm K (form u w) (form v z)) (rmul_comm K (form u z) (form v w)))
+        (eq_sym (rel K) (rneg K (gsub (additive K) (rmul K (form v w) (form u z)) (rmul K (form v z) (form u w)))) (gsub (additive K) (rmul K (form v z) (form u w)) (rmul K (form v w) (form u z))) (group_neg_sub (additive K) (rmul K (form v w) (form u z)) (rmul K (form v z) (form u w)))))))) ;
+
+# the exchange of the two pairs of arguments
+Schema form_plane_pairs (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (form(u : (el V)) (v : (el V)) : (rel K)) (s : (SymmetricForm K V scale form))
+    (x : (el V)) (y : (el V)) (z : (el V)) (w : (el V))
+    : (Id (rel K) (formPlane K V form z w x y) (formPlane K V form x y z w)) :=
+  (group_sub_eq (additive K) (rmul K (form z y) (form w x)) (rmul K (form x w) (form y z)) (rmul K (form z x) (form w y)) (rmul K (form x z) (form y w)) (eq_trans (rel K) (rmul K (form z y) (form w x)) (rmul K (form y z) (form x w)) (rmul K (form x w) (form y z))
+      (ring_mul_eq K (form z y) (form y z) (form w x) (form x w) (((snd s) z) y) (((snd s) w) x))
+      (rmul_comm K (form y z) (form x w))) (ring_mul_eq K (form z x) (form x z) (form w y) (form y w) (((snd s) z) x) (((snd s) w) y))) ;
+
+# a form with the same values is skew too
+Schema skew_same (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (B(u : (el V)) (v : (el V)) : (rel K)) (B'(u : (el V)) (v : (el V)) : (rel K)) (same(u : (el V)) (v : (el V)) : (Id (rel K) (B u v) (B' u v)))
+    (h : (SkewForm K V scale B))
+    : (SkewForm K V scale B') :=
+  (both (Forall (v : (el V)) -> (Linear K V scale (u. (B' u v)))) (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (B' u v) (rneg K (B' v u)))))
+    (fn (t : (el V)) =>
+      (both (Forall (u : (el V)) -> (Forall (v : (el V)) -> (Id (rel K) (B' (gadd V u v) t) (radd K (B' u t) (B' v t)))))
+        (Forall (c : (rel K)) -> (Forall (u : (el V)) -> (Id (rel K) (B' (scale c u) t) (rmul K c (B' u t)))))
+        (fn (u : (el V)) => (fn (v : (el V)) => (eq_trans (rel K) (B' (gadd V u v) t) (B (gadd V u v) t) (radd K (B' u t) (B' v t))
+          (eq_sym (rel K) (B (gadd V u v) t) (B' (gadd V u v) t) (same (gadd V u v) t))
+          (eq_trans (rel K) (B (gadd V u v) t) (radd K (B u t) (B v t)) (radd K (B' u t) (B' v t))
+          (((fst ((fst h) t)) u) v)
+          (group_add_eq (additive K) (B u t) (B' u t) (B v t) (B' v t) (same u t) (same v t))))))
+        (fn (c : (rel K)) => (fn (u : (el V)) => (eq_trans (rel K) (B' (scale c u) t) (B (scale c u) t) (rmul K c (B' u t))
+          (eq_sym (rel K) (B (scale c u) t) (B' (scale c u) t) (same (scale c u) t))
+          (eq_trans (rel K) (B (scale c u) t) (rmul K c (B u t)) (rmul K c (B' u t))
+          (((snd ((fst h) t)) c) u)
+          (eq_map (rel K) (rel K) (u. (rmul K c u)) (B u t) (B' u t) (same u t))))))))
+    (fn (u : (el V)) => (fn (v : (el V)) => (eq_trans (rel K) (B' u v) (B u v) (rneg K (B' v u))
+        (eq_sym (rel K) (B u v) (B' u v) (same u v))
+        (eq_trans (rel K) (B u v) (rneg K (B v u)) (rneg K (B' v u))
+        (((snd h) u) v)
+        (group_neg_eq (additive K) (B v u) (B' v u) (same v u))))))) ;
+
+Schema form_plane_curvature (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (form(u : (el V)) (v : (el V)) : (rel K)) (s : (SymmetricForm K V scale form))
+    : (CurvatureForm K V scale (x. y. z. w. (formPlane K V form x y z w))) :=
+  (both (Forall (z : (el V)) -> (Forall (w : (el V)) -> (SkewForm K V scale (x. y. (formPlane K V form x y z w)))))
+    (Forall (x : (el V)) -> (Forall (y : (el V)) -> (SkewForm K V scale (z. w. (formPlane K V form x y z w)))))
+    (fn (z : (el V)) => (fn (w : (el V)) => (form_plane_first K V scale form s z w)))
+    (fn (x : (el V)) => (fn (y : (el V)) =>
+      (skew_same K V scale (z. w. (formPlane K V form z w x y)) (z. w. (formPlane K V form x y z w)) (z. w. (form_plane_pairs K V scale form s x y z w))
+        (form_plane_first K V scale form s x y))))) ;
+
+# ---- Lemma 3.2.5 ----
+
+# u = a x + b y for some a and b
+abbrevFm InPlane (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (x : (el V)) (y : (el V)) (u : (el V)) :=
+  (Exists (a : (rel K)) * (Exists (b : (rel K)) * (Id (el V) (comb K V scale a b x y) u))) ;
+abbrevFm SamePlane (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (x : (el V)) (y : (el V)) (u : (el V)) (v : (el V)) :=
+  (Both (Both (InPlane K V scale x y u) (InPlane K V scale x y v)) (Both (InPlane K V scale u v x) (InPlane K V scale u v y))) ;
+# r' = m r and q' = m q for one m: the numerator and the denominator change by the same factor
+abbrevFm SameFactor (K : CommutativeRing) (r : (rel K)) (q : (rel K)) (r' : (rel K)) (q' : (rel K)) :=
+  (Exists (m : (rel K)) * (Both (Id (rel K) r' (rmul K m r)) (Id (rel K) q' (rmul K m q)))) ;
+
+# (3.8) and (3.9): both change by (a d - b c)^2
+Schema factor_of_combination (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (T(x : (el V)) (y : (el V)) (z : (el V)) (w : (el V)) : (rel K)) (halve : (Halving K)) (h : (CurvatureForm K V scale T))
+    (form(u : (el V)) (v : (el V)) : (rel K)) (s : (SymmetricForm K V scale form))
+    (a : (rel K)) (b : (rel K)) (c : (rel K)) (d : (rel K)) (x : (el V)) (y : (el V))
+    : (SameFactor K (T x y y x) (areaForm K V form x y) (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)) (areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y))) :=
+  (exists_intro (m. (Both (Id (rel K) (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)) (rmul K m (T x y y x))) (Id (rel K) (areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y)) (rmul K m (areaForm K V form x y))))) (rmul K (det K a b c d) (det K a b c d))
+    (both (Id (rel K) (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)) (rmul K (rmul K (det K a b c d) (det K a b c d)) (T x y y x))) (Id (rel K) (areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y)) (rmul K (rmul K (det K a b c d) (det K a b c d)) (areaForm K V form x y)))
+      (eq_trans (rel K) (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)) (rmul K (det K a b c d) (rmul K (det K a b c d) (T x y y x))) (rmul K (rmul K (det K a b c d) (det K a b c d)) (T x y y x))
+        (curvature_form_basis K V scale (x. y. z. w. (T x y z w)) halve h a b c d x y)
+        (eq_sym (rel K) (rmul K (rmul K (det K a b c d) (det K a b c d)) (T x y y x)) (rmul K (det K a b c d) (rmul K (det K a b c d) (T x y y x))) (rmul_assoc K (det K a b c d) (det K a b c d) (T x y y x))))
+      (eq_trans (rel K) (areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y)) (rmul K (det K a b c d) (rmul K (det K a b c d) (areaForm K V form x y))) (rmul K (rmul K (det K a b c d) (det K a b c d)) (areaForm K V form x y))
+        (curvature_form_basis K V scale (x. y. z. w. (formPlane K V form x y z w)) halve (form_plane_curvature K V scale form s) a b c d x y)
+        (eq_sym (rel K) (rmul K (rmul K (det K a b c d) (det K a b c d)) (areaForm K V form x y)) (rmul K (det K a b c d) (rmul K (det K a b c d) (areaForm K V form x y))) (rmul_assoc K (det K a b c d) (det K a b c d) (areaForm K V form x y)))))) ;
+
+Schema factor_in_plane (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (T(x : (el V)) (y : (el V)) (z : (el V)) (w : (el V)) : (rel K)) (halve : (Halving K)) (h : (CurvatureForm K V scale T))
+    (form(u : (el V)) (v : (el V)) : (rel K)) (s : (SymmetricForm K V scale form))
+    (x : (el V)) (y : (el V)) (u : (el V)) (v : (el V)) (iu : (InPlane K V scale x y u)) (iv : (InPlane K V scale x y v))
+    : (SameFactor K (T x y y x) (areaForm K V form x y) (T u v v u) (areaForm K V form u v)) :=
+  (exists_elim (a. j. (exists_elim (b. e. (exists_elim (c. k. (exists_elim (d. e'.
+    (transport (el V) (t. (SameFactor K (T x y y x) (areaForm K V form x y) (T u t t u) (areaForm K V form u t))) (comb K V scale c d x y) v e'
+      (transport (el V) (t. (SameFactor K (T x y y x) (areaForm K V form x y) (T t (comb K V scale c d x y) (comb K V scale c d x y) t) (areaForm K V form t (comb K V scale c d x y)))) (comb K V scale a b x y) u e
+        (factor_of_combination K V scale (x. y. z. w. (T x y z w)) halve h form s a b c d x y)))) k)) iv)) j)) iu) ;
+
+# Lemma 3.2.2, (ii) => (iii): if Q(x, y) is invertible, so is Q(u, v).
+Schema area_form_invertible (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V)) (halve : (Halving K))
+    (form(u : (el V)) (v : (el V)) : (rel K)) (s : (SymmetricForm K V scale form))
+    (x : (el V)) (y : (el V)) (u : (el V)) (v : (el V)) (p : (SamePlane K V scale x y u v)) (i : (rel K)) (e : (Id (rel K) (rmul K (areaForm K V form x y) i) (rone K)))
+    : (Exists (i' : (rel K)) * (Id (rel K) (rmul K (areaForm K V form u v) i') (rone K))) :=
+  (exists_elim (m. k. (exists_intro (i'. (Id (rel K) (rmul K (areaForm K V form u v) i') (rone K))) (rmul K m i)
+    (eq_trans (rel K) (rmul K (areaForm K V form u v) (rmul K m i)) (rmul K (rmul K (areaForm K V form u v) m) i) (rone K)
+      (eq_sym (rel K) (rmul K (rmul K (areaForm K V form u v) m) i) (rmul K (areaForm K V form u v) (rmul K m i)) (rmul_assoc K (areaForm K V form u v) m i))
+      (eq_trans (rel K) (rmul K (rmul K (areaForm K V form u v) m) i) (rmul K (areaForm K V form x y) i) (rone K)
+      (eq_map (rel K) (rel K) (u. (rmul K u i)) (rmul K (areaForm K V form u v) m) (areaForm K V form x y) (eq_trans (rel K) (rmul K (areaForm K V form u v) m) (rmul K m (areaForm K V form u v)) (areaForm K V form x y)
+    (rmul_comm K (areaForm K V form u v) m)
+    (eq_sym (rel K) (areaForm K V form x y) (rmul K m (areaForm K V form u v)) (snd k))))
+      e))))
+    (factor_in_plane K V scale (x. y. z. w. (formPlane K V form x y z w)) halve (form_plane_curvature K V scale form s) form s u v x y (fst (snd p)) (snd (snd p)))) ;
+
+# (m r) / (m q) = r / q
+Schema quotient_same_factor (K : CommutativeRing) (r : (rel K)) (q : (rel K)) (r' : (rel K)) (q' : (rel K)) (m : (rel K)) (i : (rel K)) (i' : (rel K))
+    (er : (Id (rel K) r' (rmul K m r))) (eq : (Id (rel K) q' (rmul K m q)))
+    (e : (Id (rel K) (rmul K q i) (rone K))) (e' : (Id (rel K) (rmul K q' i') (rone K)))
+    : (Id (rel K) (rmul K r' i') (rmul K r i)) :=
+  (eq_trans (rel K) (rmul K r' i') (rmul K (rmul K r m) i') (rmul K r i)
+    (eq_map (rel K) (rel K) (u. (rmul K u i')) r' (rmul K r m) (eq_trans (rel K) r' (rmul K m r) (rmul K r m)
+    er
+    (rmul_comm K m r)))
+    (eq_trans (rel K) (rmul K (rmul K r m) i') (rmul K r (rmul K m i')) (rmul K r i)
+    (rmul_assoc K r m i')
+    (eq_trans (rel K) (rmul K r (rmul K m i')) (rmul K (rmul K r (rmul K m i')) (rone K)) (rmul K r i)
+    (eq_sym (rel K) (rmul K (rmul K r (rmul K m i')) (rone K)) (rmul K r (rmul K m i')) (ring_one_right K (rmul K r (rmul K m i'))))
+    (eq_trans (rel K) (rmul K (rmul K r (rmul K m i')) (rone K)) (rmul K (rmul K r (rmul K m i')) (rmul K i q)) (rmul K r i)
+    (eq_map (rel K) (rel K) (u. (rmul K (rmul K r (rmul K m i')) u)) (rone K) (rmul K i q) (eq_sym (rel K) (rmul K i q) (rone K) (eq_trans (rel K) (rmul K i q) (rmul K q i) (rone K)
+    (rmul_comm K i q)
+    e)))
+    (eq_trans (rel K) (rmul K (rmul K r (rmul K m i')) (rmul K i q)) (rmul K (rmul K r i) (rmul K (rmul K m i') q)) (rmul K r i)
+    (ring_mul_medial K r (rmul K m i') i q)
+    (eq_trans (rel K) (rmul K (rmul K r i) (rmul K (rmul K m i') q)) (rmul K (rmul K r i) (rone K)) (rmul K r i)
+    (eq_map (rel K) (rel K) (u. (rmul K (rmul K r i) u)) (rmul K (rmul K m i') q) (rone K) (eq_trans (rel K) (rmul K (rmul K m i') q) (rmul K q (rmul K m i')) (rone K)
+        (rmul_comm K (rmul K m i') q)
+        (eq_trans (rel K) (rmul K q (rmul K m i')) (rmul K m (rmul K q i')) (rone K)
+        (ring_mul_left_comm K q m i')
+        (eq_trans (rel K) (rmul K m (rmul K q i')) (rmul K (rmul K m q) i') (rone K)
+        (eq_sym (rel K) (rmul K (rmul K m q) i') (rmul K m (rmul K q i')) (rmul_assoc K m q i'))
+        (eq_trans (rel K) (rmul K (rmul K m q) i') (rmul K q' i') (rone K)
+        (eq_map (rel K) (rel K) (u. (rmul K u i')) (rmul K m q) q' (eq_sym (rel K) q' (rmul K m q) eq))
+        e')))))
+    (ring_one_right K (rmul K r i)))))))) ;
+
+# Lemma 3.2.5: R(u, v, v, u) / Q(u, v) = R(x, y, y, x) / Q(x, y)
+Schema sectional_curvature_basis (K : CommutativeRing) (V : AbelianGroup) (scale(c : (rel K)) (u : (el V)) : (el V))
+    (T(x : (el V)) (y : (el V)) (z : (el V)) (w : (el V)) : (rel K)) (halve : (Halving K)) (h : (CurvatureForm K V scale T))
+    (form(u : (el V)) (v : (el V)) : (rel K)) (s : (SymmetricForm K V scale form))
+    (x : (el V)) (y : (el V)) (u : (el V)) (v : (el V)) (p : (SamePlane K V scale x y u v)) (i : (rel K)) (e : (Id (rel K) (rmul K (areaForm K V form x y) i) (rone K)))
+    (i' : (rel K)) (e' : (Id (rel K) (rmul K (areaForm K V form u v) i') (rone K)))
+    : (Id (rel K) (rmul K (T u v v u) i') (rmul K (T x y y x) i)) :=
+  (exists_elim (m. k. (quotient_same_factor K (T x y y x) (areaForm K V form x y) (T u v v u) (areaForm K V form u v) m i i' (fst k) (snd k) e e'))
+    (factor_in_plane K V scale (x. y. z. w. (T x y z w)) halve h form s x y u v (fst (fst p)) (snd (fst p)))) ;

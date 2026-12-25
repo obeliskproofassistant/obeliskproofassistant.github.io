@@ -1,0 +1,121 @@
+# texts/topology/subspace.obt
+# The subspace of a topological space on a set A of its points: its points are pairs of a point and a proof that it is in A,
+# its open sets are the traces of the open sets of the space.
+#
+# [WHY] Two such pairs with the same first part are equal only if the two proofs are. The rules of mktd3_types.obt do not
+# say so, and the kernel of MKTD3 has it as a postulate (pst_proof_irrelevance). Here it is a parameter, irr, of the
+# schemas that need it, and of no other.
+use "topological_space.obt";
+
+# two proofs of a proposition are equal
+abbrevFm ProofIrrelevance := (Forall (P : prop) -> (Forall (p : P) -> (Forall (q : P) -> (Id P p q)))) ;
+
+abbrevTerm Points (T : TopSpace) (A : (Sets (pt T))) : (LargeType 0) := (Sigma (x : (pt T)) * (A x)) ;
+abbrevTerm point (T : TopSpace) (A : (Sets (pt T))) (x : (pt T)) (h : (A x)) : (Points T A) := (pair (x. (A x)) x h) ;
+
+# W has the points of the subspace that lie in U
+abbrevFm IsTrace (T : TopSpace) (A : (Sets (pt T))) (U : (Sets (pt T))) (W : (Sets (Points T A))) :=
+  (Forall (s : (Points T A)) -> (Both (Forall (h : (W s)) -> (U (fst s))) (Forall (h : (U (fst s))) -> (W s)))) ;
+abbrevTerm traces (T : TopSpace) (A : (Sets (pt T))) : (Sets (Sets (Points T A))) :=
+  (fn (W : (Sets (Points T A))) => (Exists (U : (Sets (pt T))) * (Both (Open T U) (IsTrace T A U W)))) ;
+
+Schema trace (T : TopSpace) (A : (Sets (pt T))) (U : (Sets (pt T))) (W : (Sets (Points T A))) (o : (Open T U))
+    (h(s : (Points T A)) (w : (W s)) : (U (fst s))) (k(s : (Points T A)) (u : (U (fst s))) : (W s)) : ((traces T A) W) :=
+  (exists_intro (U. (Both (Open T U) (IsTrace T A U W))) U
+    (both (Open T U) (IsTrace T A U W) o
+      (fn (s : (Points T A)) => (both (Forall (h : (W s)) -> (U (fst s))) (Forall (h : (U (fst s))) -> (W s))
+        (fn (w : (W s)) => (h s w)) (fn (u : (U (fst s))) => (k s u)))))) ;
+
+# ---- the traces are a topology ----
+
+Schema traces_whole (T : TopSpace) (A : (Sets (pt T))) : (WholeLaw (Points T A) (traces T A)) :=
+  (fn (W : (Sets (Points T A))) => (fn (h : (Forall (s : (Points T A)) -> (W s))) =>
+    (trace T A (fn (x : (pt T)) => (Id (pt T) x x)) W (open_whole T (fn (x : (pt T)) => (Id (pt T) x x)) (x. (refl x)))
+      (s. w. (refl (fst s))) (s. u. (h s))))) ;
+
+Schema traces_meet (T : TopSpace) (A : (Sets (pt T))) : (MeetLaw (Points T A) (traces T A)) :=
+  (fn (W : (Sets (Points T A))) => (fn (W' : (Sets (Points T A))) =>
+    (fn (h : ((traces T A) W)) => (fn (h' : ((traces T A) W')) =>
+      (exists_elim (U. k. (exists_elim (U'. k'.
+        (trace T A (meet (pt T) U U') (meet (Points T A) W W') (open_meet T U U' (fst k) (fst k'))
+          (s. w. (both (U (fst s)) (U' (fst s)) ((fst ((snd k) s)) (fst w)) ((fst ((snd k') s)) (snd w))))
+          (s. u. (both (W s) (W' s) ((snd ((snd k) s)) (fst u)) ((snd ((snd k') s)) (snd u)))))) h')) h))))) ;
+
+# the open sets of T whose trace lies in W; their union has the trace W, if W is locally a trace
+abbrevTerm tracesIn (T : TopSpace) (A : (Sets (pt T))) (W : (Sets (Points T A))) : (Sets (Sets (pt T))) :=
+  (fn (U : (Sets (pt T))) => (Both (Open T U) (Forall (s : (Points T A)) -> (Forall (u : (U (fst s))) -> (W s))))) ;
+
+Schema traces_local (T : TopSpace) (A : (Sets (pt T))) : (LocalLaw (Points T A) (traces T A)) :=
+  (fn (W : (Sets (Points T A))) => (fn (h : (Forall (s : (Points T A)) -> (Forall (w : (W s)) -> (Inside (Points T A) (traces T A) W s)))) =>
+    (trace T A (union (pt T) (tracesIn T A W)) W
+      (open_union T (tracesIn T A W) (fn (U : (Sets (pt T))) => (fn (m : ((tracesIn T A W) U)) => (fst m))))
+      (s. w. (exists_elim (V. k. (exists_elim (U. m.
+        (exists_intro (U. (Both ((tracesIn T A W) U) (U (fst s)))) U
+          (both ((tracesIn T A W) U) (U (fst s))
+            (both (Open T U) (Forall (t : (Points T A)) -> (Forall (u : (U (fst t))) -> (W t))) (fst m)
+              (fn (t : (Points T A)) => (fn (u : (U (fst t))) => (((snd (snd k)) t) ((snd ((snd m) t)) u)))))
+            ((fst ((snd m) s)) (fst (snd k)))))) (fst k))) ((h s) w)))
+      (s. u. (exists_elim (U. m. (((snd (fst m)) s) (snd m))) u))))) ;
+
+Schema traces_topology (T : TopSpace) (A : (Sets (pt T))) : (IsTopology (Points T A) (traces T A)) :=
+  (both (WholeLaw (Points T A) (traces T A)) (Both (MeetLaw (Points T A) (traces T A)) (LocalLaw (Points T A) (traces T A)))
+    (traces_whole T A)
+    (both (MeetLaw (Points T A) (traces T A)) (LocalLaw (Points T A) (traces T A)) (traces_meet T A) (traces_local T A))) ;
+
+abbrevTerm subspace (T : TopSpace) (A : (Sets (pt T))) : TopSpace := (mkTopSpace (Points T A) (traces T A) (traces_topology T A)) ;
+
+# ---- maps from and into a subspace ----
+
+abbrevTerm inclusion (T : TopSpace) (A : (Sets (pt T))) : (Map (subspace T A) T) := (fn (s : (Points T A)) => (fst s)) ;
+
+Schema continuous_inclusion (T : TopSpace) (A : (Sets (pt T))) : (Continuous (subspace T A) T (inclusion T A)) :=
+  (fn (V : (Sets (pt T))) => (fn (o : (Open T V)) =>
+    (trace T A V (preimage (subspace T A) T (inclusion T A) V) o (s. w. w) (s. u. u)))) ;
+
+# A map into a subspace is continuous if it is continuous as a map into the space.
+Schema continuous_into_subspace (S : TopSpace) (T : TopSpace) (A : (Sets (pt T))) (f : (Map S (subspace T A)))
+    (cf : (Continuous S T (compose S (subspace T A) T (inclusion T A) f))) : (Continuous S (subspace T A) f) :=
+  (fn (W : (Sets (Points T A))) => (fn (o : ((traces T A) W)) =>
+    (exists_elim (U. k.
+      (open_same S (preimage S T (compose S (subspace T A) T (inclusion T A) f) U) (preimage S (subspace T A) f W) ((cf U) (fst k))
+        (fn (x : (pt S)) => (snd ((snd k) (f x))))
+        (fn (x : (pt S)) => (fst ((snd k) (f x)))))) o))) ;
+
+# the points of A at which W holds, for a set W of points of the subspace
+abbrevTerm image (T : TopSpace) (A : (Sets (pt T))) (W : (Sets (Points T A))) : (Sets (pt T)) :=
+  (fn (x : (pt T)) => (Exists (h : (A x)) * (W (point T A x h)))) ;
+
+# If A is open in T, the open sets of the subspace on A are open in T.
+Schema open_image (T : TopSpace) (A : (Sets (pt T))) (oA : (Open T A)) (W : (Sets (Points T A))) (o : (Open (subspace T A) W))
+    : (Open T (image T A W)) :=
+  (exists_elim (U. k.
+    (open_same T (meet (pt T) A U) (image T A W) (open_meet T A U oA (fst k))
+      (fn (x : (pt T)) => (fn (m : (Both (A x) (U x))) =>
+        (exists_intro (h. (W (point T A x h))) (fst m) ((snd ((snd k) (point T A x (fst m)))) (snd m)))))
+      (fn (x : (pt T)) => (fn (m : ((image T A W) x)) =>
+        (exists_elim (h. w. (both (A x) (U x) h ((fst ((snd k) (point T A x h))) w))) m))))) o) ;
+
+# ---- equal points of a subspace ----
+
+Schema point_eq (T : TopSpace) (A : (Sets (pt T))) (irr : ProofIrrelevance)
+    (s : (Points T A)) (t : (Points T A)) (e : (Id (pt T) (fst s) (fst t))) : (Id (Points T A) s t) :=
+  ((transport (pt T) (x. (Forall (h : (A x)) -> (Id (Points T A) s (point T A x h)))) (fst s) (fst t) e
+    (fn (h : (A (fst s))) => (eq_map (A (fst s)) (Points T A) (k. (point T A (fst s) k)) (snd s) h (((irr (A (fst s))) (snd s)) h))))
+   (snd t)) ;
+
+Schema hausdorff_subspace (T : TopSpace) (A : (Sets (pt T))) (irr : ProofIrrelevance) (h : (Hausdorff T))
+    : (Hausdorff (subspace T A)) :=
+  (hausdorff_injective (subspace T A) T (inclusion T A) (continuous_inclusion T A) (s. t. e. (point_eq T A irr s t e)) h) ;
+
+# Points that are separated in the subspace on an open set are separated in the space.
+Schema separated_open_subspace (T : TopSpace) (A : (Sets (pt T))) (irr : ProofIrrelevance) (oA : (Open T A))
+    (x : (pt T)) (y : (pt T)) (hx : (A x)) (hy : (A y)) (h : (Separated (subspace T A) (point T A x hx) (point T A y hy)))
+    : (Separated T x y) :=
+  (exists_elim (W. k. (exists_elim (W'. m.
+    (separated T x y (image T A W) (image T A W') (open_image T A oA W (fst (fst m))) (open_image T A oA W' (snd (fst m)))
+      (exists_intro (h. (W (point T A x h))) hx (fst (fst (snd m))))
+      (exists_intro (h. (W' (point T A y h))) hy (snd (fst (snd m))))
+      (fn (z : (pt T)) => (fn (i : ((image T A W) z)) => (fn (i' : ((image T A W') z)) =>
+        (exists_elim (a. w. (exists_elim (a'. w'.
+          ((((snd (snd m)) (point T A z a)) w)
+            (transport (A z) (b. (W' (point T A z b))) a' a (((irr (A z)) a') a) w'))) i')) i)))))) k)) h) ;

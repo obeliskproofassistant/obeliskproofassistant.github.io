@@ -1,0 +1,142 @@
+# texts/functional_analysis/orthonormal.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24),
+# Proposition 7.2.2 (c) for finitely many vectors: |x|^2 = sum |<e_j, x>|^2 + |x - sum <e_j, x> e_j|^2 for an orthonormal
+# family e, and Bessel's inequality, which follows from it.
+#
+# The family has any index type I, as in Definition 7.2.1, and the sums are over a list of distinct indices. Infinite sums
+# need limits and are not treated; the notes leave their meaning in (c) open. How to read the parameters: see
+# cauchy_schwarz.obt.
+use "cauchy_schwarz.obt";
+
+abbrevTerm ListSum (I : type) (G : AbelianGroup) (f : (Pi (i : I) -> (el G))) (l : (List I)) : (el G) :=
+  (list_rec (t. (el G)) (gzero G) (a. t. h. (gadd G (f a) h)) l) ;
+abbrevFm True := (Forall (C : prop) -> (Forall (c : C) -> C)) ;
+# a is not in the list; no index is twice in the list
+abbrevFm Absent (I : type) (a : I) (l : (List I)) := (list_rec (t. prop) True (b. t. h. (And (n : (Not (Id I a b))) * h)) l) ;
+abbrevFm Distinct (I : type) (l : (List I)) := (list_rec (t. prop) True (a. t. h. (And (n : (Absent I a t)) * h)) l) ;
+
+abbrevType Family (E : InnerProductSpace) (I : type) := (Pi (i : I) -> (Vector E)) ;
+abbrevType Coefficients (E : InnerProductSpace) (I : type) := (Pi (i : I) -> (el (Cx E))) ;
+# Definition 7.2.1: <e_i, e_i> = 1, and <e_i, e_j> = 0 for i /= j
+abbrevFm Orthonormal (E : InnerProductSpace) (I : type) (e : (Family E I)) :=
+  (And (u : (Forall (i : I) -> (Id (el (Rx E)) (nsq E (e i)) (rone (ring (RealField E)))))) *
+    (Forall (i : I) -> (Forall (j : I) -> (Forall (n : (Not (Id I i j))) -> (Id (el (Cx E)) (ip E (e i) (e j)) (gzero (Cx E))))))) ;
+# sum c_j e_j, sum |c_j|^2, and the c_j = <e_j, x>
+abbrevTerm Combination (E : InnerProductSpace) (I : type) (e : (Family E I)) (c : (Coefficients E I)) (l : (List I)) : (Vector E) :=
+  (ListSum I (vectors E) (fn (i : I) => (smul E (c i) (e i))) l) ;
+abbrevTerm SquareSum (E : InnerProductSpace) (I : type) (c : (Coefficients E I)) (l : (List I)) : (el (Rx E)) :=
+  (ListSum I (Rx E) (fn (i : I) => (csq E (c i))) l) ;
+abbrevTerm Coordinates (E : InnerProductSpace) (I : type) (e : (Family E I)) (x : (Vector E)) : (Coefficients E I) := (fn (i : I) => (ip E (e i) x)) ;
+
+# e_a is orthogonal to every combination without the index a.
+Schema combination_orthogonal (E : InnerProductSpace) (I : type) (e : (Family E I)) (o : (Orthonormal E I e))
+    (c : (Coefficients E I)) (a : I) (l : (List I))
+    : (Forall (d : (Absent I a l)) -> (Id (el (Cx E)) (ip E (e a) (Combination E I e c l)) (gzero (Cx E)))) :=
+  (list_rec (t. (Forall (d : (Absent I a t)) -> (Id (el (Cx E)) (ip E (e a) (Combination E I e c t)) (gzero (Cx E)))))
+    (fn (d : (Absent I a (nil I))) =>
+      (group_hom_zero (vectors E) (Cx E) (r. (ip E (e a) r)) (r. s. ((((fst (snd (fst (space_laws E)))) (e a)) r) s))))
+    (b. t. h.
+      (fn (d : (Absent I a (cons I b t))) =>
+        (eq_trans (el (Cx E)) (ip E (e a) (gadd (vectors E) (smul E (c b) (e b)) (Combination E I e c t))) (gadd (Cx E) (ip E (e a) (smul E (c b) (e b))) (ip E (e a) (Combination E I e c t))) (gzero (Cx E))
+          ((((fst (snd (fst (space_laws E)))) (e a)) (smul E (c b) (e b))) (Combination E I e c t))
+          (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (e a) (smul E (c b) (e b))) (ip E (e a) (Combination E I e c t))) (gadd (Cx E) (gzero (Cx E)) (gzero (Cx E))) (gzero (Cx E))
+            (group_add_eq (Cx E) (ip E (e a) (smul E (c b) (e b))) (gzero (Cx E)) (ip E (e a) (Combination E I e c t)) (gzero (Cx E))
+              (eq_trans (el (Cx E)) (ip E (e a) (smul E (c b) (e b))) (ctimes E (c b) (ip E (e a) (e b))) (gzero (Cx E))
+                ((((fst (snd (snd (snd (fst (space_laws E)))))) (c b)) (e a)) (e b))
+                (eq_trans (el (Cx E)) (ctimes E (c b) (ip E (e a) (e b))) (ctimes E (c b) (gzero (Cx E))) (gzero (Cx E))
+                  (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (c b) t)) (ip E (e a) (e b)) (gzero (Cx E))
+                    ((((snd o) a) b) (fst d)))
+                  (ring_mul_zero (cf_ring (field_of E)) (c b))))
+              (h (snd d)))
+            (gzero_left (Cx E) (gzero (Cx E)))))))
+    l) ;
+
+# |sum c_j e_j|^2 = sum |c_j|^2 for distinct indices
+Schema combination_square (E : InnerProductSpace) (I : type) (e : (Family E I)) (o : (Orthonormal E I e))
+    (c : (Coefficients E I)) (l : (List I))
+    : (Forall (d : (Distinct I l)) -> (Id (el (Rx E)) (nsq E (Combination E I e c l)) (SquareSum E I c l))) :=
+  (list_rec (t. (Forall (d : (Distinct I t)) -> (Id (el (Rx E)) (nsq E (Combination E I e c t)) (SquareSum E I c t))))
+    (fn (d : (Distinct I (nil I))) =>
+      ((((fst (snd (snd (complex_laws (field_of E))))) (nsq E (gzero (vectors E)))) (gzero (Rx E)))
+        (eq_trans (el (Cx E)) (creal E (nsq E (gzero (vectors E)))) (ip E (gzero (vectors E)) (gzero (vectors E))) (creal E (gzero (Rx E)))
+          (fst ((snd (space_laws E)) (gzero (vectors E))))
+          (eq_trans (el (Cx E)) (ip E (gzero (vectors E)) (gzero (vectors E))) (gzero (Cx E)) (creal E (gzero (Rx E)))
+            (group_hom_zero (vectors E) (Cx E) (r. (ip E r (gzero (vectors E)))) (r. s. ((((fst (fst (space_laws E))) r) s) (gzero (vectors E)))))
+            (eq_sym (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E))
+              (group_hom_zero (Rx E) (Cx E) (r. (creal E r)) (r. s. (((fst (complex_laws (field_of E))) r) s))))))))
+    (b. t. h.
+      (fn (d : (Distinct I (cons I b t))) =>
+        (eq_trans (el (Rx E)) (nsq E (gadd (vectors E) (smul E (c b) (e b)) (Combination E I e c t))) (gadd (Rx E) (nsq E (smul E (c b) (e b))) (nsq E (Combination E I e c t))) (gadd (Rx E) (csq E (c b)) (SquareSum E I c t))
+          (square_pythagoras E (smul E (c b) (e b)) (Combination E I e c t)
+            (eq_trans (el (Cx E)) (ip E (smul E (c b) (e b)) (Combination E I e c t)) (ctimes E (cbar E (c b)) (ip E (e b) (Combination E I e c t))) (gzero (Cx E))
+              ((((fst (snd (snd (fst (space_laws E))))) (c b)) (e b)) (Combination E I e c t))
+              (eq_trans (el (Cx E)) (ctimes E (cbar E (c b)) (ip E (e b) (Combination E I e c t))) (ctimes E (cbar E (c b)) (gzero (Cx E))) (gzero (Cx E))
+                (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (cbar E (c b)) t)) (ip E (e b) (Combination E I e c t)) (gzero (Cx E))
+                  ((combination_orthogonal E I e o c b t) (fst d)))
+                (ring_mul_zero (cf_ring (field_of E)) (cbar E (c b))))))
+          (group_add_eq (Rx E) (nsq E (smul E (c b) (e b))) (csq E (c b)) (nsq E (Combination E I e c t)) (SquareSum E I c t)
+            (eq_trans (el (Rx E)) (nsq E (smul E (c b) (e b))) (rtimes E (csq E (c b)) (nsq E (e b))) (csq E (c b))
+              (square_scale E (c b) (e b))
+              (eq_trans (el (Rx E)) (rtimes E (csq E (c b)) (nsq E (e b))) (rtimes E (csq E (c b)) (rone (ring (RealField E)))) (csq E (c b))
+                (eq_map (el (Rx E)) (el (Rx E)) (t. (rtimes E (csq E (c b)) t)) (nsq E (e b)) (rone (ring (RealField E)))
+                  ((fst o) b))
+                (ring_one_right (ring (RealField E)) (csq E (c b)))))
+            (h (snd d))))))
+    l) ;
+
+# <y, x> = sum |<e_j, x>|^2 for y = sum <e_j, x> e_j
+Schema combination_form (E : InnerProductSpace) (I : type) (e : (Family E I)) (x : (Vector E)) (l : (List I))
+    : (Id (el (Cx E)) (ip E (Combination E I e (Coordinates E I e x) l) x) (creal E (SquareSum E I (Coordinates E I e x) l))) :=
+  (list_rec (t. (Id (el (Cx E)) (ip E (Combination E I e (Coordinates E I e x) t) x) (creal E (SquareSum E I (Coordinates E I e x) t))))
+    (eq_trans (el (Cx E)) (ip E (gzero (vectors E)) x) (gzero (Cx E)) (creal E (gzero (Rx E)))
+      (group_hom_zero (vectors E) (Cx E) (r. (ip E r x)) (r. s. ((((fst (fst (space_laws E))) r) s) x)))
+      (eq_sym (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E))
+        (group_hom_zero (Rx E) (Cx E) (r. (creal E r)) (r. s. (((fst (complex_laws (field_of E))) r) s)))))
+    (b. t. h.
+      (eq_trans (el (Cx E)) (ip E (gadd (vectors E) (smul E (ip E (e b) x) (e b)) (Combination E I e (Coordinates E I e x) t)) x) (gadd (Cx E) (ip E (smul E (ip E (e b) x) (e b)) x) (ip E (Combination E I e (Coordinates E I e x) t) x)) (creal E (gadd (Rx E) (csq E (ip E (e b) x)) (SquareSum E I (Coordinates E I e x) t)))
+        ((((fst (fst (space_laws E))) (smul E (ip E (e b) x) (e b))) (Combination E I e (Coordinates E I e x) t)) x)
+        (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (smul E (ip E (e b) x) (e b)) x) (ip E (Combination E I e (Coordinates E I e x) t) x)) (gadd (Cx E) (creal E (csq E (ip E (e b) x))) (creal E (SquareSum E I (Coordinates E I e x) t))) (creal E (gadd (Rx E) (csq E (ip E (e b) x)) (SquareSum E I (Coordinates E I e x) t)))
+          (group_add_eq (Cx E) (ip E (smul E (ip E (e b) x) (e b)) x) (creal E (csq E (ip E (e b) x))) (ip E (Combination E I e (Coordinates E I e x) t) x) (creal E (SquareSum E I (Coordinates E I e x) t))
+            (eq_trans (el (Cx E)) (ip E (smul E (ip E (e b) x) (e b)) x) (ctimes E (cbar E (ip E (e b) x)) (ip E (e b) x)) (creal E (csq E (ip E (e b) x)))
+              ((((fst (snd (snd (fst (space_laws E))))) (ip E (e b) x)) (e b)) x)
+              (eq_sym (el (Cx E)) (creal E (csq E (ip E (e b) x))) (ctimes E (cbar E (ip E (e b) x)) (ip E (e b) x))
+                (fst ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) (ip E (e b) x)))))
+            h)
+          (eq_sym (el (Cx E)) (creal E (gadd (Rx E) (csq E (ip E (e b) x)) (SquareSum E I (Coordinates E I e x) t))) (gadd (Cx E) (creal E (csq E (ip E (e b) x))) (creal E (SquareSum E I (Coordinates E I e x) t)))
+            (((fst (complex_laws (field_of E))) (csq E (ip E (e b) x))) (SquareSum E I (Coordinates E I e x) t))))))
+    l) ;
+
+# Proposition 7.2.2 (c): |x|^2 = sum |<e_j, x>|^2 + |x - sum <e_j, x> e_j|^2
+Schema orthonormal_expansion (E : InnerProductSpace) (I : type) (e : (Family E I)) (o : (Orthonormal E I e)) (x : (Vector E))
+    (l : (List I)) (d : (Distinct I l))
+    : (Id (el (Rx E)) (nsq E x) (gadd (Rx E) (SquareSum E I (Coordinates E I e x) l) (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))))) :=
+  (eq_trans (el (Rx E)) (nsq E x) (nsq E (gadd (vectors E) (Combination E I e (Coordinates E I e x) l) (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l))))) (gadd (Rx E) (SquareSum E I (Coordinates E I e x) l) (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))))
+    (eq_map (el (vectors E)) (el (Rx E)) (t. (nsq E t)) x (gadd (vectors E) (Combination E I e (Coordinates E I e x) l) (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l))))
+      (eq_sym (el (vectors E)) (gadd (vectors E) (Combination E I e (Coordinates E I e x) l) (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))) x
+        (group_add_sub (vectors E) (Combination E I e (Coordinates E I e x) l) x)))
+    (eq_trans (el (Rx E)) (nsq E (gadd (vectors E) (Combination E I e (Coordinates E I e x) l) (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l))))) (gadd (Rx E) (nsq E (Combination E I e (Coordinates E I e x) l)) (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l))))) (gadd (Rx E) (SquareSum E I (Coordinates E I e x) l) (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))))
+      (square_pythagoras E (Combination E I e (Coordinates E I e x) l) (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))
+        (eq_trans (el (Cx E)) (ip E (Combination E I e (Coordinates E I e x) l) (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))) (gadd (Cx E) (ip E (Combination E I e (Coordinates E I e x) l) x) (gneg (Cx E) (ip E (Combination E I e (Coordinates E I e x) l) (Combination E I e (Coordinates E I e x) l)))) (gzero (Cx E))
+          (group_hom_sub (vectors E) (Cx E) (r. (ip E (Combination E I e (Coordinates E I e x) l) r)) (r. s. ((((fst (snd (fst (space_laws E)))) (Combination E I e (Coordinates E I e x) l)) r) s)) x (Combination E I e (Coordinates E I e x) l))
+          (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (Combination E I e (Coordinates E I e x) l) x) (gneg (Cx E) (ip E (Combination E I e (Coordinates E I e x) l) (Combination E I e (Coordinates E I e x) l)))) (gadd (Cx E) (creal E (SquareSum E I (Coordinates E I e x) l)) (gneg (Cx E) (creal E (SquareSum E I (Coordinates E I e x) l)))) (gzero (Cx E))
+            (group_add_eq (Cx E) (ip E (Combination E I e (Coordinates E I e x) l) x) (creal E (SquareSum E I (Coordinates E I e x) l)) (gneg (Cx E) (ip E (Combination E I e (Coordinates E I e x) l) (Combination E I e (Coordinates E I e x) l))) (gneg (Cx E) (creal E (SquareSum E I (Coordinates E I e x) l)))
+              (combination_form E I e x l)
+              (eq_map (el (Cx E)) (el (Cx E)) (t. (gneg (Cx E) t)) (ip E (Combination E I e (Coordinates E I e x) l) (Combination E I e (Coordinates E I e x) l)) (creal E (SquareSum E I (Coordinates E I e x) l))
+                (eq_trans (el (Cx E)) (ip E (Combination E I e (Coordinates E I e x) l) (Combination E I e (Coordinates E I e x) l)) (creal E (nsq E (Combination E I e (Coordinates E I e x) l))) (creal E (SquareSum E I (Coordinates E I e x) l))
+                  (eq_sym (el (Cx E)) (creal E (nsq E (Combination E I e (Coordinates E I e x) l))) (ip E (Combination E I e (Coordinates E I e x) l) (Combination E I e (Coordinates E I e x) l))
+                    (fst ((snd (space_laws E)) (Combination E I e (Coordinates E I e x) l))))
+                  (eq_map (el (Rx E)) (el (Cx E)) (t. (creal E t)) (nsq E (Combination E I e (Coordinates E I e x) l)) (SquareSum E I (Coordinates E I e x) l)
+                    ((combination_square E I e o (Coordinates E I e x) l) d)))))
+            (group_neg_right (Cx E) (creal E (SquareSum E I (Coordinates E I e x) l))))))
+      (eq_map (el (Rx E)) (el (Rx E)) (t. (gadd (Rx E) t (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))))) (nsq E (Combination E I e (Coordinates E I e x) l)) (SquareSum E I (Coordinates E I e x) l)
+        ((combination_square E I e o (Coordinates E I e x) l) d)))) ;
+
+# Bessel's inequality: sum |<e_j, x>|^2 <= |x|^2
+Schema bessel_inequality (E : InnerProductSpace) (I : type) (e : (Family E I)) (o : (Orthonormal E I e)) (x : (Vector E))
+    (l : (List I)) (d : (Distinct I l))
+    : (le E (SquareSum E I (Coordinates E I e x) l) (nsq E x)) :=
+  (fle_eq (RealField E) (SquareSum E I (Coordinates E I e x) l) (SquareSum E I (Coordinates E I e x) l) (gadd (Rx E) (SquareSum E I (Coordinates E I e x) l) (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l))))) (nsq E x)
+    (refl (SquareSum E I (Coordinates E I e x) l))
+    (eq_sym (el (Rx E)) (nsq E x) (gadd (Rx E) (SquareSum E I (Coordinates E I e x) l) (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))))
+      (orthonormal_expansion E I e o x l d))
+    (fle_add_nonneg (RealField E) (SquareSum E I (Coordinates E I e x) l) (nsq E (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l)))) (snd ((snd (space_laws E)) (gadd (vectors E) x (gneg (vectors E) (Combination E I e (Coordinates E I e x) l))))))) ;

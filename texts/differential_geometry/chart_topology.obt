@@ -1,0 +1,319 @@
+# texts/differential_geometry/chart_topology.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023), Theorem 1.1.10: a set M with
+# bijections f_a : U_a -> V_a onto sets V_a of the model space E, whose changes of charts are continuous, has exactly one
+# topology in which the U_a are open and the f_a are homeomorphisms. Then Proposition 1.1.13 for this topology.
+#
+# How to read the parameters:
+#   M, E, A       the set M; the model space, R^n in the notes, any topological space here; the index set of the charts
+#   U, V, f, g    the chart domains, their images, the charts x_a : U_a -> V_a and the inverse maps
+#   cover         (i): the U_a cover M
+#   overlap       (ii): x_a(U_a and U_b) is open in E. With b = a: V_a is open
+#   change        (iii): x_b after the inverse of x_a is continuous on x_a(U_a and U_b). The notes have the values in
+#                 x_b(U_a and U_b); by continuous_into_subspace it is the same to say it with values in E
+#   irr           two proofs of a proposition are equal, a postulate of the kernel of MKTD3 (texts/topology/subspace.obt)
+# [WHY] The bijection is given with its inverse: the rules have no way from "for every point there is exactly one" to a function.
+# Nothing is asked of E but in the last theorem, where it is Hausdorff. As in the notes, a set W of points of M is open if the
+# sets x_a(W and U_a) are open in E for all a.
+use "topological_manifold.obt";
+
+# the points of M that lie in U
+abbrevTerm Part (M : (LargeType 0)) (U : (Sets M)) : (LargeType 0) := (Sigma (m : M) * (U m)) ;
+abbrevTerm part (M : (LargeType 0)) (U : (Sets M)) (m : M) (h : (U m)) : (Part M U) := (pair (m. (U m)) m h) ;
+abbrevTerm ChartMap (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) : (LargeType 0) := (Pi (s : (Part M U)) -> (Points E V)) ;
+abbrevTerm ChartInverse (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) : (LargeType 0) := (Pi (t : (Points E V)) -> (Part M U)) ;
+abbrevFm LeftInverse (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) :=
+  (Forall (s : (Part M U)) -> (Id (Part M U) (g (f s)) s)) ;
+abbrevFm RightInverse (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) :=
+  (Forall (t : (Points E V)) -> (Id (Points E V) (f (g t)) t)) ;
+abbrevFm Bijection (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) :=
+  (Both (LeftInverse M E U V f g) (RightInverse M E U V f g)) ;
+
+# f(W and U), a set of points of E, and the set of the points of U that f sends into Z, a set of points of M
+abbrevTerm chartImage (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (W : (Sets M)) : (Sets (pt E)) :=
+  (fn (e : (pt E)) => (Exists (s : (Part M U)) * (Both (W (fst s)) (Id (pt E) (fst (f s)) e)))) ;
+abbrevTerm chartPreimage (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (Z : (Sets (pt E))) : (Sets M) :=
+  (fn (m : M) => (Exists (h : (U m)) * (Z (fst (f (part M U m h)))))) ;
+
+Schema in_image (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (W : (Sets M))
+    (e : (pt E)) (s : (Part M U)) (h : (W (fst s))) (k : (Id (pt E) (fst (f s)) e)) : ((chartImage M E U V f W) e) :=
+  (exists_intro (s. (Both (W (fst s)) (Id (pt E) (fst (f s)) e))) s (both (W (fst s)) (Id (pt E) (fst (f s)) e) h k)) ;
+
+# ---- one chart ----
+
+# f(s) = t gives s = g(t); f is injective
+Schema chart_back (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (gf : (LeftInverse M E U V f g))
+    (s : (Part M U)) (t : (Points E V)) (e : (Id (pt E) (fst (f s)) (fst t))) : (Id (Part M U) s (g t)) :=
+  (eq_trans (Part M U) s (g (f s)) (g t) (eq_sym (Part M U) (g (f s)) s (gf s))
+    (eq_map (Points E V) (Part M U) (z. (g z)) (f s) t (point_eq E V irr (f s) t e))) ;
+
+Schema chart_injective (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (gf : (LeftInverse M E U V f g))
+    (s : (Part M U)) (t : (Part M U)) (e : (Id (pt E) (fst (f s)) (fst (f t)))) : (Id (Part M U) s t) :=
+  (eq_trans (Part M U) s (g (f t)) t (chart_back irr M E U V f g gf s (f t) e) (gf t)) ;
+
+# If f(s) is in f(W and U), then s is in W.
+Schema image_reflects (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (gf : (LeftInverse M E U V f g))
+    (W : (Sets M)) (s : (Part M U)) (h : ((chartImage M E U V f W) (fst (f s)))) : (W (fst s)) :=
+  (exists_elim (t. k. (transport (Part M U) (z. (W (fst z))) t s (chart_injective irr M E U V f g gf t s (snd k)) (fst k))) h) ;
+
+# a point of f(W and U) is in V, and its inverse image in W
+Schema image_in_codomain (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (W : (Sets M))
+    (e : (pt E)) (h : ((chartImage M E U V f W) e)) : (V e) :=
+  (exists_elim (s. k. (transport (pt E) (z. (V z)) (fst (f s)) e (snd k) (snd (f s)))) h) ;
+
+Schema image_inverse (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (gf : (LeftInverse M E U V f g)) (W : (Sets M))
+    (t : (Points E V)) (h : ((chartImage M E U V f W) (fst t))) : (W (fst (g t))) :=
+  (exists_elim (s. k. (transport (Part M U) (z. (W (fst z))) s (g t) (chart_back irr M E U V f g gf s t (snd k)) (fst k))) h) ;
+
+# ---- the change of charts from f : U -> V to f' : U' -> V' ----
+
+# the point of U' that f sends to t, for t in f(U' and U)
+abbrevTerm overlapPoint (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (gf : (LeftInverse M E U V f g)) (U' : (Sets M))
+    (t : (Points E (chartImage M E U V f U'))) : (Part M U') :=
+  (part M U' (fst (g (point E V (fst t) (image_in_codomain M E U V f U' (fst t) (snd t)))))
+    (image_inverse irr M E U V f g gf U' (point E V (fst t) (image_in_codomain M E U V f U' (fst t) (snd t))) (snd t))) ;
+
+abbrevFm TransitionContinuous (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (gf : (LeftInverse M E U V f g))
+    (U' : (Sets M)) (V' : (Sets (pt E))) (f' : (ChartMap M E U' V')) :=
+  (Continuous (subspace E (chartImage M E U V f U')) E
+    (fn (t : (Points E (chartImage M E U V f U'))) => (fst (f' (overlapPoint irr M E U V f g gf U' t))))) ;
+
+# f' at a point of U' does not depend on the proof that it lies in U'
+Schema chart_value_irrelevant (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V))
+    (Z : (Sets (pt E))) (m : M) (h : ((chartPreimage M E U V f Z) m)) (k : (U m)) : (Z (fst (f (part M U m k)))) :=
+  (exists_elim (h'. z. (transport (U m) (i. (Z (fst (f (part M U m i))))) h' k (((irr (U m)) h') k) z)) h) ;
+
+# (ii) and (iii) together: for Z open in E, the image under f of the part of U that f' sends into Z is open.
+Schema transition_open (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (gf : (LeftInverse M E U V f g)) (fg : (RightInverse M E U V f g))
+    (U' : (Sets M)) (V' : (Sets (pt E))) (f' : (ChartMap M E U' V')) (o : (Open E (chartImage M E U V f U')))
+    (tr : (TransitionContinuous irr M E U V f g gf U' V' f')) (Z : (Sets (pt E))) (oZ : (Open E Z))
+    : (Open E (chartImage M E U V f (chartPreimage M E U' V' f' Z))) :=
+  (open_same E
+    (image E (chartImage M E U V f U') (fn (t : (Points E (chartImage M E U V f U'))) => (Z (fst (f' (overlapPoint irr M E U V f g gf U' t))))))
+    (chartImage M E U V f (chartPreimage M E U' V' f' Z))
+    (open_image E (chartImage M E U V f U') o (fn (t : (Points E (chartImage M E U V f U'))) => (Z (fst (f' (overlapPoint irr M E U V f g gf U' t))))) ((tr Z) oZ))
+    (fn (e : (pt E)) => (fn (i : ((image E (chartImage M E U V f U') (fn (t : (Points E (chartImage M E U V f U'))) => (Z (fst (f' (overlapPoint irr M E U V f g gf U' t)))))) e)) =>
+      (exists_elim (k. z.
+        (in_image M E U V f (chartPreimage M E U' V' f' Z) e (g (point E V e (image_in_codomain M E U V f U' e k)))
+          (exists_intro (h. (Z (fst (f' (part M U' (fst (g (point E V e (image_in_codomain M E U V f U' e k)))) h)))))
+            (image_inverse irr M E U V f g gf U' (point E V e (image_in_codomain M E U V f U' e k)) k) z)
+          (eq_map (Points E V) (pt E) (t. (fst t)) (f (g (point E V e (image_in_codomain M E U V f U' e k)))) (point E V e (image_in_codomain M E U V f U' e k))
+            (fg (point E V e (image_in_codomain M E U V f U' e k)))))) i)))
+    (fn (e : (pt E)) => (fn (i : ((chartImage M E U V f (chartPreimage M E U' V' f' Z)) e)) =>
+      (exists_elim (s. h. (exists_elim (u. z.
+        (exists_intro (k. (Z (fst (f' (overlapPoint irr M E U V f g gf U' (point E (chartImage M E U V f U') e k))))))
+          (in_image M E U V f U' e s u (snd h))
+          (chart_value_irrelevant irr M E U' V' f' Z (fst (g (point E V e (image_in_codomain M E U V f U' e (in_image M E U V f U' e s u (snd h))))))
+            (transport (Part M U) (r. ((chartPreimage M E U' V' f' Z) (fst r))) s (g (point E V e (image_in_codomain M E U V f U' e (in_image M E U V f U' e s u (snd h)))))
+              (chart_back irr M E U V f g gf s (point E V e (image_in_codomain M E U V f U' e (in_image M E U V f U' e s u (snd h)))) (snd h)) (fst h))
+            (image_inverse irr M E U V f g gf U' (point E V e (image_in_codomain M E U V f U' e (in_image M E U V f U' e s u (snd h)))) (in_image M E U V f U' e s u (snd h)))))) (fst h))) i)))) ;
+
+# ---- the topology of M ----
+
+# W is open if the sets f_a(W and U_a) are open
+abbrevTerm chartOpens (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) : (Sets (Sets M)) :=
+  (fn (W : (Sets M)) => (Forall (a : A) -> (Open E (chartImage M E (U a) (V a) (f a) W)))) ;
+
+Schema chart_whole (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b)))) : (WholeLaw M (chartOpens M E A U V f)) :=
+  (fn (W : (Sets M)) => (fn (h : (Forall (m : M) -> (W m))) => (fn (a : A) =>
+    (open_same E (chartImage M E (U a) (V a) (f a) (U a)) (chartImage M E (U a) (V a) (f a) W) (overlap a a)
+      (fn (e : (pt E)) => (fn (i : ((chartImage M E (U a) (V a) (f a) (U a)) e)) =>
+        (exists_elim (s. k. (in_image M E (U a) (V a) (f a) W e s (h (fst s)) (snd k))) i)))
+      (fn (e : (pt E)) => (fn (i : ((chartImage M E (U a) (V a) (f a) W) e)) =>
+        (exists_elim (s. k. (in_image M E (U a) (V a) (f a) (U a) e s (snd s) (snd k))) i))))))) ;
+
+Schema chart_meet (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    : (MeetLaw M (chartOpens M E A U V f)) :=
+  (fn (W : (Sets M)) => (fn (W' : (Sets M)) => (fn (h : ((chartOpens M E A U V f) W)) => (fn (h' : ((chartOpens M E A U V f) W')) => (fn (a : A) =>
+    (open_same E (meet (pt E) (chartImage M E (U a) (V a) (f a) W) (chartImage M E (U a) (V a) (f a) W')) (chartImage M E (U a) (V a) (f a) (meet M W W'))
+      (open_meet E (chartImage M E (U a) (V a) (f a) W) (chartImage M E (U a) (V a) (f a) W') (h a) (h' a))
+      (fn (e : (pt E)) => (fn (i : (Both ((chartImage M E (U a) (V a) (f a) W) e) ((chartImage M E (U a) (V a) (f a) W') e))) =>
+        (exists_elim (s. k.
+          (in_image M E (U a) (V a) (f a) (meet M W W') e s
+            (both (W (fst s)) (W' (fst s)) (fst k)
+              (image_reflects irr M E (U a) (V a) (f a) (g a) (fst (bij a)) W' s
+                (transport (pt E) (z. ((chartImage M E (U a) (V a) (f a) W') z)) e (fst ((f a) s)) (eq_sym (pt E) (fst ((f a) s)) e (snd k)) (snd i))))
+            (snd k))) (fst i))))
+      (fn (e : (pt E)) => (fn (i : ((chartImage M E (U a) (V a) (f a) (meet M W W')) e)) =>
+        (exists_elim (s. k.
+          (both ((chartImage M E (U a) (V a) (f a) W) e) ((chartImage M E (U a) (V a) (f a) W') e)
+            (in_image M E (U a) (V a) (f a) W e s (fst (fst k)) (snd k)) (in_image M E (U a) (V a) (f a) W' e s (snd (fst k)) (snd k)))) i))))))))) ;
+
+Schema chart_local (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    : (LocalLaw M (chartOpens M E A U V f)) :=
+  (fn (W : (Sets M)) => (fn (h : (Forall (m : M) -> (Forall (k : (W m)) -> (Inside M (chartOpens M E A U V f) W m)))) => (fn (a : A) =>
+    (open_local E (chartImage M E (U a) (V a) (f a) W) (e. i. (exists_elim (s. k. (exists_elim (N. n.
+      (inside (pt E) (opens E) (chartImage M E (U a) (V a) (f a) W) e (chartImage M E (U a) (V a) (f a) N) ((fst n) a)
+        (in_image M E (U a) (V a) (f a) N e s (fst (snd n)) (snd k))
+        (fn (e' : (pt E)) => (fn (j : ((chartImage M E (U a) (V a) (f a) N) e')) =>
+          (exists_elim (s'. k'. (in_image M E (U a) (V a) (f a) W e' s' (((snd (snd n)) (fst s')) (fst k')) (snd k'))) j)))))
+      ((h (fst s)) (fst k)))) i)))))) ;
+
+Schema chart_laws (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b)))) : (IsTopology M (chartOpens M E A U V f)) :=
+  (both (WholeLaw M (chartOpens M E A U V f)) (Both (MeetLaw M (chartOpens M E A U V f)) (LocalLaw M (chartOpens M E A U V f))) (chart_whole irr M E A U V f g bij overlap)
+    (both (MeetLaw M (chartOpens M E A U V f)) (LocalLaw M (chartOpens M E A U V f)) (chart_meet irr M E A U V f g bij) (chart_local M E A U V f g))) ;
+
+# ---- existence: the U_a are open, the f_a are homeomorphisms ----
+
+Schema chart_domain_open (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b)))) (laws : (IsTopology M (chartOpens M E A U V f))) (b : A) : (Open (mkTopSpace M (chartOpens M E A U V f) laws) (U b)) :=
+  (fn (a : A) => (overlap a b)) ;
+
+Schema chart_continuous (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b))))
+    (change(a : A) (b : A) : (TransitionContinuous irr M E (U a) (V a) (f a) (g a) (fst (bij a)) (U b) (V b) (f b)))
+    (laws : (IsTopology M (chartOpens M E A U V f)))
+    (b : A) : (Continuous (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U b)) (subspace E (V b)) (f b)) :=
+  (continuous_into_subspace (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U b)) E (V b) (f b)
+    (fn (Z : (Sets (pt E))) => (fn (oZ : (Open E Z)) =>
+      (trace (mkTopSpace M (chartOpens M E A U V f) laws) (U b) (chartPreimage M E (U b) (V b) (f b) Z) (fn (s : (Part M (U b))) => (Z (fst ((f b) s))))
+        (fn (a : A) => (transition_open irr M E (U a) (V a) (f a) (g a) (fst (bij a)) (snd (bij a)) (U b) (V b) (f b) (overlap a b) (change a b) Z oZ))
+        (s. z. (exists_intro (h. (Z (fst ((f b) (part M (U b) (fst s) h))))) (snd s) z))
+        (s. h. (chart_value_irrelevant irr M E (U b) (V b) (f b) Z (fst s) h (snd s))))))) ;
+
+Schema chart_inverse_continuous (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b)))) (laws : (IsTopology M (chartOpens M E A U V f)))
+    (b : A) : (Continuous (subspace E (V b)) (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U b)) (g b)) :=
+  (continuous_into_subspace (subspace E (V b)) (mkTopSpace M (chartOpens M E A U V f) laws) (U b) (g b)
+    (fn (W : (Sets M)) => (fn (oW : ((chartOpens M E A U V f) W)) =>
+      (trace E (V b) (chartImage M E (U b) (V b) (f b) W) (fn (t : (Points E (V b))) => (W (fst ((g b) t)))) (oW b)
+        (t. h. (in_image M E (U b) (V b) (f b) W (fst t) ((g b) t) h
+          (eq_map (Points E (V b)) (pt E) (z. (fst z)) ((f b) ((g b) t)) t ((snd (bij b)) t))))
+        (t. h. (image_inverse irr M E (U b) (V b) (f b) (g b) (fst (bij b)) W t h)))))) ;
+
+# the U_a are open and the f_a are homeomorphisms, for the topology O of M
+abbrevFm FitsCharts (M : (LargeType 0)) (O : (Sets (Sets M))) (laws : (IsTopology M O)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a))) :=
+  (Forall (a : A) -> (Both (O (U a)) (Homeomorphism (subspace (mkTopSpace M O laws) (U a)) (subspace E (V a)) (f a) (g a)))) ;
+
+Schema chart_topology_fits (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b))))
+    (change(a : A) (b : A) : (TransitionContinuous irr M E (U a) (V a) (f a) (g a) (fst (bij a)) (U b) (V b) (f b)))
+    (laws : (IsTopology M (chartOpens M E A U V f)))
+    : (FitsCharts M (chartOpens M E A U V f) laws E A U V f g) :=
+  (fn (a : A) => (both ((chartOpens M E A U V f) (U a)) (Homeomorphism (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (subspace E (V a)) (f a) (g a))
+    (chart_domain_open irr M E A U V f g bij overlap laws a)
+    (both (Both (Continuous (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (subspace E (V a)) (f a)) (Continuous (subspace E (V a)) (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (g a)))
+      (Both (Undoes (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (subspace E (V a)) (f a) (g a)) (Undoes (subspace E (V a)) (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (g a) (f a)))
+      (both (Continuous (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (subspace E (V a)) (f a)) (Continuous (subspace E (V a)) (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (g a))
+        (chart_continuous irr M E A U V f g bij overlap change laws a) (chart_inverse_continuous irr M E A U V f g bij overlap laws a))
+      (both (Undoes (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (subspace E (V a)) (f a) (g a)) (Undoes (subspace E (V a)) (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (g a) (f a)) (fst (bij a)) (snd (bij a)))))) ;
+
+# ---- uniqueness ----
+
+# V_a is open: it is f_a(U_a)
+Schema codomain_open (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b)))) (a : A) : (Open E (V a)) :=
+  (open_same E (chartImage M E (U a) (V a) (f a) (U a)) (V a) (overlap a a)
+    (fn (e : (pt E)) => (fn (h : ((chartImage M E (U a) (V a) (f a) (U a)) e)) => (image_in_codomain M E (U a) (V a) (f a) (U a) e h)))
+    (fn (e : (pt E)) => (fn (h : ((V a) e)) =>
+      (in_image M E (U a) (V a) (f a) (U a) e ((g a) (point E (V a) e h)) (snd ((g a) (point E (V a) e h)))
+        (eq_map (Points E (V a)) (pt E) (z. (fst z)) ((f a) ((g a) (point E (V a) e h))) (point E (V a) e h) ((snd (bij a)) (point E (V a) e h))))))) ;
+
+# a set that is open in a topology that fits the charts is open in the topology above
+Schema fitting_open_in_charts (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b))))
+    (O : (Sets (Sets M))) (laws : (IsTopology M O)) (fit : (FitsCharts M O laws E A U V f g))
+    (W : (Sets M)) (o : (O W)) : ((chartOpens M E A U V f) W) :=
+  (fn (a : A) =>
+    (open_same E (image E (V a) (fn (t : (Points E (V a))) => (W (fst ((g a) t))))) (chartImage M E (U a) (V a) (f a) W)
+      (open_image E (V a) (codomain_open M E A U V f g bij overlap a) (fn (t : (Points E (V a))) => (W (fst ((g a) t))))
+        (((snd (fst (snd (fit a)))) (fn (s : (Part M (U a))) => (W (fst s)))) (((continuous_inclusion (mkTopSpace M O laws) (U a)) W) o)))
+      (fn (e : (pt E)) => (fn (i : ((image E (V a) (fn (t : (Points E (V a))) => (W (fst ((g a) t))))) e)) =>
+        (exists_elim (h. k. (in_image M E (U a) (V a) (f a) W e ((g a) (point E (V a) e h)) k
+          (eq_map (Points E (V a)) (pt E) (z. (fst z)) ((f a) ((g a) (point E (V a) e h))) (point E (V a) e h) ((snd (bij a)) (point E (V a) e h))))) i)))
+      (fn (e : (pt E)) => (fn (i : ((chartImage M E (U a) (V a) (f a) W) e)) =>
+        (exists_intro (h. (W (fst ((g a) (point E (V a) e h))))) (image_in_codomain M E (U a) (V a) (f a) W e i)
+          (image_inverse irr M E (U a) (V a) (f a) (g a) (fst (bij a)) W (point E (V a) e (image_in_codomain M E (U a) (V a) (f a) W e i)) i)))))) ;
+
+# and conversely; here the U_a must cover M
+Schema chart_open_in_fitting (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (cover(m : M) : (Exists (a : A) * ((U a) m)))
+    (O : (Sets (Sets M))) (laws : (IsTopology M O)) (fit : (FitsCharts M O laws E A U V f g))
+    (W : (Sets M)) (o : ((chartOpens M E A U V f) W)) : (O W) :=
+  (open_local (mkTopSpace M O laws) W (m. w. (exists_elim (a. u.
+    (inside M O W m (image (mkTopSpace M O laws) (U a) (fn (s : (Part M (U a))) => ((chartImage M E (U a) (V a) (f a) W) (fst ((f a) s)))))
+      (open_image (mkTopSpace M O laws) (U a) (fst (fit a)) (fn (s : (Part M (U a))) => ((chartImage M E (U a) (V a) (f a) W) (fst ((f a) s))))
+        (((fst (fst (snd (fit a)))) (fn (t : (Points E (V a))) => ((chartImage M E (U a) (V a) (f a) W) (fst t)))) (((continuous_inclusion E (V a)) (chartImage M E (U a) (V a) (f a) W)) (o a))))
+      (exists_intro (h. ((chartImage M E (U a) (V a) (f a) W) (fst ((f a) (part M (U a) m h))))) u
+        (in_image M E (U a) (V a) (f a) W (fst ((f a) (part M (U a) m u))) (part M (U a) m u) w (refl (fst ((f a) (part M (U a) m u))))))
+      (fn (n : M) => (fn (i : ((image (mkTopSpace M O laws) (U a) (fn (s : (Part M (U a))) => ((chartImage M E (U a) (V a) (f a) W) (fst ((f a) s))))) n)) =>
+        (exists_elim (h. k. (image_reflects irr M E (U a) (V a) (f a) (g a) (fst (bij a)) W (part M (U a) n h) k)) i)))))
+    (cover m)))) ;
+
+# ---- Theorem 1.1.10 and Proposition 1.1.13 ----
+
+abbrevFm SameOpens (M : (LargeType 0)) (O : (Sets (Sets M))) (O' : (Sets (Sets M))) := (Forall (W : (Sets M)) -> (Iff (O W) (O' W))) ;
+# O fits the charts, and every topology that fits them has the same open sets
+abbrevFm UniqueFitting (M : (LargeType 0)) (O : (Sets (Sets M))) (laws : (IsTopology M O)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a))) :=
+  (Both (FitsCharts M O laws E A U V f g)
+    (Forall (O' : (Sets (Sets M))) -> (Forall (laws' : (IsTopology M O')) -> (Forall (fit : (FitsCharts M O' laws' E A U V f g)) -> (SameOpens M O' O))))) ;
+
+# any two points lie in a common U_a
+abbrevFm CommonDomains (M : (LargeType 0)) (A : type) (U(a : A) : (Sets M)) :=
+  (Forall (p : M) -> (Forall (q : M) -> (Exists (a : A) * (Both ((U a) p) ((U a) q))))) ;
+
+# Theorem 1.1.10
+Schema chart_topology_unique (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (cover(m : M) : (Exists (a : A) * ((U a) m)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b))))
+    (change(a : A) (b : A) : (TransitionContinuous irr M E (U a) (V a) (f a) (g a) (fst (bij a)) (U b) (V b) (f b)))
+    : (Exists (O : (Sets (Sets M))) * (Exists (laws : (IsTopology M O)) * (UniqueFitting M O laws E A U V f g))) :=
+  (exists_intro (O. (Exists (laws : (IsTopology M O)) * (UniqueFitting M O laws E A U V f g))) (chartOpens M E A U V f)
+    (exists_intro (laws. (UniqueFitting M (chartOpens M E A U V f) laws E A U V f g)) (chart_laws irr M E A U V f g bij overlap)
+      (both (FitsCharts M (chartOpens M E A U V f) (chart_laws irr M E A U V f g bij overlap) E A U V f g)
+        (Forall (O' : (Sets (Sets M))) -> (Forall (laws' : (IsTopology M O')) -> (Forall (fit : (FitsCharts M O' laws' E A U V f g)) -> (SameOpens M O' (chartOpens M E A U V f)))))
+        (chart_topology_fits irr M E A U V f g bij overlap change (chart_laws irr M E A U V f g bij overlap))
+        (fn (O' : (Sets (Sets M))) => (fn (laws' : (IsTopology M O')) => (fn (fit : (FitsCharts M O' laws' E A U V f g)) => (fn (W : (Sets M)) =>
+          (both (Forall (o : (O' W)) -> ((chartOpens M E A U V f) W)) (Forall (o : ((chartOpens M E A U V f) W)) -> (O' W))
+            (fn (o : (O' W)) => (fitting_open_in_charts irr M E A U V f g bij overlap O' laws' fit W o))
+            (fn (o : ((chartOpens M E A U V f) W)) => (chart_open_in_fitting irr M E A U V f g bij cover O' laws' fit W o)))))))))) ;
+
+# Proposition 1.1.13, for the topology of Theorem 1.1.10: if any two points lie in a common U_a and E is Hausdorff, M is Hausdorff.
+# laws: a proof that these sets are a topology, as chart_laws. The U_a then cover M, so (i) is no premise.
+Schema chart_topology_hausdorff (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : type) (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E)))
+    (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (bij(a : A) : (Bijection M E (U a) (V a) (f a) (g a)))
+    (overlap(a : A) (b : A) : (Open E (chartImage M E (U a) (V a) (f a) (U b))))
+    (change(a : A) (b : A) : (TransitionContinuous irr M E (U a) (V a) (f a) (g a) (fst (bij a)) (U b) (V b) (f b)))
+    (laws : (IsTopology M (chartOpens M E A U V f)))
+    (hE : (Hausdorff E)) (common : (CommonDomains M A U))
+    : (Hausdorff (mkTopSpace M (chartOpens M E A U V f) laws)) :=
+  (common_charts_hausdorff irr (mkTopSpace M (chartOpens M E A U V f) laws) E hE A U V
+    (a. (both (Both (Open (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (Open E (V a))) (Homeomorphic (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (subspace E (V a)))
+      (both (Open (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (Open E (V a)) (chart_domain_open irr M E A U V f g bij overlap laws a) (codomain_open M E A U V f g bij overlap a))
+      (homeomorphic (subspace (mkTopSpace M (chartOpens M E A U V f) laws) (U a)) (subspace E (V a)) (f a) (g a) (chart_continuous irr M E A U V f g bij overlap change laws a) (chart_inverse_continuous irr M E A U V f g bij overlap laws a) (fst (bij a)) (snd (bij a)))))
+    (p. q. ((common p) q))) ;

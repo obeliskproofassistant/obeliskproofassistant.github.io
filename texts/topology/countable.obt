@@ -1,0 +1,77 @@
+# texts/topology/countable.obt
+# Countable sets of points, and spaces whose topology has a countable basis.
+#
+# [WHY] A set S is countable if its elements can be numbered: there is a relation between the natural numbers and the points in
+# which every number has at most one point and every element of S has a number. That is a function from a set of numbers
+# onto a set that contains S, given by its graph, as set theory gives functions. The rules have no way from such a graph
+# to a function of type Pi, which would need a choice of numbers; nothing here needs it. Finite sets and the empty set are countable.
+use "topological_space.obt";
+
+abbrevFm Numbering (X : (LargeType 0)) (S : (Sets X)) (e : (Pi (n : Nat) -> (Sets X))) :=
+  (Both (Forall (n : Nat) -> (Forall (x : X) -> (Forall (y : X) -> (Forall (h : ((e n) x)) -> (Forall (k : ((e n) y)) -> (Id X x y))))))
+    (Forall (x : X) -> (Forall (s : (S x)) -> (Exists (n : Nat) * ((e n) x))))) ;
+abbrevFm Countable (X : (LargeType 0)) (S : (Sets X)) := (Exists (e : (Pi (n : Nat) -> (Sets X))) * (Numbering X S e)) ;
+abbrevTerm wholeSet (X : (LargeType 0)) : (Sets X) := (fn (x : X) => (Id X x x)) ;
+
+Schema countable (X : (LargeType 0)) (S : (Sets X)) (e : (Pi (n : Nat) -> (Sets X)))
+    (one(n : Nat) (x : X) (y : X) (h : ((e n) x)) (k : ((e n) y)) : (Id X x y))
+    (all(x : X) (s : (S x)) : (Exists (n : Nat) * ((e n) x))) : (Countable X S) :=
+  (exists_intro (e. (Numbering X S e)) e
+    (both (Forall (n : Nat) -> (Forall (x : X) -> (Forall (y : X) -> (Forall (h : ((e n) x)) -> (Forall (k : ((e n) y)) -> (Id X x y))))))
+      (Forall (x : X) -> (Forall (s : (S x)) -> (Exists (n : Nat) * ((e n) x))))
+      (fn (n : Nat) => (fn (x : X) => (fn (y : X) => (fn (h : ((e n) x)) => (fn (k : ((e n) y)) => (one n x y h k))))))
+      (fn (x : X) => (fn (s : (S x)) => (all x s))))) ;
+
+# A set with an injective function to the natural numbers is countable.
+Schema countable_injection (X : (LargeType 0)) (S : (Sets X)) (f(x : X) : Nat)
+    (inj(x : X) (y : X) (e : (Id Nat (f x) (f y))) : (Id X x y)) : (Countable X S) :=
+  (countable X S (fn (n : Nat) => (fn (x : X) => (Id Nat (f x) n)))
+    (n. x. y. h. k. (inj x y (eq_trans Nat (f x) n (f y) h (eq_sym Nat (f y) n k))))
+    (x. s. (exists_intro (n. (Id Nat (f x) n)) (f x) (refl (f x))))) ;
+
+# every open set is a union of elements of B: each point of it lies in an element of B that is a subset
+abbrevFm IsBasis (T : TopSpace) (B : (Sets (Sets (pt T)))) :=
+  (Both (Within (Sets (pt T)) B (opens T))
+    (Forall (U : (Sets (pt T))) -> (Forall (o : (Open T U)) -> (Forall (x : (pt T)) -> (Forall (h : (U x)) -> (Inside (pt T) B U x)))))) ;
+abbrevFm CountableBasis (T : TopSpace) :=
+  (Exists (B : (Sets (Sets (pt T)))) * (Both (Countable (Sets (pt T)) B) (IsBasis T B))) ;
+
+# A discrete space with a countable basis has countably many points: the number of a point x is one of a basic set {x}.
+Schema discrete_basis_countable (T : TopSpace) (d : (Discrete T)) (b : (CountableBasis T)) : (Countable (pt T) (wholeSet (pt T))) :=
+  (exists_elim (B. h. (exists_elim (e. num.
+    (countable (pt T) (wholeSet (pt T)) (fn (n : Nat) => (fn (x : (pt T)) => (Inside (pt T) (e n) (singleton (pt T) x) x)))
+      (n. x. y. i. j. (exists_elim (V. v. (exists_elim (V'. v'.
+        (((snd (snd v)) y)
+          (transport (Sets (pt T)) (Z. (Z y)) V' V ((((((fst num) n) V') V) (fst v')) (fst v)) (fst (snd v'))))) j)) i))
+      (x. s. (exists_elim (V. v. (exists_elim (n. k.
+        (exists_intro (n. (Inside (pt T) (e n) (singleton (pt T) x) x)) n
+          (inside (pt T) (e n) (singleton (pt T) x) x V k (fst (snd v)) (snd (snd v))))) (((snd num) V) (fst v))))
+        ((((((snd (snd h)) (singleton (pt T) x)) (d (singleton (pt T) x))) x) (refl x))))))) (fst h))) b) ;
+
+# the sets with one point
+abbrevTerm singletons (X : (LargeType 0)) : (Sets (Sets X)) := (fn (V : (Sets X)) => (Exists (a : X) * (Id (Sets X) (singleton X a) V))) ;
+
+Schema singletons_countable (X : (LargeType 0)) (c : (Countable X (wholeSet X))) : (Countable (Sets X) (singletons X)) :=
+  (exists_elim (e. num.
+    (countable (Sets X) (singletons X)
+      (fn (n : Nat) => (fn (V : (Sets X)) => (Exists (a : X) * (Both ((e n) a) (Id (Sets X) (singleton X a) V)))))
+      (n. V. V'. i. j. (exists_elim (a. h. (exists_elim (a'. h'.
+        (eq_trans (Sets X) V (singleton X a) V' (eq_sym (Sets X) (singleton X a) V (snd h))
+          (eq_trans (Sets X) (singleton X a) (singleton X a') V'
+            (eq_map X (Sets X) (z. (singleton X z)) a a' ((((((fst num) n) a) a') (fst h)) (fst h'))) (snd h')))) j)) i))
+      (V. s. (exists_elim (a. q. (exists_elim (n. k.
+        (exists_intro (n. (Exists (a : X) * (Both ((e n) a) (Id (Sets X) (singleton X a) V)))) n
+          (exists_intro (a. (Both ((e n) a) (Id (Sets X) (singleton X a) V))) a (both ((e n) a) (Id (Sets X) (singleton X a) V) k q))))
+        (((snd num) a) (refl a)))) s)))) c) ;
+
+# A discrete space with countably many points has a countable basis, the sets with one point.
+Schema discrete_countable_basis (T : TopSpace) (d : (Discrete T)) (c : (Countable (pt T) (wholeSet (pt T)))) : (CountableBasis T) :=
+  (exists_intro (B. (Both (Countable (Sets (pt T)) B) (IsBasis T B))) (singletons (pt T))
+    (both (Countable (Sets (pt T)) (singletons (pt T))) (IsBasis T (singletons (pt T))) (singletons_countable (pt T) c)
+      (both (Within (Sets (pt T)) (singletons (pt T)) (opens T))
+        (Forall (U : (Sets (pt T))) -> (Forall (o : (Open T U)) -> (Forall (x : (pt T)) -> (Forall (h : (U x)) -> (Inside (pt T) (singletons (pt T)) U x)))))
+        (fn (V : (Sets (pt T))) => (fn (m : ((singletons (pt T)) V)) => (d V)))
+        (fn (U : (Sets (pt T))) => (fn (o : (Open T U)) => (fn (x : (pt T)) => (fn (h : (U x)) =>
+          (inside (pt T) (singletons (pt T)) U x (singleton (pt T) x)
+            (exists_intro (a. (Id (Sets (pt T)) (singleton (pt T) a) (singleton (pt T) x))) x (refl (singleton (pt T) x))) (refl x)
+            (fn (y : (pt T)) => (fn (e : (Id (pt T) x y)) => (transport (pt T) (z. (U z)) x y e h))))))))))) ;

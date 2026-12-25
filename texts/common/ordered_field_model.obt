@@ -1,0 +1,87 @@
+# texts/common/ordered_field_model.obt
+# The review of the Type block OrderedField (ordered_field.obt): its rules hold for records. Here the symbols of the block are
+# defined, an ordered field as a nested Sigma type over the commutative rings, and its operations and laws as projections. So
+# the typing rules of the block are checked declarations, and its computation and uniqueness rules are the schemas named ..._mk
+# and field_eta.
+# Both files take the laws from ordered_field_laws.obt.
+# No other file uses this one: both declare the same names.
+#
+# An ordered field has one ring, a relation and functions on its elements, so it is of the level of CommutativeRing: 1.
+use "ordered_field_laws.obt";
+
+# the types of the order, of the maximum and of the inverse
+abbrevType Relation (R : CommutativeRing) := (Pi (x : (rel R)) -> (Pi (y : (rel R)) -> prop)) ;
+abbrevType Operation (R : CommutativeRing) := (Pi (x : (rel R)) -> (Pi (y : (rel R)) -> (rel R))) ;
+abbrevType Unary (R : CommutativeRing) := (Pi (x : (rel R)) -> (rel R)) ;
+
+# the parts of the record from one field on, the last first
+abbrevType FieldFromInv (R : CommutativeRing) (l : (Relation R)) (m : (Operation R)) := (Sigma (i : (Unary R)) * (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. ((m x) y)) (x. (i x)))) ;
+abbrevType FieldFromMax (R : CommutativeRing) (l : (Relation R)) := (Sigma (m : (Operation R)) * (FieldFromInv R l m)) ;
+abbrevType FieldFromLe (R : CommutativeRing) := (Sigma (l : (Relation R)) * (FieldFromMax R l)) ;
+abbrevType OrderedField := (Sigma (R : CommutativeRing) * (FieldFromLe R)) ;
+
+# the projections; leOf, maxOf and invOf are the order and the operations as functions, fromInv the rest of the record
+abbrevTerm ring (K : OrderedField) : CommutativeRing := (fst K) ;
+abbrevTerm leOf (K : OrderedField) : (Relation (ring K)) := (fst (snd K)) ;
+abbrevTerm maxOf (K : OrderedField) : (Operation (ring K)) := (fst (snd (snd K))) ;
+abbrevTerm fromInv (K : OrderedField) : (FieldFromInv (ring K) (leOf K) (maxOf K)) := (snd (snd (snd K))) ;
+abbrevTerm invOf (K : OrderedField) : (Unary (ring K)) := (fst (fromInv K)) ;
+abbrevFm fle (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) := (((leOf K) x) y) ;
+abbrevTerm fmax (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) : (rel (ring K)) := (((maxOf K) x) y) ;
+abbrevTerm finv (K : OrderedField) (x : (rel (ring K))) : (rel (ring K)) := ((invOf K) x) ;
+abbrevPrf field_laws (K : OrderedField) : (OrderedFieldLaws (ring K) (x. y. (fle K x y)) (x. y. (fmax K x y)) (x. (finv K x))) := (snd (fromInv K)) ;
+
+# the constructor
+abbrevTerm leFn (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) : (Relation R) := (fn (x : (rel R)) => (fn (y : (rel R)) => (le x y))) ;
+abbrevTerm maxFn (R : CommutativeRing) (max(x : (rel R)) (y : (rel R)) : (rel R)) : (Operation R) := (fn (x : (rel R)) => (fn (y : (rel R)) => (max x y))) ;
+abbrevTerm invFn (R : CommutativeRing) (inv(x : (rel R)) : (rel R)) : (Unary R) := (fn (x : (rel R)) => (inv x)) ;
+abbrevTerm mkFromInv (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv)) : (FieldFromInv R (leFn R le) (maxFn R max)) :=
+  (pair (i. (OrderedFieldLaws R (x. y. (((leFn R le) x) y)) (x. y. (((maxFn R max) x) y)) (x. (i x)))) (invFn R inv) laws) ;
+abbrevTerm mkOrderedField (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv)) : OrderedField :=
+  (pair (R. (FieldFromLe R)) R
+    (pair (l. (FieldFromMax R l)) (leFn R le)
+      (pair (m. (FieldFromInv R (leFn R le) m)) (maxFn R max) (mkFromInv R le max inv laws)))) ;
+
+# the computation rules
+Schema ring_mk (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv))
+    : (Id CommutativeRing (ring (mkOrderedField R le max inv laws)) R) := (refl R) ;
+Schema fle_mk (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv)) (x : (rel R)) (y : (rel R))
+    : (Id prop (fle (mkOrderedField R le max inv laws) x y) (le x y)) := (refl (le x y)) ;
+Schema fmax_mk (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv)) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (fmax (mkOrderedField R le max inv laws) x y) (max x y)) := (refl (max x y)) ;
+Schema finv_mk (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv)) (x : (rel R))
+    : (Id (rel R) (finv (mkOrderedField R le max inv laws) x) (inv x)) := (refl (inv x)) ;
+# the rule of field_laws in two steps, as the type checker gives up on both at once
+Schema from_inv_mk (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv))
+    : (Id (FieldFromInv R (leFn R le) (maxFn R max)) (fromInv (mkOrderedField R le max inv laws)) (mkFromInv R le max inv laws)) := (refl (mkFromInv R le max inv laws)) ;
+Schema field_laws_mk (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv))
+    : (Id (OrderedFieldLaws R le max inv) (snd (mkFromInv R le max inv laws)) laws) := (refl laws) ;
+
+# The uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record.
+# (snd (fromInv K)) is the proof (field_laws K): the name of a proof is not unfolded.
+Schema from_inv_eta (R : CommutativeRing) (l : (Relation R)) (m : (Operation R)) (r : (FieldFromInv R l m))
+    : (Id (FieldFromInv R l m) (pair (i. (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. ((m x) y)) (x. (i x)))) (fst r) (snd r)) r) := (refl r) ;
+abbrevTerm maxThen (R : CommutativeRing) (l : (Relation R)) (r : (FieldFromMax R l)) (t : (FieldFromInv R l (fst r))) : (FieldFromMax R l) :=
+  (pair (m. (FieldFromInv R l m)) (fst r) t) ;
+abbrevTerm maxParts (R : CommutativeRing) (l : (Relation R)) (r : (FieldFromMax R l)) : (FieldFromMax R l) :=
+  (maxThen R l r (pair (i. (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. (((fst r) x) y)) (x. (i x)))) (fst (snd r)) (snd (snd r)))) ;
+Schema from_max_eta (R : CommutativeRing) (l : (Relation R)) (r : (FieldFromMax R l))
+    : (Id (FieldFromMax R l) (maxParts R l r) r) :=
+  (eq_trans (FieldFromMax R l) (maxParts R l r) (maxThen R l r (snd r)) r
+    (eq_map (FieldFromInv R l (fst r)) (FieldFromMax R l) (t. (maxThen R l r t))
+      (pair (i. (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. (((fst r) x) y)) (x. (i x)))) (fst (snd r)) (snd (snd r))) (snd r) (from_inv_eta R l (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm leThen (R : CommutativeRing) (r : (FieldFromLe R)) (t : (FieldFromMax R (fst r))) : (FieldFromLe R) := (pair (l. (FieldFromMax R l)) (fst r) t) ;
+Schema from_le_eta (R : CommutativeRing) (r : (FieldFromLe R))
+    : (Id (FieldFromLe R) (leThen R r (maxParts R (fst r) (snd r))) r) :=
+  (eq_trans (FieldFromLe R) (leThen R r (maxParts R (fst r) (snd r))) (leThen R r (snd r)) r
+    (eq_map (FieldFromMax R (fst r)) (FieldFromLe R) (t. (leThen R r t)) (maxParts R (fst r) (snd r)) (snd r) (from_max_eta R (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm ringThen (K : OrderedField) (t : (FieldFromLe (ring K))) : OrderedField := (pair (R. (FieldFromLe R)) (ring K) t) ;
+abbrevTerm fieldParts (K : OrderedField) : OrderedField :=
+  (mkOrderedField (ring K) (x. y. (fle K x y)) (x. y. (fmax K x y)) (x. (finv K x)) (snd (fromInv K))) ;
+Schema field_eta (K : OrderedField) : (Id OrderedField (fieldParts K) K) :=
+  (eq_trans OrderedField (fieldParts K) (ringThen K (snd K)) K
+    (eq_map (FieldFromLe (ring K)) OrderedField (t. (ringThen K t))
+      (leThen (ring K) (snd K) (maxParts (ring K) (leOf K) (snd (snd K)))) (snd K) (from_le_eta (ring K) (snd K)))
+    (refl K)) ;

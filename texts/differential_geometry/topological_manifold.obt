@@ -1,0 +1,109 @@
+# texts/differential_geometry/topological_manifold.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023):
+#   Definition 1.1.2, Proposition 1.1.13 and Proposition 1.1.6.
+#
+# How to read the names:
+#   M       a topological space
+#   E       the model space, R^n in the notes. The real numbers are not constructed here; what a statement uses of E is a premise
+#   irr     two proofs of a proposition are equal, a postulate of the kernel of MKTD3: a point of a chart domain U is a pair
+#           of a point of M and a proof that it lies in U (texts/topology/subspace.obt)
+# NOT treated: that R^n is Hausdorff for n > 0. Theorem 1.1.10, the topology of M from the charts, is in chart_topology.obt.
+use "../topology/subspace.obt";
+use "../topology/countable.obt";
+
+# U is open in M, V is open in E, and there is a homeomorphism from U to V
+abbrevFm ChartOn (M : TopSpace) (E : TopSpace) (U : (Sets (pt M))) (V : (Sets (pt E))) :=
+  (Both (Both (Open M U) (Open E V)) (Homeomorphic (subspace M U) (subspace E V))) ;
+abbrevFm HasChart (M : TopSpace) (E : TopSpace) (p : (pt M)) :=
+  (Exists (U : (Sets (pt M))) * (Exists (V : (Sets (pt E))) * (Both (U p) (ChartOn M E U V)))) ;
+
+# Definition 1.1.2, with E for R^n
+abbrevFm Manifold (M : TopSpace) (E : TopSpace) :=
+  (Both (Hausdorff M) (Both (CountableBasis M) (Forall (p : (pt M)) -> (HasChart M E p)))) ;
+
+# ---- Proposition 1.1.13 ----
+
+# A space that is homeomorphic to a Hausdorff space is Hausdorff.
+Schema hausdorff_homeomorphic (T : TopSpace) (S : TopSpace) (h : (Homeomorphic T S)) (k : (Hausdorff S)) : (Hausdorff T) :=
+  (exists_elim (f. i. (exists_elim (g. m.
+    (hausdorff_injective T S f (fst (fst m))
+      (x. y. e. (eq_trans (pt T) x (g (f x)) y (eq_sym (pt T) (g (f x)) x ((fst (snd m)) x))
+        (eq_trans (pt T) (g (f x)) (g (f y)) y (eq_map (pt S) (pt T) (z. (g z)) (f x) (f y) e) ((fst (snd m)) y))))
+      k)) i)) h) ;
+
+# Proposition 1.1.13: if any two points lie in a common chart domain, M is Hausdorff. A is the set of the charts x_a : U_a -> V_a.
+# In the notes the topology of M is the one of Theorem 1.1.10; what the proof uses of it is that the U_a are open and the x_a
+# homeomorphisms. That E is Hausdorff is a premise.
+Schema common_charts_hausdorff (irr : ProofIrrelevance) (M : TopSpace) (E : TopSpace) (hE : (Hausdorff E))
+    (A : type) (U(a : A) : (Sets (pt M))) (V(a : A) : (Sets (pt E))) (chart(a : A) : (ChartOn M E (U a) (V a)))
+    (common(p : (pt M)) (q : (pt M)) : (Exists (a : A) * (Both ((U a) p) ((U a) q))))
+    : (Hausdorff M) :=
+  (fn (p : (pt M)) => (fn (q : (pt M)) => (fn (n : (Not (Id (pt M) p q))) =>
+    (exists_elim (a. h.
+      (separated_open_subspace M (U a) irr (fst (fst (chart a))) p q (fst h) (snd h)
+        ((((hausdorff_homeomorphic (subspace M (U a)) (subspace E (V a)) (snd (chart a)) (hausdorff_subspace E (V a) irr hE))
+            (point M (U a) p (fst h))) (point M (U a) q (snd h)))
+          (fn (e : (Id (Points M (U a)) (point M (U a) p (fst h)) (point M (U a) q (snd h)))) =>
+            (n (eq_map (Points M (U a)) (pt M) (s. (fst s)) (point M (U a) p (fst h)) (point M (U a) q (snd h)) e))))))
+      (common p q))))) ;
+
+# ---- Proposition 1.1.6 ----
+# R^0 is a space E with exactly one point o: only says that every point is o. Its topology needs no premise, as every topology
+# on one point is discrete.
+
+# A chart domain is a single point, so the sets {p} are open.
+Schema zero_manifold_discrete (irr : ProofIrrelevance) (M : TopSpace) (E : TopSpace)
+    (o : (pt E)) (only(x : (pt E)) : (Id (pt E) o x)) (h : (Forall (p : (pt M)) -> (HasChart M E p))) : (Discrete M) :=
+  (discrete_from_singletons M (p. (exists_elim (U. i. (exists_elim (V. c. (exists_elim (f. j. (exists_elim (g. m.
+    (open_same M U (singleton (pt M) p) (fst (fst (snd c)))
+      (fn (y : (pt M)) => (fn (u : (U y)) =>
+        (eq_map (Points M U) (pt M) (s. (fst s)) (point M U p (fst c)) (point M U y u)
+          (eq_trans (Points M U) (point M U p (fst c)) (g (f (point M U p (fst c)))) (point M U y u)
+            (eq_sym (Points M U) (g (f (point M U p (fst c)))) (point M U p (fst c)) ((fst (snd m)) (point M U p (fst c))))
+            (eq_trans (Points M U) (g (f (point M U p (fst c)))) (g (f (point M U y u))) (point M U y u)
+              (eq_map (Points E V) (Points M U) (z. (g z)) (f (point M U p (fst c))) (f (point M U y u))
+                (point_eq E V irr (f (point M U p (fst c))) (f (point M U y u))
+                  (eq_trans (pt E) (fst (f (point M U p (fst c)))) o (fst (f (point M U y u)))
+                    (eq_sym (pt E) o (fst (f (point M U p (fst c)))) (only (fst (f (point M U p (fst c))))))
+                    (only (fst (f (point M U y u)))))))
+              ((fst (snd m)) (point M U y u)))))))
+      (fn (y : (pt M)) => (fn (e : (Id (pt M) p y)) => (transport (pt M) (z. (U z)) p y e (fst c)))))) j)) (snd (snd c)))) i)) (h p)))) ;
+
+# the subspaces on {p} and {o} are homeomorphic
+Schema singletons_homeomorphic (irr : ProofIrrelevance) (M : TopSpace) (E : TopSpace) (p : (pt M)) (o : (pt E))
+    : (Homeomorphic (subspace M (singleton (pt M) p)) (subspace E (singleton (pt E) o))) :=
+  (homeomorphic (subspace M (singleton (pt M) p)) (subspace E (singleton (pt E) o))
+    (fn (s : (Points M (singleton (pt M) p))) => (point E (singleton (pt E) o) o (refl o)))
+    (fn (t : (Points E (singleton (pt E) o))) => (point M (singleton (pt M) p) p (refl p)))
+    (continuous_constant (subspace M (singleton (pt M) p)) (subspace E (singleton (pt E) o)) (point E (singleton (pt E) o) o (refl o)))
+    (continuous_constant (subspace E (singleton (pt E) o)) (subspace M (singleton (pt M) p)) (point M (singleton (pt M) p) p (refl p)))
+    (fn (s : (Points M (singleton (pt M) p))) => (point_eq M (singleton (pt M) p) irr (point M (singleton (pt M) p) p (refl p)) s (snd s)))
+    (fn (t : (Points E (singleton (pt E) o))) => (point_eq E (singleton (pt E) o) irr (point E (singleton (pt E) o) o (refl o)) t (snd t)))) ;
+
+Schema discrete_has_chart (irr : ProofIrrelevance) (M : TopSpace) (E : TopSpace)
+    (o : (pt E)) (only(x : (pt E)) : (Id (pt E) o x)) (d : (Discrete M)) (p : (pt M)) : (HasChart M E p) :=
+  (exists_intro (U. (Exists (V : (Sets (pt E))) * (Both (U p) (ChartOn M E U V)))) (singleton (pt M) p)
+    (exists_intro (V. (Both ((singleton (pt M) p) p) (ChartOn M E (singleton (pt M) p) V))) (singleton (pt E) o)
+      (both ((singleton (pt M) p) p) (ChartOn M E (singleton (pt M) p) (singleton (pt E) o)) (refl p)
+        (both (Both (Open M (singleton (pt M) p)) (Open E (singleton (pt E) o)))
+          (Homeomorphic (subspace M (singleton (pt M) p)) (subspace E (singleton (pt E) o)))
+          (both (Open M (singleton (pt M) p)) (Open E (singleton (pt E) o))
+            (d (singleton (pt M) p)) (open_whole E (singleton (pt E) o) (x. (only x))))
+          (singletons_homeomorphic irr M E p o))))) ;
+
+abbrevFm Iff (P : prop) (Q : prop) := (Both (Forall (p : P) -> Q) (Forall (q : Q) -> P)) ;
+
+# Proposition 1.1.6: M is a 0-dimensional topological manifold if and only if it is countable and discrete.
+Schema zero_manifold_iff (irr : ProofIrrelevance) (M : TopSpace) (E : TopSpace)
+    (o : (pt E)) (only(x : (pt E)) : (Id (pt E) o x))
+    : (Iff (Manifold M E) (Both (Countable (pt M) (wholeSet (pt M))) (Discrete M))) :=
+  (both (Forall (m : (Manifold M E)) -> (Both (Countable (pt M) (wholeSet (pt M))) (Discrete M)))
+    (Forall (c : (Both (Countable (pt M) (wholeSet (pt M))) (Discrete M))) -> (Manifold M E))
+    (fn (m : (Manifold M E)) =>
+      (both (Countable (pt M) (wholeSet (pt M))) (Discrete M)
+        (discrete_basis_countable M (zero_manifold_discrete irr M E o only (snd (snd m))) (fst (snd m)))
+        (zero_manifold_discrete irr M E o only (snd (snd m)))))
+    (fn (c : (Both (Countable (pt M) (wholeSet (pt M))) (Discrete M))) =>
+      (both (Hausdorff M) (Both (CountableBasis M) (Forall (p : (pt M)) -> (HasChart M E p))) (discrete_hausdorff M (snd c))
+        (both (CountableBasis M) (Forall (p : (pt M)) -> (HasChart M E p)) (discrete_countable_basis M (snd c) (fst c))
+          (fn (p : (pt M)) => (discrete_has_chart irr M E o only (snd c) p)))))) ;

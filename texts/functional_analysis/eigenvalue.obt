@@ -1,0 +1,226 @@
+# texts/functional_analysis/eigenvalue.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24),
+# eigenvalues (Remark 6.1.2 (c)) of the operators of Definition 7.4.9: those of a symmetric operator are real, an
+# eigenvector of a normal operator is one of its adjoint, eigenvectors of a normal operator to different eigenvalues are
+# orthogonal, and conj(l) l = 1 for an eigenvalue l of an operator that keeps norms. The notes define these notions and
+# prove none of these consequences; the last two theorems are Proposition 7.4.6 (i) for T - l, the algebra behind Corollary
+# 7.4.8.
+#
+# Not treated: the rest of the spectrum, and that eigenvalues exist. The operators are defined on all of H and need not be
+# bounded; an adjoint is a premise. |x|^2 is written <x, x>. How to read the parameters:
+#   H, K          the vector space and the scalars, as abelian groups; scale, mul the multiplications of K on H and on K
+#   conj          complex conjugation
+#   InnerProduct  the laws of Definition 7.1.1 and Exercise 7.1.2 without positivity
+#   Cancels       a c = b c gives a = b or c = 0, as in every field
+#   l, m          eigenvalues
+use "riesz.obt";
+
+abbrevFm Cancels (K : AbelianGroup) (mul : (Scaling K K)) :=
+  (Forall (a : (el K)) -> (Forall (b : (el K)) -> (Forall (c : (el K)) -> (Forall (e : (Id (el K) ((mul a) c) ((mul b) c))) ->
+    (Or (Id (el K) a b) (Id (el K) c (gzero K))))))) ;
+abbrevFm ConjugateField (K : AbelianGroup) (conj : (Map K K)) (mul : (Scaling K K)) :=
+  (And (i : (Involution K conj)) * (Cancels K mul)) ;
+# a vector space with an inner product over a field with conjugation
+abbrevFm InnerSpace (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K)) (g : (Form H K)) :=
+  (And (f : (ConjugateField K conj mul)) * (And (v : (VectorLaws H K scale)) * (InnerProduct H K conj scale mul g))) ;
+
+# the x with T x = l x; an eigenvector is one that is not 0
+abbrevTerm Eigenspace (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (T : (Map H H)) (l : (el K)) : (Subset H) :=
+  (fn (x : (el H)) => (Id (el H) (T x) ((scale l) x))) ;
+abbrevFm Eigenvector (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (T : (Map H H)) (l : (el K)) (x : (el H)) :=
+  (And (e : ((Eigenspace H K scale T l) x)) * (Not (Id (el H) x (gzero H)))) ;
+# S is the adjoint of T and commutes with it: T is normal, Definition 7.4.9
+abbrevFm Normal (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (S : (Map H H)) (T : (Map H H)) :=
+  (And (a : (Adjoint H K g S T)) * (Commute H S T)) ;
+# the operator T - c, and that x is orthogonal to every T y
+abbrevTerm Shift (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (T : (Map H H)) (c : (el K)) : (Map H H) :=
+  (fn (x : (el H)) => (gadd H (T x) (gneg H ((scale c) x)))) ;
+abbrevFm OrthogonalToRange (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (x : (el H)) (T : (Map H H)) :=
+  (Forall (y : (el H)) -> (Id (el K) ((g x) (T y)) (gzero K))) ;
+
+# The eigenvalues of a symmetric operator are real.
+Schema symmetric_eigenvalue_real (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (mc : (Cancels K mul)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (T : (Map H H))
+    (Ts : (Symmetric H K g T)) (l : (el K)) (x : (el H)) (e : (Eigenvector H K scale T l x))
+    : (Id (el K) (conj l) l) :=
+  (or_elim (Id (el K) (conj l) l) (Id (el K) ((g x) x) (gzero K)) (Id (el K) (conj l) l)
+    (h. h)
+    (h. (false_elim (Id (el K) (conj l) l) ((snd e) (((snd (snd (snd (snd (snd ip))))) x) h))))
+    ((((mc (conj l)) l) ((g x) x))
+      (eq_trans (el K) ((mul (conj l)) ((g x) x)) ((g ((scale l) x)) x) ((mul l) ((g x) x))
+        (eq_sym (el K) ((g ((scale l) x)) x) ((mul (conj l)) ((g x) x)) ((((fst (snd (snd ip))) l) x) x))
+        (eq_trans (el K) ((g ((scale l) x)) x) ((g (T x)) x) ((mul l) ((g x) x))
+          (eq_sym (el K) ((g (T x)) x) ((g ((scale l) x)) x) (eq_map (el H) (el K) (t. ((g t) x)) (T x) ((scale l) x) (fst e)))
+          (eq_trans (el K) ((g (T x)) x) ((g x) (T x)) ((mul l) ((g x) x))
+            ((Ts x) x)
+            (eq_trans (el K) ((g x) (T x)) ((g x) ((scale l) x)) ((mul l) ((g x) x))
+              (eq_map (el H) (el K) (t. ((g x) t)) (T x) ((scale l) x) (fst e))
+              ((((fst (snd (snd (snd ip)))) l) x) x))))))) ;
+
+# An eigenspace is closed under sums, differences and multiples, and under every linear operator that commutes with T.
+Schema eigenspace_add (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (vs : (VectorLaws H K scale))
+    (T : (Map H H)) (Tl : (LinearOperator H K scale T)) (l : (el K)) (x : (el H)) (y : (el H))
+    (e : ((Eigenspace H K scale T l) x)) (d : ((Eigenspace H K scale T l) y))
+    : ((Eigenspace H K scale T l) (gadd H x y)) :=
+  (eq_trans (el H) (T (gadd H x y)) (gadd H (T x) (T y)) ((scale l) (gadd H x y))
+    (((fst Tl) x) y)
+    (eq_trans (el H) (gadd H (T x) (T y)) (gadd H ((scale l) x) ((scale l) y)) ((scale l) (gadd H x y))
+      (group_add_eq H (T x) ((scale l) x) (T y) ((scale l) y) e d)
+      (eq_sym (el H) ((scale l) (gadd H x y)) (gadd H ((scale l) x) ((scale l) y)) ((((fst vs) l) x) y)))) ;
+Schema eigenspace_sub (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (vs : (VectorLaws H K scale))
+    (T : (Map H H)) (Tl : (LinearOperator H K scale T)) (l : (el K)) (x : (el H)) (y : (el H))
+    (e : ((Eigenspace H K scale T l) x)) (d : ((Eigenspace H K scale T l) y))
+    : ((Eigenspace H K scale T l) (gadd H x (gneg H y))) :=
+  (eq_trans (el H) (T (gadd H x (gneg H y))) (gadd H (T x) (gneg H (T y))) ((scale l) (gadd H x (gneg H y)))
+    (group_hom_sub H H (r. (T r)) (r. s. (((fst Tl) r) s)) x y)
+    (eq_trans (el H) (gadd H (T x) (gneg H (T y))) (gadd H ((scale l) x) (gneg H ((scale l) y))) ((scale l) (gadd H x (gneg H y)))
+      (group_add_eq H (T x) ((scale l) x) (gneg H (T y)) (gneg H ((scale l) y))
+        e
+        (eq_map (el H) (el H) (t. (gneg H t)) (T y) ((scale l) y) d))
+      (eq_sym (el H) ((scale l) (gadd H x (gneg H y))) (gadd H ((scale l) x) (gneg H ((scale l) y)))
+        (group_hom_sub H H (r. ((scale l) r)) (r. s. ((((fst vs) l) r) s)) x y)))) ;
+Schema eigenspace_scale (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (vs : (VectorLaws H K scale))
+    (T : (Map H H)) (Tl : (LinearOperator H K scale T)) (l : (el K)) (x : (el H)) (e : ((Eigenspace H K scale T l) x))
+    (c : (el K))
+    : ((Eigenspace H K scale T l) ((scale c) x)) :=
+  (eq_trans (el H) (T ((scale c) x)) ((scale c) (T x)) ((scale l) ((scale c) x))
+    (((snd Tl) c) x)
+    (eq_trans (el H) ((scale c) (T x)) ((scale c) ((scale l) x)) ((scale l) ((scale c) x))
+      (eq_map (el H) (el H) (t. ((scale c) t)) (T x) ((scale l) x) e)
+      ((((snd vs) c) l) x))) ;
+Schema eigenspace_invariant (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (T : (Map H H)) (S : (Map H H))
+    (Sh : (Homogeneous H K scale S)) (c : (Commute H S T)) (l : (el K)) (x : (el H)) (e : ((Eigenspace H K scale T l) x))
+    : ((Eigenspace H K scale T l) (S x)) :=
+  (eq_trans (el H) (T (S x)) (S (T x)) ((scale l) (S x))
+    (eq_sym (el H) (S (T x)) (T (S x)) (c x))
+    (eq_trans (el H) (S (T x)) (S ((scale l) x)) ((scale l) (S x))
+      (eq_map (el H) (el H) (t. (S t)) (T x) ((scale l) x) e)
+      ((Sh l) x))) ;
+
+# the adjoint of an operator is homogeneous
+Schema adjoint_homogeneous (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (S : (Map H H)) (T : (Map H H))
+    (ST : (Adjoint H K g S T))
+    : (Homogeneous H K scale S) :=
+  (represented_homogeneous H K conj scale mul g ip (fn (x : (el H)) => (fn (y : (el H)) => ((g x) (T y)))) (fn (c : (el K)) => (fn (x : (el H)) => (fn (y : (el H)) => ((((fst (snd (snd ip))) c) x) (T y))))) S ST) ;
+
+# T x = l x gives T* x = conj(l) x if T is normal: w = T* x - conj(l) x is in the eigenspace of T too, and orthogonal to itself.
+Schema normal_eigenvector (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (sp : (InnerSpace H K conj scale mul g)) (S : (Map H H)) (T : (Map H H))
+    (Tl : (LinearOperator H K scale T)) (n : (Normal H K g S T)) (l : (el K)) (x : (el H))
+    (e : ((Eigenspace H K scale T l) x))
+    : ((Eigenspace H K scale S (conj l)) x) :=
+  (group_sub_zero H (S x) ((scale (conj l)) x)
+    (((snd (snd (snd (snd (snd (snd (snd sp))))))) (gadd H (S x) (gneg H ((scale (conj l)) x))))
+      (eq_trans (el K) ((g (gadd H (S x) (gneg H ((scale (conj l)) x)))) (gadd H (S x) (gneg H ((scale (conj l)) x)))) (gadd K ((g (S x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))) (gneg K ((g ((scale (conj l)) x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))))) (gzero K)
+        (group_hom_sub H K (r. ((g r) (gadd H (S x) (gneg H ((scale (conj l)) x))))) (r. s. ((((fst (snd (snd sp))) r) s) (gadd H (S x) (gneg H ((scale (conj l)) x))))) (S x) ((scale (conj l)) x))
+        (eq_trans (el K) (gadd K ((g (S x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))) (gneg K ((g ((scale (conj l)) x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))))) (gadd K ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x))))) (gneg K ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x))))))) (gzero K)
+          (group_add_eq K ((g (S x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))) ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x))))) (gneg K ((g ((scale (conj l)) x)) (gadd H (S x) (gneg H ((scale (conj l)) x))))) (gneg K ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x))))))
+            (eq_trans (el K) ((g (S x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))) ((g x) (T (gadd H (S x) (gneg H ((scale (conj l)) x))))) ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x)))))
+              (((fst n) x) (gadd H (S x) (gneg H ((scale (conj l)) x))))
+              (eq_trans (el K) ((g x) (T (gadd H (S x) (gneg H ((scale (conj l)) x))))) ((g x) ((scale l) (gadd H (S x) (gneg H ((scale (conj l)) x))))) ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x)))))
+                (eq_map (el H) (el K) (t. ((g x) t)) (T (gadd H (S x) (gneg H ((scale (conj l)) x)))) ((scale l) (gadd H (S x) (gneg H ((scale (conj l)) x))))
+                  (eigenspace_sub H K scale (fst (snd sp)) T Tl l (S x) ((scale (conj l)) x) (eigenspace_invariant H K scale T S (adjoint_homogeneous H K conj scale mul g (snd (snd sp)) S T (fst n)) (snd n) l x e) (eigenspace_scale H K scale (fst (snd sp)) T Tl l x e (conj l))))
+                ((((fst (snd (snd (snd (snd (snd sp)))))) l) x) (gadd H (S x) (gneg H ((scale (conj l)) x))))))
+            (eq_map (el K) (el K) (t. (gneg K t)) ((g ((scale (conj l)) x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))) ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x)))))
+              (eq_trans (el K) ((g ((scale (conj l)) x)) (gadd H (S x) (gneg H ((scale (conj l)) x)))) ((mul (conj (conj l))) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x))))) ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x)))))
+                ((((fst (snd (snd (snd (snd sp))))) (conj l)) x) (gadd H (S x) (gneg H ((scale (conj l)) x))))
+                (eq_map (el K) (el K) (t. ((mul t) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x)))))) (conj (conj l)) l
+                  ((fst (fst sp)) l)))))
+          (group_neg_right K ((mul l) ((g x) (gadd H (S x) (gneg H ((scale (conj l)) x)))))))))) ;
+
+# Eigenspaces of a normal operator to different eigenvalues are orthogonal.
+Schema normal_eigenspaces_orthogonal (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (sp : (InnerSpace H K conj scale mul g)) (S : (Map H H)) (T : (Map H H))
+    (Tl : (LinearOperator H K scale T)) (n : (Normal H K g S T)) (l : (el K)) (m : (el K)) (ne : (Not (Id (el K) l m)))
+    : (Orthogonal H K g (Eigenspace H K scale T l) (Eigenspace H K scale T m)) :=
+  (fn (x : (el H)) => (fn (y : (el H)) => (fn (e : ((Eigenspace H K scale T l) x)) => (fn (d : ((Eigenspace H K scale T m) y)) =>
+    (or_elim (Id (el K) l m) (Id (el K) ((g x) y) (gzero K)) (Id (el K) ((g x) y) (gzero K))
+      (h. (false_elim (Id (el K) ((g x) y) (gzero K)) (ne h)))
+      (h. h)
+      (((((snd (fst sp)) l) m) ((g x) y))
+        (eq_trans (el K) ((mul l) ((g x) y)) ((mul (conj (conj l))) ((g x) y)) ((mul m) ((g x) y))
+          (eq_map (el K) (el K) (t. ((mul t) ((g x) y))) l (conj (conj l)) (eq_sym (el K) (conj (conj l)) l ((fst (fst sp)) l)))
+          (eq_trans (el K) ((mul (conj (conj l))) ((g x) y)) ((g ((scale (conj l)) x)) y) ((mul m) ((g x) y))
+            (eq_sym (el K) ((g ((scale (conj l)) x)) y) ((mul (conj (conj l))) ((g x) y))
+              ((((fst (snd (snd (snd (snd sp))))) (conj l)) x) y))
+            (eq_trans (el K) ((g ((scale (conj l)) x)) y) ((g (S x)) y) ((mul m) ((g x) y))
+              (eq_sym (el K) ((g (S x)) y) ((g ((scale (conj l)) x)) y)
+                (eq_map (el H) (el K) (t. ((g t) y)) (S x) ((scale (conj l)) x)
+                  (normal_eigenvector H K conj scale mul g sp S T Tl n l x e)))
+              (eq_trans (el K) ((g (S x)) y) ((g x) (T y)) ((mul m) ((g x) y))
+                (((fst n) x) y)
+                (eq_trans (el K) ((g x) (T y)) ((g x) ((scale m) y)) ((mul m) ((g x) y))
+                  (eq_map (el H) (el K) (t. ((g x) t)) (T y) ((scale m) y) d)
+                  ((((fst (snd (snd (snd (snd (snd sp)))))) m) x) y)))))))))))) ;
+
+# In particular those of a symmetric operator.
+Schema symmetric_eigenspaces_orthogonal (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (sp : (InnerSpace H K conj scale mul g)) (T : (Map H H))
+    (Tl : (LinearOperator H K scale T)) (Ts : (Symmetric H K g T)) (l : (el K)) (m : (el K)) (ne : (Not (Id (el K) l m)))
+    : (Orthogonal H K g (Eigenspace H K scale T l) (Eigenspace H K scale T m)) :=
+  (normal_eigenspaces_orthogonal H K conj scale mul g sp T T Tl (pair (h. (Commute H T T)) Ts (fn (x : (el H)) => (refl (T (T x))))) l m ne) ;
+
+# If |T x| = |x| for an eigenvector x to l, then conj(l) l = 1.
+Schema isometry_eigenvalue (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (one : (el K)) (u : (UnitLaws K mul one)) (g : (Form H K)) (sp : (InnerSpace H K conj scale mul g))
+    (T : (Map H H)) (l : (el K)) (x : (el H)) (e : (Eigenvector H K scale T l x)) (k : (KeepsNorms H H K g g T))
+    : (Id (el K) ((mul (conj l)) l) one) :=
+  (or_elim (Id (el K) ((mul (conj l)) l) one) (Id (el K) ((g x) x) (gzero K)) (Id (el K) ((mul (conj l)) l) one)
+    (h. h)
+    (h. (false_elim (Id (el K) ((mul (conj l)) l) one) ((snd e) (((snd (snd (snd (snd (snd (snd (snd sp))))))) x) h))))
+    (((((snd (fst sp)) ((mul (conj l)) l)) one) ((g x) x))
+      (eq_trans (el K) ((mul ((mul (conj l)) l)) ((g x) x)) ((mul (conj l)) ((mul l) ((g x) x))) ((mul one) ((g x) x))
+        ((((fst u) (conj l)) l) ((g x) x))
+        (eq_trans (el K) ((mul (conj l)) ((mul l) ((g x) x))) ((mul (conj l)) ((g x) ((scale l) x))) ((mul one) ((g x) x))
+          (eq_map (el K) (el K) (t. ((mul (conj l)) t)) ((mul l) ((g x) x)) ((g x) ((scale l) x))
+            (eq_sym (el K) ((g x) ((scale l) x)) ((mul l) ((g x) x)) ((((fst (snd (snd (snd (snd (snd sp)))))) l) x) x)))
+          (eq_trans (el K) ((mul (conj l)) ((g x) ((scale l) x))) ((g ((scale l) x)) ((scale l) x)) ((mul one) ((g x) x))
+            (eq_sym (el K) ((g ((scale l) x)) ((scale l) x)) ((mul (conj l)) ((g x) ((scale l) x)))
+              ((((fst (snd (snd (snd (snd sp))))) l) x) ((scale l) x)))
+            (eq_trans (el K) ((g ((scale l) x)) ((scale l) x)) ((g (T x)) ((scale l) x)) ((mul one) ((g x) x))
+              (eq_sym (el K) ((g (T x)) ((scale l) x)) ((g ((scale l) x)) ((scale l) x))
+                (eq_map (el H) (el K) (t. ((g t) ((scale l) x))) (T x) ((scale l) x) (fst e)))
+              (eq_trans (el K) ((g (T x)) ((scale l) x)) ((g (T x)) (T x)) ((mul one) ((g x) x))
+                (eq_sym (el K) ((g (T x)) (T x)) ((g (T x)) ((scale l) x))
+                  (eq_map (el H) (el K) (t. ((g (T x)) t)) (T x) ((scale l) x) (fst e)))
+                (eq_trans (el K) ((g (T x)) (T x)) ((g x) x) ((mul one) ((g x) x))
+                  (k x)
+                  (eq_sym (el K) ((mul one) ((g x) x)) ((g x) x) ((snd u) ((g x) x))))))))))) ;
+
+# x is in the eigenspace of T to l if and only if it is orthogonal to the range of T* - conj(l).
+Schema eigenvector_orthogonal_to_range (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (S : (Map H H)) (T : (Map H H))
+    (ST : (Adjoint H K g S T)) (l : (el K)) (x : (el H)) (e : ((Eigenspace H K scale T l) x))
+    : (OrthogonalToRange H K g x (Shift H K scale S (conj l))) :=
+  (fn (y : (el H)) =>
+    (eq_trans (el K) ((g x) (gadd H (S y) (gneg H ((scale (conj l)) y)))) (gadd K ((g x) (S y)) (gneg K ((g x) ((scale (conj l)) y)))) (gzero K)
+      (group_hom_sub H K (r. ((g x) r)) (r. s. ((((fst (snd ip)) x) r) s)) (S y) ((scale (conj l)) y))
+      (eq_trans (el K) (gadd K ((g x) (S y)) (gneg K ((g x) ((scale (conj l)) y)))) (gadd K ((mul (conj l)) ((g x) y)) (gneg K ((mul (conj l)) ((g x) y)))) (gzero K)
+        (group_add_eq K ((g x) (S y)) ((mul (conj l)) ((g x) y)) (gneg K ((g x) ((scale (conj l)) y))) (gneg K ((mul (conj l)) ((g x) y)))
+          (eq_trans (el K) ((g x) (S y)) ((g (T x)) y) ((mul (conj l)) ((g x) y))
+            (eq_sym (el K) ((g (T x)) y) ((g x) (S y))
+              (((adjoint_symmetric H K conj g (fst (snd (snd (snd (snd ip))))) S T ST) x) y))
+            (eq_trans (el K) ((g (T x)) y) ((g ((scale l) x)) y) ((mul (conj l)) ((g x) y))
+              (eq_map (el H) (el K) (t. ((g t) y)) (T x) ((scale l) x) e)
+              ((((fst (snd (snd ip))) l) x) y)))
+          (eq_map (el K) (el K) (t. (gneg K t)) ((g x) ((scale (conj l)) y)) ((mul (conj l)) ((g x) y))
+            ((((fst (snd (snd (snd ip)))) (conj l)) x) y)))
+        (group_neg_right K ((mul (conj l)) ((g x) y)))))) ;
+Schema orthogonal_to_range_eigenvector (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (S : (Map H H)) (T : (Map H H))
+    (ST : (Adjoint H K g S T)) (l : (el K)) (x : (el H)) (o : (OrthogonalToRange H K g x (Shift H K scale S (conj l))))
+    : ((Eigenspace H K scale T l) x) :=
+  (inner_product_separates H K (r. s. ((g r) s)) (r. s. m. ((((fst ip) r) s) m)) (r. h. (((snd (snd (snd (snd (snd ip))))) r) h)) (T x) ((scale l) x)
+    (w.
+      (eq_trans (el K) ((g (T x)) w) ((g x) (S w)) ((g ((scale l) x)) w)
+        (((adjoint_symmetric H K conj g (fst (snd (snd (snd (snd ip))))) S T ST) x) w)
+        (eq_trans (el K) ((g x) (S w)) ((g x) ((scale (conj l)) w)) ((g ((scale l) x)) w)
+          (group_sub_zero K ((g x) (S w)) ((g x) ((scale (conj l)) w))
+            (eq_trans (el K) (gadd K ((g x) (S w)) (gneg K ((g x) ((scale (conj l)) w)))) ((g x) (gadd H (S w) (gneg H ((scale (conj l)) w)))) (gzero K)
+              (eq_sym (el K) ((g x) (gadd H (S w) (gneg H ((scale (conj l)) w)))) (gadd K ((g x) (S w)) (gneg K ((g x) ((scale (conj l)) w))))
+                (group_hom_sub H K (r. ((g x) r)) (r. s. ((((fst (snd ip)) x) r) s)) (S w) ((scale (conj l)) w)))
+              (o w)))
+          (eq_trans (el K) ((g x) ((scale (conj l)) w)) ((mul (conj l)) ((g x) w)) ((g ((scale l) x)) w)
+            ((((fst (snd (snd (snd ip)))) (conj l)) x) w)
+            (eq_sym (el K) ((g ((scale l) x)) w) ((mul (conj l)) ((g x) w)) ((((fst (snd (snd ip))) l) x) w))))))) ;

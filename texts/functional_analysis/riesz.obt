@@ -1,0 +1,125 @@
+# texts/functional_analysis/riesz.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), the
+# algebra of the representation theorem of Frechet and Riesz (Theorem 7.3.1) and of Proposition 7.4.2: a linear functional f
+# is x -> <y, x> with y = conj(r f(z)) z, if z is orthogonal to the kernel of f and r <z, z> = 1; and an operator T that
+# represents a form B, B(x, y) = <T x, y>, is linear in x where B is conjugate linear.
+#
+# Not proved: that such a z exists, which needs completeness (Theorem 7.2.4) and f not 0; anything about norms or
+# continuity. How to read the parameters:
+#   H, K          the vector space and the scalars, as abelian groups; scale, mul the multiplications of K on H and on K
+#   conj, one     complex conjugation and the number 1
+#   InnerProduct  the laws of Definition 7.1.1 and Exercise 7.1.2 without positivity
+#   r             the inverse of <z, z>
+use "complement.obt";
+
+abbrevFm LinearFunctional (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (mul : (Scaling K K)) (f : (Map H K)) :=
+  (And (a : (Additive H K f)) * (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Id (el K) (f ((scale c) x)) ((mul c) (f x)))))) ;
+abbrevTerm Kernel (H : AbelianGroup) (K : AbelianGroup) (f : (Map H K)) : (Subset H) := (fn (x : (el H)) => (Id (el K) (f x) (gzero K))) ;
+# z is orthogonal to the kernel of f, and r is the inverse of <z, z>
+abbrevFm KernelNormal (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (f : (Map H K)) (z : (el H)) := ((Perp H K g (Kernel H K f)) z) ;
+abbrevFm UnitNormal (H : AbelianGroup) (K : AbelianGroup) (mul : (Scaling K K)) (one : (el K)) (g : (Form H K)) (f : (Map H K)) (r : (el K)) (z : (el H)) :=
+  (And (p : (KernelNormal H K g f z)) * (Id (el K) ((mul r) ((g z) z)) one)) ;
+abbrevTerm RieszVector (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K)) (f : (Map H K)) (r : (el K)) (z : (el H)) : (el H) :=
+  ((scale (conj ((mul r) (f z)))) z) ;
+# f x = <y, x> for all x
+abbrevFm Represents (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (y : (el H)) (f : (Map H K)) :=
+  (Forall (x : (el H)) -> (Id (el K) (f x) ((g y) x))) ;
+abbrevFm Commutative (K : AbelianGroup) (mul : (Scaling K K)) :=
+  (Forall (a : (el K)) -> (Forall (b : (el K)) -> (Id (el K) ((mul a) b) ((mul b) a)))) ;
+abbrevFm ConjugateLaws (K : AbelianGroup) (conj : (Map K K)) (mul : (Scaling K K)) (one : (el K)) :=
+  (And (i : (Involution K conj)) * (And (c : (Commutative K mul)) * (UnitLaws K mul one))) ;
+
+# f(x) z - f(z) x is in the kernel of f, so f(x) <z, z> = f(z) <z, x>.
+Schema riesz_ratio (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (mc : (Commutative K mul)) (f : (Map H K))
+    (fl : (LinearFunctional H K scale mul f)) (z : (el H)) (p : (KernelNormal H K g f z)) (x : (el H))
+    : (Id (el K) ((mul (f x)) ((g z) z)) ((mul (f z)) ((g z) x))) :=
+  (group_sub_zero K ((mul (f x)) ((g z) z)) ((mul (f z)) ((g z) x))
+    (eq_trans (el K) (gadd K ((mul (f x)) ((g z) z)) (gneg K ((mul (f z)) ((g z) x)))) ((g z) (gadd H ((scale (f x)) z) (gneg H ((scale (f z)) x)))) (gzero K)
+      (eq_sym (el K) ((g z) (gadd H ((scale (f x)) z) (gneg H ((scale (f z)) x)))) (gadd K ((mul (f x)) ((g z) z)) (gneg K ((mul (f z)) ((g z) x))))
+        (eq_trans (el K) ((g z) (gadd H ((scale (f x)) z) (gneg H ((scale (f z)) x)))) (gadd K ((g z) ((scale (f x)) z)) (gneg K ((g z) ((scale (f z)) x)))) (gadd K ((mul (f x)) ((g z) z)) (gneg K ((mul (f z)) ((g z) x))))
+          (group_hom_sub H K (r. ((g z) r)) (r. s. ((((fst (snd ip)) z) r) s)) ((scale (f x)) z) ((scale (f z)) x))
+          (group_add_eq K ((g z) ((scale (f x)) z)) ((mul (f x)) ((g z) z)) (gneg K ((g z) ((scale (f z)) x))) (gneg K ((mul (f z)) ((g z) x)))
+            ((((fst (snd (snd (snd ip)))) (f x)) z) z)
+            (eq_map (el K) (el K) (t. (gneg K t)) ((g z) ((scale (f z)) x)) ((mul (f z)) ((g z) x))
+              ((((fst (snd (snd (snd ip)))) (f z)) z) x)))))
+      ((p (gadd H ((scale (f x)) z) (gneg H ((scale (f z)) x))))
+        (eq_trans (el K) (f (gadd H ((scale (f x)) z) (gneg H ((scale (f z)) x)))) (gadd K (f ((scale (f x)) z)) (gneg K (f ((scale (f z)) x)))) (gzero K)
+          (group_hom_sub H K (r. (f r)) (r. s. (((fst fl) r) s)) ((scale (f x)) z) ((scale (f z)) x))
+          (eq_trans (el K) (gadd K (f ((scale (f x)) z)) (gneg K (f ((scale (f z)) x)))) (gadd K ((mul (f z)) (f x)) (gneg K ((mul (f z)) (f x)))) (gzero K)
+            (group_add_eq K (f ((scale (f x)) z)) ((mul (f z)) (f x)) (gneg K (f ((scale (f z)) x))) (gneg K ((mul (f z)) (f x)))
+              (eq_trans (el K) (f ((scale (f x)) z)) ((mul (f x)) (f z)) ((mul (f z)) (f x))
+                (((snd fl) (f x)) z)
+                ((mc (f x)) (f z)))
+              (eq_map (el K) (el K) (t. (gneg K t)) (f ((scale (f z)) x)) ((mul (f z)) (f x)) (((snd fl) (f z)) x)))
+            (group_neg_right K ((mul (f z)) (f x)))))))) ;
+
+# Theorem 7.3.1: f(x) = <conj(r f(z)) z, x>
+Schema riesz_representation (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (one : (el K)) (kl : (ConjugateLaws K conj mul one)) (g : (Form H K))
+    (ip : (InnerProduct H K conj scale mul g)) (f : (Map H K)) (fl : (LinearFunctional H K scale mul f)) (r : (el K))
+    (z : (el H)) (n : (UnitNormal H K mul one g f r z))
+    : (Represents H K g (RieszVector H K conj scale mul f r z) f) :=
+  (fn (x : (el H)) =>
+    (eq_trans (el K) (f x) ((mul one) (f x)) ((g ((scale (conj ((mul r) (f z)))) z)) x)
+      (eq_sym (el K) ((mul one) (f x)) (f x) ((snd (snd (snd kl))) (f x)))
+      (eq_trans (el K) ((mul one) (f x)) ((mul ((mul r) ((g z) z))) (f x)) ((g ((scale (conj ((mul r) (f z)))) z)) x)
+        (eq_map (el K) (el K) (t. ((mul t) (f x))) one ((mul r) ((g z) z)) (eq_sym (el K) ((mul r) ((g z) z)) one (snd n)))
+        (eq_trans (el K) ((mul ((mul r) ((g z) z))) (f x)) ((mul r) ((mul ((g z) z)) (f x))) ((g ((scale (conj ((mul r) (f z)))) z)) x)
+          ((((fst (snd (snd kl))) r) ((g z) z)) (f x))
+          (eq_trans (el K) ((mul r) ((mul ((g z) z)) (f x))) ((mul r) ((mul (f x)) ((g z) z))) ((g ((scale (conj ((mul r) (f z)))) z)) x)
+            (eq_map (el K) (el K) (t. ((mul r) t)) ((mul ((g z) z)) (f x)) ((mul (f x)) ((g z) z)) (((fst (snd kl)) ((g z) z)) (f x)))
+            (eq_trans (el K) ((mul r) ((mul (f x)) ((g z) z))) ((mul r) ((mul (f z)) ((g z) x))) ((g ((scale (conj ((mul r) (f z)))) z)) x)
+              (eq_map (el K) (el K) (t. ((mul r) t)) ((mul (f x)) ((g z) z)) ((mul (f z)) ((g z) x))
+                (riesz_ratio H K conj scale mul g ip (fst (snd kl)) f fl z (fst n) x))
+              (eq_trans (el K) ((mul r) ((mul (f z)) ((g z) x))) ((mul ((mul r) (f z))) ((g z) x)) ((g ((scale (conj ((mul r) (f z)))) z)) x)
+                (eq_sym (el K) ((mul ((mul r) (f z))) ((g z) x)) ((mul r) ((mul (f z)) ((g z) x)))
+                  ((((fst (snd (snd kl))) r) (f z)) ((g z) x)))
+                (eq_trans (el K) ((mul ((mul r) (f z))) ((g z) x)) ((mul (conj (conj ((mul r) (f z))))) ((g z) x)) ((g ((scale (conj ((mul r) (f z)))) z)) x)
+                  (eq_map (el K) (el K) (t. ((mul t) ((g z) x))) ((mul r) (f z)) (conj (conj ((mul r) (f z))))
+                    (eq_sym (el K) (conj (conj ((mul r) (f z)))) ((mul r) (f z)) ((fst kl) ((mul r) (f z)))))
+                  (eq_sym (el K) ((g ((scale (conj ((mul r) (f z)))) z)) x) ((mul (conj (conj ((mul r) (f z))))) ((g z) x))
+                    ((((fst (snd (snd ip))) (conj ((mul r) (f z)))) z) x)))))))))) ;
+
+# and there is only one such y
+Schema riesz_unique (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (f : (Map H K)) (y : (el H)) (p : (Represents H K g y f))
+    (y' : (el H)) (q : (Represents H K g y' f))
+    : (Id (el H) y y') :=
+  (inner_product_separates H K (r. s. ((g r) s)) (r. s. m. ((((fst ip) r) s) m)) (r. h. (((snd (snd (snd (snd (snd ip))))) r) h)) y y'
+    (w. (eq_trans (el K) ((g y) w) (f w) ((g y') w) (eq_sym (el K) (f w) ((g y) w) (p w)) (q w)))) ;
+
+# Proposition 7.4.2: T with B(x, y) = <T x, y> is additive and homogeneous.
+Schema represented_additive (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (B : (Form H K))
+    (Bl : (AdditiveLeft H K B)) (T : (Map H H))
+    (TB : (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g (T x)) y) ((B x) y)))))
+    : (Additive H H T) :=
+  (fn (x : (el H)) => (fn (y : (el H)) =>
+    (inner_product_separates H K (r. s. ((g r) s)) (r. s. m. ((((fst ip) r) s) m)) (r. h. (((snd (snd (snd (snd (snd ip))))) r) h)) (T (gadd H x y)) (gadd H (T x) (T y))
+      (w.
+        (eq_trans (el K) ((g (T (gadd H x y))) w) ((B (gadd H x y)) w) ((g (gadd H (T x) (T y))) w)
+          ((TB (gadd H x y)) w)
+          (eq_trans (el K) ((B (gadd H x y)) w) (gadd K ((B x) w) ((B y) w)) ((g (gadd H (T x) (T y))) w)
+            (((Bl x) y) w)
+            (eq_trans (el K) (gadd K ((B x) w) ((B y) w)) (gadd K ((g (T x)) w) ((g (T y)) w)) ((g (gadd H (T x) (T y))) w)
+              (group_add_eq K ((B x) w) ((g (T x)) w) ((B y) w) ((g (T y)) w)
+                (eq_sym (el K) ((g (T x)) w) ((B x) w) ((TB x) w))
+                (eq_sym (el K) ((g (T y)) w) ((B y) w) ((TB y) w)))
+              (eq_sym (el K) ((g (gadd H (T x) (T y))) w) (gadd K ((g (T x)) w) ((g (T y)) w)) ((((fst ip) (T x)) (T y)) w))))))))) ;
+Schema represented_homogeneous (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (B : (Form H K))
+    (Bs : (ScalesLeft H K conj scale mul B)) (T : (Map H H))
+    (TB : (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g (T x)) y) ((B x) y)))))
+    : (Homogeneous H K scale T) :=
+  (fn (c : (el K)) => (fn (x : (el H)) =>
+    (inner_product_separates H K (r. s. ((g r) s)) (r. s. m. ((((fst ip) r) s) m)) (r. h. (((snd (snd (snd (snd (snd ip))))) r) h)) (T ((scale c) x)) ((scale c) (T x))
+      (w.
+        (eq_trans (el K) ((g (T ((scale c) x))) w) ((B ((scale c) x)) w) ((g ((scale c) (T x))) w)
+          ((TB ((scale c) x)) w)
+          (eq_trans (el K) ((B ((scale c) x)) w) ((mul (conj c)) ((B x) w)) ((g ((scale c) (T x))) w)
+            (((Bs c) x) w)
+            (eq_trans (el K) ((mul (conj c)) ((B x) w)) ((mul (conj c)) ((g (T x)) w)) ((g ((scale c) (T x))) w)
+              (eq_map (el K) (el K) (t. ((mul (conj c)) t)) ((B x) w) ((g (T x)) w)
+                (eq_sym (el K) ((g (T x)) w) ((B x) w) ((TB x) w)))
+              (eq_sym (el K) ((g ((scale c) (T x))) w) ((mul (conj c)) ((g (T x)) w)) ((((fst (snd (snd ip))) c) (T x)) w))))))))) ;

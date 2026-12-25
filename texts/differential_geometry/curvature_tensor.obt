@@ -1,0 +1,287 @@
+# texts/differential_geometry/curvature_tensor.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023), Proposition 3.1.7:
+# the symmetries (2), (3), (4) and (5) of the curvature tensor, from the rules of the Levi-Civita connection.
+#
+# The manifold, its vector fields and the connection are NOT formalised. What the proofs use of them are the premises
+# below, so this is the algebra of the proposition and not the proposition. How to read the parameters:
+#   F             the vector fields near p
+#   (nabla x y)   the covariant derivative of y in direction x
+#   (bracket x y) the Lie bracket of vector fields
+#   R             the smooth functions near p, as an abelian group
+#   (g u v)       the metric, a function
+#   (d x r)       the derivative of the function r in direction x
+# The curvature is nabla_x nabla_y z - nabla_y nabla_x z - nabla_[x,y] z, as in gauss_formula.obt; curvature_second_derivative
+# shows that it is the one of the notes, Definition 3.1.5. The notes compute in Riemannian normal coordinates at p and
+# extend by multilinearity. Here the fields are arbitrary and no coordinates occur. The symmetries are proved for fields; that
+# R(x, y) z at p depends only on the values of the fields at p is another statement (curvature_tensoriality.obt has its algebra).
+# Part (1), that R is trilinear, is in curvature_tensoriality.obt.
+use "gauss_formula.obt";
+use "curvature_symmetry.obt";
+
+abbrevTerm gsub (G : AbelianGroup) (a : (el G)) (b : (el G)) : (el G) := (gadd G a (gneg G b)) ;
+
+# ---- sums and differences ----
+
+# equal arguments give equal differences
+Schema group_sub_eq (G : AbelianGroup) (a : (el G)) (a' : (el G)) (b : (el G)) (b' : (el G))
+    (e : (Id (el G) a a')) (h : (Id (el G) b b'))
+    : (Id (el G) (gsub G a b) (gsub G a' b')) :=
+  (eq_map2 (el G) (el G) (el G) (u. v. (gsub G u v)) a a' b b' e h) ;
+
+# (a + b) - (c + d) = (a - c) + (b - d)
+Schema group_sum_sub (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G))
+    : (Id (el G) (gsub G (gadd G a b) (gadd G c d)) (gadd G (gsub G a c) (gsub G b d))) :=
+  (eq_trans (el G) (gsub G (gadd G a b) (gadd G c d)) (gadd G (gadd G a b) (gadd G (gneg G c) (gneg G d))) (gadd G (gsub G a c) (gsub G b d))
+    (eq_map (el G) (el G) (u. (gadd G (gadd G a b) u)) (gneg G (gadd G c d)) (gadd G (gneg G c) (gneg G d)) (group_neg_add G c d))
+    (group_medial G a b (gneg G c) (gneg G d))) ;
+
+# (a - b) - (c - d) = (a - c) - (b - d)
+Schema group_sub_sub (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G))
+    : (Id (el G) (gsub G (gsub G a b) (gsub G c d)) (gsub G (gsub G a c) (gsub G b d))) :=
+  (eq_trans (el G) (gsub G (gsub G a b) (gsub G c d)) (gadd G (gsub G a c) (gsub G (gneg G b) (gneg G d))) (gsub G (gsub G a c) (gsub G b d))
+    (group_sum_sub G a (gneg G b) c (gneg G d))
+    (eq_map (el G) (el G) (u. (gadd G (gsub G a c) u)) (gsub G (gneg G b) (gneg G d)) (gneg G (gsub G b d)) (eq_sym (el G) (gneg G (gsub G b d)) (gsub G (gneg G b) (gneg G d)) (group_neg_add G b (gneg G d))))) ;
+
+# (a + t) - (b + t) = a - b
+Schema group_sub_common (G : AbelianGroup) (a : (el G)) (b : (el G)) (t : (el G))
+    : (Id (el G) (gsub G (gadd G a t) (gadd G b t)) (gsub G a b)) :=
+  (eq_trans (el G) (gsub G (gadd G a t) (gadd G b t)) (gadd G (gsub G a b) (gsub G t t)) (gsub G a b)
+    (group_sum_sub G a t b t)
+    (eq_trans (el G) (gadd G (gsub G a b) (gsub G t t)) (gadd G (gsub G a b) (gzero G)) (gsub G a b)
+    (eq_map (el G) (el G) (u. (gadd G (gsub G a b) u)) (gsub G t t) (gzero G) (group_neg_right G t))
+    (group_zero_right G (gsub G a b)))) ;
+
+# (a + p) + (q + b) = (a + b) + (p + q)
+Schema group_cross (G : AbelianGroup) (a : (el G)) (p : (el G)) (q : (el G)) (b : (el G))
+    : (Id (el G) (gadd G (gadd G a p) (gadd G q b)) (gadd G (gadd G a b) (gadd G p q))) :=
+  (eq_trans (el G) (gadd G (gadd G a p) (gadd G q b)) (gadd G (gadd G a p) (gadd G b q)) (gadd G (gadd G a b) (gadd G p q))
+    (eq_map (el G) (el G) (u. (gadd G (gadd G a p) u)) (gadd G q b) (gadd G b q) (gcomm G q b))
+    (group_medial G a p b q)) ;
+
+# ((a + p) + (q + b)) - ((c + q) + (p + e)) = (a - c) + (b - e): the mixed terms p and q of two second derivatives cancel
+Schema group_cross_sub (G : AbelianGroup) (a : (el G)) (p : (el G)) (q : (el G)) (b : (el G)) (c : (el G)) (e : (el G))
+    : (Id (el G) (gsub G (gadd G (gadd G a p) (gadd G q b)) (gadd G (gadd G c q) (gadd G p e))) (gadd G (gsub G a c) (gsub G b e))) :=
+  (eq_trans (el G) (gsub G (gadd G (gadd G a p) (gadd G q b)) (gadd G (gadd G c q) (gadd G p e))) (gsub G (gadd G (gadd G a b) (gadd G p q)) (gadd G (gadd G c e) (gadd G p q))) (gadd G (gsub G a c) (gsub G b e))
+    (group_sub_eq G (gadd G (gadd G a p) (gadd G q b)) (gadd G (gadd G a b) (gadd G p q)) (gadd G (gadd G c q) (gadd G p e)) (gadd G (gadd G c e) (gadd G p q)) (group_cross G a p q b) (eq_trans (el G) (gadd G (gadd G c q) (gadd G p e)) (gadd G (gadd G c e) (gadd G q p)) (gadd G (gadd G c e) (gadd G p q))
+      (group_cross G c q p e)
+      (eq_map (el G) (el G) (u. (gadd G (gadd G c e) u)) (gadd G q p) (gadd G p q) (gcomm G q p))))
+    (eq_trans (el G) (gsub G (gadd G (gadd G a b) (gadd G p q)) (gadd G (gadd G c e) (gadd G p q))) (gsub G (gadd G a b) (gadd G c e)) (gadd G (gsub G a c) (gsub G b e))
+    (group_sub_common G (gadd G a b) (gadd G c e) (gadd G p q))
+    (group_sum_sub G a b c e))) ;
+
+# a + b = 0 gives a = -b
+Schema group_sum_zero (G : AbelianGroup) (a : (el G)) (b : (el G)) (e : (Id (el G) (gadd G a b) (gzero G)))
+    : (Id (el G) a (gneg G b)) :=
+  (group_cancel_right G a (gneg G b) b (eq_trans (el G) (gadd G a b) (gzero G) (gadd G (gneg G b) b) e (eq_sym (el G) (gadd G (gneg G b) b) (gzero G) (gneg_left G b)))) ;
+
+abbrevTerm sum3 (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) : (el G) := (gadd G (gadd G a b) c) ;
+
+Schema sum3_eq (G : AbelianGroup) (a1 : (el G)) (a2 : (el G)) (a3 : (el G)) (b1 : (el G)) (b2 : (el G)) (b3 : (el G))
+    (e1 : (Id (el G) a1 b1)) (e2 : (Id (el G) a2 b2)) (e3 : (Id (el G) a3 b3))
+    : (Id (el G) (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) :=
+  (group_add_eq G (gadd G a1 a2) (gadd G b1 b2) a3 b3 (group_add_eq G a1 b1 a2 b2 e1 e2) e3) ;
+
+# the sum of the differences is the difference of the sums
+Schema sum3_sub (G : AbelianGroup) (a1 : (el G)) (a2 : (el G)) (a3 : (el G)) (b1 : (el G)) (b2 : (el G)) (b3 : (el G))
+    : (Id (el G) (sum3 G (gsub G a1 b1) (gsub G a2 b2) (gsub G a3 b3)) (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3))) :=
+  (eq_sym (el G) (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (sum3 G (gsub G a1 b1) (gsub G a2 b2) (gsub G a3 b3)) (eq_trans (el G) (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (gadd G (gsub G (gadd G a1 a2) (gadd G b1 b2)) (gsub G a3 b3)) (sum3 G (gsub G a1 b1) (gsub G a2 b2) (gsub G a3 b3))
+    (group_sum_sub G (gadd G a1 a2) a3 (gadd G b1 b2) b3)
+    (eq_map (el G) (el G) (u. (gadd G u (gsub G a3 b3))) (gsub G (gadd G a1 a2) (gadd G b1 b2)) (gadd G (gsub G a1 b1) (gsub G a2 b2)) (group_sum_sub G a1 a2 b1 b2)))) ;
+
+# a + b + c = c + a + b
+Schema sum3_rotate (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G))
+    : (Id (el G) (sum3 G a b c) (sum3 G c a b)) :=
+  (eq_trans (el G) (sum3 G a b c) (gadd G c (gadd G a b)) (sum3 G c a b)
+    (gcomm G (gadd G a b) c)
+    (eq_sym (el G) (sum3 G c a b) (gadd G c (gadd G a b)) (gassoc G c a b))) ;
+
+# (a1 - b1 - c1) + (a2 - b2 - c2) + (a3 - b3 - c3) = (a1 + a2 + a3) - (b1 + b2 + b3) - (c1 + c2 + c3)
+Schema sum3_triple (G : AbelianGroup) (a1 : (el G)) (a2 : (el G)) (a3 : (el G)) (b1 : (el G)) (b2 : (el G)) (b3 : (el G)) (c1 : (el G)) (c2 : (el G)) (c3 : (el G))
+    : (Id (el G) (sum3 G (gsub G (gsub G a1 b1) c1) (gsub G (gsub G a2 b2) c2) (gsub G (gsub G a3 b3) c3)) (gsub G (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (sum3 G c1 c2 c3))) :=
+  (eq_trans (el G) (sum3 G (gsub G (gsub G a1 b1) c1) (gsub G (gsub G a2 b2) c2) (gsub G (gsub G a3 b3) c3)) (gsub G (sum3 G (gsub G a1 b1) (gsub G a2 b2) (gsub G a3 b3)) (sum3 G c1 c2 c3)) (gsub G (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (sum3 G c1 c2 c3))
+      (sum3_sub G (gsub G a1 b1) (gsub G a2 b2) (gsub G a3 b3) c1 c2 c3)
+      (eq_map (el G) (el G) (u. (gsub G u (sum3 G c1 c2 c3))) (sum3 G (gsub G a1 b1) (gsub G a2 b2) (gsub G a3 b3)) (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (sum3_sub G a1 a2 a3 b1 b2 b3))) ;
+
+# the b_i and the c_i may be exchanged between the summands
+Schema sum3_exchange (G : AbelianGroup) (a1 : (el G)) (a2 : (el G)) (a3 : (el G)) (b1 : (el G)) (b2 : (el G)) (b3 : (el G)) (c1 : (el G)) (c2 : (el G)) (c3 : (el G))
+    : (Id (el G) (sum3 G (gsub G (gsub G a1 b1) c1) (gsub G (gsub G a2 b2) c2) (gsub G (gsub G a3 b3) c3)) (sum3 G (gsub G (gsub G a1 b3) c2) (gsub G (gsub G a2 b1) c3) (gsub G (gsub G a3 b2) c1))) :=
+  (eq_trans (el G) (sum3 G (gsub G (gsub G a1 b1) c1) (gsub G (gsub G a2 b2) c2) (gsub G (gsub G a3 b3) c3)) (gsub G (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (sum3 G c1 c2 c3)) (sum3 G (gsub G (gsub G a1 b3) c2) (gsub G (gsub G a2 b1) c3) (gsub G (gsub G a3 b2) c1))
+    (sum3_triple G a1 a2 a3 b1 b2 b3 c1 c2 c3)
+    (eq_trans (el G) (gsub G (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (sum3 G c1 c2 c3)) (gsub G (gsub G (sum3 G a1 a2 a3) (sum3 G b3 b1 b2)) (sum3 G c2 c3 c1)) (sum3 G (gsub G (gsub G a1 b3) c2) (gsub G (gsub G a2 b1) c3) (gsub G (gsub G a3 b2) c1))
+    (group_sub_eq G (gsub G (sum3 G a1 a2 a3) (sum3 G b1 b2 b3)) (gsub G (sum3 G a1 a2 a3) (sum3 G b3 b1 b2)) (sum3 G c1 c2 c3) (sum3 G c2 c3 c1) (eq_map (el G) (el G) (u. (gsub G (sum3 G a1 a2 a3) u)) (sum3 G b1 b2 b3) (sum3 G b3 b1 b2) (sum3_rotate G b1 b2 b3)) (eq_sym (el G) (sum3 G c2 c3 c1) (sum3 G c1 c2 c3) (sum3_rotate G c2 c3 c1)))
+    (eq_sym (el G) (sum3 G (gsub G (gsub G a1 b3) c2) (gsub G (gsub G a2 b1) c3) (gsub G (gsub G a3 b2) c1)) (gsub G (gsub G (sum3 G a1 a2 a3) (sum3 G b3 b1 b2)) (sum3 G c2 c3 c1)) (sum3_triple G a1 a2 a3 b3 b1 b2 c2 c3 c1)))) ;
+
+# ---- the premises ----
+
+# an operation is additive in its first or in its second argument
+abbrevFm AddLeft (F : AbelianGroup) (R : AbelianGroup) (op(x : (el F)) (y : (el R)) : (el R)) :=
+  (Forall (x : (el F)) -> (Forall (x' : (el F)) -> (Forall (y : (el R)) -> (Id (el R) (op (gadd F x x') y) (gadd R (op x y) (op x' y)))))) ;
+abbrevFm AddRight (F : AbelianGroup) (R : AbelianGroup) (op(x : (el F)) (y : (el R)) : (el R)) :=
+  (Forall (x : (el F)) -> (Forall (y : (el R)) -> (Forall (y' : (el R)) -> (Id (el R) (op x (gadd R y y')) (gadd R (op x y) (op x y')))))) ;
+# nabla_x y - nabla_y x = [x, y]
+abbrevFm TorsionFree (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F)) :=
+  (Forall (x : (el F)) -> (Forall (y : (el F)) -> (Id (el F) (gsub F (nabla x y) (nabla y x)) (bracket x y)))) ;
+# the Jacobi identity: [x, [y, z]] + [y, [z, x]] + [z, [x, y]] = 0
+abbrevFm Jacobi (F : AbelianGroup) (bracket(x : (el F)) (y : (el F)) : (el F)) :=
+  (Forall (x : (el F)) -> (Forall (y : (el F)) -> (Forall (z : (el F)) ->
+    (Id (el F) (sum3 F (bracket x (bracket y z)) (bracket y (bracket z x)) (bracket z (bracket x y))) (gzero F))))) ;
+# [x, y] r = x (y r) - y (x r): how the bracket acts on functions
+abbrevFm BracketActs (F : AbelianGroup) (R : AbelianGroup) (bracket(x : (el F)) (y : (el F)) : (el F)) (d(x : (el F)) (r : (el R)) : (el R)) :=
+  (Forall (x : (el F)) -> (Forall (y : (el F)) -> (Forall (r : (el R)) -> (Id (el R) (d (bracket x y) r) (gsub R (d x (d y r)) (d y (d x r))))))) ;
+abbrevFm FormSym (F : AbelianGroup) (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) :=
+  (Forall (u : (el F)) -> (Forall (v : (el F)) -> (Id (el R) (g u v) (g v u)))) ;
+abbrevFm FormAdd (F : AbelianGroup) (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) :=
+  (Forall (u : (el F)) -> (Forall (v : (el F)) -> (Forall (w : (el F)) -> (Id (el R) (g (gadd F u v) w) (gadd R (g u w) (g v w)))))) ;
+# x g(u, v) = g(nabla_x u, v) + g(u, nabla_x v)
+abbrevFm Metric (F : AbelianGroup) (R : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R)) :=
+  (Forall (x : (el F)) -> (Forall (u : (el F)) -> (Forall (v : (el F)) -> (Id (el R) (d x (g u v)) (gadd R (g (nabla x u) v) (g u (nabla x v))))))) ;
+
+# all of them together, for a connection and for a connection with a metric
+abbrevFm ConnectionRules (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F)) :=
+  (And (h : (AddLeft F F nabla)) * (And (h : (AddRight F F nabla)) * (And (h : (TorsionFree F nabla bracket)) * (Jacobi F bracket)))) ;
+abbrevFm MetricRules (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F)) (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R)) :=
+  (And (h : (FormSym F R g)) * (And (h : (FormAdd F R g)) * (And (h : (Metric F R nabla g d)) * (And (h : (AddRight F R d)) * (BracketActs F R bracket d))))) ;
+
+# ---- the curvature ----
+
+# Definition 3.1.1: the second covariant derivative
+abbrevTerm second (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (x : (el F)) (y : (el F)) (z : (el F)) : (el F) :=
+  (gsub F (nabla x (nabla y z)) (nabla (nabla x y) z)) ;
+
+# Definition 3.1.5: R(x, y) z is the difference of the second covariant derivatives in the directions x, y and y, x.
+Schema curvature_second_derivative (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (add_left : (AddLeft F F nabla)) (torsion : (TorsionFree F nabla bracket))
+    (x : (el F)) (y : (el F)) (z : (el F))
+    : (Id (el F) (gsub F (second F nabla x y z) (second F nabla y x z)) (curvature F F nabla bracket x y z)) :=
+  (eq_trans (el F) (gsub F (second F nabla x y z) (second F nabla y x z)) (gsub F (gsub F (nabla x (nabla y z)) (nabla y (nabla x z))) (gsub F (nabla (nabla x y) z) (nabla (nabla y x) z))) (curvature F F nabla bracket x y z)
+    (group_sub_sub F (nabla x (nabla y z)) (nabla (nabla x y) z) (nabla y (nabla x z)) (nabla (nabla y x) z))
+    (eq_map (el F) (el F) (u. (gsub F (gsub F (nabla x (nabla y z)) (nabla y (nabla x z))) u)) (gsub F (nabla (nabla x y) z) (nabla (nabla y x) z)) (nabla (bracket x y) z) (eq_trans (el F) (gsub F (nabla (nabla x y) z) (nabla (nabla y x) z)) (nabla (gsub F (nabla x y) (nabla y x)) z) (nabla (bracket x y) z)
+      (eq_sym (el F) (nabla (gsub F (nabla x y) (nabla y x)) z) (gsub F (nabla (nabla x y) z) (nabla (nabla y x) z)) (group_hom_sub F F (v. (nabla v z)) (v. v'. (((add_left v) v') z)) (nabla x y) (nabla y x)))
+      (eq_map (el F) (el F) (u. (nabla u z)) (gsub F (nabla x y) (nabla y x)) (bracket x y) ((torsion x) y))))) ;
+
+# Proposition 3.1.7 (2): R(x, y) z = -R(y, x) z
+Schema curvature_skew (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (add_left : (AddLeft F F nabla)) (torsion : (TorsionFree F nabla bracket))
+    (x : (el F)) (y : (el F)) (z : (el F))
+    : (Id (el F) (curvature F F nabla bracket x y z) (gneg F (curvature F F nabla bracket y x z))) :=
+  (eq_trans (el F) (curvature F F nabla bracket x y z) (gsub F (second F nabla x y z) (second F nabla y x z)) (gneg F (curvature F F nabla bracket y x z))
+    (eq_sym (el F) (gsub F (second F nabla x y z) (second F nabla y x z)) (curvature F F nabla bracket x y z) (curvature_second_derivative F nabla bracket add_left torsion x y z))
+    (eq_trans (el F) (gsub F (second F nabla x y z) (second F nabla y x z)) (gneg F (gsub F (second F nabla y x z) (second F nabla x y z))) (gneg F (curvature F F nabla bracket y x z))
+    (eq_sym (el F) (gneg F (gsub F (second F nabla y x z) (second F nabla x y z))) (gsub F (second F nabla x y z) (second F nabla y x z)) (group_neg_sub F (second F nabla y x z) (second F nabla x y z)))
+    (group_neg_eq F (gsub F (second F nabla y x z) (second F nabla x y z)) (curvature F F nabla bracket y x z) (curvature_second_derivative F nabla bracket add_left torsion y x z)))) ;
+
+# nabla_x nabla_y z - nabla_x nabla_z y - nabla_[y,z] x = [x, [y, z]]
+Schema double_bracket (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (add_right : (AddRight F F nabla)) (torsion : (TorsionFree F nabla bracket))
+    (x : (el F)) (y : (el F)) (z : (el F))
+    : (Id (el F) (gsub F (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (nabla (bracket y z) x)) (bracket x (bracket y z))) :=
+  (eq_trans (el F) (gsub F (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (nabla (bracket y z) x)) (gsub F (nabla x (bracket y z)) (nabla (bracket y z) x)) (bracket x (bracket y z))
+    (eq_map (el F) (el F) (u. (gsub F u (nabla (bracket y z) x))) (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (nabla x (bracket y z)) (eq_trans (el F) (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (nabla x (gsub F (nabla y z) (nabla z y))) (nabla x (bracket y z))
+      (eq_sym (el F) (nabla x (gsub F (nabla y z) (nabla z y))) (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (group_hom_sub F F (v. (nabla x v)) (v. v'. (((add_right x) v) v')) (nabla y z) (nabla z y)))
+      (eq_map (el F) (el F) (u. (nabla x u)) (gsub F (nabla y z) (nabla z y)) (bracket y z) ((torsion y) z))))
+    ((torsion x) (bracket y z))) ;
+
+# Proposition 3.1.7 (4), the first Bianchi identity: R(x, y) z + R(y, z) x + R(z, x) y = 0
+Schema first_bianchi (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (add_right : (AddRight F F nabla)) (torsion : (TorsionFree F nabla bracket)) (jacobi : (Jacobi F bracket))
+    (x : (el F)) (y : (el F)) (z : (el F))
+    : (Id (el F) (sum3 F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x) (curvature F F nabla bracket z x y)) (gzero F)) :=
+  (eq_trans (el F) (sum3 F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x) (curvature F F nabla bracket z x y)) (sum3 F (gsub F (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (nabla (bracket y z) x)) (gsub F (gsub F (nabla y (nabla z x)) (nabla y (nabla x z))) (nabla (bracket z x) y)) (gsub F (gsub F (nabla z (nabla x y)) (nabla z (nabla y x))) (nabla (bracket x y) z))) (gzero F)
+    (sum3_exchange F (nabla x (nabla y z)) (nabla y (nabla z x)) (nabla z (nabla x y)) (nabla y (nabla x z)) (nabla z (nabla y x)) (nabla x (nabla z y)) (nabla (bracket x y) z) (nabla (bracket y z) x) (nabla (bracket z x) y))
+    (eq_trans (el F) (sum3 F (gsub F (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (nabla (bracket y z) x)) (gsub F (gsub F (nabla y (nabla z x)) (nabla y (nabla x z))) (nabla (bracket z x) y)) (gsub F (gsub F (nabla z (nabla x y)) (nabla z (nabla y x))) (nabla (bracket x y) z))) (sum3 F (bracket x (bracket y z)) (bracket y (bracket z x)) (bracket z (bracket x y))) (gzero F)
+    (sum3_eq F (gsub F (gsub F (nabla x (nabla y z)) (nabla x (nabla z y))) (nabla (bracket y z) x)) (gsub F (gsub F (nabla y (nabla z x)) (nabla y (nabla x z))) (nabla (bracket z x) y)) (gsub F (gsub F (nabla z (nabla x y)) (nabla z (nabla y x))) (nabla (bracket x y) z)) (bracket x (bracket y z)) (bracket y (bracket z x)) (bracket z (bracket x y))
+      (double_bracket F nabla bracket add_right torsion x y z)
+      (double_bracket F nabla bracket add_right torsion y z x)
+      (double_bracket F nabla bracket add_right torsion z x y))
+    (((jacobi x) y) z))) ;
+
+# x (y g(z, w)), by the metric property used twice
+Schema metric_twice (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R))
+    (metric : (Metric F R nabla g d)) (d_add : (AddRight F R d))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (d x (d y (g z w))) (gadd R (gadd R (g (nabla x (nabla y z)) w) (g (nabla y z) (nabla x w))) (gadd R (g (nabla x z) (nabla y w)) (g z (nabla x (nabla y w)))))) :=
+  (eq_trans (el R) (d x (d y (g z w))) (d x (gadd R (g (nabla y z) w) (g z (nabla y w)))) (gadd R (gadd R (g (nabla x (nabla y z)) w) (g (nabla y z) (nabla x w))) (gadd R (g (nabla x z) (nabla y w)) (g z (nabla x (nabla y w)))))
+    (eq_map (el R) (el R) (u. (d x u)) (d y (g z w)) (gadd R (g (nabla y z) w) (g z (nabla y w))) (((metric y) z) w))
+    (eq_trans (el R) (d x (gadd R (g (nabla y z) w) (g z (nabla y w)))) (gadd R (d x (g (nabla y z) w)) (d x (g z (nabla y w)))) (gadd R (gadd R (g (nabla x (nabla y z)) w) (g (nabla y z) (nabla x w))) (gadd R (g (nabla x z) (nabla y w)) (g z (nabla x (nabla y w)))))
+    (((d_add x) (g (nabla y z) w)) (g z (nabla y w)))
+    (group_add_eq R (d x (g (nabla y z) w)) (gadd R (g (nabla x (nabla y z)) w) (g (nabla y z) (nabla x w))) (d x (g z (nabla y w))) (gadd R (g (nabla x z) (nabla y w)) (g z (nabla x (nabla y w)))) (((metric x) (nabla y z)) w) (((metric x) z) (nabla y w))))) ;
+
+# g(R(x, y) z, w), term by term
+Schema form_curvature (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R))
+    (g_add : (FormAdd F R g))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (g (curvature F F nabla bracket x y z) w) (gsub R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (g (nabla (bracket x y) z) w))) :=
+  (eq_trans (el R) (g (curvature F F nabla bracket x y z) w) (gsub R (g (gsub F (nabla x (nabla y z)) (nabla y (nabla x z))) w) (g (nabla (bracket x y) z) w)) (gsub R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (g (nabla (bracket x y) z) w))
+    (group_hom_sub F R (v. (g v w)) (v. v'. (((g_add v) v') w)) (gsub F (nabla x (nabla y z)) (nabla y (nabla x z))) (nabla (bracket x y) z))
+    (eq_map (el R) (el R) (u. (gsub R u (g (nabla (bracket x y) z) w))) (g (gsub F (nabla x (nabla y z)) (nabla y (nabla x z))) w) (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (group_hom_sub F R (v. (g v w)) (v. v'. (((g_add v) v') w)) (nabla x (nabla y z)) (nabla y (nabla x z))))) ;
+
+# x (y g(z, w)) - y (x g(z, w)) = [x, y] g(z, w), written with the connection
+Schema second_derivatives_commute (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R))
+    (metric : (Metric F R nabla g d)) (d_add : (AddRight F R d)) (acts : (BracketActs F R bracket d))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w))))) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))) :=
+  (eq_trans (el R) (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w))))) (gsub R (d x (d y (g z w))) (d y (d x (g z w)))) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))
+    (eq_sym (el R) (gsub R (d x (d y (g z w))) (d y (d x (g z w)))) (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w))))) (eq_trans (el R) (gsub R (d x (d y (g z w))) (d y (d x (g z w)))) (gsub R (gadd R (gadd R (g (nabla x (nabla y z)) w) (g (nabla y z) (nabla x w))) (gadd R (g (nabla x z) (nabla y w)) (g z (nabla x (nabla y w))))) (gadd R (gadd R (g (nabla y (nabla x z)) w) (g (nabla x z) (nabla y w))) (gadd R (g (nabla y z) (nabla x w)) (g z (nabla y (nabla x w)))))) (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))))
+      (group_sub_eq R (d x (d y (g z w))) (gadd R (gadd R (g (nabla x (nabla y z)) w) (g (nabla y z) (nabla x w))) (gadd R (g (nabla x z) (nabla y w)) (g z (nabla x (nabla y w))))) (d y (d x (g z w))) (gadd R (gadd R (g (nabla y (nabla x z)) w) (g (nabla x z) (nabla y w))) (gadd R (g (nabla y z) (nabla x w)) (g z (nabla y (nabla x w))))) (metric_twice F nabla bracket R g d metric d_add x y z w) (metric_twice F nabla bracket R g d metric d_add y x z w))
+      (group_cross_sub R (g (nabla x (nabla y z)) w) (g (nabla y z) (nabla x w)) (g (nabla x z) (nabla y w)) (g z (nabla x (nabla y w))) (g (nabla y (nabla x z)) w) (g z (nabla y (nabla x w))))))
+    (eq_trans (el R) (gsub R (d x (d y (g z w))) (d y (d x (g z w)))) (d (bracket x y) (g z w)) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))
+    (eq_sym (el R) (d (bracket x y) (g z w)) (gsub R (d x (d y (g z w))) (d y (d x (g z w)))) (((acts x) y) (g z w)))
+    (((metric (bracket x y)) z) w))) ;
+
+# Proposition 3.1.7 (3): g(R(x, y) z, w) = -g(R(x, y) w, z)
+Schema curvature_form_skew (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R))
+    (g_sym : (FormSym F R g)) (g_add : (FormAdd F R g)) (metric : (Metric F R nabla g d)) (d_add : (AddRight F R d)) (acts : (BracketActs F R bracket d))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (g (curvature F F nabla bracket x y z) w) (gneg R (g (curvature F F nabla bracket x y w) z))) :=
+  (group_sum_zero R (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket x y w) z)
+    (eq_trans (el R) (gadd R (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket x y w) z)) (gadd R (gsub R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (g (nabla (bracket x y) z) w)) (gsub R (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))) (g z (nabla (bracket x y) w)))) (gzero R)
+    (group_add_eq R (g (curvature F F nabla bracket x y z) w) (gsub R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (g (nabla (bracket x y) z) w)) (g (curvature F F nabla bracket x y w) z) (gsub R (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))) (g z (nabla (bracket x y) w))) (form_curvature F nabla bracket R g d g_add x y z w) (eq_trans (el R) (g (curvature F F nabla bracket x y w) z) (gsub R (gsub R (g (nabla x (nabla y w)) z) (g (nabla y (nabla x w)) z)) (g (nabla (bracket x y) w) z)) (gsub R (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))) (g z (nabla (bracket x y) w)))
+      (form_curvature F nabla bracket R g d g_add x y w z)
+      (group_sub_eq R (gsub R (g (nabla x (nabla y w)) z) (g (nabla y (nabla x w)) z)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))) (g (nabla (bracket x y) w) z) (g z (nabla (bracket x y) w)) (group_sub_eq R (g (nabla x (nabla y w)) z) (g z (nabla x (nabla y w))) (g (nabla y (nabla x w)) z) (g z (nabla y (nabla x w))) ((g_sym (nabla x (nabla y w))) z) ((g_sym (nabla y (nabla x w))) z)) ((g_sym (nabla (bracket x y) w)) z))))
+    (eq_trans (el R) (gadd R (gsub R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (g (nabla (bracket x y) z) w)) (gsub R (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))) (g z (nabla (bracket x y) w)))) (gsub R (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w))))) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))) (gzero R)
+    (eq_sym (el R) (gsub R (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w))))) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))) (gadd R (gsub R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (g (nabla (bracket x y) z) w)) (gsub R (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))) (g z (nabla (bracket x y) w)))) (group_sum_sub R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w)))) (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w))))
+    (eq_trans (el R) (gsub R (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w))))) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))) (gsub R (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w))) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))) (gzero R)
+    (eq_map (el R) (el R) (u. (gsub R u (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w))))) (gadd R (gsub R (g (nabla x (nabla y z)) w) (g (nabla y (nabla x z)) w)) (gsub R (g z (nabla x (nabla y w))) (g z (nabla y (nabla x w))))) (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w))) (second_derivatives_commute F nabla bracket R g d metric d_add acts x y z w))
+    (group_neg_right R (gadd R (g (nabla (bracket x y) z) w) (g z (nabla (bracket x y) w)))))))) ;
+
+# (4), multiplied by w
+Schema first_bianchi_form (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R))
+    (add_right : (AddRight F F nabla)) (torsion : (TorsionFree F nabla bracket)) (jacobi : (Jacobi F bracket)) (g_add : (FormAdd F R g))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (sum3 R (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket y z x) w) (g (curvature F F nabla bracket z x y) w)) (gzero R)) :=
+  (eq_trans (el R) (sum3 R (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket y z x) w) (g (curvature F F nabla bracket z x y) w)) (g (sum3 F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x) (curvature F F nabla bracket z x y)) w) (gzero R)
+    (eq_sym (el R) (g (sum3 F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x) (curvature F F nabla bracket z x y)) w) (sum3 R (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket y z x) w) (g (curvature F F nabla bracket z x y) w)) (eq_trans (el R) (g (sum3 F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x) (curvature F F nabla bracket z x y)) w) (gadd R (g (gadd F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x)) w) (g (curvature F F nabla bracket z x y) w)) (sum3 R (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket y z x) w) (g (curvature F F nabla bracket z x y) w))
+      (((g_add (gadd F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x))) (curvature F F nabla bracket z x y)) w)
+      (eq_map (el R) (el R) (u. (gadd R u (g (curvature F F nabla bracket z x y) w))) (g (gadd F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x)) w) (gadd R (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket y z x) w)) (((g_add (curvature F F nabla bracket x y z)) (curvature F F nabla bracket y z x)) w))))
+    (eq_trans (el R) (g (sum3 F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x) (curvature F F nabla bracket z x y)) w) (g (gzero F) w) (gzero R)
+    (eq_map (el F) (el R) (u. (g u w)) (sum3 F (curvature F F nabla bracket x y z) (curvature F F nabla bracket y z x) (curvature F F nabla bracket z x y)) (gzero F) (first_bianchi F nabla bracket add_right torsion jacobi x y z))
+    (group_hom_zero F R (v. (g v w)) (v. v'. (((g_add v) v') w))))) ;
+
+# (2), multiplied by w
+Schema curvature_skew_form (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R))
+    (add_left : (AddLeft F F nabla)) (torsion : (TorsionFree F nabla bracket)) (g_add : (FormAdd F R g))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (g (curvature F F nabla bracket x y z) w) (gneg R (g (curvature F F nabla bracket y x z) w))) :=
+  (eq_trans (el R) (g (curvature F F nabla bracket x y z) w) (g (gneg F (curvature F F nabla bracket y x z)) w) (gneg R (g (curvature F F nabla bracket y x z) w))
+    (eq_map (el F) (el R) (u. (g u w)) (curvature F F nabla bracket x y z) (gneg F (curvature F F nabla bracket y x z)) (curvature_skew F nabla bracket add_left torsion x y z))
+    (group_hom_neg F R (v. (g v w)) (v. v'. (((g_add v) v') w)) (curvature F F nabla bracket y x z))) ;
+
+# Proposition 3.1.7 (5): g(R(x, y) z, w) = g(R(z, w) x, y). With curvature_pair_symmetry, whose premises (2), (3) and (4) are now proved.
+# halve: a function r is determined by r + r.
+Schema curvature_pair_symmetry_connection (F : AbelianGroup) (nabla(x : (el F)) (y : (el F)) : (el F)) (bracket(x : (el F)) (y : (el F)) : (el F))
+    (R : AbelianGroup) (g(u : (el F)) (v : (el F)) : (el R)) (d(x : (el F)) (r : (el R)) : (el R))
+    (halve(r : (el R)) (s : (el R)) (e : (Id (el R) (gadd R r r) (gadd R s s))) : (Id (el R) r s))
+    (c : (ConnectionRules F nabla bracket)) (m : (MetricRules F nabla bracket R g d))
+    (x : (el F)) (y : (el F)) (z : (el F)) (w : (el F))
+    : (Id (el R) (g (curvature F F nabla bracket x y z) w) (g (curvature F F nabla bracket z w x) y)) :=
+  (curvature_pair_symmetry (el F) R (r. s. e. (halve r s e)) (x. y. z. w. (g (curvature F F nabla bracket x y z) w))
+    (x. y. z. w. (curvature_skew_form F nabla bracket R g d (fst c) (fst (snd (snd c))) (fst (snd m)) x y z w))
+    (x. y. z. w. (curvature_form_skew F nabla bracket R g d (fst m) (fst (snd m)) (fst (snd (snd m))) (fst (snd (snd (snd m)))) (snd (snd (snd (snd m)))) x y z w))
+    (x. y. z. w. (first_bianchi_form F nabla bracket R g d (fst (snd c)) (fst (snd (snd c))) (snd (snd (snd c))) (fst (snd m)) x y z w))
+    x y z w) ;

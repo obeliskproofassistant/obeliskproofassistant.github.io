@@ -1,0 +1,73 @@
+# texts/functional_analysis/complex_field_model.obt
+# The review of the Type block ComplexField (complex_field.obt): its rules hold for records. Here the symbols of the block
+# are defined, the structure as a nested Sigma type and its operations and laws as projections. So the typing rules of the
+# block are checked declarations, and its computation and uniqueness rules are the schemas named ..._mk and
+# ComplexField_eta0. Both files take the laws from complex_field_laws.obt. No other file uses this one: both declare the
+# same names.
+use "complex_field_laws.obt";
+
+# the parts of the record from one field on, the last first
+abbrevType ComplexFieldFrom4 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) := (Sigma (sq : (Map (additive C) (additive (ring F)))) * (ComplexFieldLaws F C conj real sq)) ;
+abbrevType ComplexFieldFrom3 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) := (Sigma (real : (Map (additive (ring F)) (additive C))) * (ComplexFieldFrom4 F C conj real)) ;
+abbrevType ComplexFieldFrom2 (F : OrderedField) (C : CommutativeRing) := (Sigma (conj : (Map (additive C) (additive C))) * (ComplexFieldFrom3 F C conj)) ;
+abbrevType ComplexFieldFrom1 (F : OrderedField) := (Sigma (C : CommutativeRing) * (ComplexFieldFrom2 F C)) ;
+abbrevType ComplexField := (Sigma (F : OrderedField) * (ComplexFieldFrom1 F)) ;
+
+# the projections
+abbrevTerm cf_reals (Z : ComplexField) : OrderedField := (fst Z) ;
+abbrevTerm cf_ring (Z : ComplexField) : CommutativeRing := (fst (snd Z)) ;
+abbrevTerm cf_conj (Z : ComplexField) : (Map (additive (cf_ring Z)) (additive (cf_ring Z))) := (fst (snd (snd Z))) ;
+abbrevTerm cf_real (Z : ComplexField) : (Map (additive (ring (cf_reals Z))) (additive (cf_ring Z))) := (fst (snd (snd (snd Z)))) ;
+abbrevTerm cf_square (Z : ComplexField) : (Map (additive (cf_ring Z)) (additive (ring (cf_reals Z)))) := (fst (snd (snd (snd (snd Z))))) ;
+abbrevPrf complex_laws (Z : ComplexField) : (ComplexFieldLaws (cf_reals Z) (cf_ring Z) (cf_conj Z) (cf_real Z) (cf_square Z)) := (snd (snd (snd (snd (snd Z))))) ;
+
+# the constructor, and its last pair
+abbrevTerm mkComplexFieldTail (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq)) : (ComplexFieldFrom4 F C conj real) := (pair (sq. (ComplexFieldLaws F C conj real sq)) sq laws) ;
+abbrevTerm mkComplexField (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq)) : ComplexField :=
+  (pair (F. (ComplexFieldFrom1 F)) F (pair (C. (ComplexFieldFrom2 F C)) C (pair (conj. (ComplexFieldFrom3 F C conj)) conj (pair (real. (ComplexFieldFrom4 F C conj real)) real (mkComplexFieldTail F C conj real sq laws))))) ;
+
+# the computation rules
+Schema cf_reals_mk (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq))
+    : (Id OrderedField (cf_reals (mkComplexField F C conj real sq laws)) F) := (refl F) ;
+Schema cf_ring_mk (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq))
+    : (Id CommutativeRing (cf_ring (mkComplexField F C conj real sq laws)) C) := (refl C) ;
+Schema cf_conj_mk (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq))
+    : (Id (Map (additive C) (additive C)) (cf_conj (mkComplexField F C conj real sq laws)) conj) := (refl conj) ;
+Schema cf_real_mk (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq))
+    : (Id (Map (additive (ring F)) (additive C)) (cf_real (mkComplexField F C conj real sq laws)) real) := (refl real) ;
+Schema cf_square_mk (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq))
+    : (Id (Map (additive C) (additive (ring F))) (cf_square (mkComplexField F C conj real sq laws)) sq) := (refl sq) ;
+# the rule of complex_laws in two steps, as the type checker gives up on both at once
+Schema ComplexField_tail_mk (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq))
+    : (Id (ComplexFieldFrom4 F C conj real) (snd (snd (snd (snd (mkComplexField F C conj real sq laws))))) (mkComplexFieldTail F C conj real sq laws)) := (refl (mkComplexFieldTail F C conj real sq laws)) ;
+Schema complex_laws_mk (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq))
+    : (Id (ComplexFieldLaws F C conj real sq) (snd (mkComplexFieldTail F C conj real sq laws)) laws) := (refl laws) ;
+
+# The uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record.
+abbrevTerm ComplexFieldThen4 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (r : (ComplexFieldFrom4 F C conj real)) (s : (ComplexFieldLaws F C conj real (fst r))) : (ComplexFieldFrom4 F C conj real) := (pair (sq. (ComplexFieldLaws F C conj real sq)) (fst r) s) ;
+abbrevTerm ComplexFieldParts4 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (r : (ComplexFieldFrom4 F C conj real)) : (ComplexFieldFrom4 F C conj real) := (ComplexFieldThen4 F C conj real r (snd r)) ;
+Schema ComplexField_eta4 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C))) (r : (ComplexFieldFrom4 F C conj real)) : (Id (ComplexFieldFrom4 F C conj real) (ComplexFieldParts4 F C conj real r) r) := (refl r) ;
+abbrevTerm ComplexFieldThen3 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (r : (ComplexFieldFrom3 F C conj)) (s : (ComplexFieldFrom4 F C conj (fst r))) : (ComplexFieldFrom3 F C conj) := (pair (real. (ComplexFieldFrom4 F C conj real)) (fst r) s) ;
+abbrevTerm ComplexFieldParts3 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (r : (ComplexFieldFrom3 F C conj)) : (ComplexFieldFrom3 F C conj) := (ComplexFieldThen3 F C conj r (ComplexFieldParts4 F C conj (fst r) (snd r))) ;
+Schema ComplexField_eta3 (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (r : (ComplexFieldFrom3 F C conj)) : (Id (ComplexFieldFrom3 F C conj) (ComplexFieldParts3 F C conj r) r) :=
+  (eq_trans (ComplexFieldFrom3 F C conj) (ComplexFieldParts3 F C conj r) (ComplexFieldThen3 F C conj r (snd r)) r
+    (eq_map (ComplexFieldFrom4 F C conj (fst r)) (ComplexFieldFrom3 F C conj) (t. (ComplexFieldThen3 F C conj r t)) (ComplexFieldParts4 F C conj (fst r) (snd r)) (snd r) (ComplexField_eta4 F C conj (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm ComplexFieldThen2 (F : OrderedField) (C : CommutativeRing) (r : (ComplexFieldFrom2 F C)) (s : (ComplexFieldFrom3 F C (fst r))) : (ComplexFieldFrom2 F C) := (pair (conj. (ComplexFieldFrom3 F C conj)) (fst r) s) ;
+abbrevTerm ComplexFieldParts2 (F : OrderedField) (C : CommutativeRing) (r : (ComplexFieldFrom2 F C)) : (ComplexFieldFrom2 F C) := (ComplexFieldThen2 F C r (ComplexFieldParts3 F C (fst r) (snd r))) ;
+Schema ComplexField_eta2 (F : OrderedField) (C : CommutativeRing) (r : (ComplexFieldFrom2 F C)) : (Id (ComplexFieldFrom2 F C) (ComplexFieldParts2 F C r) r) :=
+  (eq_trans (ComplexFieldFrom2 F C) (ComplexFieldParts2 F C r) (ComplexFieldThen2 F C r (snd r)) r
+    (eq_map (ComplexFieldFrom3 F C (fst r)) (ComplexFieldFrom2 F C) (t. (ComplexFieldThen2 F C r t)) (ComplexFieldParts3 F C (fst r) (snd r)) (snd r) (ComplexField_eta3 F C (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm ComplexFieldThen1 (F : OrderedField) (r : (ComplexFieldFrom1 F)) (s : (ComplexFieldFrom2 F (fst r))) : (ComplexFieldFrom1 F) := (pair (C. (ComplexFieldFrom2 F C)) (fst r) s) ;
+abbrevTerm ComplexFieldParts1 (F : OrderedField) (r : (ComplexFieldFrom1 F)) : (ComplexFieldFrom1 F) := (ComplexFieldThen1 F r (ComplexFieldParts2 F (fst r) (snd r))) ;
+Schema ComplexField_eta1 (F : OrderedField) (r : (ComplexFieldFrom1 F)) : (Id (ComplexFieldFrom1 F) (ComplexFieldParts1 F r) r) :=
+  (eq_trans (ComplexFieldFrom1 F) (ComplexFieldParts1 F r) (ComplexFieldThen1 F r (snd r)) r
+    (eq_map (ComplexFieldFrom2 F (fst r)) (ComplexFieldFrom1 F) (t. (ComplexFieldThen1 F r t)) (ComplexFieldParts2 F (fst r) (snd r)) (snd r) (ComplexField_eta2 F (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm ComplexFieldThen0 (r : ComplexField) (s : (ComplexFieldFrom1 (fst r))) : ComplexField := (pair (F. (ComplexFieldFrom1 F)) (fst r) s) ;
+abbrevTerm ComplexFieldParts0 (r : ComplexField) : ComplexField := (ComplexFieldThen0 r (ComplexFieldParts1 (fst r) (snd r))) ;
+Schema ComplexField_eta0 (r : ComplexField) : (Id ComplexField (ComplexFieldParts0 r) r) :=
+  (eq_trans ComplexField (ComplexFieldParts0 r) (ComplexFieldThen0 r (snd r)) r
+    (eq_map (ComplexFieldFrom1 (fst r)) ComplexField (t. (ComplexFieldThen0 r t)) (ComplexFieldParts1 (fst r) (snd r)) (snd r) (ComplexField_eta1 (fst r) (snd r)))
+    (refl r)) ;

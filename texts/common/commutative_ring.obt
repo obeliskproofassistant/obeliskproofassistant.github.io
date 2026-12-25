@@ -1,0 +1,235 @@
+# texts/common/commutative_ring.obt
+# Commutative rings with 1: the structure, and lemmas with the ring as one parameter.
+# [WHY] A ring is an abelian group (additive R) with a product and a 1, so every lemma of abelian_group.obt holds in it as
+# it stands. The laws are one proposition, RingLaws (commutative_ring_laws.obt), and one argument of mkCommutativeRing: then
+# the rules of the block are short, and each law is a theorem below. The rules are assumptions;
+# commutative_ring_model.obt checks them for records. 0 = 1 is not excluded (the ring with one element).
+use "commutative_ring_laws.obt";
+
+Type CommutativeRing
+  Formation
+    CommutativeRing : type ;
+  Introduction
+    (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one))
+      |- (mkCommutativeRing G mul one laws) : CommutativeRing ;
+  Elimination
+    (R : CommutativeRing) |- (additive R) : AbelianGroup ;
+    (R : CommutativeRing) (x : (el (additive R))) (y : (el (additive R))) |- (rmul R x y) : (el (additive R)) ;
+    (R : CommutativeRing) |- (rone R) : (el (additive R)) ;
+    (R : CommutativeRing) |- (ring_laws R) : (RingLaws (additive R) (x. y. (rmul R x y)) (rone R)) ;
+  Computation
+    (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one))
+      |- (additive (mkCommutativeRing G mul one laws)) =COMP= G : AbelianGroup ;
+    (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one)) (x : (el G)) (y : (el G))
+      |- (rmul (mkCommutativeRing G mul one laws) x y) =COMP= (mul x y) : (el G) ;
+    (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one))
+      |- (rone (mkCommutativeRing G mul one laws)) =COMP= one : (el G) ;
+    (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one))
+      |- (ring_laws (mkCommutativeRing G mul one laws)) =COMP= laws : (RingLaws G mul one) ;
+  Uniqueness
+    (R : CommutativeRing)
+      |- (mkCommutativeRing (additive R) (x. y. (rmul R x y)) (rone R) (ring_laws R)) =COMP= R : CommutativeRing ;
+End ;
+
+# the elements of the ring, and the operations of its additive group
+abbrevTerm rel (R : CommutativeRing) : (LargeType 0) := (el (additive R)) ;
+abbrevTerm radd (R : CommutativeRing) (x : (rel R)) (y : (rel R)) : (rel R) := (gadd (additive R) x y) ;
+abbrevTerm rzero (R : CommutativeRing) : (rel R) := (gzero (additive R)) ;
+abbrevTerm rneg (R : CommutativeRing) (x : (rel R)) : (rel R) := (gneg (additive R) x) ;
+
+# The laws. Each is one part of (ring_laws R).
+# x y = y x
+Schema rmul_comm (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (rmul R x y) (rmul R y x)) :=
+  (((fst (ring_laws R)) x) y) ;
+
+# (x y) z = x (y z)
+Schema rmul_assoc (R : CommutativeRing) (x : (rel R)) (y : (rel R)) (z : (rel R))
+    : (Id (rel R) (rmul R (rmul R x y) z) (rmul R x (rmul R y z))) :=
+  ((((fst (snd (ring_laws R))) x) y) z) ;
+
+# 1 x = x
+Schema rone_left (R : CommutativeRing) (x : (rel R))
+    : (Id (rel R) (rmul R (rone R) x) x) :=
+  ((fst (snd (snd (ring_laws R)))) x) ;
+
+# x (y + z) = x y + x z
+Schema rdistrib (R : CommutativeRing) (x : (rel R)) (y : (rel R)) (z : (rel R))
+    : (Id (rel R) (rmul R x (radd R y z)) (radd R (rmul R x y) (rmul R x z))) :=
+  ((((snd (snd (snd (ring_laws R)))) x) y) z) ;
+
+# the laws as one proposition, for mkCommutativeRing
+Schema ring_laws_intro (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G))
+    (comm : (MulCommutative (el G) mul)) (assoc : (MulAssociative (el G) mul)) (one_left : (LeftUnit (el G) mul one)) (distrib : (Distributive G mul))
+    : (RingLaws G mul one) :=
+  (both (MulCommutative (el G) mul) (Both (MulAssociative (el G) mul) (Both (LeftUnit (el G) mul one) (Distributive G mul))) comm
+    (both (MulAssociative (el G) mul) (Both (LeftUnit (el G) mul one) (Distributive G mul)) assoc
+      (both (LeftUnit (el G) mul one) (Distributive G mul) one_left distrib))) ;
+
+# ---- sums ----
+
+# equal arguments give equal products
+Schema ring_mul_eq (R : CommutativeRing) (x : (rel R)) (x' : (rel R)) (y : (rel R)) (y' : (rel R)) (e : (Id (rel R) x x')) (d : (Id (rel R) y y'))
+    : (Id (rel R) (rmul R x y) (rmul R x' y')) :=
+  (eq_map2 (rel R) (rel R) (rel R) (u. v. (rmul R u v)) x x' y y' e d) ;
+
+# -0 = 0
+Schema ring_neg_zero (R : CommutativeRing)
+    : (Id (rel R) (rneg R (rzero R)) (rzero R)) :=
+  (eq_trans (rel R) (rneg R (rzero R)) (radd R (rzero R) (rneg R (rzero R))) (rzero R)
+    (eq_sym (rel R) (radd R (rzero R) (rneg R (rzero R))) (rneg R (rzero R)) (gzero_left (additive R) (rneg R (rzero R))))
+    (group_neg_right (additive R) (rzero R))) ;
+
+# x + (y + z) = y + (x + z)
+Schema ring_add_left_comm (R : CommutativeRing) (x : (rel R)) (y : (rel R)) (z : (rel R))
+    : (Id (rel R) (radd R x (radd R y z)) (radd R y (radd R x z))) :=
+  (eq_trans (rel R) (radd R x (radd R y z)) (radd R (radd R x y) z) (radd R y (radd R x z))
+    (eq_sym (rel R) (radd R (radd R x y) z) (radd R x (radd R y z)) (gassoc (additive R) x y z))
+    (eq_trans (rel R) (radd R (radd R x y) z) (radd R (radd R y x) z) (radd R y (radd R x z))
+      (eq_map (rel R) (rel R) (u. (radd R u z)) (radd R x y) (radd R y x) (gcomm (additive R) x y))
+      (gassoc (additive R) y x z))) ;
+
+# x + (-x + y) = y
+Schema ring_add_neg_cancel (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (radd R x (radd R (rneg R x) y)) y) :=
+  (eq_trans (rel R) (radd R x (radd R (rneg R x) y)) (radd R (radd R x (rneg R x)) y) y
+    (eq_sym (rel R) (radd R (radd R x (rneg R x)) y) (radd R x (radd R (rneg R x) y)) (gassoc (additive R) x (rneg R x) y))
+    (eq_trans (rel R) (radd R (radd R x (rneg R x)) y) (radd R (rzero R) y) y
+      (eq_map (rel R) (rel R) (u. (radd R u y)) (radd R x (rneg R x)) (rzero R) (group_neg_right (additive R) x))
+      (gzero_left (additive R) y))) ;
+
+# -x + (x + y) = y
+Schema ring_neg_add_cancel (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (radd R (rneg R x) (radd R x y)) y) :=
+  (eq_trans (rel R) (radd R (rneg R x) (radd R x y)) (radd R (radd R (rneg R x) x) y) y
+    (eq_sym (rel R) (radd R (radd R (rneg R x) x) y) (radd R (rneg R x) (radd R x y)) (gassoc (additive R) (rneg R x) x y))
+    (eq_trans (rel R) (radd R (radd R (rneg R x) x) y) (radd R (rzero R) y) y
+      (eq_map (rel R) (rel R) (u. (radd R u y)) (radd R (rneg R x) x) (rzero R) (gneg_left (additive R) x))
+      (gzero_left (additive R) y))) ;
+
+# ---- products ----
+
+# x 1 = x
+Schema ring_one_right (R : CommutativeRing) (x : (rel R))
+    : (Id (rel R) (rmul R x (rone R)) x) :=
+  (eq_trans (rel R) (rmul R x (rone R)) (rmul R (rone R) x) x
+    (rmul_comm R x (rone R))
+    (rone_left R x)) ;
+
+# (x + y) z = x z + y z
+Schema ring_distrib_right (R : CommutativeRing) (x : (rel R)) (y : (rel R)) (z : (rel R))
+    : (Id (rel R) (rmul R (radd R x y) z) (radd R (rmul R x z) (rmul R y z))) :=
+  (eq_trans (rel R) (rmul R (radd R x y) z) (rmul R z (radd R x y)) (radd R (rmul R x z) (rmul R y z))
+    (rmul_comm R (radd R x y) z)
+    (eq_trans (rel R) (rmul R z (radd R x y)) (radd R (rmul R z x) (rmul R z y)) (radd R (rmul R x z) (rmul R y z))
+      (rdistrib R z x y)
+      (eq_trans (rel R) (radd R (rmul R z x) (rmul R z y)) (radd R (rmul R x z) (rmul R z y)) (radd R (rmul R x z) (rmul R y z))
+        (eq_map (rel R) (rel R) (u. (radd R u (rmul R z y))) (rmul R z x) (rmul R x z) (rmul_comm R z x))
+        (eq_map (rel R) (rel R) (u. (radd R (rmul R x z) u)) (rmul R z y) (rmul R y z) (rmul_comm R z y))))) ;
+
+# x (y z) = y (x z)
+Schema ring_mul_left_comm (R : CommutativeRing) (x : (rel R)) (y : (rel R)) (z : (rel R))
+    : (Id (rel R) (rmul R x (rmul R y z)) (rmul R y (rmul R x z))) :=
+  (eq_trans (rel R) (rmul R x (rmul R y z)) (rmul R (rmul R x y) z) (rmul R y (rmul R x z))
+    (eq_sym (rel R) (rmul R (rmul R x y) z) (rmul R x (rmul R y z)) (rmul_assoc R x y z))
+    (eq_trans (rel R) (rmul R (rmul R x y) z) (rmul R (rmul R y x) z) (rmul R y (rmul R x z))
+      (eq_map (rel R) (rel R) (u. (rmul R u z)) (rmul R x y) (rmul R y x) (rmul_comm R x y))
+      (rmul_assoc R y x z))) ;
+
+# (a b) (c d) = (a c) (b d)
+Schema ring_mul_medial (R : CommutativeRing) (a : (rel R)) (b : (rel R)) (c : (rel R)) (d : (rel R))
+    : (Id (rel R) (rmul R (rmul R a b) (rmul R c d)) (rmul R (rmul R a c) (rmul R b d))) :=
+  (eq_trans (rel R) (rmul R (rmul R a b) (rmul R c d)) (rmul R a (rmul R b (rmul R c d))) (rmul R (rmul R a c) (rmul R b d))
+    (rmul_assoc R a b (rmul R c d))
+    (eq_trans (rel R) (rmul R a (rmul R b (rmul R c d))) (rmul R a (rmul R c (rmul R b d))) (rmul R (rmul R a c) (rmul R b d))
+      (eq_map (rel R) (rel R) (u. (rmul R a u)) (rmul R b (rmul R c d)) (rmul R c (rmul R b d)) (ring_mul_left_comm R b c d))
+      (eq_sym (rel R) (rmul R (rmul R a c) (rmul R b d)) (rmul R a (rmul R c (rmul R b d))) (rmul_assoc R a c (rmul R b d))))) ;
+
+# x 0 = 0, as u -> x u is additive
+Schema ring_mul_zero (R : CommutativeRing) (x : (rel R))
+    : (Id (rel R) (rmul R x (rzero R)) (rzero R)) :=
+  (group_hom_zero (additive R) (additive R) (u. (rmul R x u)) (u. v. (rdistrib R x u v))) ;
+
+# 0 x = 0
+Schema ring_zero_mul (R : CommutativeRing) (x : (rel R))
+    : (Id (rel R) (rmul R (rzero R) x) (rzero R)) :=
+  (eq_trans (rel R) (rmul R (rzero R) x) (rmul R x (rzero R)) (rzero R)
+    (rmul_comm R (rzero R) x)
+    (ring_mul_zero R x)) ;
+
+# x (-y) = -(x y)
+Schema ring_mul_neg (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (rmul R x (rneg R y)) (rneg R (rmul R x y))) :=
+  (group_hom_neg (additive R) (additive R) (u. (rmul R x u)) (u. v. (rdistrib R x u v)) y) ;
+
+# (-x) y = -(x y)
+Schema ring_neg_mul (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (rmul R (rneg R x) y) (rneg R (rmul R x y))) :=
+  (eq_trans (rel R) (rmul R (rneg R x) y) (rmul R y (rneg R x)) (rneg R (rmul R x y))
+    (rmul_comm R (rneg R x) y)
+    (eq_trans (rel R) (rmul R y (rneg R x)) (rneg R (rmul R y x)) (rneg R (rmul R x y))
+      (ring_mul_neg R y x)
+      (eq_map (rel R) (rel R) (u. (rneg R u)) (rmul R y x) (rmul R x y) (rmul_comm R y x)))) ;
+
+# (-x) (-y) = x y
+Schema ring_neg_mul_neg (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (rmul R (rneg R x) (rneg R y)) (rmul R x y)) :=
+  (eq_trans (rel R) (rmul R (rneg R x) (rneg R y)) (rneg R (rmul R x (rneg R y))) (rmul R x y)
+    (ring_neg_mul R x (rneg R y))
+    (eq_trans (rel R) (rneg R (rmul R x (rneg R y))) (rneg R (rneg R (rmul R x y))) (rmul R x y)
+      (eq_map (rel R) (rel R) (u. (rneg R u)) (rmul R x (rneg R y)) (rneg R (rmul R x y)) (ring_mul_neg R x y))
+      (group_neg_neg (additive R) (rmul R x y)))) ;
+
+# x (y - z) = x y - x z
+Schema ring_mul_sub (R : CommutativeRing) (x : (rel R)) (y : (rel R)) (z : (rel R))
+    : (Id (rel R) (rmul R x (radd R y (rneg R z))) (radd R (rmul R x y) (rneg R (rmul R x z)))) :=
+  (eq_trans (rel R) (rmul R x (radd R y (rneg R z))) (radd R (rmul R x y) (rmul R x (rneg R z))) (radd R (rmul R x y) (rneg R (rmul R x z)))
+    (rdistrib R x y (rneg R z))
+    (eq_map (rel R) (rel R) (u. (radd R (rmul R x y) u)) (rmul R x (rneg R z)) (rneg R (rmul R x z)) (ring_mul_neg R x z))) ;
+
+# (x + y)^2 = (x^2 + y^2) + (x y + x y)
+Schema ring_square_of_sum (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (rmul R (radd R x y) (radd R x y)) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))) :=
+  (eq_trans (rel R) (rmul R (radd R x y) (radd R x y)) (radd R (rmul R x (radd R x y)) (rmul R y (radd R x y))) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))
+    (ring_distrib_right R x y (radd R x y))
+    (eq_trans (rel R) (radd R (rmul R x (radd R x y)) (rmul R y (radd R x y))) (radd R (radd R (rmul R x x) (rmul R x y)) (rmul R y (radd R x y))) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))
+      (eq_map (rel R) (rel R) (u. (radd R u (rmul R y (radd R x y)))) (rmul R x (radd R x y)) (radd R (rmul R x x) (rmul R x y)) (rdistrib R x x y))
+      (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (rmul R y (radd R x y))) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rmul R y x) (rmul R y y))) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))
+        (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R x x) (rmul R x y)) u)) (rmul R y (radd R x y)) (radd R (rmul R y x) (rmul R y y)) (rdistrib R y x y))
+        (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rmul R y x) (rmul R y y))) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rmul R x y) (rmul R y y))) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))
+          (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R x x) (rmul R x y)) (radd R u (rmul R y y)))) (rmul R y x) (rmul R x y) (rmul_comm R y x))
+          (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rmul R x y) (rmul R y y))) (radd R (rmul R x x) (radd R (rmul R x y) (radd R (rmul R x y) (rmul R y y)))) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))
+            (gassoc (additive R) (rmul R x x) (rmul R x y) (radd R (rmul R x y) (rmul R y y)))
+            (eq_trans (rel R) (radd R (rmul R x x) (radd R (rmul R x y) (radd R (rmul R x y) (rmul R y y)))) (radd R (rmul R x x) (radd R (rmul R x y) (radd R (rmul R y y) (rmul R x y)))) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))
+              (eq_map (rel R) (rel R) (u. (radd R (rmul R x x) (radd R (rmul R x y) u))) (radd R (rmul R x y) (rmul R y y)) (radd R (rmul R y y) (rmul R x y)) (gcomm (additive R) (rmul R x y) (rmul R y y)))
+              (eq_trans (rel R) (radd R (rmul R x x) (radd R (rmul R x y) (radd R (rmul R y y) (rmul R x y)))) (radd R (rmul R x x) (radd R (rmul R y y) (radd R (rmul R x y) (rmul R x y)))) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y)))
+                (eq_map (rel R) (rel R) (u. (radd R (rmul R x x) u)) (radd R (rmul R x y) (radd R (rmul R y y) (rmul R x y))) (radd R (rmul R y y) (radd R (rmul R x y) (rmul R x y))) (ring_add_left_comm R (rmul R x y) (rmul R y y) (rmul R x y)))
+                (eq_sym (rel R) (radd R (radd R (rmul R x x) (rmul R y y)) (radd R (rmul R x y) (rmul R x y))) (radd R (rmul R x x) (radd R (rmul R y y) (radd R (rmul R x y) (rmul R x y)))) (gassoc (additive R) (rmul R x x) (rmul R y y) (radd R (rmul R x y) (rmul R x y))))))))))) ;
+
+# (x - y) (x + y) = x^2 - y^2
+Schema ring_difference_of_squares (R : CommutativeRing) (x : (rel R)) (y : (rel R))
+    : (Id (rel R) (rmul R (radd R x (rneg R y)) (radd R x y)) (radd R (rmul R x x) (rneg R (rmul R y y)))) :=
+  (eq_trans (rel R) (rmul R (radd R x (rneg R y)) (radd R x y)) (radd R (rmul R x (radd R x y)) (rmul R (rneg R y) (radd R x y))) (radd R (rmul R x x) (rneg R (rmul R y y)))
+    (ring_distrib_right R x (rneg R y) (radd R x y))
+    (eq_trans (rel R) (radd R (rmul R x (radd R x y)) (rmul R (rneg R y) (radd R x y))) (radd R (radd R (rmul R x x) (rmul R x y)) (rmul R (rneg R y) (radd R x y))) (radd R (rmul R x x) (rneg R (rmul R y y)))
+      (eq_map (rel R) (rel R) (u. (radd R u (rmul R (rneg R y) (radd R x y)))) (rmul R x (radd R x y)) (radd R (rmul R x x) (rmul R x y)) (rdistrib R x x y))
+      (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (rmul R (rneg R y) (radd R x y))) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rmul R (rneg R y) x) (rmul R (rneg R y) y))) (radd R (rmul R x x) (rneg R (rmul R y y)))
+        (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R x x) (rmul R x y)) u)) (rmul R (rneg R y) (radd R x y)) (radd R (rmul R (rneg R y) x) (rmul R (rneg R y) y)) (rdistrib R (rneg R y) x y))
+        (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rmul R (rneg R y) x) (rmul R (rneg R y) y))) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R (rmul R y x)) (rmul R (rneg R y) y))) (radd R (rmul R x x) (rneg R (rmul R y y)))
+          (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R x x) (rmul R x y)) (radd R u (rmul R (rneg R y) y)))) (rmul R (rneg R y) x) (rneg R (rmul R y x)) (ring_neg_mul R y x))
+          (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R (rmul R y x)) (rmul R (rneg R y) y))) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R (rmul R x y)) (rmul R (rneg R y) y))) (radd R (rmul R x x) (rneg R (rmul R y y)))
+            (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R u) (rmul R (rneg R y) y)))) (rmul R y x) (rmul R x y) (rmul_comm R y x))
+            (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R (rmul R x y)) (rmul R (rneg R y) y))) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R (rmul R x y)) (rneg R (rmul R y y)))) (radd R (rmul R x x) (rneg R (rmul R y y)))
+              (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R (rmul R x y)) u))) (rmul R (rneg R y) y) (rneg R (rmul R y y)) (ring_neg_mul R y y))
+              (eq_trans (rel R) (radd R (radd R (rmul R x x) (rmul R x y)) (radd R (rneg R (rmul R x y)) (rneg R (rmul R y y)))) (radd R (rmul R x x) (radd R (rmul R x y) (radd R (rneg R (rmul R x y)) (rneg R (rmul R y y))))) (radd R (rmul R x x) (rneg R (rmul R y y)))
+                (gassoc (additive R) (rmul R x x) (rmul R x y) (radd R (rneg R (rmul R x y)) (rneg R (rmul R y y))))
+                (eq_map (rel R) (rel R) (u. (radd R (rmul R x x) u)) (radd R (rmul R x y) (radd R (rneg R (rmul R x y)) (rneg R (rmul R y y)))) (rneg R (rmul R y y)) (ring_add_neg_cancel R (rmul R x y) (rneg R (rmul R y y))))))))))) ;
+
+# (1 + 1) x = x + x
+Schema ring_double (R : CommutativeRing) (x : (rel R))
+    : (Id (rel R) (rmul R (radd R (rone R) (rone R)) x) (radd R x x)) :=
+  (eq_trans (rel R) (rmul R (radd R (rone R) (rone R)) x) (radd R (rmul R (rone R) x) (rmul R (rone R) x)) (radd R x x)
+    (ring_distrib_right R (rone R) (rone R) x)
+    (eq_trans (rel R) (radd R (rmul R (rone R) x) (rmul R (rone R) x)) (radd R x (rmul R (rone R) x)) (radd R x x)
+      (eq_map (rel R) (rel R) (u. (radd R u (rmul R (rone R) x))) (rmul R (rone R) x) x (rone_left R x))
+      (eq_map (rel R) (rel R) (u. (radd R x u)) (rmul R (rone R) x) x (rone_left R x)))) ;

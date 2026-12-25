@@ -1,0 +1,73 @@
+# texts/functional_analysis/inner_product_space_model.obt
+# The review of the Type block InnerProductSpace (inner_product_space.obt): its rules hold for records. Here the symbols of
+# the block are defined, the structure as a nested Sigma type and its operations and laws as projections. So the typing
+# rules of the block are checked declarations, and its computation and uniqueness rules are the schemas named ..._mk and
+# InnerProductSpace_eta0. Both files take the laws from inner_product_space_laws.obt. No other file uses this one: both
+# declare the same names.
+use "inner_product_space_laws.obt";
+
+# the parts of the record from one field on, the last first
+abbrevType InnerProductSpaceFrom4 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) := (Sigma (q : (Map H (additive (ring (cf_reals Z))))) * (SpaceLaws Z H scale g q)) ;
+abbrevType InnerProductSpaceFrom3 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) := (Sigma (g : (Form H (additive (cf_ring Z)))) * (InnerProductSpaceFrom4 Z H scale g)) ;
+abbrevType InnerProductSpaceFrom2 (Z : ComplexField) (H : AbelianGroup) := (Sigma (scale : (Scaling (additive (cf_ring Z)) H)) * (InnerProductSpaceFrom3 Z H scale)) ;
+abbrevType InnerProductSpaceFrom1 (Z : ComplexField) := (Sigma (H : AbelianGroup) * (InnerProductSpaceFrom2 Z H)) ;
+abbrevType InnerProductSpace := (Sigma (Z : ComplexField) * (InnerProductSpaceFrom1 Z)) ;
+
+# the projections
+abbrevTerm field_of (E : InnerProductSpace) : ComplexField := (fst E) ;
+abbrevTerm vectors (E : InnerProductSpace) : AbelianGroup := (fst (snd E)) ;
+abbrevTerm scale_of (E : InnerProductSpace) : (Scaling (additive (cf_ring (field_of E))) (vectors E)) := (fst (snd (snd E))) ;
+abbrevTerm form_of (E : InnerProductSpace) : (Form (vectors E) (additive (cf_ring (field_of E)))) := (fst (snd (snd (snd E)))) ;
+abbrevTerm square_of (E : InnerProductSpace) : (Map (vectors E) (additive (ring (cf_reals (field_of E))))) := (fst (snd (snd (snd (snd E))))) ;
+abbrevPrf space_laws (E : InnerProductSpace) : (SpaceLaws (field_of E) (vectors E) (scale_of E) (form_of E) (square_of E)) := (snd (snd (snd (snd (snd E))))) ;
+
+# the constructor, and its last pair
+abbrevTerm mkInnerProductSpaceTail (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q)) : (InnerProductSpaceFrom4 Z H scale g) := (pair (q. (SpaceLaws Z H scale g q)) q laws) ;
+abbrevTerm mkInnerProductSpace (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q)) : InnerProductSpace :=
+  (pair (Z. (InnerProductSpaceFrom1 Z)) Z (pair (H. (InnerProductSpaceFrom2 Z H)) H (pair (scale. (InnerProductSpaceFrom3 Z H scale)) scale (pair (g. (InnerProductSpaceFrom4 Z H scale g)) g (mkInnerProductSpaceTail Z H scale g q laws))))) ;
+
+# the computation rules
+Schema field_of_mk (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q))
+    : (Id ComplexField (field_of (mkInnerProductSpace Z H scale g q laws)) Z) := (refl Z) ;
+Schema vectors_mk (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q))
+    : (Id AbelianGroup (vectors (mkInnerProductSpace Z H scale g q laws)) H) := (refl H) ;
+Schema scale_of_mk (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q))
+    : (Id (Scaling (additive (cf_ring Z)) H) (scale_of (mkInnerProductSpace Z H scale g q laws)) scale) := (refl scale) ;
+Schema form_of_mk (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q))
+    : (Id (Form H (additive (cf_ring Z))) (form_of (mkInnerProductSpace Z H scale g q laws)) g) := (refl g) ;
+Schema square_of_mk (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q))
+    : (Id (Map H (additive (ring (cf_reals Z)))) (square_of (mkInnerProductSpace Z H scale g q laws)) q) := (refl q) ;
+# the rule of space_laws in two steps, as the type checker gives up on both at once
+Schema InnerProductSpace_tail_mk (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q))
+    : (Id (InnerProductSpaceFrom4 Z H scale g) (snd (snd (snd (snd (mkInnerProductSpace Z H scale g q laws))))) (mkInnerProductSpaceTail Z H scale g q laws)) := (refl (mkInnerProductSpaceTail Z H scale g q laws)) ;
+Schema space_laws_mk (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (q : (Map H (additive (ring (cf_reals Z))))) (laws : (SpaceLaws Z H scale g q))
+    : (Id (SpaceLaws Z H scale g q) (snd (mkInnerProductSpaceTail Z H scale g q laws)) laws) := (refl laws) ;
+
+# The uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record.
+abbrevTerm InnerProductSpaceThen4 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (r : (InnerProductSpaceFrom4 Z H scale g)) (s : (SpaceLaws Z H scale g (fst r))) : (InnerProductSpaceFrom4 Z H scale g) := (pair (q. (SpaceLaws Z H scale g q)) (fst r) s) ;
+abbrevTerm InnerProductSpaceParts4 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (r : (InnerProductSpaceFrom4 Z H scale g)) : (InnerProductSpaceFrom4 Z H scale g) := (InnerProductSpaceThen4 Z H scale g r (snd r)) ;
+Schema InnerProductSpace_eta4 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (g : (Form H (additive (cf_ring Z)))) (r : (InnerProductSpaceFrom4 Z H scale g)) : (Id (InnerProductSpaceFrom4 Z H scale g) (InnerProductSpaceParts4 Z H scale g r) r) := (refl r) ;
+abbrevTerm InnerProductSpaceThen3 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (r : (InnerProductSpaceFrom3 Z H scale)) (s : (InnerProductSpaceFrom4 Z H scale (fst r))) : (InnerProductSpaceFrom3 Z H scale) := (pair (g. (InnerProductSpaceFrom4 Z H scale g)) (fst r) s) ;
+abbrevTerm InnerProductSpaceParts3 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (r : (InnerProductSpaceFrom3 Z H scale)) : (InnerProductSpaceFrom3 Z H scale) := (InnerProductSpaceThen3 Z H scale r (InnerProductSpaceParts4 Z H scale (fst r) (snd r))) ;
+Schema InnerProductSpace_eta3 (Z : ComplexField) (H : AbelianGroup) (scale : (Scaling (additive (cf_ring Z)) H)) (r : (InnerProductSpaceFrom3 Z H scale)) : (Id (InnerProductSpaceFrom3 Z H scale) (InnerProductSpaceParts3 Z H scale r) r) :=
+  (eq_trans (InnerProductSpaceFrom3 Z H scale) (InnerProductSpaceParts3 Z H scale r) (InnerProductSpaceThen3 Z H scale r (snd r)) r
+    (eq_map (InnerProductSpaceFrom4 Z H scale (fst r)) (InnerProductSpaceFrom3 Z H scale) (t. (InnerProductSpaceThen3 Z H scale r t)) (InnerProductSpaceParts4 Z H scale (fst r) (snd r)) (snd r) (InnerProductSpace_eta4 Z H scale (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm InnerProductSpaceThen2 (Z : ComplexField) (H : AbelianGroup) (r : (InnerProductSpaceFrom2 Z H)) (s : (InnerProductSpaceFrom3 Z H (fst r))) : (InnerProductSpaceFrom2 Z H) := (pair (scale. (InnerProductSpaceFrom3 Z H scale)) (fst r) s) ;
+abbrevTerm InnerProductSpaceParts2 (Z : ComplexField) (H : AbelianGroup) (r : (InnerProductSpaceFrom2 Z H)) : (InnerProductSpaceFrom2 Z H) := (InnerProductSpaceThen2 Z H r (InnerProductSpaceParts3 Z H (fst r) (snd r))) ;
+Schema InnerProductSpace_eta2 (Z : ComplexField) (H : AbelianGroup) (r : (InnerProductSpaceFrom2 Z H)) : (Id (InnerProductSpaceFrom2 Z H) (InnerProductSpaceParts2 Z H r) r) :=
+  (eq_trans (InnerProductSpaceFrom2 Z H) (InnerProductSpaceParts2 Z H r) (InnerProductSpaceThen2 Z H r (snd r)) r
+    (eq_map (InnerProductSpaceFrom3 Z H (fst r)) (InnerProductSpaceFrom2 Z H) (t. (InnerProductSpaceThen2 Z H r t)) (InnerProductSpaceParts3 Z H (fst r) (snd r)) (snd r) (InnerProductSpace_eta3 Z H (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm InnerProductSpaceThen1 (Z : ComplexField) (r : (InnerProductSpaceFrom1 Z)) (s : (InnerProductSpaceFrom2 Z (fst r))) : (InnerProductSpaceFrom1 Z) := (pair (H. (InnerProductSpaceFrom2 Z H)) (fst r) s) ;
+abbrevTerm InnerProductSpaceParts1 (Z : ComplexField) (r : (InnerProductSpaceFrom1 Z)) : (InnerProductSpaceFrom1 Z) := (InnerProductSpaceThen1 Z r (InnerProductSpaceParts2 Z (fst r) (snd r))) ;
+Schema InnerProductSpace_eta1 (Z : ComplexField) (r : (InnerProductSpaceFrom1 Z)) : (Id (InnerProductSpaceFrom1 Z) (InnerProductSpaceParts1 Z r) r) :=
+  (eq_trans (InnerProductSpaceFrom1 Z) (InnerProductSpaceParts1 Z r) (InnerProductSpaceThen1 Z r (snd r)) r
+    (eq_map (InnerProductSpaceFrom2 Z (fst r)) (InnerProductSpaceFrom1 Z) (t. (InnerProductSpaceThen1 Z r t)) (InnerProductSpaceParts2 Z (fst r) (snd r)) (snd r) (InnerProductSpace_eta2 Z (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm InnerProductSpaceThen0 (r : InnerProductSpace) (s : (InnerProductSpaceFrom1 (fst r))) : InnerProductSpace := (pair (Z. (InnerProductSpaceFrom1 Z)) (fst r) s) ;
+abbrevTerm InnerProductSpaceParts0 (r : InnerProductSpace) : InnerProductSpace := (InnerProductSpaceThen0 r (InnerProductSpaceParts1 (fst r) (snd r))) ;
+Schema InnerProductSpace_eta0 (r : InnerProductSpace) : (Id InnerProductSpace (InnerProductSpaceParts0 r) r) :=
+  (eq_trans InnerProductSpace (InnerProductSpaceParts0 r) (InnerProductSpaceThen0 r (snd r)) r
+    (eq_map (InnerProductSpaceFrom1 (fst r)) InnerProductSpace (t. (InnerProductSpaceThen0 r t)) (InnerProductSpaceParts1 (fst r) (snd r)) (snd r) (InnerProductSpace_eta1 (fst r) (snd r)))
+    (refl r)) ;

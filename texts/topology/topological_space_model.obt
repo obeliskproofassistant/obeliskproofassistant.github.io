@@ -1,0 +1,42 @@
+# texts/topology/topological_space_model.obt
+# The review of the Type block TopSpace (topological_space.obt): its rules hold for records. Here the symbols of the block
+# are defined, a space as a nested Sigma type and the points, the open sets and the laws as its projections, so that the
+# typing rules of the block are checked declarations. The computation rules and the uniqueness rule are the schemas below.
+# No other file uses this one: both declare the same names. The definitions before TopSpace are those of the other file.
+use "../common/equality.obt";
+use "../common/logic.obt";
+
+abbrevTerm Sets (X : (LargeType 0)) : (LargeType 0) := (Pi (x : X) -> prop) ;
+abbrevFm Within (X : (LargeType 0)) (U : (Sets X)) (W : (Sets X)) := (Forall (x : X) -> (Forall (h : (U x)) -> (W x))) ;
+abbrevTerm meet (X : (LargeType 0)) (U : (Sets X)) (V : (Sets X)) : (Sets X) := (fn (x : X) => (Both (U x) (V x))) ;
+abbrevFm Inside (X : (LargeType 0)) (O : (Sets (Sets X))) (W : (Sets X)) (x : X) :=
+  (Exists (V : (Sets X)) * (Both (O V) (Both (V x) (Within X V W)))) ;
+abbrevFm WholeLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Forall (U : (Sets X)) -> (Forall (h : (Forall (x : X) -> (U x))) -> (O U))) ;
+abbrevFm MeetLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Forall (U : (Sets X)) -> (Forall (V : (Sets X)) -> (Forall (h : (O U)) -> (Forall (k : (O V)) -> (O (meet X U V)))))) ;
+abbrevFm LocalLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Forall (W : (Sets X)) -> (Forall (h : (Forall (x : X) -> (Forall (k : (W x)) -> (Inside X O W x)))) -> (O W))) ;
+abbrevFm IsTopology (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Both (WholeLaw X O) (Both (MeetLaw X O) (LocalLaw X O))) ;
+
+# One level above its points, so it is no space of points itself.
+abbrevTerm SpaceOn (X : (LargeType 0)) : (LargeType 0) := (Sigma (O : (Sets (Sets X))) * (IsTopology X O)) ;
+abbrevTerm TopSpace : (LargeType 1) := (Sigma (X : (LargeType 0)) * (SpaceOn X)) ;
+
+abbrevTerm pt (T : TopSpace) : (LargeType 0) := (fst T) ;
+abbrevTerm opens (T : TopSpace) : (Sets (Sets (pt T))) := (fst (snd T)) ;
+abbrevPrf topology (T : TopSpace) : (IsTopology (pt T) (opens T)) := (snd (snd T)) ;
+abbrevTerm mkTopSpace (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O)) : TopSpace :=
+  (pair (X. (SpaceOn X)) X (pair (O. (IsTopology X O)) O laws)) ;
+
+# the computation rules
+Schema pt_mk (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O))
+    : (Id (LargeType 0) (pt (mkTopSpace X O laws)) X) := (refl X) ;
+Schema opens_mk (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O))
+    : (Id (Sets (Sets X)) (opens (mkTopSpace X O laws)) O) := (refl O) ;
+Schema topology_mk (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O))
+    : (Id (IsTopology X O) (snd (snd (mkTopSpace X O laws))) laws) := (refl laws) ;
+
+# the uniqueness rule
+Schema space_eta (T : TopSpace) : (Id TopSpace (mkTopSpace (pt T) (opens T) (snd (snd T))) T) := (refl T) ;

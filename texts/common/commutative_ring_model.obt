@@ -1,0 +1,58 @@
+# texts/common/commutative_ring_model.obt
+# The review of the Type block CommutativeRing (commutative_ring.obt): its rules hold for records. Here the symbols of the
+# block are defined, a ring as a nested Sigma type over the abelian groups, and its operations and laws as projections. So the
+# typing rules of the block are checked declarations, and its computation and uniqueness rules are the schemas
+# named ..._mk and ring_eta. Both files take the laws from commutative_ring_laws.obt.
+# No other file uses this one: both declare the same names.
+#
+# A ring has one abelian group and elements of its carrier, so it is of the level of AbelianGroup: 1, by abelian_group_model.obt.
+use "commutative_ring_laws.obt";
+
+# the parts of the record from one field on, the last first
+abbrevType RingFromOne (G : AbelianGroup) (mul : (Pi (x : (el G)) -> (Pi (y : (el G)) -> (el G)))) :=
+  (Sigma (one : (el G)) * (RingLaws G (x. y. ((mul x) y)) one)) ;
+abbrevType RingFromMul (G : AbelianGroup) := (Sigma (mul : (Pi (x : (el G)) -> (Pi (y : (el G)) -> (el G)))) * (RingFromOne G mul)) ;
+abbrevType CommutativeRing := (Sigma (G : AbelianGroup) * (RingFromMul G)) ;
+
+# the projections
+abbrevTerm additive (R : CommutativeRing) : AbelianGroup := (fst R) ;
+abbrevTerm mulOf (R : CommutativeRing) : (Pi (x : (el (additive R))) -> (Pi (y : (el (additive R))) -> (el (additive R)))) := (fst (snd R)) ;
+abbrevTerm rmul (R : CommutativeRing) (x : (el (additive R))) (y : (el (additive R))) : (el (additive R)) := (((mulOf R) x) y) ;
+abbrevTerm rone (R : CommutativeRing) : (el (additive R)) := (fst (snd (snd R))) ;
+abbrevPrf ring_laws (R : CommutativeRing) : (RingLaws (additive R) (x. y. (rmul R x y)) (rone R)) := (snd (snd (snd R))) ;
+
+# the constructor
+abbrevTerm mkCommutativeRing (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one)) : CommutativeRing :=
+  (pair (G. (RingFromMul G)) G
+    (pair (m. (RingFromOne G m)) (fn (x : (el G)) => (fn (y : (el G)) => (mul x y)))
+      (pair (e. (RingLaws G mul e)) one laws))) ;
+
+# the computation rules
+Schema additive_mk (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one))
+    : (Id AbelianGroup (additive (mkCommutativeRing G mul one laws)) G) := (refl G) ;
+Schema rmul_mk (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one)) (x : (el G)) (y : (el G))
+    : (Id (el G) (rmul (mkCommutativeRing G mul one laws) x y) (mul x y)) := (refl (mul x y)) ;
+Schema rone_mk (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one))
+    : (Id (el G) (rone (mkCommutativeRing G mul one laws)) one) := (refl one) ;
+Schema ring_laws_mk (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G)) (laws : (RingLaws G mul one))
+    : (Id (RingLaws G mul one) (snd (snd (snd (mkCommutativeRing G mul one laws)))) laws) := (refl laws) ;
+
+# the uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record
+Schema from_one_eta (G : AbelianGroup) (mul : (Pi (x : (el G)) -> (Pi (y : (el G)) -> (el G)))) (r : (RingFromOne G mul))
+    : (Id (RingFromOne G mul) (pair (e. (RingLaws G (x. y. ((mul x) y)) e)) (fst r) (snd r)) r) := (refl r) ;
+abbrevTerm mulThenOne (G : AbelianGroup) (r : (RingFromMul G)) (t : (RingFromOne G (fst r))) : (RingFromMul G) := (pair (m. (RingFromOne G m)) (fst r) t) ;
+Schema from_mul_eta (G : AbelianGroup) (r : (RingFromMul G))
+    : (Id (RingFromMul G) (mulThenOne G r (pair (e. (RingLaws G (x. y. (((fst r) x) y)) e)) (fst (snd r)) (snd (snd r)))) r) :=
+  (eq_trans (RingFromMul G) (mulThenOne G r (pair (e. (RingLaws G (x. y. (((fst r) x) y)) e)) (fst (snd r)) (snd (snd r)))) (mulThenOne G r (snd r)) r
+    (eq_map (RingFromOne G (fst r)) (RingFromMul G) (t. (mulThenOne G r t))
+      (pair (e. (RingLaws G (x. y. (((fst r) x) y)) e)) (fst (snd r)) (snd (snd r))) (snd r) (from_one_eta G (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm groupThenMul (R : CommutativeRing) (t : (RingFromMul (additive R))) : CommutativeRing := (pair (G. (RingFromMul G)) (additive R) t) ;
+# (snd (snd (snd R))) is the proof (ring_laws R): the name of a proof is not unfolded
+Schema ring_eta (R : CommutativeRing)
+    : (Id CommutativeRing (mkCommutativeRing (additive R) (x. y. (rmul R x y)) (rone R) (snd (snd (snd R)))) R) :=
+  (eq_trans CommutativeRing (mkCommutativeRing (additive R) (x. y. (rmul R x y)) (rone R) (snd (snd (snd R)))) (groupThenMul R (snd R)) R
+    (eq_map (RingFromMul (additive R)) CommutativeRing (t. (groupThenMul R t))
+      (mulThenOne (additive R) (snd R) (pair (e. (RingLaws (additive R) (x. y. (rmul R x y)) e)) (rone R) (snd (snd (snd R))))) (snd R)
+      (from_mul_eta (additive R) (snd R)))
+    (refl R)) ;

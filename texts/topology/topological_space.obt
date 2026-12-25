@@ -1,0 +1,237 @@
+# texts/topology/topological_space.obt
+# Topological spaces: the structure, continuous maps, homeomorphisms, Hausdorff spaces.
+#
+# A set of points of X is a predicate on X, and a system of sets is a predicate on those.
+# [WHY] The rules do not say that two predicates with the same elements are equal, so a system of sets might hold one of them
+# and not the other. The laws are chosen so that this cannot happen, and so that no family of sets needs an index type:
+#   whole   a set that holds every point is open
+#   meet    the intersection of two open sets is open
+#   local   a set is open if each of its points lies in an open subset of it
+# The usual laws follow (open_union, open_empty, open_same), and the laws follow from the usual ones (topology_from_unions).
+# [WHY] The rules of the structure are assumptions: they say that a space is a record. topological_space_model.obt
+# checks them for such records. The points are an element of (LargeType 0), as in texts/common/abelian_group.obt.
+use "../common/equality.obt";
+use "../common/logic.obt";
+
+abbrevTerm Sets (X : (LargeType 0)) : (LargeType 0) := (Pi (x : X) -> prop) ;
+abbrevFm Within (X : (LargeType 0)) (U : (Sets X)) (W : (Sets X)) := (Forall (x : X) -> (Forall (h : (U x)) -> (W x))) ;
+abbrevTerm meet (X : (LargeType 0)) (U : (Sets X)) (V : (Sets X)) : (Sets X) := (fn (x : X) => (Both (U x) (V x))) ;
+
+# x lies in a set of the system O that is a subset of W
+abbrevFm Inside (X : (LargeType 0)) (O : (Sets (Sets X))) (W : (Sets X)) (x : X) :=
+  (Exists (V : (Sets X)) * (Both (O V) (Both (V x) (Within X V W)))) ;
+
+abbrevFm WholeLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Forall (U : (Sets X)) -> (Forall (h : (Forall (x : X) -> (U x))) -> (O U))) ;
+abbrevFm MeetLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Forall (U : (Sets X)) -> (Forall (V : (Sets X)) -> (Forall (h : (O U)) -> (Forall (k : (O V)) -> (O (meet X U V)))))) ;
+abbrevFm LocalLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Forall (W : (Sets X)) -> (Forall (h : (Forall (x : X) -> (Forall (k : (W x)) -> (Inside X O W x)))) -> (O W))) ;
+abbrevFm IsTopology (X : (LargeType 0)) (O : (Sets (Sets X))) :=
+  (Both (WholeLaw X O) (Both (MeetLaw X O) (LocalLaw X O))) ;
+
+Type TopSpace
+  Formation
+    TopSpace : type ;
+  Introduction
+    (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O)) |- (mkTopSpace X O laws) : TopSpace ;
+  Elimination
+    (T : TopSpace) |- (pt T) : (LargeType 0) ;
+    (T : TopSpace) |- (opens T) : (Sets (Sets (pt T))) ;
+    (T : TopSpace) |- (topology T) : (IsTopology (pt T) (opens T)) ;
+  Computation
+    (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O))
+      |- (pt (mkTopSpace X O laws)) =COMP= X : (LargeType 0) ;
+    (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O))
+      |- (opens (mkTopSpace X O laws)) =COMP= O : (Sets (Sets X)) ;
+    (X : (LargeType 0)) (O : (Sets (Sets X))) (laws : (IsTopology X O))
+      |- (topology (mkTopSpace X O laws)) =COMP= laws : (IsTopology X O) ;
+  Uniqueness
+    (T : TopSpace) |- (mkTopSpace (pt T) (opens T) (topology T)) =COMP= T : TopSpace ;
+End ;
+
+abbrevFm Open (T : TopSpace) (U : (Sets (pt T))) := ((opens T) U) ;
+
+# V witnesses that x lies inside W
+Schema inside (X : (LargeType 0)) (O : (Sets (Sets X))) (W : (Sets X)) (x : X)
+    (V : (Sets X)) (o : (O V)) (h : (V x)) (k : (Within X V W)) : (Inside X O W x) :=
+  (exists_intro (V. (Both (O V) (Both (V x) (Within X V W)))) V
+    (both (O V) (Both (V x) (Within X V W)) o (both (V x) (Within X V W) h k))) ;
+
+# the laws, by name
+Schema open_whole (T : TopSpace) (U : (Sets (pt T))) (h(x : (pt T)) : (U x)) : (Open T U) :=
+  (((fst (topology T)) U) (fn (x : (pt T)) => (h x))) ;
+Schema open_meet (T : TopSpace) (U : (Sets (pt T))) (V : (Sets (pt T))) (h : (Open T U)) (k : (Open T V))
+    : (Open T (meet (pt T) U V)) :=
+  (((((fst (snd (topology T))) U) V) h) k) ;
+Schema open_local (T : TopSpace) (W : (Sets (pt T))) (h(x : (pt T)) (k : (W x)) : (Inside (pt T) (opens T) W x)) : (Open T W) :=
+  (((snd (snd (topology T))) W) (fn (x : (pt T)) => (fn (k : (W x)) => (h x k)))) ;
+
+# ---- the usual laws ----
+
+# the union of a system of sets
+abbrevTerm union (X : (LargeType 0)) (F : (Sets (Sets X))) : (Sets X) :=
+  (fn (x : X) => (Exists (U : (Sets X)) * (Both (F U) (U x)))) ;
+
+Schema open_union (T : TopSpace) (F : (Sets (Sets (pt T)))) (h : (Within (Sets (pt T)) F (opens T)))
+    : (Open T (union (pt T) F)) :=
+  (open_local T (union (pt T) F) (x. k.
+    (exists_elim (U. m.
+      (inside (pt T) (opens T) (union (pt T) F) x U ((h U) (fst m)) (snd m)
+        (fn (y : (pt T)) => (fn (n : (U y)) =>
+          (exists_intro (U. (Both (F U) (U y))) U (both (F U) (U y) (fst m) n)))))) k))) ;
+
+Schema open_empty (T : TopSpace) (U : (Sets (pt T))) (h(x : (pt T)) (k : (U x)) : False) : (Open T U) :=
+  (open_local T U (x. k. (false_elim (Inside (pt T) (opens T) U x) (h x k)))) ;
+
+# a set with the elements of an open set is open
+Schema open_same (T : TopSpace) (U : (Sets (pt T))) (W : (Sets (pt T))) (o : (Open T U))
+    (h : (Within (pt T) U W)) (k : (Within (pt T) W U)) : (Open T W) :=
+  (open_local T W (x. m. (inside (pt T) (opens T) W x U o ((k x) m) h))) ;
+
+# The laws from the usual ones. same says that O does not distinguish sets with the same elements, as in set theory.
+Schema topology_from_unions (X : (LargeType 0)) (O : (Sets (Sets X)))
+    (same(U : (Sets X)) (W : (Sets X)) (o : (O U)) (h : (Within X U W)) (k : (Within X W U)) : (O W))
+    (whole : (WholeLaw X O)) (meets : (MeetLaw X O))
+    (unions(F : (Sets (Sets X))) (h : (Within (Sets X) F O)) : (O (union X F)))
+    : (IsTopology X O) :=
+  (both (WholeLaw X O) (Both (MeetLaw X O) (LocalLaw X O)) whole
+    (both (MeetLaw X O) (LocalLaw X O) meets
+      (fn (W : (Sets X)) => (fn (h : (Forall (x : X) -> (Forall (k : (W x)) -> (Inside X O W x)))) =>
+        (same (union X (fn (V : (Sets X)) => (Both (O V) (Within X V W)))) W
+          (unions (fn (V : (Sets X)) => (Both (O V) (Within X V W))) (fn (V : (Sets X)) => (fn (m : (Both (O V) (Within X V W))) => (fst m))))
+          (fn (x : X) => (fn (m : ((union X (fn (V : (Sets X)) => (Both (O V) (Within X V W)))) x)) =>
+            (exists_elim (V. n. (((snd (fst n)) x) (snd n))) m)))
+          (fn (x : X) => (fn (k : (W x)) =>
+            (exists_elim (V. n.
+              (exists_intro (V. (Both (Both (O V) (Within X V W)) (V x))) V
+                (both (Both (O V) (Within X V W)) (V x) (both (O V) (Within X V W) (fst n) (snd (snd n))) (fst (snd n)))))
+              ((h x) k))))))))) ;
+
+# ---- continuous maps ----
+
+abbrevTerm Map (T : TopSpace) (S : TopSpace) : (LargeType 0) := (Pi (x : (pt T)) -> (pt S)) ;
+abbrevTerm preimage (T : TopSpace) (S : TopSpace) (f : (Map T S)) (V : (Sets (pt S))) : (Sets (pt T)) :=
+  (fn (x : (pt T)) => (V (f x))) ;
+abbrevFm Continuous (T : TopSpace) (S : TopSpace) (f : (Map T S)) :=
+  (Forall (V : (Sets (pt S))) -> (Forall (o : (Open S V)) -> (Open T (preimage T S f V)))) ;
+abbrevTerm identity (T : TopSpace) : (Map T T) := (fn (x : (pt T)) => x) ;
+abbrevTerm compose (T : TopSpace) (S : TopSpace) (R : TopSpace) (g : (Map S R)) (f : (Map T S)) : (Map T R) :=
+  (fn (x : (pt T)) => (g (f x))) ;
+
+Schema continuous_identity (T : TopSpace) : (Continuous T T (identity T)) :=
+  (fn (V : (Sets (pt T))) => (fn (o : (Open T V)) =>
+    (open_same T V (preimage T T (identity T) V) o (fn (x : (pt T)) => (fn (h : (V x)) => h)) (fn (x : (pt T)) => (fn (h : (V x)) => h))))) ;
+
+Schema continuous_compose (T : TopSpace) (S : TopSpace) (R : TopSpace) (g : (Map S R)) (f : (Map T S))
+    (cg : (Continuous S R g)) (cf : (Continuous T S f)) : (Continuous T R (compose T S R g f)) :=
+  (fn (V : (Sets (pt R))) => (fn (o : (Open R V)) => ((cf (preimage S R g V)) ((cg V) o)))) ;
+
+# ---- homeomorphisms ----
+
+# g is a left inverse of f
+abbrevFm Undoes (T : TopSpace) (S : TopSpace) (f : (Map T S)) (g : (Map S T)) :=
+  (Forall (x : (pt T)) -> (Id (pt T) (g (f x)) x)) ;
+# f and g are continuous and inverse to each other
+abbrevFm Homeomorphism (T : TopSpace) (S : TopSpace) (f : (Map T S)) (g : (Map S T)) :=
+  (Both (Both (Continuous T S f) (Continuous S T g)) (Both (Undoes T S f g) (Undoes S T g f))) ;
+abbrevFm Homeomorphic (T : TopSpace) (S : TopSpace) :=
+  (Exists (f : (Map T S)) * (Exists (g : (Map S T)) * (Homeomorphism T S f g))) ;
+
+Schema homeomorphic (T : TopSpace) (S : TopSpace) (f : (Map T S)) (g : (Map S T))
+    (cf : (Continuous T S f)) (cg : (Continuous S T g)) (gf : (Undoes T S f g)) (fg : (Undoes S T g f)) : (Homeomorphic T S) :=
+  (exists_intro (f. (Exists (g : (Map S T)) * (Homeomorphism T S f g))) f
+    (exists_intro (g. (Homeomorphism T S f g)) g
+      (both (Both (Continuous T S f) (Continuous S T g)) (Both (Undoes T S f g) (Undoes S T g f))
+        (both (Continuous T S f) (Continuous S T g) cf cg)
+        (both (Undoes T S f g) (Undoes S T g f) gf fg)))) ;
+
+Schema homeomorphic_refl (T : TopSpace) : (Homeomorphic T T) :=
+  (homeomorphic T T (identity T) (identity T) (continuous_identity T) (continuous_identity T)
+    (fn (x : (pt T)) => (refl x)) (fn (x : (pt T)) => (refl x))) ;
+
+Schema homeomorphic_sym (T : TopSpace) (S : TopSpace) (h : (Homeomorphic T S)) : (Homeomorphic S T) :=
+  (exists_elim (f. k. (exists_elim (g. m.
+    (homeomorphic S T g f (snd (fst m)) (fst (fst m)) (snd (snd m)) (fst (snd m)))) k)) h) ;
+
+# a left inverse of a composition
+Schema undoes_compose (T : TopSpace) (S : TopSpace) (R : TopSpace)
+    (f : (Map T S)) (f' : (Map S T)) (g : (Map S R)) (g' : (Map R S)) (hf : (Undoes T S f f')) (hg : (Undoes S R g g'))
+    : (Undoes T R (compose T S R g f) (compose R S T f' g')) :=
+  (fn (x : (pt T)) =>
+    (eq_trans (pt T) (f' (g' (g (f x)))) (f' (f x)) x
+      (eq_map (pt S) (pt T) (y. (f' y)) (g' (g (f x))) (f x) (hg (f x)))
+      (hf x))) ;
+
+Schema homeomorphic_trans (T : TopSpace) (S : TopSpace) (R : TopSpace) (h : (Homeomorphic T S)) (k : (Homeomorphic S R))
+    : (Homeomorphic T R) :=
+  (exists_elim (f. h1. (exists_elim (f'. h2. (exists_elim (g. k1. (exists_elim (g'. k2.
+    (homeomorphic T R (compose T S R g f) (compose R S T f' g')
+      (continuous_compose T S R g f (fst (fst k2)) (fst (fst h2)))
+      (continuous_compose R S T f' g' (snd (fst h2)) (snd (fst k2)))
+      (undoes_compose T S R f f' g g' (fst (snd h2)) (fst (snd k2)))
+      (undoes_compose R S T g' g f' f (snd (snd k2)) (snd (snd h2)))))
+    k1)) k)) h1)) h) ;
+
+# ---- Hausdorff spaces, discrete spaces ----
+
+abbrevFm Disjoint (X : (LargeType 0)) (U : (Sets X)) (V : (Sets X)) :=
+  (Forall (x : X) -> (Forall (h : (U x)) -> (Forall (k : (V x)) -> False))) ;
+# U and V are open and disjoint, x is in U and y in V
+abbrevFm Separates (T : TopSpace) (x : (pt T)) (y : (pt T)) (U : (Sets (pt T))) (V : (Sets (pt T))) :=
+  (Both (Both (Open T U) (Open T V)) (Both (Both (U x) (V y)) (Disjoint (pt T) U V))) ;
+abbrevFm Separated (T : TopSpace) (x : (pt T)) (y : (pt T)) :=
+  (Exists (U : (Sets (pt T))) * (Exists (V : (Sets (pt T))) * (Separates T x y U V))) ;
+abbrevFm Hausdorff (T : TopSpace) :=
+  (Forall (x : (pt T)) -> (Forall (y : (pt T)) -> (Forall (n : (Not (Id (pt T) x y))) -> (Separated T x y)))) ;
+
+Schema separated (T : TopSpace) (x : (pt T)) (y : (pt T)) (U : (Sets (pt T))) (V : (Sets (pt T)))
+    (oU : (Open T U)) (oV : (Open T V)) (hx : (U x)) (hy : (V y)) (d : (Disjoint (pt T) U V)) : (Separated T x y) :=
+  (exists_intro (U. (Exists (V : (Sets (pt T))) * (Separates T x y U V))) U
+    (exists_intro (V. (Separates T x y U V)) V
+      (both (Both (Open T U) (Open T V)) (Both (Both (U x) (V y)) (Disjoint (pt T) U V))
+        (both (Open T U) (Open T V) oU oV)
+        (both (Both (U x) (V y)) (Disjoint (pt T) U V) (both (U x) (V y) hx hy) d)))) ;
+
+# Points that a continuous map sends to separated points are separated.
+Schema separated_preimage (T : TopSpace) (S : TopSpace) (f : (Map T S)) (cf : (Continuous T S f))
+    (x : (pt T)) (y : (pt T)) (h : (Separated S (f x) (f y))) : (Separated T x y) :=
+  (exists_elim (U. k. (exists_elim (V. m.
+    (separated T x y (preimage T S f U) (preimage T S f V)
+      ((cf U) (fst (fst m))) ((cf V) (snd (fst m)))
+      (fst (fst (snd m))) (snd (fst (snd m)))
+      (fn (z : (pt T)) => ((snd (snd m)) (f z))))) k)) h) ;
+
+# A space with a continuous injective map into a Hausdorff space is Hausdorff.
+Schema hausdorff_injective (T : TopSpace) (S : TopSpace) (f : (Map T S)) (cf : (Continuous T S f))
+    (inj(x : (pt T)) (y : (pt T)) (e : (Id (pt S) (f x) (f y))) : (Id (pt T) x y)) (h : (Hausdorff S)) : (Hausdorff T) :=
+  (fn (x : (pt T)) => (fn (y : (pt T)) => (fn (n : (Not (Id (pt T) x y))) =>
+    (separated_preimage T S f cf x y
+      (((h (f x)) (f y)) (fn (e : (Id (pt S) (f x) (f y))) => (n (inj x y e)))))))) ;
+
+# every set of points is open
+abbrevFm Discrete (T : TopSpace) := (Forall (U : (Sets (pt T))) -> (Open T U)) ;
+abbrevTerm singleton (X : (LargeType 0)) (a : X) : (Sets X) := (fn (x : X) => (Id X a x)) ;
+
+Schema discrete_from_singletons (T : TopSpace) (h(a : (pt T)) : (Open T (singleton (pt T) a))) : (Discrete T) :=
+  (fn (U : (Sets (pt T))) => (open_local T U (x. k.
+    (inside (pt T) (opens T) U x (singleton (pt T) x) (h x) (refl x)
+      (fn (y : (pt T)) => (fn (e : (Id (pt T) x y)) => (transport (pt T) (z. (U z)) x y e k))))))) ;
+
+Schema discrete_hausdorff (T : TopSpace) (d : (Discrete T)) : (Hausdorff T) :=
+  (fn (x : (pt T)) => (fn (y : (pt T)) => (fn (n : (Not (Id (pt T) x y))) =>
+    (separated T x y (singleton (pt T) x) (singleton (pt T) y) (d (singleton (pt T) x)) (d (singleton (pt T) y)) (refl x) (refl y)
+      (fn (z : (pt T)) => (fn (e : (Id (pt T) x z)) => (fn (e' : (Id (pt T) y z)) =>
+        (n (eq_trans (pt T) x z y e (eq_sym (pt T) y z e')))))))))) ;
+
+# every map from a discrete space is continuous
+Schema continuous_discrete (T : TopSpace) (S : TopSpace) (f : (Map T S)) (d : (Discrete T)) : (Continuous T S f) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) => (d (preimage T S f V)))) ;
+
+# a constant map is continuous
+Schema continuous_constant (T : TopSpace) (S : TopSpace) (a : (pt S)) : (Continuous T S (fn (x : (pt T)) => a)) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) =>
+    (open_local T (preimage T S (fn (x : (pt T)) => a) V) (x. k.
+      (inside (pt T) (opens T) (preimage T S (fn (x : (pt T)) => a) V) x (fn (y : (pt T)) => (Id (pt T) y y))
+        (open_whole T (fn (y : (pt T)) => (Id (pt T) y y)) (y. (refl y))) (refl x)
+        (fn (y : (pt T)) => (fn (e : (Id (pt T) y y)) => k))))))) ;

@@ -1,0 +1,260 @@
+# texts/functional_analysis/complement.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), section
+# 7.2, orthogonal complements and orthogonal sums: Proposition 7.2.2 (d) and (f) without the topology, Remark 7.2.5 (a), and
+# what follows from the decomposition x = u + w of Theorem 7.2.4 (b) by algebra alone: the operator P of Corollary 7.2.9
+# with P x = u is linear and an orthogonal projection onto M with kernel M^perp, and M = (M^perp)^perp (Corollary 7.2.11).
+#
+# Not proved: that a closed subspace has such a decomposition, which needs completeness and is the premise Splits;
+# closedness, closures and norms. So 7.2.2 (f) is here about the span and not its closure.  inner_product.obt has 7.2.2 (e)
+# and the uniqueness in 7.2.4 (b). How to read the parameters:
+#   H, K          the vector space and the scalars, as abelian groups; scale, mul the multiplications of K on H and on K
+#   InnerProduct  the laws of Definition 7.1.1 and Exercise 7.1.2 without positivity
+#   Subspace      contains 0, differences and multiples; in a vector space this is the same as sums and multiples
+#   Span          the smallest subspace that contains A (section 1.1 (3)), as the intersection of all of them
+use "inner_product.obt";
+use "operators.obt";
+
+abbrevFm Included (H : AbelianGroup) (A : (Subset H)) (B : (Subset H)) := (Forall (x : (el H)) -> (Forall (h : (A x)) -> (B x))) ;
+abbrevFm SameSet (H : AbelianGroup) (A : (Subset H)) (B : (Subset H)) := (And (i : (Included H A B)) * (Included H B A)) ;
+abbrevTerm Perp (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (A : (Subset H)) : (Subset H) :=
+  (fn (x : (el H)) => (perp H K (r. s. ((g r) s)) (r. (A r)) x)) ;
+abbrevFm ClosedSub (H : AbelianGroup) (N : (Subset H)) :=
+  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Forall (p : (N x)) -> (Forall (q : (N y)) -> (N (gadd H x (gneg H y))))))) ;
+abbrevFm Subspace (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (N : (Subset H)) :=
+  (And (z : (N (gzero H))) * (And (d : (ClosedSub H N)) *
+    (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Forall (p : (N x)) -> (N ((scale c) x))))))) ;
+abbrevTerm Span (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (A : (Subset H)) : (Subset H) :=
+  (fn (x : (el H)) => (Forall (N : (Subset H)) -> (Forall (s : (Subspace H K scale N)) -> (Forall (i : (Included H A N)) -> (N x))))) ;
+
+# <x, y> = 0 gives <y, x> = 0; conj(0) = 0 follows from <0, 0> = 0.
+Schema orthogonal_flip (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (x : (el H)) (y : (el H))
+    (e : (Id (el K) ((g x) y) (gzero K)))
+    : (Id (el K) ((g y) x) (gzero K)) :=
+  (eq_trans (el K) ((g y) x) (conj ((g x) y)) (gzero K)
+    (((fst (snd (snd (snd (snd ip))))) y) x)
+    (eq_trans (el K) (conj ((g x) y)) (conj (gzero K)) (gzero K)
+      (eq_map (el K) (el K) (t. (conj t)) ((g x) y) (gzero K) e)
+      (eq_trans (el K) (conj (gzero K)) (conj ((g (gzero H)) (gzero H))) (gzero K)
+        (eq_map (el K) (el K) (t. (conj t)) (gzero K) ((g (gzero H)) (gzero H))
+          (eq_sym (el K) ((g (gzero H)) (gzero H)) (gzero K)
+            (group_hom_zero H K (r. ((g r) (gzero H))) (r. s. ((((fst ip) r) s) (gzero H))))))
+        (eq_trans (el K) (conj ((g (gzero H)) (gzero H))) ((g (gzero H)) (gzero H)) (gzero K)
+          (eq_sym (el K) ((g (gzero H)) (gzero H)) (conj ((g (gzero H)) (gzero H)))
+            (((fst (snd (snd (snd (snd ip))))) (gzero H)) (gzero H)))
+          (group_hom_zero H K (r. ((g r) (gzero H))) (r. s. ((((fst ip) r) s) (gzero H)))))))) ;
+
+# c 0 = 0
+Schema mul_zero (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (c : (el K))
+    : (Id (el K) ((mul c) (gzero K)) (gzero K)) :=
+  (eq_trans (el K) ((mul c) (gzero K)) ((mul c) ((g (gzero H)) (gzero H))) (gzero K)
+    (eq_map (el K) (el K) (t. ((mul c) t)) (gzero K) ((g (gzero H)) (gzero H))
+      (eq_sym (el K) ((g (gzero H)) (gzero H)) (gzero K)
+        (group_hom_zero H K (r. ((g r) (gzero H))) (r. s. ((((fst ip) r) s) (gzero H))))))
+    (eq_trans (el K) ((mul c) ((g (gzero H)) (gzero H))) ((g (gzero H)) ((scale c) (gzero H))) (gzero K)
+      (eq_sym (el K) ((g (gzero H)) ((scale c) (gzero H))) ((mul c) ((g (gzero H)) (gzero H)))
+        ((((fst (snd (snd (snd ip)))) c) (gzero H)) (gzero H)))
+      (group_hom_zero H K (r. ((g r) ((scale c) (gzero H)))) (r. s. ((((fst ip) r) s) ((scale c) (gzero H))))))) ;
+
+# A c= B gives B^perp c= A^perp, and A^perp is the complement of its double complement.
+# perp_double is perp_perp of inner_product.obt for an InnerProduct.
+Schema perp_antitone (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (A : (Subset H)) (B : (Subset H))
+    (i : (Included H A B))
+    : (Included H (Perp H K g B) (Perp H K g A)) :=
+  (fn (x : (el H)) => (fn (p : ((Perp H K g B) x)) => (fn (a : (el H)) => (fn (h : (A a)) => ((p a) ((i a) h)))))) ;
+Schema perp_double (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (A : (Subset H))
+    : (Included H A (Perp H K g (Perp H K g A))) :=
+  (fn (x : (el H)) => (fn (m : (A x)) => (fn (a : (el H)) => (fn (h : ((Perp H K g A) a)) =>
+    (orthogonal_flip H K conj scale mul g ip a x ((h x) m)))))) ;
+Schema perp_triple (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (A : (Subset H))
+    : (SameSet H (Perp H K g (Perp H K g (Perp H K g A))) (Perp H K g A)) :=
+  (pair (h. (Included H (Perp H K g A) (Perp H K g (Perp H K g (Perp H K g A)))))
+    (perp_antitone H K g A (Perp H K g (Perp H K g A)) (perp_double H K conj scale mul g ip A))
+    (perp_double H K conj scale mul g ip (Perp H K g A))) ;
+
+# Proposition 7.2.2 (d): A^perp is a subspace.
+Schema perp_subspace (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (A : (Subset H))
+    : (Subspace H K scale (Perp H K g A)) :=
+  (pair (h. (And (d : (ClosedSub H (Perp H K g A))) * (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Forall (p : ((Perp H K g A) x)) -> ((Perp H K g A) ((scale c) x)))))))
+    (fn (a : (el H)) => (fn (h : (A a)) => (group_hom_zero H K (r. ((g r) a)) (r. s. ((((fst ip) r) s) a)))))
+    (pair (h. (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Forall (p : ((Perp H K g A) x)) -> ((Perp H K g A) ((scale c) x))))))
+      (fn (x : (el H)) => (fn (y : (el H)) => (fn (p : ((Perp H K g A) x)) => (fn (q : ((Perp H K g A) y)) => (fn (a : (el H)) => (fn (h : (A a)) =>
+        (eq_trans (el K) ((g (gadd H x (gneg H y))) a) (gadd K ((g x) a) (gneg K ((g y) a))) (gzero K)
+          (group_hom_sub H K (r. ((g r) a)) (r. s. ((((fst ip) r) s) a)) x y)
+          (eq_trans (el K) (gadd K ((g x) a) (gneg K ((g y) a))) (gadd K (gzero K) (gneg K (gzero K))) (gzero K)
+            (group_add_eq K ((g x) a) (gzero K) (gneg K ((g y) a)) (gneg K (gzero K))
+              ((p a) h)
+              (eq_map (el K) (el K) (t. (gneg K t)) ((g y) a) (gzero K) ((q a) h)))
+            (group_neg_right K (gzero K))))))))))
+      (fn (c : (el K)) => (fn (x : (el H)) => (fn (p : ((Perp H K g A) x)) => (fn (a : (el H)) => (fn (h : (A a)) =>
+        (eq_trans (el K) ((g ((scale c) x)) a) ((mul (conj c)) ((g x) a)) (gzero K)
+          ((((fst (snd (snd ip))) c) x) a)
+          (eq_trans (el K) ((mul (conj c)) ((g x) a)) ((mul (conj c)) (gzero K)) (gzero K)
+            (eq_map (el K) (el K) (t. ((mul (conj c)) t)) ((g x) a) (gzero K) ((p a) h))
+            (mul_zero H K conj scale mul g ip (conj c))))))))))) ;
+
+# The span of A is a subspace. Proposition 7.2.2 (f): A^perp = Span(A)^perp, as the y with <y, x> = 0 are a subspace.
+Schema span_subspace (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (A : (Subset H))
+    : (Subspace H K scale (Span H K scale A)) :=
+  (pair (h. (And (d : (ClosedSub H (Span H K scale A))) * (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Forall (p : ((Span H K scale A) x)) -> ((Span H K scale A) ((scale c) x)))))))
+    (fn (N : (Subset H)) => (fn (s : (Subspace H K scale N)) => (fn (i : (Included H A N)) => (fst s))))
+    (pair (h. (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Forall (p : ((Span H K scale A) x)) -> ((Span H K scale A) ((scale c) x))))))
+      (fn (x : (el H)) => (fn (y : (el H)) => (fn (p : ((Span H K scale A) x)) => (fn (q : ((Span H K scale A) y)) => (fn (N : (Subset H)) => (fn (s : (Subspace H K scale N)) => (fn (i : (Included H A N)) =>
+        (((((fst (snd s)) x) y) (((p N) s) i)) (((q N) s) i)))))))))
+      (fn (c : (el K)) => (fn (x : (el H)) => (fn (p : ((Span H K scale A) x)) => (fn (N : (Subset H)) => (fn (s : (Subspace H K scale N)) => (fn (i : (Included H A N)) =>
+        ((((snd (snd s)) c) x) (((p N) s) i)))))))))) ;
+abbrevTerm Singleton (H : AbelianGroup) (x : (el H)) : (Subset H) := (fn (y : (el H)) => (Id (el H) y x)) ;
+Schema in_singleton_perp (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (A : (Subset H)) (x : (el H))
+    (p : ((Perp H K g A) x))
+    : (Included H A (Perp H K g (Singleton H x))) :=
+  (fn (a : (el H)) => (fn (h : (A a)) => (fn (b : (el H)) => (fn (k : ((Singleton H x) b)) =>
+    (eq_trans (el K) ((g a) b) ((g a) x) (gzero K)
+      (eq_map (el H) (el K) (t. ((g a) t)) b x k)
+      (orthogonal_flip H K conj scale mul g ip x a ((p a) h))))))) ;
+Schema perp_span (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (A : (Subset H))
+    : (SameSet H (Perp H K g A) (Perp H K g (Span H K scale A))) :=
+  (pair (h. (Included H (Perp H K g (Span H K scale A)) (Perp H K g A)))
+    (fn (x : (el H)) => (fn (p : ((Perp H K g A) x)) => (fn (y : (el H)) => (fn (k : ((Span H K scale A) y)) =>
+      (orthogonal_flip H K conj scale mul g ip y x
+        (((((k (Perp H K g (Singleton H x))) (perp_subspace H K conj scale mul g ip (Singleton H x))) (in_singleton_perp H K conj scale mul g ip A x p)) x) (refl x)))))))
+    (perp_antitone H K g A (Span H K scale A) (fn (x : (el H)) => (fn (h : (A x)) => (fn (N : (Subset H)) => (fn (s : (Subspace H K scale N)) => (fn (i : (Included H A N)) => ((i x) h)))))))) ;
+
+# Remark 7.2.5 (a): if X and Y have only 0 in common, x + y = x' + y' gives x = x'; the same with X and Y exchanged gives y = y'.
+abbrevFm MeetInZero (H : AbelianGroup) (X : (Subset H)) (Y : (Subset H)) :=
+  (Forall (x : (el H)) -> (Forall (p : (X x)) -> (Forall (q : (Y x)) -> (Id (el H) x (gzero H))))) ;
+Schema direct_sum_unique (H : AbelianGroup) (X : (Subset H)) (Xd : (ClosedSub H X)) (Y : (Subset H)) (Yd : (ClosedSub H Y))
+    (m : (MeetInZero H X Y)) (x : (el H)) (y : (el H)) (x' : (el H)) (y' : (el H)) (p : (X x)) (q : (Y y)) (p' : (X x'))
+    (q' : (Y y')) (e : (Id (el H) (gadd H x y) (gadd H x' y')))
+    : (Id (el H) x x') :=
+  (group_sub_zero H x x'
+    (((m (gadd H x (gneg H x'))) ((((Xd x) x') p) p'))
+      (transport (el H) (t. (Y t)) (gadd H y' (gneg H y)) (gadd H x (gneg H x'))
+        (eq_sym (el H) (gadd H x (gneg H x')) (gadd H y' (gneg H y)) (group_exchange H x y x' y' e))
+        ((((Yd y') y) q') q)))) ;
+
+# A subspace and its complement have only 0 in common.
+Schema perp_meets_zero (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (A : (Subset H))
+    : (MeetInZero H A (Perp H K g A)) :=
+  (fn (x : (el H)) => (fn (p : (A x)) => (fn (q : ((Perp H K g A) x)) => (((snd (snd (snd (snd (snd ip))))) x) ((q x) p))))) ;
+
+# Theorem 7.2.4 (b) as a premise: P x is in M and x - P x is orthogonal to M.
+abbrevFm Splits (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (M : (Subset H)) (P : (Map H H)) :=
+  (Forall (x : (el H)) -> (And (p : (M (P x))) * ((Perp H K g M) (gadd H x (gneg H (P x)))))) ;
+
+# So P x is the only part of x in M,
+Schema split_unique (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (M : (Subset H)) (Ms : (Subspace H K scale M))
+    (P : (Map H H)) (sp : (Splits H K g M P)) (u : (el H)) (w : (el H)) (p : (M u)) (q : ((Perp H K g M) w))
+    : (Id (el H) (P (gadd H u w)) u) :=
+  (decomposition_unique H K (r. s. ((g r) s)) (r. s. m. ((((fst ip) r) s) m)) (r. h. (((snd (snd (snd (snd (snd ip))))) r) h)) (r. (M r)) (r. s. h. k. (((((fst (snd Ms)) r) s) h) k)) (P (gadd H u w)) (gadd H (gadd H u w) (gneg H (P (gadd H u w)))) u w (fst (sp (gadd H u w))) (snd (sp (gadd H u w))) p q
+    (group_add_sub H (P (gadd H u w)) (gadd H u w))) ;
+# P is linear,
+Schema subspace_add (H : AbelianGroup) (N : (Subset H)) (z : (N (gzero H))) (d : (ClosedSub H N)) (x : (el H)) (y : (el H)) (p : (N x)) (q : (N y))
+    : (N (gadd H x y)) :=
+  (transport (el H) (t. (N t)) (gadd H x (gneg H (gadd H (gzero H) (gneg H y)))) (gadd H x y)
+    (eq_map (el H) (el H) (t. (gadd H x t)) (gneg H (gadd H (gzero H) (gneg H y))) y
+      (eq_trans (el H) (gneg H (gadd H (gzero H) (gneg H y))) (gneg H (gneg H y)) y
+        (eq_map (el H) (el H) (t. (gneg H t)) (gadd H (gzero H) (gneg H y)) (gneg H y) (gzero_left H (gneg H y)))
+        (group_neg_neg H y)))
+    ((((d x) (gadd H (gzero H) (gneg H y))) p) ((((d (gzero H)) y) z) q))) ;
+Schema split_additive (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (M : (Subset H)) (Ms : (Subspace H K scale M))
+    (P : (Map H H)) (sp : (Splits H K g M P))
+    : (Additive H H P) :=
+  (fn (x : (el H)) => (fn (y : (el H)) =>
+    (eq_trans (el H) (P (gadd H x y)) (P (gadd H (gadd H (P x) (gadd H x (gneg H (P x)))) (gadd H (P y) (gadd H y (gneg H (P y)))))) (gadd H (P x) (P y))
+      (eq_map (el H) (el H) (t. (P t)) (gadd H x y) (gadd H (gadd H (P x) (gadd H x (gneg H (P x)))) (gadd H (P y) (gadd H y (gneg H (P y)))))
+        (group_add_eq H x (gadd H (P x) (gadd H x (gneg H (P x)))) y (gadd H (P y) (gadd H y (gneg H (P y))))
+          (eq_sym (el H) (gadd H (P x) (gadd H x (gneg H (P x)))) x (group_add_sub H (P x) x))
+          (eq_sym (el H) (gadd H (P y) (gadd H y (gneg H (P y)))) y (group_add_sub H (P y) y))))
+      (eq_trans (el H) (P (gadd H (gadd H (P x) (gadd H x (gneg H (P x)))) (gadd H (P y) (gadd H y (gneg H (P y)))))) (P (gadd H (gadd H (P x) (P y)) (gadd H (gadd H x (gneg H (P x))) (gadd H y (gneg H (P y)))))) (gadd H (P x) (P y))
+        (eq_map (el H) (el H) (t. (P t)) (gadd H (gadd H (P x) (gadd H x (gneg H (P x)))) (gadd H (P y) (gadd H y (gneg H (P y))))) (gadd H (gadd H (P x) (P y)) (gadd H (gadd H x (gneg H (P x))) (gadd H y (gneg H (P y)))))
+          (group_medial H (P x) (gadd H x (gneg H (P x))) (P y) (gadd H y (gneg H (P y)))))
+        (split_unique H K conj scale mul g ip M Ms P sp (gadd H (P x) (P y)) (gadd H (gadd H x (gneg H (P x))) (gadd H y (gneg H (P y))))
+          (subspace_add H M (fst Ms) (fst (snd Ms)) (P x) (P y) (fst (sp x)) (fst (sp y)))
+          (subspace_add H (Perp H K g M) (fst (perp_subspace H K conj scale mul g ip M)) (fst (snd (perp_subspace H K conj scale mul g ip M))) (gadd H x (gneg H (P x))) (gadd H y (gneg H (P y))) (snd (sp x)) (snd (sp y)))))))) ;
+Schema split_homogeneous (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (ss : (ScalesSums H K scale)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g))
+    (M : (Subset H)) (Ms : (Subspace H K scale M)) (P : (Map H H)) (sp : (Splits H K g M P))
+    : (Homogeneous H K scale P) :=
+  (fn (c : (el K)) => (fn (x : (el H)) =>
+    (eq_trans (el H) (P ((scale c) x)) (P ((scale c) (gadd H (P x) (gadd H x (gneg H (P x)))))) ((scale c) (P x))
+      (eq_map (el H) (el H) (t. (P ((scale c) t))) x (gadd H (P x) (gadd H x (gneg H (P x))))
+        (eq_sym (el H) (gadd H (P x) (gadd H x (gneg H (P x)))) x (group_add_sub H (P x) x)))
+      (eq_trans (el H) (P ((scale c) (gadd H (P x) (gadd H x (gneg H (P x)))))) (P (gadd H ((scale c) (P x)) ((scale c) (gadd H x (gneg H (P x)))))) ((scale c) (P x))
+        (eq_map (el H) (el H) (t. (P t)) ((scale c) (gadd H (P x) (gadd H x (gneg H (P x))))) (gadd H ((scale c) (P x)) ((scale c) (gadd H x (gneg H (P x)))))
+          (((ss c) (P x)) (gadd H x (gneg H (P x)))))
+        (split_unique H K conj scale mul g ip M Ms P sp ((scale c) (P x)) ((scale c) (gadd H x (gneg H (P x))))
+          ((((snd (snd Ms)) c) (P x)) (fst (sp x)))
+          ((((snd (snd (perp_subspace H K conj scale mul g ip M))) c) (gadd H x (gneg H (P x)))) (snd (sp x)))))))) ;
+# it is the identity on M, so P P = P and its range is M,
+Schema split_fixes (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (M : (Subset H)) (Ms : (Subspace H K scale M))
+    (P : (Map H H)) (sp : (Splits H K g M P)) (x : (el H)) (p : (M x))
+    : (Id (el H) (P x) x) :=
+  (eq_trans (el H) (P x) (P (gadd H x (gzero H))) x
+    (eq_map (el H) (el H) (t. (P t)) x (gadd H x (gzero H)) (eq_sym (el H) (gadd H x (gzero H)) x (group_zero_right H x)))
+    (split_unique H K conj scale mul g ip M Ms P sp x (gzero H) p (fst (perp_subspace H K conj scale mul g ip M)))) ;
+Schema split_idempotent (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (M : (Subset H))
+    (Ms : (Subspace H K scale M)) (P : (Map H H)) (sp : (Splits H K g M P)) (x : (el H))
+    : (Id (el H) (P (P x)) (P x)) :=
+  (split_fixes H K conj scale mul g ip M Ms P sp (P x) (fst (sp x))) ;
+# and its kernel is M^perp.
+Schema split_kills (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K))
+    (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (M : (Subset H)) (Ms : (Subspace H K scale M))
+    (P : (Map H H)) (sp : (Splits H K g M P)) (x : (el H)) (q : ((Perp H K g M) x))
+    : (Id (el H) (P x) (gzero H)) :=
+  (eq_trans (el H) (P x) (P (gadd H (gzero H) x)) (gzero H)
+    (eq_map (el H) (el H) (t. (P t)) x (gadd H (gzero H) x) (eq_sym (el H) (gadd H (gzero H) x) x (gzero_left H x)))
+    (split_unique H K conj scale mul g ip M Ms P sp (gzero H) x (fst Ms) q)) ;
+Schema split_kernel (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (M : (Subset H)) (P : (Map H H))
+    (sp : (Splits H K g M P)) (x : (el H)) (e : (Id (el H) (P x) (gzero H)))
+    : ((Perp H K g M) x) :=
+  (transport (el H) (t. ((Perp H K g M) t)) (gadd H x (gneg H (P x))) x
+    (eq_trans (el H) (gadd H x (gneg H (P x))) (gadd H x (gneg H (gzero H))) x
+      (eq_map (el H) (el H) (t. (gadd H x (gneg H t))) (P x) (gzero H) e)
+      (eq_trans (el H) (gadd H x (gneg H (gzero H))) (gadd H x (gzero H)) x
+        (eq_map (el H) (el H) (t. (gadd H x t)) (gneg H (gzero H)) (gzero H)
+          (eq_trans (el H) (gneg H (gzero H)) (gadd H (gzero H) (gneg H (gzero H))) (gzero H)
+            (eq_sym (el H) (gadd H (gzero H) (gneg H (gzero H))) (gneg H (gzero H)) (gzero_left H (gneg H (gzero H))))
+            (group_neg_right H (gzero H))))
+        (group_zero_right H x)))
+    (snd (sp x))) ;
+
+# Definition 7.2.8: P is an orthogonal projection, its range is orthogonal to its kernel; projection.obt starts from this.
+Schema split_orthogonal (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (M : (Subset H))
+    (Ms : (Subspace H K scale M)) (P : (Map H H)) (sp : (Splits H K g M P)) (x : (el H)) (w : (el H))
+    (e : (Id (el H) (P w) (gzero H)))
+    : (Id (el K) ((g (P x)) w) (gzero K)) :=
+  (orthogonal_flip H K conj scale mul g ip w (P x) (((split_kernel H K g M P sp w e) (P x)) (fst (sp x)))) ;
+
+# Corollary 7.2.11: (M^perp)^perp = M, as x - P x is orthogonal to itself for x in (M^perp)^perp.
+Schema split_double_perp (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H))
+    (mul : (Scaling K K)) (g : (Form H K)) (ip : (InnerProduct H K conj scale mul g)) (M : (Subset H)) (P : (Map H H))
+    (sp : (Splits H K g M P))
+    : (SameSet H (Perp H K g (Perp H K g M)) M) :=
+  (pair (h. (Included H M (Perp H K g (Perp H K g M))))
+    (fn (x : (el H)) => (fn (h : ((Perp H K g (Perp H K g M)) x)) =>
+      (transport (el H) (t. (M t)) (P x) x
+        (eq_sym (el H) x (P x)
+          (group_sub_zero H x (P x)
+            (((snd (snd (snd (snd (snd ip))))) (gadd H x (gneg H (P x))))
+              (eq_trans (el K) ((g (gadd H x (gneg H (P x)))) (gadd H x (gneg H (P x)))) (gadd K ((g x) (gadd H x (gneg H (P x)))) (gneg K ((g (P x)) (gadd H x (gneg H (P x)))))) (gzero K)
+                (group_hom_sub H K (r. ((g r) (gadd H x (gneg H (P x))))) (r. s. ((((fst ip) r) s) (gadd H x (gneg H (P x))))) x (P x))
+                (eq_trans (el K) (gadd K ((g x) (gadd H x (gneg H (P x)))) (gneg K ((g (P x)) (gadd H x (gneg H (P x)))))) (gadd K (gzero K) (gneg K (gzero K))) (gzero K)
+                  (group_add_eq K ((g x) (gadd H x (gneg H (P x)))) (gzero K) (gneg K ((g (P x)) (gadd H x (gneg H (P x))))) (gneg K (gzero K))
+                    ((h (gadd H x (gneg H (P x)))) (snd (sp x)))
+                    (eq_map (el K) (el K) (t. (gneg K t)) ((g (P x)) (gadd H x (gneg H (P x)))) (gzero K)
+                      (orthogonal_flip H K conj scale mul g ip (gadd H x (gneg H (P x))) (P x) (((snd (sp x)) (P x)) (fst (sp x))))))
+                  (group_neg_right K (gzero K)))))))
+        (fst (sp x)))))
+    (perp_double H K conj scale mul g ip M)) ;
