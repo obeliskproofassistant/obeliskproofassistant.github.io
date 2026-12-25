@@ -194,7 +194,7 @@ val c_esc                                        = #"\027";
 
 val nameNBGT = "NBGT";  (* finitely axiomatised NBG + Tarski, minimal (program/nbgt/) *)
 val nameBASE = "BASE";  (* Morse-Kelley + Tarski, single axioms with metavariables, minimal (program/base/) *)
-val nameMKTDS = "MKTDS";  (* Morse-Kelley + Tarski with schemes of axioms, definitions and theorems, no quotation (program/mktds/) *)
+val nameMKTDS = "MKTDS";  (* Morse-Kelley + Tarski with schemes of axioms and theorems, no quotation (program/mktds/) *)
 val nameMKTD1 = "MKTD1";  (* Morse-Kelley + Tarski + Dunaev, sequent calculus with reflection *)
 val nameMKTD2 = "MKTD2";  (* strict dependent types: every type a predicate on classes *)
 val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType i, Class -> Class *)
