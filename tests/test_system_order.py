@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ORDER = ["ZFCT", "NBGT", "MKTDS", "MKTD1", "MKTD2", "MKTD3", "BASE", "ROCQ", "LEAN", "HoTT", "AnTT"]
+ORDER = ["ZFCT", "NBGT", "MKTDS", "MKTD1", "MKTD2", "MKTD3", "BASE", "ROCQ", "LEAN3", "LEAN4", "HoTT", "AnTT"]
 PAGES = ["outlines", "entries", "database", "syntaxes", "rules", "models", "catmodels", "glossary", "decisions"]
 WITHOUT_HOTT_ANTT = ["syntaxes", "models", "catmodels"]     # no such PDF of these two
 WITHOUT_MKTDS = [*WITHOUT_HOTT_ANTT, "rules"]     # no such PDF of MKTDS
