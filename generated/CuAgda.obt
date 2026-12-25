@@ -1,0 +1,635 @@
+# CuAgda is the cubical type theory of Cubical Agda, the cubical mode of the proof assistant and programming language Agda.
+# A path is a function on an interval with minimum, maximum and reversal. This outline has a part of it; its authors did not check it.
+# Name: short for Cubical Agda.
+# Good for: univalence and higher inductive types that compute, in proofs and programs.
+# Official source: https://agda.readthedocs.io/en/latest/language/cubical.html
+# The paper by Vezzosi, Mörtberg and Abel: https://staff.math.su.se/anders.mortberg/papers/cubicalagda2.pdf
+
+# program/obt/cuagda.obt
+# CuAgda: the cubical type theory of Cubical Agda, as a theory file.
+# Check:  ./obelisk compile program/obt/cuagda.obt     Show:  ./obelisk view program/obt/cuagda.obt
+#
+# The source is A. Vezzosi, A. Mortberg, A. Abel, "Cubical Agda: A Dependently Typed Programming Language with
+# Univalence and Higher Inductive Types", https://staff.math.su.se/anders.mortberg/papers/cubicalagda2.pdf ;
+# a number like 3.2 is a section of it. A path is a function on an interval with minimum, maximum and reversal,
+# every type has the operations transp and hcomp, and univalence comes from the type Glue, not from an axiom.
+#
+# In Cubical Agda r and i1 are the same where (IsOne r) is assumed. A theory file has no such rule. So a condition
+# "t and u agree where r = i1" is written as a typing in (Sub A r u), the condition of transp as a typing in
+# (ConstOn r A), and the rules Sub_map, ends and in_ends state consequences that Cubical Agda gets from its assumptions.
+# Not in this file: the schema of data types and higher inductive types, inductive families, coinductive types;
+# transp at Pi, Sigma, PathP and Sum where r is not i0, and at Glue except along ua; hcomp at other types than Pi.
+
+# ==== universes ====
+
+# 0, 1, 2, ... and the level variables; (max k l) is the larger of two
+Type Level
+  Formation
+    Level : type ;
+  Introduction
+    0 : Level ;
+    (k : Level) |- (succ k) : Level ;
+  Elimination
+    (k : Level) (l : Level) |- (max k l) : Level ;
+  Computation
+    (k : Level) |- (max k 0) =COMP= k : Level ;
+    (k : Level) |- (max 0 k) =COMP= k : Level ;
+    (k : Level) |- (max k k) =COMP= k : Level ;
+    (k : Level) (l : Level) |- (max (succ k) (succ l)) =COMP= (succ (max k l)) : Level ;
+End ;
+
+# (Set k) is the universe of the types of level k. A type is in one universe only.
+Type Set
+  Formation
+    (k : Level) |- (Set k) : type ;
+    (k : Level) |- (Set k) : (Set (succ k)) ;
+  Elimination
+    (k : Level) (A : (Set k)) |- A : type ;
+End ;
+
+# ==== the interval ====
+
+# The interval (3.1): two ends, minimum (meet), maximum (join) and reversal (neg). It is no element of a universe.
+Type I
+  Formation
+    I : type ;
+  Introduction
+    i0 : I ;
+    i1 : I ;
+    (r : I) (s : I) |- (meet r s) : I ;
+    (r : I) (s : I) |- (join r s) : I ;
+    (r : I) |- (neg r) : I ;
+  Computation
+    (r : I) |- (meet i0 r) =COMP= i0 : I ;
+    (r : I) |- (meet r i0) =COMP= i0 : I ;
+    (r : I) |- (meet i1 r) =COMP= r : I ;
+    (r : I) |- (meet r i1) =COMP= r : I ;
+    (r : I) |- (meet r r) =COMP= r : I ;
+    (r : I) |- (join i0 r) =COMP= r : I ;
+    (r : I) |- (join r i0) =COMP= r : I ;
+    (r : I) |- (join i1 r) =COMP= i1 : I ;
+    (r : I) |- (join r i1) =COMP= i1 : I ;
+    (r : I) |- (join r r) =COMP= r : I ;
+    (neg i0) =COMP= i1 : I ;
+    (neg i1) =COMP= i0 : I ;
+    (r : I) |- (neg (neg r)) =COMP= r : I ;
+    (r : I) (s : I) |- (neg (meet r s)) =COMP= (join (neg r) (neg s)) : I ;
+    (r : I) (s : I) |- (neg (join r s)) =COMP= (meet (neg r) (neg s)) : I ;
+End ;
+
+# ==== partial elements ====
+
+# An element of (IsOne r) is a proof that r = i1 (3.3); itIsOne is written 1=1 in the paper.
+# A partial element of A, in Partial r A, is an element u(o) of A for each o : (IsOne r).
+Type IsOne
+  Formation
+    (r : I) |- (IsOne r) : type ;
+  Introduction
+    itIsOne : (IsOne i1) ;
+  Elimination
+    (k : Level) (A : (Set k)) (o : (IsOne i0)) |- (empty A o) : A ;
+End ;
+
+# (Sub A r u): the elements of A that are equal to u where r = i1, written A [ r -> u ] (3.3).
+# On i0 there is nothing to agree with: this is in_empty.
+Type Sub
+  Formation
+    (k : Level) (A : (Set k)) (r : I) (u(o : (IsOne r)) : A)
+      |- (Sub A r u) : type ;
+  Introduction
+    (k : Level) (A : (Set k)) (r : I) (a : A)
+      |- (inS r a) : (Sub A r (o. a)) ;
+    (k : Level) (A : (Set k)) (u(o : (IsOne i0)) : A) (a : A)
+      |- (in_empty u a) : (Sub A i0 u) ;
+  Elimination
+    (k : Level) (A : (Set k)) (r : I) (u(o : (IsOne r)) : A) (a : (Sub A r u))
+      |- (outS A r u a) : A ;
+  Computation
+    (k : Level) (A : (Set k)) (r : I) (a : A)
+      |- (outS A r (o. a) (inS r a)) =COMP= a : A ;
+    (k : Level) (A : (Set k)) (u(o : (IsOne i0)) : A) (a : A)
+      |- (outS A i0 u (in_empty u a)) =COMP= a : A ;
+    (k : Level) (A : (Set k)) (u(o : (IsOne i1)) : A) (a : (Sub A i1 u))
+      |- (outS A i1 u a) =COMP= (u itIsOne) : A ;
+End ;
+
+# a function takes elements that agree where r = i1 to elements that agree there
+Const Sub_map (k : Level) (l : Level) (A : (Set k)) (B : (Set l)) (r : I) (u(o : (IsOne r)) : A) (f(x : A) : B) (a : (Sub A r u))
+    |- (Sub_map A r u f a) : (Sub B r (o. (f (u o)))) ;
+  Computation
+    (k : Level) (l : Level) (A : (Set k)) (B : (Set l)) (r : I) (u(o : (IsOne r)) : A) (f(x : A) : B) (a : (Sub A r u))
+      |- (outS B r (o. (f (u o))) (Sub_map A r u f a)) =COMP= (f (outS A r u a)) : B ;
+End ;
+
+# ==== systems ====
+
+# an element given by two cases that agree where both hold
+Const split (k : Level) (A : (Set k)) (r : I) (s : I) (x(o : (IsOne r)) : A) (y(o : (IsOne s)) : (Sub A r x)) (h : (IsOne (join r s)))
+    |- (split A r s x y h) : A ;
+  Computation
+    (k : Level) (A : (Set k)) (s : I) (x(o : (IsOne i1)) : A) (y(o : (IsOne s)) : (Sub A i1 x)) (h : (IsOne (join i1 s)))
+      |- (split A i1 s x y h) =COMP= (x itIsOne) : A ;
+    (k : Level) (A : (Set k)) (r : I) (x(o : (IsOne r)) : A) (y(o : (IsOne i1)) : (Sub A r x)) (h : (IsOne (join r i1)))
+      |- (split A r i1 x y h) =COMP= (outS A r x (y itIsOne)) : A ;
+End ;
+
+# The system { (i = i0) -> a ; (i = i1) -> b } on (join i (neg i)): the two ends never meet, so the cases always fit.
+Const ends (k : Level) (A(i : I) (o : (IsOne (join i (neg i)))) : (Set k)) (a : (A i0 itIsOne)) (b : (A i1 itIsOne))
+    (i : I) (o : (IsOne (join i (neg i))))
+    |- (ends A a b i o) : (A i o) ;
+  Computation
+    (k : Level) (A(i : I) (o : (IsOne (join i (neg i)))) : (Set k)) (a : (A i0 itIsOne)) (b : (A i1 itIsOne))
+      |- (ends A a b i0 itIsOne) =COMP= a : (A i0 itIsOne) ;
+    (k : Level) (A(i : I) (o : (IsOne (join i (neg i)))) : (Set k)) (a : (A i0 itIsOne)) (b : (A i1 itIsOne))
+      |- (ends A a b i1 itIsOne) =COMP= b : (A i1 itIsOne) ;
+End ;
+
+# the same in a line of types A, which does not use o
+Const sides (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) (i : I) (o : (IsOne (join i (neg i)))) |- (sides A a b i o) : (A i) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) |- (sides A a b i0 itIsOne) =COMP= a : (A i0) ;
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) |- (sides A a b i1 itIsOne) =COMP= b : (A i1) ;
+End ;
+
+# the same for two types: A on i = i0, B on i = i1
+Const end_types (k : Level) (A : (Set k)) (B : (Set k)) (i : I) (o : (IsOne (join i (neg i)))) |- (end_types A B i o) : (Set k) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k)) |- (end_types A B i0 itIsOne) =COMP= A : (Set k) ;
+    (k : Level) (A : (Set k)) (B : (Set k)) |- (end_types A B i1 itIsOne) =COMP= B : (Set k) ;
+End ;
+
+# ==== transport ====
+
+# The condition of transp (3.2): the line A is constant where r = i1. On i0 there is nothing to check, const_i0.
+# A line (A (join r (g i))) is (A i1) where r = i1: this is const_join, with g(i) = i or (neg i).
+Type ConstOn
+  Formation
+    (k : Level) (r : I) (A(i : I) : (Set k)) |- (ConstOn r A) : type ;
+  Introduction
+    (k : Level) (A(i : I) : (Set k)) |- (const_i0 A) : (ConstOn i0 A) ;
+    (k : Level) (A(i : I) : (Set k)) (g(i : I) : I) (r : I)
+      |- (const_join A g r) : (ConstOn r (i. (A (join r (g i))))) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (g(i : I) : I)
+      |- (const_join A g i0) =COMP= (const_i0 (i. (A (g i)))) : (ConstOn i0 (i. (A (g i)))) ;
+End ;
+
+# Transport along a line of types (2.1): what transp is for r = i0. How it computes is said at each type.
+Const transport_line (k : Level) (A(i : I) : (Set k)) (a : (A i0)) |- (transport_line A a) : (A i1) ;
+  Computation
+    (k : Level) (X : (Set k)) |- (transport_line (i. (Set k)) X) =COMP= X : (Set k) ;
+End ;
+
+# (transp A r c a) moves a from (A i0) to (A i1); c is the condition, which Cubical Agda checks and does not write.
+# Where r = i1 it does nothing.
+Const transp (k : Level) (A(i : I) : (Set k)) (r : I) (c : (ConstOn r A)) (a : (A i0))
+    |- (transp A r c a) : (A i1) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (g(i : I) : I) (a : (A i1))
+      |- (transp (i. (A (join i1 (g i)))) i1 (const_join A g i1) a) =COMP= a : (A i1) ;
+    (k : Level) (A(i : I) : (Set k)) (c : (ConstOn i0 A)) (a : (A i0))
+      |- (transp A i0 c a) =COMP= (transport_line A a) : (A i1) ;
+    (k : Level) (r : I) (c : (ConstOn r (i. (Set k)))) (X : (Set k))
+      |- (transp (i. (Set k)) r c X) =COMP= X : (Set k) ;
+End ;
+
+# From a point r of a line to its end. (to_end A i0 a) is transport, (to_end A i1 a) is a.
+Const to_end (k : Level) (A(i : I) : (Set k)) (r : I) (a : (A r)) |- (to_end A r a) : (A i1) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (r : I) (a : (A r))
+      |- (to_end A r a) =COMP= (transp (i. (A (join r i))) r (const_join A (i. i) r) a) : (A i1) ;
+End ;
+
+# From the end of a line back to its point r, and from its start forth to r: the end of the line that runs from there to r.
+Const back (k : Level) (A(i : I) : (Set k)) (a : (A i1)) (r : I) |- (back A a r) : (A r) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (a : (A i1)) (r : I)
+      |- (back A a r) =COMP= (transp (i. (A (join r (neg i)))) r (const_join A (i. (neg i)) r) a) : (A r) ;
+End ;
+
+Const forth (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (r : I) |- (forth A a r) : (A r) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (r : I)
+      |- (forth A a r) =COMP= (back (i. (A (neg i))) a (neg r)) : (A r) ;
+End ;
+
+# ==== composition ====
+
+# The base a and the sides u, given where r = i1, are an open box; (hcomp A r u a) is its lid (3.4).
+Const hcomp (k : Level) (A : (Set k)) (r : I) (u(i : I) (o : (IsOne r)) : A) (a : (Sub A r (o. (u i0 o))))
+    |- (hcomp A r u a) : A ;
+  Computation
+    (k : Level) (A : (Set k)) (u(i : I) (o : (IsOne i1)) : A) (a : (Sub A i1 (o. (u i0 o))))
+      |- (hcomp A i1 u a) =COMP= (u i1 itIsOne) : A ;
+End ;
+
+# composition in a line of types (3.4): transport everything to the end, and compose there
+Const comp (k : Level) (A(i : I) : (Set k)) (r : I) (u(i : I) (o : (IsOne r)) : (A i)) (a : (Sub (A i0) r (o. (u i0 o))))
+    |- (comp A r u a) : (A i1) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (r : I) (u(i : I) (o : (IsOne r)) : (A i)) (a : (Sub (A i0) r (o. (u i0 o))))
+      |- (comp A r u a) =COMP= (hcomp (A i1) r (i. o. (to_end A i (u i o)))
+                                  (Sub_map (A i0) r (o. (u i0 o)) (x. (to_end A i0 x)) a)) : (A i1) ;
+End ;
+
+# ==== functions ====
+
+# The last computation rule is transport (3.2.1): x goes back to the start, and the value forth to the end.
+Type Pi
+  Formation
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l))
+      |- (Pi (x : A) -> (B x)) : (Set (max k l)) ;
+  Introduction
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
+    (k : Level) (l : Level) (A(i : I) : (Set k)) (B(i : I) (x : (A i)) : (Set l)) (f : (Pi (x : (A i0)) -> (B i0 x)))
+      |- (transport_line (i. (Pi (x : (A i)) -> (B i x))) f)
+           =COMP= (fn (x : (A i1)) => (transport_line (i. (B i (back A x i))) (f (back A x i0)))) : (Pi (x : (A i1)) -> (B i1 x)) ;
+  Uniqueness
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# the value at x of a function that agrees with u where r = i1
+Const value_at (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (r : I) (u(o : (IsOne r)) : (Pi (x : A) -> (B x))) (f : (Sub (Pi (x : A) -> (B x)) r u)) (x : A)
+    |- (value_at A B r u f x) : (Sub (B x) r (o. ((u o) x))) ;
+  Computation
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (r : I) (u(o : (IsOne r)) : (Pi (x : A) -> (B x))) (f : (Sub (Pi (x : A) -> (B x)) r u)) (x : A)
+      |- (value_at A B r u f x) =COMP= (Sub_map (Pi (x : A) -> (B x)) r u (g. (g x)) f) : (Sub (B x) r (o. ((u o) x))) ;
+End ;
+
+# composition of functions at x: composition of the values
+Const hcomp_at (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (r : I) (u(i : I) (o : (IsOne r)) : (Pi (x : A) -> (B x))) (f : (Sub (Pi (x : A) -> (B x)) r (o. (u i0 o)))) (x : A)
+    |- (hcomp_at A B r u f x) : (B x) ;
+  Computation
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (r : I) (u(i : I) (o : (IsOne r)) : (Pi (x : A) -> (B x))) (f : (Sub (Pi (x : A) -> (B x)) r (o. (u i0 o)))) (x : A)
+      |- (hcomp_at A B r u f x) =COMP= (hcomp (B x) r (i. o. ((u i o) x)) (value_at A B r (o. (u i0 o)) f x)) : (B x) ;
+End ;
+
+# ==== pairs ====
+
+# The record with two fields; transport goes field by field (3.2.2).
+# The last computation rule is hcomp at functions: it stands here because it needs hcomp_at, which comes after the type Pi.
+Type Sigma
+  Formation
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l))
+      |- (Sigma (x : A) * (B x)) : (Set (max k l)) ;
+  Introduction
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (a : A) (b : (B a))
+      |- (pair B a b) : (Sigma (x : A) * (B x)) ;
+  Elimination
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (p : (Sigma (x : A) * (B x)))
+      |- (fst A B p) : A ;
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (p : (Sigma (x : A) * (B x)))
+      |- (snd A B p) : (B (fst A B p)) ;
+  Computation
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (a : A) (b : (B a))
+      |- (fst A B (pair B a b)) =COMP= a : A ;
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (a : A) (b : (B a))
+      |- (snd A B (pair B a b)) =COMP= b : (B a) ;
+    (k : Level) (l : Level) (A(i : I) : (Set k)) (B(i : I) (x : (A i)) : (Set l)) (a : (A i0)) (b : (B i0 a))
+      |- (transport_line (i. (Sigma (x : (A i)) * (B i x))) (pair (x. (B i0 x)) a b))
+           =COMP= (pair (x. (B i1 x)) (forth A a i1) (transport_line (i. (B i (forth A a i))) b)) : (Sigma (x : (A i1)) * (B i1 x)) ;
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (r : I) (u(i : I) (o : (IsOne r)) : (Pi (x : A) -> (B x))) (f : (Sub (Pi (x : A) -> (B x)) r (o. (u i0 o))))
+      |- (hcomp (Pi (x : A) -> (B x)) r u f) =COMP= (fn (x : A) => (hcomp_at A B r u f x)) : (Pi (x : A) -> (B x)) ;
+  Uniqueness
+    (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (p : (Sigma (x : A) * (B x)))
+      |- (pair B (fst A B p) (snd A B p)) =COMP= p : (Sigma (x : A) * (B x)) ;
+End ;
+
+# ==== paths ====
+
+# (PathP A a b): a path from a to b in a line of types A, a function on the interval with fixed ends (3.1).
+# (line t) is the paper's \ i -> t, and (at A a b p r) its (p r).
+Type PathP
+  Formation
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1))
+      |- (PathP A a b) : (Set k) ;
+  Introduction
+    (k : Level) (A(i : I) : (Set k)) (t(i : I) : (A i))
+      |- (line t) : (PathP A (t i0) (t i1)) ;
+  Elimination
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) (p : (PathP A a b)) (r : I)
+      |- (at A a b p r) : (A r) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (t(i : I) : (A i)) (r : I)
+      |- (at A (t i0) (t i1) (line t) r) =COMP= (t r) : (A r) ;
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) (p : (PathP A a b))
+      |- (at A a b p i0) =COMP= a : (A i0) ;
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) (p : (PathP A a b))
+      |- (at A a b p i1) =COMP= b : (A i1) ;
+  Uniqueness
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) (p : (PathP A a b))
+      |- (line (i. (at A a b p i))) =COMP= p : (PathP A a b) ;
+End ;
+
+# a path agrees with its two ends
+Const in_ends (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) (p : (PathP A a b)) (i : I)
+    |- (in_ends p i) : (Sub (A i) (join i (neg i)) (o. (sides A a b i o))) ;
+  Computation
+    (k : Level) (A(i : I) : (Set k)) (a : (A i0)) (b : (A i1)) (p : (PathP A a b)) (i : I)
+      |- (outS (A i) (join i (neg i)) (o. (sides A a b i o)) (in_ends p i)) =COMP= (at A a b p i) : (A i) ;
+End ;
+
+# Transport of a path p along the lines a and b of its ends (3.2.5): an open box with the base p and the walls a and b.
+Const walls (k : Level) (A(z : I) (i : I) : (Set k)) (a(z : I) : (A z i0)) (b(z : I) : (A z i1)) (z : I) (i : I) (o : (IsOne (join i (neg i)))) |- (walls A a b z i o) : (A z i) ;
+  Computation
+    (k : Level) (A(z : I) (i : I) : (Set k)) (a(z : I) : (A z i0)) (b(z : I) : (A z i1)) (z : I) (i : I) (o : (IsOne (join i (neg i))))
+      |- (walls A a b z i o) =COMP= (sides (i. (A z i)) (a z) (b z) i o) : (A z i) ;
+End ;
+
+Const transport_path (k : Level) (A(z : I) (i : I) : (Set k)) (a(z : I) : (A z i0)) (b(z : I) : (A z i1)) (p : (PathP (i. (A i0 i)) (a i0) (b i0))) (i : I) |- (transport_path A a b p i) : (A i1 i) ;
+  Computation
+    (k : Level) (A(z : I) (i : I) : (Set k)) (a(z : I) : (A z i0)) (b(z : I) : (A z i1)) (p : (PathP (i. (A i0 i)) (a i0) (b i0))) (i : I)
+      |- (transport_path A a b p i) =COMP= (comp (z. (A z i)) (join i (neg i)) (z. o. (walls A a b z i o)) (in_ends p i)) : (A i1 i) ;
+End ;
+
+# The paths in one type. The second rule is transport of paths.
+Type Path
+  Formation
+    (k : Level) (A : (Set k)) (a : A) (b : A) |- (Path A a b) : (Set k) ;
+  Computation
+    (k : Level) (A : (Set k)) (a : A) (b : A) |- (Path A a b) =COMP= (PathP (i. A) a b) : (Set k) ;
+    (k : Level) (A(z : I) (i : I) : (Set k)) (a(z : I) : (A z i0)) (b(z : I) : (A z i1)) (p : (PathP (i. (A i0 i)) (a i0) (b i0)))
+      |- (transport_line (z. (PathP (i. (A z i)) (a z) (b z))) p)
+           =COMP= (line (i. (transport_path A a b p i)))
+           : (PathP (i. (A i1 i)) (a i1) (b i1)) ;
+End ;
+
+# ==== equivalences ====
+
+# the fiber of f over b
+Const fiber (k : Level) (A : (Set k)) (B : (Set k)) (f : (Pi (x : A) -> B)) (b : B) |- (fiber A B f b) : (Set k) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k)) (f : (Pi (x : A) -> B)) (b : B)
+      |- (fiber A B f b) =COMP= (Sigma (a : A) * (PathP (i. B) (f a) b)) : (Set k) ;
+End ;
+
+# C has an element, the center, and a path from it to every element
+Const isContr (k : Level) (C : (Set k)) |- (isContr C) : (Set k) ;
+  Computation
+    (k : Level) (C : (Set k))
+      |- (isContr C) =COMP= (Sigma (c : C) * (Pi (x : C) -> (PathP (i. C) c x))) : (Set k) ;
+End ;
+
+# a function with contractible fibers
+Const isEquiv (k : Level) (A : (Set k)) (B : (Set k)) (f : (Pi (x : A) -> B)) |- (isEquiv A B f) : (Set k) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k)) (f : (Pi (x : A) -> B))
+      |- (isEquiv A B f) =COMP= (Pi (b : B) -> (isContr (fiber A B f b))) : (Set k) ;
+End ;
+
+Const Equiv (k : Level) (A : (Set k)) (B : (Set k)) |- (Equiv A B) : (Set k) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k))
+      |- (Equiv A B) =COMP= (Sigma (f : (Pi (x : A) -> B)) * (isEquiv A B f)) : (Set k) ;
+End ;
+
+# the function of an equivalence, and its inverse: the center of the fiber
+Const fun (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) |- (fun A B e) : (Pi (x : A) -> B) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B))
+      |- (fun A B e) =COMP= (fst (Pi (x : A) -> B) (f. (isEquiv A B f)) e) : (Pi (x : A) -> B) ;
+End ;
+
+Const fiber_center (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) (b : B) |- (fiber_center A B e b) : (fiber A B (fun A B e) b) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) (b : B)
+      |- (fiber_center A B e b) =COMP= (fst (fiber A B (fun A B e) b) (c. (Pi (x : (fiber A B (fun A B e) b)) -> (PathP (i. (fiber A B (fun A B e) b)) c x)))
+        ((snd (Pi (x : A) -> B) (f. (isEquiv A B f)) e) b)) : (fiber A B (fun A B e) b) ;
+End ;
+
+Const inv (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) |- (inv A B e) : (Pi (b : B) -> A) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B))
+      |- (inv A B e) =COMP= (fn (b : B) => (fst A (a. (PathP (i. B) ((fun A B e) a) b)) (fiber_center A B e b))) : (Pi (b : B) -> A) ;
+End ;
+
+# The pairs of an element a and a path from a to b: the fiber of the identity over b. Its center is b with the constant path.
+Const Paths_to (k : Level) (A : (Set k)) (b : A) |- (Paths_to A b) : (Set k) ;
+  Computation
+    (k : Level) (A : (Set k)) (b : A) |- (Paths_to A b) =COMP= (Sigma (a : A) * (PathP (i. A) a b)) : (Set k) ;
+End ;
+
+Const here (k : Level) (A : (Set k)) (b : A) |- (here A b) : (Paths_to A b) ;
+  Computation
+    (k : Level) (A : (Set k)) (b : A) |- (here A b) =COMP= (pair (a. (PathP (i. A) a b)) b (line (i. b))) : (Paths_to A b) ;
+End ;
+
+# the point of z over i on its own path to b
+Const along (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b)) (i : I) |- (along A b z i) : A ;
+  Computation
+    (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b)) (i : I)
+      |- (along A b z i) =COMP= (at (i. A) (fst A (a. (PathP (i. A) a b)) z) b (snd A (a. (PathP (i. A) a b)) z) i) : A ;
+End ;
+
+# z cut at i: the point over (neg i), with the rest of its path. At i0 it is the center b, and at i1 it is z.
+Const cut (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b)) (i : I) |- (cut A b z i) : (Paths_to A b) ;
+  Computation
+    (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b)) (i : I)
+      |- (cut A b z i) =COMP= (pair (a. (PathP (i. A) a b)) (along A b z (neg i)) (line (j. (along A b z (join (neg i) j))))) : (Paths_to A b) ;
+End ;
+
+# z itself, written as a pair with a path. (fn (w : T) => w) below names a form T between two types, so that the
+# type checker finds that they are equal.
+Const whole (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b)) |- (whole A b z) : (Paths_to A b) ;
+  Computation
+    (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b))
+      |- (whole A b z) =COMP= (pair (a. (PathP (i. A) a b)) (along A b z i0) (line (j. (along A b z j)))) : (Paths_to A b) ;
+End ;
+
+# the path from the center to z
+Const contract (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b)) |- (contract A b z) : (PathP (i. (Paths_to A b)) (here A b) z) ;
+  Computation
+    (k : Level) (A : (Set k)) (b : A) (z : (Paths_to A b))
+      |- (contract A b z) =COMP= ((fn (w : (PathP (i. (Paths_to A b)) (here A b) (whole A b z))) => w) (line (i. (cut A b z i))))
+           : (PathP (i. (Paths_to A b)) (here A b) z) ;
+End ;
+
+Const idEquiv (k : Level) (A : (Set k)) |- (idEquiv A) : (Equiv A A) ;
+  Computation
+    (k : Level) (A : (Set k))
+      |- (idEquiv A) =COMP= (pair (f. (isEquiv A A f)) (fn (x : A) => x)
+           (fn (b : A) => (pair (c. (Pi (z : (Paths_to A b)) -> (PathP (i. (Paths_to A b)) c z))) (here A b)
+                             (fn (z : (Paths_to A b)) => (contract A b z))))) : (Equiv A A) ;
+End ;
+
+# ==== Glue types ====
+
+# (Glue B r T e) is T where r = i1; elsewhere its elements are those of B that come from T by e where r = i1 (5.1).
+Type Glue
+  Formation
+    (k : Level) (B : (Set k)) (r : I) (T(o : (IsOne r)) : (Set k)) (e(o : (IsOne r)) : (Equiv (T o) B))
+      |- (Glue B r T e) : (Set k) ;
+  Introduction
+    (k : Level) (B : (Set k)) (r : I) (T(o : (IsOne r)) : (Set k)) (e(o : (IsOne r)) : (Equiv (T o) B))
+    (t(o : (IsOne r)) : (T o)) (b : (Sub B r (o. ((fun (T o) B (e o)) (t o)))))
+      |- (glue B r T e t b) : (Glue B r T e) ;
+  Elimination
+    (k : Level) (B : (Set k)) (r : I) (T(o : (IsOne r)) : (Set k)) (e(o : (IsOne r)) : (Equiv (T o) B)) (g : (Glue B r T e))
+      |- (unglue B r T e g) : B ;
+  Computation
+    (k : Level) (B : (Set k)) (T(o : (IsOne i1)) : (Set k)) (e(o : (IsOne i1)) : (Equiv (T o) B))
+      |- (Glue B i1 T e) =COMP= (T itIsOne) : (Set k) ;
+    (k : Level) (B : (Set k)) (T(o : (IsOne i1)) : (Set k)) (e(o : (IsOne i1)) : (Equiv (T o) B))
+    (t(o : (IsOne i1)) : (T o)) (b : (Sub B i1 (o. ((fun (T o) B (e o)) (t o)))))
+      |- (glue B i1 T e t b) =COMP= (t itIsOne) : (T itIsOne) ;
+    (k : Level) (B : (Set k)) (T(o : (IsOne i1)) : (Set k)) (e(o : (IsOne i1)) : (Equiv (T o) B)) (g : (T itIsOne))
+      |- (unglue B i1 T e g) =COMP= ((fun (T itIsOne) B (e itIsOne)) g) : B ;
+    (k : Level) (B : (Set k)) (r : I) (T(o : (IsOne r)) : (Set k)) (e(o : (IsOne r)) : (Equiv (T o) B))
+    (t(o : (IsOne r)) : (T o)) (b : (Sub B r (o. ((fun (T o) B (e o)) (t o)))))
+      |- (unglue B r T e (glue B r T e t b)) =COMP= (outS B r (o. ((fun (T o) B (e o)) (t o))) b) : B ;
+End ;
+
+# The line of types that ua makes from e: A glued to B by e where i = i0, and B by the identity where i = i1.
+# The second rule is transport along it, the case of transp at Glue that section 5.1 computes.
+Const ua_line (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) (i : I) |- (ua_line A B e i) : (Set k) ;
+  Computation
+    (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) (i : I)
+      |- (ua_line A B e i) =COMP= (Glue B (join i (neg i)) (o. (end_types A B i o))
+           (o. (ends (i. o. (Equiv (end_types A B i o) B)) e (idEquiv B) i o))) : (Set k) ;
+    (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) (a : A)
+      |- (transport_line (i. (ua_line A B e i)) a) =COMP= (transport_line (i. B) ((fun A B e) a)) : B ;
+End ;
+
+# ==== data types ====
+
+# Transport along a data type without parameters does nothing (3.2.3).
+Type Nat
+  Formation
+    Nat : (Set 0) ;
+  Introduction
+    zero : Nat ;
+    (n : Nat) |- (suc n) : Nat ;
+  Elimination
+    (k : Level) (C(n : Nat) : (Set k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s n) : (C n) ;
+  Computation
+    (k : Level) (C(n : Nat) : (Set k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n)))
+      |- (ind_Nat C z s zero) =COMP= z : (C zero) ;
+    (k : Level) (C(n : Nat) : (Set k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s (suc n)) =COMP= (s n (ind_Nat C z s n)) : (C (suc n)) ;
+    (r : I) (c : (ConstOn r (i. Nat))) (n : Nat) |- (transp (i. Nat) r c n) =COMP= n : Nat ;
+    (n : Nat) |- (transport_line (i. Nat) n) =COMP= n : Nat ;
+End ;
+
+# the disjoint union: transport acts on the element inside a constructor (3.2.3)
+Type Sum
+  Formation
+    (k : Level) (l : Level) (A : (Set k)) (B : (Set l)) |- (Sum A B) : (Set (max k l)) ;
+  Introduction
+    (k : Level) (l : Level) (A : (Set k)) (B : (Set l)) (a : A) |- (inl A B a) : (Sum A B) ;
+    (k : Level) (l : Level) (A : (Set k)) (B : (Set l)) (b : B) |- (inr A B b) : (Sum A B) ;
+  Elimination
+    (k : Level) (l : Level) (m : Level) (A : (Set k)) (B : (Set l)) (C(z : (Sum A B)) : (Set m))
+    (c(x : A) : (C (inl A B x))) (d(y : B) : (C (inr A B y))) (e : (Sum A B))
+      |- (ind_Sum A B C c d e) : (C e) ;
+  Computation
+    (k : Level) (l : Level) (m : Level) (A : (Set k)) (B : (Set l)) (C(z : (Sum A B)) : (Set m))
+    (c(x : A) : (C (inl A B x))) (d(y : B) : (C (inr A B y))) (a : A)
+      |- (ind_Sum A B C c d (inl A B a)) =COMP= (c a) : (C (inl A B a)) ;
+    (k : Level) (l : Level) (m : Level) (A : (Set k)) (B : (Set l)) (C(z : (Sum A B)) : (Set m))
+    (c(x : A) : (C (inl A B x))) (d(y : B) : (C (inr A B y))) (b : B)
+      |- (ind_Sum A B C c d (inr A B b)) =COMP= (d b) : (C (inr A B b)) ;
+    (k : Level) (l : Level) (A(i : I) : (Set k)) (B(i : I) : (Set l)) (a : (A i0))
+      |- (transport_line (i. (Sum (A i) (B i))) (inl (A i0) (B i0) a)) =COMP= (inl (A i1) (B i1) (transport_line A a)) : (Sum (A i1) (B i1)) ;
+    (k : Level) (l : Level) (A(i : I) : (Set k)) (B(i : I) : (Set l)) (b : (B i0))
+      |- (transport_line (i. (Sum (A i) (B i))) (inr (A i0) (B i0) b)) =COMP= (inr (A i1) (B i1) (transport_line B b)) : (Sum (A i1) (B i1)) ;
+End ;
+
+# the circle, a higher inductive type (2.5): a point and a line from it to itself
+Type S1
+  Formation
+    S1 : (Set 0) ;
+  Introduction
+    base : S1 ;
+    (i : I) |- (loop i) : S1 ;
+  Computation
+    (loop i0) =COMP= base : S1 ;
+    (loop i1) =COMP= base : S1 ;
+    (r : I) (c : (ConstOn r (i. S1))) (x : S1) |- (transp (i. S1) r c x) =COMP= x : S1 ;
+    (x : S1) |- (transport_line (i. S1) x) =COMP= x : S1 ;
+End ;
+
+Const ind_S1 (k : Level) (C(x : S1) : (Set k)) (b : (C base)) (l : (PathP (i. (C (loop i))) b b)) (x : S1)
+    |- (ind_S1 C b l x) : (C x) ;
+  Computation
+    (k : Level) (C(x : S1) : (Set k)) (b : (C base)) (l : (PathP (i. (C (loop i))) b b))
+      |- (ind_S1 C b l base) =COMP= b : (C base) ;
+    (k : Level) (C(x : S1) : (Set k)) (b : (C base)) (l : (PathP (i. (C (loop i))) b b)) (i : I)
+      |- (ind_S1 C b l (loop i)) =COMP= (at (i. (C (loop i))) b b l i) : (C (loop i)) ;
+End ;
+
+# ==== paths: first theorems ====
+
+# An abbrevTerm computes. A Schema is proved and does not compute.
+abbrevTerm refl (k : Level) (A : (Set k)) (a : A) : (Path A a a) := (line (i. a)) ;
+
+# a function takes paths to paths
+abbrevTerm cong (k : Level) (l : Level) (A : (Set k)) (B : (Set l)) (f : (Pi (x : A) -> B)) (a : A) (b : A) (p : (Path A a b))
+  : (Path B (f a) (f b))
+  := (line (i. (f (at (i. A) a b p i)))) ;
+
+# function extensionality: exchange the two arguments
+Schema funExt (k : Level) (l : Level) (A : (Set k)) (B(x : A) : (Set l)) (f : (Pi (x : A) -> (B x))) (g : (Pi (x : A) -> (B x)))
+    (h : (Pi (x : A) -> (Path (B x) (f x) (g x))))
+  : (Path (Pi (x : A) -> (B x)) f g)
+  := (line (i. (fn (x : A) => (at (i. (B x)) (f x) (g x) (h x) i)))) ;
+
+# reversal gives the inverse of a path
+abbrevTerm sym (k : Level) (A : (Set k)) (a : A) (b : A) (p : (Path A a b)) : (Path A b a)
+  := (line (i. (at (i. A) a b p (neg i)))) ;
+
+# the open box over p: its sides are the line a and q (3.4)
+abbrevTerm trans (k : Level) (A : (Set k)) (a : A) (b : A) (c : A) (p : (Path A a b)) (q : (Path A b c)) : (Path A a c)
+  := (line (i. (hcomp A (join i (neg i)) (j. o. (sides (i. A) a (at (i. A) b c q j) i o))
+                  (in_ends p i)))) ;
+
+# a path between types gives a function, and a path in A one between the types over its ends (2.1)
+abbrevTerm transport (k : Level) (A : (Set k)) (B : (Set k)) (p : (Path (Set k) A B)) : (Pi (a : A) -> B)
+  := (fn (a : A) => (transport_line (i. (at (i. (Set k)) A B p i)) a)) ;
+
+abbrevTerm subst (k : Level) (l : Level) (A : (Set k)) (P(x : A) : (Set l)) (a : A) (b : A) (p : (Path A a b)) : (Pi (u : (P a)) -> (P b))
+  := (transport l (P a) (P b) (cong k (succ l) A (Set l) (fn (x : A) => (P x)) a b p)) ;
+
+# transport along one type is a path away from the identity
+Schema transport_constant (k : Level) (A : (Set k)) (a : A) : (Path A (transport_line (i. A) a) a)
+  := (line (i. (to_end (i. A) i a))) ;
+
+# path induction: transport along the paths (p (meet i j)), which grow from the point a to p
+abbrevTerm J (k : Level) (l : Level) (A : (Set k)) (a : A) (P(x : A) (p : (Path A a x)) : (Set l)) (u : (P a (refl k A a)))
+    (b : A) (p : (Path A a b))
+  : (P b p)
+  := ((fn (w : (P b (line (j. (at (i. A) a b p j))))) => w) (transport_line (i. (P (at (i. A) a b p i) (line (j. (at (i. A) a b p (meet i j)))))) u)) ;
+
+# on refl it is a path away from the identity, not equal by computing
+Schema J_refl (k : Level) (l : Level) (A : (Set k)) (a : A) (P(x : A) (p : (Path A a x)) : (Set l)) (u : (P a (refl k A a)))
+  : (Path (P a (refl k A a)) (J k l A a P u a (refl k A a)) u)
+  := (transport_constant l (P a (refl k A a)) u) ;
+
+# ==== univalence ====
+
+# equivalent types are equal (5.1)
+abbrevTerm ua (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) : (Path (Set k) A B)
+  := (line (i. (ua_line A B e i))) ;
+
+# transport along (ua A B e) is the function of e, up to a path
+Schema ua_beta (k : Level) (A : (Set k)) (B : (Set k)) (e : (Equiv A B)) (a : A)
+  : (Path B ((transport k A B (ua k A B e)) a) ((fun A B e) a))
+  := (transport_constant k B ((fun A B e) a)) ;
+
+# ==== examples ====
+
+# 1 + 1 = 2, by computing
+Thm one_plus_one : (Path Nat (ind_Nat (n. Nat) (suc zero) (n. h. (suc h)) (suc zero)) (suc (suc zero)))
+  := (refl 0 Nat (suc (suc zero))) ;
+
+# the line of the circle as a path, and it followed by itself
+Thm circle_loop : (Path S1 base base) := (line (i. (loop i))) ;
+Thm circle_loop_twice : (Path S1 base base) := (trans 0 S1 base base base circle_loop circle_loop) ;
