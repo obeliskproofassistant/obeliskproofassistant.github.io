@@ -1,0 +1,152 @@
+# texts/topology/countable_basis.obt
+# Countable bases of products, powers and subspaces. The pairs of natural numbers are numbered, so the values f(x, y) are
+# countably many if there are countably many x and countably many y.
+#
+# [WHY] The numbering of the pairs is a walk along the diagonals i + j = 0, 1, 2, ...: after (i + 1, j) comes (i, j + 1), after (0, j)
+# comes (j + 1, 0). It is enough that the walk reaches every pair, so no inverse function and no arithmetic is needed.
+use "countable.obt";
+use "subspace.obt";
+use "product.obt";
+
+# ---- the walk through the pairs of numbers ----
+
+abbrevTerm NatPair : (LargeType 0) := (Sigma (i : Nat) * Nat) ;
+abbrevTerm natPair (i : Nat) (j : Nat) : NatPair := (pair (i. Nat) i j) ;
+abbrevTerm nextPair (p : NatPair) : NatPair :=
+  (nat_rec (i. NatPair) (natPair (succ (snd p)) 0) (i. h. (natPair i (succ (snd p)))) (fst p)) ;
+# the pair after n steps from (0, 0)
+abbrevTerm walk (n : Nat) : NatPair := (nat_rec (k. NatPair) (natPair 0 0) (k. p. (nextPair p)) n) ;
+abbrevFm Reached (p : NatPair) := (Exists (n : Nat) * (Id NatPair (walk n) p)) ;
+
+Schema reached_next (p : NatPair) (h : (Reached p)) : (Reached (nextPair p)) :=
+  (exists_elim (n. e. (exists_intro (n. (Id NatPair (walk n) (nextPair p))) (succ n) (eq_map NatPair NatPair (q. (nextPair q)) (walk n) p e))) h) ;
+
+# i + j, by recursion on j: i + (j + 1) = (i + 1) + j
+abbrevTerm slide (j : Nat) : (Pi (i : Nat) -> Nat) := (nat_rec (k. (Pi (i : Nat) -> Nat)) (fn (i : Nat) => i) (k. s. (fn (i : Nat) => (s (succ i)))) j) ;
+
+Schema slide_succ (j : Nat) : (Forall (i : Nat) -> (Id Nat ((slide j) (succ i)) (succ ((slide j) i)))) :=
+  (nat_rec (k. (Forall (i : Nat) -> (Id Nat ((slide k) (succ i)) (succ ((slide k) i))))) (fn (i : Nat) => (refl (succ i)))
+    (k. h. (fn (i : Nat) => (h (succ i)))) j) ;
+
+Schema slide_zero (j : Nat) : (Id Nat ((slide j) 0) j) :=
+  (nat_rec (k. (Id Nat ((slide k) 0) k)) (refl 0)
+    (k. h. (eq_trans Nat ((slide k) (succ 0)) (succ ((slide k) 0)) (succ k) ((slide_succ k) 0) (eq_map Nat Nat (m. (succ m)) ((slide k) 0) k h))) j) ;
+
+# from (i + j, 0) the walk comes to (i, j)
+Schema reached_diagonal (j : Nat) : (Forall (i : Nat) -> (Forall (h : (Reached (natPair ((slide j) i) 0))) -> (Reached (natPair i j)))) :=
+  (nat_rec (k. (Forall (i : Nat) -> (Forall (h : (Reached (natPair ((slide k) i) 0))) -> (Reached (natPair i k)))))
+    (fn (i : Nat) => (fn (h : (Reached (natPair i 0))) => h))
+    (k. r. (fn (i : Nat) => (fn (h : (Reached (natPair ((slide k) (succ i)) 0))) => (reached_next (natPair (succ i) k) ((r (succ i)) h))))) j) ;
+
+Schema reached_start (i : Nat) : (Reached (natPair i 0)) :=
+  (nat_rec (k. (Reached (natPair k 0))) (exists_intro (n. (Id NatPair (walk n) (natPair 0 0))) 0 (refl (natPair 0 0)))
+    (k. h. (reached_next (natPair 0 k) (((reached_diagonal k) 0)
+      (transport Nat (m. (Reached (natPair m 0))) k ((slide k) 0) (eq_sym Nat ((slide k) 0) k (slide_zero k)) h)))) i) ;
+
+Schema reached_pair (i : Nat) (j : Nat) : (Reached (natPair i j)) := (((reached_diagonal j) i) (reached_start ((slide j) i))) ;
+
+# ---- countable sets with two numbers for each point ----
+
+# If for all n and m at most one point has the numbers n, m and each element of S has two numbers, S is countable.
+Schema countable_two_numbers (X : (LargeType 0)) (S : (Sets X)) (e : (Pi (n : Nat) -> (Pi (m : Nat) -> (Sets X))))
+    (one(n : Nat) (m : Nat) (x : X) (y : X) (h : (((e n) m) x)) (k : (((e n) m) y)) : (Id X x y))
+    (all(x : X) (s : (S x)) : (Exists (n : Nat) * (Exists (m : Nat) * (((e n) m) x)))) : (Countable X S) :=
+  (countable X S (fn (k : Nat) => ((e (fst (walk k))) (snd (walk k))))
+    (k. x. y. h. h'. (one (fst (walk k)) (snd (walk k)) x y h h'))
+    (x. s. (exists_elim (n. i. (exists_elim (m. h. (exists_elim (k. r.
+      (exists_intro (k. (((e (fst (walk k))) (snd (walk k))) x)) k
+        (transport NatPair (p. (((e (fst p)) (snd p)) x)) (natPair n m) (walk k) (eq_sym NatPair (walk k) (natPair n m) r) h)))
+      (reached_pair n m))) i)) (all x s)))) ;
+
+# the values f(x) for x in S, and f(x, y) for x in S and y in S'
+abbrevTerm values (X : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) : Z) (S : (Sets X)) : (Sets Z) :=
+  (fn (z : Z) => (Exists (x : X) * (Both (S x) (Id Z (f x) z)))) ;
+abbrevTerm values2 (X : (LargeType 0)) (Y : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) (y : Y) : Z) (S : (Sets X)) (S' : (Sets Y)) : (Sets Z) :=
+  (fn (z : Z) => (Exists (x : X) * (Both (S x) ((values Y Z (y. (f x y)) S') z)))) ;
+
+Schema value (X : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) : Z) (S : (Sets X)) (x : X) (h : (S x)) : ((values X Z f S) (f x)) :=
+  (exists_intro (u. (Both (S u) (Id Z (f u) (f x)))) x (both (S x) (Id Z (f x) (f x)) h (refl (f x)))) ;
+
+Schema value2 (X : (LargeType 0)) (Y : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) (y : Y) : Z) (S : (Sets X)) (S' : (Sets Y))
+    (x : X) (y : Y) (h : (S x)) (k : (S' y)) : ((values2 X Y Z f S S') (f x y)) :=
+  (exists_intro (u. (Both (S u) ((values Y Z (v. (f u v)) S') (f x y)))) x
+    (both (S x) ((values Y Z (v. (f x v)) S') (f x y)) h (value Y Z (v. (f x v)) S' y k))) ;
+
+Schema countable_values (X : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) : Z) (S : (Sets X)) (c : (Countable X S)) : (Countable Z (values X Z f S)) :=
+  (exists_elim (e. num.
+    (countable Z (values X Z f S) (fn (n : Nat) => (values X Z f (e n)))
+      (n. z. z'. i. i'. (exists_elim (x. h. (exists_elim (x'. h'.
+        (eq_trans Z z (f x) z' (eq_sym Z (f x) z (snd h))
+          (eq_trans Z (f x) (f x') z' (eq_map X Z (u. (f u)) x x' ((((((fst num) n) x) x') (fst h)) (fst h'))) (snd h')))) i')) i))
+      (z. s. (exists_elim (x. h. (exists_elim (n. k.
+        (exists_intro (n. ((values X Z f (e n)) z)) n
+          (exists_intro (u. (Both ((e n) u) (Id Z (f u) z))) x (both ((e n) x) (Id Z (f x) z) k (snd h)))))
+        (((snd num) x) (fst h)))) s)))) c) ;
+
+Schema countable_values2 (X : (LargeType 0)) (Y : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) (y : Y) : Z) (S : (Sets X)) (S' : (Sets Y))
+    (c : (Countable X S)) (c' : (Countable Y S')) : (Countable Z (values2 X Y Z f S S')) :=
+  (exists_elim (e. num. (exists_elim (e'. num'.
+    (countable_two_numbers Z (values2 X Y Z f S S') (fn (n : Nat) => (fn (m : Nat) => (values2 X Y Z f (e n) (e' m))))
+      (n. m. z. z'. i. i'. (exists_elim (x. h. (exists_elim (y. k. (exists_elim (x'. h'. (exists_elim (y'. k'.
+        (eq_trans Z z (f x y) z' (eq_sym Z (f x y) z (snd k))
+          (eq_trans Z (f x y) (f x' y') z'
+            (eq_map2 X Y Z (u. v. (f u v)) x x' y y' ((((((fst num) n) x) x') (fst h)) (fst h')) ((((((fst num') m) y) y') (fst k)) (fst k')))
+            (snd k')))) (snd h'))) i')) (snd h))) i))
+      (z. s. (exists_elim (x. h. (exists_elim (y. k. (exists_elim (n. r. (exists_elim (m. r'.
+        (exists_intro (n. (Exists (m : Nat) * ((values2 X Y Z f (e n) (e' m)) z))) n
+          (exists_intro (m. ((values2 X Y Z f (e n) (e' m)) z)) m
+            (transport Z (w. ((values2 X Y Z f (e n) (e' m)) w)) (f x y) z (snd k) (value2 X Y Z f (e n) (e' m) x y r r')))))
+        (((snd num') y) (fst k)))) (((snd num) x) (fst h)))) (snd h))) s)))) c')) c) ;
+
+# ---- bases ----
+
+Schema countable_basis (T : TopSpace) (B : (Sets (Sets (pt T)))) (c : (Countable (Sets (pt T)) B)) (o(V : (Sets (pt T))) (b : (B V)) : (Open T V))
+    (fine(U : (Sets (pt T))) (o : (Open T U)) (x : (pt T)) (h : (U x)) : (Inside (pt T) B U x)) : (CountableBasis T) :=
+  (exists_intro (B. (Both (Countable (Sets (pt T)) B) (IsBasis T B))) B
+    (both (Countable (Sets (pt T)) B) (IsBasis T B) c
+      (both (Within (Sets (pt T)) B (opens T))
+        (Forall (U : (Sets (pt T))) -> (Forall (o : (Open T U)) -> (Forall (x : (pt T)) -> (Forall (h : (U x)) -> (Inside (pt T) B U x)))))
+        (fn (V : (Sets (pt T))) => (fn (b : (B V)) => (o V b)))
+        (fn (U : (Sets (pt T))) => (fn (i : (Open T U)) => (fn (x : (pt T)) => (fn (h : (U x)) => (fine U i x h)))))))) ;
+
+# the boxes U x V for U in B and V in C
+abbrevTerm basicBoxes (T : TopSpace) (S : TopSpace) (B : (Sets (Sets (pt T)))) (C : (Sets (Sets (pt S)))) : (Sets (Sets (Pairs T S))) :=
+  (values2 (Sets (pt T)) (Sets (pt S)) (Sets (Pairs T S)) (U. V. (box T S U V)) B C) ;
+
+Schema countable_basis_product (T : TopSpace) (S : TopSpace) (bT : (CountableBasis T)) (bS : (CountableBasis S)) : (CountableBasis (product T S)) :=
+  (exists_elim (B. i. (exists_elim (C. k.
+    (countable_basis (product T S) (basicBoxes T S B C)
+      (countable_values2 (Sets (pt T)) (Sets (pt S)) (Sets (Pairs T S)) (U. V. (box T S U V)) B C (fst i) (fst k))
+      (W. b. (exists_elim (U. h. (exists_elim (V. m.
+        (transport (Sets (Pairs T S)) (Z. ((productOpens T S) Z)) (box T S U V) W (snd m)
+          (box_open T S U V (((fst (snd i)) U) (fst h)) (((fst (snd k)) V) (fst m))))) (snd h))) b))
+      (W. o. p. w. (exists_elim (U. j. (exists_elim (V. m. (exists_elim (U'. u. (exists_elim (V'. v.
+        (inside (Pairs T S) (basicBoxes T S B C) W p (box T S U' V')
+          (value2 (Sets (pt T)) (Sets (pt S)) (Sets (Pairs T S)) (U. V. (box T S U V)) B C U' V' (fst u) (fst v))
+          (both (U' (fst p)) (V' (snd p)) (fst (snd u)) (fst (snd v)))
+          (fn (q : (Pairs T S)) => (fn (h : ((box T S U' V') q)) =>
+            (((snd (snd m)) q) (both (U (fst q)) (V (snd q)) (((snd (snd u)) (fst q)) (fst h)) (((snd (snd v)) (snd q)) (snd h))))))))
+        ((((((snd (snd k)) V) (snd (fst m))) (snd p)) (snd (fst (snd m)))))))
+        ((((((snd (snd i)) U) (fst (fst m))) (fst p)) (fst (fst (snd m)))))))
+        j)) ((o p) w))))) bS)) bT) ;
+
+Schema countable_basis_power (T : TopSpace) (b : (CountableBasis T)) (n : Nat) : (CountableBasis (power T n)) :=
+  (nat_rec (k. (CountableBasis (power T k)))
+    (discrete_countable_basis (discreteSpace OnePoint) (discrete_space OnePoint)
+      (countable_injection OnePoint (wholeSet OnePoint) (x. 0) (x. y. e. (eq_trans OnePoint x (nil False) y (eq_sym OnePoint (nil False) x (one_point x)) (one_point y)))))
+    (k. h. (countable_basis_product (power T k) T h b)) n) ;
+
+# the points of the subspace on A that lie in U
+abbrevTerm traceOf (T : TopSpace) (A : (Sets (pt T))) (U : (Sets (pt T))) : (Sets (Points T A)) := (fn (s : (Points T A)) => (U (fst s))) ;
+
+Schema countable_basis_subspace (T : TopSpace) (A : (Sets (pt T))) (b : (CountableBasis T)) : (CountableBasis (subspace T A)) :=
+  (exists_elim (B. i.
+    (countable_basis (subspace T A) (values (Sets (pt T)) (Sets (Points T A)) (U. (traceOf T A U)) B)
+      (countable_values (Sets (pt T)) (Sets (Points T A)) (U. (traceOf T A U)) B (fst i))
+      (W. b. (exists_elim (U. h.
+        (transport (Sets (Points T A)) (Z. ((traces T A) Z)) (traceOf T A U) W (snd h) (((continuous_inclusion T A) U) (((fst (snd i)) U) (fst h))))) b))
+      (W. o. s. w. (exists_elim (U. h. (exists_elim (V. v.
+        (inside (Points T A) (values (Sets (pt T)) (Sets (Points T A)) (U. (traceOf T A U)) B) W s (traceOf T A V)
+          (value (Sets (pt T)) (Sets (Points T A)) (U. (traceOf T A U)) B V (fst v)) (fst (snd v))
+          (fn (t : (Points T A)) => (fn (k : (V (fst t))) => ((snd ((snd h) t)) (((snd (snd v)) (fst t)) k))))))
+        ((((((snd (snd i)) U) (fst h)) (fst s)) ((fst ((snd h) s)) w))))) o)))) b) ;

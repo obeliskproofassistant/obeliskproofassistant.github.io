@@ -1,0 +1,104 @@
+# texts/differential_geometry/countable_charts.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023), Proposition 1.1.12: if countably
+# many of the chart domains of Theorem 1.1.10 cover M, the topology of M has a countable basis. With Proposition 1.1.13
+# this gives that M is a manifold.
+#
+# How to read the parameters: as in chart_topology.obt. M is a set with a topology O (laws: a proof that it is one) that fits the
+# charts, that is, the U_a are open and the f_a : U_a -> V_a homeomorphisms with inverse g_a. By Theorem 1.1.10 the topology given
+# by the charts is of this kind, and the only one.
+# How this differs from the notes: the model space is any space E with a countable basis. The notes use without proof that the
+# subsets of R^n have one. For K^n over an ordered field K it follows here from a countable basis of K, which stays a
+# premise (basis): the rational numbers would give one for the real numbers, and some ordered fields have none.
+# The proof does not replace A by the countable subset, as the notes do, but uses the charts of the subset at once.
+use "chart_topology.obt";
+use "coordinate_space.obt";
+use "../topology/countable_basis.obt";
+
+# countably many of the U_a cover M
+abbrevFm CoversWith (M : (LargeType 0)) (A : (LargeType 0)) (U(a : A) : (Sets M)) (S : (Sets A)) :=
+  (Forall (m : M) -> (Exists (a : A) * (Both (S a) ((U a) m)))) ;
+abbrevFm CountablyCovered (M : (LargeType 0)) (A : (LargeType 0)) (U(a : A) : (Sets M)) :=
+  (Exists (S : (Sets A)) * (Both (Countable A S) (CoversWith M A U S))) ;
+
+# f : U -> V is a homeomorphism with the inverse g, for the topology of M
+abbrevFm ChartHomeomorphism (M : TopSpace) (E : TopSpace) (U : (Sets (pt M))) (V : (Sets (pt E)))
+    (f : (ChartMap (pt M) E U V)) (g : (ChartInverse (pt M) E U V)) := (Homeomorphism (subspace M U) (subspace E V) f g) ;
+
+# the inverse image under f : U -> V of a set B of points of E is open in M, if B is open
+Schema chart_part_open (M : (LargeType 0)) (O : (Sets (Sets M))) (laws : (IsTopology M O)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E)))
+    (f : (ChartMap M E U V)) (oU : (O U)) (c : (Continuous (subspace (mkTopSpace M O laws) U) (subspace E V) f))
+    (B : (Sets (pt E))) (oB : (Open E B)) : (O (chartPreimage M E U V f B)) :=
+  (open_image (mkTopSpace M O laws) U oU (fn (s : (Part M U)) => (B (fst (f s))))
+    ((c (traceOf E V B)) (((continuous_inclusion E V) B) oB))) ;
+
+# there is a set B in C with f(s) in B and f^{-1}(B) in W
+abbrevFm BasicPart (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V))
+    (C : (Sets (Sets (pt E)))) (W : (Sets M)) (s : (Part M U)) :=
+  (Exists (B : (Sets (pt E))) * (Both (C B) (Both (B (fst (f s))) (Within M (chartPreimage M E U V f B) W)))) ;
+
+# For W open in M and s in U and in W there is such a basic set.
+Schema chart_part_inside (M : TopSpace) (E : TopSpace) (U : (Sets (pt M))) (V : (Sets (pt E)))
+    (f : (ChartMap (pt M) E U V)) (g : (ChartInverse (pt M) E U V)) (h : (ChartHomeomorphism M E U V f g))
+    (C : (Sets (Sets (pt E)))) (b : (IsBasis E C)) (W : (Sets (pt M))) (o : (Open M W)) (s : (Part (pt M) U)) (w : (W (fst s)))
+    : (BasicPart (pt M) E U V f C W s) :=
+  (exists_elim (Z. z. (exists_elim (B. i.
+    (exists_intro (B. (Both (C B) (Both (B (fst (f s))) (Within (pt M) (chartPreimage (pt M) E U V f B) W)))) B
+      (both (C B) (Both (B (fst (f s))) (Within (pt M) (chartPreimage (pt M) E U V f B) W)) (fst i)
+        (both (B (fst (f s))) (Within (pt M) (chartPreimage (pt M) E U V f B) W) (fst (snd i))
+          (fn (m : (pt M)) => (fn (k : ((chartPreimage (pt M) E U V f B) m)) => (exists_elim (u. d.
+            (transport (Part (pt M) U) (t. (W (fst t))) (g (f (part (pt M) U m u))) (part (pt M) U m u) ((fst (snd h)) (part (pt M) U m u))
+              ((snd ((snd z) (f (part (pt M) U m u)))) (((snd (snd i)) (fst (f (part (pt M) U m u)))) d)))) k)))))))
+    ((((((snd b) Z) (fst z)) (fst (f s)))
+      ((fst ((snd z) (f s))) (transport (Part (pt M) U) (t. (W (fst t))) s (g (f s)) (eq_sym (Part (pt M) U) (g (f s)) s ((fst (snd h)) s)) w))))))
+    (((snd (fst h)) (fn (t : (Part (pt M) U)) => (W (fst t)))) (((continuous_inclusion M U) W) o))) ;
+
+# Proposition 1.1.12. The basis of M: the sets f_a^{-1}(B) for a in S and B in a countable basis C of E.
+Schema countable_charts_basis (M : (LargeType 0)) (O : (Sets (Sets M))) (laws : (IsTopology M O)) (E : TopSpace) (A : (LargeType 0))
+    (U(a : A) : (Sets M)) (V(a : A) : (Sets (pt E))) (f(a : A) : (ChartMap M E (U a) (V a))) (g(a : A) : (ChartInverse M E (U a) (V a)))
+    (fit : (FitsCharts M O laws E A U V f g)) (basis : (CountableBasis E)) (cover : (CountablyCovered M A U))
+    : (CountableBasis (mkTopSpace M O laws)) :=
+  (exists_elim (S. c. (exists_elim (C. b.
+    (countable_basis (mkTopSpace M O laws)
+      (values2 A (Sets (pt E)) (Sets M) (a. B. (chartPreimage M E (U a) (V a) (f a) B)) S C)
+      (countable_values2 A (Sets (pt E)) (Sets M) (a. B. (chartPreimage M E (U a) (V a) (f a) B)) S C (fst c) (fst b))
+      (W. i. (exists_elim (a. j. (exists_elim (B. k.
+        (transport (Sets M) (Z. (O Z)) (chartPreimage M E (U a) (V a) (f a) B) W (snd k)
+          (chart_part_open M O laws E (U a) (V a) (f a) (fst (fit a)) (fst (fst (snd (fit a)))) B (((fst (snd b)) B) (fst k))))) (snd j))) i))
+      (W. o. m. w. (exists_elim (a. j. (exists_elim (B. k.
+        (inside M (values2 A (Sets (pt E)) (Sets M) (a. B. (chartPreimage M E (U a) (V a) (f a) B)) S C) W m (chartPreimage M E (U a) (V a) (f a) B)
+          (value2 A (Sets (pt E)) (Sets M) (a. B. (chartPreimage M E (U a) (V a) (f a) B)) S C a B (fst j) (fst k))
+          (exists_intro (u. (B (fst ((f a) (part M (U a) m u))))) (snd j) (fst (snd k))) (snd (snd k))))
+        (chart_part_inside (mkTopSpace M O laws) E (U a) (V a) (f a) (g a) (snd (fit a)) C (snd b) W o (part M (U a) m (snd j)) w)))
+        ((snd c) m)))))
+    basis)) cover) ;
+
+# ---- K^n as the model space ----
+
+# K^n has a countable basis if K has one.
+Schema coordinate_space_basis (K : OrderedField) (basis : (CountableBasis (orderSpace K))) (n : Nat) : (CountableBasis (coordinateSpace K n)) :=
+  (countable_basis_power (orderSpace K) basis n) ;
+
+# A homeomorphism f_a between open sets, given with its inverse, is a chart in the sense of Definition 1.1.2. For the topology of
+# Theorem 1.1.10 the domains are open by chart_domain_open and the images by codomain_open.
+Schema homeomorphism_chart (M : TopSpace) (E : TopSpace) (U : (Sets (pt M))) (V : (Sets (pt E))) (f : (ChartMap (pt M) E U V)) (g : (ChartInverse (pt M) E U V))
+    (oU : (Open M U)) (oV : (Open E V)) (h : (ChartHomeomorphism M E U V f g)) : (ChartOn M E U V) :=
+  (both (Both (Open M U) (Open E V)) (Homeomorphic (subspace M U) (subspace E V)) (both (Open M U) (Open E V) oU oV)
+    (homeomorphic (subspace M U) (subspace E V) f g (fst (fst h)) (snd (fst h)) (fst (snd h)) (snd (snd h)))) ;
+
+# Definition 1.1.2 from Propositions 1.1.12 and 1.1.13: the countable basis comes from countable_charts_basis, the charts from
+# homeomorphism_chart; that M is Hausdorff is proved from the common chart domains.
+Schema charts_give_manifold (irr : ProofIrrelevance) (K : OrderedField) (n : Nat) (M : TopSpace) (basis : (CountableBasis M))
+    (A : type) (U(a : A) : (Sets (pt M))) (V(a : A) : (Sets (pt (coordinateSpace K n))))
+    (chart(a : A) : (ChartOn M (coordinateSpace K n) (U a) (V a))) (common : (CommonDomains (pt M) A U)) : (Manifold M (coordinateSpace K n)) :=
+  (both (Hausdorff M) (Both (CountableBasis M) (Forall (p : (pt M)) -> (HasChart M (coordinateSpace K n) p)))
+    (common_charts_hausdorff_coordinates irr K n M A U V chart (p. q. ((common p) q)))
+    (both (CountableBasis M) (Forall (p : (pt M)) -> (HasChart M (coordinateSpace K n) p)) basis
+      (fn (p : (pt M)) => (exists_elim (a. h.
+        (exists_intro (U. (Exists (V : (Sets (pt (coordinateSpace K n)))) * (Both (U p) (ChartOn M (coordinateSpace K n) U V)))) (U a)
+          (exists_intro (V. (Both ((U a) p) (ChartOn M (coordinateSpace K n) (U a) V))) (V a)
+            (both ((U a) p) (ChartOn M (coordinateSpace K n) (U a) (V a)) (fst h) (chart a))))) ((common p) p))))) ;
+
+# Examples 1.1.4 (1) and (2): an open set of points of K^n is a manifold, if K has a countable basis.
+Schema open_set_manifold (irr : ProofIrrelevance) (K : OrderedField) (basis : (CountableBasis (orderSpace K))) (n : Nat)
+    (W : (Sets (pt (coordinateSpace K n)))) (o : (Open (coordinateSpace K n) W)) : (Manifold (subspace (coordinateSpace K n) W) (coordinateSpace K n)) :=
+  (open_subspace_manifold irr K n W o (countable_basis_subspace (coordinateSpace K n) W (coordinate_space_basis K basis n))) ;

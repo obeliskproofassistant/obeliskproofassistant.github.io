@@ -1,0 +1,52 @@
+# texts/differential_geometry/coordinate_space.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023): Proposition 1.1.13 with the
+# model space K^n, and the local part of Examples 1.1.4 (1) and (2).
+#
+# K is any ordered field, not only the real numbers; (coordinateSpace K n) is K^n with the product of the order topologies
+# (texts/topology/field_arithmetic.obt). That K^n is a Hausdorff space is proved there, so nothing about the model space is assumed.
+# irr says that two proofs of a proposition are equal (texts/topology/subspace.obt).
+# NOT claimed: that K^n has a countable basis, the second condition of Definition 1.1.2.
+use "topological_manifold.obt";
+use "../topology/field_arithmetic.obt";
+
+# Proposition 1.1.13: if any two points of M lie in a common chart domain, and the charts have values in K^n, M is Hausdorff.
+Schema common_charts_hausdorff_coordinates (irr : ProofIrrelevance) (K : OrderedField) (n : Nat) (M : TopSpace)
+    (A : type) (U(a : A) : (Sets (pt M))) (V(a : A) : (Sets (pt (coordinateSpace K n))))
+    (chart(a : A) : (ChartOn M (coordinateSpace K n) (U a) (V a)))
+    (common(p : (pt M)) (q : (pt M)) : (Exists (a : A) * (Both ((U a) p) ((U a) q))))
+    : (Hausdorff M) :=
+  (common_charts_hausdorff irr M (coordinateSpace K n) (coordinate_space_hausdorff K n) A U V chart common) ;
+
+# Examples 1.1.4 (2): an open set of points of E, as a subspace, is Hausdorff and has a chart around each point, the inclusion.
+# On the subspace M the chart domain is the whole of M; its image is W.
+Schema all_points_open (T : TopSpace) : (Open T (wholeSet (pt T))) := (open_whole T (wholeSet (pt T)) (x. (refl x))) ;
+
+# the subspace on all points is the space
+Schema all_points_homeomorphic (irr : ProofIrrelevance) (T : TopSpace) : (Homeomorphic (subspace T (wholeSet (pt T))) T) :=
+  (homeomorphic (subspace T (wholeSet (pt T))) T (inclusion T (wholeSet (pt T))) (fn (x : (pt T)) => (point T (wholeSet (pt T)) x (refl x)))
+    (continuous_inclusion T (wholeSet (pt T)))
+    (continuous_into_subspace T T (wholeSet (pt T)) (fn (x : (pt T)) => (point T (wholeSet (pt T)) x (refl x))) (continuous_identity T))
+    (fn (s : (Points T (wholeSet (pt T)))) => (point_eq T (wholeSet (pt T)) irr (point T (wholeSet (pt T)) (fst s) (refl (fst s))) s (refl (fst s))))
+    (fn (x : (pt T)) => (refl x))) ;
+
+Schema open_subspace_chart (irr : ProofIrrelevance) (E : TopSpace) (W : (Sets (pt E))) (o : (Open E W)) (p : (Points E W))
+    : (HasChart (subspace E W) E p) :=
+  (exists_intro (U. (Exists (V : (Sets (pt E))) * (Both (U p) (ChartOn (subspace E W) E U V)))) (wholeSet (Points E W))
+    (exists_intro (V. (Both ((wholeSet (Points E W)) p) (ChartOn (subspace E W) E (wholeSet (Points E W)) V))) W
+      (both ((wholeSet (Points E W)) p) (ChartOn (subspace E W) E (wholeSet (Points E W)) W) (refl p)
+        (both (Both (Open (subspace E W) (wholeSet (Points E W))) (Open E W))
+          (Homeomorphic (subspace (subspace E W) (wholeSet (Points E W))) (subspace E W))
+          (both (Open (subspace E W) (wholeSet (Points E W))) (Open E W) (all_points_open (subspace E W)) o)
+          (all_points_homeomorphic irr (subspace E W)))))) ;
+
+# for an open set W of points of K^n: with a countable basis, W would be a manifold in the sense of Definition 1.1.2
+Schema open_subspace_manifold (irr : ProofIrrelevance) (K : OrderedField) (n : Nat) (W : (Sets (pt (coordinateSpace K n))))
+    (o : (Open (coordinateSpace K n) W)) (basis : (CountableBasis (subspace (coordinateSpace K n) W)))
+    : (Manifold (subspace (coordinateSpace K n) W) (coordinateSpace K n)) :=
+  (both (Hausdorff (subspace (coordinateSpace K n) W))
+    (Both (CountableBasis (subspace (coordinateSpace K n) W))
+      (Forall (p : (Points (coordinateSpace K n) W)) -> (HasChart (subspace (coordinateSpace K n) W) (coordinateSpace K n) p)))
+    (hausdorff_subspace (coordinateSpace K n) W irr (coordinate_space_hausdorff K n))
+    (both (CountableBasis (subspace (coordinateSpace K n) W))
+      (Forall (p : (Points (coordinateSpace K n) W)) -> (HasChart (subspace (coordinateSpace K n) W) (coordinateSpace K n) p))
+      basis (fn (p : (Points (coordinateSpace K n) W)) => (open_subspace_chart irr (coordinateSpace K n) W o p)))) ;

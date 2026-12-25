@@ -1,0 +1,290 @@
+# texts/differential_geometry/sectional_determines.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023), Remark 3.2.9: the sectional
+# curvature determines the curvature tensor. If it is a constant k, then R(x, y, z, w) = k (<x, w><y, z> - <x, z><y, w>); if it is 0, R = 0.
+#
+# How to read the parameters:
+#   K             an ordered field; the notes have the real numbers
+#   V, scale      the tangent space as an abelian group, with its multiplication (scale c u)
+#   form          the scalar product <u, v>, bilinear and symmetric, of any signature; Q(x, y) = (areaForm ... x y)
+#   T, T'         curvature tensors: linear forms with the symmetries (1) to (4) of Proposition 3.1.7 (curvature_determined.obt)
+#   plane         there are u, v with Q(u, v) /= 0. If the scalar product is non-degenerate, there is one in every dimension > 1
+#   sectional     K(E) = R(x, y, y, x) / Q(x, y) for the plane E of x and y; compared only for Q(x, y) /= 0, where it is defined
+# How this differs from the notes: they give a formula with 14 terms and say that the quadruples of vectors for which it is defined are dense.
+# Here the same idea is used on lines. Along x + t v both R(x, y, y, x) and Q(x, y) are parabolas in t. If the second is not 0
+# everywhere, it has a non-zero value arbitrarily near to t = 0, and the first is continuous, so it is 0 at t = 0 if it is 0
+# wherever the second is not. No topology of V is needed.
+# That the curvature of a manifold has these properties is not proved here (curvature_tensor.obt, curvature_tensoriality.obt).
+use "curvature_determined.obt";
+use "../topology/field_arithmetic.obt";
+
+abbrevTerm FieldForm (K : OrderedField) (V : AbelianGroup) : (LargeType 0) := (FourForm (ring K) V) ;
+abbrevFm Nonzero (K : OrderedField) (r : (rel (ring K))) := (Not (Id (rel (ring K)) r (rzero (ring K)))) ;
+
+# ---- parabolas over an ordered field ----
+
+# a + b t + c t^2
+abbrevTerm parabola (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (t : (rel (ring K))) : (rel (ring K)) := (radd (ring K) a (rmul (ring K) t (radd (ring K) b (rmul (ring K) t c)))) ;
+
+Schema parabola_zero (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) : (Id (rel (ring K)) (parabola K a b c (rzero (ring K))) a) :=
+  (eq_trans (rel (ring K)) (parabola K a b c (rzero (ring K))) (radd (ring K) a (rzero (ring K))) a
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) a u)) (rmul (ring K) (rzero (ring K)) (radd (ring K) b (rmul (ring K) (rzero (ring K)) c))) (rzero (ring K)) (ring_zero_mul (ring K) (radd (ring K) b (rmul (ring K) (rzero (ring K)) c)))) (group_zero_right (additive (ring K)) a)) ;
+
+Schema continuous_parabola (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) : (Continuous (orderSpace K) (orderSpace K) (fn (t : (rel (ring K))) => (parabola K a b c t))) :=
+  (continuous_sum (orderSpace K) K (fn (t : (rel (ring K))) => a) (fn (t : (rel (ring K))) => (rmul (ring K) t (radd (ring K) b (rmul (ring K) t c)))) (continuous_constant (orderSpace K) (orderSpace K) a)
+    (continuous_product (orderSpace K) K (identity (orderSpace K)) (fn (t : (rel (ring K))) => (radd (ring K) b (rmul (ring K) t c))) (continuous_identity (orderSpace K))
+      (continuous_sum (orderSpace K) K (fn (t : (rel (ring K))) => b) (fn (t : (rel (ring K))) => (rmul (ring K) t c)) (continuous_constant (orderSpace K) (orderSpace K) b)
+        (continuous_product (orderSpace K) K (identity (orderSpace K)) (fn (t : (rel (ring K))) => c) (continuous_identity (orderSpace K)) (continuous_constant (orderSpace K) (orderSpace K) c))))) ;
+
+# If a /= 0, then a + b t + c t^2 /= 0 for |t| < e, for some e > 0.
+abbrevTerm nonzeroOf (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) : (Sets (rel (ring K))) := (fn (t : (rel (ring K))) => (Nonzero K (parabola K a b c t))) ;
+
+Schema fabs_pos (K : OrderedField) (a : (rel (ring K))) (n : (Nonzero K a)) : (flt K (rzero (ring K)) (fabs K a)) :=
+  (fpos_of_nonneg K (fabs K a) (fabs_nonneg K a) (fn (e : (Id (rel (ring K)) (fabs K a) (rzero (ring K)))) => (n (fabs_definite K a e)))) ;
+
+# 0 is not nearer to a than |a|
+Schema zero_not_near (K : OrderedField) (a : (rel (ring K))) (h : ((ball K a (fabs K a)) (rzero (ring K)))) : False :=
+  ((snd h) (eq_trans (rel (ring K)) (distance K a (rzero (ring K))) (fabs K (rneg (ring K) a)) (fabs K a) (eq_map (rel (ring K)) (rel (ring K)) (u. (fabs K u)) (rsub (ring K) (rzero (ring K)) a) (rneg (ring K) a) (gzero_left (additive (ring K)) (rneg (ring K) a))) (fabs_neg K a))) ;
+
+Schema parabola_nonzero_near (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (n : (Nonzero K a)) : (HasBall K (nonzeroOf K a b c) (rzero (ring K))) :=
+  (exists_elim (e. h.
+    (exists_intro (e. (Both (flt K (rzero (ring K)) e) (Within (rel (ring K)) (ball K (rzero (ring K)) e) (nonzeroOf K a b c)))) e
+      (both (flt K (rzero (ring K)) e) (Within (rel (ring K)) (ball K (rzero (ring K)) e) (nonzeroOf K a b c)) (fst h)
+        (fn (t : (rel (ring K))) => (fn (i : ((ball K (rzero (ring K)) e) t)) => (fn (z : (Id (rel (ring K)) (parabola K a b c t) (rzero (ring K)))) =>
+          (zero_not_near K a (transport (rel (ring K)) (u. ((ball K a (fabs K a)) u)) (parabola K a b c t) (rzero (ring K)) z (((snd h) t) i)))))))))
+    (open_has_ball K (preimage (orderSpace K) (orderSpace K) (fn (t : (rel (ring K))) => (parabola K a b c t)) (ball K a (fabs K a)))
+      (((continuous_parabola K a b c) (ball K a (fabs K a))) (ball_open K a (fabs K a))) (rzero (ring K))
+      (transport (rel (ring K)) (u. ((ball K a (fabs K a)) u)) a (parabola K a b c (rzero (ring K))) (eq_sym (rel (ring K)) (parabola K a b c (rzero (ring K))) a (parabola_zero K a b c))
+        (ball_center K a (fabs K a) (fabs_pos K a n))))) ;
+
+# A parabola with the zeros 0, d and -d, for d /= 0, has the coefficient q = 0.
+Schema root_factor (K : OrderedField) (p : (rel (ring K))) (q : (rel (ring K))) (t : (rel (ring K))) (n : (Nonzero K t)) (h : (Id (rel (ring K)) (parabola K (rzero (ring K)) p q t) (rzero (ring K))))
+    : (Id (rel (ring K)) (radd (ring K) p (rmul (ring K) t q)) (rzero (ring K))) :=
+  (fmul_zero K t (radd (ring K) p (rmul (ring K) t q)) n
+    (eq_trans (rel (ring K)) (rmul (ring K) t (radd (ring K) p (rmul (ring K) t q))) (parabola K (rzero (ring K)) p q t) (rzero (ring K))
+      (eq_sym (rel (ring K)) (parabola K (rzero (ring K)) p q t) (rmul (ring K) t (radd (ring K) p (rmul (ring K) t q))) (gzero_left (additive (ring K)) (rmul (ring K) t (radd (ring K) p (rmul (ring K) t q))))) h)) ;
+
+Schema fneg_ne_zero (K : OrderedField) (d : (rel (ring K))) (n : (Nonzero K d)) : (Nonzero K (rneg (ring K) d)) :=
+  (fn (e : (Id (rel (ring K)) (rneg (ring K) d) (rzero (ring K)))) => (n (eq_trans (rel (ring K)) d (rneg (ring K) (rneg (ring K) d)) (rzero (ring K))
+      (eq_sym (rel (ring K)) (rneg (ring K) (rneg (ring K) d)) d (group_neg_neg (additive (ring K)) d))
+      (eq_trans (rel (ring K)) (rneg (ring K) (rneg (ring K) d)) (rneg (ring K) (rzero (ring K))) (rzero (ring K))
+      (group_neg_eq (additive (ring K)) (rneg (ring K) d) (rzero (ring K)) e)
+      (ring_neg_zero (ring K)))))) ;
+
+Schema three_roots (K : OrderedField) (p : (rel (ring K))) (q : (rel (ring K))) (d : (rel (ring K))) (n : (Nonzero K d))
+    (h : (Id (rel (ring K)) (parabola K (rzero (ring K)) p q d) (rzero (ring K)))) (k : (Id (rel (ring K)) (parabola K (rzero (ring K)) p q (rneg (ring K) d)) (rzero (ring K)))) : (Id (rel (ring K)) q (rzero (ring K))) :=
+  (fmul_zero K d q n
+    (fdouble_cancel K (rmul (ring K) d q) (rzero (ring K))
+      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) d q) (rmul (ring K) d q)) (rsub (ring K) (rmul (ring K) d q) (rmul (ring K) d q)) (radd (ring K) (rzero (ring K)) (rzero (ring K)))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) d q) u)) (rmul (ring K) d q) (rneg (ring K) (rmul (ring K) d q))
+            (eq_trans (rel (ring K)) (rmul (ring K) d q) (rmul (ring K) (rneg (ring K) d) q) (rneg (ring K) (rmul (ring K) d q))
+              (group_cancel (additive (ring K)) p (rmul (ring K) d q) (rmul (ring K) (rneg (ring K) d) q)
+                (eq_trans (rel (ring K)) (radd (ring K) p (rmul (ring K) d q)) (rzero (ring K)) (radd (ring K) p (rmul (ring K) (rneg (ring K) d) q)) (root_factor K p q d n h)
+                  (eq_sym (rel (ring K)) (radd (ring K) p (rmul (ring K) (rneg (ring K) d) q)) (rzero (ring K)) (root_factor K p q (rneg (ring K) d) (fneg_ne_zero K d n) k))))
+              (ring_neg_mul (ring K) d q)))
+      (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) d q) (rmul (ring K) d q)) (rzero (ring K)) (radd (ring K) (rzero (ring K)) (rzero (ring K)))
+      (group_neg_right (additive (ring K)) (rmul (ring K) d q))
+      (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (gzero_left (additive (ring K)) (rzero (ring K)))))))) ;
+
+# t - 0 = t
+Schema fsub_zero (K : OrderedField) (t : (rel (ring K))) : (Id (rel (ring K)) (rsub (ring K) t (rzero (ring K))) t) :=
+  (eq_trans (rel (ring K)) (rsub (ring K) t (rzero (ring K))) (radd (ring K) t (rzero (ring K))) t (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) t u)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (ring_neg_zero (ring K))) (group_zero_right (additive (ring K)) t)) ;
+
+# e/2 and -e/2 are nearer to 0 than e
+Schema half_near (K : OrderedField) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : ((ball K (rzero (ring K)) e) (rmul (ring K) (fhalf K) e)) :=
+  (flt_eq K (rmul (ring K) (fhalf K) e) (distance K (rzero (ring K)) (rmul (ring K) (fhalf K) e)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e
+    (eq_sym (rel (ring K)) (distance K (rzero (ring K)) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) e)
+      (eq_trans (rel (ring K)) (distance K (rzero (ring K)) (rmul (ring K) (fhalf K) e)) (fabs K (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) e)
+        (eq_map (rel (ring K)) (rel (ring K)) (u. (fabs K u)) (rsub (ring K) (rmul (ring K) (fhalf K) e) (rzero (ring K))) (rmul (ring K) (fhalf K) e) (fsub_zero K (rmul (ring K) (fhalf K) e)))
+        (fabs_of_nonneg K (rmul (ring K) (fhalf K) e) (fst (fhalf_of_pos K e h)))))
+    (fhalf_sum K e) (fabove K (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e h))) ;
+
+Schema near_zero_neg (K : OrderedField) (e : (rel (ring K))) (t : (rel (ring K))) (h : ((ball K (rzero (ring K)) e) t)) : ((ball K (rzero (ring K)) e) (rneg (ring K) t)) :=
+  (flt_eq K (distance K (rzero (ring K)) t) (distance K (rzero (ring K)) (rneg (ring K) t)) e e
+    (eq_trans (rel (ring K)) (distance K (rzero (ring K)) t) (fabs K t) (distance K (rzero (ring K)) (rneg (ring K) t))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (fabs K u)) (rsub (ring K) t (rzero (ring K))) t (fsub_zero K t))
+      (eq_trans (rel (ring K)) (fabs K t) (fabs K (rneg (ring K) t)) (distance K (rzero (ring K)) (rneg (ring K) t))
+      (eq_sym (rel (ring K)) (fabs K (rneg (ring K) t)) (fabs K t) (fabs_neg K t))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (fabs K u)) (rneg (ring K) t) (rsub (ring K) (rneg (ring K) t) (rzero (ring K))) (eq_sym (rel (ring K)) (rsub (ring K) (rneg (ring K) t) (rzero (ring K))) (rneg (ring K) t) (fsub_zero K (rneg (ring K) t))))))
+    (refl e) h) ;
+
+# If q /= 0 and a + b t + c t^2 = 0 for all t with r + p t + q t^2 /= 0, then a = 0.
+abbrevFm VanishesOff (K : OrderedField) (r : (rel (ring K))) (p : (rel (ring K))) (q : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) :=
+  (Forall (t : (rel (ring K))) -> (Forall (n : (Nonzero K (parabola K r p q t))) -> (Id (rel (ring K)) (parabola K a b c t) (rzero (ring K))))) ;
+
+Schema root_near (K : OrderedField) (r : (rel (ring K))) (p : (rel (ring K))) (q : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (h : (VanishesOff K r p q a b c))
+    (t : (rel (ring K))) (n : ((nonzeroOf K a b c) t)) : (Id (rel (ring K)) (parabola K r p q t) (rzero (ring K))) :=
+  (or_elim (Id (rel (ring K)) (parabola K r p q t) (rzero (ring K))) (Nonzero K (parabola K r p q t)) (Id (rel (ring K)) (parabola K r p q t) (rzero (ring K)))
+    (e. e) (m. (false_elim (Id (rel (ring K)) (parabola K r p q t) (rzero (ring K))) (n ((h t) m)))) (feq_or_ne K (parabola K r p q t) (rzero (ring K)))) ;
+
+Schema parabola_dense (K : OrderedField) (r : (rel (ring K))) (p : (rel (ring K))) (q : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (nq : (Nonzero K q))
+    (h : (VanishesOff K r p q a b c)) : (Id (rel (ring K)) a (rzero (ring K))) :=
+  (or_elim (Id (rel (ring K)) a (rzero (ring K))) (Nonzero K a) (Id (rel (ring K)) a (rzero (ring K))) (e. e)
+    (n. (false_elim (Id (rel (ring K)) a (rzero (ring K))) (exists_elim (e. i.
+      (nq (three_roots K p q (rmul (ring K) (fhalf K) e) (fpos_ne_zero K (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e (fst i)))
+        (transport (rel (ring K)) (s. (Id (rel (ring K)) (parabola K s p q (rmul (ring K) (fhalf K) e)) (rzero (ring K)))) r (rzero (ring K))
+          (eq_trans (rel (ring K)) r (parabola K r p q (rzero (ring K))) (rzero (ring K)) (eq_sym (rel (ring K)) (parabola K r p q (rzero (ring K))) r (parabola_zero K r p q))
+            (root_near K r p q a b c h (rzero (ring K)) (((snd i) (rzero (ring K))) (ball_center K (rzero (ring K)) e (fst i)))))
+          (root_near K r p q a b c h (rmul (ring K) (fhalf K) e) (((snd i) (rmul (ring K) (fhalf K) e)) (half_near K e (fst i)))))
+        (transport (rel (ring K)) (s. (Id (rel (ring K)) (parabola K s p q (rneg (ring K) (rmul (ring K) (fhalf K) e))) (rzero (ring K)))) r (rzero (ring K))
+          (eq_trans (rel (ring K)) r (parabola K r p q (rzero (ring K))) (rzero (ring K)) (eq_sym (rel (ring K)) (parabola K r p q (rzero (ring K))) r (parabola_zero K r p q))
+            (root_near K r p q a b c h (rzero (ring K)) (((snd i) (rzero (ring K))) (ball_center K (rzero (ring K)) e (fst i)))))
+          (root_near K r p q a b c h (rneg (ring K) (rmul (ring K) (fhalf K) e))
+            (((snd i) (rneg (ring K) (rmul (ring K) (fhalf K) e))) (near_zero_neg K e (rmul (ring K) (fhalf K) e) (half_near K e (fst i)))))))))
+      (parabola_nonzero_near K a b c n))))
+    (feq_or_ne K a (rzero (ring K)))) ;
+
+# ---- quadratic functions on a vector space ----
+
+# f(x + t v) = f(x) + b t + f(v) t^2 for some b
+abbrevFm Quadratic (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (f(x : (el V)) : (rel (ring K))) :=
+  (Forall (x : (el V)) -> (Forall (v : (el V)) -> (Exists (b : (rel (ring K))) * (Forall (t : (rel (ring K))) -> (Id (rel (ring K)) (f (gadd V x (scale t v))) (parabola K (f x) b (f v) t)))))) ;
+
+# f(x + t v) for a linear f
+Schema linear_on_line (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (f(x : (el V)) : (rel (ring K))) (h : (Linear (ring K) V scale f)) (x : (el V)) (v : (el V)) (t : (rel (ring K)))
+    : (Id (rel (ring K)) (f (gadd V x (scale t v))) (radd (ring K) (f x) (rmul (ring K) t (f v)))) :=
+  (eq_trans (rel (ring K)) (f (gadd V x (scale t v))) (radd (ring K) (f x) (f (scale t v))) (radd (ring K) (f x) (rmul (ring K) t (f v))) (((fst h) x) (scale t v))
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (f x) u)) (f (scale t v)) (rmul (ring K) t (f v)) (((snd h) t) v))) ;
+
+# B(x, x) is quadratic in x, if B is bilinear
+Schema diagonal_quadratic (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (B(x : (el V)) (y : (el V)) : (rel (ring K))) (h(y : (el V)) : (Linear (ring K) V scale (x. (B x y)))) (k(x : (el V)) : (Linear (ring K) V scale (y. (B x y))))
+    : (Quadratic K V scale (x. (B x x))) :=
+  (fn (x : (el V)) => (fn (v : (el V)) =>
+    (exists_intro (b. (Forall (t : (rel (ring K))) -> (Id (rel (ring K)) (B (gadd V x (scale t v)) (gadd V x (scale t v))) (parabola K (B x x) b (B v v) t)))) (radd (ring K) (B x v) (B v x))
+      (fn (t : (rel (ring K))) =>
+        (eq_trans (rel (ring K)) (B (gadd V x (scale t v)) (gadd V x (scale t v))) (radd (ring K) (B x (gadd V x (scale t v))) (rmul (ring K) t (B v (gadd V x (scale t v))))) (parabola K (B x x) (radd (ring K) (B x v) (B v x)) (B v v) t)
+      (linear_on_line K V scale (z. (B z (gadd V x (scale t v)))) (h (gadd V x (scale t v))) x v t)
+      (eq_trans (rel (ring K)) (radd (ring K) (B x (gadd V x (scale t v))) (rmul (ring K) t (B v (gadd V x (scale t v))))) (radd (ring K) (radd (ring K) (B x x) (rmul (ring K) t (B x v))) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v))))) (parabola K (B x x) (radd (ring K) (B x v) (B v x)) (B v v) t)
+      (group_add_eq (additive (ring K)) (B x (gadd V x (scale t v))) (radd (ring K) (B x x) (rmul (ring K) t (B x v))) (rmul (ring K) t (B v (gadd V x (scale t v)))) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v))))
+              (linear_on_line K V scale (z. (B x z)) (k x) x v t)
+              (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) t u)) (B v (gadd V x (scale t v))) (radd (ring K) (B v x) (rmul (ring K) t (B v v))) (linear_on_line K V scale (z. (B v z)) (k v) x v t)))
+      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (B x x) (rmul (ring K) t (B x v))) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v))))) (radd (ring K) (B x x) (radd (ring K) (rmul (ring K) t (B x v)) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v)))))) (parabola K (B x x) (radd (ring K) (B x v) (B v x)) (B v v) t)
+      (gassoc (additive (ring K)) (B x x) (rmul (ring K) t (B x v)) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v)))))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (B x x) u)) (radd (ring K) (rmul (ring K) t (B x v)) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v))))) (rmul (ring K) t (radd (ring K) (radd (ring K) (B x v) (B v x)) (rmul (ring K) t (B v v))))
+              (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) t (B x v)) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v))))) (rmul (ring K) t (radd (ring K) (B x v) (radd (ring K) (B v x) (rmul (ring K) t (B v v))))) (rmul (ring K) t (radd (ring K) (radd (ring K) (B x v) (B v x)) (rmul (ring K) t (B v v))))
+                (eq_sym (rel (ring K)) (rmul (ring K) t (radd (ring K) (B x v) (radd (ring K) (B v x) (rmul (ring K) t (B v v))))) (radd (ring K) (rmul (ring K) t (B x v)) (rmul (ring K) t (radd (ring K) (B v x) (rmul (ring K) t (B v v))))) (rdistrib (ring K) t (B x v) (radd (ring K) (B v x) (rmul (ring K) t (B v v)))))
+                (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) t u)) (radd (ring K) (B x v) (radd (ring K) (B v x) (rmul (ring K) t (B v v)))) (radd (ring K) (radd (ring K) (B x v) (B v x)) (rmul (ring K) t (B v v)))
+                  (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (B x v) (B v x)) (rmul (ring K) t (B v v))) (radd (ring K) (B x v) (radd (ring K) (B v x) (rmul (ring K) t (B v v)))) (gassoc (additive (ring K)) (B x v) (B v x) (rmul (ring K) t (B v v)))))))))))))) ;
+
+# g(x) = 0 whenever f(x) /= 0
+abbrevFm ZeroWhereNonzero (K : OrderedField) (V : AbelianGroup) (f(x : (el V)) : (rel (ring K))) (g(x : (el V)) : (rel (ring K))) :=
+  (Forall (x : (el V)) -> (Forall (n : (Nonzero K (f x))) -> (Id (rel (ring K)) (g x) (rzero (ring K))))) ;
+
+# If f(v) /= 0 for one v, and g(x) = 0 whenever f(x) /= 0, then g = 0.
+Schema quadratic_dense (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (f(x : (el V)) : (rel (ring K))) (g(x : (el V)) : (rel (ring K))) (qf : (Quadratic K V scale f)) (qg : (Quadratic K V scale g))
+    (v : (el V)) (n : (Nonzero K (f v))) (h : (ZeroWhereNonzero K V f g)) (x : (el V)) : (Id (rel (ring K)) (g x) (rzero (ring K))) :=
+  (exists_elim (p. i. (exists_elim (b. k.
+    (parabola_dense K (f x) p (f v) (g x) b (g v) n (fn (t : (rel (ring K))) => (fn (m : (Nonzero K (parabola K (f x) p (f v) t))) =>
+      (eq_trans (rel (ring K)) (parabola K (g x) b (g v) t) (g (gadd V x (scale t v))) (rzero (ring K)) (eq_sym (rel (ring K)) (g (gadd V x (scale t v))) (parabola K (g x) b (g v) t) (k t))
+        ((h (gadd V x (scale t v))) (fn (e : (Id (rel (ring K)) (f (gadd V x (scale t v))) (rzero (ring K)))) =>
+          (m (eq_trans (rel (ring K)) (parabola K (f x) p (f v) t) (f (gadd V x (scale t v))) (rzero (ring K)) (eq_sym (rel (ring K)) (f (gadd V x (scale t v))) (parabola K (f x) p (f v) t) (i t)) e)))))))))
+    ((qg x) v))) ((qf x) v)) ;
+
+# ---- from the non-degenerate planes to all planes ----
+
+Schema quadratic_in_second (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (T : (FieldForm K V)) (c : (CurvatureLike (ring K) V scale T)) (x : (el V)) : (Quadratic K V scale (y. (val (ring K) V T x y y x))) :=
+  (diagonal_quadratic K V scale (y. z. (val (ring K) V T x y z x)) (z. (like_second (ring K) V scale T c x z x)) (y. (like_third (ring K) V scale T c x y x))) ;
+
+Schema quadratic_in_first (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (T : (FieldForm K V)) (c : (CurvatureLike (ring K) V scale T)) (y : (el V)) : (Quadratic K V scale (x. (val (ring K) V T x y y x))) :=
+  (diagonal_quadratic K V scale (x. w. (val (ring K) V T x y y w)) (w. (((fst (like_first (ring K) V scale T c y w)) y)))
+    (x. ((fst (skew_swap (ring K) V scale (z. w. (val (ring K) V T x y z w)) (like_last (ring K) V scale T c x y))) y))) ;
+
+# T(x, y, y, x) = 0 if A(x, y, y, x) /= 0
+abbrevFm VanishesWhere (K : OrderedField) (V : AbelianGroup) (A : (FieldForm K V)) (T : (FieldForm K V)) :=
+  (Forall (x : (el V)) -> (Forall (y : (el V)) -> (Forall (n : (Nonzero K (val (ring K) V A x y y x))) -> (Id (rel (ring K)) (val (ring K) V T x y y x) (rzero (ring K)))))) ;
+
+Schema vanishes_on_all_planes (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (A : (FieldForm K V)) (T : (FieldForm K V)) (cA : (CurvatureLike (ring K) V scale A)) (c : (CurvatureLike (ring K) V scale T))
+    (u : (el V)) (v : (el V)) (plane : (Nonzero K (val (ring K) V A u v v u))) (h : (VanishesWhere K V A T)) : (VanishesOnPlanes (ring K) V T) :=
+  (fn (x : (el V)) => (fn (y : (el V)) =>
+    (quadratic_dense K V scale (x. (val (ring K) V A x v v x)) (x. (val (ring K) V T x y y x)) (quadratic_in_first K V scale A cA v) (quadratic_in_first K V scale T c y) u plane
+      (fn (x : (el V)) => (fn (n : (Nonzero K (val (ring K) V A x v v x))) =>
+        (quadratic_dense K V scale (y. (val (ring K) V A x y y x)) (y. (val (ring K) V T x y y x)) (quadratic_in_second K V scale A cA x) (quadratic_in_second K V scale T c x) v n (h x) y))) x))) ;
+
+# ---- Remark 3.2.9 ----
+
+Schema field_halving (K : OrderedField) : (Halving (ring K)) :=
+  (fn (r : (rel (ring K))) => (fn (s : (rel (ring K))) => (fn (e : (Id (rel (ring K)) (radd (ring K) r r) (radd (ring K) s s))) => (fdouble_cancel K r s e)))) ;
+
+Schema triple_lt (K : OrderedField) (r : (rel (ring K))) (s : (rel (ring K))) (h : (flt K r s)) : (flt K (radd (ring K) (radd (ring K) r r) r) (radd (ring K) (radd (ring K) s s) s)) :=
+  (flt_add_both K (radd (ring K) r r) (radd (ring K) s s) r s (flt_add_both K r s r s h h) h) ;
+
+Schema field_thirding (K : OrderedField) : (Thirding (ring K)) :=
+  (fn (r : (rel (ring K))) => (fn (s : (rel (ring K))) => (fn (e : (Id (rel (ring K)) (radd (ring K) (radd (ring K) r r) r) (radd (ring K) (radd (ring K) s s) s))) =>
+    (fle_antisym K r s
+      (fle_of_not_lt K r s (fn (l : (flt K s r)) => ((snd (triple_lt K s r l)) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) r r) r) (radd (ring K) (radd (ring K) s s) s) e))))
+      (fle_of_not_lt K s r (fn (l : (flt K r s)) => ((snd (triple_lt K r s l)) e))))))) ;
+
+# R(x, y, y, x) / Q(x, y)
+abbrevTerm sectional (K : OrderedField) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (T : (FieldForm K V)) (x : (el V)) (y : (el V)) : (rel (ring K)) :=
+  (rmul (ring K) (val (ring K) V T x y y x) (finv K (areaForm (ring K) V form x y))) ;
+abbrevFm NonDegeneratePlane (K : OrderedField) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (x : (el V)) (y : (el V)) := (Nonzero K (areaForm (ring K) V form x y)) ;
+# there is a non-degenerate plane
+abbrevFm HasPlane (K : OrderedField) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel (ring K))) :=
+  (Exists (u : (el V)) * (Exists (v : (el V)) * (NonDegeneratePlane K V form u v))) ;
+# T and T' have the same sectional curvature
+abbrevFm SameSectional (K : OrderedField) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (T : (FieldForm K V)) (T' : (FieldForm K V)) :=
+  (Forall (x : (el V)) -> (Forall (y : (el V)) -> (Forall (n : (NonDegeneratePlane K V form x y)) -> (Id (rel (ring K)) (sectional K V form T x y) (sectional K V form T' x y))))) ;
+
+Schema fmul_cancel_right (K : OrderedField) (r : (rel (ring K))) (s : (rel (ring K))) (i : (rel (ring K))) (n : (Nonzero K i)) (e : (Id (rel (ring K)) (rmul (ring K) r i) (rmul (ring K) s i))) : (Id (rel (ring K)) r s) :=
+  (fmul_cancel K i r s n
+    (eq_trans (rel (ring K)) (rmul (ring K) i r) (rmul (ring K) r i) (rmul (ring K) i s) (rmul_comm (ring K) i r) (eq_trans (rel (ring K)) (rmul (ring K) r i) (rmul (ring K) s i) (rmul (ring K) i s) e (rmul_comm (ring K) s i)))) ;
+
+# the same quotient and the same denominator Q(x, y) /= 0: the same numerator
+Schema agree_nondegenerate (K : OrderedField) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (T : (FieldForm K V)) (T' : (FieldForm K V))
+    (h : (SameSectional K V form T T')) (x : (el V)) (y : (el V)) (n : (NonDegeneratePlane K V form x y)) : (Id (rel (ring K)) (val (ring K) V (difference (ring K) V T T') x y y x) (rzero (ring K))) :=
+  (eq_trans (rel (ring K)) (rsub (ring K) (val (ring K) V T x y y x) (val (ring K) V T' x y y x)) (rsub (ring K) (val (ring K) V T' x y y x) (val (ring K) V T' x y y x)) (rzero (ring K))
+    (eq_map (rel (ring K)) (rel (ring K)) (r. (rsub (ring K) r (val (ring K) V T' x y y x))) (val (ring K) V T x y y x) (val (ring K) V T' x y y x)
+      (fmul_cancel_right K (val (ring K) V T x y y x) (val (ring K) V T' x y y x) (finv K (areaForm (ring K) V form x y)) (finv_ne_zero K (areaForm (ring K) V form x y) n) (((h x) y) n)))
+    (group_neg_right (additive (ring K)) (val (ring K) V T' x y y x))) ;
+
+# The forms agree on the non-degenerate planes, hence on all planes. The non-degenerate ones are those with A(x, y, y, x) /= 0
+# for the curvature-like form A of constant curvature 1.
+Schema same_sectional_agree (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (s : (SymmetricForm (ring K) V scale form)) (T : (FieldForm K V)) (T' : (FieldForm K V))
+    (c : (CurvatureLike (ring K) V scale T)) (c' : (CurvatureLike (ring K) V scale T')) (plane : (HasPlane K V form))
+    (h : (SameSectional K V form T T')) : (AgreeOnPlanes (ring K) V T T') :=
+  (exists_elim (u. i. (exists_elim (v. p.
+  (fn (x : (el V)) => (fn (y : (el V)) =>
+    (group_sub_zero (additive (ring K)) (val (ring K) V T x y y x) (val (ring K) V T' x y y x)
+      (((vanishes_on_all_planes K V scale (constantCurvature (ring K) V form (rone (ring K))) (difference (ring K) V T T') (constant_curvature_like (ring K) V scale form s (rone (ring K)))
+        (difference_curvature_like (ring K) V scale T T' c c') u v
+        (fn (e : (Id (rel (ring K)) (rmul (ring K) (rone (ring K)) (areaForm (ring K) V form u v)) (rzero (ring K)))) =>
+          (p (eq_trans (rel (ring K)) (areaForm (ring K) V form u v) (rmul (ring K) (rone (ring K)) (areaForm (ring K) V form u v)) (rzero (ring K)) (eq_sym (rel (ring K)) (rmul (ring K) (rone (ring K)) (areaForm (ring K) V form u v)) (areaForm (ring K) V form u v) (rone_left (ring K) (areaForm (ring K) V form u v))) e)))
+        (fn (x : (el V)) => (fn (y : (el V)) => (fn (n : (Nonzero K (rmul (ring K) (rone (ring K)) (areaForm (ring K) V form x y)))) =>
+          (agree_nondegenerate K V form T T' h x y
+            (fn (e : (Id (rel (ring K)) (areaForm (ring K) V form x y) (rzero (ring K)))) => (n (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (areaForm (ring K) V form x y)) (areaForm (ring K) V form x y) (rzero (ring K)) (rone_left (ring K) (areaForm (ring K) V form x y)) e)))))))) x) y))))) i)) plane) ;
+
+# The sectional curvature determines the curvature tensor.
+Schema sectional_curvature_determines (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (s : (SymmetricForm (ring K) V scale form)) (T : (FieldForm K V)) (T' : (FieldForm K V))
+    (c : (CurvatureLike (ring K) V scale T)) (c' : (CurvatureLike (ring K) V scale T')) (plane : (HasPlane K V form))
+    (h : (SameSectional K V form T T')) : (SameForm (ring K) V T T') :=
+  (curvature_determined (ring K) V scale (field_halving K) (field_thirding K) T T' c c' (same_sectional_agree K V scale form s T T' c c' plane h)) ;
+
+# ---- constant sectional curvature ----
+
+abbrevFm ConstantSectional (K : OrderedField) (V : AbelianGroup) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (T : (FieldForm K V)) (k : (rel (ring K))) :=
+  (Forall (x : (el V)) -> (Forall (y : (el V)) -> (Forall (n : (NonDegeneratePlane K V form x y)) -> (Id (rel (ring K)) (sectional K V form T x y) k)))) ;
+
+# (k q) / q = k
+Schema fquotient_multiple (K : OrderedField) (k : (rel (ring K))) (q : (rel (ring K))) (n : (Nonzero K q)) : (Id (rel (ring K)) (rmul (ring K) (rmul (ring K) k q) (finv K q)) k) :=
+  (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) k q) (finv K q)) (rmul (ring K) k (rmul (ring K) q (finv K q))) k
+      (rmul_assoc (ring K) k q (finv K q))
+      (eq_trans (rel (ring K)) (rmul (ring K) k (rmul (ring K) q (finv K q))) (rmul (ring K) k (rone (ring K))) k
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) k u)) (rmul (ring K) q (finv K q)) (rone (ring K)) (finv_right K q n))
+      (ring_one_right (ring K) k))) ;
+
+# If the sectional curvature is k for each non-degenerate plane, then R(x, y, z, w) = k (<x, w><y, z> - <x, z><y, w>).
+Schema constant_sectional_tensor (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (s : (SymmetricForm (ring K) V scale form)) (T : (FieldForm K V)) (c : (CurvatureLike (ring K) V scale T))
+    (plane : (HasPlane K V form)) (k : (rel (ring K))) (h : (ConstantSectional K V form T k))
+    : (SameForm (ring K) V T (constantCurvature (ring K) V form k)) :=
+  (sectional_curvature_determines K V scale form s T (constantCurvature (ring K) V form k) c (constant_curvature_like (ring K) V scale form s k) plane
+    (fn (x : (el V)) => (fn (y : (el V)) => (fn (n : (NonDegeneratePlane K V form x y)) =>
+      (eq_trans (rel (ring K)) (sectional K V form T x y) k (rmul (ring K) (rmul (ring K) k (areaForm (ring K) V form x y)) (finv K (areaForm (ring K) V form x y))) (((h x) y) n)
+        (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) k (areaForm (ring K) V form x y)) (finv K (areaForm (ring K) V form x y))) k (fquotient_multiple K k (areaForm (ring K) V form x y) n))))))) ;
+
+# K = 0 gives R = 0; the converse is clear.
+abbrevTerm zeroForm (K : OrderedField) (V : AbelianGroup) : (FieldForm K V) := (fn (x : (el V)) => (fn (y : (el V)) => (fn (z : (el V)) => (fn (w : (el V)) => (rzero (ring K)))))) ;
+
+Schema flat_from_sectional (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (u : (el V)) : (el V)) (form(u : (el V)) (v : (el V)) : (rel (ring K))) (s : (SymmetricForm (ring K) V scale form)) (T : (FieldForm K V)) (c : (CurvatureLike (ring K) V scale T))
+    (plane : (HasPlane K V form)) (h : (ConstantSectional K V form T (rzero (ring K)))) : (SameForm (ring K) V T (zeroForm K V)) :=
+  (fn (x : (el V)) => (fn (y : (el V)) => (fn (z : (el V)) => (fn (w : (el V)) =>
+    (eq_trans (rel (ring K)) (val (ring K) V T x y z w) (rmul (ring K) (rzero (ring K)) (formPlane (ring K) V form x y z w)) (rzero (ring K)) (((((constant_sectional_tensor K V scale form s T c plane (rzero (ring K)) h) x) y) z) w)
+      (ring_zero_mul (ring K) (formPlane (ring K) V form x y z w))))))) ;

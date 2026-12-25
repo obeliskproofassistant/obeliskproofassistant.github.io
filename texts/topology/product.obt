@@ -1,0 +1,172 @@
+# texts/topology/product.obt
+# The product of two topological spaces, and the powers T^n of a space.
+#
+# A set W of pairs is open if around each of its points there is an open box U x V that is a subset of W. These are the unions of
+# open boxes, the product topology.
+# [WHY] The Hausdorff property needs a case distinction: from (x, y) /= (x', y') one gets x /= x' or y /= y' only if x = x'
+# can be decided. The rules have no classical logic, so it is a parameter (Decidable). Classical logic gives it for every type,
+# ordered_field.obt for the elements of an ordered field, and decidable_power for the points of the powers.
+use "topological_space.obt";
+
+# ---- the product topology ----
+
+abbrevTerm Pairs (T : TopSpace) (S : TopSpace) : (LargeType 0) := (Sigma (x : (pt T)) * (pt S)) ;
+abbrevTerm pairOf (T : TopSpace) (S : TopSpace) (x : (pt T)) (y : (pt S)) : (Pairs T S) := (pair (x. (pt S)) x y) ;
+# U x V
+abbrevTerm box (T : TopSpace) (S : TopSpace) (U : (Sets (pt T))) (V : (Sets (pt S))) : (Sets (Pairs T S)) :=
+  (fn (p : (Pairs T S)) => (Both (U (fst p)) (V (snd p)))) ;
+# U x V is an open box around p and a subset of W
+abbrevFm BoxAround (T : TopSpace) (S : TopSpace) (W : (Sets (Pairs T S))) (p : (Pairs T S)) (U : (Sets (pt T))) (V : (Sets (pt S))) :=
+  (Both (Both (Open T U) (Open S V)) (Both ((box T S U V) p) (Within (Pairs T S) (box T S U V) W))) ;
+abbrevFm InBox (T : TopSpace) (S : TopSpace) (W : (Sets (Pairs T S))) (p : (Pairs T S)) :=
+  (Exists (U : (Sets (pt T))) * (Exists (V : (Sets (pt S))) * (BoxAround T S W p U V))) ;
+abbrevTerm productOpens (T : TopSpace) (S : TopSpace) : (Sets (Sets (Pairs T S))) :=
+  (fn (W : (Sets (Pairs T S))) => (Forall (p : (Pairs T S)) -> (Forall (h : (W p)) -> (InBox T S W p)))) ;
+
+Schema in_box (T : TopSpace) (S : TopSpace) (W : (Sets (Pairs T S))) (p : (Pairs T S)) (U : (Sets (pt T))) (V : (Sets (pt S)))
+    (oU : (Open T U)) (oV : (Open S V)) (hU : (U (fst p))) (hV : (V (snd p))) (k : (Within (Pairs T S) (box T S U V) W))
+    : (InBox T S W p) :=
+  (exists_intro (U. (Exists (V : (Sets (pt S))) * (BoxAround T S W p U V))) U
+    (exists_intro (V. (BoxAround T S W p U V)) V
+      (both (Both (Open T U) (Open S V)) (Both ((box T S U V) p) (Within (Pairs T S) (box T S U V) W))
+        (both (Open T U) (Open S V) oU oV)
+        (both ((box T S U V) p) (Within (Pairs T S) (box T S U V) W) (both (U (fst p)) (V (snd p)) hU hV) k)))) ;
+
+# an open box is open
+Schema box_open (T : TopSpace) (S : TopSpace) (U : (Sets (pt T))) (V : (Sets (pt S))) (oU : (Open T U)) (oV : (Open S V))
+    : ((productOpens T S) (box T S U V)) :=
+  (fn (p : (Pairs T S)) => (fn (h : ((box T S U V) p)) =>
+    (in_box T S (box T S U V) p U V oU oV (fst h) (snd h) (fn (q : (Pairs T S)) => (fn (k : ((box T S U V) q)) => k))))) ;
+
+Schema product_whole (T : TopSpace) (S : TopSpace) : (WholeLaw (Pairs T S) (productOpens T S)) :=
+  (fn (W : (Sets (Pairs T S))) => (fn (h : (Forall (p : (Pairs T S)) -> (W p))) => (fn (p : (Pairs T S)) => (fn (w : (W p)) =>
+    (in_box T S W p (fn (x : (pt T)) => (Id (pt T) x x)) (fn (y : (pt S)) => (Id (pt S) y y))
+      (open_whole T (fn (x : (pt T)) => (Id (pt T) x x)) (x. (refl x))) (open_whole S (fn (y : (pt S)) => (Id (pt S) y y)) (y. (refl y)))
+      (refl (fst p)) (refl (snd p)) (fn (q : (Pairs T S)) => (fn (k : ((box T S (fn (x : (pt T)) => (Id (pt T) x x)) (fn (y : (pt S)) => (Id (pt S) y y))) q)) => (h q)))))))) ;
+
+Schema product_meet (T : TopSpace) (S : TopSpace) : (MeetLaw (Pairs T S) (productOpens T S)) :=
+  (fn (W : (Sets (Pairs T S))) => (fn (W' : (Sets (Pairs T S))) => (fn (h : ((productOpens T S) W)) => (fn (h' : ((productOpens T S) W')) =>
+    (fn (p : (Pairs T S)) => (fn (w : ((meet (Pairs T S) W W') p)) =>
+      (exists_elim (U. i. (exists_elim (V. k. (exists_elim (U'. i'. (exists_elim (V'. k'.
+        (in_box T S (meet (Pairs T S) W W') p (meet (pt T) U U') (meet (pt S) V V')
+          (open_meet T U U' (fst (fst k)) (fst (fst k'))) (open_meet S V V' (snd (fst k)) (snd (fst k')))
+          (both (U (fst p)) (U' (fst p)) (fst (fst (snd k))) (fst (fst (snd k'))))
+          (both (V (snd p)) (V' (snd p)) (snd (fst (snd k))) (snd (fst (snd k'))))
+          (fn (q : (Pairs T S)) => (fn (m : ((box T S (meet (pt T) U U') (meet (pt S) V V')) q)) =>
+            (both (W q) (W' q)
+              (((snd (snd k)) q) (both (U (fst q)) (V (snd q)) (fst (fst m)) (fst (snd m))))
+              (((snd (snd k')) q) (both (U' (fst q)) (V' (snd q)) (snd (fst m)) (snd (snd m))))))))) i')) ((h' p) (snd w)))) i)) ((h p) (fst w))))))))) ;
+
+Schema product_local (T : TopSpace) (S : TopSpace) : (LocalLaw (Pairs T S) (productOpens T S)) :=
+  (fn (W : (Sets (Pairs T S))) => (fn (h : (Forall (p : (Pairs T S)) -> (Forall (w : (W p)) -> (Inside (Pairs T S) (productOpens T S) W p)))) =>
+    (fn (p : (Pairs T S)) => (fn (w : (W p)) =>
+      (exists_elim (Z. m. (exists_elim (U. i. (exists_elim (V. k.
+        (in_box T S W p U V (fst (fst k)) (snd (fst k)) (fst (fst (snd k))) (snd (fst (snd k)))
+          (fn (q : (Pairs T S)) => (fn (b : ((box T S U V) q)) => (((snd (snd m)) q) (((snd (snd k)) q) b)))))) i)) (((fst m) p) (fst (snd m))))) ((h p) w)))))) ;
+
+Schema product_topology (T : TopSpace) (S : TopSpace) : (IsTopology (Pairs T S) (productOpens T S)) :=
+  (both (WholeLaw (Pairs T S) (productOpens T S)) (Both (MeetLaw (Pairs T S) (productOpens T S)) (LocalLaw (Pairs T S) (productOpens T S)))
+    (product_whole T S)
+    (both (MeetLaw (Pairs T S) (productOpens T S)) (LocalLaw (Pairs T S) (productOpens T S)) (product_meet T S) (product_local T S))) ;
+
+abbrevTerm product (T : TopSpace) (S : TopSpace) : TopSpace := (mkTopSpace (Pairs T S) (productOpens T S) (product_topology T S)) ;
+
+# ---- maps from and into a product ----
+
+abbrevTerm firstOf (T : TopSpace) (S : TopSpace) : (Map (product T S) T) := (fn (p : (Pairs T S)) => (fst p)) ;
+abbrevTerm secondOf (T : TopSpace) (S : TopSpace) : (Map (product T S) S) := (fn (p : (Pairs T S)) => (snd p)) ;
+abbrevTerm pairing (R : TopSpace) (T : TopSpace) (S : TopSpace) (f : (Map R T)) (g : (Map R S)) : (Map R (product T S)) :=
+  (fn (r : (pt R)) => (pairOf T S (f r) (g r))) ;
+
+Schema continuous_first (T : TopSpace) (S : TopSpace) : (Continuous (product T S) T (firstOf T S)) :=
+  (fn (U : (Sets (pt T))) => (fn (o : (Open T U)) => (fn (p : (Pairs T S)) => (fn (h : (U (fst p))) =>
+    (in_box T S (preimage (product T S) T (firstOf T S) U) p U (fn (y : (pt S)) => (Id (pt S) y y)) o
+      (open_whole S (fn (y : (pt S)) => (Id (pt S) y y)) (y. (refl y))) h (refl (snd p))
+      (fn (q : (Pairs T S)) => (fn (k : ((box T S U (fn (y : (pt S)) => (Id (pt S) y y))) q)) => (fst k)))))))) ;
+
+Schema continuous_second (T : TopSpace) (S : TopSpace) : (Continuous (product T S) S (secondOf T S)) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) => (fn (p : (Pairs T S)) => (fn (h : (V (snd p))) =>
+    (in_box T S (preimage (product T S) S (secondOf T S) V) p (fn (x : (pt T)) => (Id (pt T) x x)) V
+      (open_whole T (fn (x : (pt T)) => (Id (pt T) x x)) (x. (refl x))) o (refl (fst p)) h
+      (fn (q : (Pairs T S)) => (fn (k : ((box T S (fn (x : (pt T)) => (Id (pt T) x x)) V) q)) => (snd k)))))))) ;
+
+# A map into a product is continuous if its two components are.
+Schema continuous_pairing (R : TopSpace) (T : TopSpace) (S : TopSpace) (f : (Map R T)) (g : (Map R S))
+    (cf : (Continuous R T f)) (cg : (Continuous R S g)) : (Continuous R (product T S) (pairing R T S f g)) :=
+  (fn (W : (Sets (Pairs T S))) => (fn (o : ((productOpens T S) W)) =>
+    (open_local R (preimage R (product T S) (pairing R T S f g) W) (r. w.
+      (exists_elim (U. i. (exists_elim (V. k.
+        (inside (pt R) (opens R) (preimage R (product T S) (pairing R T S f g) W) r (meet (pt R) (preimage R T f U) (preimage R S g V))
+          (open_meet R (preimage R T f U) (preimage R S g V) ((cf U) (fst (fst k))) ((cg V) (snd (fst k))))
+          (fst (snd k))
+          (fn (s : (pt R)) => (fn (m : ((meet (pt R) (preimage R T f U) (preimage R S g V)) s)) => (((snd (snd k)) (pairOf T S (f s) (g s))) m))))) i))
+        ((o (pairOf T S (f r) (g r))) w)))))) ;
+
+# ---- equality of pairs, the Hausdorff property ----
+
+abbrevFm Decidable (X : (LargeType 0)) := (Forall (x : X) -> (Forall (y : X) -> (Or (Id X x y) (Not (Id X x y))))) ;
+
+Schema pair_eq (T : TopSpace) (S : TopSpace) (p : (Pairs T S)) (q : (Pairs T S))
+    (e : (Id (pt T) (fst p) (fst q))) (d : (Id (pt S) (snd p) (snd q))) : (Id (Pairs T S) p q) :=
+  (eq_map2 (pt T) (pt S) (Pairs T S) (x. y. (pairOf T S x y)) (fst p) (fst q) (snd p) (snd q) e d) ;
+
+Schema decidable_product (T : TopSpace) (S : TopSpace) (dT : (Decidable (pt T))) (dS : (Decidable (pt S))) : (Decidable (Pairs T S)) :=
+  (fn (p : (Pairs T S)) => (fn (q : (Pairs T S)) =>
+    (or_elim (Id (pt T) (fst p) (fst q)) (Not (Id (pt T) (fst p) (fst q))) (Or (Id (Pairs T S) p q) (Not (Id (Pairs T S) p q)))
+      (e. (or_elim (Id (pt S) (snd p) (snd q)) (Not (Id (pt S) (snd p) (snd q))) (Or (Id (Pairs T S) p q) (Not (Id (Pairs T S) p q)))
+        (d. (or_left (Id (Pairs T S) p q) (Not (Id (Pairs T S) p q)) (pair_eq T S p q e d)))
+        (n. (or_right (Id (Pairs T S) p q) (Not (Id (Pairs T S) p q))
+          (fn (h : (Id (Pairs T S) p q)) => (n (eq_map (Pairs T S) (pt S) (z. (snd z)) p q h)))))
+        ((dS (snd p)) (snd q))))
+      (n. (or_right (Id (Pairs T S) p q) (Not (Id (Pairs T S) p q))
+        (fn (h : (Id (Pairs T S) p q)) => (n (eq_map (Pairs T S) (pt T) (z. (fst z)) p q h)))))
+      ((dT (fst p)) (fst q))))) ;
+
+# The product of two Hausdorff spaces is Hausdorff, if equality of points is decidable in the first.
+Schema hausdorff_product (T : TopSpace) (S : TopSpace) (d : (Decidable (pt T))) (hT : (Hausdorff T)) (hS : (Hausdorff S))
+    : (Hausdorff (product T S)) :=
+  (fn (p : (Pairs T S)) => (fn (q : (Pairs T S)) => (fn (n : (Not (Id (Pairs T S) p q))) =>
+    (or_elim (Id (pt T) (fst p) (fst q)) (Not (Id (pt T) (fst p) (fst q))) (Separated (product T S) p q)
+      (e. (separated_preimage (product T S) S (secondOf T S) (continuous_second T S) p q
+        (((hS (snd p)) (snd q)) (fn (k : (Id (pt S) (snd p) (snd q))) => (n (pair_eq T S p q e k))))))
+      (m. (separated_preimage (product T S) T (firstOf T S) (continuous_first T S) p q (((hT (fst p)) (fst q)) m)))
+      ((d (fst p)) (fst q)))))) ;
+
+# ---- the space with one point ----
+
+# [WHY] Its point is the empty list over False: list_rec proves that there is no other list, without proof irrelevance.
+abbrevTerm OnePoint : (LargeType 0) := (List False) ;
+abbrevTerm allSets (X : (LargeType 0)) : (Sets (Sets X)) := (fn (U : (Sets X)) => (Id (Sets X) U U)) ;
+
+Schema all_sets_topology (X : (LargeType 0)) : (IsTopology X (allSets X)) :=
+  (both (WholeLaw X (allSets X)) (Both (MeetLaw X (allSets X)) (LocalLaw X (allSets X)))
+    (fn (U : (Sets X)) => (fn (h : (Forall (x : X) -> (U x))) => (refl U)))
+    (both (MeetLaw X (allSets X)) (LocalLaw X (allSets X))
+      (fn (U : (Sets X)) => (fn (V : (Sets X)) => (fn (h : ((allSets X) U)) => (fn (k : ((allSets X) V)) => (refl (meet X U V))))))
+      (fn (W : (Sets X)) => (fn (h : (Forall (x : X) -> (Forall (k : (W x)) -> (Inside X (allSets X) W x)))) => (refl W))))) ;
+
+# the discrete topology on X
+abbrevTerm discreteSpace (X : (LargeType 0)) : TopSpace := (mkTopSpace X (allSets X) (all_sets_topology X)) ;
+
+Schema discrete_space (X : (LargeType 0)) : (Discrete (discreteSpace X)) := (fn (U : (Sets X)) => (refl U)) ;
+
+Schema one_point (x : OnePoint) : (Id OnePoint (nil False) x) :=
+  (list_rec (t. (Id OnePoint (nil False) t)) (refl (nil False)) (a. t. h. (false_elim (Id OnePoint (nil False) (cons False a t)) a)) x) ;
+
+Schema decidable_one_point (x : OnePoint) (y : OnePoint) : (Or (Id OnePoint x y) (Not (Id OnePoint x y))) :=
+  (or_left (Id OnePoint x y) (Not (Id OnePoint x y))
+    (eq_trans OnePoint x (nil False) y (eq_sym OnePoint (nil False) x (one_point x)) (one_point y))) ;
+
+# ---- the powers of a space ----
+
+# T^0 has one point, and T^(n+1) = T^n x T. The coordinates of a point p of T^(n+1) are those of (fst p), and (snd p).
+abbrevTerm power (T : TopSpace) (n : Nat) : TopSpace :=
+  (nat_rec (k. TopSpace) (discreteSpace OnePoint) (k. P. (product P T)) n) ;
+
+Schema decidable_power (T : TopSpace) (d : (Decidable (pt T))) (n : Nat) : (Decidable (pt (power T n))) :=
+  (nat_rec (k. (Decidable (pt (power T k))))
+    (fn (x : OnePoint) => (fn (y : OnePoint) => (decidable_one_point x y))) (k. h. (decidable_product (power T k) T h d)) n) ;
+
+Schema hausdorff_power (T : TopSpace) (d : (Decidable (pt T))) (h : (Hausdorff T)) (n : Nat) : (Hausdorff (power T n)) :=
+  (nat_rec (k. (Hausdorff (power T k))) (discrete_hausdorff (discreteSpace OnePoint) (discrete_space OnePoint))
+    (k. i. (hausdorff_product (power T k) T (decidable_power T d k) i h)) n) ;
