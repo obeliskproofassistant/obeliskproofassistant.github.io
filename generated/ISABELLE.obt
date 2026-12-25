@@ -1,0 +1,588 @@
+# ISABELLE is the logic of the proof assistant Isabelle: the framework Pure, and in it the object logic HOL, classical higher-order logic.
+# This outline describes the release Isabelle2026. It has a part of the logic; the authors of Isabelle did not check it.
+# Name: that of the program. Lawrence Paulson, its first author, named it after a daughter of Gérard Huet (Wikipedia).
+# Good for: formal mathematics and verified programs, with much automation. In Pure other logics can be declared too, such as ZF.
+# Official source: https://isabelle.in.tum.de/
+# Pure and its rules, chapter 2 of the implementation manual: https://isabelle.in.tum.de/doc/implementation.pdf
+# The axioms of HOL, in its sources: https://isabelle.in.tum.de/repos/isabelle/file/Isabelle2026/src/HOL/HOL.thy
+
+# program/obt/isabelle.obt
+# ISABELLE: the logic of the proof assistant Isabelle, Pure with the object logic HOL, as a theory file.
+# Check:  ./obelisk compile program/obt/isabelle.obt     Show:  ./obelisk view program/obt/isabelle.obt
+#
+# The rules are those of docs/reference/rules/isabelle_rules.tex, with the same names; they describe the
+# release Isabelle2026. The rules of Pure are Type blocks. HOL is declared in Pure as Isabelle does it: by types,
+# constants and axioms. A parameter of an axiom or a theorem is what Isabelle calls a schematic
+# variable: (a : (Typ hol)) for ?'a :: type, (P : bool) for ?P :: bool. Pure_imp, Pure_all, Pure_eq are
+# Pure.imp, Pure.all, Pure.eq, which Isabelle prints as a long double arrow, a large /\ and a three-line equality.
+
+# ==== Pure: types ====
+
+# The sorts of types: top is the sort {} of all types, hol the class "type" of the types of HOL.
+# Isabelle has more classes; none of them is here.
+Type Sort
+  Formation
+    Sort : type ;
+  Introduction
+    top : Sort ;
+    hol : Sort ;
+  Elimination
+    # the sort of a function type: hol if both sorts are
+    (s : Sort) (t : Sort) |- (arity s t) : Sort ;
+  Computation
+    (arity hol hol) =COMP= hol : Sort ;
+    (s : Sort) |- (arity s top) =COMP= top : Sort ;
+    (s : Sort) |- (arity top s) =COMP= top : Sort ;
+    (s : Sort) |- (arity s s) =COMP= s : Sort ;
+End ;
+
+# the simple types of the sort s; no type is an element of a simple type
+Type Typ
+  Formation
+    (s : Sort) |- (Typ s) : type ;
+  Introduction
+    (a : (Typ hol)) |- a : (Typ top) ;
+  Elimination
+    (s : Sort) (a : (Typ s)) |- a : type ;
+    # Every type has an element. Isabelle has no name for it: a proof may use a variable x of any type
+    # without recording that there is an x.
+    (a : (Typ top)) |- (inhabitant a) : a ;
+End ;
+
+Type fun (r : Sort) (s : Sort) (a : (Typ r)) (b : (Typ s))
+  Formation
+    (fun a b) : (Typ (arity r s)) ;
+  Introduction
+    (f(x : a) : b) |- (fn (x : a) => (f x)) : (fun a b) ;
+  Elimination
+    (f : (fun a b)) (t : a) |- (f t) : b ;
+  Computation
+    (f(x : a) : b) (t : a) |- ((fn (x : a) => (f x)) t) =COMP= (f t) : b ;
+  Uniqueness
+    (f : (fun a b)) |- (fn (x : a) => (f x)) =COMP= f : (fun a b) ;
+End ;
+
+# ==== Pure: propositions ====
+
+# A proposition is a term of the type prop; as a type it has its proofs. prop is no type of HOL.
+Type prop
+  Formation
+    prop : (Typ top) ;
+  Elimination
+    (A : prop) |- A : type ;
+End ;
+
+# from A follows B. AbsP and AppP are the names in the proof terms of Isabelle, as are Abst and Appt.
+Type Pure_imp (A : prop) (B : prop)
+  Formation
+    (Pure_imp A B) : prop ;
+  Introduction
+    (b(h : A) : B) |- (AbsP (h : A) => (b h)) : (Pure_imp A B) ;
+  Elimination
+    (p : (Pure_imp A B)) (q : A) |- (AppP p q) : B ;
+End ;
+
+# (B x) for arbitrary x
+Type Pure_all (a : (Typ top)) (B : (fun a prop))
+  Formation
+    (Pure_all B) : prop ;
+  Introduction
+    (p(x : a) : (B x)) |- (Abst (x : a) => (p x)) : (Pure_all B) ;
+  Elimination
+    (p : (Pure_all B)) (t : a) |- (Appt p t) : (B t) ;
+End ;
+
+# equality; between propositions it is equivalence. The names are those of the axioms in Pure/theory.ML.
+Type Pure_eq
+  Formation
+    (a : (Typ top)) (t : a) (u : a) |- (Pure_eq t u) : prop ;
+  Introduction
+    (a : (Typ top)) (t : a) |- (reflexive t) : (Pure_eq t t) ;
+    (a : (Typ top)) (b : (Typ top)) (f : (fun a b)) (g : (fun a b)) (p(x : a) : (Pure_eq (f x) (g x)))
+      |- (abstract_rule (x : a) => (p x)) : (Pure_eq f g) ;
+    (A : prop) (B : prop) (p(h : A) : B) (q(h : B) : A)
+      |- (equal_intr A B p q) : (Pure_eq A B) ;
+  Elimination
+    (a : (Typ top)) (t : a) (u : a) (p : (Pure_eq t u)) |- (symmetric p) : (Pure_eq u t) ;
+    (a : (Typ top)) (t : a) (u : a) (v : a) (p : (Pure_eq t u)) (q : (Pure_eq u v))
+      |- (transitive p q) : (Pure_eq t v) ;
+    (a : (Typ top)) (b : (Typ top)) (f : (fun a b)) (g : (fun a b)) (t : a) (u : a)
+      (p : (Pure_eq f g)) (q : (Pure_eq t u))
+      |- (combination p q) : (Pure_eq (f t) (g u)) ;
+    (A : prop) (B : prop) (p : (Pure_eq A B)) (q : A) |- (equal_elim p q) : B ;
+End ;
+
+# ==== HOL: types and constants ====
+
+Type bool
+  Formation
+    bool : (Typ hol) ;
+End ;
+
+# the proposition that P is true; Isabelle does not print it
+Type Trueprop
+  Formation
+    (P : bool) |- (Trueprop P) : prop ;
+End ;
+
+Type implies
+  Formation
+    (P : bool) (Q : bool) |- (implies P Q) : bool ;
+End ;
+
+Type eq
+  Formation
+    (a : (Typ hol)) (t : a) (u : a) |- (eq t u) : bool ;
+End ;
+
+# the x with (P x), if there is exactly one
+Type The
+  Formation
+    (a : (Typ hol)) (P : (fun a bool)) |- (The P) : a ;
+End ;
+
+# an x with (P x), if there is one
+Type Eps
+  Formation
+    (a : (Typ hol)) (P : (fun a bool)) |- (Eps P) : a ;
+End ;
+
+# the sets of elements of a
+Type set (a : (Typ hol))
+  Formation
+    (set a) : (Typ hol) ;
+  Introduction
+    (P : (fun a bool)) |- (Collect P) : (set a) ;
+  Elimination
+    (x : a) (A : (set a)) |- (member x A) : bool ;
+End ;
+
+# the individuals; there are infinitely many
+Type ind
+  Formation
+    ind : (Typ hol) ;
+  Introduction
+    Zero_Rep : ind ;
+    (i : ind) |- (Suc_Rep i) : ind ;
+End ;
+
+# ==== HOL: definitions ====
+
+Const True True : bool ;
+  Computation
+    True =COMP= (eq (fn (x : bool) => x) (fn (x : bool) => x)) : bool ;
+End ;
+
+Const All (a : (Typ hol)) (P : (fun a bool)) |- (All a P) : bool ;
+  Computation
+    (a : (Typ hol)) (P : (fun a bool)) |- (All a P) =COMP= (eq P (fn (x : a) => True)) : bool ;
+End ;
+
+Const Ex (a : (Typ hol)) (P : (fun a bool)) |- (Ex a P) : bool ;
+  Computation
+    (a : (Typ hol)) (P : (fun a bool))
+      |- (Ex a P)
+         =COMP= (All bool (fn (Q : bool) => (implies (All a (fn (x : a) => (implies (P x) Q))) Q))) : bool ;
+End ;
+
+Const False False : bool ;
+  Computation
+    False =COMP= (All bool (fn (P : bool) => P)) : bool ;
+End ;
+
+Const Not (P : bool) |- (Not P) : bool ;
+  Computation
+    (P : bool) |- (Not P) =COMP= (implies P False) : bool ;
+End ;
+
+Const conj (P : bool) (Q : bool) |- (conj P Q) : bool ;
+  Computation
+    (P : bool) (Q : bool)
+      |- (conj P Q) =COMP= (All bool (fn (R : bool) => (implies (implies P (implies Q R)) R))) : bool ;
+End ;
+
+Const disj (P : bool) (Q : bool) |- (disj P Q) : bool ;
+  Computation
+    (P : bool) (Q : bool)
+      |- (disj P Q)
+         =COMP= (All bool (fn (R : bool) => (implies (implies P R) (implies (implies Q R) R)))) : bool ;
+End ;
+
+# ==== HOL: axioms ====
+
+Axm refl (a : (Typ hol)) (t : a) : (Trueprop (eq t t)) ;
+
+Axm subst (a : (Typ hol)) (P : (fun a bool)) (s : a) (t : a)
+  : (Pure_imp (Trueprop (eq s t)) (Pure_imp (Trueprop (P s)) (Trueprop (P t)))) ;
+
+Axm ext (a : (Typ hol)) (b : (Typ hol)) (f : (fun a b)) (g : (fun a b))
+  : (Pure_imp (Pure_all (fn (x : a) => (Trueprop (eq (f x) (g x))))) (Trueprop (eq f g))) ;
+
+Axm the_eq_trivial (a : (Typ hol)) (t : a) : (Trueprop (eq (The (fn (x : a) => (eq x t))) t)) ;
+
+Axm impI (P : bool) (Q : bool)
+  : (Pure_imp (Pure_imp (Trueprop P) (Trueprop Q)) (Trueprop (implies P Q))) ;
+
+Axm mp (P : bool) (Q : bool)
+  : (Pure_imp (Trueprop (implies P Q)) (Pure_imp (Trueprop P) (Trueprop Q))) ;
+
+Axm True_or_False (P : bool) : (Trueprop (disj (eq P True) (eq P False))) ;
+
+Axm eq_reflection (a : (Typ hol)) (t : a) (u : a) : (Pure_imp (Trueprop (eq t u)) (Pure_eq t u)) ;
+
+Axm mem_Collect_eq (a : (Typ hol)) (P : (fun a bool)) (x : a)
+  : (Trueprop (eq (member x (Collect P)) (P x))) ;
+
+Axm Collect_mem_eq (a : (Typ hol)) (A : (set a))
+  : (Trueprop (eq (Collect (fn (x : a) => (member x A))) A)) ;
+
+Axm someI (a : (Typ hol)) (P : (fun a bool)) (x : a)
+  : (Pure_imp (Trueprop (P x)) (Trueprop (P (Eps P)))) ;
+
+Axm Suc_Rep_inject (i : ind) (j : ind)
+  : (Pure_imp (Trueprop (eq (Suc_Rep i) (Suc_Rep j))) (Trueprop (eq i j))) ;
+
+Axm Suc_Rep_not_Zero_Rep (i : ind) : (Trueprop (Not (eq (Suc_Rep i) Zero_Rep))) ;
+
+# ==== the type definition of nat ====
+
+# Rep and Abs are inverse to each other between b and the set A
+Const type_definition (a : (Typ hol)) (b : (Typ hol)) (Rep : (fun b a)) (Abs : (fun a b)) (A : (set a))
+    |- (type_definition a b Rep Abs A) : bool ;
+  Computation
+    (a : (Typ hol)) (b : (Typ hol)) (Rep : (fun b a)) (Abs : (fun a b)) (A : (set a))
+      |- (type_definition a b Rep Abs A)
+         =COMP= (conj (All b (fn (x : b) => (member (Rep x) A)))
+                  (conj (All b (fn (x : b) => (eq (Abs (Rep x)) x)))
+                        (All a (fn (y : a) => (implies (member y A) (eq (Rep (Abs y)) y)))))) : bool ;
+End ;
+
+# P holds for Suc_Rep j when it holds for j
+Const Suc_Rep_closed (P : (fun ind bool)) |- (Suc_Rep_closed P) : bool ;
+  Computation
+    (P : (fun ind bool))
+      |- (Suc_Rep_closed P) =COMP= (All ind (fn (j : ind) => (implies (P j) (P (Suc_Rep j))))) : bool ;
+End ;
+
+# i has every property that Zero_Rep has and that is closed under Suc_Rep
+Const Nat (i : ind) |- (Nat i) : bool ;
+  Computation
+    (i : ind)
+      |- (Nat i)
+         =COMP= (All (fun ind bool) (fn (P : (fun ind bool)) =>
+                  (implies (P Zero_Rep) (implies (Suc_Rep_closed P) (P i))))) : bool ;
+End ;
+
+abbrevTerm Nat_set : (set ind) := (Collect (fn (i : ind) => (Nat i))) ;
+
+Type nat
+  Formation
+    nat : (Typ hol) ;
+  Introduction
+    (i : ind) |- (Abs_Nat i) : nat ;
+  Elimination
+    (n : nat) |- (Rep_Nat n) : ind ;
+End ;
+
+# The axiom that the command typedef nat = {i. Nat i} adds. Each type definition adds one of this form.
+Axm typedef_nat
+  : (Pure_imp (Trueprop (Ex ind (fn (i : ind) => (member i Nat_set))))
+      (Trueprop (type_definition ind nat (fn (n : nat) => (Rep_Nat n)) (fn (i : ind) => (Abs_Nat i)) Nat_set))) ;
+
+Const Zero_nat Zero_nat : nat ;
+  Computation
+    Zero_nat =COMP= (Abs_Nat Zero_Rep) : nat ;
+End ;
+
+Const Suc (n : nat) |- (Suc n) : nat ;
+  Computation
+    (n : nat) |- (Suc n) =COMP= (Abs_Nat (Suc_Rep (Rep_Nat n))) : nat ;
+End ;
+
+# ==== theorems of Pure ====
+
+# The theorems have the names that they have in Isabelle, with _ for a dot, except two: Nat_rule_induct is
+# Nat.induct of Isabelle, and Suc_Abs_Nat is a name of this file.
+Schema asm_rl (A : prop) : (Pure_imp A A) := (AbsP (h : A) => h) ;
+
+# A quantifier over a variable that does not occur can be left out, because a has an element.
+Schema triv_forall_equality (a : (Typ top)) (V : prop) : (Pure_eq (Pure_all (fn (x : a) => V)) V)
+  := (equal_intr (Pure_all (fn (x : a) => V)) V (h. (Appt h (inhabitant a))) (h. (Abst (x : a) => h))) ;
+
+# ==== theorems of HOL: logic ====
+
+Schema sym (a : (Typ hol)) (s : a) (t : a) : (Pure_imp (Trueprop (eq s t)) (Trueprop (eq t s)))
+  := (AbsP (h : (Trueprop (eq s t))) => (AppP (AppP (subst a (fn (x : a) => (eq x s)) s t) h) (refl a s))) ;
+
+Schema trans (a : (Typ hol)) (r : a) (s : a) (t : a)
+  : (Pure_imp (Trueprop (eq r s)) (Pure_imp (Trueprop (eq s t)) (Trueprop (eq r t))))
+  := (AbsP (h : (Trueprop (eq r s))) => (AbsP (k : (Trueprop (eq s t))) =>
+       (AppP (AppP (subst a (fn (x : a) => (eq r x)) s t) k) h))) ;
+
+Schema arg_cong (a : (Typ hol)) (b : (Typ hol)) (f : (fun a b)) (s : a) (t : a)
+  : (Pure_imp (Trueprop (eq s t)) (Trueprop (eq (f s) (f t))))
+  := (AbsP (h : (Trueprop (eq s t))) =>
+       (AppP (AppP (subst a (fn (x : a) => (eq (f s) (f x))) s t) h) (refl b (f s)))) ;
+
+# an equality of Pure between terms of HOL is one of HOL; the axiom eq_reflection is the converse
+Schema meta_eq_to_obj_eq (a : (Typ hol)) (t : a) (u : a) : (Pure_imp (Pure_eq t u) (Trueprop (eq t u)))
+  := (AbsP (h : (Pure_eq t u)) =>
+       (equal_elim (combination (reflexive (fn (x : a) => (Trueprop (eq t x)))) h) (refl a t))) ;
+
+Thm TrueI : (Trueprop True) := (refl (fun bool bool) (fn (x : bool) => x)) ;
+
+Schema iffD1 (P : bool) (Q : bool) : (Pure_imp (Trueprop (eq P Q)) (Pure_imp (Trueprop P) (Trueprop Q)))
+  := (subst bool (fn (x : bool) => x) P Q) ;
+
+Schema eqTrueE (P : bool) : (Pure_imp (Trueprop (eq P True)) (Trueprop P))
+  := (AbsP (h : (Trueprop (eq P True))) => (AppP (AppP (iffD1 True P) (AppP (sym bool P True) h)) TrueI)) ;
+
+Schema spec (a : (Typ hol)) (P : (fun a bool)) (x : a) : (Pure_imp (Trueprop (All a P)) (Trueprop (P x)))
+  := (AbsP (h : (Trueprop (All a P))) =>
+       (AppP (eqTrueE (P x))
+         (AppP (AppP (subst (fun a bool) (fn (f : (fun a bool)) => (eq (P x) (f x))) P (fn (y : a) => True)) h)
+           (refl bool (P x))))) ;
+
+Schema FalseE (P : bool) : (Pure_imp (Trueprop False) (Trueprop P)) := (spec bool (fn (Q : bool) => Q) P) ;
+
+Schema disjE (P : bool) (Q : bool) (R : bool)
+  : (Pure_imp (Trueprop (disj P Q))
+      (Pure_imp (Pure_imp (Trueprop P) (Trueprop R)) (Pure_imp (Pure_imp (Trueprop Q) (Trueprop R)) (Trueprop R))))
+  := (AbsP (h : (Trueprop (disj P Q))) =>
+       (AbsP (p : (Pure_imp (Trueprop P) (Trueprop R))) => (AbsP (q : (Pure_imp (Trueprop Q) (Trueprop R))) =>
+         (AppP (AppP (mp (implies Q R) R)
+           (AppP (AppP (mp (implies P R) (implies (implies Q R) R))
+             (AppP (spec bool (fn (S : bool) => (implies (implies P S) (implies (implies Q S) S))) R) h))
+             (AppP (impI P R) p)))
+           (AppP (impI Q R) q))))) ;
+
+# Equivalent formulas are equal: no axiom, but a consequence of True_or_False.
+Schema iffI (P : bool) (Q : bool)
+  : (Pure_imp (Pure_imp (Trueprop P) (Trueprop Q))
+      (Pure_imp (Pure_imp (Trueprop Q) (Trueprop P)) (Trueprop (eq P Q))))
+  := (AbsP (f : (Pure_imp (Trueprop P) (Trueprop Q))) => (AbsP (g : (Pure_imp (Trueprop Q) (Trueprop P))) =>
+       (AppP (AppP (AppP (disjE (eq P True) (eq P False) (eq P Q)) (True_or_False P))
+         (AbsP (h : (Trueprop (eq P True))) =>
+           (AppP (AppP (AppP (disjE (eq Q True) (eq Q False) (eq P Q)) (True_or_False Q))
+             (AbsP (k : (Trueprop (eq Q True))) => (AppP (AppP (trans bool P True Q) h) (AppP (sym bool Q True) k))))
+             (AbsP (k : (Trueprop (eq Q False))) =>
+               (AppP (FalseE (eq P Q)) (AppP (AppP (iffD1 Q False) k) (AppP f (AppP (eqTrueE P) h))))))))
+         (AbsP (h : (Trueprop (eq P False))) =>
+           (AppP (AppP (AppP (disjE (eq Q True) (eq Q False) (eq P Q)) (True_or_False Q))
+             (AbsP (k : (Trueprop (eq Q True))) =>
+               (AppP (FalseE (eq P Q)) (AppP (AppP (iffD1 P False) h) (AppP g (AppP (eqTrueE Q) k))))))
+             (AbsP (k : (Trueprop (eq Q False))) =>
+               (AppP (AppP (trans bool P False Q) h) (AppP (sym bool Q False) k)))))))) ;
+
+Schema eqTrueI (P : bool) : (Pure_imp (Trueprop P) (Trueprop (eq P True)))
+  := (AbsP (p : (Trueprop P)) =>
+       (AppP (AppP (iffI P True) (AbsP (h : (Trueprop P)) => TrueI)) (AbsP (h : (Trueprop True)) => p))) ;
+
+Schema allI (a : (Typ hol)) (P : (fun a bool))
+  : (Pure_imp (Pure_all (fn (x : a) => (Trueprop (P x)))) (Trueprop (All a P)))
+  := (AbsP (h : (Pure_all (fn (x : a) => (Trueprop (P x))))) =>
+       (AppP (ext a bool P (fn (x : a) => True)) (Abst (x : a) => (AppP (eqTrueI (P x)) (Appt h x))))) ;
+
+# The connectives of Pure and of HOL say the same about formulas of HOL.
+
+Schema atomize_imp (P : bool) (Q : bool)
+  : (Pure_eq (Pure_imp (Trueprop P) (Trueprop Q)) (Trueprop (implies P Q)))
+  := (equal_intr (Pure_imp (Trueprop P) (Trueprop Q)) (Trueprop (implies P Q))
+       (h. (AppP (impI P Q) h)) (h. (AppP (mp P Q) h))) ;
+
+Schema atomize_all (a : (Typ hol)) (P : (fun a bool))
+  : (Pure_eq (Pure_all (fn (x : a) => (Trueprop (P x)))) (Trueprop (All a P)))
+  := (equal_intr (Pure_all (fn (x : a) => (Trueprop (P x)))) (Trueprop (All a P))
+       (h. (AppP (allI a P) h)) (h. (Abst (x : a) => (AppP (spec a P x) h)))) ;
+
+Schema conjI (P : bool) (Q : bool) : (Pure_imp (Trueprop P) (Pure_imp (Trueprop Q) (Trueprop (conj P Q))))
+  := (AbsP (p : (Trueprop P)) => (AbsP (q : (Trueprop Q)) =>
+       (AppP (allI bool (fn (R : bool) => (implies (implies P (implies Q R)) R)))
+         (Abst (R : bool) => (AppP (impI (implies P (implies Q R)) R)
+           (AbsP (h : (Trueprop (implies P (implies Q R)))) =>
+             (AppP (AppP (mp Q R) (AppP (AppP (mp P (implies Q R)) h) p)) q))))))) ;
+
+Schema conjunct1 (P : bool) (Q : bool) : (Pure_imp (Trueprop (conj P Q)) (Trueprop P))
+  := (AbsP (h : (Trueprop (conj P Q))) =>
+       (AppP (AppP (mp (implies P (implies Q P)) P)
+         (AppP (spec bool (fn (R : bool) => (implies (implies P (implies Q R)) R)) P) h))
+         (AppP (impI P (implies Q P)) (AbsP (p : (Trueprop P)) => (AppP (impI Q P) (AbsP (q : (Trueprop Q)) => p)))))) ;
+
+Schema conjunct2 (P : bool) (Q : bool) : (Pure_imp (Trueprop (conj P Q)) (Trueprop Q))
+  := (AbsP (h : (Trueprop (conj P Q))) =>
+       (AppP (AppP (mp (implies P (implies Q Q)) Q)
+         (AppP (spec bool (fn (R : bool) => (implies (implies P (implies Q R)) R)) Q) h))
+         (AppP (impI P (implies Q Q)) (AbsP (p : (Trueprop P)) => (AppP (impI Q Q) (AbsP (q : (Trueprop Q)) => q)))))) ;
+
+Schema disjI1 (P : bool) (Q : bool) : (Pure_imp (Trueprop P) (Trueprop (disj P Q)))
+  := (AbsP (h : (Trueprop P)) =>
+       (AppP (allI bool (fn (R : bool) => (implies (implies P R) (implies (implies Q R) R))))
+         (Abst (R : bool) => (AppP (impI (implies P R) (implies (implies Q R) R))
+           (AbsP (p : (Trueprop (implies P R))) => (AppP (impI (implies Q R) R)
+             (AbsP (q : (Trueprop (implies Q R))) => (AppP (AppP (mp P R) p) h)))))))) ;
+
+Schema disjI2 (P : bool) (Q : bool) : (Pure_imp (Trueprop Q) (Trueprop (disj P Q)))
+  := (AbsP (h : (Trueprop Q)) =>
+       (AppP (allI bool (fn (R : bool) => (implies (implies P R) (implies (implies Q R) R))))
+         (Abst (R : bool) => (AppP (impI (implies P R) (implies (implies Q R) R))
+           (AbsP (p : (Trueprop (implies P R))) => (AppP (impI (implies Q R) R)
+             (AbsP (q : (Trueprop (implies Q R))) => (AppP (AppP (mp Q R) q) h)))))))) ;
+
+Schema excluded_middle (P : bool) : (Trueprop (disj (Not P) P))
+  := (AppP (AppP (AppP (disjE (eq P True) (eq P False) (disj (Not P) P)) (True_or_False P))
+       (AbsP (h : (Trueprop (eq P True))) => (AppP (disjI2 (Not P) P) (AppP (eqTrueE P) h))))
+       (AbsP (h : (Trueprop (eq P False))) => (AppP (disjI1 (Not P) P) (AppP (impI P False) (AppP (iffD1 P False) h))))) ;
+
+Schema exI (a : (Typ hol)) (P : (fun a bool)) (x : a) : (Pure_imp (Trueprop (P x)) (Trueprop (Ex a P)))
+  := (AbsP (p : (Trueprop (P x))) =>
+       (AppP (allI bool (fn (Q : bool) => (implies (All a (fn (y : a) => (implies (P y) Q))) Q)))
+         (Abst (Q : bool) => (AppP (impI (All a (fn (y : a) => (implies (P y) Q))) Q)
+           (AbsP (h : (Trueprop (All a (fn (y : a) => (implies (P y) Q))))) =>
+             (AppP (AppP (mp (P x) Q) (AppP (spec a (fn (y : a) => (implies (P y) Q)) x) h)) p)))))) ;
+
+# the axiom of choice: what exists is named by Eps
+Schema someI_ex (a : (Typ hol)) (P : (fun a bool)) : (Pure_imp (Trueprop (Ex a P)) (Trueprop (P (Eps P))))
+  := (AbsP (e : (Trueprop (Ex a P))) =>
+       (AppP (AppP (mp (All a (fn (x : a) => (implies (P x) (P (Eps P))))) (P (Eps P)))
+         (AppP (spec bool (fn (Q : bool) => (implies (All a (fn (x : a) => (implies (P x) Q))) Q)) (P (Eps P))) e))
+         (AppP (allI a (fn (x : a) => (implies (P x) (P (Eps P)))))
+           (Abst (x : a) => (AppP (impI (P x) (P (Eps P))) (someI a P x)))))) ;
+
+# ==== theorems of HOL: natural numbers ====
+
+Thm Zero_RepI : (Trueprop (Nat Zero_Rep))
+  := (AppP (allI (fun ind bool) (fn (P : (fun ind bool)) =>
+         (implies (P Zero_Rep) (implies (Suc_Rep_closed P) (P Zero_Rep)))))
+       (Abst (P : (fun ind bool)) =>
+         (AppP (impI (P Zero_Rep) (implies (Suc_Rep_closed P) (P Zero_Rep)))
+           (AbsP (z : (Trueprop (P Zero_Rep))) =>
+             (AppP (impI (Suc_Rep_closed P) (P Zero_Rep))
+               (AbsP (s : (Trueprop (Suc_Rep_closed P))) => z)))))) ;
+
+# induction over the individuals i with (Nat i)
+Schema Nat_rule_induct (P : (fun ind bool)) (i : ind)
+  : (Pure_imp (Trueprop (Nat i)) (Pure_imp (Trueprop (P Zero_Rep))
+      (Pure_imp (Trueprop (Suc_Rep_closed P)) (Trueprop (P i)))))
+  := (AbsP (n : (Trueprop (Nat i))) => (AbsP (z : (Trueprop (P Zero_Rep))) =>
+       (AbsP (s : (Trueprop (Suc_Rep_closed P))) =>
+         (AppP (AppP (mp (Suc_Rep_closed P) (P i))
+           (AppP (AppP (mp (P Zero_Rep) (implies (Suc_Rep_closed P) (P i)))
+             (AppP (spec (fun ind bool) (fn (R : (fun ind bool)) =>
+                 (implies (R Zero_Rep) (implies (Suc_Rep_closed R) (R i)))) P) n))
+             z)) s)))) ;
+
+Schema Suc_RepI (i : ind) : (Pure_imp (Trueprop (Nat i)) (Trueprop (Nat (Suc_Rep i))))
+  := (AbsP (n : (Trueprop (Nat i))) =>
+       (AppP (allI (fun ind bool) (fn (P : (fun ind bool)) =>
+           (implies (P Zero_Rep) (implies (Suc_Rep_closed P) (P (Suc_Rep i))))))
+         (Abst (P : (fun ind bool)) =>
+           (AppP (impI (P Zero_Rep) (implies (Suc_Rep_closed P) (P (Suc_Rep i))))
+             (AbsP (z : (Trueprop (P Zero_Rep))) =>
+               (AppP (impI (Suc_Rep_closed P) (P (Suc_Rep i)))
+                 (AbsP (s : (Trueprop (Suc_Rep_closed P))) =>
+                   (AppP (AppP (mp (P i) (P (Suc_Rep i)))
+                     (AppP (spec ind (fn (j : ind) => (implies (P j) (P (Suc_Rep j)))) i) s))
+                     (AppP (AppP (AppP (Nat_rule_induct P i) n) z) s))))))))) ;
+
+# the set of the individuals i with (Nat i) is not empty, so the axiom of the type definition applies
+Thm type_definition_nat
+  : (Trueprop (type_definition ind nat (fn (n : nat) => (Rep_Nat n)) (fn (i : ind) => (Abs_Nat i)) Nat_set))
+  := (AppP typedef_nat
+       (AppP (exI ind (fn (i : ind) => (member i Nat_set)) Zero_Rep)
+         (AppP (AppP (iffD1 (Nat Zero_Rep) (member Zero_Rep Nat_set))
+           (AppP (sym bool (member Zero_Rep Nat_set) (Nat Zero_Rep))
+             (mem_Collect_eq ind (fn (j : ind) => (Nat j)) Zero_Rep)))
+           Zero_RepI))) ;
+
+# What the axiom of a type definition says, one part at a time: Rep x is in A; Abs (Rep x) = x; Rep (Abs y) = y for y in A.
+
+Schema type_definition_Rep (a : (Typ hol)) (b : (Typ hol)) (Rep : (fun b a)) (Abs : (fun a b)) (A : (set a)) (x : b)
+  : (Pure_imp (Trueprop (type_definition a b Rep Abs A)) (Trueprop (member (Rep x) A)))
+  := (AbsP (h : (Trueprop (type_definition a b Rep Abs A))) =>
+       (AppP (spec b (fn (x : b) => (member (Rep x) A)) x)
+         (AppP (conjunct1 (All b (fn (x : b) => (member (Rep x) A)))
+                  (conj (All b (fn (x : b) => (eq (Abs (Rep x)) x)))
+                        (All a (fn (y : a) => (implies (member y A) (eq (Rep (Abs y)) y)))))) h))) ;
+
+Schema type_definition_Rep_inverse
+    (a : (Typ hol)) (b : (Typ hol)) (Rep : (fun b a)) (Abs : (fun a b)) (A : (set a)) (x : b)
+  : (Pure_imp (Trueprop (type_definition a b Rep Abs A)) (Trueprop (eq (Abs (Rep x)) x)))
+  := (AbsP (h : (Trueprop (type_definition a b Rep Abs A))) =>
+       (AppP (spec b (fn (x : b) => (eq (Abs (Rep x)) x)) x)
+         (AppP (conjunct1 (All b (fn (x : b) => (eq (Abs (Rep x)) x)))
+                          (All a (fn (y : a) => (implies (member y A) (eq (Rep (Abs y)) y)))))
+           (AppP (conjunct2 (All b (fn (x : b) => (member (Rep x) A)))
+                    (conj (All b (fn (x : b) => (eq (Abs (Rep x)) x)))
+                          (All a (fn (y : a) => (implies (member y A) (eq (Rep (Abs y)) y)))))) h)))) ;
+
+Schema type_definition_Abs_inverse
+    (a : (Typ hol)) (b : (Typ hol)) (Rep : (fun b a)) (Abs : (fun a b)) (A : (set a)) (y : a)
+  : (Pure_imp (Trueprop (type_definition a b Rep Abs A))
+      (Pure_imp (Trueprop (member y A)) (Trueprop (eq (Rep (Abs y)) y))))
+  := (AbsP (h : (Trueprop (type_definition a b Rep Abs A))) =>
+       (AppP (mp (member y A) (eq (Rep (Abs y)) y))
+         (AppP (spec a (fn (y : a) => (implies (member y A) (eq (Rep (Abs y)) y))) y)
+           (AppP (conjunct2 (All b (fn (x : b) => (eq (Abs (Rep x)) x)))
+                            (All a (fn (y : a) => (implies (member y A) (eq (Rep (Abs y)) y)))))
+             (AppP (conjunct2 (All b (fn (x : b) => (member (Rep x) A)))
+                      (conj (All b (fn (x : b) => (eq (Abs (Rep x)) x)))
+                            (All a (fn (y : a) => (implies (member y A) (eq (Rep (Abs y)) y)))))) h))))) ;
+
+Schema Nat_Rep_Nat (n : nat) : (Trueprop (Nat (Rep_Nat n)))
+  := (AppP (AppP (iffD1 (member (Rep_Nat n) Nat_set) (Nat (Rep_Nat n)))
+         (mem_Collect_eq ind (fn (i : ind) => (Nat i)) (Rep_Nat n)))
+       (AppP (type_definition_Rep ind nat (fn (n : nat) => (Rep_Nat n)) (fn (i : ind) => (Abs_Nat i)) Nat_set n)
+         type_definition_nat)) ;
+
+Schema Rep_Nat_inverse (n : nat) : (Trueprop (eq (Abs_Nat (Rep_Nat n)) n))
+  := (AppP (type_definition_Rep_inverse ind nat (fn (n : nat) => (Rep_Nat n)) (fn (i : ind) => (Abs_Nat i)) Nat_set n)
+       type_definition_nat) ;
+
+Schema Nat_Abs_Nat_inverse (i : ind) : (Pure_imp (Trueprop (Nat i)) (Trueprop (eq (Rep_Nat (Abs_Nat i)) i)))
+  := (AbsP (h : (Trueprop (Nat i))) =>
+       (AppP (AppP
+         (type_definition_Abs_inverse ind nat (fn (n : nat) => (Rep_Nat n)) (fn (i : ind) => (Abs_Nat i)) Nat_set i)
+         type_definition_nat)
+         (AppP (AppP (iffD1 (Nat i) (member i Nat_set))
+           (AppP (sym bool (member i Nat_set) (Nat i)) (mem_Collect_eq ind (fn (i : ind) => (Nat i)) i))) h))) ;
+
+# Suc on the number of an individual is Suc_Rep
+Schema Suc_Abs_Nat (i : ind) : (Pure_imp (Trueprop (Nat i)) (Trueprop (eq (Suc (Abs_Nat i)) (Abs_Nat (Suc_Rep i)))))
+  := (AbsP (h : (Trueprop (Nat i))) =>
+       (AppP (arg_cong ind nat (fn (j : ind) => (Abs_Nat (Suc_Rep j))) (Rep_Nat (Abs_Nat i)) i)
+         (AppP (Nat_Abs_Nat_inverse i) h))) ;
+
+# induction, by the rule for Nat with the property: i is a number and P holds for it
+Schema nat_induct (P : (fun nat bool)) (n : nat)
+  : (Pure_imp (Trueprop (P Zero_nat))
+      (Pure_imp (Pure_all (fn (m : nat) => (Pure_imp (Trueprop (P m)) (Trueprop (P (Suc m)))))) (Trueprop (P n))))
+  := (AbsP (z : (Trueprop (P Zero_nat))) =>
+       (AbsP (s : (Pure_all (fn (m : nat) => (Pure_imp (Trueprop (P m)) (Trueprop (P (Suc m))))))) =>
+         (AppP (AppP (subst nat P (Abs_Nat (Rep_Nat n)) n) (Rep_Nat_inverse n))
+           (AppP (conjunct2 (Nat (Rep_Nat n)) (P (Abs_Nat (Rep_Nat n))))
+             (AppP (AppP (AppP
+               (Nat_rule_induct (fn (i : ind) => (conj (Nat i) (P (Abs_Nat i)))) (Rep_Nat n))
+               (Nat_Rep_Nat n))
+               (AppP (AppP (conjI (Nat Zero_Rep) (P (Abs_Nat Zero_Rep))) Zero_RepI) z))
+               (AppP (allI ind (fn (j : ind) =>
+                   (implies (conj (Nat j) (P (Abs_Nat j))) (conj (Nat (Suc_Rep j)) (P (Abs_Nat (Suc_Rep j)))))))
+                 (Abst (j : ind) =>
+                   (AppP (impI (conj (Nat j) (P (Abs_Nat j))) (conj (Nat (Suc_Rep j)) (P (Abs_Nat (Suc_Rep j)))))
+                     (AbsP (h : (Trueprop (conj (Nat j) (P (Abs_Nat j))))) =>
+                       (AppP (AppP (conjI (Nat (Suc_Rep j)) (P (Abs_Nat (Suc_Rep j))))
+                         (AppP (Suc_RepI j) (AppP (conjunct1 (Nat j) (P (Abs_Nat j))) h)))
+                         (AppP (AppP (subst nat P (Suc (Abs_Nat j)) (Abs_Nat (Suc_Rep j)))
+                           (AppP (Suc_Abs_Nat j) (AppP (conjunct1 (Nat j) (P (Abs_Nat j))) h)))
+                           (AppP (Appt s (Abs_Nat j)) (AppP (conjunct2 (Nat j) (P (Abs_Nat j))) h))))))))))))) ;
+
+# Zero_nat is no successor: Rep_Nat takes an equality of numbers to one of individuals.
+Schema Suc_not_Zero (n : nat) : (Trueprop (Not (eq (Suc n) Zero_nat)))
+  := (AppP (impI (eq (Suc n) Zero_nat) False)
+       (AbsP (h : (Trueprop (eq (Suc n) Zero_nat))) =>
+         (AppP (AppP (mp (eq (Suc_Rep (Rep_Nat n)) Zero_Rep) False) (Suc_Rep_not_Zero_Rep (Rep_Nat n)))
+           (AppP (AppP (trans ind (Suc_Rep (Rep_Nat n)) (Rep_Nat (Suc n)) Zero_Rep)
+             (AppP (sym ind (Rep_Nat (Suc n)) (Suc_Rep (Rep_Nat n)))
+               (AppP (Nat_Abs_Nat_inverse (Suc_Rep (Rep_Nat n))) (AppP (Suc_RepI (Rep_Nat n)) (Nat_Rep_Nat n)))))
+             (AppP (AppP (trans ind (Rep_Nat (Suc n)) (Rep_Nat Zero_nat) Zero_Rep)
+               (AppP (arg_cong nat ind (fn (m : nat) => (Rep_Nat m)) (Suc n) Zero_nat) h))
+               (AppP (Nat_Abs_Nat_inverse Zero_Rep) Zero_RepI)))))) ;
