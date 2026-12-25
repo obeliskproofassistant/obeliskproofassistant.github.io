@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Metamath outline</title><link rel="stylesheet" href="../css/obelisk_pages.css"><link rel="stylesheet" href="../css/formula_display.css">
+  <script src="../js/formula_display.js" defer></script></head><body data-theory="Metamath" class="outline-page"><header class="outline-heading"><h1>Metamath outline</h1><nav aria-label="Outline navigation"><a href="../index.html">Obelisk home</a> &middot; [<a href="../generated/Metamath.obt" download>obt</a>|<a href="../outlines/Metamath.html" download>html</a>|<a href="../outlines/Metamath.pdf" download>pdf</a>]</nav></header><main><div class="outline"><span class="ol-comment"># Metamath is a language for proofs in any formal system, by Norman Megill, with a part of the axioms of its database set.mm: logic, classes and ZFC set theory.</span>
+<span class="ol-comment"># It knows no logic. Its one rule puts expressions for variables, under conditions that say which variables are disjoint; no variable is bound.</span>
+<span class="ol-comment"># Name: chosen by its author to suggest a means to describe mathematics, and not the mathematics itself.</span>
+<span class="ol-comment"># Good for: proofs that a short program can check, and that a reader can follow down to the axioms.</span>
+<span class="ol-comment"># This outline was written after set.mm of 25 December 2026; its authors did not check it.</span>
+<span class="ol-comment"># Official source: <a href="https://us.metamath.org/" target="_blank" rel="noopener">https://us.metamath.org/</a></span>
+<span class="ol-comment"># The axioms in set.mm: <a href="https://us.metamath.org/mpeuni/mmset.html" target="_blank" rel="noopener">https://us.metamath.org/mpeuni/mmset.html</a></span>
+<span class="ol-comment"># The book by Megill and Wheeler: <a href="https://us.metamath.org/downloads/metamath.pdf" target="_blank" rel="noopener">https://us.metamath.org/downloads/metamath.pdf</a></span>
+<details class="ol-sec" open><summary class="ol-head">Rules, as written in program/obt/metamath.obt</summary><div class="obt"><span class="comment"># the typecodes of the variables</span>
+<span class="keyword">Type</span> <span class="name">typecode</span>
+  <span class="keyword">Formation</span>
+    <span class="type">typecode</span> <span class="mark">:</span> type <span class="mark">;</span>
+  <span class="keyword">Introduction</span>
+    setvar <span class="mark">:</span> <span class="type">typecode</span> <span class="mark">;</span>
+    wff <span class="mark">:</span> <span class="type">typecode</span> <span class="mark">;</span>
+    class <span class="mark">:</span> <span class="type">typecode</span> <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+
+<span class="comment"># The expressions with typecode c. No rule makes an expression with typecode setvar, so it is a variable.</span>
+<span class="keyword">Type</span> <span class="name">Expr</span>
+  <span class="keyword">Formation</span>
+    <span class="mark">(</span><span class="bound">c</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">c</span><span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+
+<span class="keyword">Type</span> <span class="name">Setvar</span>
+  <span class="keyword">Formation</span>
+    <span class="type">Setvar</span> <span class="mark">:</span> type <span class="mark">;</span>
+    <span class="type">Wff</span> <span class="mark">:</span> type <span class="mark">;</span>
+    <span class="type">Class</span> <span class="mark">:</span> type <span class="mark">;</span>
+  <span class="keyword">Computation</span>
+    <span class="type">Setvar</span> <span class="mark">≡</span> <span class="mark">(</span><span class="type">Expr</span> setvar<span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+    <span class="type">Wff</span> <span class="mark">≡</span> <span class="mark">(</span><span class="type">Expr</span> wff<span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+    <span class="type">Class</span> <span class="mark">≡</span> <span class="mark">(</span><span class="type">Expr</span> class<span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+
+<span class="comment"># finite lists of expressions</span>
+<span class="keyword">Type</span> <span class="name">Exprs</span>
+  <span class="keyword">Formation</span>
+    <span class="type">Exprs</span> <span class="mark">:</span> type <span class="mark">;</span>
+  <span class="keyword">Introduction</span>
+    none <span class="mark">:</span> <span class="type">Exprs</span> <span class="mark">;</span>
+    <span class="mark">(</span><span class="bound">c</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">e</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">c</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span>also <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span> <span class="mark">:</span> <span class="type">Exprs</span> <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+
+<span class="comment"># $d e f: no variable occurs in both e and f, whether something quantifies over it or not, and each variable of e and</span>
+<span class="comment"># each variable of f are together in a $d. Every constructor of expressions, below, has a rule for it.</span>
+<span class="comment"># For two variables there is no rule: this must be a premise.</span>
+<span class="keyword">Type</span> <span class="name">Disjoint</span> <span class="mark">(</span><span class="bound">b</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">c</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">e</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">b</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">f</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">c</span><span class="mark">)</span><span class="mark">)</span>
+  <span class="keyword">Formation</span>
+    <span class="mark">(</span><span class="type">Disjoint</span> <span class="bound">e</span> <span class="bound">f</span><span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+  <span class="keyword">Introduction</span>
+    <span class="mark">(</span><span class="bound">d</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Disjoint</span> <span class="bound">f</span> <span class="bound">e</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span>sym <span class="bound">d</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Disjoint</span> <span class="bound">e</span> <span class="bound">f</span><span class="mark">)</span> <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+
+<span class="comment"># e is disjoint from each expression of the list</span>
+<span class="keyword">Type</span> <span class="name">Apart</span> <span class="mark">(</span><span class="bound">c</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">e</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">c</span><span class="mark">)</span><span class="mark">)</span>
+  <span class="keyword">Formation</span>
+    <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+  <span class="keyword">Introduction</span>
+    <span class="mark">(</span>apart_none <span class="bound">e</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> none<span class="mark">)</span> <span class="mark">;</span>
+    <span class="mark">(</span><span class="bound">b</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">f</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">b</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">d</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Disjoint</span> <span class="bound">e</span> <span class="bound">f</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">r</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span>
+      <span class="mark">⊢</span> <span class="mark">(</span>apart_also <span class="bound">d</span> <span class="bound">r</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="mark">(</span>also <span class="bound">f</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">;</span>
+  <span class="keyword">Elimination</span>
+    <span class="mark">(</span><span class="bound">b</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">f</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">b</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">r</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="mark">(</span>also <span class="bound">f</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span>apart_first <span class="bound">r</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Disjoint</span> <span class="bound">e</span> <span class="bound">f</span><span class="mark">)</span> <span class="mark">;</span>
+    <span class="mark">(</span><span class="bound">b</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">f</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">b</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">r</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="mark">(</span>also <span class="bound">f</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span>apart_rest <span class="bound">r</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span> <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+
+<span class="comment"># $d e f g ...: any two expressions of the list are disjoint</span>
+<span class="keyword">Type</span> <span class="name">Distinct</span>
+  <span class="keyword">Formation</span>
+    <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span><span class="type">Distinct</span> <span class="bound">es</span><span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+  <span class="keyword">Introduction</span>
+    distinct_none <span class="mark">:</span> <span class="mark">(</span><span class="type">Distinct</span> none<span class="mark">)</span> <span class="mark">;</span>
+    <span class="mark">(</span><span class="bound">c</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">e</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">c</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">a</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">r</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Distinct</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span>
+      <span class="mark">⊢</span> <span class="mark">(</span>distinct_also <span class="bound">a</span> <span class="bound">r</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Distinct</span> <span class="mark">(</span>also <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">;</span>
+  <span class="keyword">Elimination</span>
+    <span class="mark">(</span><span class="bound">c</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">e</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">c</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">r</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Distinct</span> <span class="mark">(</span>also <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span>distinct_first <span class="bound">r</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Apart</span> <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span> <span class="mark">;</span>
+    <span class="mark">(</span><span class="bound">c</span> <span class="mark">:</span> <span class="type">typecode</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">e</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Expr</span> <span class="bound">c</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">es</span> <span class="mark">:</span> <span class="type">Exprs</span><span class="mark">)</span> <span class="mark">(</span><span class="bound">r</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Distinct</span> <span class="mark">(</span>also <span class="bound">e</span> <span class="bound">es</span><span class="mark">)</span><span class="mark">)</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span>distinct_rest <span class="bound">r</span><span class="mark">)</span> <span class="mark">:</span> <span class="mark">(</span><span class="type">Distinct</span> <span class="bound">es</span><span class="mark">)</span> <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+
+<span class="comment"># |- ph. The typecode |- is no element of typecode, because no variable has it.</span>
+<span class="keyword">Type</span> <span class="name">Proof</span>
+  <span class="keyword">Formation</span>
+    <span class="mark">(</span><span class="bound">ph</span> <span class="mark">:</span> <span class="type">Wff</span><span class="mark">)</span> <span class="mark">⊢</span> <span class="mark">(</span><span class="type">Proof</span> <span class="bound">ph</span><span class="mark">)</span> <span class="mark">:</span> type <span class="mark">;</span>
+<span class="keyword">End</span> <span class="mark">;</span>
+</div></details><details class="ol-sec" open><summary class="ol-head">Expressions (14)</summary><span id="typecode"><span class="ol-num">1.1      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/typecode.html">typecode</a>
+  typecode : type
+</span><span id="setvar"><span class="ol-num">1.2      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/setvar.html">setvar</a>
+  setvar : typecode
+</span><span id="wff"><span class="ol-num">1.3      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wff.html">wff</a>
+  wff : typecode
+</span><span id="class"><span class="ol-num">1.4      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/class.html">class</a>
+  class : typecode
+</span><span id="Expr"><span class="ol-num">1.5      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Expr.html">Expr</a>
+  c : typecode ⊢ Expr(c) : type
+</span><span id="Setvar"><span class="ol-num">1.6      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Setvar.html">Setvar</a>
+  Setvar : type
+</span><span id="Wff"><span class="ol-num">1.7      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Wff.html">Wff</a>
+  Wff : type
+</span><span id="Class"><span class="ol-num">1.8      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Class.html">Class</a>
+  Class : type
+</span><span id="Setvar_computation"><span class="ol-num">1.9      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Setvar_computation.html">Setvar_computation</a>
+  Setvar ≡ Expr(setvar) : type
+</span><span id="Wff_computation"><span class="ol-num">1.10     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Wff_computation.html">Wff_computation</a>
+  Wff ≡ Expr(wff) : type
+</span><span id="Class_computation"><span class="ol-num">1.11     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Class_computation.html">Class_computation</a>
+  Class ≡ Expr(class) : type
+</span><span id="Exprs"><span class="ol-num">1.12     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Exprs.html">Exprs</a>
+  Exprs : type
+</span><span id="none"><span class="ol-num">1.13     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/none.html">none</a>
+  none : Exprs
+</span><span id="also"><span class="ol-num">1.14     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/also.html">also</a>
+  c : typecode, e : Expr(c), es : Exprs ⊢ also(e, es) : Exprs
+</span></details><details class="ol-sec" open><summary class="ol-head">Disjoint variables (12)</summary><span id="Disjoint"><span class="ol-num">2.1      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Disjoint.html">Disjoint</a>
+  b : typecode, c : typecode, e : Expr(b), f : Expr(c) ⊢ Disjoint(e, f) : type
+</span><span id="sym"><span class="ol-num">2.2      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/sym.html">sym</a>
+  b : typecode, c : typecode, e : Expr(b), f : Expr(c), d : Disjoint(f, e) ⊢ sym(d) : Disjoint(e, f)
+</span><span id="Apart"><span class="ol-num">2.3      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Apart.html">Apart</a>
+  c : typecode, e : Expr(c), es : Exprs ⊢ Apart(e, es) : type
+</span><span id="apart_none"><span class="ol-num">2.4      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/apart_none.html">apart_none</a>
+  c : typecode, e : Expr(c) ⊢ apart_none(e) : Apart(e, none)
+</span><span id="apart_also"><span class="ol-num">2.5      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/apart_also.html">apart_also</a>
+  c : typecode, e : Expr(c), b : typecode, f : Expr(b), es : Exprs, d : Disjoint(e, f), r : Apart(e, es) ⊢ apart_also(d, r) : Apart(e, also(f, es))
+</span><span id="apart_first"><span class="ol-num">2.6      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/apart_first.html">apart_first</a>
+  c : typecode, e : Expr(c), b : typecode, f : Expr(b), es : Exprs, r : Apart(e, also(f, es)) ⊢ apart_first(r) : Disjoint(e, f)
+</span><span id="apart_rest"><span class="ol-num">2.7      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/apart_rest.html">apart_rest</a>
+  c : typecode, e : Expr(c), b : typecode, f : Expr(b), es : Exprs, r : Apart(e, also(f, es)) ⊢ apart_rest(r) : Apart(e, es)
+</span><span id="Distinct"><span class="ol-num">2.8      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Distinct.html">Distinct</a>
+  es : Exprs ⊢ Distinct(es) : type
+</span><span id="distinct_none"><span class="ol-num">2.9      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/distinct_none.html">distinct_none</a>
+  distinct_none : Distinct(none)
+</span><span id="distinct_also"><span class="ol-num">2.10     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/distinct_also.html">distinct_also</a>
+  c : typecode, e : Expr(c), es : Exprs, a : Apart(e, es), r : Distinct(es) ⊢ distinct_also(a, r) : Distinct(also(e, es))
+</span><span id="distinct_first"><span class="ol-num">2.11     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/distinct_first.html">distinct_first</a>
+  c : typecode, e : Expr(c), es : Exprs, r : Distinct(also(e, es)) ⊢ distinct_first(r) : Apart(e, es)
+</span><span id="distinct_rest"><span class="ol-num">2.12     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/distinct_rest.html">distinct_rest</a>
+  c : typecode, e : Expr(c), es : Exprs, r : Distinct(also(e, es)) ⊢ distinct_rest(r) : Distinct(es)
+</span></details><details class="ol-sec" open><summary class="ol-head">Proofs (2)</summary><span id="Proof"><span class="ol-num">3.1      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/Proof.html">Proof</a>
+  ph : Wff ⊢ Proof(ph) : type
+</span><span id="dummy"><span class="ol-num">3.2      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/dummy.html">dummy</a>
+  c : typecode, es : Exprs, ph : Wff, p(v : Expr(c), a : Apart(v, es)) : Proof(ph) ⊢ dummy(c, es, p) : Proof(ph)
+</span></details><details class="ol-sec" open><summary class="ol-head">Formulas and classes (24)</summary><span id="wn"><span class="ol-num">4.1      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wn.html">wn</a>
+  ph : Wff ⊢ wn(ph) : Wff
+</span><span id="d_wn"><span class="ol-num">4.2      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wn.html">d_wn</a>
+  c : typecode, e : Expr(c), ph : Wff, dph : Disjoint(e, ph) ⊢ d_wn(dph) : Disjoint(e, wn(ph))
+</span><span id="wi"><span class="ol-num">4.3      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wi.html">wi</a>
+  ph : Wff, ps : Wff ⊢ wi(ph, ps) : Wff
+</span><span id="d_wi"><span class="ol-num">4.4      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wi.html">d_wi</a>
+  c : typecode, e : Expr(c), ph : Wff, ps : Wff, dph : Disjoint(e, ph), dps : Disjoint(e, ps) ⊢ d_wi(dph, dps) : Disjoint(e, wi(ph, ps))
+</span><span id="wb"><span class="ol-num">4.5      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wb.html">wb</a>
+  ph : Wff, ps : Wff ⊢ wb(ph, ps) : Wff
+</span><span id="d_wb"><span class="ol-num">4.6      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wb.html">d_wb</a>
+  c : typecode, e : Expr(c), ph : Wff, ps : Wff, dph : Disjoint(e, ph), dps : Disjoint(e, ps) ⊢ d_wb(dph, dps) : Disjoint(e, wb(ph, ps))
+</span><span id="wa"><span class="ol-num">4.7      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wa.html">wa</a>
+  ph : Wff, ps : Wff ⊢ wa(ph, ps) : Wff
+</span><span id="d_wa"><span class="ol-num">4.8      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wa.html">d_wa</a>
+  c : typecode, e : Expr(c), ph : Wff, ps : Wff, dph : Disjoint(e, ph), dps : Disjoint(e, ps) ⊢ d_wa(dph, dps) : Disjoint(e, wa(ph, ps))
+</span><span id="wo"><span class="ol-num">4.9      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wo.html">wo</a>
+  ph : Wff, ps : Wff ⊢ wo(ph, ps) : Wff
+</span><span id="d_wo"><span class="ol-num">4.10     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wo.html">d_wo</a>
+  c : typecode, e : Expr(c), ph : Wff, ps : Wff, dph : Disjoint(e, ph), dps : Disjoint(e, ps) ⊢ d_wo(dph, dps) : Disjoint(e, wo(ph, ps))
+</span><span id="wal"><span class="ol-num">4.11     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wal.html">wal</a>
+  ph : Wff, x : Setvar ⊢ wal(ph, x) : Wff
+</span><span id="d_wal"><span class="ol-num">4.12     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wal.html">d_wal</a>
+  c : typecode, e : Expr(c), ph : Wff, x : Setvar, dph : Disjoint(e, ph), dx : Disjoint(e, x) ⊢ d_wal(dph, dx) : Disjoint(e, wal(ph, x))
+</span><span id="wex"><span class="ol-num">4.13     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wex.html">wex</a>
+  ph : Wff, x : Setvar ⊢ wex(ph, x) : Wff
+</span><span id="d_wex"><span class="ol-num">4.14     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wex.html">d_wex</a>
+  c : typecode, e : Expr(c), ph : Wff, x : Setvar, dph : Disjoint(e, ph), dx : Disjoint(e, x) ⊢ d_wex(dph, dx) : Disjoint(e, wex(ph, x))
+</span><span id="cv"><span class="ol-num">4.15     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/cv.html">cv</a>
+  x : Setvar ⊢ cv(x) : Class
+</span><span id="d_cv"><span class="ol-num">4.16     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_cv.html">d_cv</a>
+  c : typecode, e : Expr(c), x : Setvar, dx : Disjoint(e, x) ⊢ d_cv(dx) : Disjoint(e, cv(x))
+</span><span id="cab"><span class="ol-num">4.17     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/cab.html">cab</a>
+  ph : Wff, x : Setvar ⊢ cab(ph, x) : Class
+</span><span id="d_cab"><span class="ol-num">4.18     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_cab.html">d_cab</a>
+  c : typecode, e : Expr(c), ph : Wff, x : Setvar, dph : Disjoint(e, ph), dx : Disjoint(e, x) ⊢ d_cab(dph, dx) : Disjoint(e, cab(ph, x))
+</span><span id="wceq"><span class="ol-num">4.19     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wceq.html">wceq</a>
+  A : Class, B : Class ⊢ wceq(A, B) : Wff
+</span><span id="d_wceq"><span class="ol-num">4.20     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wceq.html">d_wceq</a>
+  c : typecode, e : Expr(c), A : Class, B : Class, dA : Disjoint(e, A), dB : Disjoint(e, B) ⊢ d_wceq(dA, dB) : Disjoint(e, wceq(A, B))
+</span><span id="wcel"><span class="ol-num">4.21     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wcel.html">wcel</a>
+  A : Class, B : Class ⊢ wcel(A, B) : Wff
+</span><span id="d_wcel"><span class="ol-num">4.22     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wcel.html">d_wcel</a>
+  c : typecode, e : Expr(c), A : Class, B : Class, dA : Disjoint(e, A), dB : Disjoint(e, B) ⊢ d_wcel(dA, dB) : Disjoint(e, wcel(A, B))
+</span><span id="wsb"><span class="ol-num">4.23     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/wsb.html">wsb</a>
+  ph : Wff, x : Setvar, y : Setvar ⊢ wsb(ph, x, y) : Wff
+</span><span id="d_wsb"><span class="ol-num">4.24     </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/d_wsb.html">d_wsb</a>
+  c : typecode, e : Expr(c), ph : Wff, x : Setvar, y : Setvar, dph : Disjoint(e, ph), dx : Disjoint(e, x), dy : Disjoint(e, y) ⊢ d_wsb(dph, dx, dy) : Disjoint(e, wsb(ph, x, y))
+</span></details><details class="ol-sec" open><summary class="ol-head">Rules of inference (2)</summary><span id="ax_mp"><span class="ol-num">5.1      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/ax_mp.html">ax_mp</a>
+  ph : Wff, ps : Wff, min : Proof(ph), maj : Proof(wi(ph, ps)) ⊢ ax_mp(ph, ps, min, maj) : Proof(ps)
+</span><span id="ax_gen"><span class="ol-num">5.2      </span><span class="ol-kind ol-Rul">Rul </span><a class="ol-name" href="rules/ax_gen.html">ax_gen</a>
+  ph : Wff, x : Setvar, h : Proof(ph) ⊢ ax_gen(ph, x, h) : Proof(wal(ph, x))
+</span></details><details class="ol-sec" open><summary class="ol-head">Definitions (10)</summary><span id="weq"><span class="ol-num">6.1      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/weq.html">weq</a>
+  wceq(cv(x), cv(y))
+</span><span id="wel"><span class="ol-num">6.2      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/wel.html">wel</a>
+  wcel(cv(x), cv(y))
+</span><span id="sb_all"><span class="ol-num">6.3      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/sb_all.html">sb_all</a>
+  wal(wi(weq(y, t), wal(wi(weq(x, y), ph), x)), y)
+</span><span id="sb_all_same"><span class="ol-num">6.4      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/sb_all_same.html">sb_all_same</a>
+  wb(sb_all(ph, x, t, y), sb_all(ph, x, t, z))
+</span><span id="same_members"><span class="ol-num">6.5      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/same_members.html">same_members</a>
+  wal(wb(wcel(cv(x), A), wcel(cv(x), B)), x)
+</span><span id="cleq_sets"><span class="ol-num">6.6      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/cleq_sets.html">cleq_sets</a>
+  wb(weq(y, z), same_members(cv(y), cv(z), u))
+</span><span id="equals_member"><span class="ol-num">6.7      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/equals_member.html">equals_member</a>
+  wex(wa(wceq(cv(x), A), wcel(cv(x), B)), x)
+</span><span id="clel_sets"><span class="ol-num">6.8      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/clel_sets.html">clel_sets</a>
+  wb(wel(y, z), equals_member(cv(y), cv(z), u))
+</span><span id="with_sets"><span class="ol-num">6.9      </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/with_sets.html">with_sets</a>
+  also(A, also(x, also(y, also(z, also(v, also(u, also(t, none)))))))
+</span><span id="linked"><span class="ol-num">6.10     </span><span class="ol-kind ol-Def">Def </span><a class="ol-name" href="definitions/linked.html">linked</a>
+  wex(wa(wa(wel(u, w), wel(w, t)), wa(wel(u, t), wel(t, y))), t)
+</span></details><details class="ol-sec" open><summary class="ol-head">Propositional calculus (3)</summary><span id="ax_1"><span class="ol-num">7.1      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_1.html">ax_1</a>
+  ph : Wff, ps : Wff ⊢ ax_1(ph, ps) : Proof(wi(ph, wi(ps, ph)))
+</span><span id="ax_2"><span class="ol-num">7.2      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_2.html">ax_2</a>
+  ph : Wff, ps : Wff, ch : Wff ⊢ ax_2(ph, ps, ch) : Proof(wi(wi(ph, wi(ps, ch)), wi(wi(ph, ps), wi(ph, ch))))
+</span><span id="ax_3"><span class="ol-num">7.3      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_3.html">ax_3</a>
+  ph : Wff, ps : Wff ⊢ ax_3(ph, ps) : Proof(wi(wi(wn(ph), wn(ps)), wi(ps, ph)))
+</span></details><details class="ol-sec" open><summary class="ol-head">Definitions of the connectives (4)</summary><span id="df_bi"><span class="ol-num">8.1      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_bi.html">df_bi</a>
+  ph : Wff, ps : Wff ⊢ df_bi(ph, ps) : Proof(wn(wi(wi(wb(ph, ps), wn(wi(wi(ph, ps), wn(wi(ps, ph))))), wn(wi(wn(wi(wi(ph, ps), wn(wi(ps, ph)))), wb(ph, ps))))))
+</span><span id="df_an"><span class="ol-num">8.2      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_an.html">df_an</a>
+  ph : Wff, ps : Wff ⊢ df_an(ph, ps) : Proof(wb(wa(ph, ps), wn(wi(ph, wn(ps)))))
+</span><span id="df_or"><span class="ol-num">8.3      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_or.html">df_or</a>
+  ph : Wff, ps : Wff ⊢ df_or(ph, ps) : Proof(wb(wo(ph, ps), wi(wn(ph), ps)))
+</span><span id="df_ex"><span class="ol-num">8.4      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_ex.html">df_ex</a>
+  ph : Wff, x : Setvar ⊢ df_ex(ph, x) : Proof(wb(wex(ph, x), wn(wal(wn(ph), x))))
+</span></details><details class="ol-sec" open><summary class="ol-head">Predicate calculus (10)</summary><span id="ax_4"><span class="ol-num">9.1      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_4.html">ax_4</a>
+  ph : Wff, ps : Wff, x : Setvar ⊢ ax_4(ph, ps, x) : Proof(wi(wal(wi(ph, ps), x), wi(wal(ph, x), wal(ps, x))))
+</span><span id="ax_5"><span class="ol-num">9.2      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_5.html">ax_5</a>
+  ph : Wff, x : Setvar, d : Disjoint(ph, x) ⊢ ax_5(ph, x, d) : Proof(wi(ph, wal(ph, x)))
+</span><span id="ax_6"><span class="ol-num">9.3      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_6.html">ax_6</a>
+  x : Setvar, y : Setvar ⊢ ax_6(x, y) : Proof(wn(wal(wn(weq(x, y)), x)))
+</span><span id="ax_7"><span class="ol-num">9.4      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_7.html">ax_7</a>
+  x : Setvar, y : Setvar, z : Setvar ⊢ ax_7(x, y, z) : Proof(wi(weq(x, y), wi(weq(x, z), weq(y, z))))
+</span><span id="ax_8"><span class="ol-num">9.5      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_8.html">ax_8</a>
+  x : Setvar, y : Setvar, z : Setvar ⊢ ax_8(x, y, z) : Proof(wi(weq(x, y), wi(wel(x, z), wel(y, z))))
+</span><span id="ax_9"><span class="ol-num">9.6      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_9.html">ax_9</a>
+  x : Setvar, y : Setvar, z : Setvar ⊢ ax_9(x, y, z) : Proof(wi(weq(x, y), wi(wel(z, x), wel(z, y))))
+</span><span id="ax_10"><span class="ol-num">9.7      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_10.html">ax_10</a>
+  ph : Wff, x : Setvar ⊢ ax_10(ph, x) : Proof(wi(wn(wal(ph, x)), wal(wn(wal(ph, x)), x)))
+</span><span id="ax_11"><span class="ol-num">9.8      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_11.html">ax_11</a>
+  ph : Wff, x : Setvar, y : Setvar ⊢ ax_11(ph, x, y) : Proof(wi(wal(wal(ph, y), x), wal(wal(ph, x), y)))
+</span><span id="ax_12"><span class="ol-num">9.9      </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_12.html">ax_12</a>
+  ph : Wff, x : Setvar, y : Setvar ⊢ ax_12(ph, x, y) : Proof(wi(weq(x, y), wi(wal(ph, y), wal(wi(weq(x, y), ph), x))))
+</span><span id="ax_13"><span class="ol-num">9.10     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_13.html">ax_13</a>
+  x : Setvar, y : Setvar, z : Setvar ⊢ ax_13(x, y, z) : Proof(wi(wn(weq(x, y)), wi(weq(y, z), wal(weq(y, z), x))))
+</span></details><details class="ol-sec" open><summary class="ol-head">Substitution and classes (4)</summary><span id="df_sb"><span class="ol-num">10.1     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_sb.html">df_sb</a>
+  ph : Wff, x : Setvar, y : Setvar, z : Setvar, t : Setvar, h : Proof(sb_all_same(ph, x, t, y, z)), d1 : Distinct(also(ph, also(y, also(z, none)))), d2 : Distinct(also(x, also(y, also(z, none)))), d3 : Distinct(also(y, also(z, also(t, none)))) ⊢ df_sb(ph, x, y, z, t, h, d1, d2, d3) : Proof(wb(wsb(ph, x, t), sb_all(ph, x, t, y)))
+</span><span id="df_clab"><span class="ol-num">10.2     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_clab.html">df_clab</a>
+  ph : Wff, x : Setvar, y : Setvar ⊢ df_clab(ph, x, y) : Proof(wb(wcel(cv(x), cab(ph, y)), wsb(ph, y, x)))
+</span><span id="df_cleq"><span class="ol-num">10.3     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_cleq.html">df_cleq</a>
+  x : Setvar, y : Setvar, z : Setvar, v : Setvar, u : Setvar, t : Setvar, A : Class, B : Class, h1 : Proof(cleq_sets(y, z, u)), h2 : Proof(cleq_sets(t, t, v)), d1 : Distinct(with_sets(A, x, y, z, v, u, t)), d2 : Distinct(with_sets(B, x, y, z, v, u, t)) ⊢ df_cleq(x, y, z, v, u, t, A, B, h1, h2, d1, d2) : Proof(wb(wceq(A, B), same_members(A, B, x)))
+</span><span id="df_clel"><span class="ol-num">10.4     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/df_clel.html">df_clel</a>
+  x : Setvar, y : Setvar, z : Setvar, v : Setvar, u : Setvar, t : Setvar, A : Class, B : Class, h1 : Proof(clel_sets(y, z, u)), h2 : Proof(clel_sets(t, t, v)), d1 : Distinct(with_sets(A, x, y, z, v, u, t)), d2 : Distinct(with_sets(B, x, y, z, v, u, t)) ⊢ df_clel(x, y, z, v, u, t, A, B, h1, h2, d1, d2) : Proof(wb(wcel(A, B), equals_member(A, B, x)))
+</span></details><details class="ol-sec" open><summary class="ol-head">Set theory (10)</summary><span id="ax_ext"><span class="ol-num">11.1     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_ext.html">ax_ext</a>
+  x : Setvar, y : Setvar, z : Setvar, d : Distinct(also(x, also(y, also(z, none)))) ⊢ ax_ext(x, y, z, d) : Proof(wi(same_members(cv(x), cv(y), z), weq(x, y)))
+</span><span id="ax_rep"><span class="ol-num">11.2     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_rep.html">ax_rep</a>
+  ph : Wff, x : Setvar, y : Setvar, z : Setvar, w : Setvar, d : Distinct(also(x, also(y, also(z, also(w, none))))) ⊢ ax_rep(ph, x, y, z, w, d) : Proof(wi(wal(wex(wal(wi(wal(ph, y), weq(z, y)), z), y), w), wex(wal(wb(wel(z, y), wex(wa(wel(w, x), wal(ph, y)), w)), z), y)))
+</span><span id="ax_sep"><span class="ol-num">11.3     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_sep.html">ax_sep</a>
+  ph : Wff, x : Setvar, y : Setvar, z : Setvar, d1 : Distinct(also(ph, also(y, also(z, none)))), d2 : Distinct(also(x, also(y, also(z, none)))) ⊢ ax_sep(ph, x, y, z, d1, d2) : Proof(wex(wal(wb(wel(x, y), wa(wel(x, z), ph)), x), y))
+</span><span id="ax_nul"><span class="ol-num">11.4     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_nul.html">ax_nul</a>
+  x : Setvar, y : Setvar, d : Disjoint(x, y) ⊢ ax_nul(x, y, d) : Proof(wex(wal(wn(wel(y, x)), y), x))
+</span><span id="ax_pow"><span class="ol-num">11.5     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_pow.html">ax_pow</a>
+  x : Setvar, y : Setvar, z : Setvar, w : Setvar, d : Distinct(also(x, also(y, also(z, also(w, none))))) ⊢ ax_pow(x, y, z, w, d) : Proof(wex(wal(wi(wal(wi(wel(w, z), wel(w, x)), w), wel(z, y)), z), y))
+</span><span id="ax_pr"><span class="ol-num">11.6     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_pr.html">ax_pr</a>
+  x : Setvar, y : Setvar, z : Setvar, w : Setvar, d1 : Distinct(also(x, also(z, also(w, none)))), d2 : Distinct(also(y, also(z, also(w, none)))) ⊢ ax_pr(x, y, z, w, d1, d2) : Proof(wex(wal(wi(wo(weq(w, x), weq(w, y)), wel(w, z)), w), z))
+</span><span id="ax_un"><span class="ol-num">11.7     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_un.html">ax_un</a>
+  x : Setvar, y : Setvar, z : Setvar, w : Setvar, d : Distinct(also(x, also(y, also(z, also(w, none))))) ⊢ ax_un(x, y, z, w, d) : Proof(wex(wal(wi(wex(wa(wel(z, w), wel(w, x)), w), wel(z, y)), z), y))
+</span><span id="ax_reg"><span class="ol-num">11.8     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_reg.html">ax_reg</a>
+  x : Setvar, y : Setvar, z : Setvar, d : Distinct(also(x, also(y, also(z, none)))) ⊢ ax_reg(x, y, z, d) : Proof(wi(wex(wel(y, x), y), wex(wa(wel(y, x), wal(wi(wel(z, y), wn(wel(z, x))), z)), y)))
+</span><span id="ax_inf"><span class="ol-num">11.9     </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_inf.html">ax_inf</a>
+  x : Setvar, y : Setvar, z : Setvar, w : Setvar, d : Distinct(also(x, also(y, also(z, also(w, none))))) ⊢ ax_inf(x, y, z, w, d) : Proof(wex(wa(wel(x, y), wal(wi(wel(z, y), wex(wa(wel(z, w), wel(w, y)), w)), z)), y))
+</span><span id="ax_ac"><span class="ol-num">11.10    </span><span class="ol-kind ol-Axm">Axm </span><a class="ol-name" href="axioms/ax_ac.html">ax_ac</a>
+  x : Setvar, y : Setvar, z : Setvar, w : Setvar, v : Setvar, u : Setvar, t : Setvar, d : Distinct(also(x, also(y, also(z, also(w, also(v, also(u, also(t, none)))))))) ⊢ ax_ac(x, y, z, w, v, u, t, d) : Proof(wex(wal(wal(wi(wa(wel(z, w), wel(w, x)), wex(wal(wb(linked(u, w, y, t), weq(u, v)), u), v)), w), z), y))
+</span></details><details class="ol-sec" open><summary class="ol-head">Theorems (36)</summary><span id="a1i"><span class="ol-num">12.1     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/a1i.html">a1i</a>
+  ph : Wff, ps : Wff, h : Proof(ph) ⊢ Proof(wi(ps, ph))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/a1i.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="a2i"><span class="ol-num">12.2     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/a2i.html">a2i</a>
+  ph : Wff, ps : Wff, ch : Wff, h : Proof(wi(ph, wi(ps, ch))) ⊢ Proof(wi(wi(ph, ps), wi(ph, ch)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/a2i.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="mpd"><span class="ol-num">12.3     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/mpd.html">mpd</a>
+  ph : Wff, ps : Wff, ch : Wff, h1 : Proof(wi(ph, ps)), h2 : Proof(wi(ph, wi(ps, ch))) ⊢ Proof(wi(ph, ch))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/mpd.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="syl"><span class="ol-num">12.4     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/syl.html">syl</a>
+  ph : Wff, ps : Wff, ch : Wff, h1 : Proof(wi(ph, ps)), h2 : Proof(wi(ps, ch)) ⊢ Proof(wi(ph, ch))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/syl.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="id"><span class="ol-num">12.5     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/id.html">id</a>
+  ph : Wff ⊢ Proof(wi(ph, ph))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/id.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="a1d"><span class="ol-num">12.6     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/a1d.html">a1d</a>
+  ph : Wff, ps : Wff, ch : Wff, h : Proof(wi(ph, ps)) ⊢ Proof(wi(ph, wi(ch, ps)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/a1d.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="sylcom"><span class="ol-num">12.7     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/sylcom.html">sylcom</a>
+  ph : Wff, ps : Wff, ch : Wff, th : Wff, h1 : Proof(wi(ph, wi(ps, ch))), h2 : Proof(wi(ps, wi(ch, th))) ⊢ Proof(wi(ph, wi(ps, th)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/sylcom.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="syl5com"><span class="ol-num">12.8     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/syl5com.html">syl5com</a>
+  ph : Wff, ps : Wff, ch : Wff, th : Wff, h1 : Proof(wi(ph, ps)), h2 : Proof(wi(ch, wi(ps, th))) ⊢ Proof(wi(ph, wi(ch, th)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/syl5com.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="com12"><span class="ol-num">12.9     </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/com12.html">com12</a>
+  ph : Wff, ps : Wff, ch : Wff, h : Proof(wi(ph, wi(ps, ch))) ⊢ Proof(wi(ps, wi(ph, ch)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/com12.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="syl5"><span class="ol-num">12.10    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/syl5.html">syl5</a>
+  ph : Wff, ps : Wff, ch : Wff, th : Wff, h1 : Proof(wi(ph, ps)), h2 : Proof(wi(ch, wi(ps, th))) ⊢ Proof(wi(ch, wi(ph, th)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/syl5.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="pm2_43i"><span class="ol-num">12.11    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/pm2_43i.html">pm2_43i</a>
+  ph : Wff, ps : Wff, h : Proof(wi(ph, wi(ph, ps))) ⊢ Proof(wi(ph, ps))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/pm2_43i.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="con4"><span class="ol-num">12.12    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/con4.html">con4</a>
+  ph : Wff, ps : Wff ⊢ Proof(wi(wi(wn(ph), wn(ps)), wi(ps, ph)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/con4.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="con4i"><span class="ol-num">12.13    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/con4i.html">con4i</a>
+  ph : Wff, ps : Wff, h : Proof(wi(wn(ph), wn(ps))) ⊢ Proof(wi(ps, ph))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/con4i.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="con4d"><span class="ol-num">12.14    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/con4d.html">con4d</a>
+  ph : Wff, ps : Wff, ch : Wff, h : Proof(wi(ph, wi(wn(ps), wn(ch)))) ⊢ Proof(wi(ph, wi(ch, ps)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/con4d.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="mt4d"><span class="ol-num">12.15    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/mt4d.html">mt4d</a>
+  ph : Wff, ps : Wff, ch : Wff, h1 : Proof(wi(ph, ps)), h2 : Proof(wi(ph, wi(wn(ch), wn(ps)))) ⊢ Proof(wi(ph, ch))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/mt4d.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="pm2_21d"><span class="ol-num">12.16    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/pm2_21d.html">pm2_21d</a>
+  ph : Wff, ps : Wff, ch : Wff, h : Proof(wi(ph, wn(ps))) ⊢ Proof(wi(ph, wi(ps, ch)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/pm2_21d.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="pm2_21"><span class="ol-num">12.17    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/pm2_21.html">pm2_21</a>
+  ph : Wff, ps : Wff ⊢ Proof(wi(wn(ph), wi(ph, ps)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/pm2_21.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="jarli"><span class="ol-num">12.18    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/jarli.html">jarli</a>
+  ph : Wff, ps : Wff, ch : Wff, h : Proof(wi(wi(ph, ps), ch)) ⊢ Proof(wi(wn(ph), ch))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/jarli.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="pm2_18d"><span class="ol-num">12.19    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/pm2_18d.html">pm2_18d</a>
+  ph : Wff, ps : Wff, h : Proof(wi(ph, wi(wn(ps), ps))) ⊢ Proof(wi(ph, ps))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/pm2_18d.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="pm2_18"><span class="ol-num">12.20    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/pm2_18.html">pm2_18</a>
+  ph : Wff ⊢ Proof(wi(wi(wn(ph), ph), ph))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/pm2_18.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="notnotr"><span class="ol-num">12.21    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/notnotr.html">notnotr</a>
+  ph : Wff ⊢ Proof(wi(wn(wn(ph)), ph))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/notnotr.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="con2d"><span class="ol-num">12.22    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/con2d.html">con2d</a>
+  ph : Wff, ps : Wff, ch : Wff, h : Proof(wi(ph, wi(ps, wn(ch)))) ⊢ Proof(wi(ph, wi(ch, wn(ps))))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/con2d.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="mt2d"><span class="ol-num">12.23    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/mt2d.html">mt2d</a>
+  ph : Wff, ps : Wff, ch : Wff, h1 : Proof(wi(ph, ch)), h2 : Proof(wi(ph, wi(ps, wn(ch)))) ⊢ Proof(wi(ph, wn(ps)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/mt2d.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="nsyl3"><span class="ol-num">12.24    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/nsyl3.html">nsyl3</a>
+  ph : Wff, ps : Wff, ch : Wff, h1 : Proof(wi(ph, wn(ps))), h2 : Proof(wi(ch, ps)) ⊢ Proof(wi(ch, wn(ph)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/nsyl3.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="con2i"><span class="ol-num">12.25    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/con2i.html">con2i</a>
+  ph : Wff, ps : Wff, h : Proof(wi(ph, wn(ps))) ⊢ Proof(wi(ps, wn(ph)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/con2i.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="nsyl"><span class="ol-num">12.26    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/nsyl.html">nsyl</a>
+  ph : Wff, ps : Wff, ch : Wff, h1 : Proof(wi(ph, wn(ps))), h2 : Proof(wi(ch, ps)) ⊢ Proof(wi(ph, wn(ch)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/nsyl.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="nsyl2"><span class="ol-num">12.27    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/nsyl2.html">nsyl2</a>
+  ph : Wff, ps : Wff, ch : Wff, h1 : Proof(wi(ph, wn(ps))), h2 : Proof(wi(wn(ch), ps)) ⊢ Proof(wi(ph, ch))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/nsyl2.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="con1i"><span class="ol-num">12.28    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/con1i.html">con1i</a>
+  ph : Wff, ps : Wff, h : Proof(wi(wn(ph), ps)) ⊢ Proof(wi(wn(ps), ph))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/con1i.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="con3i"><span class="ol-num">12.29    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/con3i.html">con3i</a>
+  ph : Wff, ps : Wff, h : Proof(wi(ph, ps)) ⊢ Proof(wi(wn(ps), wn(ph)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/con3i.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="mpg"><span class="ol-num">12.30    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/mpg.html">mpg</a>
+  ph : Wff, ps : Wff, x : Setvar, h1 : Proof(wi(wal(ph, x), ps)), h2 : Proof(ph) ⊢ Proof(ps)
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/mpg.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="alim"><span class="ol-num">12.31    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/alim.html">alim</a>
+  ph : Wff, ps : Wff, x : Setvar ⊢ Proof(wi(wal(wi(ph, ps), x), wi(wal(ph, x), wal(ps, x))))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/alim.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="alimi"><span class="ol-num">12.32    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/alimi.html">alimi</a>
+  ph : Wff, ps : Wff, x : Setvar, h : Proof(wi(ph, ps)) ⊢ Proof(wi(wal(ph, x), wal(ps, x)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/alimi.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="sylg"><span class="ol-num">12.33    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/sylg.html">sylg</a>
+  ph : Wff, ps : Wff, ch : Wff, x : Setvar, h1 : Proof(wi(ph, wal(ps, x))), h2 : Proof(wi(ps, ch)) ⊢ Proof(wi(ph, wal(ch, x)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/sylg.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="alrimih"><span class="ol-num">12.34    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/alrimih.html">alrimih</a>
+  ph : Wff, ps : Wff, x : Setvar, h1 : Proof(wi(ph, wal(ph, x))), h2 : Proof(wi(ph, ps)) ⊢ Proof(wi(ph, wal(ps, x)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/alrimih.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="alrimiv"><span class="ol-num">12.35    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/alrimiv.html">alrimiv</a>
+  ph : Wff, ps : Wff, x : Setvar, h : Proof(wi(ph, ps)), d : Disjoint(ph, x) ⊢ Proof(wi(ph, wal(ps, x)))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/alrimiv.html" title="Show the proof">(...)</a> QED.</span>
+</span><span id="equid"><span class="ol-num">12.36    </span><span class="ol-kind ol-Thm">Thm </span><a class="ol-name" href="theorems/equid.html">equid</a>
+  x : Setvar ⊢ Proof(weq(x, x))
+<span class="ol-proof">Proof. <a class="ol-dots" href="theorems/equid.html" title="Show the proof">(...)</a> QED.</span>
+</span></details></div></main></body></html>

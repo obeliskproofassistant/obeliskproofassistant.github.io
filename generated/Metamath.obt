@@ -1,0 +1,583 @@
+# Metamath is a language for proofs in any formal system, by Norman Megill, with a part of the axioms of its database set.mm: logic, classes and ZFC set theory.
+# It knows no logic. Its one rule puts expressions for variables, under conditions that say which variables are disjoint; no variable is bound.
+# Name: chosen by its author to suggest a means to describe mathematics, and not the mathematics itself.
+# Good for: proofs that a short program can check, and that a reader can follow down to the axioms.
+# This outline was written after set.mm of 25 December 2026; its authors did not check it.
+# Official source: https://us.metamath.org/
+# The axioms in set.mm: https://us.metamath.org/mpeuni/mmset.html
+# The book by Megill and Wheeler: https://us.metamath.org/downloads/metamath.pdf
+
+# program/obt/metamath.obt
+# Metamath: the language Metamath with the axioms of its database set.mm, as a theory file.
+# Check:  ./obelisk compile program/obt/metamath.obt     Show:  ./obelisk view program/obt/metamath.obt
+#
+# The axioms are those of set.mm, https://github.com/metamath/set.mm, commit 7a195b1b3183a77926b55740ffce64ece2b15498 of
+# 2026-12-25. They have the same names, with _ for a hyphen or a dot, and their arguments stand in the order of the
+# mandatory hypotheses of set.mm. So a proof here is the proof of set.mm, written as a tree. Above each axiom and
+# theorem stands its text in set.mm. The rules are explained in docs/reference/rules/metamath_rules.tex.
+#
+# A variable of Metamath is a parameter here, and nothing binds it: in (wal ph x), the text A. x ph, x is an argument.
+# A statement with parameters is a scheme, as in Metamath, and its instances put expressions for the parameters.
+# A condition $d is a premise, and its proof is written, where the verifier of Metamath computes it.
+# Left out: axioms of set.mm that follow from the others or belong to later parts, and nearly all definitions.
+# The article lists them.
+
+# ==== expressions ====
+
+# the typecodes of the variables
+Type typecode
+  Formation
+    typecode : type ;
+  Introduction
+    setvar : typecode ;
+    wff : typecode ;
+    class : typecode ;
+End ;
+
+# The expressions with typecode c. No rule makes an expression with typecode setvar, so it is a variable.
+Type Expr
+  Formation
+    (c : typecode) |- (Expr c) : type ;
+End ;
+
+Type Setvar
+  Formation
+    Setvar : type ;
+    Wff : type ;
+    Class : type ;
+  Computation
+    Setvar =COMP= (Expr setvar) : type ;
+    Wff =COMP= (Expr wff) : type ;
+    Class =COMP= (Expr class) : type ;
+End ;
+
+# finite lists of expressions
+Type Exprs
+  Formation
+    Exprs : type ;
+  Introduction
+    none : Exprs ;
+    (c : typecode) (e : (Expr c)) (es : Exprs) |- (also e es) : Exprs ;
+End ;
+
+# ==== disjoint variables ====
+
+# $d e f: no variable occurs in both e and f, whether something quantifies over it or not, and each variable of e and
+# each variable of f are together in a $d. Every constructor of expressions, below, has a rule for it.
+# For two variables there is no rule: this must be a premise.
+Type Disjoint (b : typecode) (c : typecode) (e : (Expr b)) (f : (Expr c))
+  Formation
+    (Disjoint e f) : type ;
+  Introduction
+    (d : (Disjoint f e)) |- (sym d) : (Disjoint e f) ;
+End ;
+
+# e is disjoint from each expression of the list
+Type Apart (c : typecode) (e : (Expr c))
+  Formation
+    (es : Exprs) |- (Apart e es) : type ;
+  Introduction
+    (apart_none e) : (Apart e none) ;
+    (b : typecode) (f : (Expr b)) (es : Exprs) (d : (Disjoint e f)) (r : (Apart e es))
+      |- (apart_also d r) : (Apart e (also f es)) ;
+  Elimination
+    (b : typecode) (f : (Expr b)) (es : Exprs) (r : (Apart e (also f es))) |- (apart_first r) : (Disjoint e f) ;
+    (b : typecode) (f : (Expr b)) (es : Exprs) (r : (Apart e (also f es))) |- (apart_rest r) : (Apart e es) ;
+End ;
+
+# $d e f g ...: any two expressions of the list are disjoint
+Type Distinct
+  Formation
+    (es : Exprs) |- (Distinct es) : type ;
+  Introduction
+    distinct_none : (Distinct none) ;
+    (c : typecode) (e : (Expr c)) (es : Exprs) (a : (Apart e es)) (r : (Distinct es))
+      |- (distinct_also a r) : (Distinct (also e es)) ;
+  Elimination
+    (c : typecode) (e : (Expr c)) (es : Exprs) (r : (Distinct (also e es))) |- (distinct_first r) : (Apart e es) ;
+    (c : typecode) (e : (Expr c)) (es : Exprs) (r : (Distinct (also e es))) |- (distinct_rest r) : (Distinct es) ;
+End ;
+
+# ==== proofs ====
+
+# |- ph. The typecode |- is no element of typecode, because no variable has it.
+Type Proof
+  Formation
+    (ph : Wff) |- (Proof ph) : type ;
+End ;
+
+# A proof may use a variable v that the statement does not mention, disjoint from any finite list of expressions,
+# because there are always more variables. Metamath calls it a dummy variable.
+Const dummy (c : typecode) (es : Exprs) (ph : Wff) (p(v : (Expr c)) (a : (Apart v es)) : (Proof ph))
+    |- (dummy c es p) : (Proof ph) ; End ;
+
+# ==== formulas and classes ====
+
+# Each constructor is an axiom of set.mm about syntax. The rule d_NAME says when an expression e is disjoint from the
+# result: when it is disjoint from every argument. This holds for the x of A. x ph too, since nothing binds it.
+
+# wff -. ph
+Const wn (ph : Wff) |- (wn ph) : Wff ; End ;
+Const d_wn (c : typecode) (e : (Expr c)) (ph : Wff) (dph : (Disjoint e ph))
+  |- (d_wn dph) : (Disjoint e (wn ph)) ; End ;
+
+# wff ( ph -> ps )
+Const wi (ph : Wff) (ps : Wff) |- (wi ph ps) : Wff ; End ;
+Const d_wi (c : typecode) (e : (Expr c)) (ph : Wff) (ps : Wff) (dph : (Disjoint e ph)) (dps : (Disjoint e ps))
+  |- (d_wi dph dps) : (Disjoint e (wi ph ps)) ; End ;
+
+# wff ( ph <-> ps )
+Const wb (ph : Wff) (ps : Wff) |- (wb ph ps) : Wff ; End ;
+Const d_wb (c : typecode) (e : (Expr c)) (ph : Wff) (ps : Wff) (dph : (Disjoint e ph)) (dps : (Disjoint e ps))
+  |- (d_wb dph dps) : (Disjoint e (wb ph ps)) ; End ;
+
+# wff ( ph /\ ps )
+Const wa (ph : Wff) (ps : Wff) |- (wa ph ps) : Wff ; End ;
+Const d_wa (c : typecode) (e : (Expr c)) (ph : Wff) (ps : Wff) (dph : (Disjoint e ph)) (dps : (Disjoint e ps))
+  |- (d_wa dph dps) : (Disjoint e (wa ph ps)) ; End ;
+
+# wff ( ph \/ ps )
+Const wo (ph : Wff) (ps : Wff) |- (wo ph ps) : Wff ; End ;
+Const d_wo (c : typecode) (e : (Expr c)) (ph : Wff) (ps : Wff) (dph : (Disjoint e ph)) (dps : (Disjoint e ps))
+  |- (d_wo dph dps) : (Disjoint e (wo ph ps)) ; End ;
+
+# wff A. x ph
+Const wal (ph : Wff) (x : Setvar) |- (wal ph x) : Wff ; End ;
+Const d_wal (c : typecode) (e : (Expr c)) (ph : Wff) (x : Setvar) (dph : (Disjoint e ph)) (dx : (Disjoint e x))
+  |- (d_wal dph dx) : (Disjoint e (wal ph x)) ; End ;
+
+# wff E. x ph
+Const wex (ph : Wff) (x : Setvar) |- (wex ph x) : Wff ; End ;
+Const d_wex (c : typecode) (e : (Expr c)) (ph : Wff) (x : Setvar) (dph : (Disjoint e ph)) (dx : (Disjoint e x))
+  |- (d_wex dph dx) : (Disjoint e (wex ph x)) ; End ;
+
+# class x
+Const cv (x : Setvar) |- (cv x) : Class ; End ;
+Const d_cv (c : typecode) (e : (Expr c)) (x : Setvar) (dx : (Disjoint e x))
+  |- (d_cv dx) : (Disjoint e (cv x)) ; End ;
+
+# class { x | ph }
+Const cab (ph : Wff) (x : Setvar) |- (cab ph x) : Class ; End ;
+Const d_cab (c : typecode) (e : (Expr c)) (ph : Wff) (x : Setvar) (dph : (Disjoint e ph)) (dx : (Disjoint e x))
+  |- (d_cab dph dx) : (Disjoint e (cab ph x)) ; End ;
+
+# wff A = B
+Const wceq (A : Class) (B : Class) |- (wceq A B) : Wff ; End ;
+Const d_wceq (c : typecode) (e : (Expr c)) (A : Class) (B : Class) (dA : (Disjoint e A)) (dB : (Disjoint e B))
+  |- (d_wceq dA dB) : (Disjoint e (wceq A B)) ; End ;
+
+# wff A e. B
+Const wcel (A : Class) (B : Class) |- (wcel A B) : Wff ; End ;
+Const d_wcel (c : typecode) (e : (Expr c)) (A : Class) (B : Class) (dA : (Disjoint e A)) (dB : (Disjoint e B))
+  |- (d_wcel dA dB) : (Disjoint e (wcel A B)) ; End ;
+
+# wff [ y / x ] ph
+Const wsb (ph : Wff) (x : Setvar) (y : Setvar) |- (wsb ph x y) : Wff ; End ;
+Const d_wsb (c : typecode) (e : (Expr c)) (ph : Wff) (x : Setvar) (y : Setvar) (dph : (Disjoint e ph))
+    (dx : (Disjoint e x)) (dy : (Disjoint e y))
+  |- (d_wsb dph dx dy) : (Disjoint e (wsb ph x y)) ; End ;
+
+# x = y and x e. y. In set.mm these two are theorems about syntax, with the texts of wceq and wcel for (cv x), (cv y).
+abbrevTerm weq (x : Setvar) (y : Setvar) : Wff := (wceq (cv x) (cv y)) ;
+abbrevTerm wel (x : Setvar) (y : Setvar) : Wff := (wcel (cv x) (cv y)) ;
+
+# The names below are of this file: they shorten statements that repeat a formula. set.mm writes the formulas in full.
+
+# A. y ( y = t -> A. x ( x = y -> ph ) )
+abbrevTerm sb_all (ph : Wff) (x : Setvar) (t : Setvar) (y : Setvar) : Wff
+  := (wal (wi (weq y t) (wal (wi (weq x y) ph) x)) y) ;
+
+# sb_all is the same for y and for z
+abbrevTerm sb_all_same (ph : Wff) (x : Setvar) (t : Setvar) (y : Setvar) (z : Setvar) : Wff
+  := (wb (sb_all ph x t y) (sb_all ph x t z)) ;
+
+# A. x ( x e. A <-> x e. B )
+abbrevTerm same_members (A : Class) (B : Class) (x : Setvar) : Wff := (wal (wb (wcel (cv x) A) (wcel (cv x) B)) x) ;
+
+# ( y = z <-> A. u ( u e. y <-> u e. z ) )
+abbrevTerm cleq_sets (y : Setvar) (z : Setvar) (u : Setvar) : Wff := (wb (weq y z) (same_members (cv y) (cv z) u)) ;
+
+# E. x ( x = A /\ x e. B )
+abbrevTerm equals_member (A : Class) (B : Class) (x : Setvar) : Wff
+  := (wex (wa (wceq (cv x) A) (wcel (cv x) B)) x) ;
+
+# ( y e. z <-> E. u ( u = y /\ u e. z ) )
+abbrevTerm clel_sets (y : Setvar) (z : Setvar) (u : Setvar) : Wff := (wb (wel y z) (equals_member (cv y) (cv z) u)) ;
+
+# the class A and six variables for sets
+abbrevTerm with_sets (A : Class) (x : Setvar) (y : Setvar) (z : Setvar) (v : Setvar) (u : Setvar) (t : Setvar) : Exprs
+  := (also A (also x (also y (also z (also v (also u (also t none))))))) ;
+
+# E. t ( ( u e. w /\ w e. t ) /\ ( u e. t /\ t e. y ) )
+abbrevTerm linked (u : Setvar) (w : Setvar) (y : Setvar) (t : Setvar) : Wff
+  := (wex (wa (wa (wel u w) (wel w t)) (wa (wel u t) (wel t y))) t) ;
+
+# ==== rules of inference ====
+
+# |- ph & |- ( ph -> ps ) => |- ps
+Axm ax_mp (ph : Wff) (ps : Wff) (min : (Proof ph)) (maj : (Proof (wi ph ps)))
+  : (Proof ps) ;
+
+# |- ph => |- A. x ph
+Axm ax_gen (ph : Wff) (x : Setvar) (h : (Proof ph))
+  : (Proof (wal ph x)) ;
+
+# ==== propositional calculus ====
+
+# |- ( ph -> ( ps -> ph ) )
+Axm ax_1 (ph : Wff) (ps : Wff)
+  : (Proof (wi ph (wi ps ph))) ;
+
+# |- ( ( ph -> ( ps -> ch ) ) -> ( ( ph -> ps ) -> ( ph -> ch ) ) )
+Axm ax_2 (ph : Wff) (ps : Wff) (ch : Wff)
+  : (Proof (wi (wi ph (wi ps ch)) (wi (wi ph ps) (wi ph ch)))) ;
+
+# |- ( ( -. ph -> -. ps ) -> ( ps -> ph ) )
+Axm ax_3 (ph : Wff) (ps : Wff)
+  : (Proof (wi (wi (wn ph) (wn ps)) (wi ps ph))) ;
+
+# ==== definitions of the connectives ====
+
+# A definition of set.mm is an axiom about a new constructor: nothing computes, and <-> must be eliminated by its axiom.
+# df-bi defines <->, so it is written without it.
+
+# |- -. ( ( ( ph <-> ps ) -> -. ( ( ph -> ps ) -> -. ( ps -> ph ) ) ) -> -. ( -. ( ( ph -> ps ) -> -. ( ps -> ph ) )
+#   -> ( ph <-> ps ) ) )
+Axm df_bi (ph : Wff) (ps : Wff)
+  : (Proof
+      (wn
+        (wi (wi (wb ph ps) (wn (wi (wi ph ps) (wn (wi ps ph)))))
+          (wn (wi (wn (wi (wi ph ps) (wn (wi ps ph)))) (wb ph ps)))))) ;
+
+# |- ( ( ph /\ ps ) <-> -. ( ph -> -. ps ) )
+Axm df_an (ph : Wff) (ps : Wff)
+  : (Proof (wb (wa ph ps) (wn (wi ph (wn ps))))) ;
+
+# |- ( ( ph \/ ps ) <-> ( -. ph -> ps ) )
+Axm df_or (ph : Wff) (ps : Wff)
+  : (Proof (wb (wo ph ps) (wi (wn ph) ps))) ;
+
+# |- ( E. x ph <-> -. A. x -. ph )
+Axm df_ex (ph : Wff) (x : Setvar)
+  : (Proof (wb (wex ph x) (wn (wal (wn ph) x)))) ;
+
+# ==== predicate calculus ====
+
+# ax-5 has the only $d of the logic. The others hold for x and y that are the same variable, too.
+
+# |- ( A. x ( ph -> ps ) -> ( A. x ph -> A. x ps ) )
+Axm ax_4 (ph : Wff) (ps : Wff) (x : Setvar)
+  : (Proof (wi (wal (wi ph ps) x) (wi (wal ph x) (wal ps x)))) ;
+
+# |- ( ph -> A. x ph )
+Axm ax_5 (ph : Wff) (x : Setvar) (d : (Disjoint ph x))
+  : (Proof (wi ph (wal ph x))) ;
+
+# |- -. A. x -. x = y
+Axm ax_6 (x : Setvar) (y : Setvar)
+  : (Proof (wn (wal (wn (weq x y)) x))) ;
+
+# |- ( x = y -> ( x = z -> y = z ) )
+Axm ax_7 (x : Setvar) (y : Setvar) (z : Setvar)
+  : (Proof (wi (weq x y) (wi (weq x z) (weq y z)))) ;
+
+# |- ( x = y -> ( x e. z -> y e. z ) )
+Axm ax_8 (x : Setvar) (y : Setvar) (z : Setvar)
+  : (Proof (wi (weq x y) (wi (wel x z) (wel y z)))) ;
+
+# |- ( x = y -> ( z e. x -> z e. y ) )
+Axm ax_9 (x : Setvar) (y : Setvar) (z : Setvar)
+  : (Proof (wi (weq x y) (wi (wel z x) (wel z y)))) ;
+
+# |- ( -. A. x ph -> A. x -. A. x ph )
+Axm ax_10 (ph : Wff) (x : Setvar)
+  : (Proof (wi (wn (wal ph x)) (wal (wn (wal ph x)) x))) ;
+
+# |- ( A. x A. y ph -> A. y A. x ph )
+Axm ax_11 (ph : Wff) (x : Setvar) (y : Setvar)
+  : (Proof (wi (wal (wal ph y) x) (wal (wal ph x) y))) ;
+
+# |- ( x = y -> ( A. y ph -> A. x ( x = y -> ph ) ) )
+Axm ax_12 (ph : Wff) (x : Setvar) (y : Setvar)
+  : (Proof (wi (weq x y) (wi (wal ph y) (wal (wi (weq x y) ph) x)))) ;
+
+# |- ( -. x = y -> ( y = z -> A. x y = z ) )
+Axm ax_13 (x : Setvar) (y : Setvar) (z : Setvar)
+  : (Proof (wi (wn (weq x y)) (wi (weq y z) (wal (weq y z) x)))) ;
+
+# ==== substitution and classes ====
+
+# The premises of df-sb, df-cleq and df-clel are theorems. They say that the definition gives nothing new: in
+# df-cleq and df-clel, that it holds where the classes A and B are variables for sets.
+
+# |- ( A. y ( y = t -> A. x ( x = y -> ph ) ) <-> A. z ( z = t -> A. x ( x = z -> ph ) ) ) => |- ( [ t / x ] ph <-> A.
+#   y ( y = t -> A. x ( x = y -> ph ) ) )
+Axm df_sb (ph : Wff) (x : Setvar) (y : Setvar) (z : Setvar) (t : Setvar) (h : (Proof (sb_all_same ph x t y z)))
+    (d1 : (Distinct (also ph (also y (also z none))))) (d2 : (Distinct (also x (also y (also z none)))))
+    (d3 : (Distinct (also y (also z (also t none)))))
+  : (Proof (wb (wsb ph x t) (sb_all ph x t y))) ;
+
+# |- ( x e. { y | ph } <-> [ x / y ] ph )
+Axm df_clab (ph : Wff) (x : Setvar) (y : Setvar)
+  : (Proof (wb (wcel (cv x) (cab ph y)) (wsb ph y x))) ;
+
+# |- ( y = z <-> A. u ( u e. y <-> u e. z ) ) & |- ( t = t <-> A. v ( v e. t <-> v e. t ) ) => |- ( A = B <-> A. x ( x
+#   e. A <-> x e. B ) )
+Axm df_cleq (x : Setvar) (y : Setvar) (z : Setvar) (v : Setvar) (u : Setvar) (t : Setvar) (A : Class) (B : Class)
+    (h1 : (Proof (cleq_sets y z u))) (h2 : (Proof (cleq_sets t t v))) (d1 : (Distinct (with_sets A x y z v u t)))
+    (d2 : (Distinct (with_sets B x y z v u t)))
+  : (Proof (wb (wceq A B) (same_members A B x))) ;
+
+# |- ( y e. z <-> E. u ( u = y /\ u e. z ) ) & |- ( t e. t <-> E. v ( v = t /\ v e. t ) ) => |- ( A e. B <-> E. x ( x
+#   = A /\ x e. B ) )
+Axm df_clel (x : Setvar) (y : Setvar) (z : Setvar) (v : Setvar) (u : Setvar) (t : Setvar) (A : Class) (B : Class)
+    (h1 : (Proof (clel_sets y z u))) (h2 : (Proof (clel_sets t t v))) (d1 : (Distinct (with_sets A x y z v u t)))
+    (d2 : (Distinct (with_sets B x y z v u t)))
+  : (Proof (wb (wcel A B) (equals_member A B x))) ;
+
+# ==== set theory ====
+
+# x, y, z, ... are variables for sets. ax-rep and ax-sep are the two schemes. ax-sep, ax-nul and ax-pr follow from the
+# others; set.mm has them as axioms to show which theorems need them.
+
+# |- ( A. z ( z e. x <-> z e. y ) -> x = y )
+Axm ax_ext (x : Setvar) (y : Setvar) (z : Setvar) (d : (Distinct (also x (also y (also z none)))))
+  : (Proof (wi (same_members (cv x) (cv y) z) (weq x y))) ;
+
+# |- ( A. w E. y A. z ( A. y ph -> z = y ) -> E. y A. z ( z e. y <-> E. w ( w e. x /\ A. y ph ) ) )
+Axm ax_rep (ph : Wff) (x : Setvar) (y : Setvar) (z : Setvar) (w : Setvar)
+    (d : (Distinct (also x (also y (also z (also w none))))))
+  : (Proof
+      (wi (wal (wex (wal (wi (wal ph y) (weq z y)) z) y) w)
+        (wex (wal (wb (wel z y) (wex (wa (wel w x) (wal ph y)) w)) z) y))) ;
+
+# |- E. y A. x ( x e. y <-> ( x e. z /\ ph ) )
+Axm ax_sep (ph : Wff) (x : Setvar) (y : Setvar) (z : Setvar) (d1 : (Distinct (also ph (also y (also z none)))))
+    (d2 : (Distinct (also x (also y (also z none)))))
+  : (Proof (wex (wal (wb (wel x y) (wa (wel x z) ph)) x) y)) ;
+
+# |- E. x A. y -. y e. x
+Axm ax_nul (x : Setvar) (y : Setvar) (d : (Disjoint x y))
+  : (Proof (wex (wal (wn (wel y x)) y) x)) ;
+
+# |- E. y A. z ( A. w ( w e. z -> w e. x ) -> z e. y )
+Axm ax_pow (x : Setvar) (y : Setvar) (z : Setvar) (w : Setvar)
+    (d : (Distinct (also x (also y (also z (also w none))))))
+  : (Proof (wex (wal (wi (wal (wi (wel w z) (wel w x)) w) (wel z y)) z) y)) ;
+
+# |- E. z A. w ( ( w = x \/ w = y ) -> w e. z )
+Axm ax_pr (x : Setvar) (y : Setvar) (z : Setvar) (w : Setvar) (d1 : (Distinct (also x (also z (also w none)))))
+    (d2 : (Distinct (also y (also z (also w none)))))
+  : (Proof (wex (wal (wi (wo (weq w x) (weq w y)) (wel w z)) w) z)) ;
+
+# |- E. y A. z ( E. w ( z e. w /\ w e. x ) -> z e. y )
+Axm ax_un (x : Setvar) (y : Setvar) (z : Setvar) (w : Setvar)
+    (d : (Distinct (also x (also y (also z (also w none))))))
+  : (Proof (wex (wal (wi (wex (wa (wel z w) (wel w x)) w) (wel z y)) z) y)) ;
+
+# |- ( E. y y e. x -> E. y ( y e. x /\ A. z ( z e. y -> -. z e. x ) ) )
+Axm ax_reg (x : Setvar) (y : Setvar) (z : Setvar) (d : (Distinct (also x (also y (also z none)))))
+  : (Proof (wi (wex (wel y x) y) (wex (wa (wel y x) (wal (wi (wel z y) (wn (wel z x))) z)) y))) ;
+
+# |- E. y ( x e. y /\ A. z ( z e. y -> E. w ( z e. w /\ w e. y ) ) )
+Axm ax_inf (x : Setvar) (y : Setvar) (z : Setvar) (w : Setvar)
+    (d : (Distinct (also x (also y (also z (also w none))))))
+  : (Proof (wex (wa (wel x y) (wal (wi (wel z y) (wex (wa (wel z w) (wel w y)) w)) z)) y)) ;
+
+# |- E. y A. z A. w ( ( z e. w /\ w e. x ) -> E. v A. u ( E. t ( ( u e. w /\ w e. t ) /\ ( u e. t /\ t e. y ) ) <-> u
+#   = v ) )
+Axm ax_ac (x : Setvar) (y : Setvar) (z : Setvar) (w : Setvar) (v : Setvar) (u : Setvar) (t : Setvar)
+    (d : (Distinct (also x (also y (also z (also w (also v (also u (also t none)))))))))
+  : (Proof (wex (wal (wal (wi (wa (wel z w) (wel w x)) (wex (wal (wb (linked u w y t) (weq u v)) u) v)) w) z) y)) ;
+
+# ==== theorems ====
+
+# The theorems up to alrimiv have the proofs of set.mm.
+
+# |- ph => |- ( ps -> ph )
+Schema a1i (ph : Wff) (ps : Wff) (h : (Proof ph))
+  : (Proof (wi ps ph))
+  := (ax_mp ph (wi ps ph) h (ax_1 ph ps)) ;
+
+# |- ( ph -> ( ps -> ch ) ) => |- ( ( ph -> ps ) -> ( ph -> ch ) )
+Schema a2i (ph : Wff) (ps : Wff) (ch : Wff) (h : (Proof (wi ph (wi ps ch))))
+  : (Proof (wi (wi ph ps) (wi ph ch)))
+  := (ax_mp (wi ph (wi ps ch)) (wi (wi ph ps) (wi ph ch)) h (ax_2 ph ps ch)) ;
+
+# |- ( ph -> ps ) & |- ( ph -> ( ps -> ch ) ) => |- ( ph -> ch )
+Schema mpd (ph : Wff) (ps : Wff) (ch : Wff) (h1 : (Proof (wi ph ps))) (h2 : (Proof (wi ph (wi ps ch))))
+  : (Proof (wi ph ch))
+  := (ax_mp (wi ph ps) (wi ph ch) h1 (a2i ph ps ch h2)) ;
+
+# |- ( ph -> ps ) & |- ( ps -> ch ) => |- ( ph -> ch )
+Schema syl (ph : Wff) (ps : Wff) (ch : Wff) (h1 : (Proof (wi ph ps))) (h2 : (Proof (wi ps ch)))
+  : (Proof (wi ph ch))
+  := (mpd ph ps ch h1 (a1i (wi ps ch) ph h2)) ;
+
+# |- ( ph -> ph )
+Schema id (ph : Wff)
+  : (Proof (wi ph ph))
+  := (mpd ph (wi ph ph) ph (ax_1 ph ph) (ax_1 ph (wi ph ph))) ;
+
+# |- ( ph -> ps ) => |- ( ph -> ( ch -> ps ) )
+Schema a1d (ph : Wff) (ps : Wff) (ch : Wff) (h : (Proof (wi ph ps)))
+  : (Proof (wi ph (wi ch ps)))
+  := (syl ph ps (wi ch ps) h (ax_1 ps ch)) ;
+
+# |- ( ph -> ( ps -> ch ) ) & |- ( ps -> ( ch -> th ) ) => |- ( ph -> ( ps -> th ) )
+Schema sylcom (ph : Wff) (ps : Wff) (ch : Wff) (th : Wff) (h1 : (Proof (wi ph (wi ps ch))))
+    (h2 : (Proof (wi ps (wi ch th))))
+  : (Proof (wi ph (wi ps th)))
+  := (syl ph (wi ps ch) (wi ps th) h1 (a2i ps ch th h2)) ;
+
+# |- ( ph -> ps ) & |- ( ch -> ( ps -> th ) ) => |- ( ph -> ( ch -> th ) )
+Schema syl5com (ph : Wff) (ps : Wff) (ch : Wff) (th : Wff) (h1 : (Proof (wi ph ps))) (h2 : (Proof (wi ch (wi ps th))))
+  : (Proof (wi ph (wi ch th)))
+  := (sylcom ph ch ps th (a1d ph ps ch h1) h2) ;
+
+# |- ( ph -> ( ps -> ch ) ) => |- ( ps -> ( ph -> ch ) )
+Schema com12 (ph : Wff) (ps : Wff) (ch : Wff) (h : (Proof (wi ph (wi ps ch))))
+  : (Proof (wi ps (wi ph ch)))
+  := (syl5com ps ps ph ch (id ps) h) ;
+
+# |- ( ph -> ps ) & |- ( ch -> ( ps -> th ) ) => |- ( ch -> ( ph -> th ) )
+Schema syl5 (ph : Wff) (ps : Wff) (ch : Wff) (th : Wff) (h1 : (Proof (wi ph ps))) (h2 : (Proof (wi ch (wi ps th))))
+  : (Proof (wi ch (wi ph th)))
+  := (com12 ph ch th (syl5com ph ps ch th h1 h2)) ;
+
+# |- ( ph -> ( ph -> ps ) ) => |- ( ph -> ps )
+Schema pm2_43i (ph : Wff) (ps : Wff) (h : (Proof (wi ph (wi ph ps))))
+  : (Proof (wi ph ps))
+  := (mpd ph ph ps (id ph) h) ;
+
+# |- ( ( -. ph -> -. ps ) -> ( ps -> ph ) )
+Schema con4 (ph : Wff) (ps : Wff)
+  : (Proof (wi (wi (wn ph) (wn ps)) (wi ps ph)))
+  := (ax_3 ph ps) ;
+
+# |- ( -. ph -> -. ps ) => |- ( ps -> ph )
+Schema con4i (ph : Wff) (ps : Wff) (h : (Proof (wi (wn ph) (wn ps))))
+  : (Proof (wi ps ph))
+  := (ax_mp (wi (wn ph) (wn ps)) (wi ps ph) h (con4 ph ps)) ;
+
+# |- ( ph -> ( -. ps -> -. ch ) ) => |- ( ph -> ( ch -> ps ) )
+Schema con4d (ph : Wff) (ps : Wff) (ch : Wff) (h : (Proof (wi ph (wi (wn ps) (wn ch)))))
+  : (Proof (wi ph (wi ch ps)))
+  := (syl ph (wi (wn ps) (wn ch)) (wi ch ps) h (con4 ps ch)) ;
+
+# |- ( ph -> ps ) & |- ( ph -> ( -. ch -> -. ps ) ) => |- ( ph -> ch )
+Schema mt4d (ph : Wff) (ps : Wff) (ch : Wff) (h1 : (Proof (wi ph ps))) (h2 : (Proof (wi ph (wi (wn ch) (wn ps)))))
+  : (Proof (wi ph ch))
+  := (mpd ph ps ch h1 (con4d ph ch ps h2)) ;
+
+# |- ( ph -> -. ps ) => |- ( ph -> ( ps -> ch ) )
+Schema pm2_21d (ph : Wff) (ps : Wff) (ch : Wff) (h : (Proof (wi ph (wn ps))))
+  : (Proof (wi ph (wi ps ch)))
+  := (con4d ph ch ps (a1d ph (wn ps) (wn ch) h)) ;
+
+# |- ( -. ph -> ( ph -> ps ) )
+Schema pm2_21 (ph : Wff) (ps : Wff)
+  : (Proof (wi (wn ph) (wi ph ps)))
+  := (pm2_21d (wn ph) ph ps (id (wn ph))) ;
+
+# |- ( ( ph -> ps ) -> ch ) => |- ( -. ph -> ch )
+Schema jarli (ph : Wff) (ps : Wff) (ch : Wff) (h : (Proof (wi (wi ph ps) ch)))
+  : (Proof (wi (wn ph) ch))
+  := (syl (wn ph) (wi ph ps) ch (pm2_21 ph ps) h) ;
+
+# |- ( ph -> ( -. ps -> ps ) ) => |- ( ph -> ps )
+Schema pm2_18d (ph : Wff) (ps : Wff) (h : (Proof (wi ph (wi (wn ps) ps))))
+  : (Proof (wi ph ps))
+  := (mt4d ph ph ps (id ph) (sylcom ph (wn ps) ps (wn ph) h (pm2_21 ps (wn ph)))) ;
+
+# |- ( ( -. ph -> ph ) -> ph )
+Schema pm2_18 (ph : Wff)
+  : (Proof (wi (wi (wn ph) ph) ph))
+  := (pm2_18d (wi (wn ph) ph) ph (id (wi (wn ph) ph))) ;
+
+# |- ( -. -. ph -> ph )
+Schema notnotr (ph : Wff)
+  : (Proof (wi (wn (wn ph)) ph))
+  := (jarli (wn ph) ph ph (pm2_18 ph)) ;
+
+# |- ( ph -> ( ps -> -. ch ) ) => |- ( ph -> ( ch -> -. ps ) )
+Schema con2d (ph : Wff) (ps : Wff) (ch : Wff) (h : (Proof (wi ph (wi ps (wn ch)))))
+  : (Proof (wi ph (wi ch (wn ps))))
+  := (con4d ph (wn ps) ch (syl5 (wn (wn ps)) ps ph (wn ch) (notnotr ps) h)) ;
+
+# |- ( ph -> ch ) & |- ( ph -> ( ps -> -. ch ) ) => |- ( ph -> -. ps )
+Schema mt2d (ph : Wff) (ps : Wff) (ch : Wff) (h1 : (Proof (wi ph ch))) (h2 : (Proof (wi ph (wi ps (wn ch)))))
+  : (Proof (wi ph (wn ps)))
+  := (mpd ph ch (wn ps) h1 (con2d ph ps ch h2)) ;
+
+# |- ( ph -> -. ps ) & |- ( ch -> ps ) => |- ( ch -> -. ph )
+Schema nsyl3 (ph : Wff) (ps : Wff) (ch : Wff) (h1 : (Proof (wi ph (wn ps)))) (h2 : (Proof (wi ch ps)))
+  : (Proof (wi ch (wn ph)))
+  := (mt2d ch ph ps h2 (a1i (wi ph (wn ps)) ch h1)) ;
+
+# |- ( ph -> -. ps ) => |- ( ps -> -. ph )
+Schema con2i (ph : Wff) (ps : Wff) (h : (Proof (wi ph (wn ps))))
+  : (Proof (wi ps (wn ph)))
+  := (nsyl3 ph ps ps h (id ps)) ;
+
+# |- ( ph -> -. ps ) & |- ( ch -> ps ) => |- ( ph -> -. ch )
+Schema nsyl (ph : Wff) (ps : Wff) (ch : Wff) (h1 : (Proof (wi ph (wn ps)))) (h2 : (Proof (wi ch ps)))
+  : (Proof (wi ph (wn ch)))
+  := (con2i ch ph (nsyl3 ph ps ch h1 h2)) ;
+
+# |- ( ph -> -. ps ) & |- ( -. ch -> ps ) => |- ( ph -> ch )
+Schema nsyl2 (ph : Wff) (ps : Wff) (ch : Wff) (h1 : (Proof (wi ph (wn ps)))) (h2 : (Proof (wi (wn ch) ps)))
+  : (Proof (wi ph ch))
+  := (con4i ch ph (nsyl3 ph ps (wn ch) h1 h2)) ;
+
+# |- ( -. ph -> ps ) => |- ( -. ps -> ph )
+Schema con1i (ph : Wff) (ps : Wff) (h : (Proof (wi (wn ph) ps)))
+  : (Proof (wi (wn ps) ph))
+  := (nsyl2 (wn ps) ps ph (id (wn ps)) h) ;
+
+# |- ( ph -> ps ) => |- ( -. ps -> -. ph )
+Schema con3i (ph : Wff) (ps : Wff) (h : (Proof (wi ph ps)))
+  : (Proof (wi (wn ps) (wn ph)))
+  := (nsyl (wn ps) ps ph (id (wn ps)) h) ;
+
+# |- ( A. x ph -> ps ) & |- ph => |- ps
+Schema mpg (ph : Wff) (ps : Wff) (x : Setvar) (h1 : (Proof (wi (wal ph x) ps))) (h2 : (Proof ph))
+  : (Proof ps)
+  := (ax_mp (wal ph x) ps (ax_gen ph x h2) h1) ;
+
+# |- ( A. x ( ph -> ps ) -> ( A. x ph -> A. x ps ) )
+Schema alim (ph : Wff) (ps : Wff) (x : Setvar)
+  : (Proof (wi (wal (wi ph ps) x) (wi (wal ph x) (wal ps x))))
+  := (ax_4 ph ps x) ;
+
+# |- ( ph -> ps ) => |- ( A. x ph -> A. x ps )
+Schema alimi (ph : Wff) (ps : Wff) (x : Setvar) (h : (Proof (wi ph ps)))
+  : (Proof (wi (wal ph x) (wal ps x)))
+  := (mpg (wi ph ps) (wi (wal ph x) (wal ps x)) x (alim ph ps x) h) ;
+
+# |- ( ph -> A. x ps ) & |- ( ps -> ch ) => |- ( ph -> A. x ch )
+Schema sylg (ph : Wff) (ps : Wff) (ch : Wff) (x : Setvar) (h1 : (Proof (wi ph (wal ps x)))) (h2 : (Proof (wi ps ch)))
+  : (Proof (wi ph (wal ch x)))
+  := (syl ph (wal ps x) (wal ch x) h1 (alimi ps ch x h2)) ;
+
+# |- ( ph -> A. x ph ) & |- ( ph -> ps ) => |- ( ph -> A. x ps )
+Schema alrimih (ph : Wff) (ps : Wff) (x : Setvar) (h1 : (Proof (wi ph (wal ph x)))) (h2 : (Proof (wi ph ps)))
+  : (Proof (wi ph (wal ps x)))
+  := (sylg ph ph ps x h1 h2) ;
+
+# |- ( ph -> ps ) => |- ( ph -> A. x ps )
+Schema alrimiv (ph : Wff) (ps : Wff) (x : Setvar) (h : (Proof (wi ph ps))) (d : (Disjoint ph x))
+  : (Proof (wi ph (wal ps x)))
+  := (alrimih ph ps x (ax_5 ph x d) h) ;
+
+# |- x = x
+# The proof is not the one of set.mm. It has a dummy variable y with $d x y: from y = x follows x = x, by ax-7. If
+# x = x were false, y = x would be false for all y, by ax-5, against ax-6.
+Schema equid (x : Setvar)
+  : (Proof (weq x x))
+  := (dummy setvar (also x none) (y. a.
+       (ax_mp (wn (wal (wn (weq y x)) y)) (weq x x) (ax_6 y x)
+         (con1i (weq x x) (wal (wn (weq y x)) y)
+           (alrimiv (wn (weq x x)) (wn (weq y x)) y
+             (con3i (weq y x) (weq x x) (pm2_43i (weq y x) (weq x x) (ax_7 y x x)))
+             (sym (d_wn (d_wceq (d_cv (apart_first a)) (d_cv (apart_first a)))))))))) ;
