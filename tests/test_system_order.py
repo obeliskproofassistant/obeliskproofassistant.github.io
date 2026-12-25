@@ -5,10 +5,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ORDER = ["ZFCT", "NBGT", "MKTDS", "MKTD1", "MKTD2", "MKTD3", "BASE", "ROCQ", "LEAN3", "LEAN4", "HoTT", "AnTT"]
+ORDER = ["ZFCT", "NBGT", "MKTDS", "MKTD1", "MKTD2", "MKTD3", "BASE", "ROCQ", "LEAN3", "LEAN4", "HoTT", "AnTT", "HiObTT", "CuAgda"]
 PAGES = ["outlines", "entries", "database", "syntaxes", "rules", "models", "catmodels", "glossary", "decisions"]
-WITHOUT_HOTT_ANTT = ["syntaxes", "models", "catmodels"]     # no such PDF of these two
-WITHOUT_MKTDS = [*WITHOUT_HOTT_ANTT, "rules"]     # no such PDF of MKTDS
+TYPE_THEORY_FILES = ("HoTT", "AnTT", "HiObTT", "CuAgda")
+WITHOUT_TYPE_THEORY_FILES = ["syntaxes", "models", "catmodels"]     # no such PDF of these four
+WITHOUT_MKTDS = [*WITHOUT_TYPE_THEORY_FILES, "rules"]     # no such PDF of MKTDS
 
 
 class TestSystemOrder(unittest.TestCase):
@@ -20,7 +21,7 @@ class TestSystemOrder(unittest.TestCase):
             named = [w for _, title in titles for w in re.findall(r"\w+", re.sub(r"<[^>]*>", " ", title)) if w in ORDER]
             first = list(dict.fromkeys(named))
             with self.subTest(page=page):
-                self.assertEqual(first, [s for s in ORDER if not (s in ("HoTT", "AnTT") and page in WITHOUT_HOTT_ANTT)
+                self.assertEqual(first, [s for s in ORDER if not (s in TYPE_THEORY_FILES and page in WITHOUT_TYPE_THEORY_FILES)
                                          and not (s == "MKTDS" and page in WITHOUT_MKTDS)])
 
     def test_the_outlines_page_opens_mktd1(self):
