@@ -184,7 +184,7 @@ val c_esc                                        = #"\027";
 
 (*** BEGIN MODULE: shared/libs/system_names.ML ***)
 (* shared/libs/system_names.ML: the names of the proof assistants and of the theories
-   ZFCT, ROCQ, LEAN3, LEAN4, HoTT, AnTT, HiObTT and CuAgda, written once.
+   ZFCT, ROCQ, LEAN3, LEAN4, HoTT, AnTT, HiObTT, CuAgda, ISABELLE and Metamath, written once.
 
    [WHY] (by #8229) The dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1)
@@ -206,6 +206,8 @@ val nameHOTT = "HoTT";  (* homotopy type theory, as in the HoTT book; no kernel 
 val nameANTT = "AnTT";  (* the type theory of Anthropic's proof assistant AnTT; no kernel here (program/obt/antt.obt) *)
 val nameHIOBTT = "HiObTT";  (* higher observational type theory; no kernel here (program/obt/hiobtt.obt) *)
 val nameCUAGDA = "CuAgda";  (* the cubical type theory of Cubical Agda; no kernel here (program/obt/cuagda.obt) *)
+val nameISABELLE = "ISABELLE";  (* the logic of the proof assistant Isabelle, Pure with HOL; no kernel here (program/obt/isabelle.obt) *)
+val nameMETAMATH = "Metamath";  (* the language Metamath with the axioms of set.mm; no kernel here (program/obt/metamath.obt) *)
 
 (*** END MODULE: shared/libs/system_names.ML ***)
 
@@ -569,9 +571,11 @@ struct
   val smallTypeWord = "SmallType"
   val setSortWord = "SetSort"
 
+  (* [WHY] Levels and literals are mathematical numbers, so IntInf.int, which has no largest value; an SML int may have
+     63 bits (decision mktd3/number-types). Positions, arities and step limits are int. *)
   datatype Term =
-      Universe of int                        (* large types LargeType 0, LargeType 1, ...; checker rejects negative indices *)
-    | SmallUniverse of int                   (* small types SmallType 0, 1, ...: model U_n, a set (#8228) *)
+      Universe of IntInf.int                 (* large types LargeType 0, LargeType 1, ...; checker rejects negative indices *)
+    | SmallUniverse of IntInf.int            (* small types SmallType 0, 1, ...: model U_n, a set (#8228) *)
     | TProp                                  (* Universe of propositions *)
     | TSet                                   (* Sort of sets *)
     | TClass                                 (* Sort of classes *)
@@ -597,7 +601,7 @@ struct
     | TNat                                   (* Primitive natural numbers type *)
     | Var of string                          (* Variable reference: x, y, z *)
     | Const of string                        (* Constant / Axiom witness *)
-    | NatLit of int                          (* 0, 1, 2, ...; checker rejects negative integers *)
+    | NatLit of IntInf.int                   (* 0, 1, 2, ...; checker rejects negative integers *)
     | Succ of Term                           (* Successor value: succ n *)
     | Pi of string * Term * Term             (* Pi (x : A) -> B(x) *)
     | Sigma of string * Term * Term          (* Sigma (x : A) * B(x) *)
@@ -662,8 +666,8 @@ struct
   (* Pretty printer *)
   fun termToString (t: Term) : string =
     case t of
-      Universe i => largeTypeWord ^ " " ^ Int.toString i
-    | SmallUniverse i => smallTypeWord ^ " " ^ Int.toString i
+      Universe i => largeTypeWord ^ " " ^ IntInf.toString i
+    | SmallUniverse i => smallTypeWord ^ " " ^ IntInf.toString i
     | TProp => "Prop"
     | TSet => setSortWord
     | TClass => "Class"
@@ -685,7 +689,7 @@ struct
     | ListRec (a, p, b, s, t) => "(list_rec " ^ String.concatWith " " (List.map termToString [a, p, b, s, t]) ^ ")"
     | Var x => x
     | Const c => c
-    | NatLit n => Int.toString n
+    | NatLit n => IntInf.toString n
     | Succ n => "(succ " ^ termToString n ^ ")"
     | Pi (x, a, b) =>
         "(Pi (" ^ x ^ " : " ^ termToString a ^ ") -> " ^ termToString b ^ ")"
@@ -733,7 +737,7 @@ struct
     | KW_Type | KW_SmallType | KW_SetSort | KW_Class | KW_Prop | KW_Nat | KW_succ | KW_fst | KW_snd | KW_pair
     | COLON | EQUALS | DARROW | ARROW | STAR | LPAREN | RPAREN | LBRACE | RBRACE | BAR | COMMA | SEMICOLON
     | IDENT of string
-    | INT_LIT of int
+    | NAT_LIT of IntInf.int
     | EOF
 
   exception LexError of string
@@ -751,12 +755,12 @@ struct
       take [] chars
     end
 
-  fun lexNumber (chars: char list) : int * char list =
+  fun lexNumber (chars: char list) : IntInf.int * char list =
     let
       fun number acc =
-        case (Int.fromString (implode (rev acc)) handle Overflow => NONE) of
+        case IntInf.fromString (implode (rev acc)) of
           SOME n => n
-        | NONE => raise LexError "Natural-number literal exceeds the host integer range"
+        | NONE => raise LexError "Not a natural-number literal"
       fun take (acc: char list) (rest: char list) =
         case rest of
           c :: cs => if Char.isDigit c then take (c :: acc) cs else (number acc, rest)
@@ -806,7 +810,7 @@ struct
           | c :: cs =>
               if Char.isDigit c then
                 let val (n, rest) = lexNumber (c :: cs) in
-                  loop rest (INT_LIT n :: acc)
+                  loop rest (NAT_LIT n :: acc)
                 end
               else if isAlpha c then
                 let val (id, rest) = lexIdent (c :: cs) in
@@ -939,7 +943,7 @@ struct
             let val (arg, rest2) = parseAtom rest in
               collectArgs (App (curr, arg)) rest2
             end
-        | INT_LIT _ =>
+        | NAT_LIT _ =>
             let val (arg, rest2) = parseAtom rest in
               collectArgs (App (curr, arg)) rest2
             end
@@ -959,16 +963,16 @@ struct
   (* Atoms, Parenthesized expressions, and Language constructs *)
   and parseAtom tokens =
     case tokens of
-      INT_LIT n :: ts => (NatLit n, ts)
+      NAT_LIT n :: ts => (NatLit n, ts)
     | IDENT s :: ts => (Var s, ts)
     | KW_Type :: ts =>
         (case peek ts of
-          INT_LIT i =>
+          NAT_LIT i =>
             let val (_, rest) = advance ts in (Universe i, rest) end
         | _ => (Universe 0, ts))
     | KW_SmallType :: ts =>
         (case peek ts of
-          INT_LIT i =>
+          NAT_LIT i =>
             let val (_, rest) = advance ts in (SmallUniverse i, rest) end
         | _ => (SmallUniverse 0, ts))
     | KW_SetSort :: ts => (TSet, ts)
@@ -1706,8 +1710,7 @@ struct
             | Succ n =>
                 (case step n of
                    NatLit k =>
-                     if k < 0 then Succ (NatLit k)
-                     else (NatLit (k + 1) handle Overflow => Succ (NatLit k))
+                     if k < 0 then Succ (NatLit k) else NatLit (k + 1)
                  | n' => Succ n')
             | Pair (a, b) => Pair (step a, step b)
             | Pi (x, a, b) => Pi (x, step a, step b)
@@ -1866,8 +1869,7 @@ struct
           | Refl x => Refl (n x)
           | Succ x =>
               (case n x of
-                 NatLit k => if k < 0 then Succ (NatLit k)
-                             else (NatLit (k + 1) handle Overflow => Succ (NatLit k))
+                 NatLit k => if k < 0 then Succ (NatLit k) else NatLit (k + 1)
                | x' => Succ x')
           | NatRec (p, b, s, target) =>
               let val target' = n target
@@ -2807,19 +2809,17 @@ struct
 
   fun inferIn (signatureCtx: Context) (ctx: Context) (t: Term) : Term =
     case t of
-      (* [WHY] The raw AST stores machine integers, but the model's universe
+      (* [WHY] The raw AST stores integers, but the model's universe
          levels and natural literals range over nonnegative integers only. *)
       Universe i =>
         if i < 0 then raise TypeError "Universe level must be nonnegative"
-        else (Universe (i + 1)
-              handle Overflow => raise TypeError "Universe successor exceeds integer range")
+        else Universe (i + 1)
     (* [WHY] #8228, FACTBOOK 6a: SmallType n is the n-th Tarski universe U_n of M, a set, so it
        lies in U_(n+1). It is never inferred to be large; a small type is accepted where a large
        sort is expected by the one-way subsumption in checkIn (U_n is a subset of V_kappa). *)
     | SmallUniverse i =>
         if i < 0 then raise TypeError "Small universe level must be nonnegative"
-        else (SmallUniverse (i + 1)
-              handle Overflow => raise TypeError "Small universe successor exceeds integer range")
+        else SmallUniverse (i + 1)
     | TProp => Universe 0
     | TSet => Universe 0
     | TClass => Universe 1
@@ -2854,7 +2854,7 @@ struct
         in
           case sortB of
             TProp => TProp
-          | _ => Universe (Int.max (sortLevel sortA, sortLevel sortB))
+          | _ => Universe (IntInf.max (sortLevel sortA, sortLevel sortB))
         end
 
     | Sigma (x, a, b) =>
@@ -2865,7 +2865,7 @@ struct
         in
           case (sortA, sortB) of
             (TProp, TProp) => TProp
-          | _ => Universe (Int.max (sortLevel sortA, sortLevel sortB))
+          | _ => Universe (IntInf.max (sortLevel sortA, sortLevel sortB))
         end
 
     | Id (a, u, v) =>
@@ -2953,7 +2953,7 @@ struct
                 else (case cod of TProp => 0 | Universe n => n | SmallUniverse _ => 0
                                 | _ => raise TypeError "W: the arity family must land in Type or Prop")
             | _ => raise TypeError "W expects an arity family over its labels"
-        in Universe (Int.max (la, lb)) end
+        in Universe (IntInf.max (la, lb)) end
     | Sup (a, b, x, s) =>
         let
           val wTy = TW (a, b)
@@ -2984,7 +2984,7 @@ struct
         let fun level t = case sortOfIn signatureCtx ctx t of
                   TProp => 0 | Universe n => n | SmallUniverse _ => 0
                 | _ => raise TypeError "Sum carrier is not a type"
-        in Universe (Int.max (level a, level b)) end
+        in Universe (IntInf.max (level a, level b)) end
     | InL (a, b, x) =>
         (ignore (sortOfIn signatureCtx ctx (TSum (a, b)));
          checkIn signatureCtx ctx x a; TSum (a, b))
@@ -3142,7 +3142,7 @@ struct
         else raise TypeError (name ^ " motive has the wrong " ^ carrier ^ " domain")
     | _ => raise TypeError (name ^ " expects a family over " ^ carrier ^ "s")
 
-  and sortLevel (s: Term) : int =
+  and sortLevel (s: Term) : IntInf.int =
     case s of
       Universe i => i
     | _ => 0
@@ -3152,10 +3152,10 @@ struct
      a proposition has at most one element; U_m is closed under Pi, Sigma, Sum, List, Tree and W
      (mu_m is inaccessible, so regular). Defined types are unfolded first (delta, as conv does).
      Anything else, in particular Set, Class and variables of a large sort, is not small. *)
-  and smallLevelOf (signatureCtx: Context) (ctx: Context) (a0: Term) : int option =
+  and smallLevelOf (signatureCtx: Context) (ctx: Context) (a0: Term) : IntInf.int option =
     let
       val a = unfoldTypeDefs (eval [] a0)
-      fun both (SOME i, SOME j) = SOME (Int.max (i, j))
+      fun both (SOME i, SOME j) = SOME (IntInf.max (i, j))
         | both _ = NONE
       fun level t = smallLevelOf signatureCtx ctx t
       fun binder (x, dom, body) =
@@ -3427,7 +3427,7 @@ struct
         | _ => symbolArg ctx f
     in
       case t of
-        Universe i => ["R5: " ^ largeTypeWord ^ " " ^ Int.toString i ^ " occurs in a term"]
+        Universe i => ["R5: " ^ largeTypeWord ^ " " ^ IntInf.toString i ^ " occurs in a term"]
       | Var _ => valueOk ctx t
       | Const _ => valueOk ctx t
       | Pi (x, a, b) =>
@@ -3757,7 +3757,7 @@ sig
   val inspect : int -> module -> string -> DependentComputation.Report
   val declarations : module -> (string * DependentSyntax.Term) list
   val numericEntry : int -> module -> string -> DependentSyntax.Term * DependentSyntax.Term * string list
-  val interpretNats : int -> module -> string -> int list -> IntInf.int
+  val interpretNats : int -> module -> string -> IntInf.int list -> IntInf.int
   val names : module -> string list
   (* Name, closed checked type, and the body as written: earlier names still occur in it.
      The compiler (program/mktd3/compiler/) reads these, so it sees only checked definitions. *)
@@ -3812,7 +3812,7 @@ struct
       val _ = if length args = length inputs then () else raise Fail "Wrong number of Nat arguments"
       val applied = List.foldl (fn (n, f) => App (f, NatLit n)) term args
       val report = DependentComputation.inspectAs fuel [] applied TNat
-      fun number (NatLit n) acc = IntInf.fromInt n + acc
+      fun number (NatLit n) acc = n + acc
         | number (Succ n) acc = number n (acc + 1)
         | number _ _ = raise Fail "Interpreted entry did not produce a numeral"
     in number (#normal report) 0 end
@@ -3928,7 +3928,7 @@ struct
         in case t of
             Var x => (case List.find (fn (key, _) => key = x) scope of
                         SOME (_, v) => v | NONE => raise Fail "Unbound extraction variable")
-          | NatLit n => "(" ^ Int.toString n ^ " : IntInf.int)"
+          | NatLit n => "(" ^ IntInf.toString n ^ " : IntInf.int)"
           | Succ n => "(" ^ expr n ^ " + (1 : IntInf.int))"
           | Lam (x, a, body) =>
               if simple a then
@@ -3979,13 +3979,13 @@ struct
       "  val compiledEntry : ", entryTy, " = ", code, "\nin\n", publicEntry, "\nend\n",
       "fun runObelisk args =\n",
       "  let fun nat s = if s <> \"\" andalso List.all Char.isDigit (String.explode s)\n",
-      "                  then Int.fromString s else NONE\n",
+      "                  then IntInf.fromString s else NONE\n",
       "      fun invalid () = (TextIO.output (TextIO.stdErr, \"Expected ",
       "  in case List.map nat args of\n",
       "       [", String.concatWith ", " (List.map (fn x => "SOME " ^ x) args),
       "] => print (IntInf.toString (obeliskEntry",
-      String.concat (List.map (fn x => " (IntInf.fromInt " ^ x ^ ")") args),
-      ") ^ \"\\n\")\n     | _ => invalid ()\n  end handle Overflow => ",
+      String.concat (List.map (fn x => " " ^ x) args),
+      ") ^ \"\\n\")\n     | _ => invalid ()\n  end\n",
       "fun main () = runObelisk (CommandLine.arguments ())\n"]
     end
 
@@ -4050,7 +4050,7 @@ struct
       Var of string
     | Global of string * Ty list             (* a global and the values of its type parameters *)
     | Unit
-    | Lit of int
+    | Lit of IntInf.int
     | Plus of Exp * Exp
     | Times of Exp * Exp
     | Pred of Exp                            (* n - 1; only below a test that n is not zero *)
@@ -5296,7 +5296,7 @@ struct
           Var x => [x]
         | Global (g, _) => [g]
         | Unit => ["()"]
-        | Lit n => [Int.toString n]
+        | Lit n => [IntInf.toString n]
         | Plus (a, b) => infixed level room 3 3 4 (a, "+", b)
         | Times (a, b) => infixed level room 4 4 5 (a, "*", b)
         | Pred a => infixed level room 3 3 4 (a, "-", Lit 1)
@@ -6673,13 +6673,13 @@ struct
   datatype Token =
       LPar | RPar | Comma | Colon | Assign | Arrow | DArrow | Star | Equals | Semi
     | Word of string
-    | Num of int
+    | Num of IntInf.int
 
   fun tokenText (t : Token) : string =
     case t of
         LPar => "(" | RPar => ")" | Comma => "," | Colon => ":" | Assign => ":="
       | Arrow => "->" | DArrow => "=>" | Star => "*" | Equals => "=" | Semi => ";"
-      | Word w => w | Num n => Int.toString n
+      | Word w => w | Num n => IntInf.toString n
 
   fun isNameChar (c : char) : bool =
     Char.isAlphaNum c orelse c = #"_" orelse c = #"'" orelse c = #"%"
@@ -6718,7 +6718,7 @@ struct
               let
                 val j = word i i
                 val s = String.substring (text, i, j - i)
-                val tok = if allDigits s then Num (valOf (Int.fromString s)) else Word s
+                val tok = if allDigits s then Num (valOf (IntInf.fromString s)) else Word s
               in go j false (tok :: acc) end
             else raise TheoryReadError ("unexpected character " ^ String.str c ^
                                         " at offset " ^ Int.toString i)
@@ -17031,7 +17031,8 @@ struct
             | (TheoryReader.Assign, 0) => (slice 0 i, ProofTokens (slice (i + 1) n))
             | (TheoryReader.Word "by", 0) =>
                 (case (i + 3 = n, if i + 2 < n then SOME (at (i + 1), at (i + 2)) else NONE) of
-                     (true, SOME (TheoryReader.Word t, TheoryReader.Num d)) => (slice 0 i, ByTactic (t, d))
+                     (true, SOME (TheoryReader.Word t, TheoryReader.Num d)) =>
+                       (slice 0 i, ByTactic (t, IntInf.toInt d handle Overflow => fail file "the depth of a tactic is too large"))
                    | _ => fail file "expected 'by TACTIC DEPTH'")
             | _ => find (i + 1) depth
     in find 0 0 end
