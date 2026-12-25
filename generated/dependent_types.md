@@ -171,8 +171,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.83 `def_family` — “Is a family” predicate (Definition)
 
 - **Identifier:** `def_family` (entry `3.83`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(F:Class)((F family)⟷((F concentrated set values)∧((F flat proper values)∧PureGraph(F)))))`
-- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] family)⟷(([F@Class.Expression] concentrated set values)∧(([F@Class.Expression] flat proper values)∧PureGraph([F@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(F:Class)((F family)⟷((F concentrated set values)∧((F flat proper values)∧isPureGraph(F)))))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])(([F@Class.Expression] family)⟷(([F@Class.Expression] concentrated set values)∧(([F@Class.Expression] flat proper values)∧isPureGraph([F@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_family")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_family (this entry)`
@@ -305,13 +305,13 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.96 `def_cardinality` — Class cardinality (Definition)
 
 - **Identifier:** `def_cardinality` (entry `3.96`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(K:Class)(|K|=(On∩⋂{a|(a∈On)∧(K≼a)})))`
-- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(|[K@Class.Expression]|=(On∩⋂{[a@Class.Expression]|([a@Class.Expression]∈On)∧([K@Class.Expression]≼[a@Class.Expression])})))`
+- **Formula (Unicode):** `(∀(K:Class)(|K|=(ON∩⋂{a|(a∈ON)∧(K≼a)})))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(|[K@Class.Expression]|=(ON∩⋂{[a@Class.Expression]|([a@Class.Expression]∈ON)∧([K@Class.Expression]≼[a@Class.Expression])})))`
 - **Proof Term:** `PKernelDef_prf ("def_cardinality")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_cardinality (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** |K| is the least ordinal a with K ≼ a when such an ordinal exists (K a well-orderable set). When there is none (K a proper class), the intersection is taken over the empty class and |K| = On ∩ V = On. With global choice the two orders agree (thm_card_less_order): (|A| ≺ |B|) ⟷ (A ≺ B).
+- **Kernel Note:** |K| is the least ordinal a with K ≼ a when such an ordinal exists (K a well-orderable set). When there is none (K a proper class), the intersection is taken over the empty class and |K| = ON ∩ V = ON. With global choice the two orders agree (thm_card_less_order): (|A| ≺ |B|) ⟷ (A ≺ B).
 - **Standalone Certificate:** [proofs/def_cardinality.html](../MKTD1/definitions/def_cardinality.html)
 
 ### 3.97 `def_card_less` — “Is strictly smaller than” binary relation (Definition)
@@ -335,7 +335,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_elim (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Here |V| = On (thm_ordinals_cardinal).
+- **Kernel Note:** Here |V| = ON (thm_ordinals_cardinal).
 - **Standalone Certificate:** [proofs/axm_size_limitation_elim.html](../MKTD1/axioms/axm_size_limitation_elim.html)
 
 ### 3.99 `axm_size_limitation_intro` — Limitation of size: a class smaller than V is a set (Axiom)
@@ -347,7 +347,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro (this entry)`
 - **Definitions Used:** `(none)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Here |V| = On (thm_ordinals_cardinal).
+- **Kernel Note:** Here |V| = ON (thm_ordinals_cardinal).
 - **Standalone Certificate:** [proofs/axm_size_limitation_intro.html](../MKTD1/axioms/axm_size_limitation_intro.html)
 
 ### 3.100 `thm_size_limitation` — Limitation of size (Theorem)
@@ -365,8 +365,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.101 `def_hereditary_class` — “Is hereditary” predicate (Definition)
 
 - **Identifier:** `def_hereditary_class` (entry `3.101`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)(Hereditary(A)⟷(∀(B∈A)(∀(X:Class)((X⊆B)⟶(X∈A))))))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(Hereditary([A@Class.Expression])⟷(∀(B∈[A@Class.Expression])(∀([X@Variable]:[Class@Type])(([X@Class.Expression]⊆[B@Class.Expression])⟶([X@Class.Expression]∈[A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(A:Class)(isHereditary(A)⟷(∀(B∈A)(∀(X:Class)((X⊆B)⟶(X∈A))))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(isHereditary([A@Class.Expression])⟷(∀(B∈[A@Class.Expression])(∀([X@Variable]:[Class@Type])(([X@Class.Expression]⊆[B@Class.Expression])⟶([X@Class.Expression]∈[A@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_hereditary_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_hereditary_class (this entry)`
@@ -376,8 +376,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.102 `def_powerful_class` — “Is powerful” predicate (Definition)
 
 - **Identifier:** `def_powerful_class` (entry `3.102`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(Powerful(U)⟷(∀(B∈U)(𝒫(B)∈U))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Powerful([U@Class.Expression])⟷(∀(B∈[U@Class.Expression])(𝒫([B@Class.Expression])∈[U@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(U:Class)(isPowerful(U)⟷(∀(B∈U)(𝒫(B)∈U))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(isPowerful([U@Class.Expression])⟷(∀(B∈[U@Class.Expression])(𝒫([B@Class.Expression])∈[U@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_powerful_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_powerful_class (this entry)`
@@ -387,8 +387,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.103 `def_pairful_class` — “Is pairful” predicate (Definition)
 
 - **Identifier:** `def_pairful_class` (entry `3.103`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(Pairful(U)⟷(∀(A:Class)∀(B:Class)(((A∈U)∧(B∈U))⟶({A,B}∈U)))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Pairful([U@Class.Expression])⟷(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression]∈[U@Class.Expression])∧([B@Class.Expression]∈[U@Class.Expression]))⟶({[A@Class.Expression],[B@Class.Expression]}∈[U@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(U:Class)(isPairful(U)⟷(∀(A:Class)∀(B:Class)(((A∈U)∧(B∈U))⟶({A,B}∈U)))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(isPairful([U@Class.Expression])⟷(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([A@Class.Expression]∈[U@Class.Expression])∧([B@Class.Expression]∈[U@Class.Expression]))⟶({[A@Class.Expression],[B@Class.Expression]}∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_pairful_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_pairful_class (this entry)`
@@ -398,8 +398,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.104 `def_tight_class` — “Is tight” predicate (Definition)
 
 - **Identifier:** `def_tight_class` (entry `3.104`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(Tight(U)⟷(∀(B:Class)((B⊆U)⟶((B≺U)⟷(B∈U))))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(Tight([U@Class.Expression])⟷(∀([B@Variable]:[Class@Type])(([B@Class.Expression]⊆[U@Class.Expression])⟶(([B@Class.Expression]≺[U@Class.Expression])⟷([B@Class.Expression]∈[U@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(U:Class)(isTight(U)⟷(∀(B:Class)((B⊆U)⟶((B≺U)⟷(B∈U))))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(isTight([U@Class.Expression])⟷(∀([B@Variable]:[Class@Type])(([B@Class.Expression]⊆[U@Class.Expression])⟶(([B@Class.Expression]≺[U@Class.Expression])⟷([B@Class.Expression]∈[U@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_tight_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_tight_class (this entry)`
@@ -409,8 +409,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.123 `def_class_preuniverse` — Class-preuniverse closure conditions (Definition)
 
 - **Identifier:** `def_class_preuniverse` (entry `3.123`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)((U class-preuniverse)⟷(((Tr(U)∧Hereditary(U))∧(Powerful(U)∧Tight(U)))∧Pairful(U))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-preuniverse)⟷(((Tr([U@Class.Expression])∧Hereditary([U@Class.Expression]))∧(Powerful([U@Class.Expression])∧Tight([U@Class.Expression])))∧Pairful([U@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(U:Class)((U class-preuniverse)⟷(((isTransClass(U)∧isHereditary(U))∧(isPowerful(U)∧isTight(U)))∧isPairful(U))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-preuniverse)⟷(((isTransClass([U@Class.Expression])∧isHereditary([U@Class.Expression]))∧(isPowerful([U@Class.Expression])∧isTight([U@Class.Expression])))∧isPairful([U@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_class_preuniverse")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_class_preuniverse (this entry)`
@@ -477,8 +477,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.135 `thm_transitive_class_induction` — General form of the transfinite ∈-induction principle on a transitive class (Theorem)
 
 - **Identifier:** `thm_transitive_class_induction` (entry `3.135`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(K:Class)∀(A:Class)((Tr(K)∧((K∩𝒫(A))⊆A))⟶(K⊆A)))`
-- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((Tr([K@Class.Expression])∧(([K@Class.Expression]∩𝒫([A@Class.Expression]))⊆[A@Class.Expression]))⟶([K@Class.Expression]⊆[A@Class.Expression])))`
+- **Formula (Unicode):** `(∀(K:Class)∀(A:Class)((isTransClass(K)∧((K∩𝒫(A))⊆A))⟶(K⊆A)))`
+- **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((isTransClass([K@Class.Expression])∧(([K@Class.Expression]∩𝒫([A@Class.Expression]))⊆[A@Class.Expression]))⟶([K@Class.Expression]⊆[A@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (1866 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_transitive_class, def_binary_intersection`
@@ -489,8 +489,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.143 `def_limit_ordinal` — Successor-closed ordinal class (Definition)
 
 - **Identifier:** `def_limit_ordinal` (entry `3.143`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)(LimitOrd(A)⟷(Ord(A)∧∀(B∈A)(Succ(B)∈A))))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(LimitOrd([A@Class.Expression])⟷(Ord([A@Class.Expression])∧∀(B∈[A@Class.Expression])(Succ([B@Class.Expression])∈[A@Class.Expression]))))`
+- **Formula (Unicode):** `(∀(A:Class)(isLimitOrd(A)⟷(isOrdClass(A)∧∀(B∈A)(Succ(B)∈A))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(isLimitOrd([A@Class.Expression])⟷(isOrdClass([A@Class.Expression])∧∀(B∈[A@Class.Expression])(Succ([B@Class.Expression])∈[A@Class.Expression]))))`
 - **Proof Term:** `PKernelDef_prf ("def_limit_ordinal")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_limit_ordinal (this entry)`
@@ -500,8 +500,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.144 `def_nonempty_limit_ordinal_class` — Nonempty successor-closed ordinal class (Definition)
 
 - **Identifier:** `def_nonempty_limit_ordinal_class` (entry `3.144`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(A:Class)(NonemptyLimitOrd(A)⟷(LimitOrd(A)∧¬(A=∅))))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(NonemptyLimitOrd([A@Class.Expression])⟷(LimitOrd([A@Class.Expression])∧¬([A@Class.Expression]=∅))))`
+- **Formula (Unicode):** `(∀(A:Class)(isNonemptyLimitOrd(A)⟷(isLimitOrd(A)∧¬(A=∅))))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(isNonemptyLimitOrd([A@Class.Expression])⟷(isLimitOrd([A@Class.Expression])∧¬([A@Class.Expression]=∅))))`
 - **Proof Term:** `PKernelDef_prf ("def_nonempty_limit_ordinal_class")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_nonempty_limit_ordinal_class (this entry)`
@@ -511,8 +511,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.145 `thm_empty_limit_ordinal` — The empty ordinal is a limit ordinal (Theorem)
 
 - **Identifier:** `thm_empty_limit_ordinal` (entry `3.145`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `LimitOrd(∅)`
-- **Schema of Types (Unicode):** `LimitOrd(∅)`
+- **Formula (Unicode):** `isLimitOrd(∅)`
+- **Schema of Types (Unicode):** `isLimitOrd(∅)`
 - **Proof Term:** `PAlias_prf ("bwd") (...)  (488 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_neg_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_empty_set, def_is_set, def_transitive_class, def_ordinal_class`
@@ -522,8 +522,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.146 `def_indexed_union_closed` — Indexed-union closure predicate (Definition)
 
 - **Identifier:** `def_indexed_union_closed` (entry `3.146`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(U:Class)(IndexedUnionClosed(U)⟷(∀(D:Class)∀(F:Class)(((D∈U)∧((F class-function)∧((D⊆Dom(F))∧(F[D]⊆U))))⟶(⋃F[D]∈U)))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(IndexedUnionClosed([U@Class.Expression])⟷(∀([D@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])((([D@Class.Expression]∈[U@Class.Expression])∧(([F@Class.Expression] class-function)∧(([D@Class.Expression]⊆Dom([F@Class.Expression]))∧([F@Class.Expression][[D@Class.Expression]]⊆[U@Class.Expression]))))⟶(⋃[F@Class.Expression][[D@Class.Expression]]∈[U@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(U:Class)(isIndexedUnionClosed(U)⟷(∀(D:Class)∀(F:Class)(((D∈U)∧((F class-function)∧((D⊆Dom(F))∧(F[D]⊆U))))⟶(⋃F[D]∈U)))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(isIndexedUnionClosed([U@Class.Expression])⟷(∀([D@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])((([D@Class.Expression]∈[U@Class.Expression])∧(([F@Class.Expression] class-function)∧(([D@Class.Expression]⊆Dom([F@Class.Expression]))∧([F@Class.Expression][[D@Class.Expression]]⊆[U@Class.Expression]))))⟶(⋃[F@Class.Expression][[D@Class.Expression]]∈[U@Class.Expression])))))`
 - **Proof Term:** `PKernelDef_prf ("def_indexed_union_closed")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_indexed_union_closed (this entry)`
@@ -556,32 +556,32 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.150 `def_von_neumann_stage_laws` — Von Neumann cumulative hierarchy recursion laws (Definition)
 
 - **Identifier:** `def_von_neumann_stage_laws` (entry `3.150`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(V:Class)(VStageLaws(V)⟷(∀(A:Class)(Ord(A)⟶(V(A)=⋃{y|∃(b∈A)(y=𝒫(V(b)))})))))`
-- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(VStageLaws([V@Class.Expression])⟷(∀([A@Variable]:[Class@Type])(Ord([A@Class.Expression])⟶([V@Class.Expression]([A@Class.Expression])=⋃{[y@Class.Expression]|∃(b∈[A@Class.Expression])([y@Class.Expression]=𝒫([V@Class.Expression]([b@Class.Expression])))})))))`
+- **Formula (Unicode):** `(∀(V:Class)(isVStageSequence(V)⟷(∀(A:Class)(isOrdClass(A)⟶(V(A)=⋃{y|∃(b∈A)(y=𝒫(V(b)))})))))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(isVStageSequence([V@Class.Expression])⟷(∀([A@Variable]:[Class@Type])(isOrdClass([A@Class.Expression])⟶([V@Class.Expression]([A@Class.Expression])=⋃{[y@Class.Expression]|∃(b∈[A@Class.Expression])([y@Class.Expression]=𝒫([V@Class.Expression]([b@Class.Expression])))})))))`
 - **Proof Term:** `PKernelDef_prf ("def_von_neumann_stage_laws")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_von_neumann_stage_laws (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** VStageLaws(V) states the single recursion law V(A) = ⋃{P(V(B)) | B ∈ A} for every ordinal A. The equations at zero, at a successor and at a limit are the theorems thm_von_neumann_stage_zero, thm_von_neumann_stage_successor and thm_von_neumann_stage_limit. Here and in def_von_neumann_stage_graph, def_set_rank_laws, thm_von_neumann_stage_sub_universe, thm_universe_sub_von_neumann_stage, thm_von_neumann_hierarchy_by_transfinite_recursion the bound class variable V is a candidate stage operator, applied as V(A); it is not the universal class V of def_universal_class.
+- **Kernel Note:** isVStageSequence(V) states the single recursion law V(A) = ⋃{P(V(B)) | B ∈ A} for every ordinal A. The equations at zero, at a successor and at a limit are the theorems thm_von_neumann_stage_zero, thm_von_neumann_stage_successor and thm_von_neumann_stage_limit. Here and in def_von_neumann_stage_graph, def_set_rank_laws, thm_von_neumann_stage_sub_universe, thm_universe_sub_von_neumann_stage, thm_von_neumann_hierarchy_by_transfinite_recursion the bound class variable V is a candidate stage operator, applied as V(A); it is not the universal class V of def_universal_class.
 - **Standalone Certificate:** [proofs/def_von_neumann_stage_laws.html](../MKTD1/definitions/def_von_neumann_stage_laws.html)
 
 ### 3.151 `def_von_neumann_stage_graph` — Canonical von Neumann cumulative hierarchy graph (Definition)
 
 - **Identifier:** `def_von_neumann_stage_graph` (entry `3.151`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(VStageGraph={z|∀(V:Class)(((V class-function)∧VStageLaws(V))⟶(z∈V))})`
-- **Schema of Types (Unicode):** `(VStageGraph={[z@Class.Expression]|∀([V@Variable]:[Class@Type])((([V@Class.Expression] class-function)∧VStageLaws([V@Class.Expression]))⟶([z@Class.Expression]∈[V@Class.Expression]))})`
+- **Formula (Unicode):** `(VStageGraph={z|∀(V:Class)(((V class-function)∧isVStageSequence(V))⟶(z∈V))})`
+- **Schema of Types (Unicode):** `(VStageGraph={[z@Class.Expression]|∀([V@Variable]:[Class@Type])((([V@Class.Expression] class-function)∧isVStageSequence([V@Class.Expression]))⟶([z@Class.Expression]∈[V@Class.Expression]))})`
 - **Proof Term:** `PKernelDef_prf ("def_von_neumann_stage_graph")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_von_neumann_stage_graph (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** VStageGraph is the intersection of all class functions V with VStageLaws(V). For A in the domain, the class-function hypothesis (def_class_function) makes V(A) a set and ensures a unique y with (A, y) ∈ V (def_is_set_valued-def_has_concentrated_values). Evaluate V(A) by def_value_at_arg. thm_von_neumann_stage_sub_universe-thm_universe_eq_von_neumann_stage_inter_on assume VStageLaws(VStageGraph) as a hypothesis, and thm_von_neumann_stage_graph_laws states it without one; def_domain_restriction-thm_von_neumann_hierarchy_by_transfinite_recursion construct the hierarchy by transfinite recursion.
+- **Kernel Note:** VStageGraph is the intersection of all class functions V with isVStageSequence(V). For A in the domain, the class-function hypothesis (def_class_function) makes V(A) a set and ensures a unique y with (A, y) ∈ V (def_is_set_valued-def_has_concentrated_values). Evaluate V(A) by def_value_at_arg. thm_von_neumann_stage_sub_universe-thm_universe_eq_von_neumann_stage_inter_on assume isVStageSequence(VStageGraph) as a hypothesis, and thm_von_neumann_stage_graph_laws states it without one; def_domain_restriction-thm_von_neumann_hierarchy_by_transfinite_recursion construct the hierarchy by transfinite recursion.
 - **Standalone Certificate:** [proofs/def_von_neumann_stage_graph.html](../MKTD1/definitions/def_von_neumann_stage_graph.html)
 
 ### 3.152 `def_set_rank_laws` — Mirimanoff-von Neumann set rank recursion laws (Definition)
 
 - **Identifier:** `def_set_rank_laws` (entry `3.152`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(R:Class)∀(V:Class)(SetRankLaws(R,V)⟷((∀(x:Class)((x set)⟶Ord(R(x))))∧((∀(x:Class)((x set)⟶(R(x)=⋃{z|∃(y∈x)(z=Succ(R(y)))})))∧∀(x:Class)((x set)⟶(x∈V(Succ(R(x)))))))))`
-- **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])(SetRankLaws([R@Class.Expression],[V@Class.Expression])⟷((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶Ord([R@Class.Expression]([x@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶([R@Class.Expression]([x@Class.Expression])=⋃{[z@Class.Expression]|∃(y∈[x@Class.Expression])([z@Class.Expression]=Succ([R@Class.Expression]([y@Class.Expression])))})))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶([x@Class.Expression]∈[V@Class.Expression](Succ([R@Class.Expression]([x@Class.Expression])))))))))`
+- **Formula (Unicode):** `(∀(R:Class)∀(V:Class)(SetRankLaws(R,V)⟷((∀(x:Class)((x set)⟶isOrdClass(R(x))))∧((∀(x:Class)((x set)⟶(R(x)=⋃{z|∃(y∈x)(z=Succ(R(y)))})))∧∀(x:Class)((x set)⟶(x∈V(Succ(R(x)))))))))`
+- **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])(SetRankLaws([R@Class.Expression],[V@Class.Expression])⟷((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶isOrdClass([R@Class.Expression]([x@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶([R@Class.Expression]([x@Class.Expression])=⋃{[z@Class.Expression]|∃(y∈[x@Class.Expression])([z@Class.Expression]=Succ([R@Class.Expression]([y@Class.Expression])))})))∧∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶([x@Class.Expression]∈[V@Class.Expression](Succ([R@Class.Expression]([x@Class.Expression])))))))))`
 - **Proof Term:** `PKernelDef_prf ("def_set_rank_laws")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_set_rank_laws (this entry)`
@@ -604,20 +604,20 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.154 `thm_universe_inter_on_is_ordinal` — The ordinal trace of a class-universe is an ordinal (Theorem)
 
 - **Identifier:** `thm_universe_inter_on_is_ordinal` (entry `3.154`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶Ord((U∩On))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶Ord(([U@Class.Expression]∩On))))`
+- **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶isOrdClass((U∩ON))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶isOrdClass(([U@Class.Expression]∩ON))))`
 - **Proof Term:** `PForaR_prf (...)  (2347 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection`
 - **Kernel Prf Nodes:** `2347 (expanded: 3524)`
-- **Kernel Note:** A class-universe U is transitive and On is an ordinal, so U ∩ On is a transitive class of ordinals, hence an ordinal. A companion lemma gives ∅ ∈ U ∩ On, so U ∩ On is not empty.
+- **Kernel Note:** A class-universe U is transitive and ON is an ordinal, so U ∩ ON is a transitive class of ordinals, hence an ordinal. A companion lemma gives ∅ ∈ U ∩ ON, so U ∩ ON is not empty.
 - **Standalone Certificate:** [proofs/thm_universe_inter_on_is_ordinal.html](../MKTD1/theorems/thm_universe_inter_on_is_ordinal.html)
 
 ### 3.155 `thm_universe_union_closed_from_indexed_union` — A transitive class closed under indexed unions is closed under unary union (Theorem)
 
 - **Identifier:** `thm_universe_union_closed_from_indexed_union` (entry `3.155`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)((Tr(U)∧IndexedUnionClosed(U))⟶∀(x∈U)(⋃x∈U)))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((Tr([U@Class.Expression])∧IndexedUnionClosed([U@Class.Expression]))⟶∀(x∈[U@Class.Expression])(⋃[x@Class.Expression]∈[U@Class.Expression])))`
+- **Formula (Unicode):** `(∀(U:Class)((isTransClass(U)∧isIndexedUnionClosed(U))⟶∀(x∈U)(⋃x∈U)))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((isTransClass([U@Class.Expression])∧isIndexedUnionClosed([U@Class.Expression]))⟶∀(x∈[U@Class.Expression])(⋃[x@Class.Expression]∈[U@Class.Expression])))`
 - **Proof Term:** `PForaR_prf (...)  (101 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_relational_image, def_transitive_class, def_indexed_union_closed, def_unary_union, def_class_function, def_family, def_has_concentrated_values, def_identity_class_function, def_big_domain, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_single_valued, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection`
@@ -628,8 +628,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.157 `thm_von_neumann_stage_zero` — The von Neumann stage at zero is empty (Theorem)
 
 - **Identifier:** `thm_von_neumann_stage_zero` (entry `3.157`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(V:Class)(VStageLaws(V)⟶(V(∅)=∅)))`
-- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(VStageLaws([V@Class.Expression])⟶([V@Class.Expression](∅)=∅)))`
+- **Formula (Unicode):** `(∀(V:Class)(isVStageSequence(V)⟶(V(∅)=∅)))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(isVStageSequence([V@Class.Expression])⟶([V@Class.Expression](∅)=∅)))`
 - **Proof Term:** `PForaR_prf (...)  (1496 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_neg_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_empty_set, def_transitive_class, def_ordinal_class`
@@ -639,8 +639,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.158 `thm_von_neumann_stage_successor` — The von Neumann stage at a successor is the power class of the previous stage (Theorem)
 
 - **Identifier:** `thm_von_neumann_stage_successor` (entry `3.158`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(V:Class)(VStageLaws(V)⟶∀(A:Class)(((A∈On)∧(V(A) set))⟶(V((A∪{A}))=𝒫(V(A))))))`
-- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(VStageLaws([V@Class.Expression])⟶∀([A@Variable]:[Class@Type])((([A@Class.Expression]∈On)∧([V@Class.Expression]([A@Class.Expression]) set))⟶([V@Class.Expression](([A@Class.Expression]∪{[A@Class.Expression]}))=𝒫([V@Class.Expression]([A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(V:Class)(isVStageSequence(V)⟶∀(A:Class)(((A∈ON)∧(V(A) set))⟶(V((A∪{A}))=𝒫(V(A))))))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(isVStageSequence([V@Class.Expression])⟶∀([A@Variable]:[Class@Type])((([A@Class.Expression]∈ON)∧([V@Class.Expression]([A@Class.Expression]) set))⟶([V@Class.Expression](([A@Class.Expression]∪{[A@Class.Expression]}))=𝒫([V@Class.Expression]([A@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (18413 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_disj_elim, axm_tarski_universes, axm_heredity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_binary_union, def_ordinal_class, def_transitive_class, def_singleton_set, def_class_of_ordinals, def_power_class, def_class_preuniverse, def_class_universe, def_universe, def_powerful_class`
@@ -650,8 +650,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.159 `thm_von_neumann_stage_limit` — The von Neumann stage at a limit is the union of the earlier stages (Theorem)
 
 - **Identifier:** `thm_von_neumann_stage_limit` (entry `3.159`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(V:Class)(VStageLaws(V)⟶∀(A:Class)((NonemptyLimitOrd(A)∧∀(B∈A)(V(B) set))⟶(V(A)=⋃{Y|∃(B∈A)(Y=V(B))}))))`
-- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(VStageLaws([V@Class.Expression])⟶∀([A@Variable]:[Class@Type])((NonemptyLimitOrd([A@Class.Expression])∧∀(B∈[A@Class.Expression])([V@Class.Expression]([B@Class.Expression]) set))⟶([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃(B∈[A@Class.Expression])([Y@Class.Expression]=[V@Class.Expression]([B@Class.Expression]))}))))`
+- **Formula (Unicode):** `(∀(V:Class)(isVStageSequence(V)⟶∀(A:Class)((isNonemptyLimitOrd(A)∧∀(B∈A)(V(B) set))⟶(V(A)=⋃{Y|∃(B∈A)(Y=V(B))}))))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(isVStageSequence([V@Class.Expression])⟶∀([A@Variable]:[Class@Type])((isNonemptyLimitOrd([A@Class.Expression])∧∀(B∈[A@Class.Expression])([V@Class.Expression]([B@Class.Expression]) set))⟶([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃(B∈[A@Class.Expression])([Y@Class.Expression]=[V@Class.Expression]([B@Class.Expression]))}))))`
 - **Proof Term:** `PForaR_prf (...)  (11738 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_successor, def_limit_ordinal, def_nonempty_limit_ordinal_class, def_ordinal_class, def_transitive_class, def_binary_union, def_singleton_set`
@@ -661,8 +661,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.160 `thm_universe_inter_on_is_limit_ordinal` — The ordinal trace of a class-universe is a nonempty limit ordinal (Theorem)
 
 - **Identifier:** `thm_universe_inter_on_is_limit_ordinal` (entry `3.160`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶NonemptyLimitOrd((U∩On))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶NonemptyLimitOrd(([U@Class.Expression]∩On))))`
+- **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶isNonemptyLimitOrd((U∩ON))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶isNonemptyLimitOrd(([U@Class.Expression]∩ON))))`
 - **Proof Term:** `PForaR_prf (...)  (10420 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_disj_elim, axm_equal_elements, axm_prop_ex_falso`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class`
@@ -673,32 +673,32 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.161 `thm_von_neumann_stage_sub_universe` — The limit stage at the ordinal trace lies inside a transitive class containing the earlier stages (Theorem)
 
 - **Identifier:** `thm_von_neumann_stage_sub_universe` (entry `3.161`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(V:Class)∀(U:Class)((VStageLaws(V)∧(Tr(U)∧(NonemptyLimitOrd((U∩On))∧MapsInto(V,(U∩On),U))))⟶(V((U∩On))⊆U)))`
-- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(Tr([U@Class.Expression])∧(NonemptyLimitOrd(([U@Class.Expression]∩On))∧MapsInto([V@Class.Expression],([U@Class.Expression]∩On),[U@Class.Expression]))))⟶([V@Class.Expression](([U@Class.Expression]∩On))⊆[U@Class.Expression])))`
+- **Formula (Unicode):** `(∀(V:Class)∀(U:Class)((isVStageSequence(V)∧(isTransClass(U)∧(isNonemptyLimitOrd((U∩ON))∧MapsInto(V,(U∩ON),U))))⟶(V((U∩ON))⊆U)))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((isVStageSequence([V@Class.Expression])∧(isTransClass([U@Class.Expression])∧(isNonemptyLimitOrd(([U@Class.Expression]∩ON))∧MapsInto([V@Class.Expression],([U@Class.Expression]∩ON),[U@Class.Expression]))))⟶([V@Class.Expression](([U@Class.Expression]∩ON))⊆[U@Class.Expression])))`
 - **Proof Term:** `PMP_prf (..., ...)  (1043 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_successor, def_limit_ordinal, def_nonempty_limit_ordinal_class, def_ordinal_class, def_transitive_class, def_binary_union, def_singleton_set, def_maps_into`
 - **Kernel Prf Nodes:** `1043 (expanded: 56889)`
-- **Kernel Note:** The limit clause gives V(U ∩ On) = ⋃{V(B) | B ∈ U ∩ On}. Each V(B) is in U, and U is transitive, so V(U ∩ On) ⊆ U.
+- **Kernel Note:** The limit clause gives V(U ∩ ON) = ⋃{V(B) | B ∈ U ∩ ON}. Each V(B) is in U, and U is transitive, so V(U ∩ ON) ⊆ U.
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_sub_universe.html](../MKTD1/theorems/thm_von_neumann_stage_sub_universe.html)
 
 ### 3.162 `thm_universe_sub_von_neumann_stage` — Stage and rank bounds put every member of a class in its limit stage (Theorem)
 
 - **Identifier:** `thm_universe_sub_von_neumann_stage` (entry `3.162`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(V:Class)∀(R:Class)∀(U:Class)((VStageLaws(V)∧(SetRankLaws(R,V)∧(NonemptyLimitOrd((U∩On))∧(MapsInto(V,(U∩On),U)∧MapsInto(R,U,U)))))⟶(U⊆V((U∩On)))))`
-- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((VStageLaws([V@Class.Expression])∧(SetRankLaws([R@Class.Expression],[V@Class.Expression])∧(NonemptyLimitOrd(([U@Class.Expression]∩On))∧(MapsInto([V@Class.Expression],([U@Class.Expression]∩On),[U@Class.Expression])∧MapsInto([R@Class.Expression],[U@Class.Expression],[U@Class.Expression])))))⟶([U@Class.Expression]⊆[V@Class.Expression](([U@Class.Expression]∩On)))))`
+- **Formula (Unicode):** `(∀(V:Class)∀(R:Class)∀(U:Class)((isVStageSequence(V)∧(SetRankLaws(R,V)∧(isNonemptyLimitOrd((U∩ON))∧(MapsInto(V,(U∩ON),U)∧MapsInto(R,U,U)))))⟶(U⊆V((U∩ON)))))`
+- **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((isVStageSequence([V@Class.Expression])∧(SetRankLaws([R@Class.Expression],[V@Class.Expression])∧(isNonemptyLimitOrd(([U@Class.Expression]∩ON))∧(MapsInto([V@Class.Expression],([U@Class.Expression]∩ON),[U@Class.Expression])∧MapsInto([R@Class.Expression],[U@Class.Expression],[U@Class.Expression])))))⟶([U@Class.Expression]⊆[V@Class.Expression](([U@Class.Expression]∩ON)))))`
 - **Proof Term:** `PMP_prf (..., ...)  (2483 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_is_set, def_subclass, def_class_eq, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_binary_intersection, def_nonempty_limit_ordinal_class, def_limit_ordinal, def_von_neumann_stage_laws, def_ordinal_class, def_transitive_class, def_maps_into`
 - **Kernel Prf Nodes:** `2483 (expanded: 4341174)`
-- **Kernel Note:** Every a ∈ U has its rank R(a) in U ∩ On, so R(a) ∪ {R(a)} ∈ U ∩ On (a limit ordinal), and a ∈ V(R(a) ∪ {R(a)}) ⊆ V(U ∩ On). Hence U ⊆ V(U ∩ On).
+- **Kernel Note:** Every a ∈ U has its rank R(a) in U ∩ ON, so R(a) ∪ {R(a)} ∈ U ∩ ON (a limit ordinal), and a ∈ V(R(a) ∪ {R(a)}) ⊆ V(U ∩ ON). Hence U ⊆ V(U ∩ ON).
 - **Standalone Certificate:** [proofs/thm_universe_sub_von_neumann_stage.html](../MKTD1/theorems/thm_universe_sub_von_neumann_stage.html)
 
 ### 3.163 `thm_universe_eq_von_neumann_stage_inter_on` — A class-universe with stage and rank bounds equals the canonical stage at its ordinal trace (Theorem)
 
 - **Identifier:** `thm_universe_eq_von_neumann_stage_inter_on` (entry `3.163`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(U:Class)((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧((U class-universe)∧(MapsInto(VStageGraph,(U∩On),U)∧MapsInto(SetRankGraph,U,U)))))⟶(NonemptyLimitOrd((U∩On))∧(U=VStageGraph((U∩On))))))`
-- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((VStageLaws(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧(([U@Class.Expression] class-universe)∧(MapsInto(VStageGraph,([U@Class.Expression]∩On),[U@Class.Expression])∧MapsInto(SetRankGraph,[U@Class.Expression],[U@Class.Expression])))))⟶(NonemptyLimitOrd(([U@Class.Expression]∩On))∧([U@Class.Expression]=VStageGraph(([U@Class.Expression]∩On))))))`
+- **Formula (Unicode):** `(∀(U:Class)((isVStageSequence(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧((U class-universe)∧(MapsInto(VStageGraph,(U∩ON),U)∧MapsInto(SetRankGraph,U,U)))))⟶(isNonemptyLimitOrd((U∩ON))∧(U=VStageGraph((U∩ON))))))`
+- **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((isVStageSequence(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧(([U@Class.Expression] class-universe)∧(MapsInto(VStageGraph,([U@Class.Expression]∩ON),[U@Class.Expression])∧MapsInto(SetRankGraph,[U@Class.Expression],[U@Class.Expression])))))⟶(isNonemptyLimitOrd(([U@Class.Expression]∩ON))∧([U@Class.Expression]=VStageGraph(([U@Class.Expression]∩ON))))))`
 - **Proof Term:** `PMP_prf (..., ...)  (3662 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_disj_elim, axm_equal_elements, axm_prop_ex_falso, axm_prop_excluded_middle, axm_prop_neg_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_set_rank_laws, def_von_neumann_stage_laws, def_maps_into`
@@ -733,13 +733,13 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.166 `def_transfinite_approximation` — Transfinite recursion approximation predicate on ordinal domains (Definition)
 
 - **Identifier:** `def_transfinite_approximation` (entry `3.166`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)(TransfiniteApprox(G,g)⟷((g function)∧((Dom(g)∈On)∧RecursionLaw(g,G,Dom(g))))))`
-- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟷(([g@Class.Expression] function)∧((Dom([g@Class.Expression])∈On)∧RecursionLaw([g@Class.Expression],[G@Class.Expression],Dom([g@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)(TransfiniteApprox(G,g)⟷((g function)∧((Dom(g)∈ON)∧RecursionLaw(g,G,Dom(g))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟷(([g@Class.Expression] function)∧((Dom([g@Class.Expression])∈ON)∧RecursionLaw([g@Class.Expression],[G@Class.Expression],Dom([g@Class.Expression]))))))`
 - **Proof Term:** `PKernelDef_prf ("def_transfinite_approximation")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_transfinite_approximation (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Conservative definition (def_transfinite_approximation, PKernelDef_prf): TransfiniteApprox(G, g) holds iff g is a set-sized function whose domain Dom(g) belongs to On and for all B in Dom(g) and X = Restrict(g, B), valOf(g, B) = valOf(G, X).
+- **Kernel Note:** Conservative definition (def_transfinite_approximation, PKernelDef_prf): TransfiniteApprox(G, g) holds iff g is a set-sized function whose domain Dom(g) belongs to ON and for all B in Dom(g) and X = Restrict(g, B), valOf(g, B) = valOf(G, X).
 - **Standalone Certificate:** [proofs/def_transfinite_approximation.html](../MKTD1/definitions/def_transfinite_approximation.html)
 
 ### 3.167 `def_approximation_on` — Recursion approximation with a given domain (Definition)
@@ -754,16 +754,16 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Conservative definition (def_approximation_on, PKernelDef_prf): ApproxOn(G, f, A) holds iff TransfiniteApprox(G, f) and Dom(f) = A, that is, f is a G-approximation with domain A. Used in thm_limit_recursion_approximation, thm_ordinal_recursion_approximation and the gluing lemma instead of writing the conjunction out.
 - **Standalone Certificate:** [proofs/def_approximation_on.html](../MKTD1/definitions/def_approximation_on.html)
 
-### 3.168 `def_recursion_solution` — Global ordinal recursion solution on On (Definition)
+### 3.168 `def_recursion_solution` — Global ordinal recursion solution on ON (Definition)
 
 - **Identifier:** `def_recursion_solution` (entry `3.168`, kind: `Definition`, status: `Definitional (Kernel AST)`)
-- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)(RecSolution(G,F)⟷(((F class-function)∧(Dom(F)=On))∧RecursionLaw(F,G,On))))`
-- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])(RecSolution([G@Class.Expression],[F@Class.Expression])⟷((([F@Class.Expression] class-function)∧(Dom([F@Class.Expression])=On))∧RecursionLaw([F@Class.Expression],[G@Class.Expression],On))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)(RecSolution(G,F)⟷(((F class-function)∧(Dom(F)=ON))∧RecursionLaw(F,G,ON))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])(RecSolution([G@Class.Expression],[F@Class.Expression])⟷((([F@Class.Expression] class-function)∧(Dom([F@Class.Expression])=ON))∧RecursionLaw([F@Class.Expression],[G@Class.Expression],ON))))`
 - **Proof Term:** `PKernelDef_prf ("def_recursion_solution")  (1 kernel proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_recursion_solution (this entry)`
 - **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Conservative definition (def_recursion_solution, PKernelDef_prf): RecSolution(G, F) holds iff F is a class-function with Dom(F) = On satisfying RecursionLaw(F, G, On). Used with at-most-one in thm_recursion_graph_unique and with exists-unique in thm_transfinite_recursion.
+- **Kernel Note:** Conservative definition (def_recursion_solution, PKernelDef_prf): RecSolution(G, F) holds iff F is a class-function with Dom(F) = ON satisfying RecursionLaw(F, G, ON). Used with at-most-one in thm_recursion_graph_unique and with exists-unique in thm_transfinite_recursion.
 - **Standalone Certificate:** [proofs/def_recursion_solution.html](../MKTD1/definitions/def_recursion_solution.html)
 
 ### 3.169 `def_graph_agreement` — Graph membership equivalence under value agreement (Definition)
@@ -778,7 +778,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Kernel Note:** Conservative definition (def_graph_agreement, PKernelDef_prf): GraphAgree(G, H) holds iff G(pr1(z)) = H(pr1(z)) implies (z in G <-> z in H) for every z. Used in thm_class_function_agreement, thm_transfinite_approx_coherence and thm_transfinite_recursion_uniqueness.
 - **Standalone Certificate:** [proofs/def_graph_agreement.html](../MKTD1/definitions/def_graph_agreement.html)
 
-### 3.170 `def_transfinite_recursion_graph` — Canonical transfinite recursion class-function graph on On (Definition)
+### 3.170 `def_transfinite_recursion_graph` — Canonical transfinite recursion class-function graph on ON (Definition)
 
 - **Identifier:** `def_transfinite_recursion_graph` (entry `3.170`, kind: `Definition`, status: `Definitional (Kernel AST)`)
 - **Formula (Unicode):** `(∀(G:Class)(TransfiniteRec(G)=⋃{g|TransfiniteApprox(G,g)}))`
@@ -817,25 +817,25 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.173 `thm_transfinite_recursion_equation` — Recursion approximations are sets and supply the global recursion equation (Theorem)
 
 - **Identifier:** `thm_transfinite_recursion_equation` (entry `3.173`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(F:Class)∀(A:Class)((TransfiniteApprox(G,g)⟶((g set)∧(g⊆TransfiniteRec(G))))∧(((∀(B∈On)(∃(h:Class)(TransfiniteApprox(G,h)∧((B∈Dom(h))∧((F(B)=h(B))∧(Restrict(F,B)=Restrict(h,B)))))))∧(A∈On))⟶(F(A)=G(Restrict(F,A))))))`
-- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟶(([g@Class.Expression] set)∧([g@Class.Expression]⊆TransfiniteRec([G@Class.Expression]))))∧(((∀(B∈On)(∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(([B@Class.Expression]∈Dom([h@Class.Expression]))∧(([F@Class.Expression]([B@Class.Expression])=[h@Class.Expression]([B@Class.Expression]))∧(Restrict([F@Class.Expression],[B@Class.Expression])=Restrict([h@Class.Expression],[B@Class.Expression])))))))∧([A@Class.Expression]∈On))⟶([F@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([F@Class.Expression],[A@Class.Expression]))))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(F:Class)∀(A:Class)((TransfiniteApprox(G,g)⟶((g set)∧(g⊆TransfiniteRec(G))))∧(((∀(B∈ON)(∃(h:Class)(TransfiniteApprox(G,h)∧((B∈Dom(h))∧((F(B)=h(B))∧(Restrict(F,B)=Restrict(h,B)))))))∧(A∈ON))⟶(F(A)=G(Restrict(F,A))))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟶(([g@Class.Expression] set)∧([g@Class.Expression]⊆TransfiniteRec([G@Class.Expression]))))∧(((∀(B∈ON)(∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(([B@Class.Expression]∈Dom([h@Class.Expression]))∧(([F@Class.Expression]([B@Class.Expression])=[h@Class.Expression]([B@Class.Expression]))∧(Restrict([F@Class.Expression],[B@Class.Expression])=Restrict([h@Class.Expression],[B@Class.Expression])))))))∧([A@Class.Expression]∈ON))⟶([F@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([F@Class.Expression],[A@Class.Expression]))))))`
 - **Proof Term:** `PForaR_prf (...)  (1027 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_recursion_law, def_transfinite_approximation, def_set_function, def_is_set, def_unary_union, def_class_eq, def_subclass, def_transfinite_recursion_graph`
 - **Kernel Prf Nodes:** `1027 (expanded: 2463)`
-- **Kernel Note:** Every G-approximation g is a set and a subclass of TransfiniteRec(G) = ⋃{g | TransfiniteApprox(G, g)}. If every ordinal B has an approximation h with B ∈ Dom(h) that agrees with F at B and below B, then F(A) = G(Restrict(F, A)) for every A ∈ On.
+- **Kernel Note:** Every G-approximation g is a set and a subclass of TransfiniteRec(G) = ⋃{g | TransfiniteApprox(G, g)}. If every ordinal B has an approximation h with B ∈ Dom(h) that agrees with F at B and below B, then F(A) = G(Restrict(F, A)) for every A ∈ ON.
 - **Standalone Certificate:** [proofs/thm_transfinite_recursion_equation.html](../MKTD1/theorems/thm_transfinite_recursion_equation.html)
 
 ### 3.174 `thm_transfinite_recursion_uniqueness` — Uniqueness of the transfinite recursion class-function (Theorem)
 
 - **Identifier:** `thm_transfinite_recursion_uniqueness` (entry `3.174`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)∀(A:Class)(((RecursionLaw(F,G,On)∧RecursionLaw(H,G,On))∧(GraphAgree(F,H)∧(A∈On)))⟶((Restrict(F,A)=Restrict(H,A))∧(F(A)=H(A)))))`
-- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(((RecursionLaw([F@Class.Expression],[G@Class.Expression],On)∧RecursionLaw([H@Class.Expression],[G@Class.Expression],On))∧(GraphAgree([F@Class.Expression],[H@Class.Expression])∧([A@Class.Expression]∈On)))⟶((Restrict([F@Class.Expression],[A@Class.Expression])=Restrict([H@Class.Expression],[A@Class.Expression]))∧([F@Class.Expression]([A@Class.Expression])=[H@Class.Expression]([A@Class.Expression])))))`
+- **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)∀(A:Class)(((RecursionLaw(F,G,ON)∧RecursionLaw(H,G,ON))∧(GraphAgree(F,H)∧(A∈ON)))⟶((Restrict(F,A)=Restrict(H,A))∧(F(A)=H(A)))))`
+- **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(((RecursionLaw([F@Class.Expression],[G@Class.Expression],ON)∧RecursionLaw([H@Class.Expression],[G@Class.Expression],ON))∧(GraphAgree([F@Class.Expression],[H@Class.Expression])∧([A@Class.Expression]∈ON)))⟶((Restrict([F@Class.Expression],[A@Class.Expression])=Restrict([H@Class.Expression],[A@Class.Expression]))∧([F@Class.Expression]([A@Class.Expression])=[H@Class.Expression]([A@Class.Expression])))))`
 - **Proof Term:** `PMP_prf (..., ...)  (20100 kernel proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_domain_restriction, def_recursion_law, def_graph_agreement`
 - **Kernel Prf Nodes:** `20100 (expanded: 30158)`
-- **Kernel Note:** Proved by ∈-induction (EpsIndAx) on the ordinals at which F and H agree: On is transitive, so agreement below A gives Restrict(F, A) = Restrict(H, A), and then F(A) = H(A).
+- **Kernel Note:** Proved by ∈-induction (EpsIndAx) on the ordinals at which F and H agree: ON is transitive, so agreement below A gives Restrict(F, A) = Restrict(H, A), and then F(A) = H(A).
 - **Standalone Certificate:** [proofs/thm_transfinite_recursion_uniqueness.html](../MKTD1/theorems/thm_transfinite_recursion_uniqueness.html)
 
 ### 3.175 `thm_von_neumann_hierarchy_by_transfinite_recursion` — Base value and unfolding of the von Neumann step generator (Theorem)

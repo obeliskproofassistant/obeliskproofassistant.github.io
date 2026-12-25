@@ -439,7 +439,7 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **ASCII**: `omega`
 - **Category**: Operator / Connective / Constant
 - **Reference Page**: `symbols/omega-const.html`
-- **Definition**: [Defined Constant] Formal Definition (def_inductive_class): Smallest successor-inductive ordinal and ⊆-minimal successor-inductive class: ∀(x:Class)((x∈ω) ⟷ (∀(Q:Class)(Ind(Q) → (x∈Q)))).
+- **Definition**: [Defined Constant] Formal Definition (def_inductive_class): Smallest successor-inductive ordinal and ⊆-minimal successor-inductive class: ∀(x:Class)((x∈ω) ⟷ (∀(Q:Class)(isIndClass(Q) → (x∈Q)))).
 
 ### 74. `¬` (Logical negation connective)
 - **ASCII**: `~`
@@ -549,11 +549,11 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `symbols/class-type.html`
 - **Definition**: [Primitive Default Type / Conglomerate] Natural-Language Definition: The default object type of all classes (both sets and proper classes); in conglomerate semantics, the constant-true predicate λ(C:Class).⊤.
 
-### 92. `Set` (Is a set unary predicate symbol)
-- **ASCII**: `Set`
+### 92. `isSet` (Is a set unary predicate symbol)
+- **ASCII**: `isSet`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/set-pred.html`
-- **Definition**: [Defined Predicate / Restricted Domain] Formal Definition (def_is_set): Denotes sethood (X set) ⟷ ∃(Y:Class)(X ∈ Y); note that variables in binders always use the default type Class, never Set.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Is a set unary predicate symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 93. `set` (Is a set unary predicate symbol)
 - **ASCII**: `set`
@@ -567,23 +567,23 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `symbols/proper-pred.html`
 - **Definition**: [Defined Predicate] Formal Definition (def_is_proper_class): ∀(K:Class)((K proper) ⟷ (¬(K set))) — a class is a proper class iff it is not a set.
 
-### 95. `Tr` (Transitivity unary predicate symbol)
-- **ASCII**: `Tr`
+### 95. `isTransClass` (Transitivity unary predicate symbol)
+- **ASCII**: `isTransClass`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/trans-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_transitive_class): Transitive class predicate: ∀(X:Class)(Tr(X) ⟷ (∀(y:Class)((y∈X) → (y ⊆ X)))).
+- **Definition**: [Defined Predicate] Formal Definition (def_transitive_class): Transitive class predicate: ∀(X:Class)(isTransClass(X) ⟷ (∀(y:Class)((y∈X) → (y ⊆ X)))).
 
-### 96. `Ord` (Ordinality unary predicate symbol)
-- **ASCII**: `Ord`
+### 96. `isOrdClass` (Ordinality unary predicate symbol)
+- **ASCII**: `isOrdClass`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ord-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_ordinal_class): Ordinal class predicate: ∀(X:Class)(Ord(X) ⟷ (Tr(X) ∧ (∀(y:Class)((y∈X) → Tr(y))))).
+- **Definition**: [Defined Predicate] Formal Definition (def_ordinal_class): Ordinal class predicate: ∀(X:Class)(isOrdClass(X) ⟷ (isTransClass(X) ∧ (∀(y:Class)((y∈X) → isTransClass(y))))).
 
-### 97. `On` (Class of all ordinal sets On constant)
-- **ASCII**: `On`
+### 97. `ON` (Class of all ordinal sets ON constant)
+- **ASCII**: `ON`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/on-const.html`
-- **Definition**: [Defined Constant] Formal Definition (def_class_of_ordinals): Class of all ordinal sets: On = {x | Ord(x)}.
+- **Definition**: [Defined Constant] Formal Definition (def_class_of_ordinals): Class of all ordinal sets: ON = {x | isOrdClass(x)}.
 
 ### 98. `Dom` (Domain unary functional symbol)
 - **ASCII**: `Dom`
@@ -649,55 +649,55 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **ASCII**: `concentrated set values`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/concentrated-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "concentrated set values")] Formal Definition (def_has_concentrated_values): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) ⟶ ({y | (x,y) ∈ F} singleton))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isConcentrated")] Formal Definition (def_has_concentrated_values): Single indivisible multi-word predicate symbol: ∀(F:Class)((F concentrated set values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) set)) ⟶ ({y | (x,y) ∈ F} singleton))).
 
 ### 109. `flat proper values` (Has flat proper values unary multi-word predicate symbol)
 - **ASCII**: `flat proper values`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/flat-pred.html`
-- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "flat proper values")] Formal Definition (def_flat_values): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) ⟶ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
+- **Definition**: [Defined Multi-Word Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isFlat")] Formal Definition (def_flat_values): Single indivisible multi-word predicate symbol: ∀(F:Class)((F flat proper values) ⟷ ∀(x:Class)(((x ∈ Dom(F)) ∧ (F(x) proper)) ⟶ ∀(y:Class)(((x,y) ∈ F) ⟷ (y ∈ F(x))))).
 
 ### 110. `family` (Is a family unary predicate symbol)
 - **ASCII**: `family`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (def_family): Set-and-class-valued family defined via the two multi-word predicate symbols: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isFamily")] Formal Definition (def_family): Set-and-class-valued family defined via the two multi-word predicate symbols: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
 ### 111. `Family` (Family predicate / sort)
 - **ASCII**: `Family`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/family-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "family")] Formal Definition (def_family): Set-and-class-valued family: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isFamily")] Formal Definition (def_family): Set-and-class-valued family: ∀(F:Class)((F family) ⟷ ((F concentrated set values) ∧ (F flat proper values))).
 
 ### 112. `class-function` (Is a class-function unary predicate symbol)
 - **ASCII**: `class-function`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "class-function")] Formal Definition (def_class_function): ∀(F:Class)((F class-function) ⟷ ((F family) ∧ (F set-valued))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isClassFunction")] Formal Definition (def_class_function): ∀(F:Class)((F class-function) ⟷ ((F family) ∧ (F set-valued))).
 
 ### 113. `injective` (Is injective unary predicate symbol)
 - **ASCII**: `injective`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/injective-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "injective")] Formal Definition (def_injective): ∀(F:Class)((F injective) ⟷ ∀(y:Class)!(x:Class)((x ∈ Dom(F)) ∧ (F(x) = y))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isInjective")] Formal Definition (def_injective): ∀(F:Class)((F injective) ⟷ ∀(y:Class)!(x:Class)((x ∈ Dom(F)) ∧ (F(x) = y))).
 
 ### 114. `class-injection` (Is a class-injection unary predicate symbol)
 - **ASCII**: `class-injection`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-injection-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "class-injection")] Formal Definition (def_class_injection): ∀(F:Class)((F class-injection) ⟷ ((F class-function) ∧ (F injective))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isClassInjection")] Formal Definition (def_class_injection): ∀(F:Class)((F class-injection) ⟷ ((F class-function) ∧ (F injective))).
 
 ### 115. `function` (Is a set-sized function unary predicate symbol)
 - **ASCII**: `function`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (def_set_function): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
+- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "isFunc")] Formal Definition (def_set_function): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
 
-### 116. `Func` (Function predicate / sort)
-- **ASCII**: `Func`
+### 116. `isFunc` (Function predicate / sort)
+- **ASCII**: `isFunc`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/func-pred.html`
-- **Definition**: [Defined Unary Postfix Predicate Symbol / Sort (Syntactic Type: Class.Expression → Fm, AST Constructor: TpSymbol "function")] Formal Definition (def_set_function): Set-sized function: ∀(f:Class)((f function) ⟷ ((f class-function) ∧ (f set))).
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Function predicate / sort &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 117. `semi-singleton` (Has at most one element unary predicate symbol)
 - **ASCII**: `semi-singleton`
@@ -711,26 +711,26 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `symbols/sss-pred.html`
 - **Definition**: [Defined Relation] Formal Definition (def_semi_singleton_subclass): Semi-singleton subclass relation: (s sss A) ⟷ ((s semi-singleton) ∧ (s ⊆ A)).
 
-### 119. `Hereditary` (Is hereditary unary predicate symbol)
-- **ASCII**: `Hereditary`
+### 119. `isHereditary` (Is hereditary unary predicate symbol)
+- **ASCII**: `isHereditary`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/hereditary-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_hereditary_class): Subclass-closed class: Hereditary(U) ⟷ ∀(x∈U)((𝒫(x) ∩ 𝒱) ⊆ U).
+- **Definition**: [Defined Predicate] Formal Definition (def_hereditary_class): Subclass-closed class: isHereditary(U) ⟷ ∀(x∈U)((𝒫(x) ∩ 𝒱) ⊆ U).
 
-### 120. `Powerful` (Is powerful unary predicate symbol)
-- **ASCII**: `Powerful`
+### 120. `isPowerful` (Is powerful unary predicate symbol)
+- **ASCII**: `isPowerful`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/powerful-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_powerful_class): Power-set-closed class: Powerful(U) ⟷ ∀(x∈U)(𝒫(x) ∈ U).
+- **Definition**: [Defined Predicate] Formal Definition (def_powerful_class): Power-set-closed class: isPowerful(U) ⟷ ∀(x∈U)(𝒫(x) ∈ U).
 
-### 121. `Pairful` (Is pairful unary predicate symbol)
-- **ASCII**: `Pairful`
+### 121. `isPairful` (Is pairful unary predicate symbol)
+- **ASCII**: `isPairful`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/pairful-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_pairful_class): Unordered-pair-closed class: Pairful(U) ⟷ ∀(x∈U)∀(y∈U)({x,y} ∈ U).
+- **Definition**: [Defined Predicate] Formal Definition (def_pairful_class): Unordered-pair-closed class: isPairful(U) ⟷ ∀(x∈U)∀(y∈U)({x,y} ∈ U).
 
-### 122. `Tight` (Is tight unary predicate symbol)
-- **ASCII**: `Tight`
+### 122. `isTight` (Is tight unary predicate symbol)
+- **ASCII**: `isTight`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/tight-pred.html`
 - **Definition**: For each subclass B of U, B belongs to U exactly when B is strictly smaller than U. See def_tight_class.
@@ -795,11 +795,11 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `symbols/m-type-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: M-type of coinductive polynomial trees &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 133. `PureGraph` (Pure graph predicate PureGraph(G): every member is an ordered pair of sets)
-- **ASCII**: `PureGraph`
+### 133. `isPureGraph` (Pure graph predicate isPureGraph(G): every member is an ordered pair of sets)
+- **ASCII**: `isPureGraph`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_pure_graph.html`
-- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Pure graph predicate PureGraph(G): every member is an ordered pair of sets &mdash; formally specified at MKTD1_entries.htmldefinitions/def_pure_graph.html.
+- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Pure graph predicate isPureGraph(G): every member is an ordered pair of sets &mdash; formally specified at MKTD1_entries.htmldefinitions/def_pure_graph.html.
 
 ### 134. `MPaths` (Class MPaths of finite address codes of M-type trees)
 - **ASCII**: `MPaths`
@@ -825,23 +825,23 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `symbols/w-type-op.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: W-type WType(B) of well-founded trees &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 138. `NatModel` (Set-theoretic model of natural numbers unary predicate symbol (NatModel))
-- **ASCII**: `NatModel`
+### 138. `isNatModel` (Set-theoretic model of natural numbers unary predicate symbol (isNatModel))
+- **ASCII**: `isNatModel`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/nat-model-pred.html`
-- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic model of natural numbers unary predicate symbol (NatModel) &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Set-theoretic model of natural numbers unary predicate symbol (isNatModel) &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 139. `Ind` (Is successor-inductive (Peano-inductive) unary predicate symbol)
-- **ASCII**: `Ind`
+### 139. `isIndClass` (Is successor-inductive (Peano-inductive) unary predicate symbol)
+- **ASCII**: `isIndClass`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/ind-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_inductive_class): Narrowest Peano successor-inductive class predicate: ∀(X:Class)(Ind(X) ⟷ ((∅∈X) ∧ (∀(a:Class)((a∈X) → ((a∪{a})∈X))))).
+- **Definition**: [Defined Predicate] Formal Definition (def_inductive_class): Narrowest Peano successor-inductive class predicate: ∀(X:Class)(isIndClass(X) ⟷ ((∅∈X) ∧ (∀(a:Class)((a∈X) → ((a∪{a})∈X))))).
 
-### 140. `Card` (Is a cardinal unary predicate symbol)
-- **ASCII**: `Card`
+### 140. `isCard` (Is a cardinal unary predicate symbol)
+- **ASCII**: `isCard`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/card-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_is_cardinal): Initial-ordinal cardinal predicate: Card(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈On) ∧ (C ≼ w)} (def_cardinality).
+- **Definition**: [Defined Predicate] Formal Definition (def_is_cardinal): Initial-ordinal cardinal predicate: isCard(K) ⟷ ∃(C:Class)(|C| = K) where |C| = ⋂{w | (w∈ON) ∧ (C ≼ w)} (def_cardinality).
 
 ### 141. `class-preuniverse` (Class satisfying the five preuniverse closure conditions)
 - **ASCII**: `class-preuniverse`
@@ -861,14 +861,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `symbols/universe-pred.html`
 - **Definition**: The conjunction of class-universe and sethood is defined in def_universe.
 
-### 144. `LimitOrd` (Successor-closed ordinal class)
-- **ASCII**: `LimitOrd`
+### 144. `isLimitOrd` (Successor-closed ordinal class)
+- **ASCII**: `isLimitOrd`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/limit-ord-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Successor-closed ordinal class &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 145. `NonemptyLimitOrd` (Nonempty successor-closed ordinal class)
-- **ASCII**: `NonemptyLimitOrd`
+### 145. `isNonemptyLimitOrd` (Nonempty successor-closed ordinal class)
+- **ASCII**: `isNonemptyLimitOrd`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_nonempty_limit_ordinal_class.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Nonempty successor-closed ordinal class &mdash; formally specified at MKTD1_entries.htmldefinitions/def_nonempty_limit_ordinal_class.html.
@@ -879,8 +879,8 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `definitions/def_tagged_element.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Tagged element at a coordinate &mdash; formally specified at MKTD1_entries.htmldefinitions/def_tagged_element.html.
 
-### 147. `ClassList` (Finite marker list of classes)
-- **ASCII**: `ClassList`
+### 147. `isClassList` (Finite marker list of classes)
+- **ASCII**: `isClassList`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_class_lists.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Finite marker list of classes &mdash; formally specified at MKTD1_entries.htmldefinitions/def_class_lists.html.
@@ -963,8 +963,8 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `definitions/def_successor_cardinal.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The successor cardinal of a class: the ordinals that inject into it &mdash; formally specified at MKTD1_entries.htmldefinitions/def_successor_cardinal.html.
 
-### 161. `LimitCard` (A limit cardinal: a nonempty cardinal that is not a successor cardinal)
-- **ASCII**: `LimitCard`
+### 161. `isLimitCard` (A limit cardinal: a nonempty cardinal that is not a successor cardinal)
+- **ASCII**: `isLimitCard`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_limit_cardinal.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: A limit cardinal: a nonempty cardinal that is not a successor cardinal &mdash; formally specified at MKTD1_entries.htmldefinitions/def_limit_cardinal.html.
@@ -975,14 +975,14 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `definitions/def_functions_class.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: The class of functions from a class X to a class A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_functions_class.html.
 
-### 163. `IndexedUnionClosed` (Indexed-union closure unary predicate symbol)
-- **ASCII**: `IndexedUnionClosed`
+### 163. `isIndexedUnionClosed` (Indexed-union closure unary predicate symbol)
+- **ASCII**: `isIndexedUnionClosed`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/indexed-union-closed-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Indexed-union closure unary predicate symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 164. `VStageLaws` (Von Neumann cumulative hierarchy recursion laws predicate symbol)
-- **ASCII**: `VStageLaws`
+### 164. `isVStageSequence` (Von Neumann cumulative hierarchy recursion laws predicate symbol)
+- **ASCII**: `isVStageSequence`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/v-stage-laws-pred.html`
 - **Definition**: [Primitive / Structural Kernel Symbol] Natural-Language Definition: Von Neumann cumulative hierarchy recursion laws predicate symbol &mdash; see linked Symbol Page for full typing rules and formal semantics.
@@ -1023,11 +1023,11 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `definitions/def_total_on.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: TotalOn(f, A): f has a pair (x, y) for every x in A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_total_on.html.
 
-### 171. `SingleValued` (SingleValued(f): f has at most one pair (x, y) for each x)
-- **ASCII**: `SingleValued`
+### 171. `isSingleValued` (isSingleValued(f): f has at most one pair (x, y) for each x)
+- **ASCII**: `isSingleValued`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_single_valued.html`
-- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: SingleValued(f): f has at most one pair (x, y) for each x &mdash; formally specified at MKTD1_entries.htmldefinitions/def_single_valued.html.
+- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: isSingleValued(f): f has at most one pair (x, y) for each x &mdash; formally specified at MKTD1_entries.htmldefinitions/def_single_valued.html.
 
 ### 172. `MapsInto` (MapsInto(F, A, U): F(x) is in U for every x in A)
 - **ASCII**: `MapsInto`
@@ -1077,11 +1077,11 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `definitions/def_approximation_on.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: ApproxOn(G, f, A): f is a G-approximation with domain A &mdash; formally specified at MKTD1_entries.htmldefinitions/def_approximation_on.html.
 
-### 180. `RecSolution` (RecSolution(G, F): F is a global G-recursion class-function on On)
+### 180. `RecSolution` (RecSolution(G, F): F is a global G-recursion class-function on ON)
 - **ASCII**: `RecSolution`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_recursion_solution.html`
-- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: RecSolution(G, F): F is a global G-recursion class-function on On &mdash; formally specified at MKTD1_entries.htmldefinitions/def_recursion_solution.html.
+- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: RecSolution(G, F): F is a global G-recursion class-function on ON &mdash; formally specified at MKTD1_entries.htmldefinitions/def_recursion_solution.html.
 
 ### 181. `MCoalgHom` (MCoalgHom(B, X, a, s, h): h is a coalgebra homomorphism from (X, a, s) into MType(B))
 - **ASCII**: `MCoalgHom`
@@ -1095,23 +1095,23 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `definitions/def_w_algebra_hom.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: WAlgHom(B, X, a, h): h is an algebra homomorphism from WType(B) to (X, a) &mdash; formally specified at MKTD1_entries.htmldefinitions/def_w_algebra_hom.html.
 
-### 183. `AlephSequence` (AlephSequence(A): A(b) is the b-th infinite cardinal for every ordinal b)
-- **ASCII**: `AlephSequence`
+### 183. `isAlephSequence` (isAlephSequence(A): A(b) is the b-th infinite cardinal for every ordinal b)
+- **ASCII**: `isAlephSequence`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_aleph_sequence.html`
-- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: AlephSequence(A): A(b) is the b-th infinite cardinal for every ordinal b &mdash; formally specified at MKTD1_entries.htmldefinitions/def_aleph_sequence.html.
+- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: isAlephSequence(A): A(b) is the b-th infinite cardinal for every ordinal b &mdash; formally specified at MKTD1_entries.htmldefinitions/def_aleph_sequence.html.
 
-### 184. `Inaccessible` (Inaccessible(k): k is a strongly inaccessible cardinal)
-- **ASCII**: `Inaccessible`
+### 184. `isInaccessible` (isInaccessible(k): k is a strongly inaccessible cardinal)
+- **ASCII**: `isInaccessible`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_inaccessible.html`
-- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: Inaccessible(k): k is a strongly inaccessible cardinal &mdash; formally specified at MKTD1_entries.htmldefinitions/def_inaccessible.html.
+- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: isInaccessible(k): k is a strongly inaccessible cardinal &mdash; formally specified at MKTD1_entries.htmldefinitions/def_inaccessible.html.
 
-### 185. `NameClosed` (NameClosed(N): N contains the empty name and is closed under adding a character of 8 bits)
-- **ASCII**: `NameClosed`
+### 185. `isNameClosed` (isNameClosed(N): N contains the empty name and is closed under adding a character of 8 bits)
+- **ASCII**: `isNameClosed`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_name_closed.html`
-- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: NameClosed(N): N contains the empty name and is closed under adding a character of 8 bits &mdash; formally specified at MKTD1_entries.htmldefinitions/def_name_closed.html.
+- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: isNameClosed(N): N contains the empty name and is closed under adding a character of 8 bits &mdash; formally specified at MKTD1_entries.htmldefinitions/def_name_closed.html.
 
 ### 186. `NameCodes` (NameCodes: the lists of bits of names)
 - **ASCII**: `NameCodes`
@@ -1173,11 +1173,11 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **Reference Page**: `definitions/def_substitution_pairs.html`
 - **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: SubstitutionPairs(x, s): the pairs (c, d) where d is c with s put for the name x &mdash; formally specified at MKTD1_entries.htmldefinitions/def_substitution_pairs.html.
 
-### 196. `ContextClosed` (ContextClosed(R): R contains the empty list and is closed under adding the code of a formula)
-- **ASCII**: `ContextClosed`
+### 196. `isContextClosed` (isContextClosed(R): R contains the empty list and is closed under adding the code of a formula)
+- **ASCII**: `isContextClosed`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `definitions/def_context_closed.html`
-- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: ContextClosed(R): R contains the empty list and is closed under adding the code of a formula &mdash; formally specified at MKTD1_entries.htmldefinitions/def_context_closed.html.
+- **Definition**: [Defined / Axiomatic Kernel Symbol] Formal Specification: isContextClosed(R): R contains the empty list and is closed under adding the code of a formula &mdash; formally specified at MKTD1_entries.htmldefinitions/def_context_closed.html.
 
 ### 197. `ContextCodes` (ContextCodes: the lists of codes of formulas)
 - **ASCII**: `ContextCodes`
@@ -1693,13 +1693,13 @@ Lightweight Markdown mirror of `generated/symbols.html` (391 registered tokens a
 - **ASCII**: `TransfiniteApprox`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/transfinite-approx-pred.html`
-- **Definition**: [Defined Predicate] Formal Definition (def_transfinite_approximation): Transfinite recursion approximation predicate on ordinal domains: TransfiniteApprox(G, g) ⟷ ((g function) ∧ (Dom(g) ∈ On) ∧ ∀(B:Class)∀(X:Class)(((B ∈ Dom(g)) ∧ (X = Restrict(g, B))) → (g(B) = G(X)))).
+- **Definition**: [Defined Predicate] Formal Definition (def_transfinite_approximation): Transfinite recursion approximation predicate on ordinal domains: TransfiniteApprox(G, g) ⟷ ((g function) ∧ (Dom(g) ∈ ON) ∧ ∀(B:Class)∀(X:Class)(((B ∈ Dom(g)) ∧ (X = Restrict(g, B))) → (g(B) = G(X)))).
 
 ### 283. `TransfiniteRec` (Canonical transfinite recursion class-function graph operator TransfiniteRec(G))
 - **ASCII**: `TransfiniteRec`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/transfinite-rec-op.html`
-- **Definition**: [Defined Operator] Formal Definition (def_transfinite_recursion_graph): Canonical transfinite recursion class-function graph on On: TransfiniteRec(G) = ⋃{g : Class | TransfiniteApprox(G, g)}.
+- **Definition**: [Defined Operator] Formal Definition (def_transfinite_recursion_graph): Canonical transfinite recursion class-function graph on ON: TransfiniteRec(G) = ⋃{g : Class | TransfiniteApprox(G, g)}.
 
 ### 284. `VonNeumannStepG` (Von Neumann cumulative hierarchy transfinite step generator VonNeumannStepG(f))
 - **ASCII**: `VonNeumannStepG`
