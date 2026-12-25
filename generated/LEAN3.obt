@@ -11,7 +11,7 @@
 # scheme for all inductive types; this file has its instances False, And, Eq, Exists, Nonempty, Unit, Prod, Acc and Nat.
 # In Lean two proofs of a proposition are equal by computing. An equation of a theory file rewrites
 # a symbol, so it cannot say that; here the rule proof_irrel gives a proof of their equality.
-# LEAN4 (lean4.obt) differs in And, Prod, Acc and Quot; the other blocks are the same in both files.
+# LEAN4 (lean4.obt) differs in And, Prod, Prod_rec, Acc_rec and Quot; the other blocks are the same in both files.
 
 
 # ==== universes ====
@@ -156,24 +156,39 @@ Type Prod (u : Level) (v : Level) (A : (Sort (succ u))) (B : (Sort (succ v)))
       |- (Prod_rec C m (Prod_mk A B a b)) =COMP= (m a b) : (C (Prod_mk A B a b)) ;
 End ;
 
+# an element of (C y) for every y with (R y x)
+Const Below (u : Level) (v : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0)) (C(y : A) : (Sort v)) (x : A)
+    |- (Below A R C x) : (Sort (imax u (imax 0 v))) ;
+  Computation
+    (u : Level) (v : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0)) (C(y : A) : (Sort v)) (x : A)
+      |- (Below A R C x) =COMP= (Pi (y : A) -> (Pi (r : (R y x)) -> (C y))) : (Sort (imax u (imax 0 v))) ;
+End ;
+
 # x is accessible: every y with (R y x) is. Lean 3 eliminates the proofs into every universe, and that computes: this is
 # recursion along R. It makes definitional equality undecidable (Carneiro 2019, 3.1).
 Type Acc (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0))
   Formation
     (x : A) |- (Acc A R x) : (Sort 0) ;
   Introduction
-    (x : A) (h : (Pi (y : A) -> (Pi (r : (R y x)) -> (Acc A R y)))) |- (Acc_intro A R x h) : (Acc A R x) ;
-  Elimination
-    (v : Level) (C(x : A) : (Sort v))
-    (m(x : A) (h : (Pi (y : A) -> (Pi (r : (R y x)) -> (Acc A R y)))) (i : (Pi (y : A) -> (Pi (r : (R y x)) -> (C y)))) : (C x))
-    (x : A) (a : (Acc A R x))
-      |- (Acc_rec R C m x a) : (C x) ;
+    (x : A) (h : (Below A R (y. (Acc A R y)) x)) |- (Acc_intro A R x h) : (Acc A R x) ;
+End ;
+
+# every y with (R y x) is accessible
+Const Acc_below (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0)) (x : A)
+    |- (Acc_below A R x) : (Sort 0) ;
   Computation
-    (v : Level) (C(x : A) : (Sort v))
-    (m(x : A) (h : (Pi (y : A) -> (Pi (r : (R y x)) -> (Acc A R y)))) (i : (Pi (y : A) -> (Pi (r : (R y x)) -> (C y)))) : (C x))
-    (x : A) (h : (Pi (y : A) -> (Pi (r : (R y x)) -> (Acc A R y))))
-      |- (Acc_rec R C m x (Acc_intro A R x h))
-         =COMP= (m x h (fn (y : A) => (fn (r : (R y x)) => (Acc_rec R C m y ((h y) r))))) : (C x) ;
+    (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0)) (x : A)
+      |- (Acc_below A R x) =COMP= (Below A R (y. (Acc A R y)) x) : (Sort 0) ;
+End ;
+
+Const Acc_rec (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0)) (v : Level) (C(x : A) : (Sort v))
+    (m(x : A) (h : (Acc_below A R x)) (i : (Below A R C x)) : (C x)) (x : A) (a : (Acc A R x))
+    |- (Acc_rec C m a) : (C x) ;
+  Computation
+    (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0)) (v : Level) (C(x : A) : (Sort v))
+    (m(x : A) (h : (Acc_below A R x)) (i : (Below A R C x)) : (C x)) (x : A) (h : (Acc_below A R x))
+      |- (Acc_rec C m (Acc_intro A R x h))
+         =COMP= (m x h (fn (y : A) => (fn (r : (R y x)) => (Acc_rec C m ((h y) r))))) : (C x) ;
 End ;
 
 Type Nat
