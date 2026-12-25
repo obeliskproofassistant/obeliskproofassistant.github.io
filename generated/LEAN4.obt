@@ -1,0 +1,300 @@
+# LEAN4 is the type theory of Lean 4, a proof assistant and programming language: dependent types with proof irrelevance, quotients and eta for structures.
+# Name: that of the program.
+# Good for: formal mathematics, above all with the library Mathlib, and verified programs.
+# Official source: https://lean-lang.org/
+# Its type system in the reference of Lean: https://lean-lang.org/doc/reference/latest/The-Type-System/
+
+# program/obt/lean4.obt
+# LEAN4: the type theory of the proof assistant Lean 4, as its version 4.38 has it, as a theory file.
+# Check:  ./obelisk compile program/obt/lean4.obt     Show:  ./obelisk view program/obt/lean4.obt
+#
+# The rules are those of docs/reference/rules/lean4_rules.tex, with the same names. Lean has one rule
+# scheme for all inductive types; this file has its instances False, And, Eq, Exists, Nonempty, Unit, Prod, Acc and Nat.
+# In Lean two proofs of a proposition are equal by computing. An equation of a theory file rewrites
+# a symbol, so it cannot say that; here the rule proof_irrel gives a proof of their equality.
+# LEAN3 (lean3.obt) differs in And, Prod, Acc and Quot; the other blocks are the same in both files.
+
+
+# ==== universes ====
+
+# 0, 1, 2, ... and the level variables; a number is a level; (max u v) is the larger of two, and
+# (imax u v) the level of a function type: 0 if its values are proofs, else the maximum
+Type Level
+  Formation
+    Level : type ;
+  Introduction
+    0 : Level ;
+    (u : Level) |- (succ u) : Level ;
+  Elimination
+    (u : Level) (v : Level) |- (max u v) : Level ;
+    (u : Level) (v : Level) |- (imax u v) : Level ;
+  Computation
+    (u : Level) |- (max u 0) =COMP= u : Level ;
+    (u : Level) |- (max 0 u) =COMP= u : Level ;
+    (u : Level) |- (max u u) =COMP= u : Level ;
+    (u : Level) (v : Level) |- (max (succ u) (succ v)) =COMP= (succ (max u v)) : Level ;
+    (u : Level) |- (imax u 0) =COMP= 0 : Level ;
+    (u : Level) (v : Level) |- (imax u (succ v)) =COMP= (max u (succ v)) : Level ;
+    (v : Level) |- (imax 0 v) =COMP= v : Level ;
+    (u : Level) |- (imax u u) =COMP= u : Level ;
+End ;
+
+# (Sort 0) is Prop, the universe of the propositions; (Sort 1) is Type, (Sort 2) is Type 1.
+Type Sort
+  Formation
+    (u : Level) |- (Sort u) : type ;
+    (u : Level) |- (Sort u) : (Sort (succ u)) ;
+  Elimination
+    (u : Level) (A : (Sort u)) |- A : type ;
+End ;
+
+# ==== functions ====
+
+# for all, implies, functions
+Type Pi (u : Level) (v : Level) (A : (Sort u)) (B(x : A) : (Sort v))
+  Formation
+    (Pi (x : A) -> (B x)) : (Sort (imax u v)) ;
+  Introduction
+    (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
+  Uniqueness
+    (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# ==== inductive types ====
+
+# no proofs; from one, anything
+Type False
+  Formation
+    False : (Sort 0) ;
+  Elimination
+    (u : Level) (C : (Sort u)) (h : False) |- (False_rec C h) : C ;
+End ;
+
+# P and Q. A proof of it is eliminated into every universe: it holds nothing but proofs.
+Type And (P : (Sort 0)) (Q : (Sort 0))
+  Formation
+    (And P Q) : (Sort 0) ;
+  Introduction
+    (p : P) (q : Q) |- (And_intro P Q p q) : (And P Q) ;
+  Elimination
+    (h : (And P Q)) |- (And_left h) : P ;
+    (h : (And P Q)) |- (And_right h) : Q ;
+    (v : Level) (C : (Sort v)) (m(p : P) (q : Q) : C) (h : (And P Q)) |- (And_rec C m h) : C ;
+  Computation
+    (v : Level) (C : (Sort v)) (m(p : P) (q : Q) : C) (h : (And P Q))
+      |- (And_rec C m h) =COMP= (m (And_left h) (And_right h)) : C ;
+End ;
+
+# The second computation needs no refl: every proof of (Eq A a a) will do, because all are equal.
+# The file states it for a C that does not depend on the proof; in Lean this is not needed.
+Type Eq (u : Level) (A : (Sort u))
+  Formation
+    (a : A) (b : A) |- (Eq A a b) : (Sort 0) ;
+  Introduction
+    (a : A) |- (refl a) : (Eq A a a) ;
+  Elimination
+    (v : Level) (a : A) (C(y : A) (e : (Eq A a y)) : (Sort v)) (m : (C a (refl a))) (b : A) (h : (Eq A a b))
+      |- (Eq_rec C m h) : (C b h) ;
+  Computation
+    (v : Level) (a : A) (C(y : A) (e : (Eq A a y)) : (Sort v)) (m : (C a (refl a)))
+      |- (Eq_rec C m (refl a)) =COMP= m : (C a (refl a)) ;
+    (v : Level) (a : A) (C(y : A) : (Sort v)) (m : (C a)) (h : (Eq A a a))
+      |- (Eq_rec (y. e. (C y)) m h) =COMP= m : (C a) ;
+End ;
+
+# the definitional proof irrelevance of Lean, as a proof
+Axm proof_irrel (P : (Sort 0)) (h : P) (k : P) : (Eq P h k) ;
+
+# there is an x with (P x). It is eliminated only into propositions: a proof does not give out its x.
+Type Exists (u : Level) (A : (Sort u)) (P(x : A) : (Sort 0))
+  Formation
+    (Exists A P) : (Sort 0) ;
+  Introduction
+    (a : A) (p : (P a)) |- (Exists_intro P a p) : (Exists A P) ;
+  Elimination
+    (C : (Sort 0)) (c(x : A) (h : (P x)) : C) (e : (Exists A P))
+      |- (Exists_elim c e) : C ;
+End ;
+
+Type Nonempty (u : Level) (A : (Sort u))
+  Formation
+    (Nonempty A) : (Sort 0) ;
+  Introduction
+    (a : A) |- (Nonempty_intro a) : (Nonempty A) ;
+  Elimination
+    (C : (Sort 0)) (c(x : A) : C) (h : (Nonempty A)) |- (Nonempty_elim c h) : C ;
+End ;
+
+# the type with one element
+Type Unit
+  Formation
+    Unit : (Sort 1) ;
+  Introduction
+    Unit_unit : Unit ;
+  Elimination
+    (v : Level) (C(x : Unit) : (Sort v)) (m : (C Unit_unit)) (x : Unit) |- (Unit_rec C m x) : (C x) ;
+  Computation
+    (v : Level) (C(x : Unit) : (Sort v)) (m : (C Unit_unit)) |- (Unit_rec C m Unit_unit) =COMP= m : (C Unit_unit) ;
+End ;
+
+# pairs, the example of a structure: one constructor, no recursion. Its parts are primitive projections, and a pair is
+# made of its parts by computing (eta), so Prod_rec computes on every p.
+Type Prod (u : Level) (v : Level) (A : (Sort (succ u))) (B : (Sort (succ v)))
+  Formation
+    (Prod A B) : (Sort (succ (max u v))) ;
+  Introduction
+    (a : A) (b : B) |- (Prod_mk A B a b) : (Prod A B) ;
+  Elimination
+    (p : (Prod A B)) |- (Prod_fst p) : A ;
+    (p : (Prod A B)) |- (Prod_snd p) : B ;
+  Computation
+    (a : A) (b : B) |- (Prod_fst (Prod_mk A B a b)) =COMP= a : A ;
+    (a : A) (b : B) |- (Prod_snd (Prod_mk A B a b)) =COMP= b : B ;
+  Uniqueness
+    (p : (Prod A B)) |- (Prod_mk A B (Prod_fst p) (Prod_snd p)) =COMP= p : (Prod A B) ;
+End ;
+
+Const Prod_rec (u : Level) (v : Level) (A : (Sort (succ u))) (B : (Sort (succ v)))
+    (w : Level) (C(p : (Prod A B)) : (Sort w)) (m(a : A) (b : B) : (C (Prod_mk A B a b))) (p : (Prod A B))
+    |- (Prod_rec C m p) : (C p) ;
+  Computation
+    (u : Level) (v : Level) (A : (Sort (succ u))) (B : (Sort (succ v)))
+    (w : Level) (C(p : (Prod A B)) : (Sort w)) (m(a : A) (b : B) : (C (Prod_mk A B a b))) (p : (Prod A B))
+      |- (Prod_rec C m p) =COMP= (m (Prod_fst p) (Prod_snd p)) : (C p) ;
+End ;
+
+# x is accessible: every y with (R y x) is. Since 4.38 the proofs are eliminated only into propositions, and nothing
+# computes; before, as in LEAN3. Recursion along R is recovered from choice, with a proved equation.
+Type Acc (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0))
+  Formation
+    (x : A) |- (Acc A R x) : (Sort 0) ;
+  Introduction
+    (x : A) (h : (Pi (y : A) -> (Pi (r : (R y x)) -> (Acc A R y)))) |- (Acc_intro A R x h) : (Acc A R x) ;
+  Elimination
+    (C(x : A) : (Sort 0))
+    (m(x : A) (h : (Pi (y : A) -> (Pi (r : (R y x)) -> (Acc A R y)))) (i : (Pi (y : A) -> (Pi (r : (R y x)) -> (C y)))) : (C x))
+    (x : A) (a : (Acc A R x))
+      |- (Acc_rec R C m x a) : (C x) ;
+End ;
+
+Type Nat
+  Formation
+    Nat : (Sort 1) ;
+  Introduction
+    Nat_zero : Nat ;
+    (n : Nat) |- (Nat_succ n) : Nat ;
+  Elimination
+    (u : Level) (C(n : Nat) : (Sort u)) (z : (C Nat_zero))
+    (s(n : Nat) (h : (C n)) : (C (Nat_succ n))) (n : Nat)
+      |- (Nat_rec C z s n) : (C n) ;
+  Computation
+    (u : Level) (C(n : Nat) : (Sort u)) (z : (C Nat_zero))
+    (s(n : Nat) (h : (C n)) : (C (Nat_succ n)))
+      |- (Nat_rec C z s Nat_zero) =COMP= z : (C Nat_zero) ;
+    (u : Level) (C(n : Nat) : (Sort u)) (z : (C Nat_zero))
+    (s(n : Nat) (h : (C n)) : (C (Nat_succ n))) (n : Nat)
+      |- (Nat_rec C z s (Nat_succ n))
+         =COMP= (s n (Nat_rec C z s n)) : (C (Nat_succ n)) ;
+End ;
+
+# ==== quotients ====
+
+# A with the x and y for which (R x y) holds made equal. Since 4.38 it is no proposition, even when A is one.
+Type Quot (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0))
+  Formation
+    (Quot A R) : (Sort (max 1 u)) ;
+  Introduction
+    (a : A) |- (Quot_mk R a) : (Quot A R) ;
+  Elimination
+    (v : Level) (B : (Sort v)) (f(x : A) : B)
+    (h(x : A) (y : A) (r : (R x y)) : (Eq B (f x) (f y))) (q : (Quot A R))
+      |- (Quot_lift f h q) : B ;
+    (C(q : (Quot A R)) : (Sort 0)) (c(a : A) : (C (Quot_mk R a)))
+    (q : (Quot A R))
+      |- (Quot_ind C c q) : (C q) ;
+  Computation
+    (v : Level) (B : (Sort v)) (f(x : A) : B)
+    (h(x : A) (y : A) (r : (R x y)) : (Eq B (f x) (f y))) (a : A)
+      |- (Quot_lift f h (Quot_mk R a)) =COMP= (f a) : B ;
+End ;
+
+# ==== the three axioms of Lean ====
+
+# Each has parameters: one axiom for every level and type.
+Axm propext (P : (Sort 0)) (Q : (Sort 0)) (f : (Pi (p : P) -> Q)) (g : (Pi (q : Q) -> P))
+  : (Eq (Sort 0) P Q) ;
+
+Axm Quot_sound (u : Level) (A : (Sort u)) (R(x : A) (y : A) : (Sort 0)) (a : A) (b : A) (r : (R a b))
+  : (Eq (Quot A R) (Quot_mk R a) (Quot_mk R b)) ;
+
+Axm choice (u : Level) (A : (Sort u)) (h : (Nonempty A)) : A ;
+
+# ==== theorems ====
+
+# A statement about all propositions is a proposition.
+Thm identity : (Pi (P : (Sort 0)) -> (Pi (h : P) -> P))
+  := (fn (P : (Sort 0)) => (fn (h : P) => h)) ;
+
+Thm identity_of_itself : (Pi (P : (Sort 0)) -> (Pi (h : P) -> P))
+  := (identity (Pi (P : (Sort 0)) -> (Pi (h : P) -> P)) identity) ;
+
+# 1 + 1 = 2, by computing
+Thm one_plus_one :
+  (Eq Nat (Nat_rec (n. Nat) (Nat_succ Nat_zero) (n. h. (Nat_succ h)) (Nat_succ Nat_zero))
+          (Nat_succ (Nat_succ Nat_zero)))
+  := (refl (Nat_succ (Nat_succ Nat_zero))) ;
+
+Thm eq_symm :
+  (Pi (A : (Sort 1)) -> (Pi (a : A) -> (Pi (b : A) -> (Pi (h : (Eq A a b)) -> (Eq A b a)))))
+  := (fn (A : (Sort 1)) => (fn (a : A) => (fn (b : A) => (fn (h : (Eq A a b)) =>
+       (Eq_rec (y. e. (Eq A y a)) (refl a) h))))) ;
+
+# moving a along a proof of (Eq (Sort 1) A A) gives a, whatever the proof is
+Thm cast_eq :
+  (Pi (A : (Sort 1)) -> (Pi (h : (Eq (Sort 1) A A)) -> (Pi (a : A) -> (Eq A (Eq_rec (B. e. B) a h) a))))
+  := (fn (A : (Sort 1)) => (fn (h : (Eq (Sort 1) A A)) => (fn (a : A) => (refl a)))) ;
+
+# Uniqueness. In Lean the two sides for Nat are not equal by computing, so it is a theorem and not a rule; for
+# Eq and Exists it is proof irrelevance.
+
+Thm Nat_unique : (Pi (n : Nat) -> (Eq Nat (Nat_rec (k. Nat) Nat_zero (k. h. (Nat_succ h)) n) n))
+  := (fn (n : Nat) =>
+       (Nat_rec (m. (Eq Nat (Nat_rec (k. Nat) Nat_zero (k. h. (Nat_succ h)) m) m))
+         (refl Nat_zero)
+         (m. h. (Eq_rec (y. e. (Eq Nat (Nat_succ (Nat_rec (k. Nat) Nat_zero (k. h. (Nat_succ h)) m)) (Nat_succ y)))
+                  (refl (Nat_succ (Nat_rec (k. Nat) Nat_zero (k. h. (Nat_succ h)) m))) h))
+         n)) ;
+
+Thm Eq_unique :
+  (Pi (A : (Sort 1)) -> (Pi (a : A) -> (Pi (b : A) -> (Pi (h : (Eq A a b)) ->
+    (Eq (Eq A a b) (Eq_rec (y. e. (Eq A a y)) (refl a) h) h)))))
+  := (fn (A : (Sort 1)) => (fn (a : A) => (fn (b : A) => (fn (h : (Eq A a b)) =>
+       (proof_irrel (Eq A a b) (Eq_rec (y. e. (Eq A a y)) (refl a) h) h))))) ;
+
+Thm Exists_unique :
+  (Pi (A : (Sort 1)) -> (Pi (P : (Pi (x : A) -> (Sort 0))) -> (Pi (e : (Exists A (x. (P x)))) ->
+    (Eq (Exists A (x. (P x))) (Exists_elim (x. h. (Exists_intro (x. (P x)) x h)) e) e))))
+  := (fn (A : (Sort 1)) => (fn (P : (Pi (x : A) -> (Sort 0))) => (fn (e : (Exists A (x. (P x)))) =>
+       (proof_irrel (Exists A (x. (P x))) (Exists_elim (x. h. (Exists_intro (x. (P x)) x h)) e) e)))) ;
+
+Thm And_symm : (Pi (P : (Sort 0)) -> (Pi (Q : (Sort 0)) -> (Pi (h : (And P Q)) -> (And Q P))))
+  := (fn (P : (Sort 0)) => (fn (Q : (Sort 0)) => (fn (h : (And P Q)) =>
+       (And_intro Q P (And_right h) (And_left h))))) ;
+
+# In Lean every x of Unit is Unit_unit by computing. That equation has no symbol to rewrite, so here it is a theorem.
+Thm Unit_unique : (Pi (x : Unit) -> (Eq Unit Unit_unit x))
+  := (fn (x : Unit) => (Unit_rec (y. (Eq Unit Unit_unit y)) (refl Unit_unit) x)) ;
+
+# by computing; in LEAN3 it needs Prod_rec
+Thm Prod_unique :
+  (Pi (A : (Sort 1)) -> (Pi (B : (Sort 1)) -> (Pi (p : (Prod A B)) ->
+    (Eq (Prod A B) (Prod_mk A B (Prod_fst p) (Prod_snd p)) p))))
+  := (fn (A : (Sort 1)) => (fn (B : (Sort 1)) => (fn (p : (Prod A B)) => (refl p)))) ;
