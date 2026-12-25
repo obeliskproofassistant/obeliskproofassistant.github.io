@@ -1,0 +1,539 @@
+# HiObTT is higher observational type theory, by Thorsten Altenkirch, Ambrus Kaposi and Michael Shulman. It is work in progress.
+# Name: the equality of two elements is what can be observed of them, given by the form of their type, and equalities of equalities are again of this kind ("higher").
+# Good for: univalence that computes, without an interval, which cubical type theories need.
+# This outline has a part of it, written after the documentation of Narya and slides of Shulman; the authors did not check it.
+# Official source, the proof assistant Narya: https://narya.readthedocs.io/en/latest/hott.html
+# Slides of Shulman, 2025: https://math.nmsu.edu/asl-2025/slides/asl-mike-2025.pdf
+
+# program/obt/hiobtt.obt
+# HiObTT: higher observational type theory, as a theory file.
+# Check:  ./obelisk compile program/obt/hiobtt.obt     Show:  ./obelisk view program/obt/hiobtt.obt
+#
+# The theory is by T. Altenkirch, A. Kaposi and M. Shulman. It is work in progress, and no paper states all of its rules.
+# The rules here are written after two texts of Shulman, with their names (trr, liftr, glue, sym):
+#   the slides https://math.nmsu.edu/asl-2025/slides/asl-mike-2025.pdf , and
+#   the documentation of his proof assistant Narya, https://narya.readthedocs.io/en/latest/observational.html and hott.html .
+# There is no interval. The type (Id A a b) computes by the form of A, and refl and ap compute by the form of the term.
+# An equality of types is a one-to-one correspondence, so univalence is no axiom.
+#
+# Narya writes refl for refl, ap and ap_type, and leaves the ends of an equality out. Here each has a name, and an equality
+# is given to ap together with its ends, as a cube. Where Narya says that an equality type "behaves like" a type, this file
+# says that it computes to that type.
+# Not in this file: the uniform operations in higher dimensions, as trr at (ap_Id E c d) and at a universe; liftr and liftl at
+# functions, pairs and numbers; ap at an eliminator, at an application (f (g x)) and at a dependent pair; how symmetry
+# computes by the form of A; the schema of data types; coinductive types.
+
+# ==== universes ====
+
+# 0, 1, 2, ... and the level variables; (max k l) is the larger of two
+Type Level
+  Formation
+    Level : type ;
+  Introduction
+    0 : Level ;
+    (k : Level) |- (succ k) : Level ;
+  Elimination
+    (k : Level) (l : Level) |- (max k l) : Level ;
+  Computation
+    (k : Level) |- (max k 0) =COMP= k : Level ;
+    (k : Level) |- (max 0 k) =COMP= k : Level ;
+    (k : Level) |- (max k k) =COMP= k : Level ;
+    (k : Level) (l : Level) |- (max k (max k l)) =COMP= (max k l) : Level ;
+    (k : Level) (l : Level) |- (max (succ k) (succ l)) =COMP= (succ (max k l)) : Level ;
+End ;
+
+# (U k) is the universe of the types of level k. A type is in one universe only.
+Type U
+  Formation
+    (k : Level) |- (U k) : type ;
+    (k : Level) |- (U k) : (U (succ k)) ;
+  Elimination
+    (k : Level) (A : (U k)) |- A : type ;
+End ;
+
+# ==== equality ====
+
+# (Id A a b) has the proofs that a and b are equal. How it computes is said at each type.
+Type Id
+  Formation
+    (k : Level) (A : (U k)) (a : A) (b : A) |- (Id A a b) : (U k) ;
+  Introduction
+    (k : Level) (A : (U k)) (a : A) |- (refl A a) : (Id A a a) ;
+    # refl at a universe: the equality of the type A with itself
+    (k : Level) (A : (U k)) |- (refl_type A) : (Id (U k) A A) ;
+  Computation
+    (k : Level) (A : (U k)) |- (refl (U k) A) =COMP= (refl_type A) : (Id (U k) A A) ;
+End ;
+
+# An equality E of the types A0 and A1 is a correspondence: (Rel E a0 a1) says that a0 and a1 are equal over E.
+# Along (refl_type A) this is the equality of A.
+Const Rel (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a0 : A0) (a1 : A1)
+    |- (Rel E a0 a1) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) (a : A) (b : A) |- (Rel (refl_type A) a b) =COMP= (Id A a b) : (U k) ;
+End ;
+
+# The correspondence is one-to-one: trr takes an element to the right and liftr says that it is equal to its image; trl and liftl go left.
+Const trr (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A0) |- (trr E a) : A1 ;
+End ;
+Const liftr (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A0) |- (liftr E a) : (Rel E a (trr E a)) ;
+End ;
+Const trl (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A1) |- (trl E a) : A0 ;
+End ;
+Const liftl (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A1) |- (liftl E a) : (Rel E (trl E a) a) ;
+End ;
+
+# ==== cubes ====
+
+# A cube over E: two elements, its ends, and an equality of them over E. Narya writes x.0, x.1 and x.2 for the parts of a cube x.
+Type Cube
+  Formation
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) |- (Cube E) : (U k) ;
+  Introduction
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a0 : A0) (a1 : A1) (r : (Rel E a0 a1)) |- (cube E a0 a1 r) : (Cube E) ;
+  Elimination
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (c : (Cube E)) |- (end0 c) : A0 ;
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (c : (Cube E)) |- (end1 c) : A1 ;
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (c : (Cube E)) |- (between c) : (Rel E (end0 c) (end1 c)) ;
+  Computation
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a0 : A0) (a1 : A1) (r : (Rel E a0 a1)) |- (end0 (cube E a0 a1 r)) =COMP= a0 : A0 ;
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a0 : A0) (a1 : A1) (r : (Rel E a0 a1)) |- (end1 (cube E a0 a1 r)) =COMP= a1 : A1 ;
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a0 : A0) (a1 : A1) (r : (Rel E a0 a1)) |- (between (cube E a0 a1 r)) =COMP= r : (Rel E a0 a1) ;
+  Uniqueness
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (c : (Cube E)) |- (cube E (end0 c) (end1 c) (between c)) =COMP= c : (Cube E) ;
+End ;
+
+# the equalities in one type A, with their ends; (eq A a b p) is the equality p of a and b
+Const Eqs (k : Level) (A : (U k)) |- (Eqs A) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) |- (Eqs A) =COMP= (Cube (refl_type A)) : (U k) ;
+End ;
+
+Const eq (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b)) |- (eq A a b p) : (Eqs A) ;
+  Computation
+    (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b)) |- (eq A a b p) =COMP= (cube (refl_type A) a b p) : (Eqs A) ;
+End ;
+
+# an element with its image to the right, and to the left
+Const cube_r (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A0) |- (cube_r E a) : (Cube E) ;
+  Computation
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A0) |- (cube_r E a) =COMP= (cube E a (trr E a) (liftr E a)) : (Cube E) ;
+End ;
+
+Const cube_l (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A1) |- (cube_l E a) : (Cube E) ;
+  Computation
+    (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (a : A1) |- (cube_l E a) =COMP= (cube E (trl E a) a (liftl E a)) : (Cube E) ;
+End ;
+
+# ==== functions preserve equality ====
+
+# a family of types A over X takes an equality d in X to an equality of types
+Const ap_type (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (d : (Eqs X))
+    |- (ap_type X A d) : (Id (U k) (A (end0 d)) (A (end1 d))) ;
+  Computation
+    (k : Level) (m : Level) (X : (U m)) (A : (U k)) (d : (Eqs X)) |- (ap_type X (x. A) d) =COMP= (refl_type A) : (Id (U k) A A) ;
+    (k : Level) (d : (Eqs (U k))) |- (ap_type (U k) (x. x) d) =COMP= (between d) : (Id (U k) (end0 d) (end1 d)) ;
+    (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (a : X) |- (ap_type X A (cube (refl_type X) a a (refl X a))) =COMP= (refl_type (A a)) : (Id (U k) (A a) (A a)) ;
+End ;
+
+# the type of (ap_type X C d): the equalities of the types of the family C at the two ends of d
+Const Ends (k : Level) (m : Level) (X : (U m)) (C(x : X) : (U k)) (d : (Eqs X)) |- (Ends k X C d) : (U (succ k)) ;
+  Computation
+    (k : Level) (m : Level) (X : (U m)) (C(x : X) : (U k)) (d : (Eqs X))
+      |- (Ends k X C d) =COMP= (Id (U k) (C (end0 d)) (C (end1 d))) : (U (succ k)) ;
+End ;
+
+# a dependent function f takes it to an equality of its values over the equality of their types
+Const ap (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (f(x : X) : (A x)) (d : (Eqs X))
+    |- (ap X A f d) : (Rel (ap_type X A d) (f (end0 d)) (f (end1 d))) ;
+  Computation
+    (m : Level) (X : (U m)) (d : (Eqs X)) |- (ap X (x. X) (x. x) d) =COMP= (between d) : (Id X (end0 d) (end1 d)) ;
+    (k : Level) (m : Level) (X : (U m)) (A : (U k)) (a : A) (d : (Eqs X)) |- (ap X (x. A) (x. a) d) =COMP= (refl A a) : (Id A a a) ;
+    (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (f(x : X) : (A x)) (a : X)
+      |- (ap X A f (cube (refl_type X) a a (refl X a))) =COMP= (refl (A a) (f a)) : (Id (A a) (f a) (f a)) ;
+    (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (d : (Eqs X)) |- (ap X (x. (U k)) A d) =COMP= (ap_type X A d) : (Id (U k) (A (end0 d)) (A (end1 d))) ;
+End ;
+
+# the image of an equality with its ends
+Const ap_cube (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (f(x : X) : (A x)) (d : (Eqs X)) |- (ap_cube X A f d) : (Cube (ap_type X A d)) ;
+  Computation
+    (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (f(x : X) : (A x)) (d : (Eqs X))
+      |- (ap_cube X A f d) =COMP= (cube (ap_type X A d) (f (end0 d)) (f (end1 d)) (ap X A f d)) : (Cube (ap_type X A d)) ;
+End ;
+
+# ==== squares ====
+
+# (ap_Id E c d) is ap_type at equality: the types of the equalities of the left ends of c and d and of their right ends are equal.
+Const ap_Id (k : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (c : (Cube E)) (d : (Cube E))
+    |- (ap_Id E c d) : (Id (U k) (Id A0 (end0 c) (end0 d)) (Id A1 (end1 c) (end1 d))) ;
+  Computation
+    (k : Level) (A : (U k)) (a : A) (b : A)
+      |- (ap_Id (refl_type A) (cube (refl_type A) a a (refl A a)) (cube (refl_type A) b b (refl A b)))
+           =COMP= (refl_type (Id A a b)) : (Id (U k) (Id A a b) (Id A a b)) ;
+End ;
+
+# A square has two opposite sides c and d and two others: p between their left ends and q between their right ends.
+# Its elements say that p and q are equal over c and d. The second rule is ap_type at equality.
+Type Square
+  Formation
+    (k : Level) (A : (U k)) (c : (Eqs A)) (d : (Eqs A)) (p : (Id A (end0 c) (end0 d))) (q : (Id A (end1 c) (end1 d)))
+      |- (Square A c d p q) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) (c : (Eqs A)) (d : (Eqs A)) (p : (Id A (end0 c) (end0 d))) (q : (Id A (end1 c) (end1 d)))
+      |- (Square A c d p q) =COMP= (Rel (ap_Id (refl_type A) c d) p q) : (U k) ;
+    (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (f(x : X) : (A x)) (g(x : X) : (A x)) (d : (Eqs X))
+      |- (ap_type X (x. (Id (A x) (f x) (g x))) d) =COMP= (ap_Id (ap_type X A d) (ap_cube X A f d) (ap_cube X A g d))
+           : (Ends k X (x. (Id (A x) (f x) (g x))) d) ;
+End ;
+
+# the square with the corners a, b, c, d and the sides p from a to b, q from c to d, r from a to c, s from b to d
+Const Around (k : Level) (A : (U k)) (a : A) (b : A) (c : A) (d : A) (p : (Id A a b)) (q : (Id A c d)) (r : (Id A a c)) (s : (Id A b d)) |- (Around A a b c d p q r s) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) (a : A) (b : A) (c : A) (d : A) (p : (Id A a b)) (q : (Id A c d)) (r : (Id A a c)) (s : (Id A b d))
+      |- (Around A a b c d p q r s) =COMP= (Square A (eq A a b p) (eq A c d q) r s) : (U k) ;
+End ;
+
+# Symmetry: a square may be read along its other sides. Twice this is the square itself.
+Const sym (k : Level) (A : (U k)) (a : A) (b : A) (c : A) (d : A) (p : (Id A a b)) (q : (Id A c d)) (r : (Id A a c)) (s : (Id A b d)) (x : (Around A a b c d p q r s))
+    |- (sym A a b c d p q r s x) : (Around A a c b d r s p q) ;
+  Computation
+    (k : Level) (A : (U k)) (a : A) (b : A) (c : A) (d : A) (p : (Id A a b)) (q : (Id A c d)) (r : (Id A a c)) (s : (Id A b d)) (x : (Around A a b c d p q r s))
+      |- (sym A a c b d r s p q (sym A a b c d p q r s x)) =COMP= x : (Around A a b c d p q r s) ;
+End ;
+
+# ==== pairs ====
+
+# Two pairs are equal if their parts are, the second parts over the equality of the first.
+Type Sigma
+  Formation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l))
+      |- (Sigma (x : A) * (B x)) : (U (max k l)) ;
+  Introduction
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (a : A) (b : (B a))
+      |- (pair B a b) : (Sigma (x : A) * (B x)) ;
+  Elimination
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (p : (Sigma (x : A) * (B x)))
+      |- (fst p) : A ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (p : (Sigma (x : A) * (B x)))
+      |- (snd p) : (B (fst p)) ;
+  Computation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (a : A) (b : (B a))
+      |- (fst (pair B a b)) =COMP= a : A ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (a : A) (b : (B a))
+      |- (snd (pair B a b)) =COMP= b : (B a) ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (p : (Sigma (x : A) * (B x))) (q : (Sigma (x : A) * (B x)))
+      |- (Id (Sigma (x : A) * (B x)) p q) =COMP= (Sigma (e : (Id A (fst p) (fst q))) * (Rel (ap_type A B (eq A (fst p) (fst q) e)) (snd p) (snd q))) : (U (max k l)) ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (a : A) (b : (B a))
+      |- (refl (Sigma (x : A) * (B x)) (pair B a b)) =COMP= (pair (e. (Rel (ap_type A B (eq A a a e)) b b)) (refl A a) (refl (B a) b)) : (Id (Sigma (x : A) * (B x)) (pair B a b) (pair B a b)) ;
+  Uniqueness
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (p : (Sigma (x : A) * (B x)))
+      |- (pair B (fst p) (snd p)) =COMP= p : (Sigma (x : A) * (B x)) ;
+End ;
+
+# ==== families in two variables ====
+
+# an equality d in X and one c over it, as an equality of pairs
+Const pair_eq (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (d : (Eqs X)) (c : (Cube (ap_type X A d)))
+    |- (pair_eq X A d c) : (Id (Sigma (x : X) * (A x)) (pair A (end0 d) (end0 c)) (pair A (end1 d) (end1 c))) ;
+  Computation
+    (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (d : (Eqs X)) (c : (Cube (ap_type X A d)))
+      |- (pair_eq X A d c) =COMP= (pair (e. (Rel (ap_type X A (eq X (end0 d) (end1 d) e)) (end0 c) (end1 c))) (between d) (between c))
+           : (Id (Sigma (x : X) * (A x)) (pair A (end0 d) (end0 c)) (pair A (end1 d) (end1 c))) ;
+End ;
+
+Const pair_cube (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (d : (Eqs X)) (c : (Cube (ap_type X A d))) |- (pair_cube X A d c) : (Eqs (Sigma (x : X) * (A x))) ;
+  Computation
+    (k : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (d : (Eqs X)) (c : (Cube (ap_type X A d)))
+      |- (pair_cube X A d c) =COMP= (eq (Sigma (x : X) * (A x)) (pair A (end0 d) (end0 c)) (pair A (end1 d) (end1 c)) (pair_eq X A d c))
+           : (Eqs (Sigma (x : X) * (A x))) ;
+End ;
+
+# ap_type for a family B over x : X and y : (A x): ap_type on the pairs. The first two rules are the cases where B does not use one variable.
+Const ap_type2 (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X)) (c : (Cube (ap_type X A d)))
+    |- (ap_type2 X A B d c) : (Id (U l) (B (end0 d) (end0 c)) (B (end1 d) (end1 c))) ;
+  Computation
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) : (U l)) (d : (Eqs X)) (c : (Cube (ap_type X A d)))
+      |- (ap_type2 X A (x. y. (B x)) d c) =COMP= (ap_type X B d) : (Id (U l) (B (end0 d)) (B (end1 d))) ;
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A : (U k)) (B(y : A) : (U l)) (d : (Eqs X)) (c : (Eqs A))
+      |- (ap_type2 X (x. A) (x. y. (B y)) d c) =COMP= (ap_type A B c) : (Id (U l) (B (end0 c)) (B (end1 c))) ;
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X)) (c : (Cube (ap_type X A d)))
+      |- (ap_type2 X A B d c) =COMP= (ap_type (Sigma (x : X) * (A x)) (z. (B (fst z) (snd z))) (pair_cube X A d c))
+           : (Id (U l) (B (end0 d) (end0 c)) (B (end1 d) (end1 c))) ;
+End ;
+
+# A family over an equality E of A0 and A1: families of types over A0 and over A1, and for each cube over E an equality of their types.
+# A family B over x : X and y : (A x) gives one over (ap_type X A d).
+Type Family
+  Formation
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) |- (Family l E) : type ;
+  Introduction
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X)) |- (family X A B d) : (Family l (ap_type X A d)) ;
+  Elimination
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (y : A0) |- (fam0 F y) : (U l) ;
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (y : A1) |- (fam1 F y) : (U l) ;
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (c : (Cube E)) |- (fam_eq F c) : (Id (U l) (fam0 F (end0 c)) (fam1 F (end1 c))) ;
+  Computation
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X)) (y : (A (end0 d))) |- (fam0 (family X A B d) y) =COMP= (B (end0 d) y) : (U l) ;
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X)) (y : (A (end1 d))) |- (fam1 (family X A B d) y) =COMP= (B (end1 d) y) : (U l) ;
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X)) (c : (Cube (ap_type X A d)))
+      |- (fam_eq (family X A B d) c) =COMP= (ap_type2 X A B d c) : (Id (U l) (B (end0 d) (end0 c)) (B (end1 d) (end1 c))) ;
+End ;
+
+# ==== families of pairs ====
+
+# (Sigma_eq E F) is ap_type at Sigma: the types of pairs over the two ends are equal. ap and transport go part by part.
+Const Sigma_eq (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) |- (Sigma_eq E F) : (Id (U (max k l)) (Sigma (y : A0) * (fam0 F y)) (Sigma (y : A1) * (fam1 F y))) ;
+  Computation
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (p : (Sigma (y : A0) * (fam0 F y))) (q : (Sigma (y : A1) * (fam1 F y)))
+      |- (Rel (Sigma_eq E F) p q) =COMP= (Sigma (e : (Rel E (fst p) (fst q))) * (Rel (fam_eq F (cube E (fst p) (fst q) e)) (snd p) (snd q))) : (U (max k l)) ;
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (a : A0) (b : (fam0 F a))
+      |- (trr (Sigma_eq E F) (pair (y. (fam0 F y)) a b)) =COMP= (pair (y. (fam1 F y)) (trr E a) (trr (fam_eq F (cube_r E a)) b)) : (Sigma (y : A1) * (fam1 F y)) ;
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (a : A1) (b : (fam1 F a))
+      |- (trl (Sigma_eq E F) (pair (y. (fam1 F y)) a b)) =COMP= (pair (y. (fam0 F y)) (trl E a) (trl (fam_eq F (cube_l E a)) b)) : (Sigma (y : A0) * (fam0 F y)) ;
+End ;
+
+# ==== functions ====
+
+# Two functions are equal if they take equal arguments to equal values: the argument is an equality d with its ends.
+Type Pi
+  Formation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l))
+      |- (Pi (x : A) -> (B x)) : (U (max k l)) ;
+  Introduction
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x))) (g : (Pi (x : A) -> (B x)))
+      |- (Id (Pi (x : A) -> (B x)) f g) =COMP= (Pi (d : (Eqs A)) -> (Rel (ap_type A B d) (f (end0 d)) (g (end1 d)))) : (U (max k l)) ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (b(x : A) : (B x))
+      |- (refl (Pi (x : A) -> (B x)) (fn (x : A) => (b x))) =COMP= (fn (d : (Eqs A)) => (ap A B b d)) : (Id (Pi (x : A) -> (B x)) (fn (x : A) => (b x)) (fn (x : A) => (b x))) ;
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x))) (d : (Eqs A))
+      |- (ap A B (x. (f x)) d) =COMP= ((refl (Pi (x : A) -> (B x)) f) d) : (Rel (ap_type A B d) (f (end0 d)) (f (end1 d))) ;
+  Uniqueness
+    (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# ==== families of functions ====
+
+# (Pi_eq A0 A1 E F) is ap_type at Pi. Transport takes the argument back and the value forth.
+Const Pi_eq (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) |- (Pi_eq A0 A1 E F) : (Id (U (max k l)) (Pi (y : A0) -> (fam0 F y)) (Pi (y : A1) -> (fam1 F y))) ;
+  Computation
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (f : (Pi (y : A0) -> (fam0 F y))) (g : (Pi (y : A1) -> (fam1 F y)))
+      |- (Rel (Pi_eq A0 A1 E F) f g) =COMP= (Pi (c : (Cube E)) -> (Rel (fam_eq F c) (f (end0 c)) (g (end1 c)))) : (U (max k l)) ;
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (f : (Pi (y : A0) -> (fam0 F y)))
+      |- (trr (Pi_eq A0 A1 E F) f) =COMP= (fn (y : A1) => (trr (fam_eq F (cube_l E y)) (f (trl E y)))) : (Pi (y : A1) -> (fam1 F y)) ;
+    (k : Level) (l : Level) (A0 : (U k)) (A1 : (U k)) (E : (Id (U k) A0 A1)) (F : (Family l E)) (f : (Pi (y : A1) -> (fam1 F y)))
+      |- (trl (Pi_eq A0 A1 E F) f) =COMP= (fn (y : A0) => (trl (fam_eq F (cube_r E y)) (f (trr E y)))) : (Pi (y : A0) -> (fam0 F y)) ;
+End ;
+
+# ==== one-to-one correspondences ====
+
+# C has an element, the center, and every element is equal to it. The last two rules are ap_type at pairs and at functions.
+Type isContr
+  Formation
+    (k : Level) (C : (U k)) |- (isContr C) : (U k) ;
+  Computation
+    (k : Level) (C : (U k)) |- (isContr C) =COMP= (Sigma (c : C) * (Pi (x : C) -> (Id C x c))) : (U k) ;
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X))
+      |- (ap_type X (x. (Sigma (y : (A x)) * (B x y))) d) =COMP= (Sigma_eq (ap_type X A d) (family X A B d))
+           : (Ends (max k l) X (x. (Sigma (y : (A x)) * (B x y))) d) ;
+    (k : Level) (l : Level) (m : Level) (X : (U m)) (A(x : X) : (U k)) (B(x : X) (y : (A x)) : (U l)) (d : (Eqs X))
+      |- (ap_type X (x. (Pi (y : (A x)) -> (B x y))) d) =COMP= (Pi_eq (A (end0 d)) (A (end1 d)) (ap_type X A d) (family X A B d))
+           : (Ends (max k l) X (x. (Pi (y : (A x)) -> (B x y))) d) ;
+End ;
+
+# the elements of B that correspond to a, and those of A that correspond to b
+Const Right (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (a : A) |- (Right A B R a) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (a : A) |- (Right A B R a) =COMP= (Sigma (b : B) * (R a b)) : (U k) ;
+End ;
+
+Const Left (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (b : B) |- (Left A B R b) : (U k) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (b : B) |- (Left A B R b) =COMP= (Sigma (a : A) * (R a b)) : (U k) ;
+End ;
+
+# An element of (OneToOne A B R): to each a corresponds exactly one b, and to each b exactly one a.
+Type OneToOne
+  Formation
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) |- (OneToOne A B R) : (U k) ;
+  Introduction
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (r(a : A) : (isContr (Right A B R a))) (l(b : B) : (isContr (Left A B R b)))
+      |- (one_to_one A B R r l) : (OneToOne A B R) ;
+  Elimination
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) (a : A) |- (right e a) : (Right A B R a) ;
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) (b : B) |- (left e b) : (Left A B R b) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (r(a : A) : (isContr (Right A B R a))) (l(b : B) : (isContr (Left A B R b))) (a : A)
+      |- (right (one_to_one A B R r l) a) =COMP= (fst (r a)) : (Right A B R a) ;
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (r(a : A) : (isContr (Right A B R a))) (l(b : B) : (isContr (Left A B R b))) (b : B)
+      |- (left (one_to_one A B R r l) b) =COMP= (fst (l b)) : (Left A B R b) ;
+End ;
+
+# A one-to-one correspondence is an equality of types, and transport along it is the correspondence.
+Const glue (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) |- (glue A B R e) : (Id (U k) A B) ;
+  Computation
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) (a : A) (b : B)
+      |- (Rel (glue A B R e) a b) =COMP= (R a b) : (U k) ;
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) (a : A)
+      |- (trr (glue A B R e) a) =COMP= (fst (right e a)) : B ;
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) (a : A)
+      |- (liftr (glue A B R e) a) =COMP= (snd (right e a)) : (R a (fst (right e a))) ;
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) (b : B)
+      |- (trl (glue A B R e) b) =COMP= (fst (left e b)) : A ;
+    (k : Level) (A : (U k)) (B : (U k)) (R(a : A) (b : B) : (U k)) (e : (OneToOne A B R)) (b : B)
+      |- (liftl (glue A B R e) b) =COMP= (snd (left e b)) : (R (fst (left e b)) b) ;
+End ;
+
+# ==== natural numbers ====
+
+# Equality of numbers is a data type again: its constructors are refl of zero, and suc_eq from an equality of m and n to one of their successors.
+# ind_Nat_eq is induction on it, for families that do not depend on the proof.
+Type Nat
+  Formation
+    Nat : (U 0) ;
+  Introduction
+    zero : Nat ;
+    (n : Nat) |- (suc n) : Nat ;
+    (m : Nat) (n : Nat) (p : (Id Nat m n)) |- (suc_eq m n p) : (Id Nat (suc m) (suc n)) ;
+  Elimination
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s n) : (C n) ;
+    (k : Level) (C(m : Nat) (n : Nat) : (U k)) (z : (C zero zero)) (s(m : Nat) (n : Nat) (p : (Id Nat m n)) (h : (C m n)) : (C (suc m) (suc n)))
+    (m : Nat) (n : Nat) (p : (Id Nat m n))
+      |- (ind_Nat_eq C z s m n p) : (C m n) ;
+  Computation
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n)))
+      |- (ind_Nat C z s zero) =COMP= z : (C zero) ;
+    (k : Level) (C(n : Nat) : (U k)) (z : (C zero)) (s(n : Nat) (h : (C n)) : (C (suc n))) (n : Nat)
+      |- (ind_Nat C z s (suc n)) =COMP= (s n (ind_Nat C z s n)) : (C (suc n)) ;
+    (k : Level) (C(m : Nat) (n : Nat) : (U k)) (z : (C zero zero)) (s(m : Nat) (n : Nat) (p : (Id Nat m n)) (h : (C m n)) : (C (suc m) (suc n)))
+      |- (ind_Nat_eq C z s zero zero (refl Nat zero)) =COMP= z : (C zero zero) ;
+    (k : Level) (C(m : Nat) (n : Nat) : (U k)) (z : (C zero zero)) (s(m : Nat) (n : Nat) (p : (Id Nat m n)) (h : (C m n)) : (C (suc m) (suc n)))
+    (m : Nat) (n : Nat) (p : (Id Nat m n))
+      |- (ind_Nat_eq C z s (suc m) (suc n) (suc_eq m n p)) =COMP= (s m n p (ind_Nat_eq C z s m n p)) : (C (suc m) (suc n)) ;
+    (n : Nat) |- (refl Nat (suc n)) =COMP= (suc_eq n n (refl Nat n)) : (Id Nat (suc n) (suc n)) ;
+    (m : Level) (X : (U m)) (n(x : X) : Nat) (d : (Eqs X))
+      |- (ap X (x. Nat) (x. (suc (n x))) d) =COMP= (suc_eq (n (end0 d)) (n (end1 d)) (ap X (x. Nat) n d)) : (Id Nat (suc (n (end0 d))) (suc (n (end1 d)))) ;
+    (trr (refl_type Nat) zero) =COMP= zero : Nat ;
+    (n : Nat) |- (trr (refl_type Nat) (suc n)) =COMP= (suc (trr (refl_type Nat) n)) : Nat ;
+    (trl (refl_type Nat) zero) =COMP= zero : Nat ;
+    (n : Nat) |- (trl (refl_type Nat) (suc n)) =COMP= (suc (trl (refl_type Nat) n)) : Nat ;
+End ;
+
+# ==== equality: first theorems ====
+
+# An abbrevTerm computes. A Schema is proved and does not compute.
+
+# transport in a family of types
+abbrevTerm transport (k : Level) (l : Level) (A : (U k)) (P(x : A) : (U l)) (a : A) (b : A) (p : (Id A a b)) : (Pi (u : (P a)) -> (P b))
+  := (fn (u : (P a)) => (trr (ap_type A P (eq A a b p)) u)) ;
+
+# transport of refl along p, on the left side of an equality, and of p along q on the right side
+abbrevTerm inverse (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b)) : (Id A b a)
+  := (trr (ap_type A (x. (Id A x a)) (eq A a b p)) (refl A a)) ;
+
+abbrevTerm compose (k : Level) (A : (U k)) (a : A) (b : A) (c : A) (p : (Id A a b)) (q : (Id A b c)) : (Id A a c)
+  := (trr (ap_type A (x. (Id A a x)) (eq A b c q)) p) ;
+
+# Functions with equal values are equal: over an equality d, (f (end0 d)) is equal to (f (end1 d)) by f itself, and this to (g (end1 d)) by h.
+Schema funext (k : Level) (l : Level) (A : (U k)) (B(x : A) : (U l)) (f : (Pi (x : A) -> (B x))) (g : (Pi (x : A) -> (B x)))
+    (h : (Pi (x : A) -> (Id (B x) (f x) (g x))))
+  : (Id (Pi (x : A) -> (B x)) f g)
+  := (fn (d : (Eqs A)) =>
+       (trr (ap_type (B (end1 d)) (y. (Rel (ap_type A B d) (f (end0 d)) y)) (eq (B (end1 d)) (f (end1 d)) (g (end1 d)) (h (end1 d))))
+         ((refl (Pi (x : A) -> (B x)) f) d))) ;
+
+# ==== path induction ====
+
+# The equalities that start in a, over p: an equality of the types (Id A a a) and (Id A a b).
+abbrevTerm starting (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b)) : (Id (U k) (Id A a a) (Id A a b))
+  := (ap_type A (x. (Id A a x)) (eq A a b p)) ;
+
+# transport of refl along it is an equality of a and b again, and the lift is a square; its symmetric square has p on one side
+abbrevTerm slide (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b)) : (Id A a b)
+  := (trr (starting k A a b p) (refl A a)) ;
+
+Schema slide_square (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b))
+  : (Square A (eq A a a (refl A a)) (eq A a b (slide k A a b p)) (refl A a) p)
+  := (sym A a a a b (refl A a) p (refl A a) (slide k A a b p) (liftr (starting k A a b p) (refl A a))) ;
+
+# a square with refl on two sides is an equality over (starting k A a b q)
+Schema over_starting (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b)) (q : (Id A a b))
+    (s : (Square A (eq A a a (refl A a)) (eq A a b q) (refl A a) p))
+  : (Rel (starting k A a b q) (refl A a) p)
+  := s ;
+
+# so (P a refl) and (P b p) are equal types
+abbrevTerm family_at (k : Level) (l : Level) (A : (U k)) (a : A) (P(x : A) (p : (Id A a x)) : (U l)) (b : A) (p : (Id A a b))
+  : (Id (U l) (P a (refl A a)) (P b p))
+  := (ap_type2 A (x. (Id A a x)) P (eq A a b (slide k A a b p)) (cube (starting k A a b (slide k A a b p)) (refl A a) p (over_starting k A a b p (slide k A a b p) (slide_square k A a b p)))) ;
+
+# path induction; to go back along the equality for refl first makes it the identity on refl, up to equality (J_refl)
+abbrevTerm J (k : Level) (l : Level) (A : (U k)) (a : A) (P(x : A) (p : (Id A a x)) : (U l)) (u : (P a (refl A a))) (b : A) (p : (Id A a b))
+  : (P b p)
+  := (trr (family_at k l A a P b p) (trl (family_at k l A a P a (refl A a)) u)) ;
+
+# Over an equality of types only one element corresponds to a: by path induction this is a statement about Id.
+Schema one_right (k : Level) (A : (U k)) (B : (U k)) (E : (Id (U k) A B)) (a : A) (b : B) (c : B) (r : (Rel E a b)) (s : (Rel E a c)) : (Id B b c)
+  := ((((((J (succ k) k (U k) A
+        (Y. e. (Pi (a : A) -> (Pi (b : Y) -> (Pi (c : Y) -> (Pi (r : (Rel e a b)) -> (Pi (s : (Rel e a c)) -> (Id Y b c)))))))
+        (fn (a : A) => (fn (b : A) => (fn (c : A) => (fn (r : (Id A a b)) => (fn (s : (Id A a c)) =>
+          (compose k A b a c (inverse k A a b r) s))))))
+        B E) a) b) c) r) s) ;
+
+# path induction on refl gives the element that was put in, up to equality
+Schema J_refl (k : Level) (l : Level) (A : (U k)) (a : A) (P(x : A) (p : (Id A a x)) : (U l)) (u : (P a (refl A a)))
+  : (Id (P a (refl A a)) (J k l A a P u a (refl A a)) u)
+  := (one_right l (P a (refl A a)) (P a (refl A a)) (family_at k l A a P a (refl A a))
+       (trl (family_at k l A a P a (refl A a)) u)
+       (J k l A a P u a (refl A a)) u
+       (liftr (family_at k l A a P a (refl A a)) (trl (family_at k l A a P a (refl A a)) u))
+       (liftl (family_at k l A a P a (refl A a)) u)) ;
+
+# ap for a composite of functions is the composite of the two ap; by computing this holds on refl
+Schema ap_compose (k : Level) (A : (U k)) (B : (U k)) (C : (U k)) (f(x : A) : B) (g(y : B) : C) (a : A) (b : A) (p : (Id A a b))
+  : (Id (Id C (g (f a)) (g (f b))) (ap A (x. C) (x. (g (f x))) (eq A a b p)) (ap B (y. C) g (ap_cube A (x. B) f (eq A a b p))))
+  := (J k k A a (b. p. (Id (Id C (g (f a)) (g (f b))) (ap A (x. C) (x. (g (f x))) (eq A a b p)) (ap B (y. C) g (ap_cube A (x. B) f (eq A a b p)))))
+       (refl (Id C (g (f a)) (g (f a))) (refl C (g (f a)))) b p) ;
+
+# ==== univalence ====
+
+# The pairs of an element b and an equality from a to b are a contractible type: every one is equal to a with refl.
+Schema path_to_refl (k : Level) (A : (U k)) (a : A) (b : A) (p : (Id A a b))
+  : (Id (Sigma (x : A) * (Id A a x)) (pair (x. (Id A a x)) b p) (pair (x. (Id A a x)) a (refl A a)))
+  := (pair (e. (Rel (ap_type A (x. (Id A a x)) (eq A b a e)) p (refl A a))) (inverse k A a b p)
+       (sym A a b a a p (refl A a) (refl A a) (inverse k A a b p) (liftr (ap_type A (x. (Id A x a)) (eq A a b p)) (refl A a)))) ;
+
+abbrevTerm paths_from (k : Level) (A : (U k)) (a : A) : (isContr (Sigma (x : A) * (Id A a x)))
+  := (pair (c. (Pi (z : (Sigma (x : A) * (Id A a x))) -> (Id (Sigma (x : A) * (Id A a x)) z c))) (pair (x. (Id A a x)) a (refl A a))
+       (fn (z : (Sigma (x : A) * (Id A a x))) => (path_to_refl k A a (fst z) (snd z)))) ;
+
+# f is an equivalence: to each b there is exactly one a with (f a) equal to b
+abbrevTerm isEquiv (k : Level) (A : (U k)) (B : (U k)) (f : (Pi (x : A) -> B)) : (U k) := (Pi (b : B) -> (isContr (Left A B (a. b. (Id B (f a) b)) b))) ;
+
+# Equivalent types are equal: a corresponds to b if (f a) is equal to b.
+abbrevTerm ua (k : Level) (A : (U k)) (B : (U k)) (f : (Pi (x : A) -> B)) (e : (isEquiv k A B f)) : (Id (U k) A B)
+  := (glue A B (a. b. (Id B (f a) b)) (one_to_one A B (a. b. (Id B (f a) b)) (a. (paths_from k B (f a))) (b. (e b)))) ;
+
+# transport along it is f, by computing
+Schema ua_beta (k : Level) (A : (U k)) (B : (U k)) (f : (Pi (x : A) -> B)) (e : (isEquiv k A B f)) (a : A)
+  : (Id B (trr (ua k A B f e) a) (f a))
+  := (refl B (f a)) ;
+
+# ==== examples ====
+
+# 1 + 1 = 2, by computing
+Thm one_plus_one : (Id Nat (ind_Nat (n. Nat) (suc zero) (n. h. (suc h)) (suc zero)) (suc (suc zero)))
+  := (refl Nat (suc (suc zero))) ;
+
+# numbers with equal successors are equal, by the constructors of the equality of numbers
+Schema suc_injective (m : Nat) (n : Nat) (p : (Id Nat (suc m) (suc n))) : (Id Nat m n)
+  := (ind_Nat_eq (m. n. (Id Nat (ind_Nat (x. Nat) zero (x. h. x) m) (ind_Nat (x. Nat) zero (x. h. x) n)))
+       (refl Nat zero) (m. n. p. h. p) (suc m) (suc n) p) ;
