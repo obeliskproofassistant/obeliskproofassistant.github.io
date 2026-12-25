@@ -1,0 +1,160 @@
+# program/obt/std/string.obt
+# Bytes and strings. A string literal "..." is a String.
+# [WHY] The functions from bitValue to charString have the rules that program/obt/obt_extract.ML recognizes, so a
+# program computes them on machine bytes. tests/test_obt_extract.py checks this.
+use "list.obt";
+
+Type Bit
+  Formation
+    Bit : type ;
+  Introduction
+    b0 : Bit ;
+    b1 : Bit ;
+  Elimination
+    (P(x : Bit) : type) (y : (P b0)) (z : (P b1)) (x : Bit)
+      |- (bit_rec P y z x) : (P x) ;
+  Computation
+    (P(x : Bit) : type) (y : (P b0)) (z : (P b1))
+      |- (bit_rec P y z b0) =COMP= y : (P b0) ;
+    (P(x : Bit) : type) (y : (P b0)) (z : (P b1))
+      |- (bit_rec P y z b1) =COMP= z : (P b1) ;
+End ;
+
+# one byte: 8 bits, the highest first, so exactly the codes 0 to 255
+Type UChar8
+  Formation
+    UChar8 : type ;
+  Introduction
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (uchar8 a b c d e f g h) : UChar8 ;
+  Elimination
+    (P(u : UChar8) : type) (k(a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit) : (P (uchar8 a b c d e f g h)))
+    (u : UChar8)
+      |- (uchar8_rec P k u) : (P u) ;
+  Computation
+    (P(u : UChar8) : type) (k(a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit) : (P (uchar8 a b c d e f g h)))
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (uchar8_rec P k (uchar8 a b c d e f g h)) =COMP= (k a b c d e f g h) : (P (uchar8 a b c d e f g h)) ;
+End ;
+
+# a string has one constructor: implode, from the list of its bytes. The bytes are not checked to be UTF-8.
+Type String
+  Formation
+    String : type ;
+  Introduction
+    (l : (List UChar8)) |- (implode l) : String ;
+  Elimination
+    (P(s : String) : type) (k(l : (List UChar8)) : (P (implode l))) (s : String)
+      |- (string_rec P k s) : (P s) ;
+  Computation
+    (P(s : String) : type) (k(l : (List UChar8)) : (P (implode l))) (l : (List UChar8))
+      |- (string_rec P k (implode l)) =COMP= (k l) : (P (implode l)) ;
+End ;
+
+# the bytes of a string
+Const explode (s : String) |- (explode s) : (List UChar8) ;
+  Computation
+    (l : (List UChar8)) |- (explode (implode l)) =COMP= l : (List UChar8) ;
+End ;
+
+Const bitValue (x : Bit) |- (bitValue x) : Nat ;
+  Computation
+    (bitValue b0) =COMP= 0 : Nat ;
+    (bitValue b1) =COMP= 1 : Nat ;
+End ;
+
+# 2n + x
+Const shiftIn (n : Nat) (x : Bit) |- (shiftIn n x) : Nat ;
+  Computation
+    (n : Nat) (x : Bit) |- (shiftIn n x) =COMP= (plus (plus n n) (bitValue x)) : Nat ;
+End ;
+
+# the code of a byte
+Const ord8 (u : UChar8) |- (ord8 u) : Nat ;
+  Computation
+    (a : Bit) (b : Bit) (c : Bit) (d : Bit) (e : Bit) (f : Bit) (g : Bit) (h : Bit)
+      |- (ord8 (uchar8 a b c d e f g h))
+         =COMP= (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn (shiftIn 0 a) b) c) d) e) f) g) h) : Nat ;
+End ;
+
+# the bit of n of weight w, where n < 2w; and what is left of n below w
+Const bitOf (n : Nat) (w : Nat) |- (bitOf n w) : Bit ;
+  Computation
+    (n : Nat) (w : Nat) |- (bitOf n w) =COMP= (ite Bit (lt n w) b0 b1) : Bit ;
+End ;
+
+Const below (n : Nat) (w : Nat) |- (below n w) : Nat ;
+  Computation
+    (n : Nat) (w : Nat) |- (below n w) =COMP= (ite Nat (lt n w) n (minus n w)) : Nat ;
+End ;
+
+# the byte with the code n, for n < 256
+Const chr8 (n : Nat) |- (chr8 n) : UChar8 ;
+  Computation
+    (n : Nat)
+      |- (chr8 n) =COMP= (uchar8 (bitOf n 128) (bitOf (below n 128) 64) (bitOf (below (below n 128) 64) 32) (bitOf (below (below (below n 128) 64) 32) 16) (bitOf (below (below (below (below n 128) 64) 32) 16) 8) (bitOf (below (below (below (below (below n 128) 64) 32) 16) 8) 4) (bitOf (below (below (below (below (below (below n 128) 64) 32) 16) 8) 4) 2) (bitOf (below (below (below (below (below (below (below n 128) 64) 32) 16) 8) 4) 2) 1)) : UChar8 ;
+End ;
+
+# The rule for two lists that are not empty stands first: a program tries the rules in their order.
+Const eqBytes (l : (List UChar8)) (m : (List UChar8)) |- (eqBytes l m) : Bool ;
+  Computation
+    (u : UChar8) (l : (List UChar8)) (v : UChar8) (m : (List UChar8))
+      |- (eqBytes (cons UChar8 u l) (cons UChar8 v m)) =COMP= (andb (eqNat (ord8 u) (ord8 v)) (eqBytes l m)) : Bool ;
+    (eqBytes (nil UChar8) (nil UChar8)) =COMP= true : Bool ;
+    (u : UChar8) (l : (List UChar8)) |- (eqBytes (nil UChar8) (cons UChar8 u l)) =COMP= false : Bool ;
+    (u : UChar8) (l : (List UChar8)) |- (eqBytes (cons UChar8 u l) (nil UChar8)) =COMP= false : Bool ;
+End ;
+
+Const eqString (x : String) (y : String) |- (eqString x y) : Bool ;
+  Computation
+    (l : (List UChar8)) (m : (List UChar8)) |- (eqString (implode l) (implode m)) =COMP= (eqBytes l m) : Bool ;
+End ;
+
+# s and then t. [WHY] Only s is taken apart at once, so a long text is not made before it is printed.
+Const cat (s : String) (t : String) |- (cat s t) : String ;
+  Computation
+    (l : (List UChar8)) (t : String) |- (cat (implode l) t) =COMP= (implode (append UChar8 l (explode t))) : String ;
+End ;
+
+# the string of the one byte with the code n
+Const charString (n : Nat) |- (charString n) : String ;
+  Computation
+    (n : Nat) |- (charString n) =COMP= (implode (cons UChar8 (chr8 n) (nil UChar8))) : String ;
+End ;
+
+# the codes of the bytes of a string, and the string of bytes with the codes ns
+Const bytesCodes (l : (List UChar8)) |- (bytesCodes l) : (List Nat) ;
+  Computation
+    (bytesCodes (nil UChar8)) =COMP= (nil Nat) : (List Nat) ;
+    (u : UChar8) (l : (List UChar8)) |- (bytesCodes (cons UChar8 u l)) =COMP= (cons Nat (ord8 u) (bytesCodes l)) : (List Nat) ;
+End ;
+
+Const codes (s : String) |- (codes s) : (List Nat) ;
+  Computation
+    (l : (List UChar8)) |- (codes (implode l)) =COMP= (bytesCodes l) : (List Nat) ;
+End ;
+
+Const codesBytes (ns : (List Nat)) |- (codesBytes ns) : (List UChar8) ;
+  Computation
+    (codesBytes (nil Nat)) =COMP= (nil UChar8) : (List UChar8) ;
+    (n : Nat) (ns : (List Nat)) |- (codesBytes (cons Nat n ns)) =COMP= (cons UChar8 (chr8 n) (codesBytes ns)) : (List UChar8) ;
+End ;
+
+Const fromCodes (ns : (List Nat)) |- (fromCodes ns) : String ;
+  Computation
+    (ns : (List Nat)) |- (fromCodes ns) =COMP= (implode (codesBytes ns)) : String ;
+End ;
+
+# the number of bytes of a string
+abbrevTerm size (s : String) : Nat := (length UChar8 (explode s)) ;
+
+# ---- theorems: a String is the same as a list of bytes ----
+
+Schema explode_implode (l : (List UChar8)) : (Id (List UChar8) (explode (implode l)) l) := (refl l) ;
+
+Schema implode_explode (s : String) : (Id String (implode (explode s)) s) :=
+  (string_rec (t. (Id String (implode (explode t)) t)) (l. (refl (implode l))) s) ;
+
+Thm ord8_4 : (Id Nat (ord8 (uchar8 b0 b0 b0 b0 b0 b1 b0 b0)) 4) := (refl 4) ;
+Thm size_hello : (Id Nat (size "Hello") 5) := (refl 5) ;
+Thm cat_hello : (Id String (cat "Hello" "!") "Hello!") := (refl "Hello!") ;

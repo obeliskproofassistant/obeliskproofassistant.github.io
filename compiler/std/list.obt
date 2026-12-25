@@ -1,0 +1,44 @@
+# program/obt/std/list.obt
+# Lists of elements of any type.
+use "nat.obt";
+
+Type List (A : type)
+  Formation
+    (List A) : type ;
+  Introduction
+    (nil A) : (List A) ;
+    (x : A) (l : (List A)) |- (cons A x l) : (List A) ;
+  Elimination
+    (P(l : (List A)) : type) (y : (P (nil A))) (z(x : A) (l : (List A)) (r : (P l)) : (P (cons A x l))) (l : (List A))
+      |- (list_rec A P y z l) : (P l) ;
+  Computation
+    (P(l : (List A)) : type) (y : (P (nil A))) (z(x : A) (l : (List A)) (r : (P l)) : (P (cons A x l)))
+      |- (list_rec A P y z (nil A)) =COMP= y : (P (nil A)) ;
+    (P(l : (List A)) : type) (y : (P (nil A))) (z(x : A) (l : (List A)) (r : (P l)) : (P (cons A x l))) (x : A) (l : (List A))
+      |- (list_rec A P y z (cons A x l)) =COMP= (z x l (list_rec A P y z l)) : (P (cons A x l)) ;
+End ;
+
+Const append (A : type) (l : (List A)) (m : (List A)) |- (append A l m) : (List A) ;
+  Computation
+    (A : type) (m : (List A)) |- (append A (nil A) m) =COMP= m : (List A) ;
+    (A : type) (h : A) (t : (List A)) (m : (List A))
+      |- (append A (cons A h t) m) =COMP= (cons A h (append A t m)) : (List A) ;
+End ;
+
+Const length (A : type) (l : (List A)) |- (length A l) : Nat ;
+  Computation
+    (A : type) |- (length A (nil A)) =COMP= 0 : Nat ;
+    (A : type) (h : A) (t : (List A)) |- (length A (cons A h t)) =COMP= (succ (length A t)) : Nat ;
+End ;
+
+Const map (A : type) (B : type) (f(x : A) : B) (l : (List A)) |- (map A B f l) : (List B) ;
+  Computation
+    (A : type) (B : type) (f(x : A) : B) |- (map A B f (nil A)) =COMP= (nil B) : (List B) ;
+    (A : type) (B : type) (f(x : A) : B) (h : A) (t : (List A))
+      |- (map A B f (cons A h t)) =COMP= (cons B (f h) (map A B f t)) : (List B) ;
+End ;
+
+Schema length_append (A : type) (l : (List A)) (m : (List A)) :
+  (Id Nat (length A (append A l m)) (plus (length A l) (length A m))) :=
+  (list_rec A (k. (Id Nat (length A (append A k m)) (plus (length A k) (length A m)))) (refl (length A m))
+    (x. k. h. (map_eq Nat Nat (j. (succ j)) (length A (append A k m)) (plus (length A k) (length A m)) h)) l) ;

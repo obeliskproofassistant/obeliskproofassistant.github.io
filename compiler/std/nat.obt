@@ -1,0 +1,82 @@
+# program/obt/std/nat.obt
+# Natural numbers.
+# [WHY] plus, times, minus, eqNat and lt have the rules that program/obt/obt_extract.ML recognizes, so a program
+# computes them on unbounded integers. tests/test_obt_extract.py checks this.
+use "bool.obt";
+use "identity.obt";
+
+Type Nat
+  Formation
+    Nat : type ;
+  Introduction
+    0 : Nat ;
+    (n : Nat) |- (succ n) : Nat ;
+  Elimination
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n))) (n : Nat)
+      |- (nat_rec P z s n) : (P n) ;
+  Computation
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n)))
+      |- (nat_rec P z s 0) =COMP= z : (P 0) ;
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n))) (n : Nat)
+      |- (nat_rec P z s (succ n))
+         =COMP= (s n (nat_rec P z s n)) : (P (succ n)) ;
+  Uniqueness
+    (n : Nat) |- (nat_rec (k. Nat) 0 (k. h. (succ h)) n) =COMP= n : Nat ;
+End ;
+
+Const plus (m : Nat) (n : Nat) |- (plus m n) : Nat ;
+  Computation
+    (n : Nat) |- (plus 0 n) =COMP= n : Nat ;
+    (m : Nat) (n : Nat) |- (plus (succ m) n) =COMP= (succ (plus m n)) : Nat ;
+End ;
+
+Const times (m : Nat) (n : Nat) |- (times m n) : Nat ;
+  Computation
+    (n : Nat) |- (times 0 n) =COMP= 0 : Nat ;
+    (m : Nat) (n : Nat) |- (times (succ m) n) =COMP= (plus n (times m n)) : Nat ;
+End ;
+
+# m - n, and 0 if n > m
+Const minus (m : Nat) (n : Nat) |- (minus m n) : Nat ;
+  Computation
+    (m : Nat) |- (minus m 0) =COMP= m : Nat ;
+    (k : Nat) |- (minus 0 (succ k)) =COMP= 0 : Nat ;
+    (m : Nat) (k : Nat) |- (minus (succ m) (succ k)) =COMP= (minus m k) : Nat ;
+End ;
+
+Const eqNat (m : Nat) (n : Nat) |- (eqNat m n) : Bool ;
+  Computation
+    (eqNat 0 0) =COMP= true : Bool ;
+    (n : Nat) |- (eqNat 0 (succ n)) =COMP= false : Bool ;
+    (m : Nat) |- (eqNat (succ m) 0) =COMP= false : Bool ;
+    (m : Nat) (n : Nat) |- (eqNat (succ m) (succ n)) =COMP= (eqNat m n) : Bool ;
+End ;
+
+# m < n
+Const lt (m : Nat) (n : Nat) |- (lt m n) : Bool ;
+  Computation
+    (n : Nat) |- (lt 0 (succ n)) =COMP= true : Bool ;
+    (lt 0 0) =COMP= false : Bool ;
+    (m : Nat) |- (lt (succ m) 0) =COMP= false : Bool ;
+    (m : Nat) (n : Nat) |- (lt (succ m) (succ n)) =COMP= (lt m n) : Bool ;
+End ;
+
+# ---- theorems, by induction ----
+
+Schema plus_zero (n : Nat) : (Id Nat (plus n 0) n) :=
+  (nat_rec (m. (Id Nat (plus m 0) m)) (refl 0)
+    (m. h. (map_eq Nat Nat (k. (succ k)) (plus m 0) m h)) n) ;
+
+Schema plus_succ (m : Nat) (n : Nat) : (Id Nat (plus m (succ n)) (succ (plus m n))) :=
+  (nat_rec (k. (Id Nat (plus k (succ n)) (succ (plus k n)))) (refl (succ n))
+    (k. h. (map_eq Nat Nat (j. (succ j)) (plus k (succ n)) (succ (plus k n)) h)) m) ;
+
+Schema plus_assoc (l : Nat) (m : Nat) (n : Nat) : (Id Nat (plus (plus l m) n) (plus l (plus m n))) :=
+  (nat_rec (k. (Id Nat (plus (plus k m) n) (plus k (plus m n)))) (refl (plus m n))
+    (k. h. (map_eq Nat Nat (j. (succ j)) (plus (plus k m) n) (plus k (plus m n)) h)) l) ;
+
+Schema plus_comm (m : Nat) (n : Nat) : (Id Nat (plus m n) (plus n m)) :=
+  (nat_rec (k. (Id Nat (plus k n) (plus n k))) (sym Nat (plus n 0) n (plus_zero n))
+    (k. h. (trans Nat (succ (plus k n)) (succ (plus n k)) (plus n (succ k))
+      (map_eq Nat Nat (j. (succ j)) (plus k n) (plus n k) h)
+      (sym Nat (plus n (succ k)) (succ (plus n k)) (plus_succ n k)))) m) ;
