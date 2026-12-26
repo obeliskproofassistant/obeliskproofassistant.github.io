@@ -276,10 +276,13 @@ class TestSiteShellInvariants(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             parser = SiteShellHTMLTagParser()
             parser.feed(text)
-            for tag, line, _attr_map, inner_text in parser.elements:
+            for tag, line, attr_map, inner_text in parser.elements:
                 if tag != "a":
                     continue
-                if len(inner_text) > 70:
+                # [WHY] a link to another site shows the title or the address of the work, a link to a part
+                # of the same page its heading: neither is a label that this site may shorten
+                names_its_target = re.match(r"https?://|#", attr_map.get("href") or "")
+                if len(inner_text) > 70 and not names_its_target:
                     offenders.append(f"{rel}:{line} link text too verbose ({len(inner_text)} chars): {inner_text[:90]}")
                 if re.search(r"\bvariant\s+[12]\b", inner_text, re.IGNORECASE):
                     offenders.append(f"{rel}:{line} link text uses Variant 1/2 instead of MKTD1/MKTD3: {inner_text}")
