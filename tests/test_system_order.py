@@ -18,6 +18,7 @@ class TestSystemOrder(unittest.TestCase):
         for page in PAGES:
             text = (ROOT / page / "index.html").read_text(encoding="utf-8")
             main = re.sub(r"(?s)<(script|style|head)\b.*?</\1>|<!--.*?-->", "", text)
+            main = main.replace("MKTD1A outline", "MKTD1 outline")      # MKTD1B, the other version, is no further system
             titles = re.findall(r"(?s)<(h2|h3|button|a)\b[^>]*>(.*?)</\1>", main)
             named = [w for _, title in titles for w in re.findall(r"\w+", re.sub(r"<[^>]*>", " ", title)) if w in ORDER]
             first = list(dict.fromkeys(named))

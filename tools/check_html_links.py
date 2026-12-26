@@ -80,13 +80,20 @@ class OutlineNames(HTMLParser):
             self.current = None
 
 
+def outline_text(root, system):
+    """The outline as text. It has the name in the title of the page: the outline of MKTD1 is called MKTD1A."""
+    page = root / system / "outline.html"
+    title = re.search(r"<title>(\w+) outline</title>", page.read_text(encoding="utf-8")) if page.is_file() else None
+    return root / "generated" / f"{title[1] if title else system}_outline.txt"
+
+
 def outline_errors(path):
     """Compare the HTML outline MKTDn/outline.html with generated/MKTDn_outline.txt."""
     system = path.parent.name
     parser = OutlineNames()
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
-    plain = path.parent.parent / "generated" / f"{system}_outline.txt"
+    plain = outline_text(path.parent.parent, system)
     if not plain.is_file():
         return [(plain.name, "missing plain text of the outline")]
     rows = []
@@ -199,7 +206,7 @@ def run_verification(root=SITE_DIR):
     for system, database in DATABASES.items():
         data = root / "generated"
         outline = root / system / "outline.html"
-        if ((data / f"{system}_outline.txt").is_file() or (data / database).is_file()) and not outline.is_file():
+        if (outline_text(root, system).is_file() or (data / database).is_file()) and not outline.is_file():
             errors.append((str(outline.relative_to(root)), system, "missing HTML outline"))
         elif outline.is_file():
             errors.extend((str(outline.relative_to(root)), name, reason) for name, reason in outline_errors(outline))
