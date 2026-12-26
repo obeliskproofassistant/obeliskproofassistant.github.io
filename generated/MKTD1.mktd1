@@ -143,26 +143,26 @@ qed;
 # theorem; the selected element lies in the selected type. MKTD3 proves the same rules.
 section "Conditionals over types";
 
-lemma thm_simple_conditional_true : forall A B. IF T THEN A ELSE B FI = A
-proof take A B; show IF T THEN A ELSE B FI = A by use (if_true {T} [A, B]) top; qed;
+lemma thm_simple_conditional_true : forall A B. Cif T THEN A ELSE B FI = A
+proof take A B; show Cif T THEN A ELSE B FI = A by use (if_true {T} [A, B]) top; qed;
 
-lemma thm_simple_conditional_false : forall A B. IF F THEN A ELSE B FI = B
-proof take A B; show IF F THEN A ELSE B FI = B by use (if_false {F} [A, B]) not_bot; qed;
+lemma thm_simple_conditional_false : forall A B. Cif F THEN A ELSE B FI = B
+proof take A B; show Cif F THEN A ELSE B FI = B by use (if_false {F} [A, B]) not_bot; qed;
 
-lemma thm_dependent_conditional_true : forall x y X Y. x in X --> IF T THEN x ELSE y FI in IF T THEN X ELSE Y FI
+lemma thm_dependent_conditional_true : forall x y X Y. x in X --> Cif T THEN x ELSE y FI in Cif T THEN X ELSE Y FI
 proof
   take x y X Y; assume h : x in X;
-  have e : IF T THEN x ELSE y FI = x by use (if_true {T} [x, y]) top;
-  have t : IF T THEN X ELSE Y FI = X by use (if_true {T} [X, Y]) top;
-  show IF T THEN x ELSE y FI in IF T THEN X ELSE Y FI by rewrite [e, t] h;
+  have e : Cif T THEN x ELSE y FI = x by use (if_true {T} [x, y]) top;
+  have t : Cif T THEN X ELSE Y FI = X by use (if_true {T} [X, Y]) top;
+  show Cif T THEN x ELSE y FI in Cif T THEN X ELSE Y FI by rewrite [e, t] h;
 qed;
 
-lemma thm_dependent_conditional_false : forall x y X Y. y in Y --> IF F THEN x ELSE y FI in IF F THEN X ELSE Y FI
+lemma thm_dependent_conditional_false : forall x y X Y. y in Y --> Cif F THEN x ELSE y FI in Cif F THEN X ELSE Y FI
 proof
   take x y X Y; assume h : y in Y;
-  have e : IF F THEN x ELSE y FI = y by use (if_false {F} [x, y]) not_bot;
-  have t : IF F THEN X ELSE Y FI = Y by use (if_false {F} [X, Y]) not_bot;
-  show IF F THEN x ELSE y FI in IF F THEN X ELSE Y FI by rewrite [e, t] h;
+  have e : Cif F THEN x ELSE y FI = y by use (if_false {F} [x, y]) not_bot;
+  have t : Cif F THEN X ELSE Y FI = Y by use (if_false {F} [X, Y]) not_bot;
+  show Cif F THEN x ELSE y FI in Cif F THEN X ELSE Y FI by rewrite [e, t] h;
 qed;
 
 # ---- mktd1/theories/universal_class_tightness.mktd1 ----
@@ -523,6 +523,43 @@ proof
   show x in Dom(F) /\ y in F(x) <--> (x, y) in Sum(F) by iff f g;
 qed;
 
+# ---- mktd1/theories/class_function_graphs.mktd1 ----
+# A class of pairs of sets that gives each first component one second component is a class function,
+# and its value there is that second component.
+section "Class functions from their graphs";
+
+lemma lem_single_valued_graph_value : forall F x y. isSingleValued(F) --> (x, y) in F --> F(x) = y
+proof
+  take F x y; assume s : isSingleValued(F); assume m : (x, y) in F;
+  have u : forall z. (x, z) in F --> z = y proof
+    take z; assume n : (x, z) in F;
+    show z = y by eqSym (use (inst (fwd (unfold def_single_valued [F]) s) [x, y, z]) (andI m n));
+  qed;
+  show F(x) = y by use (lem_eval_unique_pair [F, x, y]) (andI m (andI (andE2 (fwd (lem_dunaev_pair_set_iff [x, y]) (in_set m))) u));
+qed;
+
+lemma lem_class_function_from_graph : forall F. isPureGraph(F) --> isSingleValued(F) --> F class-function
+proof
+  take F; assume p : isPureGraph(F); assume s : isSingleValued(F);
+  have v : forall x. x in Dom(F) --> F(x) set proof
+    take x; assume d : x in Dom(F);
+    obtain y where m : (x, y) in F by andE2 (fwd (elem def_big_domain [F] [x]) d);
+    show F(x) set by rewrite [eqSym (use (use (lem_single_valued_graph_value [F, x, y]) s) m)] (andE2 (fwd (lem_dunaev_pair_set_iff [x, y]) (in_set m)));
+  qed;
+  have c : forall x. x in Dom(F) --> F(x) set --> exists! y. (x, y) in F proof
+    take x; assume d : x in Dom(F); assume i : F(x) set;
+    have u : forall y z. (x, y) in F /\ (x, z) in F --> y = z by inst (fwd (unfold def_single_valued [F]) s) [x];
+    obtain y where m : (x, y) in F by andE2 (fwd (elem def_big_domain [F] [x]) d);
+    show exists! y. (x, y) in F by uniqueI {exists! y. (x, y) in F} (exI {exists y. (x, y) in F} [y] m) u;
+  qed;
+  have f : forall x. x in Dom(F) --> F(x) proper --> forall b. (x, b) in F --> b singleton proof
+    take x; assume d : x in Dom(F); assume i : F(x) proper;
+    show forall b. (x, b) in F --> b singleton by botE (negE (fwd (unfold def_is_proper_class [F(x)]) i) (use (inst v [x]) d));
+  qed;
+  have fam : F family by bwd (unfold def_family [F]) (andI (bwd (unfold def_has_concentrated_values [F]) c) (andI (bwd (unfold def_flat_values [F]) f) p));
+  show F class-function by bwd (unfold def_class_function [F]) (andI fam (bwd (unfold def_is_set_valued [F]) v));
+qed;
+
 # ---- mktd1/theories/proper_universe.mktd1 ----
 # Every set-sized subclass of a proper tight class belongs to it; induction equates the class to V.
 section "Proper tight classes and universes";
@@ -570,43 +607,6 @@ proof
   have tr : U n+ ON = ON by eqI (subI s1) (subI s2);
   have st : U = (VStageGraph)(U n+ ON) by rewrite [eqSym tr] (eqTrans eqV (eqSym lem_von_neumann_stage_at_on));
   show isNonemptyLimitOrd(U n+ ON) /\ U = (VStageGraph)(U n+ ON) by andI (use (thm_universe_inter_on_is_limit_ordinal [U]) (andE2 h)) st;
-qed;
-
-# ---- mktd1/theories/class_function_graphs.mktd1 ----
-# A class of pairs of sets that gives each first component one second component is a class function,
-# and its value there is that second component.
-section "Class functions from their graphs";
-
-lemma lem_single_valued_graph_value : forall F x y. isSingleValued(F) --> (x, y) in F --> F(x) = y
-proof
-  take F x y; assume s : isSingleValued(F); assume m : (x, y) in F;
-  have u : forall z. (x, z) in F --> z = y proof
-    take z; assume n : (x, z) in F;
-    show z = y by eqSym (use (inst (fwd (unfold def_single_valued [F]) s) [x, y, z]) (andI m n));
-  qed;
-  show F(x) = y by use (lem_eval_unique_pair [F, x, y]) (andI m (andI (andE2 (fwd (lem_dunaev_pair_set_iff [x, y]) (in_set m))) u));
-qed;
-
-lemma lem_class_function_from_graph : forall F. isPureGraph(F) --> isSingleValued(F) --> F class-function
-proof
-  take F; assume p : isPureGraph(F); assume s : isSingleValued(F);
-  have v : forall x. x in Dom(F) --> F(x) set proof
-    take x; assume d : x in Dom(F);
-    obtain y where m : (x, y) in F by andE2 (fwd (elem def_big_domain [F] [x]) d);
-    show F(x) set by rewrite [eqSym (use (use (lem_single_valued_graph_value [F, x, y]) s) m)] (andE2 (fwd (lem_dunaev_pair_set_iff [x, y]) (in_set m)));
-  qed;
-  have c : forall x. x in Dom(F) --> F(x) set --> exists! y. (x, y) in F proof
-    take x; assume d : x in Dom(F); assume i : F(x) set;
-    have u : forall y z. (x, y) in F /\ (x, z) in F --> y = z by inst (fwd (unfold def_single_valued [F]) s) [x];
-    obtain y where m : (x, y) in F by andE2 (fwd (elem def_big_domain [F] [x]) d);
-    show exists! y. (x, y) in F by uniqueI {exists! y. (x, y) in F} (exI {exists y. (x, y) in F} [y] m) u;
-  qed;
-  have f : forall x. x in Dom(F) --> F(x) proper --> forall b. (x, b) in F --> b singleton proof
-    take x; assume d : x in Dom(F); assume i : F(x) proper;
-    show forall b. (x, b) in F --> b singleton by botE (negE (fwd (unfold def_is_proper_class [F(x)]) i) (use (inst v [x]) d));
-  qed;
-  have fam : F family by bwd (unfold def_family [F]) (andI (bwd (unfold def_has_concentrated_values [F]) c) (andI (bwd (unfold def_flat_values [F]) f) p));
-  show F class-function by bwd (unfold def_class_function [F]) (andI fam (bwd (unfold def_is_set_valued [F]) v));
 qed;
 
 # ---- mktd1/theories/class_preuniverses.mktd1 ----
