@@ -1,6 +1,69 @@
 theory MKTD1;
 # The part of the MKTD1 library written as source text (PLAN 12, #8480), in the order of the
 # library chain (mktd1/library/foundations.ML); the rest of the library is still SML.
+# ---- mktd1/theories/class_maps.mktd1 ----
+# A class map G : A -> B is a class function with dom(G) = A and ran(G) c= B. Its values are sets, so dom(G) = Dom(G),
+# and the definition says the same as Dom(G) = A and G[A] c= B.
+section "Class maps";
+
+lemma lem_set_value_in_domain : forall F x. x set --> F(x) set --> x in Dom(F)
+proof
+  take F x; assume xs : x set; assume fs : F(x) set;
+  have a : (exists s. (x, s) in F) --> x in Dom(F) proof
+    assume e : exists s. (x, s) in F;
+    obtain y where m : (x, y) in F by e;
+    show x in Dom(F) by bwd (elem def_big_domain [F] [x]) (andI xs (exI {exists b. (x, b) in F} [y] m));
+  qed;
+  have b : ~ (exists s. (x, s) in F) --> x in Dom(F) proof
+    assume n : ~ (exists s. (x, s) in F);
+    have v : F(x) = V by eqTrans (unfold def_value_at_arg [F, x]) (use (if_false {exists s. (x, s) in F} [Union({s | (x, s) in F}), V]) n);
+    have i : V set by rewrite [v] fs;
+    show x in Dom(F) by botE (negE (fwd (unfold def_is_proper_class [V]) thm_v_is_proper_class) i);
+  qed;
+  show x in Dom(F) by cases a b;
+qed;
+
+lemma thm_set_valued_domain : forall F. F set-valued --> dom(F) = Dom(F)
+proof
+  take F; assume s : F set-valued;
+  have i : forall x. x in dom(F) --> x in Dom(F) proof
+    take x; assume h : x in dom(F);
+    show x in Dom(F) by use (use (lem_set_value_in_domain [F, x]) (in_set h)) (andE2 (fwd (elem def_set_valued_domain [F] [x]) h));
+  qed;
+  have o : forall x. x in Dom(F) --> x in dom(F) proof
+    take x; assume h : x in Dom(F);
+    show x in dom(F) by bwd (elem def_set_valued_domain [F] [x]) (andI (in_set h) (use (inst (fwd (unfold def_is_set_valued [F]) s) [x]) h));
+  qed;
+  show dom(F) = Dom(F) by eqI (subI i) (subI o);
+qed;
+
+lemma thm_class_map_by_image : forall G A B. G:A -> B <--> ((G class-function /\ Dom(G) = A) /\ G[A] c= B)
+proof
+  take G A B;
+  have q : G class-function --> dom(G) = Dom(G) proof
+    assume c : G class-function;
+    show dom(G) = Dom(G) by use (thm_set_valued_domain [G]) (andE2 (fwd (unfold def_class_function [G]) c));
+  qed;
+  have r : dom(G) = A --> ran(G) = G[A] proof
+    assume d : dom(G) = A;
+    show ran(G) = G[A] by rewrite [d] (unfold def_set_valued_range [G]);
+  qed;
+  have f : G:A -> B --> ((G class-function /\ Dom(G) = A) /\ G[A] c= B) proof
+    assume m : G:A -> B;
+    note u = fwd (unfold def_class_map [G, A, B]) m;
+    have d : dom(G) = A by andE1 (andE2 u);
+    have i : G[A] c= B by rewrite [use r d] (andE2 (andE2 u));
+    show (G class-function /\ Dom(G) = A) /\ G[A] c= B by andI (andI (andE1 u) (eqTrans (eqSym (use q (andE1 u))) d)) i;
+  qed;
+  have b : ((G class-function /\ Dom(G) = A) /\ G[A] c= B) --> G:A -> B proof
+    assume m : (G class-function /\ Dom(G) = A) /\ G[A] c= B;
+    have d : dom(G) = A by eqTrans (use q (andE1 (andE1 m))) (andE2 (andE1 m));
+    have s : ran(G) c= B by rewrite [use r d] (andE2 m);
+    show G:A -> B by bwd (unfold def_class_map [G, A, B]) (andI (andE1 (andE1 m)) (andI d s));
+  qed;
+  show G:A -> B <--> ((G class-function /\ Dom(G) = A) /\ G[A] c= B) by iff f b;
+qed;
+
 # ---- mktd1/theories/universal_class_size.mktd1 ----
 # Cantor's diagonal argument for the universal class. If g injected V into a set B, the subset D of B
 # holding y exactly when y is outside every x with g(x) = y would contain g(D) exactly when it does not.
@@ -13,7 +76,7 @@ proof
   have c : V <= B --> Bot proof
     assume l : V <= B;
     obtain g where w : g:V -> B /\ g injective by fwd (unfold def_card_less_eq [V, B]) l;
-    have m : (g class-function /\ Dom(g) = V) /\ g[V] c= B by fwd (unfold def_class_map [g, V, B]) (andE1 w);
+    have m : (g class-function /\ Dom(g) = V) /\ g[V] c= B by fwd (thm_class_map_by_image [g, V, B]) (andE1 w);
     note dom = eqSub2 (andE2 (andE1 m));
     note one = use (lem_injective_values [g]) (andE2 w);
     note sv = fwd (unfold def_is_set_valued [g]) (andE2 (fwd (unfold def_class_function [g]) (andE1 (andE1 m))));
@@ -187,12 +250,12 @@ proof
   have bad : |V| <= |X| --> Bot proof
     assume inj : |V| <= |X|;
     obtain g where w : g:(|V|) -> |X| /\ g injective by fwd (unfold def_card_less_eq [|V|, |X|]) inj;
-    have mf : (g class-function /\ Dom(g) = |V|) /\ g[(|V|)] c= |X| by fwd (unfold def_class_map [g, |V|, |X|]) (andE1 w);
+    have mf : (g class-function /\ Dom(g) = |V|) /\ g[(|V|)] c= |X| by fwd (thm_class_map_by_image [g, |V|, |X|]) (andE1 w);
     have sub : forall q. q in g[(|V|)] --> q in |D| proof
       take q; assume hq : q in g[(|V|)];
       show q in |D| by subE inc (subE (andE2 mf) hq);
     qed;
-    have wider : g:(|V|) -> |D| /\ g injective by andI (bwd (unfold def_class_map [g, |V|, |D|]) (andI (andE1 mf) (subI sub))) (andE2 w);
+    have wider : g:(|V|) -> |D| /\ g injective by andI (bwd (thm_class_map_by_image [g, |V|, |D|]) (andI (andE1 mf) (subI sub))) (andE2 w);
     have le : |V| <= |D| by bwd (unfold def_card_less_eq [|V|, |D|]) (exI {exists G. G:(|V|) -> |D| /\ G injective} [g] wider);
     show Bot by negE noInj le;
   qed;
