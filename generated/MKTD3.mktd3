@@ -3,8 +3,8 @@ theory MKTD3;
 # MKTD3_outline.txt the outline without proofs.
 # ---- prelude.mktd3 ----
 # Notations and proof abbreviations shared by the .mktd3 files of the MKTD3 library. Each one is
-# replaced by its body before the kernel checks anything (kernel_term_reader.ML.dev.md); the types of
-# the parameters are read for the reader of the file, and the kernel checks every expansion.
+# replaced by its body before the pedestal checks anything (pedestal_term_reader.ML.dev.md); the types of
+# the parameters are read for the reader of the file, and the pedestal checks every expansion.
 
 # Logic: implication and conjunction are function and pair types; Exists is impredicative.
 abbrevFm Impl (A B : Prop) := Pi (_ : A) -> B;
@@ -13,7 +13,7 @@ abbrevFm Not (A : Prop) := Pi (_ : A) -> False;
 abbrevFm Exists (S : LargeType 0) (P : (Pi (_ : S) -> Prop)) :=
   Pi (C : Prop) -> (Pi (_ : (Pi (x : S) -> (Pi (_ : (P x)) -> C))) -> C);
 
-# A definition read in both directions: a proof of L <-> L, which the kernel accepts as a proof of
+# A definition read in both directions: a proof of L <-> L, which the pedestal accepts as a proof of
 # L <-> R when R is L by definition.
 abbrevPrf def_iff (L : Prop) : (Iff L L) := ((fn (h : L) => h), (fn (h : L) => h));
 
@@ -249,6 +249,23 @@ axiom axm_omega_set :
 term theorem thm_emptyset_is_set :
   (isSet EmptySet)
   := (axm_heredity EmptySet omega ((thm_emptyset_is_subclass omega), axm_omega_set));
+
+# Equivalent propositions P and Q become equal with (isSet EmptySet) in front: the classes {z | P} and {z | Q} are equal,
+# so EmptySet is in both or in neither, and the rule of Kappa computes that to the two conjunctions.
+# [WHY] No rule or postulate makes P and Q themselves equal. texts/numbers/predicates.obt has this statement as a premise.
+term theorem thm_padded_propositions_equal :
+  (Pi (P Q : Prop) (_ : (Pi (_ : P) -> Q)) (_ : (Pi (_ : Q) -> P)) -> (Id Prop (And (isSet EmptySet) P) (And (isSet EmptySet) Q)))
+  := (fn (P Q : Prop) (f : (Pi (_ : P) -> Q)) (g : (Pi (_ : Q) -> P)) =>
+       (typed (Id Prop (And (isSet EmptySet) P) (And (isSet EmptySet) Q))
+         (eq_subst (fn (C : Class) => (Id Prop (In EmptySet (Kappa (fn (z : Class) => P))) (In EmptySet C)))
+           (Kappa (fn (z : Class) => P)) (Kappa (fn (z : Class) => Q))
+           (axm_extensionality (Kappa (fn (z : Class) => P)) (Kappa (fn (z : Class) => Q))
+             (fn (z : Class) =>
+               ((fn (h : (In z (Kappa (fn (w : Class) => P)))) =>
+                  (typed (In z (Kappa (fn (w : Class) => Q))) ((fst (typed (And (isSet z) P) h)), (f (snd (typed (And (isSet z) P) h)))))),
+                 (fn (h : (In z (Kappa (fn (w : Class) => Q)))) =>
+                   (typed (In z (Kappa (fn (w : Class) => P))) ((fst (typed (And (isSet z) Q) h)), (g (snd (typed (And (isSet z) Q) h)))))))))
+           (refl (In EmptySet (Kappa (fn (z : Class) => P)))))));
 
 definition isOrdClass (A : Class) : Prop := (And (isTransClass A) (Pi (B : Class) (_ : (In B A)) -> (isTransClass B)));
 
@@ -2985,7 +3002,7 @@ term theorem def_rel_converse :
 # ---- class_algebra.mktd3 ----
 # The algebra of classes: union, intersection, complement, difference, power, big union and big
 # intersection. Equations are proved by extensionality; the searches classEquation and routine
-# return a proof term, which the kernel checks like any other.
+# return a proof term, which the pedestal checks like any other.
 
 section "The algebra of classes";
 
