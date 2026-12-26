@@ -679,16 +679,13 @@ Symb FamInOver : (Class → (Class → (Class → Prop)))
   Def FamInOver(F, G, A) := Π(x:Class), ((x ∈ A) → (ValOf(F, x) ∈ ValOf(G, x)))
 Symb FamEq : (Class → (Class → Prop))
   Notation FamEq call "FamEq"   # FamEq(x, y)
-  Def FamEq(F, G) := FamEqOver(F, G, Dom(G))
+  Def FamEq(F, G) := ((Dom(F) = Dom(G)) × FamEqOver(F, G, (Dom(F) ∩ Dom(G))))
 Symb FamIn : (Class → (Class → Prop))
   Notation FamIn call "FamIn"   # FamIn(x, y)
-  Def FamIn(F, G) := FamInOver(F, G, Dom(G))
+  Def FamIn(F, G) := ((Dom(F) = Dom(G)) × FamInOver(F, G, (Dom(F) ∩ Dom(G))))
 Symb SigmaModel : (Class → Class)
   Notation SigmaModel call "SigmaModel"   # SigmaModel(x)
   Def (DOPair(x, y) ∈ SigmaModel(F)) := ((x ∈ Dom(F)) × (y ∈ ValOf(F, x)))
-Symb PiModel : (Class → Class)
-  Notation PiModel call "PiModel"   # PiModel(x)
-  Def (f ∈ PiModel(F)) := (isSet(f) × FamIn(f, F))
 Symb pr : (Class → (Class → Class))
   Notation pr mixfix "pr(_)(_)"   # pr(x)(y)
   Def pr(t)(p) := Kappa((λ(a:Class). (TaggedElement(a, t) ∈ p)))
@@ -1063,8 +1060,6 @@ Thm thm_family_value_eval
   Π(F:Class), Π(x:Class), Π(z:Class), ((x ∈ Dom(F)) → ((Π(s:Class), ((DOPair(x, s) ∈ F) → (s ⊆ z))) → (ValOf(F, x) ⊆ z)))
 Thm thm_sigma_model_proj
   Π(F:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ SigmaModel(F)) → ((x ∈ Dom(F)) × (y ∈ ValOf(F, x))))
-Thm thm_pi_model_elim
-  Π(F:Class), Π(f:Class), Π(x:Class), ((f ∈ PiModel(F)) → ((x ∈ Dom(F)) → (ValOf(f, x) ∈ ValOf(F, x))))
 Thm thm_if_dep_true_branch
   Π(Phi:Prop), Π(T1:(Phi → Prop)), Π(T2:((Phi → 𝟘) → Prop)), (((Π(h:Phi), (T1 h)) × (Π(nh:(Phi → 𝟘)), (T2 nh))) → Π(h:Phi), (T1 h))
 Thm thm_if_dep_false_branch
@@ -1203,8 +1198,6 @@ Thm thm_transfinite_recursion_uniqueness_step
   where agree_below(f, g, B) := (Restrict(f, B) = Restrict(g, B))
 Thm Schema thm_von_neumann_hierarchy_by_transfinite_recursion_step
   Π(G:(Class → Class)), Π(V:Class), Π(A:Class), Π(Ufam:Class), (((ValOf(V, A) = (G Restrict(V, A))) × ((G Restrict(V, A)) = Ufam)) → (ValOf(V, A) = Ufam))
-Thm thm_pi_family_model_dependent_product_bridge
-  Π(F:Class), Π(f:Class), Π(x:Class), (((f ∈ PiModel(F)) × (x ∈ Dom(F))) → ∃(y:Class)(((y = ValOf(f, x)) × (y ∈ ValOf(F, x)))))
 Thm thm_reduced_var_subst_hit_and_miss
   Π(t:Class), Π(x:Class), Π(v:Class), Π(u:Class), ((((v = x) × (u ∈ t)) → (u ∈ SubstVar(t, x, v))) × ((((v = x) → 𝟘) × (u ∈ v)) → (u ∈ SubstVar(t, x, v))))
 Thm thm_unary_inter_subset_bin_inter
@@ -1349,8 +1342,14 @@ Thm thm_value_of_graph_pair
   Π(F:Class), Π(u:Class), Π(y:Class), (isFunc(F) → ((DOPair(u, y) ∈ F) → (ValOf(F, u) = y)))
 Thm thm_pigraph_value
   Π(F:Class), Π(f:Class), Π(a:Class), Π(b:Class), ((f ∈ PiGraph(F)) → ((DOPair(a, b) ∈ f) → ((a ∈ Dom(F)) × (b ∈ ValOf(F, a)))))
-Thm thm_pigraph_sub_pimodel
-  Π(F:Class), ∀(f∈PiGraph(F))((f ∈ PiModel(F)))
+Thm thm_pigraph_application
+  Π(F:Class), Π(f:Class), Π(x:Class), ((f ∈ PiGraph(F)) → ((x ∈ Dom(F)) → (ValOf(f, x) ∈ ValOf(F, x))))
+Thm thm_family_equality_value
+  Π(F:Class), Π(G:Class), Π(x:Class), (FamEq(F, G) → ((x ∈ Dom(G)) → (ValOf(F, x) = ValOf(G, x))))
+Thm thm_family_equality_symmetric
+  Π(F:Class), Π(G:Class), (FamEq(F, G) → FamEq(G, F))
+Thm thm_pigraph_subset_of_equal_family
+  Π(F:Class), Π(f:Class), Π(g:Class), ((f ∈ PiGraph(F)) → ((g ∈ PiGraph(F)) → (FamEq(f, g) → (f ⊆ g))))
 Thm thm_pigraph_ext
   Π(F:Class), Π(f:Class), Π(g:Class), ((f ∈ PiGraph(F)) → ((g ∈ PiGraph(F)) → (FamEq(f, g) → (f = g))))
 
@@ -1421,11 +1420,9 @@ Def def_family_equality_over
 Def def_family_membership_over
   Π(F:Class), Π(G:Class), Π(A:Class), (FamInOver(F, G, A) ↔ (∀(x∈A)((ValOf(F, x) ∈ ValOf(G, x)))))
 Def def_family_equality
-  Π(F:Class), Π(G:Class), (FamEq(F, G) ↔ FamEqOver(F, G, Dom(G)))
+  Π(F:Class), Π(G:Class), (FamEq(F, G) ↔ ((Dom(F) = Dom(G)) × FamEqOver(F, G, (Dom(F) ∩ Dom(G)))))
 Def def_family_membership
-  Π(F:Class), Π(G:Class), (FamIn(F, G) ↔ FamInOver(F, G, Dom(G)))
-Def def_pointwise_product
-  Π(F:Class), Π(f:Class), ((f ∈ PiModel(F)) ↔ (isSet(f) × FamIn(f, F)))
+  Π(F:Class), Π(G:Class), (FamIn(F, G) ↔ ((Dom(F) = Dom(G)) × FamInOver(F, G, (Dom(F) ∩ Dom(G)))))
 Def def_relational_image
   Π(F:Class), Π(A:Class), (Image(F, A) = Kappa((λ(y:Class). ∃(x∈A)((ValOf(F, x) = y)))))
 Thm thm_class_preuniverse_pair_closed
@@ -1474,6 +1471,8 @@ Thm thm_class_map_func
   Π(f:Class), Π(A:Class), Π(B:Class), ((f : A → B) → isFunc(f))
 Thm thm_class_map_total
   Π(f:Class), Π(A:Class), Π(B:Class), ((f : A → B) → ∀(x∈A)(∃(y∈B)((DOPair(x, y) ∈ f))))
+Thm thm_pigraph_characterization
+  Π(F:Class), Π(f:Class), ((f ∈ PiGraph(F)) ↔ (isSet(f) × (isClassFunction(f) × FamIn(f, F))))
 Def Schema def_at_most_one
   Π(P:(Class → Prop)), (AtMostOne(P) ↔ (Π(x:Class), Π(u:Class), ((P x) → ((P u) → (x = u)))))
 Def def_injective
@@ -1505,6 +1504,10 @@ Thm thm_union_assoc
   Π(A:Class), Π(B:Class), Π(C:Class), (((A ∪ B) ∪ C) = (A ∪ (B ∪ C)))
 Thm thm_inter_idem
   Π(A:Class), ((A ∩ A) = A)
+Thm thm_inter_of_equals_left
+  Π(A:Class), Π(B:Class), ((A = B) → ((A ∩ B) = A))
+Thm thm_inter_of_equals_right
+  Π(A:Class), Π(B:Class), ((A = B) → ((A ∩ B) = B))
 Thm thm_union_idem
   Π(A:Class), ((A ∪ A) = A)
 Thm thm_inter_absorbs_union
@@ -2123,6 +2126,14 @@ Thm Schema thm_iteration_limit
   where closed_under_unions(C) := Π(a:Class), Π(k:Class), ((a ∈ C) → (isSet(k) → ((k ⊆ C) → ((a ∪ ⋃(k)) ∈ C))))
   where closed_under_step(C, S) := Π(c:Class), Π(x:Class), ((c ∈ ON) → ((x ∈ C) → (((S c) x) ∈ C)))
 
+# == An iteration of an iteration
+
+Thm Schema thm_iteration_transfer
+  Π(B:Class), Π(A:Class), Π(D:Class), Π(R:(Class → (Class → Class))), Π(S:(Class → (Class → Class))), Π(T:(Class → (Class → Class))), (iterable(ON, B, R) → (iterable(ON, A, S) → (iterable(ON, D, T) → ((OrdIter(B, R, A) = D) → ((Π(d:Class), Π(x:Class), ((d ∈ ON) → ((x ∈ ON) → (OrdIter(B, R, ((S d) x)) = ((T d) OrdIter(B, R, x)))))) → ∀(c∈ON)((OrdIter(B, R, OrdIter(A, S, c)) = OrdIter(D, T, c))))))))
+  where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
+  where closed_under_unions(C) := Π(a:Class), Π(k:Class), ((a ∈ C) → (isSet(k) → ((k ⊆ C) → ((a ∪ ⋃(k)) ∈ C))))
+  where closed_under_step(C, S) := Π(c:Class), Π(x:Class), ((c ∈ ON) → ((x ∈ C) → (((S c) x) ∈ C)))
+
 # = Ordinal arithmetic
 
 Thm thm_ordinals_closed_under_unions
@@ -2164,6 +2175,12 @@ Thm thm_ordinal_sum_right_monotone
   Π(a:Class), Π(b:Class), Π(c:Class), ((a ∈ ON) → ((b ∈ ON) → ((c ∈ ON) → ((c ⊆ b) → (OrdSum(a, c) ⊆ OrdSum(a, b))))))
 Thm thm_ordinal_sum_zero_left
   ∀(b∈ON)((OrdSum(∅, b) = b))
+Thm Schema thm_iteration_of_sum
+  Π(A:Class), Π(F:(Class → Class)), Π(b:Class), Π(c:Class), (iterable(ON, A, repeat(F)) → ((b ∈ ON) → ((c ∈ ON) → (OrdIter(A, repeat(F), OrdSum(b, c)) = OrdIter(OrdIter(A, repeat(F), b), repeat(F), c)))))
+  where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
+  where repeat(F) := (λ(c:Class). (λ(x:Class). (F x)))
+  where closed_under_unions(C) := Π(a:Class), Π(k:Class), ((a ∈ C) → (isSet(k) → ((k ⊆ C) → ((a ∪ ⋃(k)) ∈ C))))
+  where closed_under_step(C, S) := Π(c:Class), Π(x:Class), ((c ∈ ON) → ((x ∈ C) → (((S c) x) ∈ C)))
 Thm thm_ordinal_sum_associative
   Π(a:Class), Π(b:Class), Π(c:Class), ((a ∈ ON) → ((b ∈ ON) → ((c ∈ ON) → (OrdSum(OrdSum(a, b), c) = OrdSum(a, OrdSum(b, c))))))
 Thm thm_ordinal_sum_left_cancel

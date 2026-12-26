@@ -807,13 +807,11 @@ definition FamEqOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) ->
 
 definition FamInOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) -> (In (ValOf F x) (ValOf G x)));
 
-definition FamEq (F G : Class) : Prop := (FamEqOver F G (Dom G));
+definition FamEq (F G : Class) : Prop := (And (Id Class (Dom F) (Dom G)) (FamEqOver F G (BinInter (Dom F) (Dom G))));
 
-definition FamIn (F G : Class) : Prop := (FamInOver F G (Dom G));
+definition FamIn (F G : Class) : Prop := (And (Id Class (Dom F) (Dom G)) (FamInOver F G (BinInter (Dom F) (Dom G))));
 
 pair definition SigmaModel (F : Class) (x y : Class) := (And (In x (Dom F)) (In y (ValOf F x)));
-
-member definition PiModel (F : Class) (f : Class) := (And (isSet f) (FamIn f F));
 
 term theorem thm_family_value_eval :
   (Pi (F x z : Class) (_ : (In x (Dom F))) (_ : (Pi (s : Class) (_ : (In (DOPair x s) F)) -> (Subclass s z))) ->
@@ -837,13 +835,6 @@ term theorem thm_sigma_model_proj :
   (Pi (F x y : Class) (_ : (In (DOPair x y) (SigmaModel F))) ->
     (And (In x (Dom F)) (In y (ValOf F x))))
   := (fn (F x y : Class) (p : (In (DOPair x y) (SigmaModel F))) => p);
-
-term theorem thm_pi_model_elim :
-  (Pi (F f x : Class) (_ : (In f (PiModel F))) (_ : (In x (Dom F))) -> (In (ValOf f x) (ValOf F x)))
-  := (fn (F f x : Class) (hf : (In f (PiModel F))) =>
-       (
-         (snd (typed (And (isSet f) (Pi (u : Class) (_ : (In u (Dom F))) -> (In (ValOf f u) (ValOf F u)))) hf))
-         x));
 
 term theorem thm_if_dep_true_branch :
   (Pi (Phi : Prop) (T1 : (Pi (_ : Phi) -> Prop)) (T2 : (Pi (_ : (Not Phi)) -> Prop)) (_ : (And (Pi (h : Phi) -> (T1 h)) (Pi (nh : (Not Phi)) -> (T2 nh)))) (h : Phi) ->
@@ -1561,17 +1552,6 @@ term theorem thm_von_neumann_hierarchy_by_transfinite_recursion_step :
   := (fn (G : (Pi (_ : Class) -> Class)) (V A Ufam : Class) (h : (And (Id Class (ValOf V A) (G (Restrict V A))) (Id Class (G (Restrict V A)) Ufam))) =>
        (eq_trans (ValOf V A) (G (Restrict V A)) Ufam (fst h) (snd h)));
 
-term theorem thm_pi_family_model_dependent_product_bridge :
-  (Pi (F f x : Class) (_ : (And (In f (PiModel F)) (In x (Dom F)))) ->
-    (Exists Class (fn (y : Class) => (And (Id Class y (ValOf f x)) (In y (ValOf F x))))))
-  := (fn (F f x : Class) (h : (And (In f (PiModel F)) (In x (Dom F)))) =>
-       let val sec : (Pi (u : Class) (_ : (In u (Dom F))) -> (In (ValOf f u) (ValOf F u))) =
-         let val member : (And (isSet f) (Pi (u : Class) (_ : (In u (Dom F))) -> (In (ValOf f u) (ValOf F u)))) =
-           (fst h) in (snd member) end
-         in
-         (ex_intro Class (fn (y : Class) => (And (Id Class y (ValOf f x)) (In y (ValOf F x)))) (ValOf f x)
-           ((refl (ValOf f x)), (sec x (snd h)))) end);
-
 member definition SubstVar (t x v : Class) (z : Class) :=
   (Or (And (Id Class v x) (In z t)) (And (Not (Id Class v x)) (In z v)));
 
@@ -2052,26 +2032,34 @@ term theorem thm_pigraph_value :
                      (eq_sym b y1 (snd (thm_dunaev_pair_injectivity a b x1 y1 (fst e2))))
                      (snd (snd e2))))))))));
 
-term theorem thm_pigraph_sub_pimodel :
-  (Pi (F f : Class) (_ : (In f (PiGraph F))) -> (In f (PiModel F)))
-  := (fn (F f : Class) (h : (In f (PiGraph F))) =>
-       ((thm_pigraph_set F f h),
-         (fn (u : Class) (hu : (In u (Dom F))) =>
-           (thm_pigraph_total F f u h hu (In (ValOf f u) (ValOf F u))
-             (fn (y : Class) (hy : (In (DOPair u y) f)) =>
-               (transport Class (fn (w : Class) => (In w (ValOf F u))) y (ValOf f u)
-                 (eq_sym (ValOf f u) y
-                   (thm_value_of_graph_pair f u y (thm_pigraph_func F f h) hy))
-                 (snd (thm_pigraph_value F f u y h hy))))))));
+term theorem thm_pigraph_application :
+  (Pi (F f x : Class) (_ : (In f (PiGraph F))) (_ : (In x (Dom F))) -> (In (ValOf f x) (ValOf F x)))
+  := (fn (F f x : Class) (h : (In f (PiGraph F))) (hx : (In x (Dom F))) =>
+       (thm_pigraph_total F f x h hx (In (ValOf f x) (ValOf F x))
+         (fn (y : Class) (hy : (In (DOPair x y) f)) =>
+           (transport Class (fn (w : Class) => (In w (ValOf F x))) y (ValOf f x)
+             (eq_sym (ValOf f x) y (thm_value_of_graph_pair f x y (thm_pigraph_func F f h) hy))
+             (snd (thm_pigraph_value F f x y h hy))))));
 
-term theorem thm_pigraph_ext :
-  (Pi (F f g : Class) (_ : (In f (PiGraph F))) (_ : (In g (PiGraph F))) (_ : (FamEq f g)) ->
-    (Id Class f g))
+term theorem thm_family_equality_value :
+  (Pi (F G x : Class) (_ : (FamEq F G)) (_ : (In x (Dom G))) -> (Id Class (ValOf F x) (ValOf G x)))
+  := (fn (F G x : Class) (h : (FamEq F G)) (hx : (In x (Dom G))) =>
+       ((typed (Pi (u : Class) (_ : (In u (BinInter (Dom F) (Dom G)))) -> (Id Class (ValOf F u) (ValOf G u))) (snd h)) x
+         ((snd (def_binary_inter (Dom F) (Dom G) x))
+           ((transport Class (fn (w : Class) => (In x w)) (Dom G) (Dom F) (eq_sym (Dom F) (Dom G) (fst h)) hx), hx))));
+
+term theorem thm_family_equality_symmetric :
+  (Pi (F G : Class) (_ : (FamEq F G)) -> (FamEq G F))
+  := (fn (F G : Class) (h : (FamEq F G)) =>
+       ((eq_sym (Dom F) (Dom G) (fst h)),
+         (fn (x : Class) (hx : (In x (BinInter (Dom G) (Dom F)))) =>
+           (eq_sym (ValOf F x) (ValOf G x) (thm_family_equality_value F G x h (fst ((fst (def_binary_inter (Dom G) (Dom F) x)) hx)))))));
+
+term theorem thm_pigraph_subset_of_equal_family :
+  (Pi (F f g : Class) (_ : (In f (PiGraph F))) (_ : (In g (PiGraph F))) (_ : (FamEq f g)) -> (Subclass f g))
   := (fn (F f g : Class) (hf : (In f (PiGraph F))) (hg : (In g (PiGraph F))) (hH : (FamEq f g)) =>
-       (axm_extensionality f g
-         (fn (p : Class) =>
-           (
-             (fn (hp : (In p f)) =>
+       ((snd (def_subclass f g))
+         (fn (p : Class) (hp : (In p f)) =>
                ((thm_pigraph_pairs F f hf) p hp (In p g)
                  (fn (x : Class) (e1 : (Exists Class (fn (x1 : Class) => (family_entry F p x x1)))) =>
                    (e1 (In p g)
@@ -2086,37 +2074,21 @@ term theorem thm_pigraph_ext :
                                      (thm_value_of_graph_pair f x y (thm_pigraph_func F f hf)
                                        (transport Class (fn (w : Class) => (In w f)) p (DOPair x y) (fst e2) hp)))
                                    (eq_trans (ValOf f x) (ValOf g x) y2
-                                     ((typed (Pi (x : Class) (_ : (In x (Dom g))) -> (Id Class (ValOf f x) (ValOf g x))) hH) x
+                                     (thm_family_equality_value f g x hH
                                        (typed (In x (Dom g))
                                          ((ex_intro Class (fn (x1 : Class) => (In x x1)) (Dom F) (fst (snd e2))),
                                            (ex_intro Class (fn (x1 : Class) => (In (DOPair x x1) g)) y2 hy2))))
                                      (thm_value_of_graph_pair g x y2 (thm_pigraph_func F g hg) hy2)))
                                  (fst e2)))
-                             hy2)))))))),
-             (fn (hp : (In p g)) =>
-               ((thm_pigraph_pairs F g hg) p hp (In p f)
-                 (fn (x : Class) (e1 : (Exists Class (fn (x1 : Class) => (family_entry F p x x1)))) =>
-                   (e1 (In p f)
-                     (fn (y : Class) (e2 : (family_entry F p x y)) =>
-                       (thm_pigraph_total F f x hf (fst (snd e2)) (In p f)
-                         (fn (y2 : Class) (hy2 : (In (DOPair x y2) f)) =>
-                           (transport Class (fn (w : Class) => (In w f)) (DOPair x y2) p
-                             (eq_sym p (DOPair x y2)
-                               (transport Class (fn (w : Class) => (Id Class p (DOPair x w))) y y2
-                                 (eq_sym y2 y
-                                   (eq_trans y2 (ValOf f x) y
-                                     (eq_sym (ValOf f x) y2
-                                       (thm_value_of_graph_pair f x y2 (thm_pigraph_func F f hf) hy2))
-                                     (eq_trans (ValOf f x) (ValOf g x) y
-                                       ((typed (Pi (x : Class) (_ : (In x (Dom g))) -> (Id Class (ValOf f x) (ValOf g x))) hH) x
-                                         (typed (In x (Dom g))
-                                           ((ex_intro Class (fn (x1 : Class) => (In x x1)) (Dom F) (fst (snd e2))),
-                                             (ex_intro Class (fn (x1 : Class) => (In (DOPair x x1) g)) y
-                                               (transport Class (fn (w : Class) => (In w g)) p (DOPair x y) (fst e2) hp)))))
-                                       (thm_value_of_graph_pair g x y (thm_pigraph_func F g hg)
-                                         (transport Class (fn (w : Class) => (In w g)) p (DOPair x y) (fst e2) hp)))))
-                                 (fst e2)))
-                             hy2))))))))))));
+                             hy2))))))))));
+
+term theorem thm_pigraph_ext :
+  (Pi (F f g : Class) (_ : (In f (PiGraph F))) (_ : (In g (PiGraph F))) (_ : (FamEq f g)) ->
+    (Id Class f g))
+  := (fn (F f g : Class) (hf : (In f (PiGraph F))) (hg : (In g (PiGraph F))) (hH : (FamEq f g)) =>
+       (thm_subset_antisym f g
+         ((thm_pigraph_subset_of_equal_family F f g hf hg hH),
+           (thm_pigraph_subset_of_equal_family F g f hg hf (thm_family_equality_symmetric f g hH)))));
 
 section "Natural numbers, lists and trees encoded as W-types";
 
@@ -2499,16 +2471,14 @@ term theorem def_family_membership_over :
        (def_iff (FamInOver F G A)));
 
 term theorem def_family_equality :
-  (Pi (F G : Class) -> (Iff (FamEq F G) (FamEqOver F G (Dom G))))
+  (Pi (F G : Class) ->
+    (Iff (FamEq F G) (And (Id Class (Dom F) (Dom G)) (FamEqOver F G (BinInter (Dom F) (Dom G))))))
   := (fn (F G : Class) => (def_iff (FamEq F G)));
 
 term theorem def_family_membership :
-  (Pi (F G : Class) -> (Iff (FamIn F G) (FamInOver F G (Dom G))))
+  (Pi (F G : Class) ->
+    (Iff (FamIn F G) (And (Id Class (Dom F) (Dom G)) (FamInOver F G (BinInter (Dom F) (Dom G))))))
   := (fn (F G : Class) => (def_iff (FamIn F G)));
-
-term theorem def_pointwise_product :
-  (Pi (F f : Class) -> (Iff (In f (PiModel F)) (And (isSet f) (FamIn f F))))
-  := (fn (F f : Class) => (def_iff (In f (PiModel F))));
 
 term theorem def_relational_image :
   (Pi (F A : Class) ->
@@ -2649,6 +2619,64 @@ term theorem thm_class_map_total :
     (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) f)))))
   := (fn (f A B : Class) (m : (ClassMap f A B)) => (snd (snd (typed (class_map_unfolded f A B) m))));
 
+term theorem thm_pigraph_characterization :
+  (Pi (F f : Class) -> (Iff (In f (PiGraph F)) (And (isSet f) (And (isClassFunction f) (FamIn f F)))))
+  := (fn (F f : Class) =>
+       ((fn (h : (In f (PiGraph F))) =>
+           ((fn (domains : (Id Class (Dom f) (Dom F))) =>
+              ((thm_pigraph_set F f h),
+                ((typed (isClassFunction f)
+                   (typed (ClassMap f (Dom f) V)
+                     (typed (class_map_unfolded f (Dom f) V)
+                       ((thm_pigraph_func F f h),
+                         ((fn (p : Class) (hp : (In p f)) =>
+                             (thm_pigraph_pairs F f h p hp (pair_in (Dom f) V p)
+                               (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (family_entry F p x y)))) =>
+                                 (hx (pair_in (Dom f) V p)
+                                   (fn (y : Class) (hy : (family_entry F p x y)) =>
+                                     (ex_intro Class (fn (x : Class) => (And (In x (Dom f)) (pair_from V p x))) x
+                                       ((transport Class (fn (w : Class) => (In x w)) (Dom F) (Dom f) (eq_sym (Dom f) (Dom F) domains) (fst (snd hy))),
+                                         (ex_intro Class (fn (y : Class) => (And (In y V) (Id Class p (DOPair x y)))) y
+                                           ((thm_every_set_in_v y (thm_member_is_set y (ValOf F x) (snd (snd hy)))), (fst hy)))))))))),
+                           (fn (x : Class) (hx : (In x (Dom f))) =>
+                             ((snd (typed (And (isSet x) (has_value f x)) hx)) (Exists Class (fn (y : Class) => (And (In y V) (In (DOPair x y) f))))
+                               (fn (y : Class) (hy : (In (DOPair x y) f)) =>
+                                 (ex_intro Class (fn (y : Class) => (And (In y V) (In (DOPair x y) f))) y
+                                   ((thm_every_set_in_v y (snd (thm_dunaev_pair_components_set x y (thm_member_is_set (DOPair x y) f hy)))), hy)))))))))),
+                  (domains,
+                    (fn (x : Class) (hx : (In x (BinInter (Dom f) (Dom F)))) =>
+                      (thm_pigraph_application F f x h (snd ((fst (def_binary_inter (Dom f) (Dom F) x)) hx))))))))
+             (thm_subset_antisym (Dom f) (Dom F)
+               (((snd (def_subclass (Dom f) (Dom F)))
+                   (fn (x : Class) (hx : (In x (Dom f))) =>
+                     ((snd (typed (And (isSet x) (has_value f x)) hx)) (In x (Dom F))
+                       (fn (y : Class) (hy : (In (DOPair x y) f)) => (fst (thm_pigraph_value F f x y h hy)))))),
+                 ((snd (def_subclass (Dom F) (Dom f)))
+                   (fn (x : Class) (hx : (In x (Dom F))) =>
+                     (typed (In x (Dom f)) (typed (And (isSet x) (has_value f x)) ((thm_member_is_set x (Dom F) hx), (thm_pigraph_total F f x h hx)))))))))),
+         (fn (h : (And (isSet f) (And (isClassFunction f) (FamIn f F)))) =>
+           ((fn (m : (ClassMap f (Dom f) V)) (domains : (Id Class (Dom f) (Dom F))) (values : (FamInOver f F (BinInter (Dom f) (Dom F)))) =>
+              (thm_pigraph_intro F f (fst h)
+                (fn (p : Class) (hp : (In p f)) =>
+                  ((fst (snd (typed (class_map_unfolded f (Dom f) V) m))) p hp (some_family_entry F p)
+                    (fn (x : Class) (hx : (And (In x (Dom f)) (pair_from V p x))) =>
+                      ((snd hx) (some_family_entry F p)
+                        (fn (y : Class) (hy : (And (In y V) (Id Class p (DOPair x y)))) =>
+                          ((fn (hF : (In x (Dom F))) =>
+                             (ex_intro Class (fn (x : Class) => (Exists Class (fn (y : Class) => (family_entry F p x y)))) x
+                               (ex_intro Class (fn (y : Class) => (family_entry F p x y)) y
+                                 ((snd hy),
+                                   (hF,
+                                     (transport Class (fn (w : Class) => (In w (ValOf F x))) (ValOf f x) y
+                                       (thm_value_of_graph_pair f x y (thm_class_map_func f (Dom f) V m) (transport Class (fn (w : Class) => (In w f)) p (DOPair x y) (snd hy) hp))
+                                       ((typed (Pi (u : Class) (_ : (In u (BinInter (Dom f) (Dom F)))) -> (In (ValOf f u) (ValOf F u))) values) x
+                                         ((snd (def_binary_inter (Dom f) (Dom F) x)) ((fst hx), hF)))))))))
+                            (transport Class (fn (w : Class) => (In x w)) (Dom f) (Dom F) domains (fst hx))))))))
+                (fn (x : Class) (hx : (In x (Dom F))) =>
+                  (snd (typed (And (isSet x) (has_value f x)) (transport Class (fn (w : Class) => (In x w)) (Dom F) (Dom f) (eq_sym (Dom f) (Dom F) domains) hx))))
+                (thm_class_map_func f (Dom f) V m)))
+             (fst (snd h)) (fst (snd (snd h))) (snd (snd (snd h)))))));
+
 term theorem def_at_most_one :
   (Pi (P : (Pi (_ : Class) -> Prop)) ->
     (Iff (AtMostOne P) (Pi (x u : Class) (_ : (P x)) (_ : (P u)) -> (Id Class x u))))
@@ -2720,6 +2748,14 @@ term theorem thm_inter_assoc_eq : Pi (A B C : Class) -> (Id Class (BinInter (Bin
 term theorem thm_union_assoc : Pi (A B C : Class) -> (Id Class (BinUnion (BinUnion A B) C) (BinUnion A (BinUnion B C))) by classEquation 3;
 
 term theorem thm_inter_idem : Pi (A : Class) -> (Id Class (BinInter A A) A) by classEquation 3;
+
+term theorem thm_inter_of_equals_left : Pi (A B : Class) (_ : (Id Class A B)) -> (Id Class (BinInter A B) A)
+  := (fn (A B : Class) (h : (Id Class A B)) =>
+       (transport Class (fn (w : Class) => (Id Class (BinInter A w) A)) A B h (thm_inter_idem A)));
+
+term theorem thm_inter_of_equals_right : Pi (A B : Class) (_ : (Id Class A B)) -> (Id Class (BinInter A B) B)
+  := (fn (A B : Class) (h : (Id Class A B)) =>
+       (eq_trans (BinInter A B) A B (thm_inter_of_equals_left A B h) h));
 
 term theorem thm_union_idem : Pi (A : Class) -> (Id Class (BinUnion A A) A) by classEquation 3;
 
@@ -5053,6 +5089,13 @@ term theorem thm_transfinite_recursion_unique :
 
 section "Iterating an operation along the ordinals";
 
+abbrevPrf on_below (b c : Class) (hb : (In b ON)) (hc : (In c b)) : (In c ON) := (thm_ordinal_member_in_on b c (snd hb) hc);
+
+abbrevPrf in_equal (x A B : Class) (h : (In x A)) (e : (Id Class A B)) : (In x B) :=
+  (transport Class (fn (w : Class) => (In x w)) A B e h);
+
+abbrevTerm repeat (F : (Pi (_ : Class) -> Class)) : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (F x);
+
 abbrevFm closed_under_unions (C : Class) :=
   (Pi (a k : Class) (_ : (In a C)) (_ : (isSet k)) (_ : (Subclass k C)) -> (In (BinUnion a (Union k)) C));
 
@@ -5345,12 +5388,66 @@ term theorem thm_iteration_limit :
                  (thm_iteration_monotone C A S b c H ob (thm_ordinal_member_in_on b c (snd ob) (fst hc)) (thm_trans_member_subset b c (fst (snd ob)) (fst hc)))
                  x (snd hc)))))));
 
+subsection "An iteration of an iteration";
+
+term theorem thm_iteration_transfer :
+  (Pi (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (_ : (iterable ON B R)) (_ : (iterable ON A S)) (_ : (iterable ON D T))
+      (_ : (Id Class (OrdIter B R A) D))
+      (_ : (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x)))))
+      (c : Class) (_ : (In c ON)) ->
+    (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))
+  := (fn (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (HR : (iterable ON B R)) (HS : (iterable ON A S)) (HT : (iterable ON D T))
+         (start : (Id Class (OrdIter B R A) D))
+         (step : (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x))))) =>
+       (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))
+         (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter B R (OrdIter A S d)) (OrdIter D T d)))) =>
+           ((fn (oa : (In A ON)) (ov : (In (OrdIter A S c) ON))
+               (next : (Pi (d : Class) (_ : (In d c)) -> (In (S d (OrdIter A S d)) ON)))
+               (value : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d))))) =>
+              (axm_extensionality (OrdIter B R (OrdIter A S c)) (OrdIter D T c)
+                (fn (x : Class) =>
+                  ((fn (h : (In x (OrdIter B R (OrdIter A S c)))) =>
+                      ((fn (low : (Pi (_ : (In x (OrdIter B R A))) -> (In x (OrdIter D T c)))) =>
+                         (or_elim (In x B) (Exists Class (fn (e : Class) => (below_iterated B R (OrdIter A S c) x e)))
+                           ((fst (thm_iteration_member ON B R (OrdIter A S c) HR ov x)) h) (In x (OrdIter D T c))
+                           (fn (l : (In x B)) => (low (ms_restrict B (OrdIter B R A) x (thm_iteration_start_subset ON B R A HR oa) l)))
+                           (fn (r : (Exists Class (fn (e : Class) => (below_iterated B R (OrdIter A S c) x e)))) =>
+                             (r (In x (OrdIter D T c))
+                               (fn (e : Class) (he : (below_iterated B R (OrdIter A S c) x e)) =>
+                                 (or_elim (In e A) (Exists Class (fn (d : Class) => (below_iterated A S c e d)))
+                                   ((fst (thm_iteration_member ON A S c HS hc e)) (fst he)) (In x (OrdIter D T c))
+                                   (fn (k : (In e A)) => (low (ms_restrict (R e (OrdIter B R e)) (OrdIter B R A) x (thm_iteration_below_subset ON B R A e HR oa k) (snd he))))
+                                   (fn (t : (Exists Class (fn (d : Class) => (below_iterated A S c e d)))) =>
+                                     (t (In x (OrdIter D T c))
+                                       (fn (d : Class) (hd : (below_iterated A S c e d)) =>
+                                         (ms_restrict (T d (OrdIter D T d)) (OrdIter D T c) x (thm_iteration_below_subset ON D T c d HT hc (fst hd))
+                                           (in_equal x (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d))
+                                             (ms_restrict (R e (OrdIter B R e)) (OrdIter B R (S d (OrdIter A S d))) x
+                                               (thm_iteration_below_subset ON B R (S d (OrdIter A S d)) e HR (next d (fst hd)) (snd hd)) (snd he))
+                                             (value d (fst hd)))))))))))))
+                        (fn (l : (In x (OrdIter B R A))) =>
+                          (ms_restrict D (OrdIter D T c) x (thm_iteration_start_subset ON D T c HT hc) (in_equal x (OrdIter B R A) D l start))))),
+                    (fn (h : (In x (OrdIter D T c))) =>
+                      (or_elim (In x D) (Exists Class (fn (d : Class) => (below_iterated D T c x d)))
+                        ((fst (thm_iteration_member ON D T c HT hc x)) h) (In x (OrdIter B R (OrdIter A S c)))
+                        (fn (l : (In x D)) =>
+                          (ms_restrict (OrdIter B R A) (OrdIter B R (OrdIter A S c)) x
+                            (thm_iteration_monotone ON B R (OrdIter A S c) A HR ov oa (thm_iteration_start_subset ON A S c HS hc))
+                            (in_equal x D (OrdIter B R A) l (eq_sym (OrdIter B R A) D start))))
+                        (fn (r : (Exists Class (fn (d : Class) => (below_iterated D T c x d)))) =>
+                          (r (In x (OrdIter B R (OrdIter A S c)))
+                            (fn (d : Class) (hd : (below_iterated D T c x d)) =>
+                              (ms_restrict (OrdIter B R (S d (OrdIter A S d))) (OrdIter B R (OrdIter A S c)) x
+                                (thm_iteration_monotone ON B R (OrdIter A S c) (S d (OrdIter A S d)) HR ov (next d (fst hd)) (thm_iteration_below_subset ON A S c d HS hc (fst hd)))
+                                (in_equal x (T d (OrdIter D T d)) (OrdIter B R (S d (OrdIter A S d))) (snd hd)
+                                  (eq_sym (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d)) (value d (fst hd))))))))))))))
+             (fst (snd HS)) (thm_iteration_in_class ON A S c HS hc)
+             (fn (d : Class) (hd : (In d c)) => ((snd (snd HS)) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd))))
+             (fn (d : Class) (hd : (In d c)) =>
+               (transport Class (fn (w : Class) => (Id Class (OrdIter B R (S d (OrdIter A S d))) (T d w))) (OrdIter B R (OrdIter A S d)) (OrdIter D T d) (ih d hd)
+                 (step d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd)))))))));
+
 section "Ordinal arithmetic";
-
-abbrevPrf on_below (b c : Class) (hb : (In b ON)) (hc : (In c b)) : (In c ON) := (thm_ordinal_member_in_on b c (snd hb) hc);
-
-abbrevPrf in_equal (x A B : Class) (h : (In x A)) (e : (Id Class A B)) : (In x B) :=
-  (transport Class (fn (w : Class) => (In x w)) A B e h);
 
 term theorem thm_ordinals_closed_under_unions :
   (closed_under_unions ON)
@@ -5493,49 +5590,63 @@ term theorem thm_ordinal_sum_zero_left :
                  ((snd (thm_ordinal_sum_member EmptySet b (fst thm_on_ind) hb x))
                    (sum_high EmptySet b x x h (eq_sym (OrdSum EmptySet x) x (ih x h))))))))));
 
+term theorem thm_iteration_of_sum :
+  (Pi (A : Class) (F : (Pi (_ : Class) -> Class)) (b c : Class) (_ : (iterable ON A (repeat F))) (_ : (In b ON)) (_ : (In c ON)) ->
+    (Id Class (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))
+  := (fn (A : Class) (F : (Pi (_ : Class) -> Class)) (b c : Class) (H : (iterable ON A (repeat F))) (hb : (In b ON)) =>
+       ((fn (K : (iterable ON (OrdIter A (repeat F) b) (repeat F))) =>
+         (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))
+           (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter A (repeat F) (OrdSum b d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) d)))) =>
+             ((fn (os : (In (OrdSum b c) ON))
+                 (value : (Pi (d : Class) (_ : (In d c)) -> (Id Class (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d))))) =>
+                (axm_extensionality (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)
+                  (fn (x : Class) =>
+                    ((fn (h : (In x (OrdIter A (repeat F) (OrdSum b c)))) =>
+                        ((fn (low : (Pi (_ : (In x (OrdIter A (repeat F) b))) -> (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))) =>
+                           (or_elim (In x A) (Exists Class (fn (e : Class) => (below_iterated A (repeat F) (OrdSum b c) x e)))
+                             ((fst (thm_iteration_member ON A (repeat F) (OrdSum b c) H os x)) h) (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
+                             (fn (l : (In x A)) => (low (ms_restrict A (OrdIter A (repeat F) b) x (thm_iteration_start_subset ON A (repeat F) b H hb) l)))
+                             (fn (r : (Exists Class (fn (e : Class) => (below_iterated A (repeat F) (OrdSum b c) x e)))) =>
+                               (r (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
+                                 (fn (e : Class) (he : (below_iterated A (repeat F) (OrdSum b c) x e)) =>
+                                   (or_elim (In e b) (sum_tail b c e) ((fst (thm_ordinal_sum_member b c hb hc e)) (fst he)) (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
+                                     (fn (k : (In e b)) => (low (ms_restrict (F (OrdIter A (repeat F) e)) (OrdIter A (repeat F) b) x (thm_iteration_below_subset ON A (repeat F) b e H hb k) (snd he))))
+                                     (fn (t : (sum_tail b c e)) =>
+                                       (t (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
+                                         (fn (d : Class) (hd : (is_sum b c e d)) =>
+                                           (ms_restrict (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c) x
+                                             (thm_iteration_below_subset ON (OrdIter A (repeat F) b) (repeat F) c d K hc (fst hd))
+                                             (in_equal x (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d))
+                                               (transport Class (fn (w : Class) => (In x (F (OrdIter A (repeat F) w)))) e (OrdSum b d) (snd hd) (snd he))
+                                               (value d (fst hd)))))))))))))
+                          (fn (l : (In x (OrdIter A (repeat F) b))) =>
+                            (ms_restrict (OrdIter A (repeat F) b) (OrdIter (OrdIter A (repeat F) b) (repeat F) c) x
+                              (thm_iteration_start_subset ON (OrdIter A (repeat F) b) (repeat F) c K hc) l)))),
+                      (fn (h : (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))) =>
+                        (or_elim (In x (OrdIter A (repeat F) b)) (Exists Class (fn (d : Class) => (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)))
+                          ((fst (thm_iteration_member ON (OrdIter A (repeat F) b) (repeat F) c K hc x)) h) (In x (OrdIter A (repeat F) (OrdSum b c)))
+                          (fn (l : (In x (OrdIter A (repeat F) b))) =>
+                            (ms_restrict (OrdIter A (repeat F) b) (OrdIter A (repeat F) (OrdSum b c)) x
+                              (thm_iteration_monotone ON A (repeat F) (OrdSum b c) b H os hb (thm_ordinal_sum_left_subset b c hb hc)) l))
+                          (fn (r : (Exists Class (fn (d : Class) => (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)))) =>
+                            (r (In x (OrdIter A (repeat F) (OrdSum b c)))
+                              (fn (d : Class) (hd : (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)) =>
+                                (ms_restrict (F (OrdIter A (repeat F) (OrdSum b d))) (OrdIter A (repeat F) (OrdSum b c)) x
+                                  (thm_iteration_below_subset ON A (repeat F) (OrdSum b c) (OrdSum b d) H os (thm_ordinal_sum_strictly_monotone b c d hb hc (fst hd)))
+                                  (in_equal x (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (F (OrdIter A (repeat F) (OrdSum b d))) (snd hd)
+                                    (eq_sym (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (value d (fst hd))))))))))))))
+               (thm_ordinal_sum_is_ordinal b c hb hc)
+               (fn (d : Class) (hd : (In d c)) =>
+                 (transport Class (fn (w : Class) => (Id Class (F (OrdIter A (repeat F) (OrdSum b d))) (F w))) (OrdIter A (repeat F) (OrdSum b d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) d)
+                   (ih d hd) (refl (F (OrdIter A (repeat F) (OrdSum b d))))))))
+           c))
+         ((fst H), ((thm_iteration_in_class ON A (repeat F) b H hb), (snd (snd H))))));
+
 term theorem thm_ordinal_sum_associative :
   (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) -> (Id Class (OrdSum (OrdSum a b) c) (OrdSum a (OrdSum b c))))
-  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) =>
-       (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdSum (OrdSum a b) c) (OrdSum a (OrdSum b c))))
-         (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdSum (OrdSum a b) d) (OrdSum a (OrdSum b d))))) =>
-           (axm_extensionality (OrdSum (OrdSum a b) c) (OrdSum a (OrdSum b c))
-             (fn (x : Class) =>
-               ((fn (h : (In x (OrdSum (OrdSum a b) c))) =>
-                   ((snd (thm_ordinal_sum_member a (OrdSum b c) ha (thm_ordinal_sum_is_ordinal b c hb hc) x))
-                     (or_elim (In x (OrdSum a b)) (sum_tail (OrdSum a b) c x)
-                       ((fst (thm_ordinal_sum_member (OrdSum a b) c (thm_ordinal_sum_is_ordinal a b ha hb) hc x)) h) (sum_member a (OrdSum b c) x)
-                       (fn (l : (In x (OrdSum a b))) =>
-                         (or_elim (In x a) (sum_tail a b x) ((fst (thm_ordinal_sum_member a b ha hb x)) l) (sum_member a (OrdSum b c) x)
-                           (fn (k : (In x a)) => (sum_low a (OrdSum b c) x k))
-                           (fn (t : (sum_tail a b x)) =>
-                             (t (sum_member a (OrdSum b c) x)
-                               (fn (e : Class) (he : (is_sum a b x e)) =>
-                                 (sum_high a (OrdSum b c) x e (ms_restrict b (OrdSum b c) e (thm_ordinal_sum_left_subset b c hb hc) (fst he)) (snd he)))))))
-                       (fn (t : (sum_tail (OrdSum a b) c x)) =>
-                         (t (sum_member a (OrdSum b c) x)
-                           (fn (d : Class) (hd : (is_sum (OrdSum a b) c x d)) =>
-                             (sum_high a (OrdSum b c) x (OrdSum b d) (thm_ordinal_sum_strictly_monotone b c d hb hc (fst hd))
-                               (eq_trans x (OrdSum (OrdSum a b) d) (OrdSum a (OrdSum b d)) (snd hd) (ih d (fst hd)))))))))),
-                 (fn (h : (In x (OrdSum a (OrdSum b c)))) =>
-                   ((snd (thm_ordinal_sum_member (OrdSum a b) c (thm_ordinal_sum_is_ordinal a b ha hb) hc x))
-                     (or_elim (In x a) (sum_tail a (OrdSum b c) x)
-                       ((fst (thm_ordinal_sum_member a (OrdSum b c) ha (thm_ordinal_sum_is_ordinal b c hb hc) x)) h) (sum_member (OrdSum a b) c x)
-                       (fn (l : (In x a)) => (sum_low (OrdSum a b) c x (ms_restrict a (OrdSum a b) x (thm_ordinal_sum_left_subset a b ha hb) l)))
-                       (fn (t : (sum_tail a (OrdSum b c) x)) =>
-                         (t (sum_member (OrdSum a b) c x)
-                           (fn (e : Class) (he : (is_sum a (OrdSum b c) x e)) =>
-                             (or_elim (In e b) (sum_tail b c e) ((fst (thm_ordinal_sum_member b c hb hc e)) (fst he)) (sum_member (OrdSum a b) c x)
-                               (fn (k : (In e b)) =>
-                                 (sum_low (OrdSum a b) c x
-                                   (ms_member_from_eq (OrdSum a e) (OrdSum a b) x (snd he) (thm_ordinal_sum_strictly_monotone a b e ha hb k))))
-                               (fn (u : (sum_tail b c e)) =>
-                                 (u (sum_member (OrdSum a b) c x)
-                                   (fn (d : Class) (hd : (is_sum b c e d)) =>
-                                     (sum_high (OrdSum a b) c x d (fst hd)
-                                       (eq_trans x (OrdSum a (OrdSum b d)) (OrdSum (OrdSum a b) d)
-                                         (transport Class (fn (w : Class) => (Id Class x (OrdSum a w))) e (OrdSum b d) (snd hd) (snd he))
-                                         (eq_sym (OrdSum (OrdSum a b) d) (OrdSum a (OrdSum b d)) (ih d (fst hd)))))))))))))))))))
-         c));
+  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) (hc : (In c ON)) =>
+       (eq_sym (OrdSum a (OrdSum b c)) (OrdSum (OrdSum a b) c)
+         (thm_iteration_of_sum a (fn (x : Class) => (Succ x)) b c (thm_sum_iterable a ha) hb hc)));
 
 term theorem thm_ordinal_sum_left_cancel :
   (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) (_ : (Id Class (OrdSum a b) (OrdSum a c))) -> (Id Class b c))
@@ -5792,114 +5903,28 @@ term theorem thm_ordinal_product_one_left :
 
 term theorem thm_ordinal_product_distributive :
   (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) -> (Id Class (OrdProduct a (OrdSum b c)) (OrdSum (OrdProduct a b) (OrdProduct a c))))
-  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) =>
-       (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdProduct a (OrdSum b c)) (OrdSum (OrdProduct a b) (OrdProduct a c))))
-         (fn (c : Class) (hc : (In c ON)) (ih : (Pi (g : Class) (_ : (In g c)) -> (Id Class (OrdProduct a (OrdSum b g)) (OrdSum (OrdProduct a b) (OrdProduct a g))))) =>
-           ((fn (value : (Pi (g d : Class) (_ : (In g c)) (_ : (In d a)) -> (Id Class (OrdSum (OrdProduct a (OrdSum b g)) d) (OrdSum (OrdProduct a b) (OrdSum (OrdProduct a g) d))))) =>
-              (axm_extensionality (OrdProduct a (OrdSum b c)) (OrdSum (OrdProduct a b) (OrdProduct a c))
-                (fn (x : Class) =>
-                  ((fn (h : (In x (OrdProduct a (OrdSum b c)))) =>
-                      ((fst (thm_ordinal_product_member a (OrdSum b c) ha (thm_ordinal_sum_is_ordinal b c hb hc) x)) h (In x (OrdSum (OrdProduct a b) (OrdProduct a c)))
-                        (fn (e : Class) (he : (product_at a (OrdSum b c) x e)) =>
-                          (he (In x (OrdSum (OrdProduct a b) (OrdProduct a c)))
-                            (fn (d : Class) (hd : (is_product a (OrdSum b c) x e d)) =>
-                              ((snd (thm_ordinal_sum_member (OrdProduct a b) (OrdProduct a c) (thm_ordinal_product_is_ordinal a b ha hb) (thm_ordinal_product_is_ordinal a c ha hc) x))
-                                (or_elim (In e b) (sum_tail b c e) ((fst (thm_ordinal_sum_member b c hb hc e)) (fst hd)) (sum_member (OrdProduct a b) (OrdProduct a c) x)
-                                  (fn (k : (In e b)) =>
-                                    (sum_low (OrdProduct a b) (OrdProduct a c) x
-                                      (ms_member_from_eq (OrdSum (OrdProduct a e) d) (OrdProduct a b) x (snd (snd hd)) (thm_ordinal_product_pair_member a b e d ha hb k (fst (snd hd))))))
-                                  (fn (t : (sum_tail b c e)) =>
-                                    (t (sum_member (OrdProduct a b) (OrdProduct a c) x)
-                                      (fn (g : Class) (hg : (is_sum b c e g)) =>
-                                        (sum_high (OrdProduct a b) (OrdProduct a c) x (OrdSum (OrdProduct a g) d) (thm_ordinal_product_pair_member a c g d ha hc (fst hg) (fst (snd hd)))
-                                          (eq_trans x (OrdSum (OrdProduct a (OrdSum b g)) d) (OrdSum (OrdProduct a b) (OrdSum (OrdProduct a g) d))
-                                            (transport Class (fn (w : Class) => (Id Class x (OrdSum (OrdProduct a w) d))) e (OrdSum b g) (snd hg) (snd (snd hd)))
-                                            (value g d (fst hg) (fst (snd hd))))))))))))))),
-                    (fn (h : (In x (OrdSum (OrdProduct a b) (OrdProduct a c)))) =>
-                      (or_elim (In x (OrdProduct a b)) (sum_tail (OrdProduct a b) (OrdProduct a c) x)
-                        ((fst (thm_ordinal_sum_member (OrdProduct a b) (OrdProduct a c) (thm_ordinal_product_is_ordinal a b ha hb) (thm_ordinal_product_is_ordinal a c ha hc) x)) h)
-                        (In x (OrdProduct a (OrdSum b c)))
-                        (fn (l : (In x (OrdProduct a b))) =>
-                          (ms_restrict (OrdProduct a b) (OrdProduct a (OrdSum b c)) x
-                            (thm_ordinal_product_right_monotone a (OrdSum b c) b ha (thm_ordinal_sum_is_ordinal b c hb hc) hb (thm_ordinal_sum_left_subset b c hb hc)) l))
-                        (fn (t : (sum_tail (OrdProduct a b) (OrdProduct a c) x)) =>
-                          (t (In x (OrdProduct a (OrdSum b c)))
-                            (fn (e : Class) (he : (is_sum (OrdProduct a b) (OrdProduct a c) x e)) =>
-                              ((fst (thm_ordinal_product_member a c ha hc e)) (fst he) (In x (OrdProduct a (OrdSum b c)))
-                                (fn (g : Class) (hg : (product_at a c e g)) =>
-                                  (hg (In x (OrdProduct a (OrdSum b c)))
-                                    (fn (d : Class) (hd : (is_product a c e g d)) =>
-                                      (ms_member_from_eq (OrdSum (OrdProduct a (OrdSum b g)) d) (OrdProduct a (OrdSum b c)) x
-                                        (eq_trans x (OrdSum (OrdProduct a b) (OrdSum (OrdProduct a g) d)) (OrdSum (OrdProduct a (OrdSum b g)) d)
-                                          (transport Class (fn (w : Class) => (Id Class x (OrdSum (OrdProduct a b) w))) e (OrdSum (OrdProduct a g) d) (snd (snd hd)) (snd he))
-                                          (eq_sym (OrdSum (OrdProduct a (OrdSum b g)) d) (OrdSum (OrdProduct a b) (OrdSum (OrdProduct a g) d)) (value g d (fst hd) (fst (snd hd)))))
-                                        (thm_ordinal_product_pair_member a (OrdSum b c) (OrdSum b g) d ha (thm_ordinal_sum_is_ordinal b c hb hc)
-                                          (thm_ordinal_sum_strictly_monotone b c g hb hc (fst hd)) (fst (snd hd)))))))))))))))))
-             (fn (g d : Class) (hg : (In g c)) (hd : (In d a)) =>
-               (eq_trans (OrdSum (OrdProduct a (OrdSum b g)) d) (OrdSum (OrdSum (OrdProduct a b) (OrdProduct a g)) d) (OrdSum (OrdProduct a b) (OrdSum (OrdProduct a g) d))
-                 (transport Class (fn (w : Class) => (Id Class (OrdSum (OrdProduct a (OrdSum b g)) d) (OrdSum w d))) (OrdProduct a (OrdSum b g)) (OrdSum (OrdProduct a b) (OrdProduct a g))
-                   (ih g hg) (refl (OrdSum (OrdProduct a (OrdSum b g)) d)))
-                 (thm_ordinal_sum_associative (OrdProduct a b) (OrdProduct a g) d (thm_ordinal_product_is_ordinal a b ha hb)
-                   (thm_ordinal_product_is_ordinal a g ha (on_below c g hc hg)) (on_below a d ha hd))))))
-         c));
+  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) (hc : (In c ON)) =>
+       ((fn (op : (In (OrdProduct a b) ON)) =>
+          (eq_trans (OrdProduct a (OrdSum b c)) (OrdIter (OrdProduct a b) (product_step a) c) (OrdSum (OrdProduct a b) (OrdProduct a c))
+            (thm_iteration_of_sum EmptySet (fn (x : Class) => (OrdSum x a)) b c (thm_product_iterable a ha) hb hc)
+            (eq_sym (OrdSum (OrdProduct a b) (OrdProduct a c)) (OrdIter (OrdProduct a b) (product_step a) c)
+              (thm_iteration_transfer (OrdProduct a b) EmptySet (OrdProduct a b) sum_step (product_step a) (product_step a)
+                (thm_sum_iterable (OrdProduct a b) op) (thm_product_iterable a ha) (thm_ordinals_closed_under_unions, (op, (snd (snd (thm_product_iterable a ha)))))
+                (thm_ordinal_sum_zero (OrdProduct a b) op)
+                (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>
+                  (eq_sym (OrdSum (OrdSum (OrdProduct a b) x) a) (OrdSum (OrdProduct a b) (OrdSum x a)) (thm_ordinal_sum_associative (OrdProduct a b) x a op hx ha)))
+                c hc))))
+         (thm_ordinal_product_is_ordinal a b ha hb)));
 
 term theorem thm_ordinal_product_associative :
   (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) -> (Id Class (OrdProduct (OrdProduct a b) c) (OrdProduct a (OrdProduct b c))))
-  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) =>
-       (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdProduct (OrdProduct a b) c) (OrdProduct a (OrdProduct b c))))
-         (fn (c : Class) (hc : (In c ON)) (ih : (Pi (e : Class) (_ : (In e c)) -> (Id Class (OrdProduct (OrdProduct a b) e) (OrdProduct a (OrdProduct b e))))) =>
-           ((fn (value : (Pi (e g d : Class) (_ : (In e c)) (_ : (In g b)) (_ : (In d a)) ->
-                           (Id Class (OrdSum (OrdProduct (OrdProduct a b) e) (OrdSum (OrdProduct a g) d)) (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d)))) =>
-              (axm_extensionality (OrdProduct (OrdProduct a b) c) (OrdProduct a (OrdProduct b c))
-                (fn (x : Class) =>
-                  ((fn (h : (In x (OrdProduct (OrdProduct a b) c))) =>
-                      ((fst (thm_ordinal_product_member (OrdProduct a b) c (thm_ordinal_product_is_ordinal a b ha hb) hc x)) h (In x (OrdProduct a (OrdProduct b c)))
-                        (fn (e : Class) (he : (product_at (OrdProduct a b) c x e)) =>
-                          (he (In x (OrdProduct a (OrdProduct b c)))
-                            (fn (f : Class) (hf : (is_product (OrdProduct a b) c x e f)) =>
-                              ((fst (thm_ordinal_product_member a b ha hb f)) (fst (snd hf)) (In x (OrdProduct a (OrdProduct b c)))
-                                (fn (g : Class) (hg : (product_at a b f g)) =>
-                                  (hg (In x (OrdProduct a (OrdProduct b c)))
-                                    (fn (d : Class) (hd : (is_product a b f g d)) =>
-                                      (ms_member_from_eq (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d) (OrdProduct a (OrdProduct b c)) x
-                                        (eq_trans x (OrdSum (OrdProduct (OrdProduct a b) e) (OrdSum (OrdProduct a g) d)) (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d)
-                                          (transport Class (fn (w : Class) => (Id Class x (OrdSum (OrdProduct (OrdProduct a b) e) w))) f (OrdSum (OrdProduct a g) d) (snd (snd hd)) (snd (snd hf)))
-                                          (value e g d (fst hf) (fst hd) (fst (snd hd))))
-                                        (thm_ordinal_product_pair_member a (OrdProduct b c) (OrdSum (OrdProduct b e) g) d ha (thm_ordinal_product_is_ordinal b c hb hc)
-                                          (thm_ordinal_product_pair_member b c e g hb hc (fst hf) (fst hd)) (fst (snd hd))))))))))))),
-                    (fn (h : (In x (OrdProduct a (OrdProduct b c)))) =>
-                      ((fst (thm_ordinal_product_member a (OrdProduct b c) ha (thm_ordinal_product_is_ordinal b c hb hc) x)) h (In x (OrdProduct (OrdProduct a b) c))
-                        (fn (f : Class) (hf : (product_at a (OrdProduct b c) x f)) =>
-                          (hf (In x (OrdProduct (OrdProduct a b) c))
-                            (fn (d : Class) (hd : (is_product a (OrdProduct b c) x f d)) =>
-                              ((fst (thm_ordinal_product_member b c hb hc f)) (fst hd) (In x (OrdProduct (OrdProduct a b) c))
-                                (fn (e : Class) (he : (product_at b c f e)) =>
-                                  (he (In x (OrdProduct (OrdProduct a b) c))
-                                    (fn (g : Class) (hg : (is_product b c f e g)) =>
-                                      (ms_member_from_eq (OrdSum (OrdProduct (OrdProduct a b) e) (OrdSum (OrdProduct a g) d)) (OrdProduct (OrdProduct a b) c) x
-                                        (eq_trans x (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d) (OrdSum (OrdProduct (OrdProduct a b) e) (OrdSum (OrdProduct a g) d))
-                                          (transport Class (fn (w : Class) => (Id Class x (OrdSum (OrdProduct a w) d))) f (OrdSum (OrdProduct b e) g) (snd (snd hg)) (snd (snd hd)))
-                                          (eq_sym (OrdSum (OrdProduct (OrdProduct a b) e) (OrdSum (OrdProduct a g) d)) (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d)
-                                            (value e g d (fst hg) (fst (snd hg)) (fst (snd hd)))))
-                                        (thm_ordinal_product_pair_member (OrdProduct a b) c e (OrdSum (OrdProduct a g) d) (thm_ordinal_product_is_ordinal a b ha hb) hc (fst hg)
-                                          (thm_ordinal_product_pair_member a b g d ha hb (fst (snd hg)) (fst (snd hd))))))))))))))))))
-             (fn (e g d : Class) (he : (In e c)) (hg : (In g b)) (hd : (In d a)) =>
-               ((fn (oe : (In e ON)) (og : (In g ON)) =>
-                  (eq_trans (OrdSum (OrdProduct (OrdProduct a b) e) (OrdSum (OrdProduct a g) d)) (OrdSum (OrdSum (OrdProduct a (OrdProduct b e)) (OrdProduct a g)) d)
-                    (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d)
-                    (transport Class (fn (w : Class) => (Id Class (OrdSum w (OrdSum (OrdProduct a g) d)) (OrdSum (OrdSum (OrdProduct a (OrdProduct b e)) (OrdProduct a g)) d)))
-                      (OrdProduct a (OrdProduct b e)) (OrdProduct (OrdProduct a b) e)
-                      (eq_sym (OrdProduct (OrdProduct a b) e) (OrdProduct a (OrdProduct b e)) (ih e he))
-                      (eq_sym (OrdSum (OrdSum (OrdProduct a (OrdProduct b e)) (OrdProduct a g)) d) (OrdSum (OrdProduct a (OrdProduct b e)) (OrdSum (OrdProduct a g) d))
-                        (thm_ordinal_sum_associative (OrdProduct a (OrdProduct b e)) (OrdProduct a g) d
-                          (thm_ordinal_product_is_ordinal a (OrdProduct b e) ha (thm_ordinal_product_is_ordinal b e hb oe))
-                          (thm_ordinal_product_is_ordinal a g ha og) (on_below a d ha hd))))
-                    (transport Class (fn (w : Class) => (Id Class (OrdSum w d) (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d)))
-                      (OrdProduct a (OrdSum (OrdProduct b e) g)) (OrdSum (OrdProduct a (OrdProduct b e)) (OrdProduct a g))
-                      (thm_ordinal_product_distributive a (OrdProduct b e) g ha (thm_ordinal_product_is_ordinal b e hb oe) og)
-                      (refl (OrdSum (OrdProduct a (OrdSum (OrdProduct b e) g)) d)))))
-                 (on_below c e hc he) (on_below b g hb hg)))))
-         c));
+  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) (hc : (In c ON)) =>
+       (eq_sym (OrdProduct a (OrdProduct b c)) (OrdProduct (OrdProduct a b) c)
+         (thm_iteration_transfer EmptySet EmptySet EmptySet (product_step a) (product_step b) (product_step (OrdProduct a b))
+           (thm_product_iterable a ha) (thm_product_iterable b hb) (thm_product_iterable (OrdProduct a b) (thm_ordinal_product_is_ordinal a b ha hb))
+           (thm_ordinal_product_zero a ha)
+           (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) => (thm_ordinal_product_distributive a x b ha hx hb))
+           c hc)));
 
 term theorem thm_ordinal_product_right_subset :
   (Pi (a b : Class) (_ : (In a ON)) (_ : (In EmptySet a)) (_ : (In b ON)) -> (Subclass b (OrdProduct a b)))
@@ -6107,122 +6132,27 @@ term theorem thm_ordinal_power_left_monotone :
 
 term theorem thm_ordinal_power_of_sum :
   (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) -> (Id Class (OrdPower a (OrdSum b c)) (OrdProduct (OrdPower a b) (OrdPower a c))))
-  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) =>
-       (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdPower a (OrdSum b c)) (OrdProduct (OrdPower a b) (OrdPower a c))))
-         (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdPower a (OrdSum b d)) (OrdProduct (OrdPower a b) (OrdPower a d))))) =>
-           ((fn (op : (In (OrdPower a b) ON)) (oq : (In (OrdPower a c) ON)) (os : (In (OrdSum b c) ON))
-               (value : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdProduct (OrdPower a (OrdSum b d)) a) (OrdProduct (OrdPower a b) (OrdProduct (OrdPower a d) a))))) =>
-              (axm_extensionality (OrdPower a (OrdSum b c)) (OrdProduct (OrdPower a b) (OrdPower a c))
-                (fn (x : Class) =>
-                  ((fn (h : (In x (OrdPower a (OrdSum b c)))) =>
-                      ((fn (low : (Pi (_ : (In x (OrdPower a b))) -> (In x (OrdProduct (OrdPower a b) (OrdPower a c))))) =>
-                         (or_elim (In x set1) (power_tail a (OrdSum b c) x) ((fst (thm_ordinal_power_member a (OrdSum b c) ha os x)) h) (In x (OrdProduct (OrdPower a b) (OrdPower a c)))
-                           (fn (l : (In x set1)) =>
-                             (low (ms_restrict set1 (OrdPower a b) x (thm_iteration_start_subset ON set1 (power_step a) b (thm_power_iterable a ha) hb) l)))
-                           (fn (t : (power_tail a (OrdSum b c) x)) =>
-                             (t (In x (OrdProduct (OrdPower a b) (OrdPower a c)))
-                               (fn (e : Class) (he : (And (In e (OrdSum b c)) (In x (OrdProduct (OrdPower a e) a)))) =>
-                                 (or_elim (In e b) (sum_tail b c e) ((fst (thm_ordinal_sum_member b c hb hc e)) (fst he)) (In x (OrdProduct (OrdPower a b) (OrdPower a c)))
-                                   (fn (k : (In e b)) => (low (ms_restrict (OrdProduct (OrdPower a e) a) (OrdPower a b) x (thm_ordinal_power_next_subset a b e ha hb k) (snd he))))
-                                   (fn (u : (sum_tail b c e)) =>
-                                     (u (In x (OrdProduct (OrdPower a b) (OrdPower a c)))
-                                       (fn (d : Class) (hd : (is_sum b c e d)) =>
-                                         ((fn (od : (In d ON)) =>
-                                            (ms_restrict (OrdProduct (OrdPower a b) (OrdProduct (OrdPower a d) a)) (OrdProduct (OrdPower a b) (OrdPower a c)) x
-                                              (thm_ordinal_product_right_monotone (OrdPower a b) (OrdPower a c) (OrdProduct (OrdPower a d) a) op oq
-                                                (thm_ordinal_product_is_ordinal (OrdPower a d) a (thm_ordinal_power_is_ordinal a d ha od) ha)
-                                                (thm_ordinal_power_next_subset a c d ha hc (fst hd)))
-                                              (in_equal x (OrdProduct (OrdPower a (OrdSum b d)) a) (OrdProduct (OrdPower a b) (OrdProduct (OrdPower a d) a))
-                                                (transport Class (fn (w : Class) => (In x (OrdProduct (OrdPower a w) a))) e (OrdSum b d) (snd hd) (snd he))
-                                                (value d (fst hd)))))
-                                           (on_below c d hc (fst hd))))))))))))
-                        (fn (l : (In x (OrdPower a b))) =>
-                          (ms_restrict (OrdPower a b) (OrdProduct (OrdPower a b) (OrdPower a c)) x
-                            (thm_ordinal_product_left_subset (OrdPower a b) (OrdPower a c) op oq (thm_ordinal_power_positive a c ha hc)) l)))),
-                    (fn (h : (In x (OrdProduct (OrdPower a b) (OrdPower a c)))) =>
-                      ((fst (thm_ordinal_product_member (OrdPower a b) (OrdPower a c) op oq x)) h (In x (OrdPower a (OrdSum b c)))
-                        (fn (e : Class) (he : (product_at (OrdPower a b) (OrdPower a c) x e)) =>
-                          (he (In x (OrdPower a (OrdSum b c)))
-                            (fn (d : Class) (hd : (is_product (OrdPower a b) (OrdPower a c) x e d)) =>
-                              (or_elim (In e set1) (power_tail a c e) ((fst (thm_ordinal_power_member a c ha hc e)) (fst hd)) (In x (OrdPower a (OrdSum b c)))
-                                (fn (l : (In e set1)) =>
-                                  (ms_restrict (OrdPower a b) (OrdPower a (OrdSum b c)) x
-                                    (thm_ordinal_power_right_monotone a (OrdSum b c) b ha os hb (thm_ordinal_sum_left_subset b c hb hc))
-                                    (ms_member_from_eq d (OrdPower a b) x
-                                      (eq_trans x (OrdSum EmptySet d) d
-                                        (transport Class (fn (w : Class) => (Id Class x (OrdSum w d))) (OrdProduct (OrdPower a b) EmptySet) EmptySet (thm_ordinal_product_zero (OrdPower a b) op)
-                                          (transport Class (fn (w : Class) => (Id Class x (OrdSum (OrdProduct (OrdPower a b) w) d))) e EmptySet (thm_member_of_one e l) (snd (snd hd))))
-                                        (thm_ordinal_sum_zero_left d (on_below (OrdPower a b) d op (fst (snd hd)))))
-                                      (fst (snd hd)))))
-                                (fn (t : (power_tail a c e)) =>
-                                  (t (In x (OrdPower a (OrdSum b c)))
-                                    (fn (g : Class) (hg : (And (In g c) (In e (OrdProduct (OrdPower a g) a)))) =>
-                                      (ms_restrict (OrdProduct (OrdPower a (OrdSum b g)) a) (OrdPower a (OrdSum b c)) x
-                                        (thm_ordinal_power_next_subset a (OrdSum b c) (OrdSum b g) ha os (thm_ordinal_sum_strictly_monotone b c g hb hc (fst hg)))
-                                        (in_equal x (OrdProduct (OrdPower a b) (OrdProduct (OrdPower a g) a)) (OrdProduct (OrdPower a (OrdSum b g)) a)
-                                          ((snd (thm_ordinal_product_member (OrdPower a b) (OrdProduct (OrdPower a g) a) op
-                                                  (thm_ordinal_product_is_ordinal (OrdPower a g) a (thm_ordinal_power_is_ordinal a g ha (on_below c g hc (fst hg))) ha) x))
-                                            (product_intro (OrdPower a b) (OrdProduct (OrdPower a g) a) x e d (snd hg) (fst (snd hd)) (snd (snd hd))))
-                                          (eq_sym (OrdProduct (OrdPower a (OrdSum b g)) a) (OrdProduct (OrdPower a b) (OrdProduct (OrdPower a g) a)) (value g (fst hg))))))))))))))))))
-             (thm_ordinal_power_is_ordinal a b ha hb) (thm_ordinal_power_is_ordinal a c ha hc) (thm_ordinal_sum_is_ordinal b c hb hc)
-             (fn (d : Class) (hd : (In d c)) =>
-               (transport Class (fn (w : Class) => (Id Class (OrdProduct w a) (OrdProduct (OrdPower a b) (OrdProduct (OrdPower a d) a))))
-                 (OrdProduct (OrdPower a b) (OrdPower a d)) (OrdPower a (OrdSum b d)) (eq_sym (OrdPower a (OrdSum b d)) (OrdProduct (OrdPower a b) (OrdPower a d)) (ih d hd))
-                 (thm_ordinal_product_associative (OrdPower a b) (OrdPower a d) a (thm_ordinal_power_is_ordinal a b ha hb)
-                   (thm_ordinal_power_is_ordinal a d ha (on_below c d hc hd)) ha)))))
-         c));
+  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) (hc : (In c ON)) =>
+       ((fn (op : (In (OrdPower a b) ON)) =>
+          (eq_trans (OrdPower a (OrdSum b c)) (OrdIter (OrdPower a b) (power_step a) c) (OrdProduct (OrdPower a b) (OrdPower a c))
+            (thm_iteration_of_sum set1 (fn (x : Class) => (OrdProduct x a)) b c (thm_power_iterable a ha) hb hc)
+            (eq_sym (OrdProduct (OrdPower a b) (OrdPower a c)) (OrdIter (OrdPower a b) (power_step a) c)
+              (thm_iteration_transfer EmptySet set1 (OrdPower a b) (product_step (OrdPower a b)) (power_step a) (power_step a)
+                (thm_product_iterable (OrdPower a b) op) (thm_power_iterable a ha) (thm_ordinals_closed_under_unions, (op, (snd (snd (thm_power_iterable a ha)))))
+                (thm_ordinal_product_one (OrdPower a b) op)
+                (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>
+                  (eq_sym (OrdProduct (OrdProduct (OrdPower a b) x) a) (OrdProduct (OrdPower a b) (OrdProduct x a)) (thm_ordinal_product_associative (OrdPower a b) x a op hx ha)))
+                c hc))))
+         (thm_ordinal_power_is_ordinal a b ha hb)));
 
 term theorem thm_ordinal_power_of_product :
   (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) -> (Id Class (OrdPower a (OrdProduct b c)) (OrdPower (OrdPower a b) c)))
-  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) =>
-       (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdPower a (OrdProduct b c)) (OrdPower (OrdPower a b) c)))
-         (fn (c : Class) (hc : (In c ON)) (ih : (Pi (e : Class) (_ : (In e c)) -> (Id Class (OrdPower a (OrdProduct b e)) (OrdPower (OrdPower a b) e)))) =>
-           ((fn (op : (In (OrdPower a b) ON)) (os : (In (OrdProduct b c) ON))
-               (value : (Pi (e : Class) (_ : (In e c)) -> (Id Class (OrdPower a (OrdSum (OrdProduct b e) b)) (OrdProduct (OrdPower (OrdPower a b) e) (OrdPower a b))))) =>
-              (axm_extensionality (OrdPower a (OrdProduct b c)) (OrdPower (OrdPower a b) c)
-                (fn (x : Class) =>
-                  ((fn (h : (In x (OrdPower a (OrdProduct b c)))) =>
-                      (or_elim (In x set1) (power_tail a (OrdProduct b c) x) ((fst (thm_ordinal_power_member a (OrdProduct b c) ha os x)) h) (In x (OrdPower (OrdPower a b) c))
-                        (fn (l : (In x set1)) =>
-                          (ms_restrict set1 (OrdPower (OrdPower a b) c) x
-                            (thm_iteration_start_subset ON set1 (power_step (OrdPower a b)) c (thm_power_iterable (OrdPower a b) op) hc) l))
-                        (fn (t : (power_tail a (OrdProduct b c) x)) =>
-                          (t (In x (OrdPower (OrdPower a b) c))
-                            (fn (f : Class) (hf : (And (In f (OrdProduct b c)) (In x (OrdProduct (OrdPower a f) a)))) =>
-                              ((fst (thm_ordinal_product_member b c hb hc f)) (fst hf) (In x (OrdPower (OrdPower a b) c))
-                                (fn (e : Class) (he : (product_at b c f e)) =>
-                                  (he (In x (OrdPower (OrdPower a b) c))
-                                    (fn (g : Class) (hg : (is_product b c f e g)) =>
-                                      ((fn (obe : (In (OrdProduct b e) ON)) =>
-                                         (ms_restrict (OrdProduct (OrdPower (OrdPower a b) e) (OrdPower a b)) (OrdPower (OrdPower a b) c) x
-                                           (thm_ordinal_power_next_subset (OrdPower a b) c e op hc (fst hg))
-                                           (in_equal x (OrdPower a (OrdSum (OrdProduct b e) b)) (OrdProduct (OrdPower (OrdPower a b) e) (OrdPower a b))
-                                             (ms_restrict (OrdProduct (OrdPower a f) a) (OrdPower a (OrdSum (OrdProduct b e) b)) x
-                                               (thm_ordinal_power_next_subset a (OrdSum (OrdProduct b e) b) f ha (thm_ordinal_sum_is_ordinal (OrdProduct b e) b obe hb)
-                                                 (ms_member_from_eq (OrdSum (OrdProduct b e) g) (OrdSum (OrdProduct b e) b) f (snd (snd hg))
-                                                   (thm_ordinal_sum_strictly_monotone (OrdProduct b e) b g obe hb (fst (snd hg)))))
-                                               (snd hf))
-                                             (value e (fst hg)))))
-                                        (thm_ordinal_product_is_ordinal b e hb (on_below c e hc (fst hg))))))))))))),
-                    (fn (h : (In x (OrdPower (OrdPower a b) c))) =>
-                      (or_elim (In x set1) (power_tail (OrdPower a b) c x) ((fst (thm_ordinal_power_member (OrdPower a b) c op hc x)) h) (In x (OrdPower a (OrdProduct b c)))
-                        (fn (l : (In x set1)) =>
-                          (ms_restrict set1 (OrdPower a (OrdProduct b c)) x (thm_iteration_start_subset ON set1 (power_step a) (OrdProduct b c) (thm_power_iterable a ha) os) l))
-                        (fn (t : (power_tail (OrdPower a b) c x)) =>
-                          (t (In x (OrdPower a (OrdProduct b c)))
-                            (fn (e : Class) (he : (And (In e c) (In x (OrdProduct (OrdPower (OrdPower a b) e) (OrdPower a b))))) =>
-                              (ms_restrict (OrdPower a (OrdSum (OrdProduct b e) b)) (OrdPower a (OrdProduct b c)) x
-                                (thm_ordinal_power_right_monotone a (OrdProduct b c) (OrdSum (OrdProduct b e) b) ha os
-                                  (thm_ordinal_sum_is_ordinal (OrdProduct b e) b (thm_ordinal_product_is_ordinal b e hb (on_below c e hc (fst he))) hb)
-                                  (thm_ordinal_product_next_subset b c e hb hc (fst he)))
-                                (in_equal x (OrdProduct (OrdPower (OrdPower a b) e) (OrdPower a b)) (OrdPower a (OrdSum (OrdProduct b e) b)) (snd he)
-                                  (eq_sym (OrdPower a (OrdSum (OrdProduct b e) b)) (OrdProduct (OrdPower (OrdPower a b) e) (OrdPower a b)) (value e (fst he))))))))))))))
-             (thm_ordinal_power_is_ordinal a b ha hb) (thm_ordinal_product_is_ordinal b c hb hc)
-             (fn (e : Class) (he : (In e c)) =>
-               (transport Class (fn (w : Class) => (Id Class (OrdPower a (OrdSum (OrdProduct b e) b)) (OrdProduct w (OrdPower a b)))) (OrdPower a (OrdProduct b e)) (OrdPower (OrdPower a b) e)
-                 (ih e he)
-                 (thm_ordinal_power_of_sum a (OrdProduct b e) b ha (thm_ordinal_product_is_ordinal b e hb (on_below c e hc he)) hb)))))
-         c));
+  := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) (hc : (In c ON)) =>
+       (thm_iteration_transfer set1 EmptySet set1 (power_step a) (product_step b) (power_step (OrdPower a b))
+         (thm_power_iterable a ha) (thm_product_iterable b hb) (thm_power_iterable (OrdPower a b) (thm_ordinal_power_is_ordinal a b ha hb))
+         (thm_ordinal_power_zero a ha)
+         (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) => (thm_ordinal_power_of_sum a x b ha hx hb))
+         c hc));
 
 section "Normal functions";
 
@@ -6268,8 +6198,6 @@ term theorem thm_increasing_is_expanding :
                (thm_ordinal_subset_then_member x (F x) (F b) (on_below b x hb hx) (ord b hb) (ih x hx) (inc b x hb hx)))))));
 
 subsection "Fixed points";
-
-abbrevTerm repeat (F : (Pi (_ : Class) -> Class)) : (Pi (_ : Class) (_ : Class) -> Class) := fn (c x : Class) => (F x);
 
 abbrevTerm stage (F : (Pi (_ : Class) -> Class)) (b n : Class) : Class := (OrdIter b (repeat F) n);
 
