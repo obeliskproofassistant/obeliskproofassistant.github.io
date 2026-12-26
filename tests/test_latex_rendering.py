@@ -141,14 +141,14 @@ class TestLatexRendering(unittest.TestCase):
 
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
         mtxt = read_entry_pages()
-        # The typed interpretation notation mu_A is defined on the symbol pages; kernel entry notes
+        # The typed interpretation notation mu_A is defined on the symbol pages; pedestal entry notes
         # in MKTD1/entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
         with open(os.path.join(SITE_DIR, "MKTD1/symbols", "index.html"), "r", encoding="utf-8") as f:
             self.assertIn("μ_", f.read())
         for name in ("thm_loeb", "thm_second_incompleteness"):
             with open(os.path.join(SITE_DIR, "MKTD1", "theorems", name + ".html"),
                       encoding="utf-8") as page:
-                self.assertIn("Postulated (Unchecked Kernel Schema, Not Derived)", page.read())
+                self.assertIn("Postulated (Unchecked Pedestal Schema, Not Derived)", page.read())
         self.assertIn("axm_meta_conecessitation", mtxt)
 
         for dep_rel in [

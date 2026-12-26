@@ -64,9 +64,9 @@ class TestAIPortal(unittest.TestCase):
         self.assertIn("def_kuratowski_pair.html", content)
         self.assertIn("def_dunaev_opair.html", content)
 
-    def test_ai_portal_reports_trusted_kernels_and_architectural_boundaries(self):
+    def test_ai_portal_reports_trusted_pedestals_and_architectural_boundaries(self):
         content = self.contents[CANONICAL_PAGE]
-        for identifier in ("program/mktd1/kernel/", "dependent_typechecker.ML", "dependent_eval.ML",
+        for identifier in ("program/mktd1/pedestal/", "dependent_typechecker.ML", "dependent_eval.ML",
                            "verified_theorems.ML", "NBGCompiler.typeCheck"):
             self.assertIn(identifier, content)
 

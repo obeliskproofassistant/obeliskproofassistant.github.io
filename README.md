@@ -1,7 +1,7 @@
 # obeliskproofassistant.github.io
 
 The public website of the Obelisk proof assistant: <https://obeliskproofassistant.github.io>.
-The mathematics and the kernels live in the sibling repository `set_theory_prover`.
+The mathematics and the pedestals live in the sibling repository `set_theory_prover`.
 Goals of the site, and how to tell whether each is reached: `GOALS.txt`, `GOALS_DETAILED.txt`.
 
 ## What is here
@@ -15,7 +15,7 @@ Goals of the site, and how to tell whether each is reached: `GOALS.txt`, `GOALS_
 | `js/`, `css/`, `assets/` | scripts and styles | hand-maintained |
 | `tests/`, `tools/` | site tests and the link checker | hand-maintained |
 
-What the kernels verified is recorded in
+What the pedestals verified is recorded in
 `generated/theory_db.json` and `generated/MKTD3_library.json`.
 
 Definitions: `set_theory_prover/FACTBOOK.md`. Display rules:

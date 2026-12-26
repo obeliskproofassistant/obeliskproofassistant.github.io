@@ -49,7 +49,7 @@ DIRECTIONAL_ARROW_PATTERN = re.compile(
 # called MKTD1 and MKTD3 (set_theory_prover/FACTBOOK.md section 1).
 INFORMAL_FIRST_ORDER_PATTERN = re.compile(
     r"(?:first_order|1st[_ -]?order"
-    r"|first[- ]order (?:proof assistant|prover|kernel|variant|system|nbg set theory))",
+    r"|first[- ]order (?:proof assistant|prover|pedestal|variant|system|nbg set theory))",
     re.IGNORECASE,
 )
 

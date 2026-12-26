@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the published theorem catalogs, formulas, certificates, and links against kernel exports."""
+"""Check the published theorem catalogs, formulas, certificates, and links against pedestal exports."""
 
 import unittest
 import json
@@ -191,8 +191,8 @@ class TestProofRegression(unittest.TestCase):
             html_range = f"{first_num}&ndash;{last_num}"
             self.assertIn(html_range, self.gen_entries_html, f"Missing exact range {html_range} in MKTD1/entries.html")
 
-    def test_formula_and_kernel_ast_consistency_all_entries(self):
-        """Every entry in the database must have a rendered formula and SML Kernel AST derived from the exact same kernel term."""
+    def test_formula_and_pedestal_ast_consistency_all_entries(self):
+        """Every entry in the database must have a rendered formula and SML Pedestal AST derived from the exact same pedestal term."""
         def strip_redcover_sq(s: str) -> str:
             def parse(chars, idx):
                 out = []
@@ -220,13 +220,13 @@ class TestProofRegression(unittest.TestCase):
         for e in self.gen_db["entries"]:
             ename = e["name"]
             formula = e["formula_unicode"]
-            ast = e["kernel_ast_unicode"]
+            ast = e["pedestal_ast_unicode"]
             self.assertTrue(formula, f"Empty formula_unicode for {ename}")
-            self.assertTrue(ast, f"Empty kernel_ast_unicode for {ename}")
+            self.assertTrue(ast, f"Empty pedestal_ast_unicode for {ename}")
             self.assertEqual(
                 strip_redcover_sq(ast),
                 formula,
-                f"Formula vs SML Kernel AST mismatch in entry {ename} ({e['title']}): {formula!r} vs {ast!r}",
+                f"Formula vs SML Pedestal AST mismatch in entry {ename} ({e['title']}): {formula!r} vs {ast!r}",
             )
 
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
@@ -252,7 +252,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(eneg_intro["formula_unicode"], "(∀(𝛂:Fm)∀(𝛃:Fm)((⟦𝛂⟧⟶⟦𝛃⟧)⟶((⟦𝛂⟧⟶¬⟦𝛃⟧)⟶¬⟦𝛂⟧)))")
         self.assertIn("Negation Introduction", eneg_intro["comment"])
 
-        # axm_regularity must preserve the exact kernel formula and axiom footprint.
+        # axm_regularity must preserve the exact pedestal formula and axiom footprint.
         ereg = by_name["axm_regularity"]
         self.assertEqual(ereg["formula_unicode"], "(∀(X:Class)((𝒫(X)⊆X)⟶(V⊆X)))")
         self.assertEqual(ereg["axioms_used"], ["axm_regularity"])
@@ -272,10 +272,10 @@ class TestProofRegression(unittest.TestCase):
             link_pattern = f'href="{entry_path(e)}"'
             self.assertIn(link_pattern, self.gen_entries_html, f"MKTD1/entries.html missing link for {eid}")
 
-    def test_entries_sml_kernel_ast_rows_exist(self):
+    def test_entries_sml_pedestal_ast_rows_exist(self):
         """Proof terms must not be shown on lists (MKTD1/entries.html), but must be present on individual personal pages."""
         self.assertEqual(self.gen_entries_html.count('<th class="field-name">Proof Term</th>'), 0)
-        self.assertEqual(self.gen_entries_html.count('<th class="field-name">SML Kernel AST</th>'), 0)
+        self.assertEqual(self.gen_entries_html.count('<th class="field-name">SML Pedestal AST</th>'), 0)
         # Verify that personal pages DO have Proof Term
         a01_page = os.path.join(SITE_DIR, "MKTD1", "axioms", "axm_prop_weakening.html")
         with open(a01_page, "r", encoding="utf-8") as f:
@@ -338,7 +338,7 @@ class TestProofRegression(unittest.TestCase):
 
     def test_retired_symbol_pages_absent(self):
         """One glyph, one meaning: page 03 (a second meaning of the antiquotation brackets) and the
-        tau binder (no kernel constructor; duplicate of epsilon) are retired."""
+        tau binder (no pedestal constructor; duplicate of epsilon) are retired."""
         sym_dir = os.path.join(SITE_DIR, "MKTD1", "symbols")
         for page in ("binder-brackets.html", "tau-binder.html", "typing-colon.html", "prop-bool.html", "variable-expression.html", "hygiene-ffi-fv.html", "code.html", "in-let-kw.html"):
             self.assertFalse(os.path.exists(os.path.join(sym_dir, page)), page)
@@ -441,15 +441,15 @@ class TestProofRegression(unittest.TestCase):
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
-    def test_example_b_sml_kernel_ast_and_schema_of_types(self):
-        """Example B: SML Kernel AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula in both notations, on the entry's own page."""
+    def test_example_b_sml_pedestal_ast_and_schema_of_types(self):
+        """Example B: SML Pedestal AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula in both notations, on the entry's own page."""
         self.assertNotIn('<th class="field-name">Schema of Types', self.gen_entries_html)
         # Standalone personal page DOES show Proof Term with full functional symbol and arguments
         a01_page = os.path.join(SITE_DIR, "MKTD1", "axioms", "axm_prop_weakening.html")
         with open(a01_page, "r", encoding="utf-8") as f:
             a01_content = f.read()
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
-        # [WHY] the row prints the kernel proof value (types/entry_proofs.ML), not a typed-in string
+        # [WHY] the row prints the pedestal proof value (types/entry_proofs.ML), not a typed-in string
         self.assertIn('PA1_prf', a01_content)
         self.assertIn('<th class="field-name">Schema of Types (Unicode)</th>', a01_content)
         self.assertIn('<th class="field-name">Schema of Types (ASCII)</th>', a01_content)
@@ -470,7 +470,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(universe_entry["kind"], "Theorem")
         self.assertEqual(universe_entry["formula_unicode"], "(V class-universe)")
         # thm_universal_class_is_class_universe is a theorem proved from MK axioms, not the backup axiom (#8080)
-        # the field is generated from the linked kernel witness (root constructor of its proof)
+        # the field is generated from the linked pedestal witness (root constructor of its proof)
         self.assertRegex(universe_entry["prf_constructor"], r"\bP[A-Za-z0-9]+_prf\b")
         self.assertNotIn("PVUniverseAx_prf", universe_entry["prf_constructor"])
         self.assertEqual(universe_entry["status"], "Verified")
@@ -485,19 +485,19 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('<th class="field-name">Proof Term</th>', theorem_html)
         proof_text = re.sub(r"<[^>]+>", "", theorem_html)
         self.assertIn("PMP_prf (", proof_text)
-        # The row shows the summary of the real kernel witness (2026-11-28: the hand-typed tree
-        # with "PUniverseDef_prf (V)" was removed; it did not match the kernel proof).
-        self.assertIn('<th class="field-name">Kernel Prf Nodes</th>', theorem_html)
+        # The row shows the summary of the real pedestal witness (2026-11-28: the hand-typed tree
+        # with "PUniverseDef_prf (V)" was removed; it did not match the pedestal proof).
+        self.assertIn('<th class="field-name">Pedestal Prf Nodes</th>', theorem_html)
         self.assertIn("def_class_universe", universe_entry["defs_used"])
         self.assertNotIn("Step 1 (", theorem_html)
 
         # [WHY] Until 2026-11-28 this expected retired constructors such as "PUnivClassDef_prf (x)",
-        # typed into a string table. A definition's proof is the kernel node PKernelDef_prf (name).
+        # typed into a string table. A definition's proof is the pedestal node PPedestalDef_prf (name).
         for kdef_name in ("def_universal_class", "def_transitive_class", "def_hereditary_class",
                           "def_powerful_class", "def_pairful_class", "def_tight_class",
                           "def_class_universe", "def_universe", "def_is_proper_class"):
             self.assertTrue(
-                by_name[kdef_name]["prf_constructor"].startswith('PKernelDef_prf ("' + kdef_name + '")'),
+                by_name[kdef_name]["prf_constructor"].startswith('PPedestalDef_prf ("' + kdef_name + '")'),
                 by_name[kdef_name]["prf_constructor"])
 
     def test_tickets_t6_t7_w6_verification(self):
@@ -515,7 +515,7 @@ class TestProofRegression(unittest.TestCase):
         revision = fingerprint["sources"]["commit"]
         self.assertTrue(revision.startswith(build["commit"]))
         constructor = Path(SITE_DIR, "MKTD1/proofs/rule_PIdent_prf.html").read_text()
-        self.assertRegex(constructor, r"program/mktd1/kernel/typetheory\.ML:[1-9][0-9]*")
+        self.assertRegex(constructor, r"program/mktd1/pedestal/typetheory\.ML:[1-9][0-9]*")
         for system in ("MKTD1", "MKTD2", "MKTD3"):
             for page in Path(SITE_DIR, system).rglob("*.html"):
                 content = page.read_bytes()
@@ -559,23 +559,23 @@ class TestProofRegression(unittest.TestCase):
         db = self.gen_db["entries"]
         by_name = {e["name"]: e for e in db}
 
-        # T1: Soundness of Full Theory F (rul_soundness_of_full_theory) is the kernel rule Credo.
+        # T1: Soundness of Full Theory F (rul_soundness_of_full_theory) is the pedestal rule Credo.
         # (until 2026-11-28 it was classified as an axiom, axm_soundness_of_full_theory)
         self.assertIn("rul_soundness_of_full_theory", by_name)
         soundness_f = by_name["rul_soundness_of_full_theory"]
         self.assertEqual(soundness_f["num"], entry_number("rul_soundness_of_full_theory"))
         self.assertEqual(soundness_f["kind"], "Inference Rule")
-        self.assertEqual(soundness_f["status"], "Primitive / Derived Rule (Kernel)")
+        self.assertEqual(soundness_f["status"], "Primitive / Derived Rule (Pedestal)")
         self.assertIn("PCredo_prf", soundness_f["prf_constructor"])
         self.assertEqual(soundness_f["axioms_used"], [])
 
         # T2: stm_semantic_completeness_of_full_theory and stm_negation_completeness_of_full_theory are metatheorems: they hold by the definition of F as the theory of
-        # the intended model (FACTBOOK section 2); the kernel has no rule for them
+        # the intended model (FACTBOOK section 2); the pedestal has no rule for them
         self.assertIn("stm_semantic_completeness_of_full_theory", by_name)
         sem_comp_f = by_name["stm_semantic_completeness_of_full_theory"]
         self.assertEqual(sem_comp_f["num"], entry_number("stm_semantic_completeness_of_full_theory"))
         self.assertEqual(sem_comp_f["kind"], "Statement")
-        self.assertEqual(sem_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
+        self.assertEqual(sem_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Pedestal Rule)")
         self.assertIn("no proof term", sem_comp_f["prf_constructor"])
         self.assertIn("eval", sem_comp_f["formula_unicode"])
 
@@ -583,7 +583,7 @@ class TestProofRegression(unittest.TestCase):
         neg_comp_f = by_name["stm_negation_completeness_of_full_theory"]
         self.assertEqual(neg_comp_f["num"], entry_number("stm_negation_completeness_of_full_theory"))
         self.assertEqual(neg_comp_f["kind"], "Statement")
-        self.assertEqual(neg_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Kernel Rule)")
+        self.assertEqual(neg_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Pedestal Rule)")
         self.assertIn("no proof term", neg_comp_f["prf_constructor"])
         self.assertNotIn("eval", neg_comp_f["formula_unicode"])
 
