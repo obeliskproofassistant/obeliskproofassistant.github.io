@@ -316,7 +316,7 @@ class TestProofRegression(unittest.TestCase):
         for name in ("thm_dependent_conditional_true", "thm_dependent_conditional_false"):
             page = Path(SITE_DIR, "MKTD1/theorems", name + ".html")
             html = page.read_text(encoding="utf-8")
-            for word in ("IF", "THEN", "ELSE", "FI"):
+            for word in ("Cif", "THEN", "ELSE", "FI"):
                 self.assertRegex(html, f'href="../symbols/class-if-then-else.html"[^>]*>{word}</a>')
 
     def test_symbol_summaries_identify_the_checked_system(self):
