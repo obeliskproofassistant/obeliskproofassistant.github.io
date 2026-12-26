@@ -1,6 +1,6 @@
 <!-- AUTO-GENERATED FILE -- DO NOT EDIT DIRECTLY BY AI OR HAND.
      Source files: set_theory_prover/program/mktd1/main/all.ML,
-                   set_theory_prover/program/mktd1/kernel/typetheory.ML,
+                   set_theory_prover/program/mktd1/pedestal/typetheory.ML,
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
      Generator:    set_theory_prover/program/mktd1/site/MKTD1_html_generator.ML
@@ -9,7 +9,7 @@
 
 # Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
 
-Agent-friendly Markdown edition of all 348 kernel theorems and inference rules in `MKTD1-system`.
+Agent-friendly Markdown edition of all 349 pedestal theorems and inference rules in `MKTD1-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD3-system Formulas-as-Types Markdown:** [MKTD3_library.md](MKTD3_library.md)
@@ -22,10 +22,10 @@ Classical propositional calculus axioms (A01-A13), each one closed statement ove
 
 ### 1.17 `rul_modus_ponens` — Modus Ponens (Inference Rule)
 
-- **Identifier:** `rul_modus_ponens` (entry `1.17`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_modus_ponens` (entry `1.17`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `(⟦𝛂⟧, (⟦𝛂⟧⟶⟦𝛃⟧) ─── ⟦𝛃⟧)`
 - **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧, (⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ⟦[𝛃@Fm.Expression]⟧)`
-- **Proof Term:** `inference rule; kernel proof node: PMP_prf (..., ...)`
+- **Proof Term:** `inference rule; pedestal proof node: PMP_prf (..., ...)`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
 - **Standalone Certificate:** [proofs/rul_modus_ponens.html](../MKTD1/rules/rul_modus_ponens.html)
 
@@ -34,12 +34,12 @@ Classical propositional calculus axioms (A01-A13), each one closed statement ove
 - **Identifier:** `thm_iff_conjunction` (entry `1.18`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((⟦𝛂⟧⟷⟦𝛃⟧)⟷((⟦𝛂⟧⟶⟦𝛃⟧)∧(⟦𝛃⟧⟶⟦𝛂⟧)))`
 - **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟷⟦[𝛃@Fm.Expression]⟧)⟷((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧)∧(⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧)))`
-- **Proof Term:** `PMP_prf (..., ...)  (62 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (62 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_iff_backward`
 - **Definitions Used:** `(none)`
-- **Kernel Prf Nodes:** `62`
+- **Pedestal Prf Nodes:** `62`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Kernel Note:** Proved from axm_prop_iff_forward, axm_prop_iff_backward and axm_prop_iff_intro (the biconditional itself is given by these three axioms, which use implication only): the biconditional (⟦𝛂⟧ ⟷ ⟦𝛃⟧) is equivalent to the conjunction of mutual implications ((⟦𝛂⟧ ⟶ ⟦𝛃⟧) ∧ (⟦𝛃⟧ ⟶ ⟦𝛂⟧)).
+- **Pedestal Note:** Proved from axm_prop_iff_forward, axm_prop_iff_backward and axm_prop_iff_intro (the biconditional itself is given by these three axioms, which use implication only): the biconditional (⟦𝛂⟧ ⟷ ⟦𝛃⟧) is equivalent to the conjunction of mutual implications ((⟦𝛂⟧ ⟶ ⟦𝛃⟧) ∧ (⟦𝛃⟧ ⟶ ⟦𝛂⟧)).
 - **Standalone Certificate:** [proofs/thm_iff_conjunction.html](../MKTD1/theorems/thm_iff_conjunction.html)
 
 ## 2. Predicate Logic (2.01-2.08) (2.01-2.08)
@@ -48,59 +48,59 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 
 ### 2.02 `rul_forall_instantiation` — Forall Instantiation (Inference Rule)
 
-- **Identifier:** `rul_forall_instantiation` (entry `2.02`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_forall_instantiation` (entry `2.02`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `((⟦𝛗[t/x]⟧⟶⟦𝛃⟧) ─── ((∀(⦃x⦄:⟦X⟧)⟦𝛗⟧)⟶⟦𝛃⟧))`
 - **Schema of Types (Unicode):** `((⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ((∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧)⟶⟦[𝛃@Fm.Expression]⟧))`
-- **Proof Term:** `inference rule; kernel proof node: PForaL_prf (...)`
+- **Proof Term:** `inference rule; pedestal proof node: PForaL_prf (...)`
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
-- **Kernel Note:** Kernel rule ForaL (the sequent left rule), shown for theorems: from a derivation of 𝛗[t/x] ⟶ 𝛃 derive (∀(x:X)𝛗) ⟶ 𝛃. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Universal Instantiation ((∀(x:X)𝛗) ⟶ 𝛗[t/x], i.e., ((forall (x:X) phi) -> phi[t/x])) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗).
+- **Pedestal Note:** Pedestal rule ForaL (the sequent left rule), shown for theorems: from a derivation of 𝛗[t/x] ⟶ 𝛃 derive (∀(x:X)𝛗) ⟶ 𝛃. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Universal Instantiation ((∀(x:X)𝛗) ⟶ 𝛗[t/x], i.e., ((forall (x:X) phi) -> phi[t/x])) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗).
 - **Standalone Certificate:** [proofs/rul_forall_instantiation.html](../MKTD1/rules/rul_forall_instantiation.html)
 
 ### 2.03 `rul_exists_instantiation` — Exists Introduction (Inference Rule)
 
-- **Identifier:** `rul_exists_instantiation` (entry `2.03`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_exists_instantiation` (entry `2.03`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `(⟦𝛗[t/x]⟧ ─── (∃(⦃x⦄:⟦X⟧)⟦𝛗⟧))`
 - **Schema of Types (Unicode):** `(⟦[𝛗@Fm.Expression][[t@Term.Expression]/[x@Variable.Expression]]⟧ ─── (∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛗@Fm.Expression]⟧))`
-- **Proof Term:** `inference rule; kernel proof node: PExisR_prf (...)`
+- **Proof Term:** `inference rule; pedestal proof node: PExisR_prf (...)`
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
-- **Kernel Note:** Kernel rule ExisR (the sequent right rule): from a derivation of 𝛗[t/x] derive ∃(x:X)𝛗. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Existential Introduction (𝛗[t/x] ⟶ (∃(x:X)𝛗), i.e., (phi[t/x] -> (exists (x:X) phi))) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗). Dual to Universal Instantiation.
+- **Pedestal Note:** Pedestal rule ExisR (the sequent right rule): from a derivation of 𝛗[t/x] derive ∃(x:X)𝛗. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Existential Introduction (𝛗[t/x] ⟶ (∃(x:X)𝛗), i.e., (phi[t/x] -> (exists (x:X) phi))) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗). Dual to Universal Instantiation.
 - **Standalone Certificate:** [proofs/rul_exists_instantiation.html](../MKTD1/rules/rul_exists_instantiation.html)
 
 ### 2.04 `rul_forall_abstraction` — Forall Abstraction (Inference Rule)
 
-- **Identifier:** `rul_forall_abstraction` (entry `2.04`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_forall_abstraction` (entry `2.04`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `((⟦𝛃⟧⟶⟦𝛂⟧) ─── (⟦𝛃⟧⟶∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
 - **Schema of Types (Unicode):** `((⟦[𝛃@Fm.Expression]⟧⟶⟦[𝛂@Fm.Expression]⟧) ─── (⟦[𝛃@Fm.Expression]⟧⟶∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
-- **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
+- **Proof Term:** `inference rule; pedestal proof node: PForaR_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,C))`
-- **Kernel Note:** Bernays' first quantifier rule, stated for theorems (empty context C = []); the second side condition is for the kernel rule with a context C.
+- **Pedestal Note:** Bernays' first quantifier rule, stated for theorems (empty context C = []); the second side condition is for the pedestal rule with a context C.
 - **Standalone Certificate:** [proofs/rul_forall_abstraction.html](../MKTD1/rules/rul_forall_abstraction.html)
 
 ### 2.05 `rul_exists_abstraction` — Exists Abstraction (Inference Rule)
 
-- **Identifier:** `rul_exists_abstraction` (entry `2.05`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_exists_abstraction` (entry `2.05`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `((⟦𝛂⟧⟶⟦𝛃⟧) ─── ((∃(⦃x⦄:⟦X⟧)⟦𝛂⟧)⟶⟦𝛃⟧))`
 - **Schema of Types (Unicode):** `((⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ((∃([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧)⟶⟦[𝛃@Fm.Expression]⟧))`
-- **Proof Term:** `inference rule; kernel proof node: PExisL_prf (...)`
+- **Proof Term:** `inference rule; pedestal proof node: PExisL_prf (...)`
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,C))`
-- **Kernel Note:** Bernays' second quantifier rule, stated for theorems (empty context C = []); the second side condition is for the kernel rule with a context C.
+- **Pedestal Note:** Bernays' second quantifier rule, stated for theorems (empty context C = []); the second side condition is for the pedestal rule with a context C.
 - **Standalone Certificate:** [proofs/rul_exists_abstraction.html](../MKTD1/rules/rul_exists_abstraction.html)
 
 ### 2.06 `rul_generalisation` — Generalisation (admissible rule) (Inference Rule)
 
-- **Identifier:** `rul_generalisation` (entry `2.06`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_generalisation` (entry `2.06`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `(⟦𝛂⟧ ─── (∀(⦃x⦄:⟦X⟧)⟦𝛂⟧))`
 - **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (∀([⦃[x@Variable.Expression]⦄@Variable]:[⟦[X@Type.Expression.Expression]⟧@Type])⟦[𝛂@Fm.Expression]⟧))`
-- **Proof Term:** `inference rule; kernel proof node: PForaR_prf (...)`
+- **Proof Term:** `inference rule; pedestal proof node: PForaR_prf (...)`
 - **Judgements:** `[(x:Variable), (X:Type), (𝛂:Fm)]`
-- **Kernel Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from axm_prop_verum and rul_forall_abstraction with 𝛃 := ⊤. For a non-empty context C see axm_meta_generalisation, which requires ¬Ctx.IFV(v, C).
+- **Pedestal Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from axm_prop_verum and rul_forall_abstraction with 𝛃 := ⊤. For a non-empty context C see axm_meta_generalisation, which requires ¬Ctx.IFV(v, C).
 - **Standalone Certificate:** [proofs/rul_generalisation.html](../MKTD1/rules/rul_generalisation.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.579) (3.01-3.579)
+## 3. Set/Class-Theoretic Foundations (3.01-3.611) (3.01-3.611)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
@@ -109,11 +109,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_class_comprehension` (entry `3.04`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)∀(x:Class)((x∈{x|⟦𝛗⟧})⟷((x set)∧⟦𝛗⟧)))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([x@Variable]:[Class@Type])(([x@Class.Expression]∈{[x@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})⟷(([x@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧)))`
-- **Proof Term:** `PForaR_prf (...)  (70 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (70 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro`
 - **Definitions Used:** `def_is_set`
-- **Kernel Prf Nodes:** `70`
-- **Kernel Note:** Derived from axm_comprehension_elim, axm_comprehension_intro and def_is_set (a member of a class is a set). At an arbitrary class k, thm_class_comprehension_at_class gives (k ∈ {x | 𝛗}) ⟷ ((k set) ∧ (let x = k in 𝛗)).
+- **Pedestal Prf Nodes:** `70`
+- **Pedestal Note:** Derived from axm_comprehension_elim, axm_comprehension_intro and def_is_set (a member of a class is a set). At an arbitrary class k, thm_class_comprehension_at_class gives (k ∈ {x | 𝛗}) ⟷ ((k set) ∧ (let x = k in 𝛗)).
 - **Standalone Certificate:** [proofs/thm_class_comprehension.html](../MKTD1/theorems/thm_class_comprehension.html)
 
 ### 3.05 `thm_class_comprehension_at_class` — Class comprehension at an arbitrary class (Theorem)
@@ -121,10 +121,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_class_comprehension_at_class` (entry `3.05`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)∀(k:Class)((k∈{x|⟦𝛗⟧})⟷((k set)∧(let x = k in ⟦𝛗⟧))))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([k@Variable]:[Class@Type])(([k@Class.Expression]∈{[x@Class.Expression]|⟦[𝛗@Fm.Expression]⟧})⟷(([k@Class.Expression] set)∧(let x = [k@Class.Expression] in ⟦[𝛗@Fm.Expression]⟧))))`
-- **Proof Term:** `PForaR_prf (...)  (1249 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1249 pedestal proof nodes)`
 - **Axioms Used:** `axm_zeta, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_backward, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_class_eq, def_is_set, def_subclass`
-- **Kernel Prf Nodes:** `1249 (expanded: 1981)`
+- **Pedestal Prf Nodes:** `1249 (expanded: 1981)`
 - **Standalone Certificate:** [proofs/thm_class_comprehension_at_class.html](../MKTD1/theorems/thm_class_comprehension_at_class.html)
 
 ### 3.09 `thm_set_in_universal_class` — Every set is a member of V (Theorem)
@@ -132,10 +132,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_set_in_universal_class` (entry `3.09`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)((x set)⟶(x∈V)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶([x@Class.Expression]∈V)))`
-- **Proof Term:** `PForaR_prf (...)  (122 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (122 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass`
-- **Kernel Prf Nodes:** `122 (expanded: 229)`
+- **Pedestal Prf Nodes:** `122 (expanded: 229)`
 - **Standalone Certificate:** [proofs/thm_set_in_universal_class.html](../MKTD1/theorems/thm_set_in_universal_class.html)
 
 ### 3.10 `thm_not_in_self` — No class is a member of itself (Theorem)
@@ -143,10 +143,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_not_in_self` (entry `3.10`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)¬(x∈x))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])¬([x@Class.Expression]∈[x@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (1034 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1034 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class`
-- **Kernel Prf Nodes:** `1034 (expanded: 1690)`
+- **Pedestal Prf Nodes:** `1034 (expanded: 1690)`
 - **Standalone Certificate:** [proofs/thm_not_in_self.html](../MKTD1/theorems/thm_not_in_self.html)
 
 ### 3.11 `thm_v_is_proper_class` — V is a proper class (Theorem)
@@ -154,10 +154,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_v_is_proper_class` (entry `3.11`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(V proper)`
 - **Schema of Types (Unicode):** `(V proper)`
-- **Proof Term:** `PMP_prf (..., ...)  (1073 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (1073 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_is_proper_class`
-- **Kernel Prf Nodes:** `1073 (expanded: 1957)`
+- **Pedestal Prf Nodes:** `1073 (expanded: 1957)`
 - **Standalone Certificate:** [proofs/thm_v_is_proper_class.html](../MKTD1/theorems/thm_v_is_proper_class.html)
 
 ### 3.13 `thm_empty_set_is_subclass` — Example: “The empty class is a subclass of any class” statement (Theorem)
@@ -165,11 +165,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_empty_set_is_subclass` (entry `3.13`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(∅⊆X))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(∅⊆[X@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (162 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (162 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_ex_falso`
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set`
-- **Kernel Prf Nodes:** `162 (expanded: 269)`
-- **Kernel Note:** Derived theorem in MKTD1 from def_subclass, def_empty_set, and axm_prop_ex_falso; checked in MKTD3 as thm_26_emptyset_is_subclass and thm_95_emptyset_subset_all.
+- **Pedestal Prf Nodes:** `162 (expanded: 269)`
+- **Pedestal Note:** Derived theorem in MKTD1 from def_subclass, def_empty_set, and axm_prop_ex_falso; checked in MKTD3 as thm_26_emptyset_is_subclass and thm_95_emptyset_subset_all.
 - **Standalone Certificate:** [proofs/thm_empty_set_is_subclass.html](../MKTD1/theorems/thm_empty_set_is_subclass.html)
 
 ### 3.15 `thm_left_in_sound` — “Membership respects equality in right argument (container class)” (Theorem)
@@ -177,11 +177,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_left_in_sound` (entry `3.15`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X=Y)⟶∀(z:Class)((z∈X)⟷(z∈Y))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]=[Y@Class.Expression])⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])⟷([z@Class.Expression]∈[Y@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (108 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (108 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro`
 - **Definitions Used:** `def_class_eq, def_subclass`
-- **Kernel Prf Nodes:** `108`
-- **Kernel Note:** Derived from def_class_eq and def_subclass. Its name refers to X = Y on the left of ⟶, not to the side of ∈ on which X and Y stand.
+- **Pedestal Prf Nodes:** `108`
+- **Pedestal Note:** Derived from def_class_eq and def_subclass. Its name refers to X = Y on the left of ⟶, not to the side of ∈ on which X and Y stand.
 - **Standalone Certificate:** [proofs/thm_left_in_sound.html](../MKTD1/theorems/thm_left_in_sound.html)
 
 ### 3.16 `thm_right_in_sound` — “Membership respects equality in left argument (element)” (Theorem)
@@ -189,11 +189,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_right_in_sound` (entry `3.16`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X=Y)⟶∀(W:Class)((X∈W)⟷(Y∈W))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]=[Y@Class.Expression])⟶∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])⟷([Y@Class.Expression]∈[W@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (123 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (123 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_backward, axm_equal_elements, axm_prop_iff_intro`
 - **Definitions Used:** `def_class_eq`
-- **Kernel Prf Nodes:** `123`
-- **Kernel Note:** Derived from axm_equal_elements, used at X, Y and at Y, X. The names thm_left_in_sound and thm_right_in_sound do not refer to the side of ∈ on which X and Y stand.
+- **Pedestal Prf Nodes:** `123`
+- **Pedestal Note:** Derived from axm_equal_elements, used at X, Y and at Y, X. The names thm_left_in_sound and thm_right_in_sound do not refer to the side of ∈ on which X and Y stand.
 - **Standalone Certificate:** [proofs/thm_right_in_sound.html](../MKTD1/theorems/thm_right_in_sound.html)
 
 ### 3.17 `thm_extensionality` — “Extensionality” (Theorem)
@@ -201,11 +201,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_extensionality` (entry `3.17`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((∀(z:Class)((z∈X)⟷(z∈Y)))⟶(X=Y)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈[X@Class.Expression])⟷([z@Class.Expression]∈[Y@Class.Expression])))⟶([X@Class.Expression]=[Y@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (125 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (125 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward`
 - **Definitions Used:** `def_class_eq, def_subclass`
-- **Kernel Prf Nodes:** `125`
-- **Kernel Note:** Derived from the definition of class equality, (A = B) ⟷ ((A ⊆ B) ∧ (B ⊆ A)), and def_subclass. Its converse is thm_left_in_sound.
+- **Pedestal Prf Nodes:** `125`
+- **Pedestal Note:** Derived from the definition of class equality, (A = B) ⟷ ((A ⊆ B) ∧ (B ⊆ A)), and def_subclass. Its converse is thm_left_in_sound.
 - **Standalone Certificate:** [proofs/thm_extensionality.html](../MKTD1/theorems/thm_extensionality.html)
 
 ### 3.18 `thm_intensionality` — “Intensionality”(admissible) (Theorem)
@@ -213,11 +213,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_intensionality` (entry `3.18`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)(((X set)∧(Y set))⟶((∀(W:Class)((X∈W)⟷(Y∈W)))⟶(X=Y))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))⟶((∀([W@Variable]:[Class@Type])(([X@Class.Expression]∈[W@Class.Expression])⟷([Y@Class.Expression]∈[W@Class.Expression])))⟶([X@Class.Expression]=[Y@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (391 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (391 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set`
-- **Kernel Prf Nodes:** `391`
-- **Kernel Note:** Take W := {u | u = X}. X is a set, so X ∈ W; hence Y ∈ W, that is Y = X.
+- **Pedestal Prf Nodes:** `391`
+- **Pedestal Note:** Take W := {u | u = X}. X is a set, so X ∈ W; hence Y ∈ W, that is Y = X.
 - **Standalone Certificate:** [proofs/thm_intensionality.html](../MKTD1/theorems/thm_intensionality.html)
 
 ### 3.21 `thm_power_member_subclass` — A member of the power class of a is a subclass of a (Theorem)
@@ -225,10 +225,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_power_member_subclass` (entry `3.21`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(x∈𝒫(A))(x⊆A))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀(x∈𝒫([A@Class.Expression]))([x@Class.Expression]⊆[A@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (341 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (341 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_power_class, def_class_eq, def_subclass`
-- **Kernel Prf Nodes:** `341 (expanded: 555)`
+- **Pedestal Prf Nodes:** `341 (expanded: 555)`
 - **Standalone Certificate:** [proofs/thm_power_member_subclass.html](../MKTD1/theorems/thm_power_member_subclass.html)
 
 ### 3.27 `thm_ordinals_is_ordinal` — The class of all ordinals is an ordinal class (Theorem)
@@ -236,11 +236,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_ordinals_is_ordinal` (entry `3.27`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isOrdClass(ON)`
 - **Schema of Types (Unicode):** `isOrdClass(ON)`
-- **Proof Term:** `PMP_prf (..., ...)  (712 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (712 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class`
-- **Kernel Prf Nodes:** `712 (expanded: 1033)`
-- **Kernel Note:** Kernel proof term (thm_on_is_ordinal and thm_on_is_transitive : Thm); combined with thm_not_in_self, this directly yields the Burali-Forti properness theorem (thm_burali_forti_on_proper : Proper(ON)).
+- **Pedestal Prf Nodes:** `712 (expanded: 1033)`
+- **Pedestal Note:** Pedestal proof term (thm_on_is_ordinal and thm_on_is_transitive : Thm); combined with thm_not_in_self, this directly yields the Burali-Forti properness theorem (thm_burali_forti_on_proper : Proper(ON)).
 - **Standalone Certificate:** [proofs/thm_ordinals_is_ordinal.html](../MKTD1/theorems/thm_ordinals_is_ordinal.html)
 
 ### 3.28 `thm_on_member_subclass` — A member of ON is a subclass of ON (Theorem)
@@ -248,10 +248,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_on_member_subclass` (entry `3.28`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B∈ON)(B⊆ON))`
 - **Schema of Types (Unicode):** `(∀(B∈ON)([B@Class.Expression]⊆ON))`
-- **Proof Term:** `PAlias_prf ("fwd") (...)  (557 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("fwd") (...)  (557 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_transitive_class, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class`
-- **Kernel Prf Nodes:** `557 (expanded: 771)`
+- **Pedestal Prf Nodes:** `557 (expanded: 771)`
 - **Standalone Certificate:** [proofs/thm_on_member_subclass.html](../MKTD1/theorems/thm_on_member_subclass.html)
 
 ### 3.29 `thm_burali_forti_on_proper` — ON is a proper class (Burali-Forti) (Theorem)
@@ -259,10 +259,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_burali_forti_on_proper` (entry `3.29`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(ON proper)`
 - **Schema of Types (Unicode):** `(ON proper)`
-- **Proof Term:** `PMP_prf (..., ...)  (1194 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (1194 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_is_proper_class`
-- **Kernel Prf Nodes:** `1194 (expanded: 2989)`
+- **Pedestal Prf Nodes:** `1194 (expanded: 2989)`
 - **Standalone Certificate:** [proofs/thm_burali_forti_on_proper.html](../MKTD1/theorems/thm_burali_forti_on_proper.html)
 
 ### 3.69 `thm_simple_conditional_true` — simple_if at true (polymorphic non-dependent conditional over Type) (Theorem)
@@ -270,11 +270,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_simple_conditional_true` (entry `3.69`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦IF ⊤ THEN A ELSE B FI⟧=A))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦IF ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (497 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (497 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
-- **Kernel Prf Nodes:** `497`
-- **Kernel Note:** The polymorphic conditional simple_if(T, b, t1, t2) on the elements of a type T: in MKTD1 a type is a class and Bool is {⊤, ⊥}, so its computation rules are those of the class conditional def_class_conditional. This is the rule for b = ⊤ (the rule for b = ⊥ is thm_simple_conditional_false), derived from rule IfDef (#8183).
+- **Pedestal Prf Nodes:** `497`
+- **Pedestal Note:** The polymorphic conditional simple_if(T, b, t1, t2) on the elements of a type T: in MKTD1 a type is a class and Bool is {⊤, ⊥}, so its computation rules are those of the class conditional def_class_conditional. This is the rule for b = ⊤ (the rule for b = ⊥ is thm_simple_conditional_false), derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_simple_conditional_true.html](../MKTD1/theorems/thm_simple_conditional_true.html)
 
 ### 3.70 `thm_simple_conditional_false` — simple_if at false (polymorphic non-dependent conditional over Type) (Theorem)
@@ -282,11 +282,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_simple_conditional_false` (entry `3.70`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦IF ⊥ THEN A ELSE B FI⟧=B))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦IF ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (498 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (498 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
-- **Kernel Prf Nodes:** `498`
-- **Kernel Note:** The second computation rule of the polymorphic conditional (the first is thm_simple_conditional_true): with b = ⊥ the conditional selects its second branch; derived from rule IfDef (#8183).
+- **Pedestal Prf Nodes:** `498`
+- **Pedestal Note:** The second computation rule of the polymorphic conditional (the first is thm_simple_conditional_true): with b = ⊥ the conditional selects its second branch; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_simple_conditional_false.html](../MKTD1/theorems/thm_simple_conditional_false.html)
 
 ### 3.71 `thm_dependent_conditional_true` — if_dep at true (dependent conditional over (Bool → Type)) (Theorem)
@@ -294,11 +294,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dependent_conditional_true` (entry `3.71`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((x∈X)⟶(⟦IF ⊤ THEN x ELSE y FI⟧∈⟦IF ⊤ THEN X ELSE Y FI⟧)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])⟶(⟦IF ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
-- **Proof Term:** `PForaR_prf (...)  (2234 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2234 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
-- **Kernel Prf Nodes:** `2234 (expanded: 2692)`
-- **Kernel Note:** The dependent version of thm_simple_conditional_true: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type IF b THEN X ELSE Y FI; derived from rule IfDef (#8183).
+- **Pedestal Prf Nodes:** `2234 (expanded: 2692)`
+- **Pedestal Note:** The dependent version of thm_simple_conditional_true: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type IF b THEN X ELSE Y FI; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_dependent_conditional_true.html](../MKTD1/theorems/thm_dependent_conditional_true.html)
 
 ### 3.72 `thm_dependent_conditional_false` — if_dep at false (dependent conditional over (Bool → Type)) (Theorem)
@@ -306,11 +306,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dependent_conditional_false` (entry `3.72`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((y∈Y)⟶(⟦IF ⊥ THEN x ELSE y FI⟧∈⟦IF ⊥ THEN X ELSE Y FI⟧)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([y@Class.Expression]∈[Y@Class.Expression])⟶(⟦IF ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦IF ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
-- **Proof Term:** `PForaR_prf (...)  (2238 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2238 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
-- **Kernel Prf Nodes:** `2238 (expanded: 2696)`
-- **Kernel Note:** The second branch of the dependent conditional (the first is thm_dependent_conditional_true): for b = ⊥ the selected element y lies in the selected type IF ⊥ THEN X ELSE Y FI = Y; derived from rule IfDef (#8183).
+- **Pedestal Prf Nodes:** `2238 (expanded: 2696)`
+- **Pedestal Note:** The second branch of the dependent conditional (the first is thm_dependent_conditional_true): for b = ⊥ the selected element y lies in the selected type IF ⊥ THEN X ELSE Y FI = Y; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_dependent_conditional_false.html](../MKTD1/theorems/thm_dependent_conditional_false.html)
 
 ### 3.89 `thm_family_evaluation` — Evaluation on the domain is the union of the fibre (Theorem)
@@ -318,11 +318,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_family_evaluation` (entry `3.89`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(x∈Dom(F))(F(x)=⋃{s|(x,s)∈F}))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀(x∈Dom([F@Class.Expression]))([F@Class.Expression]([x@Class.Expression])=⋃{[s@Class.Expression]|([x@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]}))`
-- **Proof Term:** `PForaR_prf (...)  (974 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (974 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_value_at_arg, def_big_domain, def_class_eq, def_subclass, def_is_set`
-- **Kernel Prf Nodes:** `974 (expanded: 1509)`
-- **Kernel Note:** For every class F, x ∈ Dom(F) supplies a witness s with (x, s) ∈ F by def_big_domain. The conditional in def_value_at_arg therefore selects the union of the fibre at x.
+- **Pedestal Prf Nodes:** `974 (expanded: 1509)`
+- **Pedestal Note:** For every class F, x ∈ Dom(F) supplies a witness s with (x, s) ∈ F by def_big_domain. The conditional in def_value_at_arg therefore selects the union of the fibre at x.
 - **Standalone Certificate:** [proofs/thm_family_evaluation.html](../MKTD1/theorems/thm_family_evaluation.html)
 
 ### 3.90 `thm_sigma_model` — “Dependent Sum (Sigma-Type)” model over a family (Theorem)
@@ -330,11 +330,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_sigma_model` (entry `3.90`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(x:Class)∀(y:Class)((F family)⟶(((x∈Dom(F))∧(y∈F(x)))⟷((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(F))∧(b∈F(a))))}))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([F@Class.Expression] family)⟶((([x@Class.Expression]∈Dom([F@Class.Expression]))∧([y@Class.Expression]∈[F@Class.Expression]([x@Class.Expression])))⟷(([x@Class.Expression],[y@Class.Expression])∈{[s@Class.Expression]|∃([a@Variable]:[Class@Type])∃([b@Variable]:[Class@Type])(([s@Class.Expression]=([a@Class.Expression],[b@Class.Expression]))∧(([a@Class.Expression]∈Dom([F@Class.Expression]))∧([b@Class.Expression]∈[F@Class.Expression]([a@Class.Expression]))))}))))`
-- **Proof Term:** `PForaR_prf (...)  (2785 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2785 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
-- **Kernel Prf Nodes:** `2785 (expanded: 18505483)`
-- **Kernel Note:** This is the explicit comprehension construction. The membership criterion for the named class Sigma(F) appears in thm_dependent_sum_pairs for arbitrary F. (→) x and y are sets, so (x, y) is a set and lies in the comprehension class with a := x, b := y. (←) Comprehension gives (x, y) = (a, b), and injectivity of the Dunaev pair (thm_dunaev_first_projection, thm_dunaev_second_projection) gives x = a and y = b.
+- **Pedestal Prf Nodes:** `2785 (expanded: 18505483)`
+- **Pedestal Note:** This is the explicit comprehension construction. The membership criterion for the named class Sigma(F) appears in thm_dependent_sum_pairs for arbitrary F. (→) x and y are sets, so (x, y) is a set and lies in the comprehension class with a := x, b := y. (←) Comprehension gives (x, y) = (a, b), and injectivity of the Dunaev pair (thm_dunaev_first_projection, thm_dunaev_second_projection) gives x = a and y = b.
 - **Standalone Certificate:** [proofs/thm_sigma_model.html](../MKTD1/theorems/thm_sigma_model.html)
 
 ### 3.94 `thm_card_less_eq_iff_injection_on_superdomain` — Equivalence of exact-domain and extended injection witnesses (Theorem)
@@ -342,10 +342,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_card_less_eq_iff_injection_on_superdomain` (entry `3.94`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A≼B)⟷(∃(F:Class)((((F class-function)∧(A⊆Dom(F)))∧(F[A]⊆B))∧(F injective)))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]≼[B@Class.Expression])⟷(∃([F@Variable]:[Class@Type])(((([F@Class.Expression] class-function)∧([A@Class.Expression]⊆Dom([F@Class.Expression])))∧([F@Class.Expression][[A@Class.Expression]]⊆[B@Class.Expression]))∧([F@Class.Expression] injective)))))`
-- **Proof Term:** `PForaR_prf (...)  (32018 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (32018 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `32018 (expanded: 160001386)`
+- **Pedestal Prf Nodes:** `32018 (expanded: 160001386)`
 - **Standalone Certificate:** [proofs/thm_card_less_eq_iff_injection_on_superdomain.html](../MKTD1/theorems/thm_card_less_eq_iff_injection_on_superdomain.html)
 
 ### 3.100 `thm_size_limitation` — Limitation of size (Theorem)
@@ -353,11 +353,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_size_limitation` (entry `3.100`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X∈V)⟷(|X|≺|V|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression]∈V)⟷(|[X@Class.Expression]|≺|V|)))`
-- **Proof Term:** `PForaR_prf (...)  (18 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (18 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro`
 - **Definitions Used:** `(none)`
-- **Kernel Prf Nodes:** `18`
-- **Kernel Note:** Derived from axm_size_limitation_elim and axm_size_limitation_intro.
+- **Pedestal Prf Nodes:** `18`
+- **Pedestal Note:** Derived from axm_size_limitation_elim and axm_size_limitation_intro.
 - **Standalone Certificate:** [proofs/thm_size_limitation.html](../MKTD1/theorems/thm_size_limitation.html)
 
 ### 3.111 `thm_universal_class_inductive` — Class of all sets is successor-inductive (Peano-inductive) (Theorem)
@@ -365,11 +365,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universal_class_inductive` (entry `3.111`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isIndClass(V)`
 - **Schema of Types (Unicode):** `isIndClass(V)`
-- **Proof Term:** `PMP_prf (..., ...)  (5250 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (5250 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_verum, axm_pair_set, axm_tarski_universes, axm_equal_elements`
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_universal_class, def_unordered_pair, def_pairful_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_singleton_set, def_binary_union, def_successor, def_inductive_class`
-- **Kernel Prf Nodes:** `5250 (expanded: 13211)`
-- **Kernel Note:** Kernel proof thm_3_58_v_inductive: ∅ ∈ V (axm_omega_is_set, axm_heredity); for a ∈ V, V is pairful (PairSetAx) and closed under ⋃ (thm_union), so a ∪ {a} = ⋃{a, {a}} ∈ V; folded with def_inductive_class.
+- **Pedestal Prf Nodes:** `5250 (expanded: 13211)`
+- **Pedestal Note:** Pedestal proof thm_3_58_v_inductive: ∅ ∈ V (axm_omega_is_set, axm_heredity); for a ∈ V, V is pairful (PairSetAx) and closed under ⋃ (thm_union), so a ∪ {a} = ⋃{a, {a}} ∈ V; folded with def_inductive_class.
 - **Standalone Certificate:** [proofs/thm_universal_class_inductive.html](../MKTD1/theorems/thm_universal_class_inductive.html)
 
 ### 3.112 `thm_omega_inductive` — Intersection of all successor-inductive (Peano-inductive) classes is a successor-inductive class itself (ω is the ⊆-least successor-inductive class) (Theorem)
@@ -377,11 +377,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_omega_inductive` (entry `3.112`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isIndClass(ω)`
 - **Schema of Types (Unicode):** `isIndClass(ω)`
-- **Proof Term:** `PMP_prf (..., ...)  (136 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (136 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_inductive_class, def_omega`
-- **Kernel Prf Nodes:** `136 (expanded: 6844)`
-- **Kernel Note:** isIndClass(ω) follows from def_omega and def_inductive_class alone: def_omega has no (x set) guard, so ∅ ∈ ω and closure under successor hold directly. Together with def_omega, ω is the ⊆-least inductive class.
+- **Pedestal Prf Nodes:** `136 (expanded: 6844)`
+- **Pedestal Note:** isIndClass(ω) follows from def_omega and def_inductive_class alone: def_omega has no (x set) guard, so ∅ ∈ ω and closure under successor hold directly. Together with def_omega, ω is the ⊆-least inductive class.
 - **Standalone Certificate:** [proofs/thm_omega_inductive.html](../MKTD1/theorems/thm_omega_inductive.html)
 
 ### 3.113 `thm_ordinals_inductive` — Class of all ordinal numbers is successor-inductive (Peano-inductive) (Theorem)
@@ -389,11 +389,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_ordinals_inductive` (entry `3.113`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isIndClass(ON)`
 - **Schema of Types (Unicode):** `isIndClass(ON)`
-- **Proof Term:** `PMP_prf (..., ...)  (2818 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (2818 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_exponent, axm_equal_elements`
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_power_class, def_binary_union, def_singleton_set, def_successor, def_inductive_class`
-- **Kernel Prf Nodes:** `2818 (expanded: 9154)`
-- **Kernel Note:** No union axiom is needed: for a transitive set a, a ∪ {a} ⊆ 𝒫(a), so a ∪ {a} is a set by axm_exponent and axm_heredity, and it is an ordinal.
+- **Pedestal Prf Nodes:** `2818 (expanded: 9154)`
+- **Pedestal Note:** No union axiom is needed: for a transitive set a, a ∪ {a} ⊆ 𝒫(a), so a ∪ {a} is a set by axm_exponent and axm_heredity, and it is an ordinal.
 - **Standalone Certificate:** [proofs/thm_ordinals_inductive.html](../MKTD1/theorems/thm_ordinals_inductive.html)
 
 ### 3.114 `thm_omega_transitive` — ω is transitive (Theorem)
@@ -401,11 +401,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_omega_transitive` (entry `3.114`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isTransClass(ω)`
 - **Schema of Types (Unicode):** `isTransClass(ω)`
-- **Proof Term:** `PMP_prf (..., ...)  (3669 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (3669 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_equal_elements`
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set`
-- **Kernel Prf Nodes:** `3669 (expanded: 14448)`
-- **Kernel Note:** Kernel proof term (thm_3_61_omega_transitive : Thm): proved by Peano induction on the inductive class { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } via def_omega.
+- **Pedestal Prf Nodes:** `3669 (expanded: 14448)`
+- **Pedestal Note:** Pedestal proof term (thm_3_61_omega_transitive : Thm): proved by Peano induction on the inductive class { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } via def_omega.
 - **Standalone Certificate:** [proofs/thm_omega_transitive.html](../MKTD1/theorems/thm_omega_transitive.html)
 
 ### 3.115 `thm_omega_ordinal` — ω is ordinal (Theorem)
@@ -413,11 +413,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_omega_ordinal` (entry `3.115`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isOrdClass(ω)`
 - **Schema of Types (Unicode):** `isOrdClass(ω)`
-- **Proof Term:** `PMP_prf (..., ...)  (7361 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (7361 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_equal_elements`
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set`
-- **Kernel Prf Nodes:** `7361 (expanded: 28919)`
-- **Kernel Note:** Kernel proof term (thm_3_62_omega_ordinal : Thm): proved by Peano induction on { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } showing both isTransClass(ω) and that every element of ω is a transitive ordinal.
+- **Pedestal Prf Nodes:** `7361 (expanded: 28919)`
+- **Pedestal Note:** Pedestal proof term (thm_3_62_omega_ordinal : Thm): proved by Peano induction on { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } showing both isTransClass(ω) and that every element of ω is a transitive ordinal.
 - **Standalone Certificate:** [proofs/thm_omega_ordinal.html](../MKTD1/theorems/thm_omega_ordinal.html)
 
 ### 3.116 `thm_omega_in_ordinals` — ω is in the class of all ordinal numbers (sets) (Theorem)
@@ -425,11 +425,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_omega_in_ordinals` (entry `3.116`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(ω∈ON)`
 - **Schema of Types (Unicode):** `(ω∈ON)`
-- **Proof Term:** `PMP_prf (..., ...)  (7488 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (7488 pedestal proof nodes)`
 - **Axioms Used:** `axm_omega_is_set, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_ex_falso, axm_heredity, axm_equal_elements`
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set, def_class_of_ordinals`
-- **Kernel Prf Nodes:** `7488 (expanded: 29153)`
-- **Kernel Note:** Kernel proof term (thm_3_63_omega_in_on : Thm): combines axm_omega_is_set (POmegaSetAx_prf) with isOrdClass(ω) (thm_3_62_omega_ordinal) via def_class_of_ordinals.
+- **Pedestal Prf Nodes:** `7488 (expanded: 29153)`
+- **Pedestal Note:** Pedestal proof term (thm_3_63_omega_in_on : Thm): combines axm_omega_is_set (POmegaSetAx_prf) with isOrdClass(ω) (thm_3_62_omega_ordinal) via def_class_of_ordinals.
 - **Standalone Certificate:** [proofs/thm_omega_in_ordinals.html](../MKTD1/theorems/thm_omega_in_ordinals.html)
 
 ### 3.118 `thm_omega_cardinal` — ω is cardinal (Theorem)
@@ -437,11 +437,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_omega_cardinal` (entry `3.118`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isCard(ω)`
 - **Schema of Types (Unicode):** `isCard(ω)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (21 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (21 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_omega_is_set, axm_prop_iff_forward, axm_prop_ex_falso, axm_heredity, axm_equal_elements, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_cardinal, def_class_eq, def_subclass, def_is_set, def_empty_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set, def_class_of_ordinals, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_unordered_pair, def_power_class, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_unary_intersection, def_binary_intersection, def_cardinality, def_class_injection`
-- **Kernel Prf Nodes:** `21 (expanded: 269375329)`
-- **Kernel Note:** By def_is_cardinal with K := ω it suffices that |ω| = ω (def_cardinality). |ω| ⊆ ω because the identity on ω witnesses ω ≼ ω. ω ⊆ |ω| uses two inductions: every ordinal a satisfies n ∈ a or a ⊆ n for each n ∈ ω (EpsIndAx), and the finite pigeonhole principle ¬(ω ≼ n) for n ∈ ω.
+- **Pedestal Prf Nodes:** `21 (expanded: 269375329)`
+- **Pedestal Note:** By def_is_cardinal with K := ω it suffices that |ω| = ω (def_cardinality). |ω| ⊆ ω because the identity on ω witnesses ω ≼ ω. ω ⊆ |ω| uses two inductions: every ordinal a satisfies n ∈ a or a ⊆ n for each n ∈ ω (EpsIndAx), and the finite pigeonhole principle ¬(ω ≼ n) for n ∈ ω.
 - **Standalone Certificate:** [proofs/thm_omega_cardinal.html](../MKTD1/theorems/thm_omega_cardinal.html)
 
 ### 3.119 `thm_set_less_than_universal_class` — Every set is strictly smaller than the universal class (Theorem)
@@ -449,10 +449,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_set_less_than_universal_class` (entry `3.119`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(B∈V)(B≺V))`
 - **Schema of Types (Unicode):** `(∀(B∈V)([B@Class.Expression]≺V))`
-- **Proof Term:** `PForaR_prf (...)  (6908 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (6908 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective`
-- **Kernel Prf Nodes:** `6908 (expanded: 9975)`
+- **Pedestal Prf Nodes:** `6908 (expanded: 9975)`
 - **Standalone Certificate:** [proofs/thm_set_less_than_universal_class.html](../MKTD1/theorems/thm_set_less_than_universal_class.html)
 
 ### 3.120 `thm_cardinality_of_universal_class` — The cardinality of the universal class (Theorem)
@@ -460,10 +460,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_cardinality_of_universal_class` (entry `3.120`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(|V|=ON)`
 - **Schema of Types (Unicode):** `(|V|=ON)`
-- **Proof Term:** `PAlias_prf ("eq_trans") (...)  (1857 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("eq_trans") (...)  (1857 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso`
 - **Definitions Used:** `def_cardinality, def_class_eq, def_subclass, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less, def_card_less_eq, def_universal_class, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective`
-- **Kernel Prf Nodes:** `1857 (expanded: 13129)`
+- **Pedestal Prf Nodes:** `1857 (expanded: 13129)`
 - **Standalone Certificate:** [proofs/thm_cardinality_of_universal_class.html](../MKTD1/theorems/thm_cardinality_of_universal_class.html)
 
 ### 3.121 `thm_ordinals_cardinal` — ON is a cardinal class (Theorem)
@@ -471,11 +471,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_ordinals_cardinal` (entry `3.121`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isCard(ON)`
 - **Schema of Types (Unicode):** `isCard(ON)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (20 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (20 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso`
 - **Definitions Used:** `def_is_cardinal, def_cardinality, def_class_eq, def_subclass, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less, def_card_less_eq, def_universal_class, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective`
-- **Kernel Prf Nodes:** `20 (expanded: 13148)`
-- **Kernel Note:** Witness K := V in def_is_cardinal. No ordinal a satisfies V ≼ a: such an a is a set, hence a ∈ V, and thm_set_less_than_universal_class gives a ≺ V, a contradiction. So the intersection in def_cardinality is taken over the empty class, and |V| = ON.
+- **Pedestal Prf Nodes:** `20 (expanded: 13148)`
+- **Pedestal Note:** Witness K := V in def_is_cardinal. No ordinal a satisfies V ≼ a: such an a is a set, hence a ∈ V, and thm_set_less_than_universal_class gives a ≺ V, a contradiction. So the intersection in def_cardinality is taken over the empty class, and |V| = ON.
 - **Standalone Certificate:** [proofs/thm_ordinals_cardinal.html](../MKTD1/theorems/thm_ordinals_cardinal.html)
 
 ### 3.122 `thm_universal_class_not_cardinal` — Class of all sets is not a cardinal class (Theorem)
@@ -483,11 +483,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universal_class_not_cardinal` (entry `3.122`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(¬isCard(V))`
 - **Schema of Types (Unicode):** `(¬isCard(V))`
-- **Proof Term:** `PNegR_prf (...)  (8975 kernel proof nodes)`
+- **Proof Term:** `PNegR_prf (...)  (8975 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_pair_set, axm_prop_verum, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_equal_elements, axm_prop_neg_elim`
 - **Definitions Used:** `def_is_cardinal, def_universal_class, def_class_eq, def_subclass, def_is_set, def_unordered_pair, def_pairful_class, def_empty_set, def_singleton_set, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_transitive_class`
-- **Kernel Prf Nodes:** `8975 (expanded: 17227)`
-- **Kernel Note:** Kernel proof term (thm_3_67_v_not_cardinal : Thm): proved from first principles by constructing {{emptyset}} in V, showing {{emptyset}} is not transitive and hence not in ON, whereas |K| c= ON for every class K.
+- **Pedestal Prf Nodes:** `8975 (expanded: 17227)`
+- **Pedestal Note:** Pedestal proof term (thm_3_67_v_not_cardinal : Thm): proved from first principles by constructing {{emptyset}} in V, showing {{emptyset}} is not transitive and hence not in ON, whereas |K| c= ON for every class K.
 - **Standalone Certificate:** [proofs/thm_universal_class_not_cardinal.html](../MKTD1/theorems/thm_universal_class_not_cardinal.html)
 
 ### 3.125 `thm_omega_not_class_preuniverse` — Omega fails pair closure (Theorem)
@@ -495,10 +495,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_omega_not_class_preuniverse` (entry `3.125`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(¬(ω class-preuniverse))`
 - **Schema of Types (Unicode):** `(¬(ω class-preuniverse))`
-- **Proof Term:** `PNegR_prf (...)  (3814 kernel proof nodes)`
+- **Proof Term:** `PNegR_prf (...)  (3814 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_neg_elim, axm_prop_disj_elim`
 - **Definitions Used:** `def_is_set, def_unordered_pair, def_class_eq, def_subclass, def_binary_union, def_successor, def_inductive_class, def_omega, def_singleton, def_transitive_class, def_ordinal_class, def_empty_set, def_singleton_set, def_pairful_class, def_class_preuniverse`
-- **Kernel Prf Nodes:** `3814 (expanded: 144381)`
+- **Pedestal Prf Nodes:** `3814 (expanded: 144381)`
 - **Standalone Certificate:** [proofs/thm_omega_not_class_preuniverse.html](../MKTD1/theorems/thm_omega_not_class_preuniverse.html)
 
 ### 3.126 `thm_universal_tightness_iff_proper_class_injections` — Tightness of V in terms of injections into proper classes (Theorem)
@@ -506,10 +506,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universal_tightness_iff_proper_class_injections` (entry `3.126`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(isTight(V)⟷(∀(B:Class)((B proper)⟶(V≼B))))`
 - **Schema of Types (Unicode):** `(isTight(V)⟷(∀([B@Variable]:[Class@Type])(([B@Class.Expression] proper)⟶(V≼[B@Class.Expression]))))`
-- **Proof Term:** `PMP_prf (..., ...)  (482 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (482 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective, def_is_proper_class`
-- **Kernel Prf Nodes:** `482 (expanded: 10912)`
+- **Pedestal Prf Nodes:** `482 (expanded: 10912)`
 - **Standalone Certificate:** [proofs/thm_universal_tightness_iff_proper_class_injections.html](../MKTD1/theorems/thm_universal_tightness_iff_proper_class_injections.html)
 
 ### 3.127 `thm_universal_tightness_implies_ordinal_injection` — Tightness of V gives an injection of all sets into the ordinals (Theorem)
@@ -517,10 +517,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universal_tightness_implies_ordinal_injection` (entry `3.127`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(isTight(V)⟶(V≼ON))`
 - **Schema of Types (Unicode):** `(isTight(V)⟶(V≼ON))`
-- **Proof Term:** `PImplR_prf (...)  (27 kernel proof nodes)`
+- **Proof Term:** `PImplR_prf (...)  (27 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_regularity`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective, def_is_proper_class, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_power_class`
-- **Kernel Prf Nodes:** `27 (expanded: 13926)`
+- **Pedestal Prf Nodes:** `27 (expanded: 13926)`
 - **Standalone Certificate:** [proofs/thm_universal_tightness_implies_ordinal_injection.html](../MKTD1/theorems/thm_universal_tightness_implies_ordinal_injection.html)
 
 ### 3.128 `thm_tightness_implies_union` — Tightness of V gives the union axiom, without Tarski's axiom (Theorem)
@@ -528,10 +528,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_tightness_implies_union` (entry `3.128`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(isTight(V)⟶∀(x:Class)((x set)⟶(⋃x set)))`
 - **Schema of Types (Unicode):** `(isTight(V)⟶∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶(⋃[x@Class.Expression] set)))`
-- **Proof Term:** `PImplR_prf (...)  (51254 kernel proof nodes)`
+- **Proof Term:** `PImplR_prf (...)  (51254 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements`
 - **Definitions Used:** `def_card_less_eq, def_tight_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective, def_is_proper_class, def_unary_union, def_kuratowski_pair, def_unordered_pair`
-- **Kernel Prf Nodes:** `51254 (expanded: 289471)`
+- **Pedestal Prf Nodes:** `51254 (expanded: 289471)`
 - **Standalone Certificate:** [proofs/thm_tightness_implies_union.html](../MKTD1/theorems/thm_tightness_implies_union.html)
 
 ### 3.129 `thm_union_iff_tightness` — The union axiom and the tightness of V are equivalent, without Tarski's axiom (Theorem)
@@ -539,10 +539,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_union_iff_tightness` (entry `3.129`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((∀(x:Class)((x set)⟶(⋃x set)))⟷isTight(V))`
 - **Schema of Types (Unicode):** `((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶(⋃[x@Class.Expression] set)))⟷isTight(V))`
-- **Proof Term:** `PMP_prf (..., ...)  (3111 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (3111 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_omega_is_set, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_tight_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective, def_is_proper_class, def_unary_union, def_kuratowski_pair, def_unordered_pair, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_power_class, def_inductive_class, def_omega, def_big_domain, def_pairful_class, def_flat_values, def_value_at_arg, def_pure_graph, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_cardinality, def_unary_intersection, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `3111 (expanded: 192932879046)`
+- **Pedestal Prf Nodes:** `3111 (expanded: 192932879046)`
 - **Standalone Certificate:** [proofs/thm_union_iff_tightness.html](../MKTD1/theorems/thm_union_iff_tightness.html)
 
 ### 3.130 `thm_epsilon_induction_iff_regularity` — Regularity is equivalent to ∈-induction (Theorem)
@@ -550,10 +550,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_epsilon_induction_iff_regularity` (entry `3.130`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((∀(X:Class)((𝒫(X)⊆X)⟶(V⊆X)))⟷(∀(A:Class)((∃(x:Class)(x∈A))⟶∃(x∈A)(∀(y∈x)(¬(y∈A))))))`
 - **Schema of Types (Unicode):** `((∀([X@Variable]:[Class@Type])((𝒫([X@Class.Expression])⊆[X@Class.Expression])⟶(V⊆[X@Class.Expression])))⟷(∀([A@Variable]:[Class@Type])((∃([x@Variable]:[Class@Type])([x@Class.Expression]∈[A@Class.Expression]))⟶∃(x∈[A@Class.Expression])(∀(y∈[x@Class.Expression])(¬([y@Class.Expression]∈[A@Class.Expression]))))))`
-- **Proof Term:** `PMP_prf (..., ...)  (1995 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (1995 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum`
 - **Definitions Used:** `def_subclass, def_is_set, def_power_class, def_class_eq, def_universal_class`
-- **Kernel Prf Nodes:** `1995 (expanded: 2651)`
+- **Pedestal Prf Nodes:** `1995 (expanded: 2651)`
 - **Standalone Certificate:** [proofs/thm_epsilon_induction_iff_regularity.html](../MKTD1/theorems/thm_epsilon_induction_iff_regularity.html)
 
 ### 3.131 `thm_regularity` — Regularity: every nonempty class has a member disjoint from it (Theorem)
@@ -561,10 +561,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_regularity` (entry `3.131`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)((∃(x:Class)(x∈A))⟶∃(x∈A)(∀(y∈x)(¬(y∈A)))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])((∃([x@Variable]:[Class@Type])([x@Class.Expression]∈[A@Class.Expression]))⟶∃(x∈[A@Class.Expression])(∀(y∈[x@Class.Expression])(¬([y@Class.Expression]∈[A@Class.Expression])))))`
-- **Proof Term:** `PAlias_prf ("fwd") (...)  (14 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("fwd") (...)  (14 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_subclass, def_is_set, def_power_class, def_class_eq, def_universal_class`
-- **Kernel Prf Nodes:** `14 (expanded: 2664)`
+- **Pedestal Prf Nodes:** `14 (expanded: 2664)`
 - **Standalone Certificate:** [proofs/thm_regularity.html](../MKTD1/theorems/thm_regularity.html)
 
 ### 3.132 `thm_universal_class_is_class_universe` — The class of all sets is a class-universe (Theorem)
@@ -572,11 +572,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universal_class_is_class_universe` (entry `3.132`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(V class-universe)`
 - **Schema of Types (Unicode):** `(V class-universe)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (1396 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (1396 pedestal proof nodes)`
 - **Axioms Used:** `axm_omega_is_set, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_exponent, axm_prop_neg_elim, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_tarski_universes, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_universe, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_preuniverse, def_transitive_class, def_hereditary_class, def_powerful_class, def_tight_class, def_card_less, def_card_less_eq, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective, def_is_proper_class, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_universe, def_big_domain, def_pairful_class, def_flat_values, def_value_at_arg, def_pure_graph, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_cardinality, def_unary_intersection, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `1396 (expanded: 192936399987)`
-- **Kernel Note:** The proof unfolds def_class_universe into ω ∈ V (axm_omega_is_set) and (V class-preuniverse) (def_class_preuniverse), proving each closure part: V is transitive; hereditary (axm_heredity); powerful (axm_exponent); tight (thm_universal_class_is_tight: global choice enumerates V by the ordinals, thm_universe_injects_into_ordinals); pairful (pair sets, def_unordered_pair).
+- **Pedestal Prf Nodes:** `1396 (expanded: 192936399987)`
+- **Pedestal Note:** The proof unfolds def_class_universe into ω ∈ V (axm_omega_is_set) and (V class-preuniverse) (def_class_preuniverse), proving each closure part: V is transitive; hereditary (axm_heredity); powerful (axm_exponent); tight (thm_universal_class_is_tight: global choice enumerates V by the ordinals, thm_universe_injects_into_ordinals); pairful (pair sets, def_unordered_pair).
 - **Standalone Certificate:** [proofs/thm_universal_class_is_class_universe.html](../MKTD1/theorems/thm_universal_class_is_class_universe.html)
 
 ### 3.135 `thm_transitive_class_induction` — General form of the transfinite ∈-induction principle on a transitive class (Theorem)
@@ -584,20 +584,20 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_transitive_class_induction` (entry `3.135`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(K:Class)∀(A:Class)((isTransClass(K)∧((K∩𝒫(A))⊆A))⟶(K⊆A)))`
 - **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((isTransClass([K@Class.Expression])∧(([K@Class.Expression]∩𝒫([A@Class.Expression]))⊆[A@Class.Expression]))⟶([K@Class.Expression]⊆[A@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (1866 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1866 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_transitive_class, def_binary_intersection`
-- **Kernel Prf Nodes:** `1866 (expanded: 2950)`
-- **Kernel Note:** Proved from axm_regularity applied to W = {x | (x ∈ K) ⟶ (x ∈ A)}. This is ∈-induction, not the successor induction of def_inductive_class.
+- **Pedestal Prf Nodes:** `1866 (expanded: 2950)`
+- **Pedestal Note:** Proved from axm_regularity applied to W = {x | (x ∈ K) ⟶ (x ∈ A)}. This is ∈-induction, not the successor induction of def_inductive_class.
 - **Standalone Certificate:** [proofs/thm_transitive_class_induction.html](../MKTD1/theorems/thm_transitive_class_induction.html)
 
 ### 3.136 `rul_soundness_of_full_theory` — Soundness of the theory ℱ (Inference Rule)
 
-- **Identifier:** `rul_soundness_of_full_theory` (entry `3.136`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_soundness_of_full_theory` (entry `3.136`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `((ℱ,[]⊢𝛂) ─── ⟦𝛂⟧)`
 - **Schema of Types (Unicode):** `((ℱ,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
-- **Proof Term:** `inference rule; kernel proof node: PCredo_prf (...)`
-- **Kernel Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((ℱ, [] ⊢ ψ) ⟶ φ).
+- **Proof Term:** `inference rule; pedestal proof node: PCredo_prf (...)`
+- **Pedestal Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((ℱ, [] ⊢ ψ) ⟶ φ).
 - **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
 
 ### 3.140 `thm_dunaev_first_projection` — First projection of Dunaev's tagged ordered pair (Theorem)
@@ -605,11 +605,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dunaev_first_projection` (entry `3.140`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(pr1((A,B))=A))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(pr1(([A@Class.Expression],[B@Class.Expression]))=[A@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (74298 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (74298 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_first_projection, def_tagged_projection`
-- **Kernel Prf Nodes:** `74298 (expanded: 729020)`
-- **Kernel Note:** The first component is recovered by the tag 1 = {∅}, also when A and B are proper classes. With thm_dunaev_second_projection this gives injectivity of the pair: (A, B) = (C, D) ⟶ ((A = C) ∧ (B = D)).
+- **Pedestal Prf Nodes:** `74298 (expanded: 729020)`
+- **Pedestal Note:** The first component is recovered by the tag 1 = {∅}, also when A and B are proper classes. With thm_dunaev_second_projection this gives injectivity of the pair: (A, B) = (C, D) ⟶ ((A = C) ∧ (B = D)).
 - **Standalone Certificate:** [proofs/thm_dunaev_first_projection.html](../MKTD1/theorems/thm_dunaev_first_projection.html)
 
 ### 3.141 `thm_dunaev_second_projection` — Second projection of Dunaev's tagged ordered pair (Theorem)
@@ -617,11 +617,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dunaev_second_projection` (entry `3.141`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(pr2((A,B))=B))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(pr2(([A@Class.Expression],[B@Class.Expression]))=[B@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (88590 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (88590 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_tagged_projection`
-- **Kernel Prf Nodes:** `88590 (expanded: 788530)`
-- **Kernel Note:** The second component is recovered by the tag 2 = {∅, {∅}}, also when A and B are proper classes. With thm_dunaev_first_projection this gives injectivity of the pair.
+- **Pedestal Prf Nodes:** `88590 (expanded: 788530)`
+- **Pedestal Note:** The second component is recovered by the tag 2 = {∅, {∅}}, also when A and B are proper classes. With thm_dunaev_first_projection this gives injectivity of the pair.
 - **Standalone Certificate:** [proofs/thm_dunaev_second_projection.html](../MKTD1/theorems/thm_dunaev_second_projection.html)
 
 ### 3.142 `thm_dunaev_opair_injective` — Dunaev pairs are injective (Theorem)
@@ -629,10 +629,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dunaev_opair_injective` (entry `3.142`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)∀(D:Class)(((A,B)=(C,D))⟶((A=C)∧(B=D))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])((([A@Class.Expression],[B@Class.Expression])=([C@Class.Expression],[D@Class.Expression]))⟶(([A@Class.Expression]=[C@Class.Expression])∧([B@Class.Expression]=[D@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (249092 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (249092 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class`
-- **Kernel Prf Nodes:** `249092 (expanded: 2682460)`
+- **Pedestal Prf Nodes:** `249092 (expanded: 2682460)`
 - **Standalone Certificate:** [proofs/thm_dunaev_opair_injective.html](../MKTD1/theorems/thm_dunaev_opair_injective.html)
 
 ### 3.145 `thm_empty_limit_ordinal` — The empty ordinal is a limit ordinal (Theorem)
@@ -640,10 +640,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_empty_limit_ordinal` (entry `3.145`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isLimitOrd(∅)`
 - **Schema of Types (Unicode):** `isLimitOrd(∅)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (488 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (488 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_neg_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_empty_set, def_is_set, def_transitive_class, def_ordinal_class`
-- **Kernel Prf Nodes:** `488 (expanded: 3045)`
+- **Pedestal Prf Nodes:** `488 (expanded: 3045)`
 - **Standalone Certificate:** [proofs/thm_empty_limit_ordinal.html](../MKTD1/theorems/thm_empty_limit_ordinal.html)
 
 ### 3.148 `thm_identity_class_function` — The identity is a class function with domain V fixing every set (Theorem)
@@ -651,10 +651,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_identity_class_function` (entry `3.148`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((IdentityClassFunction class-function)∧((Dom(IdentityClassFunction)=V)∧∀(a∈V)(IdentityClassFunction(a)=a)))`
 - **Schema of Types (Unicode):** `((IdentityClassFunction class-function)∧((Dom(IdentityClassFunction)=V)∧∀(a∈V)(IdentityClassFunction([a@Class.Expression])=[a@Class.Expression])))`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (19223 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (19223 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_identity_class_function, def_class_eq, def_big_domain, def_is_set, def_subclass, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_single_valued, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection`
-- **Kernel Prf Nodes:** `19223 (expanded: 58130771)`
+- **Pedestal Prf Nodes:** `19223 (expanded: 58130771)`
 - **Standalone Certificate:** [proofs/thm_identity_class_function.html](../MKTD1/theorems/thm_identity_class_function.html)
 
 ### 3.154 `thm_universe_inter_on_is_ordinal` — The ordinal trace of a class-universe is an ordinal (Theorem)
@@ -662,11 +662,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universe_inter_on_is_ordinal` (entry `3.154`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶isOrdClass((U∩ON))))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶isOrdClass(([U@Class.Expression]∩ON))))`
-- **Proof Term:** `PForaR_prf (...)  (2347 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2347 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection`
-- **Kernel Prf Nodes:** `2347 (expanded: 3524)`
-- **Kernel Note:** A class-universe U is transitive and ON is an ordinal, so U ∩ ON is a transitive class of ordinals, hence an ordinal. A companion lemma gives ∅ ∈ U ∩ ON, so U ∩ ON is not empty.
+- **Pedestal Prf Nodes:** `2347 (expanded: 3524)`
+- **Pedestal Note:** A class-universe U is transitive and ON is an ordinal, so U ∩ ON is a transitive class of ordinals, hence an ordinal. A companion lemma gives ∅ ∈ U ∩ ON, so U ∩ ON is not empty.
 - **Standalone Certificate:** [proofs/thm_universe_inter_on_is_ordinal.html](../MKTD1/theorems/thm_universe_inter_on_is_ordinal.html)
 
 ### 3.155 `thm_universe_union_closed_from_indexed_union` — A transitive class closed under indexed unions is closed under unary union (Theorem)
@@ -674,11 +674,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universe_union_closed_from_indexed_union` (entry `3.155`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((isTransClass(U)∧isIndexedUnionClosed(U))⟶∀(x∈U)(⋃x∈U)))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((isTransClass([U@Class.Expression])∧isIndexedUnionClosed([U@Class.Expression]))⟶∀(x∈[U@Class.Expression])(⋃[x@Class.Expression]∈[U@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (101 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (101 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_relational_image, def_transitive_class, def_indexed_union_closed, def_unary_union, def_class_function, def_family, def_has_concentrated_values, def_identity_class_function, def_big_domain, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_single_valued, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection`
-- **Kernel Prf Nodes:** `101 (expanded: 174402279)`
-- **Kernel Note:** Apply indexed-union closure to the identity class-function on V. Its image of x is x.
+- **Pedestal Prf Nodes:** `101 (expanded: 174402279)`
+- **Pedestal Note:** Apply indexed-union closure to the identity class-function on V. Its image of x is x.
 - **Standalone Certificate:** [proofs/thm_universe_union_closed_from_indexed_union.html](../MKTD1/theorems/thm_universe_union_closed_from_indexed_union.html)
 
 ### 3.156 `thm_transitive_successor_sub_power` — The successor of a transitive class is contained in its power class (Theorem)
@@ -686,10 +686,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_transitive_successor_sub_power` (entry `3.156`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)(isTransClass(a)⟶((a∪{a})⊆𝒫(a))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])(isTransClass([a@Class.Expression])⟶(([a@Class.Expression]∪{[a@Class.Expression]})⊆𝒫([a@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (1479 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1479 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_disj_elim`
 - **Definitions Used:** `def_subclass, def_is_set, def_power_class, def_class_eq, def_binary_union, def_transitive_class, def_singleton_set`
-- **Kernel Prf Nodes:** `1479 (expanded: 2335)`
+- **Pedestal Prf Nodes:** `1479 (expanded: 2335)`
 - **Standalone Certificate:** [proofs/thm_transitive_successor_sub_power.html](../MKTD1/theorems/thm_transitive_successor_sub_power.html)
 
 ### 3.157 `thm_von_neumann_stage_zero` — The von Neumann stage at zero is empty (Theorem)
@@ -697,10 +697,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_von_neumann_stage_zero` (entry `3.157`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(V:Class)(isVStageSequence(V)⟶(V(∅)=∅)))`
 - **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(isVStageSequence([V@Class.Expression])⟶([V@Class.Expression](∅)=∅)))`
-- **Proof Term:** `PForaR_prf (...)  (1496 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1496 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_neg_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_empty_set, def_transitive_class, def_ordinal_class`
-- **Kernel Prf Nodes:** `1496 (expanded: 2727)`
+- **Pedestal Prf Nodes:** `1496 (expanded: 2727)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_zero.html](../MKTD1/theorems/thm_von_neumann_stage_zero.html)
 
 ### 3.158 `thm_von_neumann_stage_successor` — The von Neumann stage at a successor is the power class of the previous stage (Theorem)
@@ -708,10 +708,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_von_neumann_stage_successor` (entry `3.158`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(V:Class)(isVStageSequence(V)⟶∀(A:Class)(((A∈ON)∧(V(A) set))⟶(V((A∪{A}))=𝒫(V(A))))))`
 - **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(isVStageSequence([V@Class.Expression])⟶∀([A@Variable]:[Class@Type])((([A@Class.Expression]∈ON)∧([V@Class.Expression]([A@Class.Expression]) set))⟶([V@Class.Expression](([A@Class.Expression]∪{[A@Class.Expression]}))=𝒫([V@Class.Expression]([A@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (18413 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (18413 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_disj_elim, axm_tarski_universes, axm_heredity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_binary_union, def_ordinal_class, def_transitive_class, def_singleton_set, def_class_of_ordinals, def_power_class, def_class_preuniverse, def_class_universe, def_universe, def_powerful_class`
-- **Kernel Prf Nodes:** `18413 (expanded: 31300)`
+- **Pedestal Prf Nodes:** `18413 (expanded: 31300)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_successor.html](../MKTD1/theorems/thm_von_neumann_stage_successor.html)
 
 ### 3.159 `thm_von_neumann_stage_limit` — The von Neumann stage at a limit is the union of the earlier stages (Theorem)
@@ -719,10 +719,10 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_von_neumann_stage_limit` (entry `3.159`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(V:Class)(isVStageSequence(V)⟶∀(A:Class)((isNonemptyLimitOrd(A)∧∀(B∈A)(V(B) set))⟶(V(A)=⋃{Y|∃(B∈A)(Y=V(B))}))))`
 - **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])(isVStageSequence([V@Class.Expression])⟶∀([A@Variable]:[Class@Type])((isNonemptyLimitOrd([A@Class.Expression])∧∀(B∈[A@Class.Expression])([V@Class.Expression]([B@Class.Expression]) set))⟶([V@Class.Expression]([A@Class.Expression])=⋃{[Y@Class.Expression]|∃(B∈[A@Class.Expression])([Y@Class.Expression]=[V@Class.Expression]([B@Class.Expression]))}))))`
-- **Proof Term:** `PForaR_prf (...)  (11738 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (11738 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_successor, def_limit_ordinal, def_nonempty_limit_ordinal_class, def_ordinal_class, def_transitive_class, def_binary_union, def_singleton_set`
-- **Kernel Prf Nodes:** `11738 (expanded: 55404)`
+- **Pedestal Prf Nodes:** `11738 (expanded: 55404)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_limit.html](../MKTD1/theorems/thm_von_neumann_stage_limit.html)
 
 ### 3.160 `thm_universe_inter_on_is_limit_ordinal` — The ordinal trace of a class-universe is a nonempty limit ordinal (Theorem)
@@ -730,11 +730,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universe_inter_on_is_limit_ordinal` (entry `3.160`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶isNonemptyLimitOrd((U∩ON))))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶isNonemptyLimitOrd(([U@Class.Expression]∩ON))))`
-- **Proof Term:** `PForaR_prf (...)  (10420 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (10420 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_disj_elim, axm_equal_elements, axm_prop_ex_falso`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class`
-- **Kernel Prf Nodes:** `10420 (expanded: 22781)`
-- **Kernel Note:** The trace contains zero. For each ordinal a in the trace, thm_transitive_successor_sub_power bounds its successor by the power class of a. Power closure and heredity put this successor in U, and it is an ordinal.
+- **Pedestal Prf Nodes:** `10420 (expanded: 22781)`
+- **Pedestal Note:** The trace contains zero. For each ordinal a in the trace, thm_transitive_successor_sub_power bounds its successor by the power class of a. Power closure and heredity put this successor in U, and it is an ordinal.
 - **Standalone Certificate:** [proofs/thm_universe_inter_on_is_limit_ordinal.html](../MKTD1/theorems/thm_universe_inter_on_is_limit_ordinal.html)
 
 ### 3.161 `thm_von_neumann_stage_sub_universe` — The limit stage at the ordinal trace lies inside a transitive class containing the earlier stages (Theorem)
@@ -742,11 +742,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_von_neumann_stage_sub_universe` (entry `3.161`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(V:Class)∀(U:Class)((isVStageSequence(V)∧(isTransClass(U)∧(isNonemptyLimitOrd((U∩ON))∧MapsInto(V,(U∩ON),U))))⟶(V((U∩ON))⊆U)))`
 - **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((isVStageSequence([V@Class.Expression])∧(isTransClass([U@Class.Expression])∧(isNonemptyLimitOrd(([U@Class.Expression]∩ON))∧MapsInto([V@Class.Expression],([U@Class.Expression]∩ON),[U@Class.Expression]))))⟶([V@Class.Expression](([U@Class.Expression]∩ON))⊆[U@Class.Expression])))`
-- **Proof Term:** `PMP_prf (..., ...)  (1043 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (1043 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_successor, def_limit_ordinal, def_nonempty_limit_ordinal_class, def_ordinal_class, def_transitive_class, def_binary_union, def_singleton_set, def_maps_into`
-- **Kernel Prf Nodes:** `1043 (expanded: 56889)`
-- **Kernel Note:** The limit clause gives V(U ∩ ON) = ⋃{V(B) | B ∈ U ∩ ON}. Each V(B) is in U, and U is transitive, so V(U ∩ ON) ⊆ U.
+- **Pedestal Prf Nodes:** `1043 (expanded: 56889)`
+- **Pedestal Note:** The limit clause gives V(U ∩ ON) = ⋃{V(B) | B ∈ U ∩ ON}. Each V(B) is in U, and U is transitive, so V(U ∩ ON) ⊆ U.
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_sub_universe.html](../MKTD1/theorems/thm_von_neumann_stage_sub_universe.html)
 
 ### 3.162 `thm_universe_sub_von_neumann_stage` — Stage and rank bounds put every member of a class in its limit stage (Theorem)
@@ -754,11 +754,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universe_sub_von_neumann_stage` (entry `3.162`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(V:Class)∀(R:Class)∀(U:Class)((isVStageSequence(V)∧(SetRankLaws(R,V)∧(isNonemptyLimitOrd((U∩ON))∧(MapsInto(V,(U∩ON),U)∧MapsInto(R,U,U)))))⟶(U⊆V((U∩ON)))))`
 - **Schema of Types (Unicode):** `(∀([V@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])∀([U@Variable]:[Class@Type])((isVStageSequence([V@Class.Expression])∧(SetRankLaws([R@Class.Expression],[V@Class.Expression])∧(isNonemptyLimitOrd(([U@Class.Expression]∩ON))∧(MapsInto([V@Class.Expression],([U@Class.Expression]∩ON),[U@Class.Expression])∧MapsInto([R@Class.Expression],[U@Class.Expression],[U@Class.Expression])))))⟶([U@Class.Expression]⊆[V@Class.Expression](([U@Class.Expression]∩ON)))))`
-- **Proof Term:** `PMP_prf (..., ...)  (2483 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (2483 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_is_set, def_subclass, def_class_eq, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_binary_intersection, def_nonempty_limit_ordinal_class, def_limit_ordinal, def_von_neumann_stage_laws, def_ordinal_class, def_transitive_class, def_maps_into`
-- **Kernel Prf Nodes:** `2483 (expanded: 4341174)`
-- **Kernel Note:** Every a ∈ U has its rank R(a) in U ∩ ON, so R(a) ∪ {R(a)} ∈ U ∩ ON (a limit ordinal), and a ∈ V(R(a) ∪ {R(a)}) ⊆ V(U ∩ ON). Hence U ⊆ V(U ∩ ON).
+- **Pedestal Prf Nodes:** `2483 (expanded: 4341174)`
+- **Pedestal Note:** Every a ∈ U has its rank R(a) in U ∩ ON, so R(a) ∪ {R(a)} ∈ U ∩ ON (a limit ordinal), and a ∈ V(R(a) ∪ {R(a)}) ⊆ V(U ∩ ON). Hence U ⊆ V(U ∩ ON).
 - **Standalone Certificate:** [proofs/thm_universe_sub_von_neumann_stage.html](../MKTD1/theorems/thm_universe_sub_von_neumann_stage.html)
 
 ### 3.163 `thm_universe_eq_von_neumann_stage_inter_on` — A class-universe with stage and rank bounds equals the canonical stage at its ordinal trace (Theorem)
@@ -766,11 +766,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_universe_eq_von_neumann_stage_inter_on` (entry `3.163`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((isVStageSequence(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧((U class-universe)∧(MapsInto(VStageGraph,(U∩ON),U)∧MapsInto(SetRankGraph,U,U)))))⟶(isNonemptyLimitOrd((U∩ON))∧(U=VStageGraph((U∩ON))))))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((isVStageSequence(VStageGraph)∧(SetRankLaws(SetRankGraph,VStageGraph)∧(([U@Class.Expression] class-universe)∧(MapsInto(VStageGraph,([U@Class.Expression]∩ON),[U@Class.Expression])∧MapsInto(SetRankGraph,[U@Class.Expression],[U@Class.Expression])))))⟶(isNonemptyLimitOrd(([U@Class.Expression]∩ON))∧([U@Class.Expression]=VStageGraph(([U@Class.Expression]∩ON))))))`
-- **Proof Term:** `PMP_prf (..., ...)  (3662 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (3662 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_disj_elim, axm_equal_elements, axm_prop_ex_falso, axm_prop_excluded_middle, axm_prop_neg_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_set_rank_laws, def_von_neumann_stage_laws, def_maps_into`
-- **Kernel Prf Nodes:** `3662 (expanded: 4466539)`
-- **Kernel Note:** Apply thm_von_neumann_stage_sub_universe and thm_universe_sub_von_neumann_stage at the nonempty limit ordinal given by thm_universe_inter_on_is_limit_ordinal. The two inclusions give equality by extensionality.
+- **Pedestal Prf Nodes:** `3662 (expanded: 4466539)`
+- **Pedestal Note:** Apply thm_von_neumann_stage_sub_universe and thm_universe_sub_von_neumann_stage at the nonempty limit ordinal given by thm_universe_inter_on_is_limit_ordinal. The two inclusions give equality by extensionality.
 - **Standalone Certificate:** [proofs/thm_universe_eq_von_neumann_stage_inter_on.html](../MKTD1/theorems/thm_universe_eq_von_neumann_stage_inter_on.html)
 
 ### 3.172 `thm_transfinite_approx_coherence` — Recursion approximations agree on their common ordinal domain (Theorem)
@@ -778,11 +778,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_transfinite_approx_coherence` (entry `3.172`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)((TransfiniteApprox(G,g)∧(TransfiniteApprox(G,h)∧(GraphAgree(g,h)∧(A∈(Dom(g)∩Dom(h))))))⟶((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])∧(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(GraphAgree([g@Class.Expression],[h@Class.Expression])∧([A@Class.Expression]∈(Dom([g@Class.Expression])∩Dom([h@Class.Expression]))))))⟶((Restrict([g@Class.Expression],[A@Class.Expression])=Restrict([h@Class.Expression],[A@Class.Expression]))∧(([g@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([g@Class.Expression],[A@Class.Expression])))∧([g@Class.Expression]([A@Class.Expression])=[h@Class.Expression]([A@Class.Expression]))))))`
-- **Proof Term:** `PMP_prf (..., ...)  (28122 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (28122 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_recursion_law, def_transfinite_approximation, def_class_of_ordinals, def_class_eq, def_subclass, def_is_set, def_ordinal_class, def_binary_intersection, def_transitive_class, def_universal_class, def_power_class, def_domain_restriction, def_graph_agreement`
-- **Kernel Prf Nodes:** `28122 (expanded: 46567)`
-- **Kernel Note:** Proved by ∈-induction (EpsIndAx) on the ordinals B ∈ Dom(g) ∩ Dom(h) at which g and h agree. Dom(g) ∩ Dom(h) is transitive, so agreement below A gives Restrict(g, A) = Restrict(h, A), and hence g(A) = G(Restrict(g, A)) = h(A).
+- **Pedestal Prf Nodes:** `28122 (expanded: 46567)`
+- **Pedestal Note:** Proved by ∈-induction (EpsIndAx) on the ordinals B ∈ Dom(g) ∩ Dom(h) at which g and h agree. Dom(g) ∩ Dom(h) is transitive, so agreement below A gives Restrict(g, A) = Restrict(h, A), and hence g(A) = G(Restrict(g, A)) = h(A).
 - **Standalone Certificate:** [proofs/thm_transfinite_approx_coherence.html](../MKTD1/theorems/thm_transfinite_approx_coherence.html)
 
 ### 3.173 `thm_transfinite_recursion_equation` — Recursion approximations are sets and supply the global recursion equation (Theorem)
@@ -790,11 +790,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_transfinite_recursion_equation` (entry `3.173`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(F:Class)∀(A:Class)((TransfiniteApprox(G,g)⟶((g set)∧(g⊆TransfiniteRec(G))))∧(((∀(B∈ON)(∃(h:Class)(TransfiniteApprox(G,h)∧((B∈Dom(h))∧((F(B)=h(B))∧(Restrict(F,B)=Restrict(h,B)))))))∧(A∈ON))⟶(F(A)=G(Restrict(F,A))))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])⟶(([g@Class.Expression] set)∧([g@Class.Expression]⊆TransfiniteRec([G@Class.Expression]))))∧(((∀(B∈ON)(∃([h@Variable]:[Class@Type])(TransfiniteApprox([G@Class.Expression],[h@Class.Expression])∧(([B@Class.Expression]∈Dom([h@Class.Expression]))∧(([F@Class.Expression]([B@Class.Expression])=[h@Class.Expression]([B@Class.Expression]))∧(Restrict([F@Class.Expression],[B@Class.Expression])=Restrict([h@Class.Expression],[B@Class.Expression])))))))∧([A@Class.Expression]∈ON))⟶([F@Class.Expression]([A@Class.Expression])=[G@Class.Expression](Restrict([F@Class.Expression],[A@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (1027 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1027 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_recursion_law, def_transfinite_approximation, def_set_function, def_is_set, def_unary_union, def_class_eq, def_subclass, def_transfinite_recursion_graph`
-- **Kernel Prf Nodes:** `1027 (expanded: 2463)`
-- **Kernel Note:** Every G-approximation g is a set and a subclass of TransfiniteRec(G) = ⋃{g | TransfiniteApprox(G, g)}. If every ordinal B has an approximation h with B ∈ Dom(h) that agrees with F at B and below B, then F(A) = G(Restrict(F, A)) for every A ∈ ON.
+- **Pedestal Prf Nodes:** `1027 (expanded: 2463)`
+- **Pedestal Note:** Every G-approximation g is a set and a subclass of TransfiniteRec(G) = ⋃{g | TransfiniteApprox(G, g)}. If every ordinal B has an approximation h with B ∈ Dom(h) that agrees with F at B and below B, then F(A) = G(Restrict(F, A)) for every A ∈ ON.
 - **Standalone Certificate:** [proofs/thm_transfinite_recursion_equation.html](../MKTD1/theorems/thm_transfinite_recursion_equation.html)
 
 ### 3.174 `thm_transfinite_recursion_uniqueness` — Uniqueness of the transfinite recursion class-function (Theorem)
@@ -802,11 +802,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_transfinite_recursion_uniqueness` (entry `3.174`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(F:Class)∀(H:Class)∀(A:Class)(((RecursionLaw(F,G,ON)∧RecursionLaw(H,G,ON))∧(GraphAgree(F,H)∧(A∈ON)))⟶((Restrict(F,A)=Restrict(H,A))∧(F(A)=H(A)))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(((RecursionLaw([F@Class.Expression],[G@Class.Expression],ON)∧RecursionLaw([H@Class.Expression],[G@Class.Expression],ON))∧(GraphAgree([F@Class.Expression],[H@Class.Expression])∧([A@Class.Expression]∈ON)))⟶((Restrict([F@Class.Expression],[A@Class.Expression])=Restrict([H@Class.Expression],[A@Class.Expression]))∧([F@Class.Expression]([A@Class.Expression])=[H@Class.Expression]([A@Class.Expression])))))`
-- **Proof Term:** `PMP_prf (..., ...)  (20100 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (20100 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_domain_restriction, def_recursion_law, def_graph_agreement`
-- **Kernel Prf Nodes:** `20100 (expanded: 30158)`
-- **Kernel Note:** Proved by ∈-induction (EpsIndAx) on the ordinals at which F and H agree: ON is transitive, so agreement below A gives Restrict(F, A) = Restrict(H, A), and then F(A) = H(A).
+- **Pedestal Prf Nodes:** `20100 (expanded: 30158)`
+- **Pedestal Note:** Proved by ∈-induction (EpsIndAx) on the ordinals at which F and H agree: ON is transitive, so agreement below A gives Restrict(F, A) = Restrict(H, A), and then F(A) = H(A).
 - **Standalone Certificate:** [proofs/thm_transfinite_recursion_uniqueness.html](../MKTD1/theorems/thm_transfinite_recursion_uniqueness.html)
 
 ### 3.175 `thm_von_neumann_hierarchy_by_transfinite_recursion` — Base value and unfolding of the von Neumann step generator (Theorem)
@@ -814,11 +814,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_von_neumann_hierarchy_by_transfinite_recursion` (entry `3.175`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(V:Class)∀(A:Class)(((∀(b:Class)¬(b∈Dom(F)))⟶(VonNeumannStepG(F)=∅))∧(((V(A)=VonNeumannStepG(F))∧((Dom(F)=A)∧FamEqOver(F,V,A)))⟶((VonNeumannStepG(F)=⋃{y|∃(b∈A)(y=𝒫(V(b)))})∧(V(A)=⋃{y|∃(b∈A)(y=𝒫(V(b)))})))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([V@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(((∀([b@Variable]:[Class@Type])¬([b@Class.Expression]∈Dom([F@Class.Expression])))⟶(VonNeumannStepG([F@Class.Expression])=∅))∧((([V@Class.Expression]([A@Class.Expression])=VonNeumannStepG([F@Class.Expression]))∧((Dom([F@Class.Expression])=[A@Class.Expression])∧FamEqOver([F@Class.Expression],[V@Class.Expression],[A@Class.Expression])))⟶((VonNeumannStepG([F@Class.Expression])=⋃{[y@Class.Expression]|∃(b∈[A@Class.Expression])([y@Class.Expression]=𝒫([V@Class.Expression]([b@Class.Expression])))})∧([V@Class.Expression]([A@Class.Expression])=⋃{[y@Class.Expression]|∃(b∈[A@Class.Expression])([y@Class.Expression]=𝒫([V@Class.Expression]([b@Class.Expression])))})))))`
-- **Proof Term:** `PMP_prf (..., ...)  (16645 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (16645 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso`
 - **Definitions Used:** `def_von_neumann_step_generator, def_class_eq, def_subclass, def_is_set, def_unary_union, def_empty_set, def_power_class, def_family_equality_over`
-- **Kernel Prf Nodes:** `16645 (expanded: 28308)`
-- **Kernel Note:** (1) VonNeumannStepG(f) = ∅ when Dom(f) is empty. (2) If Dom(f) = A, f agrees with V on A, and V(A) = VonNeumannStepG(f), then V(A) = ⋃{𝒫(V(b)) | b ∈ A}. The proof unfolds def_von_neumann_step_generator and uses P = Q ⟶ 𝒫(P) = 𝒫(Q).
+- **Pedestal Prf Nodes:** `16645 (expanded: 28308)`
+- **Pedestal Note:** (1) VonNeumannStepG(f) = ∅ when Dom(f) is empty. (2) If Dom(f) = A, f agrees with V on A, and V(A) = VonNeumannStepG(f), then V(A) = ⋃{𝒫(V(b)) | b ∈ A}. The proof unfolds def_von_neumann_step_generator and uses P = Q ⟶ 𝒫(P) = 𝒫(Q).
 - **Standalone Certificate:** [proofs/thm_von_neumann_hierarchy_by_transfinite_recursion.html](../MKTD1/theorems/thm_von_neumann_hierarchy_by_transfinite_recursion.html)
 
 ### 3.176 `thm_union` — The union of a set is a set (Theorem)
@@ -826,20 +826,20 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_union` (entry `3.176`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)((x set)⟶(⋃x set)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶(⋃[x@Class.Expression] set)))`
-- **Proof Term:** `PForaR_prf (...)  (769 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (769 pedestal proof nodes)`
 - **Axioms Used:** `axm_tarski_universes, axm_heredity, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_unary_union, def_class_eq, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
-- **Kernel Prf Nodes:** `769 (expanded: 983)`
-- **Kernel Note:** Proved from Tarski's axiom (axm_tarski_universes): a set x lies in a universe u; u is transitive, so the union of x is a subclass of u, and a subclass of a set is a set (axm_heredity). Without Tarski's axiom it follows if V is tight (thm_tightness_implies_union), but not from the other class axioms (docs/explain/papers/math/union_and_size.tex).
+- **Pedestal Prf Nodes:** `769 (expanded: 983)`
+- **Pedestal Note:** Proved from Tarski's axiom (axm_tarski_universes): a set x lies in a universe u; u is transitive, so the union of x is a subclass of u, and a subclass of a set is a set (axm_heredity). Without Tarski's axiom it follows if V is tight (thm_tightness_implies_union), but not from the other class axioms (docs/explain/papers/math/union_and_size.tex).
 - **Standalone Certificate:** [proofs/thm_union.html](../MKTD1/theorems/thm_union.html)
 
 ### 3.177 `rul_omnis` — Omnis: ℱ records every derivation (Inference Rule)
 
-- **Identifier:** `rul_omnis` (entry `3.177`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_omnis` (entry `3.177`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `(⟦𝛂⟧ ─── (ℱ,[]⊢𝛂))`
 - **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (ℱ,[]⊢[𝛂@Fm.Expression]))`
-- **Proof Term:** `inference rule; kernel proof node: POmnis_prf (...)`
-- **Kernel Note:** Kernel rule Omnis (POmnis_prf): from a derivation of (𝒲, C ⊢ φ) in that theory, derive (ℱ, [] ⊢ Holds(𝒲, C, φ)). Shown for 𝒲 = ℱ and C = []. It is the converse of Credo (rul_soundness_of_full_theory); both are rules, not implications inside ℱ.
+- **Proof Term:** `inference rule; pedestal proof node: POmnis_prf (...)`
+- **Pedestal Note:** Pedestal rule Omnis (POmnis_prf): from a derivation of (𝒲, C ⊢ φ) in that theory, derive (ℱ, [] ⊢ Holds(𝒲, C, φ)). Shown for 𝒲 = ℱ and C = []. It is the converse of Credo (rul_soundness_of_full_theory); both are rules, not implications inside ℱ.
 - **Standalone Certificate:** [proofs/rul_omnis.html](../MKTD1/rules/rul_omnis.html)
 
 ### 3.178 `thm_projections_of_pair` — Projections of a Dunaev pair: pr1((A, B)) = A and pr2((A, B)) = B (Theorem)
@@ -847,11 +847,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_projections_of_pair` (entry `3.178`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((pr1((A,B))=A)∧(pr2((A,B))=B)))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((pr1(([A@Class.Expression],[B@Class.Expression]))=[A@Class.Expression])∧(pr2(([A@Class.Expression],[B@Class.Expression]))=[B@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (27 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (27 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `27 (expanded: 1517575)`
-- **Kernel Note:** Conjoin thm_dunaev_first_projection and thm_dunaev_second_projection for the same classes A and B.
+- **Pedestal Prf Nodes:** `27 (expanded: 1517575)`
+- **Pedestal Note:** Conjoin thm_dunaev_first_projection and thm_dunaev_second_projection for the same classes A and B.
 - **Standalone Certificate:** [proofs/thm_projections_of_pair.html](../MKTD1/theorems/thm_projections_of_pair.html)
 
 ### 3.180 `thm_dependent_sum_pairs` — Pairs in Sigma(B): introduction of the Sigma-type and its converse (Theorem)
@@ -859,11 +859,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dependent_sum_pairs` (entry `3.180`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(x:Class)∀(y:Class)(((x∈Dom(F))∧(y∈F(x)))⟷((x,y)∈Sigma(F))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])((([x@Class.Expression]∈Dom([F@Class.Expression]))∧([y@Class.Expression]∈[F@Class.Expression]([x@Class.Expression])))⟷(([x@Class.Expression],[y@Class.Expression])∈Sigma([F@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (2019 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2019 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_dependent_sum, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
-- **Kernel Prf Nodes:** `2019 (expanded: 10457768)`
-- **Kernel Note:** Kernel proof thm_sigma_pair. (->) x and y are sets, so (x, y) is a set and lies in Sigma(F) with a := x, b := y. (<-) Sigma(F) gives (x, y) = (a, b), and injectivity of the Dunaev pair gives x = a, y = b. Same statement as thm_sigma_model, without the family hypothesis and about the named class Sigma(F).
+- **Pedestal Prf Nodes:** `2019 (expanded: 10457768)`
+- **Pedestal Note:** Pedestal proof thm_sigma_pair. (->) x and y are sets, so (x, y) is a set and lies in Sigma(F) with a := x, b := y. (<-) Sigma(F) gives (x, y) = (a, b), and injectivity of the Dunaev pair gives x = a, y = b. Same statement as thm_sigma_model, without the family hypothesis and about the named class Sigma(F).
 - **Standalone Certificate:** [proofs/thm_dependent_sum_pairs.html](../MKTD1/theorems/thm_dependent_sum_pairs.html)
 
 ### 3.181 `thm_dependent_sum_projections` — Projections out of Sigma(B): elimination and eta of the Sigma-type (Theorem)
@@ -871,11 +871,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dependent_sum_projections` (entry `3.181`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(p∈Sigma(F))(((pr1(p)∈Dom(F))∧(pr2(p)∈F(pr1(p))))∧(p=(pr1(p),pr2(p)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀(p∈Sigma([F@Class.Expression]))(((pr1([p@Class.Expression])∈Dom([F@Class.Expression]))∧(pr2([p@Class.Expression])∈[F@Class.Expression](pr1([p@Class.Expression]))))∧([p@Class.Expression]=(pr1([p@Class.Expression]),pr2([p@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (18821 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (18821 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_set, def_dependent_sum, def_class_eq, def_subclass, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_value_at_arg, def_unary_union`
-- **Kernel Prf Nodes:** `18821 (expanded: 10347565)`
-- **Kernel Note:** Kernel proof thm_sigma_proj. An element p of Sigma(F) is a pair (a, b); by thm_projections_of_pair pr1(p) = a and pr2(p) = b, so pr1(p) is in Dom(F), pr2(p) is in F(pr1(p)), and p = (pr1(p), pr2(p)). Beta of the Sigma-type is thm_projections_of_pair.
+- **Pedestal Prf Nodes:** `18821 (expanded: 10347565)`
+- **Pedestal Note:** Pedestal proof thm_sigma_proj. An element p of Sigma(F) is a pair (a, b); by thm_projections_of_pair pr1(p) = a and pr2(p) = b, so pr1(p) is in Dom(F), pr2(p) is in F(pr1(p)), and p = (pr1(p), pr2(p)). Beta of the Sigma-type is thm_projections_of_pair.
 - **Standalone Certificate:** [proofs/thm_dependent_sum_projections.html](../MKTD1/theorems/thm_dependent_sum_projections.html)
 
 ### 3.182 `thm_evaluation_at_unique_pair` — Value f(x) when (x, y) is the only pair in f with first coordinate x (Theorem)
@@ -883,11 +883,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_evaluation_at_unique_pair` (entry `3.182`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)⟶(z=y))))⟶(f(x)=y)))`
 - **Schema of Types (Unicode):** `(∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(((([x@Class.Expression],[y@Class.Expression])∈[f@Class.Expression])∧(([y@Class.Expression] set)∧∀([z@Variable]:[Class@Type])((([x@Class.Expression],[z@Class.Expression])∈[f@Class.Expression])⟶([z@Class.Expression]=[y@Class.Expression]))))⟶([f@Class.Expression]([x@Class.Expression])=[y@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (2333 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2333 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_value_at_arg, def_class_eq, def_subclass, def_is_set, def_unary_union`
-- **Kernel Prf Nodes:** `2333 (expanded: 3831)`
-- **Kernel Note:** Kernel proof thm_eval_unique_pair. The condition of def_value_at_arg holds with witness y (conditional law, derived from IfDef), so f(x) is the union of { s | (x, s) in f } = {y}, which is y. y must be a set: a proper class is not a member of { s | ... }.
+- **Pedestal Prf Nodes:** `2333 (expanded: 3831)`
+- **Pedestal Note:** Pedestal proof thm_eval_unique_pair. The condition of def_value_at_arg holds with witness y (conditional law, derived from IfDef), so f(x) is the union of { s | (x, s) in f } = {y}, which is y. y must be a set: a proper class is not a member of { s | ... }.
 - **Standalone Certificate:** [proofs/thm_evaluation_at_unique_pair.html](../MKTD1/theorems/thm_evaluation_at_unique_pair.html)
 
 ### 3.186 `thm_dependent_product_application` — Application of an element of Pi(B): elimination of the Pi-type (Theorem)
@@ -895,11 +895,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dependent_product_application` (entry `3.186`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(f:Class)∀(x:Class)(((f∈Pi(F))∧(x∈Dom(F)))⟶(((x,f(x))∈f)∧(f(x)∈F(x)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])((([f@Class.Expression]∈Pi([F@Class.Expression]))∧([x@Class.Expression]∈Dom([F@Class.Expression])))⟶((([x@Class.Expression],[f@Class.Expression]([x@Class.Expression]))∈[f@Class.Expression])∧([f@Class.Expression]([x@Class.Expression])∈[F@Class.Expression]([x@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (3608 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3608 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_regularity, axm_prop_excluded_middle, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_value_at_arg, def_unary_union, def_dependent_sum, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
-- **Kernel Prf Nodes:** `3608 (expanded: 31748831)`
-- **Kernel Note:** Kernel proof thm_pi_app. For x in Dom(F), totality gives a pair (x, y) in f; f ⊆ Sigma(F) gives y in F(x); single-valuedness and thm_evaluation_at_unique_pair give f(x) = y.
+- **Pedestal Prf Nodes:** `3608 (expanded: 31748831)`
+- **Pedestal Note:** Pedestal proof thm_pi_app. For x in Dom(F), totality gives a pair (x, y) in f; f ⊆ Sigma(F) gives y in F(x); single-valuedness and thm_evaluation_at_unique_pair give f(x) = y.
 - **Standalone Certificate:** [proofs/thm_dependent_product_application.html](../MKTD1/theorems/thm_dependent_product_application.html)
 
 ### 3.187 `thm_dependent_product_lambda` — Lambda abstraction into Pi(B) and beta: introduction and computation of the Pi-type (Theorem)
@@ -907,11 +907,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dependent_product_lambda` (entry `3.187`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(t:Class)(((t set)∧(TotalOn((t∩Sigma(F)),Dom(F))∧isSingleValued(t)))⟶(((t∩Sigma(F))∈Pi(F))∧FamEqOver((t∩Sigma(F)),t,Dom(F)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([t@Class.Expression] set)∧(TotalOn(([t@Class.Expression]∩Sigma([F@Class.Expression])),Dom([F@Class.Expression]))∧isSingleValued([t@Class.Expression])))⟶((([t@Class.Expression]∩Sigma([F@Class.Expression]))∈Pi([F@Class.Expression]))∧FamEqOver(([t@Class.Expression]∩Sigma([F@Class.Expression])),[t@Class.Expression],Dom([F@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (5300 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5300 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_regularity, axm_prop_excluded_middle, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_binary_intersection, def_family_equality_over, def_value_at_arg, def_unary_union, def_dependent_sum, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
-- **Kernel Prf Nodes:** `5300 (expanded: 20934268)`
-- **Kernel Note:** Let L = t ∩ Sigma(F). TotalOn(L, Dom(F)) supplies a pair (x, y) in L at every index x. Membership in Sigma(F) gives y in F(x). Since t is single-valued and contains L, both L(x) and t(x) equal y. Thus L belongs to Pi(F) and FamEqOver(L, t, Dom(F)) holds.
+- **Pedestal Prf Nodes:** `5300 (expanded: 20934268)`
+- **Pedestal Note:** Let L = t ∩ Sigma(F). TotalOn(L, Dom(F)) supplies a pair (x, y) in L at every index x. Membership in Sigma(F) gives y in F(x). Since t is single-valued and contains L, both L(x) and t(x) equal y. Thus L belongs to Pi(F) and FamEqOver(L, t, Dom(F)) holds.
 - **Standalone Certificate:** [proofs/thm_dependent_product_lambda.html](../MKTD1/theorems/thm_dependent_product_lambda.html)
 
 ### 3.188 `thm_dependent_product_extensionality` — Extensionality of Pi(B): eta of the Pi-type (Theorem)
@@ -919,11 +919,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_dependent_product_extensionality` (entry `3.188`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(f:Class)∀(g:Class)((((f∈Pi(F))∧(g∈Pi(F)))∧FamEq(f,g))⟶(f=g)))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(((([f@Class.Expression]∈Pi([F@Class.Expression]))∧([g@Class.Expression]∈Pi([F@Class.Expression])))∧FamEq([f@Class.Expression],[g@Class.Expression]))⟶([f@Class.Expression]=[g@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (6874 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (6874 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_dependent_sum, def_dependent_product, def_total_on, def_single_valued, def_value_at_arg, def_unary_union, def_family_equality_over, def_family_equality, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
-- **Kernel Prf Nodes:** `6874 (expanded: 127715418)`
-- **Kernel Note:** Kernel proof thm_pi_ext. Every element of f in Pi(F) is a pair (a, b) with b = f(a) = g(a), and (a, g(a)) is in g (thm_dependent_product_application), so f ⊆ g; symmetrically g ⊆ f. With thm_dependent_product_lambda this gives eta: f equals the abstraction of its own values.
+- **Pedestal Prf Nodes:** `6874 (expanded: 127715418)`
+- **Pedestal Note:** Pedestal proof thm_pi_ext. Every element of f in Pi(F) is a pair (a, b) with b = f(a) = g(a), and (a, g(a)) is in g (thm_dependent_product_application), so f ⊆ g; symmetrically g ⊆ f. With thm_dependent_product_lambda this gives eta: f equals the abstraction of its own values.
 - **Standalone Certificate:** [proofs/thm_dependent_product_extensionality.html](../MKTD1/theorems/thm_dependent_product_extensionality.html)
 
 ### 3.192 `thm_w_type_introduction` — Trees (a, f) are in WType(B): introduction of the W-type (sup) (Theorem)
@@ -931,11 +931,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_w_type_introduction` (entry `3.192`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(a:Class)∀(f:Class)(((a∈Dom(F))∧(f∈Arrow(F(a),WType(F))))⟶((a,f)∈WType(F))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])((([a@Class.Expression]∈Dom([F@Class.Expression]))∧([f@Class.Expression]∈Arrow([F@Class.Expression]([a@Class.Expression]),WType([F@Class.Expression]))))⟶(([a@Class.Expression],[f@Class.Expression])∈WType([F@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (2421 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2421 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
-- **Definitions Used:** `def_is_set, def_w_type, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_w_closed, def_function_space, def_total_on, def_single_valued`
-- **Kernel Prf Nodes:** `2421 (expanded: 1020545)`
-- **Kernel Note:** Kernel proof thm_w_intro. (a, f) is a set (Dunaev pair of sets). For any WClosed class X, WType(F) ⊆ X, so f is also a set function from F(a) into X, and closure of X gives (a, f) in X. Hence WType(F) itself is WClosed.
+- **Definitions Used:** `def_is_set, def_w_type, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_w_closed, def_function_space`
+- **Pedestal Prf Nodes:** `2421 (expanded: 1008529)`
+- **Pedestal Note:** Pedestal proof thm_w_intro. (a, f) is a set (Dunaev pair of sets). For any WClosed class X, WType(F) ⊆ X, so f is also a set function from F(a) into X, and closure of X gives (a, f) in X. Hence WType(F) itself is WClosed.
 - **Standalone Certificate:** [proofs/thm_w_type_introduction.html](../MKTD1/theorems/thm_w_type_introduction.html)
 
 ### 3.193 `thm_w_type_induction` — Induction over WType(B): elimination of the W-type into propositions (Theorem)
@@ -943,11 +943,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_w_type_induction` (entry `3.193`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(P:Class)(WClosed(F,P)⟶(WType(F)⊆P)))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([P@Variable]:[Class@Type])(WClosed([F@Class.Expression],[P@Class.Expression])⟶(WType([F@Class.Expression])⊆[P@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (379 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (379 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_w_type, def_class_eq`
-- **Kernel Prf Nodes:** `379 (expanded: 593)`
-- **Kernel Note:** Kernel proof thm_w_induction: unfold def_w_type. A property P that holds of (a, f) whenever f maps the branches of a into P holds of every element of WType(F). The recursion rule with its computation equation is not yet formalised (it needs founded class recursion beyond ON).
+- **Pedestal Prf Nodes:** `379 (expanded: 593)`
+- **Pedestal Note:** Pedestal proof thm_w_induction: unfold def_w_type. A property P that holds of (a, f) whenever f maps the branches of a into P holds of every element of WType(F). The recursion rule with its computation equation is not yet formalised (it needs founded class recursion beyond ON).
 - **Standalone Certificate:** [proofs/thm_w_type_induction.html](../MKTD1/theorems/thm_w_type_induction.html)
 
 ### 3.194 `thm_w_type_inversion` — Every element of WType(B) is a tree (a, f): inversion of the W-type (Theorem)
@@ -955,2893 +955,2893 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Identifier:** `thm_w_type_inversion` (entry `3.194`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(w∈WType(F))(∃(a:Class)∃(f:Class)((w=(a,f))∧((a∈Dom(F))∧(f∈Arrow(F(a),WType(F)))))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀(w∈WType([F@Class.Expression]))(∃([a@Variable]:[Class@Type])∃([f@Variable]:[Class@Type])(([w@Class.Expression]=([a@Class.Expression],[f@Class.Expression]))∧(([a@Class.Expression]∈Dom([F@Class.Expression]))∧([f@Class.Expression]∈Arrow([F@Class.Expression]([a@Class.Expression]),WType([F@Class.Expression])))))))`
-- **Proof Term:** `PForaR_prf (...)  (5812 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5812 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
-- **Definitions Used:** `def_is_set, def_subclass, def_w_type, def_class_eq, def_w_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_function_space, def_total_on, def_single_valued`
-- **Kernel Prf Nodes:** `5812 (expanded: 2085730)`
-- **Kernel Note:** Kernel proof thm_w_inversion. The class Q of elements of WType(F) that have the stated form is WClosed (by thm_w_type_introduction), so WType(F) ⊆ Q by thm_w_type_induction. Injectivity of the tree constructor (a, f) is injectivity of the Dunaev pair (thm_dunaev_first_projection, thm_dunaev_second_projection).
+- **Definitions Used:** `def_is_set, def_subclass, def_w_type, def_class_eq, def_w_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_function_space`
+- **Pedestal Prf Nodes:** `5812 (expanded: 2025650)`
+- **Pedestal Note:** Pedestal proof thm_w_inversion. The class Q of elements of WType(F) that have the stated form is WClosed (by thm_w_type_introduction), so WType(F) ⊆ Q by thm_w_type_induction. Injectivity of the tree constructor (a, f) is injectivity of the Dunaev pair (thm_dunaev_first_projection, thm_dunaev_second_projection).
 - **Standalone Certificate:** [proofs/thm_w_type_inversion.html](../MKTD1/theorems/thm_w_type_inversion.html)
 
-### 3.196 `thm_w_type_recursion` — Recursion on a W-type: every algebra has a homomorphism from the W-type (Theorem)
+### 3.197 `thm_w_type_recursion` — Recursion on a W-type: every algebra has a homomorphism from the W-type (Theorem)
 
-- **Identifier:** `thm_w_type_recursion` (entry `3.196`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_w_type_recursion` (entry `3.197`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(X:Class)∀(a:Class)((∀(x:Class)∀(k:Class)(((x∈Dom(F))∧(k∈Arrow(F(x),X)))⟶(a((x,k))∈X)))⟶∃(H:Class)(((H class-function)∧(Dom(H)=WType(F)))∧WAlgHom(F,X,a,H))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])((∀([x@Variable]:[Class@Type])∀([k@Variable]:[Class@Type])((([x@Class.Expression]∈Dom([F@Class.Expression]))∧([k@Class.Expression]∈Arrow([F@Class.Expression]([x@Class.Expression]),[X@Class.Expression])))⟶([a@Class.Expression](([x@Class.Expression],[k@Class.Expression]))∈[X@Class.Expression])))⟶∃([H@Variable]:[Class@Type])((([H@Class.Expression] class-function)∧(Dom([H@Class.Expression])=WType([F@Class.Expression])))∧WAlgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[H@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (188925880 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (188817850 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
-- **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_w_type, def_w_closed, def_function_space, def_total_on, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_first_projection, def_tagged_projection, def_second_projection, def_w_algebra_hom, def_maps_into`
-- **Kernel Prf Nodes:** `188925880 (expanded: 488752856563)`
+- **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_w_type, def_w_closed, def_function_space, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_total_on, def_single_valued, def_first_projection, def_tagged_projection, def_second_projection, def_w_algebra_hom, def_maps_into, def_w_recursion_law`
+- **Pedestal Prf Nodes:** `188817850 (expanded: 488475683605)`
 - **Standalone Certificate:** [proofs/thm_w_type_recursion.html](../MKTD1/theorems/thm_w_type_recursion.html)
 
-### 3.197 `thm_w_type_recursion_unique` — Uniqueness of recursion on a W-type (Theorem)
+### 3.198 `thm_w_type_recursion_unique` — Uniqueness of recursion on a W-type (Theorem)
 
-- **Identifier:** `thm_w_type_recursion_unique` (entry `3.197`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_w_type_recursion_unique` (entry `3.198`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(X:Class)∀(a:Class)∀(H:Class)∀(G:Class)((WAlgHom(F,X,a,H)∧WAlgHom(F,X,a,G))⟶FamEqOver(H,G,WType(F))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([G@Variable]:[Class@Type])((WAlgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[H@Class.Expression])∧WAlgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[G@Class.Expression]))⟶FamEqOver([H@Class.Expression],[G@Class.Expression],WType([F@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (655247 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (654875 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_neg_elim, axm_omega_is_set, axm_regularity, axm_global_choice, axm_prop_excluded_middle`
-- **Definitions Used:** `def_family_equality_over, def_is_set, def_subclass, def_w_type, def_class_eq, def_w_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_function_space, def_total_on, def_single_valued, def_w_algebra_hom, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_first_projection, def_tagged_projection, def_second_projection, def_maps_into`
-- **Kernel Prf Nodes:** `655247 (expanded: 1848267494)`
+- **Definitions Used:** `def_family_equality_over, def_is_set, def_subclass, def_w_type, def_class_eq, def_w_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_function_space, def_w_recursion_law, def_w_algebra_hom, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_total_on, def_single_valued, def_first_projection, def_tagged_projection, def_second_projection, def_maps_into`
+- **Pedestal Prf Nodes:** `654875 (expanded: 1847672330)`
 - **Standalone Certificate:** [proofs/thm_w_type_recursion_unique.html](../MKTD1/theorems/thm_w_type_recursion_unique.html)
 
-### 3.200 `thm_exists_via_epsilon` — Existential quantifier over sets through epsilon (Theorem)
+### 3.201 `thm_exists_via_epsilon` — Existential quantifier over sets through epsilon (Theorem)
 
-- **Identifier:** `thm_exists_via_epsilon` (entry `3.200`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_exists_via_epsilon` (entry `3.201`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)((∃(x:Class)((x set)∧⟦𝛗⟧))⟷(let x = εx.⟦𝛗⟧ in ((x set)∧⟦𝛗⟧))))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((∃([x@Variable]:[Class@Type])(([x@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))⟷(let x = ε[x@Class.Expression].⟦[𝛗@Fm.Expression]⟧ in (([x@Class.Expression] set)∧⟦[𝛗@Fm.Expression]⟧))))`
-- **Proof Term:** `PForaR_prf (...)  (430 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (430 pedestal proof nodes)`
 - **Axioms Used:** `axm_zeta, axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set`
-- **Kernel Prf Nodes:** `430 (expanded: 674)`
+- **Pedestal Prf Nodes:** `430 (expanded: 674)`
 - **Standalone Certificate:** [proofs/thm_exists_via_epsilon.html](../MKTD1/theorems/thm_exists_via_epsilon.html)
 
-### 3.201 `thm_forall_via_epsilon` — Universal quantifier over sets through epsilon (Theorem)
+### 3.202 `thm_forall_via_epsilon` — Universal quantifier over sets through epsilon (Theorem)
 
-- **Identifier:** `thm_forall_via_epsilon` (entry `3.201`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_forall_via_epsilon` (entry `3.202`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)((∀(x:Class)((x set)⟶⟦𝛗⟧))⟷(let x = εx.¬⟦𝛗⟧ in ((x set)⟶⟦𝛗⟧))))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶⟦[𝛗@Fm.Expression]⟧))⟷(let x = ε[x@Class.Expression].¬⟦[𝛗@Fm.Expression]⟧ in (([x@Class.Expression] set)⟶⟦[𝛗@Fm.Expression]⟧))))`
-- **Proof Term:** `PForaR_prf (...)  (801 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (801 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_zeta, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_global_choice, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_is_set, def_class_eq, def_subclass`
-- **Kernel Prf Nodes:** `801 (expanded: 1289)`
+- **Pedestal Prf Nodes:** `801 (expanded: 1289)`
 - **Standalone Certificate:** [proofs/thm_forall_via_epsilon.html](../MKTD1/theorems/thm_forall_via_epsilon.html)
 
-### 3.202 `thm_exists_via_class_epsilon` — Existential quantifier over classes through the class epsilon (Theorem)
+### 3.203 `thm_exists_via_class_epsilon` — Existential quantifier over classes through the class epsilon (Theorem)
 
-- **Identifier:** `thm_exists_via_class_epsilon` (entry `3.202`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_exists_via_class_epsilon` (entry `3.203`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(P:Class)((∃(x:Class)(x⊆P))⟷(x⊆P)⦇ϵx.x⊆P/x⦈))`
 - **Schema of Types (Unicode):** `(∀([P@Variable]:[Class@Type])((∃([x@Variable]:[Class@Type])([x@Class.Expression]⊆[P@Class.Expression]))⟷([x@Class.Expression]⊆[P@Class.Expression])⦇ϵ[x@Class.Expression].[x@Class.Expression]⊆[P@Class.Expression]/x⦈))`
-- **Proof Term:** `PForaR_prf (...)  (38 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (38 pedestal proof nodes)`
 - **Axioms Used:** `axm_sigma, axm_prop_iff_forward, axm_class_epsilon, axm_prop_iff_intro`
 - **Definitions Used:** `(none)`
-- **Kernel Prf Nodes:** `38`
+- **Pedestal Prf Nodes:** `38`
 - **Standalone Certificate:** [proofs/thm_exists_via_class_epsilon.html](../MKTD1/theorems/thm_exists_via_class_epsilon.html)
 
-### 3.203 `thm_forall_via_class_epsilon` — Universal quantifier over classes through the class epsilon (Theorem)
+### 3.204 `thm_forall_via_class_epsilon` — Universal quantifier over classes through the class epsilon (Theorem)
 
-- **Identifier:** `thm_forall_via_class_epsilon` (entry `3.203`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_forall_via_class_epsilon` (entry `3.204`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(P:Class)((∀(x:Class)(x⊆P))⟷(x⊆P)⦇ϵx.¬(x⊆P)/x⦈))`
 - **Schema of Types (Unicode):** `(∀([P@Variable]:[Class@Type])((∀([x@Variable]:[Class@Type])([x@Class.Expression]⊆[P@Class.Expression]))⟷([x@Class.Expression]⊆[P@Class.Expression])⦇ϵ[x@Class.Expression].¬([x@Class.Expression]⊆[P@Class.Expression])/x⦈))`
-- **Proof Term:** `PForaR_prf (...)  (118 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (118 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_sigma, axm_class_epsilon, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_iff_backward, axm_prop_iff_intro`
 - **Definitions Used:** `(none)`
-- **Kernel Prf Nodes:** `118`
+- **Pedestal Prf Nodes:** `118`
 - **Standalone Certificate:** [proofs/thm_forall_via_class_epsilon.html](../MKTD1/theorems/thm_forall_via_class_epsilon.html)
 
-### 3.204 `rul_in_t` — InT: transfer of a derivation from ℱ to 𝒯 (Inference Rule)
+### 3.205 `rul_in_t` — InT: transfer of a derivation from ℱ to 𝒯 (Inference Rule)
 
-- **Identifier:** `rul_in_t` (entry `3.204`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Kernel)`)
+- **Identifier:** `rul_in_t` (entry `3.205`, kind: `Inference Rule`, status: `Primitive / Derived Rule (Pedestal)`)
 - **Formula (Unicode):** `((ℱ,C⊢𝛗) ─── (𝒯,C⊢𝛗))`
 - **Schema of Types (Unicode):** `((ℱ,[C@Ctx.Expression]⊢[𝛗@Fm.Expression]) ─── (𝒯,[C@Ctx.Expression]⊢[𝛗@Fm.Expression]))`
-- **Proof Term:** `inference rule; kernel proof node: PInT_prf (...)`
+- **Proof Term:** `inference rule; pedestal proof node: PInT_prf (...)`
 - **Side Condition:** `The supplied proof uses neither rul_omnis nor rul_soundness_of_full_theory and cites no unchecked postulate at any step.`
-- **Kernel Note:** The kernel checks every branch of the supplied proof, including earlier results it uses. The transfer preserves the context and conclusion.
+- **Pedestal Note:** The pedestal checks every branch of the supplied proof, including earlier results it uses. The transfer preserves the context and conclusion.
 - **Standalone Certificate:** [proofs/rul_in_t.html](../MKTD1/rules/rul_in_t.html)
 
-### 3.206 `thm_unordered_set_pair` — Sethood and members of an unordered pair (Theorem)
+### 3.207 `thm_unordered_set_pair` — Sethood and members of an unordered pair (Theorem)
 
-- **Identifier:** `thm_unordered_set_pair` (entry `3.206`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_unordered_set_pair` (entry `3.207`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶(({a,b} set)∧∀(z:Class)((z∈{a,b})⟷((z=a)∨(z=b))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression] set)∧([b@Class.Expression] set))⟶(({[a@Class.Expression],[b@Class.Expression]} set)∧∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈{[a@Class.Expression],[b@Class.Expression]})⟷(([z@Class.Expression]=[a@Class.Expression])∨([z@Class.Expression]=[b@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (1280 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1280 pedestal proof nodes)`
 - **Axioms Used:** `axm_pair_set, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_disj_elim`
 - **Definitions Used:** `def_unordered_pair, def_is_set, def_class_eq, def_subclass`
-- **Kernel Prf Nodes:** `1280 (expanded: 2196)`
-- **Kernel Note:** PairSetAx gives sethood. The definition of the unordered pair gives its members.
+- **Pedestal Prf Nodes:** `1280 (expanded: 2196)`
+- **Pedestal Note:** PairSetAx gives sethood. The definition of the unordered pair gives its members.
 - **Standalone Certificate:** [proofs/thm_unordered_set_pair.html](../MKTD1/theorems/thm_unordered_set_pair.html)
 
-### 3.207 `thm_singleton_is_set` — The singleton of a set is a set (Theorem)
+### 3.208 `thm_singleton_is_set` — The singleton of a set is a set (Theorem)
 
-- **Identifier:** `thm_singleton_is_set` (entry `3.207`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_singleton_is_set` (entry `3.208`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)((a set)⟶({a} set)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])(([a@Class.Expression] set)⟶({[a@Class.Expression]} set)))`
-- **Proof Term:** `PForaR_prf (...)  (2201 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2201 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_equal_elements, axm_pair_set, axm_prop_disj_elim`
 - **Definitions Used:** `def_is_set, def_unordered_pair, def_class_eq, def_subclass, def_singleton_set`
-- **Kernel Prf Nodes:** `2201 (expanded: 5924)`
+- **Pedestal Prf Nodes:** `2201 (expanded: 5924)`
 - **Standalone Certificate:** [proofs/thm_singleton_is_set.html](../MKTD1/theorems/thm_singleton_is_set.html)
 
-### 3.208 `thm_class_function_agreement` — Membership agreement of class functions (Theorem)
+### 3.209 `thm_class_function_agreement` — Membership agreement of class functions (Theorem)
 
-- **Identifier:** `thm_class_function_agreement` (entry `3.208`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_function_agreement` (entry `3.209`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶GraphAgree(G,H))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])(([G@Class.Expression] class-function)⟶(([H@Class.Expression] class-function)⟶GraphAgree([G@Class.Expression],[H@Class.Expression]))))`
-- **Proof Term:** `PMP_prf (..., ...)  (85 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (85 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_pure_graph, def_family, def_class_function, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_graph_agreement`
-- **Kernel Prf Nodes:** `85 (expanded: 50694413)`
+- **Pedestal Prf Nodes:** `85 (expanded: 50694413)`
 - **Standalone Certificate:** [proofs/thm_class_function_agreement.html](../MKTD1/theorems/thm_class_function_agreement.html)
 
-### 3.209 `thm_approx_coherence_on_overlap` — Coherence of ordinal approximations on their common domain (Theorem)
+### 3.210 `thm_approx_coherence_on_overlap` — Coherence of ordinal approximations on their common domain (Theorem)
 
-- **Identifier:** `thm_approx_coherence_on_overlap` (entry `3.209`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_approx_coherence_on_overlap` (entry `3.210`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(h:Class)((TransfiniteApprox(G,g)∧TransfiniteApprox(G,h))⟶(FamEqOver(g,h,(Dom(g)∩Dom(h)))∧∀(A∈(Dom(g)∩Dom(h)))(Restrict(g,A)=Restrict(h,A)))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])((TransfiniteApprox([G@Class.Expression],[g@Class.Expression])∧TransfiniteApprox([G@Class.Expression],[h@Class.Expression]))⟶(FamEqOver([g@Class.Expression],[h@Class.Expression],(Dom([g@Class.Expression])∩Dom([h@Class.Expression])))∧∀(A∈(Dom([g@Class.Expression])∩Dom([h@Class.Expression])))(Restrict([g@Class.Expression],[A@Class.Expression])=Restrict([h@Class.Expression],[A@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (163 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (163 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_family_equality_over, def_recursion_law, def_transfinite_approximation, def_class_of_ordinals, def_class_eq, def_subclass, def_is_set, def_ordinal_class, def_binary_intersection, def_transitive_class, def_universal_class, def_power_class, def_domain_restriction, def_graph_agreement, def_pure_graph, def_family, def_class_function, def_exists_unique, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function`
-- **Kernel Prf Nodes:** `163 (expanded: 101483387)`
+- **Pedestal Prf Nodes:** `163 (expanded: 101483387)`
 - **Standalone Certificate:** [proofs/thm_approx_coherence_on_overlap.html](../MKTD1/theorems/thm_approx_coherence_on_overlap.html)
 
-### 3.210 `thm_approximation_unique` — At most one recursion approximation on a given domain (Theorem)
+### 3.211 `thm_approximation_unique` — At most one recursion approximation on a given domain (Theorem)
 
-- **Identifier:** `thm_approximation_unique` (entry `3.210`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_approximation_unique` (entry `3.211`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(A:Class)!(f:Class)ApproxOn(G,f,A))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])!([f@Variable]:[Class@Type])ApproxOn([G@Class.Expression],[f@Class.Expression],[A@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (3208 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3208 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_prop_excluded_middle, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_at_most_one, def_class_eq, def_subclass, def_pure_graph, def_family, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_family_equality_over, def_family_equality, def_value_at_arg, def_unary_union, def_is_singleton, def_flat_values, def_is_proper_class, def_class_function, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_binary_intersection, def_transitive_class, def_domain_restriction, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection, def_is_set_valued`
-- **Kernel Prf Nodes:** `3208 (expanded: 132681121)`
+- **Pedestal Prf Nodes:** `3208 (expanded: 132681121)`
 - **Standalone Certificate:** [proofs/thm_approximation_unique.html](../MKTD1/theorems/thm_approximation_unique.html)
 
-### 3.211 `thm_recursion_graph_unique` — At most one global recursion solution on the ordinals (Theorem)
+### 3.212 `thm_recursion_graph_unique` — At most one global recursion solution on the ordinals (Theorem)
 
-- **Identifier:** `thm_recursion_graph_unique` (entry `3.211`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_recursion_graph_unique` (entry `3.212`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)!(F:Class)RecSolution(G,F))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])!([F@Variable]:[Class@Type])RecSolution([G@Class.Expression],[F@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (297 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (297 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_prop_excluded_middle, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_at_most_one, def_class_eq, def_subclass, def_pure_graph, def_family, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_family_equality_over, def_family_equality, def_value_at_arg, def_unary_union, def_is_singleton, def_flat_values, def_is_proper_class, def_class_function, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_domain_restriction, def_recursion_law, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection, def_is_set_valued, def_recursion_solution`
-- **Kernel Prf Nodes:** `297 (expanded: 132660291)`
+- **Pedestal Prf Nodes:** `297 (expanded: 132660291)`
 - **Standalone Certificate:** [proofs/thm_recursion_graph_unique.html](../MKTD1/theorems/thm_recursion_graph_unique.html)
 
-### 3.212 `thm_set_by_ordinal_injection_bounds` — Sethood from ordinal injection bounds (Theorem)
+### 3.213 `thm_set_by_ordinal_injection_bounds` — Sethood from ordinal injection bounds (Theorem)
 
-- **Identifier:** `thm_set_by_ordinal_injection_bounds` (entry `3.212`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_by_ordinal_injection_bounds` (entry `3.213`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(D:Class)((D set)⟶((∀(a∈ON)((D≼a)⟶(X≼a)))⟶(X set))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([D@Class.Expression] set)⟶((∀(a∈ON)(([D@Class.Expression]≼[a@Class.Expression])⟶([X@Class.Expression]≼[a@Class.Expression])))⟶([X@Class.Expression] set))))`
-- **Proof Term:** `PForaR_prf (...)  (515 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (515 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection`
-- **Kernel Prf Nodes:** `515 (expanded: 6170)`
+- **Pedestal Prf Nodes:** `515 (expanded: 6170)`
 - **Standalone Certificate:** [proofs/thm_set_by_ordinal_injection_bounds.html](../MKTD1/theorems/thm_set_by_ordinal_injection_bounds.html)
 
-### 3.213 `thm_subclass_implies_card_less_eq` — Class inclusion gives a cardinal comparison (Theorem)
+### 3.214 `thm_subclass_implies_card_less_eq` — Class inclusion gives a cardinal comparison (Theorem)
 
-- **Identifier:** `thm_subclass_implies_card_less_eq` (entry `3.213`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_subclass_implies_card_less_eq` (entry `3.214`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(D:Class)((X⊆D)⟶(X≼D)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([X@Class.Expression]⊆[D@Class.Expression])⟶([X@Class.Expression]≼[D@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (31076 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (31076 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `31076 (expanded: 159999945)`
+- **Pedestal Prf Nodes:** `31076 (expanded: 159999945)`
 - **Standalone Certificate:** [proofs/thm_subclass_implies_card_less_eq.html](../MKTD1/theorems/thm_subclass_implies_card_less_eq.html)
 
-### 3.214 `thm_card_less_eq_transitive` — Transitivity of cardinal comparison (Theorem)
+### 3.215 `thm_card_less_eq_transitive` — Transitivity of cardinal comparison (Theorem)
 
-- **Identifier:** `thm_card_less_eq_transitive` (entry `3.214`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_card_less_eq_transitive` (entry `3.215`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(D:Class)∀(a:Class)((X≼D)⟶((D≼a)⟶(X≼a))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])(([X@Class.Expression]≼[D@Class.Expression])⟶(([D@Class.Expression]≼[a@Class.Expression])⟶([X@Class.Expression]≼[a@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (35220 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (35220 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `35220 (expanded: 160005729)`
+- **Pedestal Prf Nodes:** `35220 (expanded: 160005729)`
 - **Standalone Certificate:** [proofs/thm_card_less_eq_transitive.html](../MKTD1/theorems/thm_card_less_eq_transitive.html)
 
-### 3.215 `thm_card_le_implies_cardinal_le` — Non-strict cardinal order: A <~ B implies |A| <~ |B| (Theorem)
+### 3.216 `thm_card_le_implies_cardinal_le` — Non-strict cardinal order: A <~ B implies |A| <~ |B| (Theorem)
 
-- **Identifier:** `thm_card_le_implies_cardinal_le` (entry `3.215`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_card_le_implies_cardinal_le` (entry `3.216`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(D:Class)((X≼D)⟶(|X|≼|D|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([X@Class.Expression]≼[D@Class.Expression])⟶(|[X@Class.Expression]|≼|[D@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (60 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (60 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection`
-- **Kernel Prf Nodes:** `60 (expanded: 320011204)`
+- **Pedestal Prf Nodes:** `60 (expanded: 320011204)`
 - **Standalone Certificate:** [proofs/thm_card_le_implies_cardinal_le.html](../MKTD1/theorems/thm_card_le_implies_cardinal_le.html)
 
-### 3.216 `thm_set_from_injection_into_set` — Sethood from an injection into a set (Theorem)
+### 3.217 `thm_set_from_injection_into_set` — Sethood from an injection into a set (Theorem)
 
-- **Identifier:** `thm_set_from_injection_into_set` (entry `3.216`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_from_injection_into_set` (entry `3.217`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(D:Class)((X≼D)⟶((D set)⟶(X set))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([X@Class.Expression]≼[D@Class.Expression])⟶(([D@Class.Expression] set)⟶([X@Class.Expression] set))))`
-- **Proof Term:** `PForaR_prf (...)  (86 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (86 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `86 (expanded: 160011983)`
+- **Pedestal Prf Nodes:** `86 (expanded: 160011983)`
 - **Standalone Certificate:** [proofs/thm_set_from_injection_into_set.html](../MKTD1/theorems/thm_set_from_injection_into_set.html)
 
-### 3.217 `thm_proper_class_iff_cardinality_ordinals` — Proper classes have exactly the default ordinal cardinal (Theorem)
+### 3.218 `thm_proper_class_iff_cardinality_ordinals` — Proper classes have exactly the default ordinal cardinal (Theorem)
 
-- **Identifier:** `thm_proper_class_iff_cardinality_ordinals` (entry `3.217`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_proper_class_iff_cardinality_ordinals` (entry `3.218`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X proper)⟷(|X|=ON)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] proper)⟷(|[X@Class.Expression]|=ON)))`
-- **Proof Term:** `PForaR_prf (...)  (7745 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (7745 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_binary_intersection, def_cardinality, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `7745 (expanded: 482856098)`
+- **Pedestal Prf Nodes:** `7745 (expanded: 482856098)`
 - **Standalone Certificate:** [proofs/thm_proper_class_iff_cardinality_ordinals.html](../MKTD1/theorems/thm_proper_class_iff_cardinality_ordinals.html)
 
-### 3.218 `thm_set_image` — Set images under class evaluation (Theorem)
+### 3.219 `thm_set_image` — Set images under class evaluation (Theorem)
 
-- **Identifier:** `thm_set_image` (entry `3.218`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_image` (entry `3.219`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(D:Class)((D set)⟶(F[D] set)))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([D@Class.Expression] set)⟶([F@Class.Expression][[D@Class.Expression]] set)))`
-- **Proof Term:** `PForaR_prf (...)  (36640 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (36640 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `36640 (expanded: 160014347)`
+- **Pedestal Prf Nodes:** `36640 (expanded: 160014347)`
 - **Standalone Certificate:** [proofs/thm_set_image.html](../MKTD1/theorems/thm_set_image.html)
 
-### 3.219 `thm_set_restriction` — Restricting a class function to a set (Theorem)
+### 3.220 `thm_set_restriction` — Restricting a class function to a set (Theorem)
 
-- **Identifier:** `thm_set_restriction` (entry `3.219`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_restriction` (entry `3.220`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(D:Class)((F class-function)⟶((D set)⟶(Restrict(F,D) set))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([F@Class.Expression] class-function)⟶(([D@Class.Expression] set)⟶(Restrict([F@Class.Expression],[D@Class.Expression]) set))))`
-- **Proof Term:** `PForaR_prf (...)  (40112 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (40112 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice, axm_prop_excluded_middle`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `40112 (expanded: 186310778)`
+- **Pedestal Prf Nodes:** `40112 (expanded: 186310778)`
 - **Standalone Certificate:** [proofs/thm_set_restriction.html](../MKTD1/theorems/thm_set_restriction.html)
 
-### 3.220 `thm_set_domain` — Domain of a set of graph entries (Theorem)
+### 3.221 `thm_set_domain` — Domain of a set of graph entries (Theorem)
 
-- **Identifier:** `thm_set_domain` (entry `3.220`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_domain` (entry `3.221`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(D:Class)((D set)⟶(Dom(D) set)))`
 - **Schema of Types (Unicode):** `(∀([D@Variable]:[Class@Type])(([D@Class.Expression] set)⟶(Dom([D@Class.Expression]) set)))`
-- **Proof Term:** `PForaR_prf (...)  (36835 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (36835 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `36835 (expanded: 170637560)`
+- **Pedestal Prf Nodes:** `36835 (expanded: 170637560)`
 - **Standalone Certificate:** [proofs/thm_set_domain.html](../MKTD1/theorems/thm_set_domain.html)
 
-### 3.221 `thm_dependent_type_sizes` — Sethood of dependent sums and products (Theorem)
+### 3.222 `thm_dependent_type_sizes` — Sethood of dependent sums and products (Theorem)
 
-- **Identifier:** `thm_dependent_type_sizes` (entry `3.221`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_dependent_type_sizes` (entry `3.222`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)((Dom(F) set)⟶((F set-valued)⟶((Sigma(F) set)∧(Pi(F) set)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])((Dom([F@Class.Expression]) set)⟶(([F@Class.Expression] set-valued)⟶((Sigma([F@Class.Expression]) set)∧(Pi([F@Class.Expression]) set)))))`
-- **Proof Term:** `PForaR_prf (...)  (143224 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (143224 pedestal proof nodes)`
 - **Axioms Used:** `axm_heredity, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_is_set, def_dependent_sum, def_class_eq, def_unary_union, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_is_set_valued, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_relational_image, def_injective, def_dependent_product, def_total_on, def_single_valued`
-- **Kernel Prf Nodes:** `143224 (expanded: 640057506)`
+- **Pedestal Prf Nodes:** `143224 (expanded: 640057506)`
 - **Standalone Certificate:** [proofs/thm_dependent_type_sizes.html](../MKTD1/theorems/thm_dependent_type_sizes.html)
 
-### 3.222 `thm_dependent_product_characterization` — Characterization of dependent product members as fibrewise typed set functions (Theorem)
+### 3.223 `thm_dependent_product_characterization` — Characterization of dependent product members as fibrewise typed set functions (Theorem)
 
-- **Identifier:** `thm_dependent_product_characterization` (entry `3.222`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_dependent_product_characterization` (entry `3.223`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(f:Class)((f∈Pi(F))⟷((f function)∧((Dom(f)=Dom(F))∧FamIn(f,F)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])(([f@Class.Expression]∈Pi([F@Class.Expression]))⟷(([f@Class.Expression] function)∧((Dom([f@Class.Expression])=Dom([F@Class.Expression]))∧FamIn([f@Class.Expression],[F@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (17150 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (17150 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_set_function, def_pure_graph, def_family, def_class_function, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_value_at_arg, def_unary_union, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_big_domain, def_is_set_valued, def_dependent_sum, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_family_membership_over, def_family_membership, def_flat_values, def_is_proper_class`
-- **Kernel Prf Nodes:** `17150 (expanded: 349192966)`
+- **Pedestal Prf Nodes:** `17150 (expanded: 349192966)`
 - **Standalone Certificate:** [proofs/thm_dependent_product_characterization.html](../MKTD1/theorems/thm_dependent_product_characterization.html)
 
-### 3.223 `thm_dependent_product_abstraction` — Unique dependent product abstraction of a typed class function on a set domain (Theorem)
+### 3.224 `thm_dependent_product_abstraction` — Unique dependent product abstraction of a typed class function on a set domain (Theorem)
 
-- **Identifier:** `thm_dependent_product_abstraction` (entry `3.223`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_dependent_product_abstraction` (entry `3.224`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(F:Class)((((F class-function)∧(Dom(G) set))∧((Dom(G)⊆Dom(F))∧FamIn(F,G)))⟶∃!(f:Class)((f∈Pi(G))∧FamEqOver(f,F,Dom(G)))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])(((([F@Class.Expression] class-function)∧(Dom([G@Class.Expression]) set))∧((Dom([G@Class.Expression])⊆Dom([F@Class.Expression]))∧FamIn([F@Class.Expression],[G@Class.Expression])))⟶∃!([f@Variable]:[Class@Type])(([f@Class.Expression]∈Pi([G@Class.Expression]))∧FamEqOver([f@Class.Expression],[F@Class.Expression],Dom([G@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (63682 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (63682 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice, axm_prop_excluded_middle`
 - **Definitions Used:** `def_exists_unique, def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_dependent_sum, def_family_membership_over, def_family_membership, def_family_equality_over, def_family_equality, def_set_function`
-- **Kernel Prf Nodes:** `63682 (expanded: 1087375587)`
+- **Pedestal Prf Nodes:** `63682 (expanded: 1087375587)`
 - **Standalone Certificate:** [proofs/thm_dependent_product_abstraction.html](../MKTD1/theorems/thm_dependent_product_abstraction.html)
 
-### 3.224 `thm_empty_recursion_approximation` — The empty recursion approximation (Theorem)
+### 3.225 `thm_empty_recursion_approximation` — The empty recursion approximation (Theorem)
 
-- **Identifier:** `thm_empty_recursion_approximation` (entry `3.224`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_empty_recursion_approximation` (entry `3.225`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)ApproxOn(G,∅,∅))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])ApproxOn([G@Class.Expression],∅,∅))`
-- **Proof Term:** `PForaR_prf (...)  (5258 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5258 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_equal_elements`
 - **Definitions Used:** `def_approximation_on, def_recursion_law, def_transfinite_approximation, def_set_function, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_empty_set, def_flat_values, def_pure_graph, def_is_set_valued, def_successor, def_inductive_class, def_omega, def_class_of_ordinals, def_transitive_class, def_ordinal_class`
-- **Kernel Prf Nodes:** `5258 (expanded: 27368)`
+- **Pedestal Prf Nodes:** `5258 (expanded: 27368)`
 - **Standalone Certificate:** [proofs/thm_empty_recursion_approximation.html](../MKTD1/theorems/thm_empty_recursion_approximation.html)
 
-### 3.229 `thm_m_root` — The root of an M-tree has an admissible label (Theorem)
+### 3.231 `thm_m_root` — The root of an M-tree has an admissible label (Theorem)
 
-- **Identifier:** `thm_m_root` (entry `3.229`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_root` (entry `3.231`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(t∈MType(F))(t(∅)∈Dom(F)))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀(t∈MType([F@Class.Expression]))([t@Class.Expression](∅)∈Dom([F@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (399 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (399 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_m_type, def_class_eq, def_subclass, def_m_invariant`
-- **Kernel Prf Nodes:** `399 (expanded: 613)`
+- **Pedestal Prf Nodes:** `399 (expanded: 613)`
 - **Standalone Certificate:** [proofs/thm_m_root.html](../MKTD1/theorems/thm_m_root.html)
 
-### 3.230 `thm_m_branch` — Every enabled branch of an M-tree is an M-tree (Theorem)
+### 3.232 `thm_m_branch` — Every enabled branch of an M-tree is an M-tree (Theorem)
 
-- **Identifier:** `thm_m_branch` (entry `3.230`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_branch` (entry `3.232`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(t:Class)∀(b:Class)((t∈MType(F))⟶((b∈F(t(∅)))⟶(MTail(t,(t(∅),b))∈MType(F)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(([t@Class.Expression]∈MType([F@Class.Expression]))⟶(([b@Class.Expression]∈[F@Class.Expression]([t@Class.Expression](∅)))⟶(MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression]))∈MType([F@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (885 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (885 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_m_type, def_class_eq, def_subclass, def_m_invariant`
-- **Kernel Prf Nodes:** `885 (expanded: 1313)`
+- **Pedestal Prf Nodes:** `885 (expanded: 1313)`
 - **Standalone Certificate:** [proofs/thm_m_branch.html](../MKTD1/theorems/thm_m_branch.html)
 
-### 3.231 `thm_successor_recursion_approximation` — Unique successor extension of a recursion approximation (Theorem)
+### 3.233 `thm_successor_recursion_approximation` — Unique successor extension of a recursion approximation (Theorem)
 
-- **Identifier:** `thm_successor_recursion_approximation` (entry `3.231`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_recursion_approximation` (entry `3.233`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)⟶((Dom(G)=V)⟶(ApproxOn(G,g,A)⟶∃!(h:Class)(ApproxOn(G,h,Succ(A))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([G@Class.Expression] class-function)⟶((Dom([G@Class.Expression])=V)⟶(ApproxOn([G@Class.Expression],[g@Class.Expression],[A@Class.Expression])⟶∃!([h@Variable]:[Class@Type])(ApproxOn([G@Class.Expression],[h@Class.Expression],Succ([A@Class.Expression]))∧((Restrict([h@Class.Expression],[A@Class.Expression])=[g@Class.Expression])∧([h@Class.Expression]([A@Class.Expression])=[G@Class.Expression]([g@Class.Expression]))))))))`
-- **Proof Term:** `PForaR_prf (...)  (1890 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1890 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_exponent, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_pair_set, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_exists_unique, def_recursion_law, def_transfinite_approximation, def_class_eq, def_successor, def_subclass, def_inductive_class, def_empty_set, def_is_set, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_power_class, def_binary_union, def_singleton_set, def_domain_restriction, def_pure_graph, def_family, def_class_function, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_universal_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_set1, def_set0, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_relational_image, def_injective, def_approximation_on, def_family_equality_over, def_family_equality, def_is_singleton, def_graph_agreement`
-- **Kernel Prf Nodes:** `1890 (expanded: 628437200)`
+- **Pedestal Prf Nodes:** `1890 (expanded: 628437200)`
 - **Standalone Certificate:** [proofs/thm_successor_recursion_approximation.html](../MKTD1/theorems/thm_successor_recursion_approximation.html)
 
-### 3.232 `thm_limit_recursion_approximation` — Unique recursion approximation on a set limit ordinal (Theorem)
+### 3.234 `thm_limit_recursion_approximation` — Unique recursion approximation on a set limit ordinal (Theorem)
 
-- **Identifier:** `thm_limit_recursion_approximation` (entry `3.232`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_limit_recursion_approximation` (entry `3.234`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)∀(A∈ON)(isLimitOrd(A)⟶((∀(x∈A)(∃(f:Class)ApproxOn(G,f,x)))⟶∃!(h:Class)(ApproxOn(G,h,A)∧∀(x∈A)(∀(f:Class)(ApproxOn(G,f,x)⟶(Restrict(h,x)=f)))))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])∀(A∈ON)(isLimitOrd([A@Class.Expression])⟶((∀(x∈[A@Class.Expression])(∃([f@Variable]:[Class@Type])ApproxOn([G@Class.Expression],[f@Class.Expression],[x@Class.Expression])))⟶∃!([h@Variable]:[Class@Type])(ApproxOn([G@Class.Expression],[h@Class.Expression],[A@Class.Expression])∧∀(x∈[A@Class.Expression])(∀([f@Variable]:[Class@Type])(ApproxOn([G@Class.Expression],[f@Class.Expression],[x@Class.Expression])⟶(Restrict([h@Class.Expression],[x@Class.Expression])=[f@Class.Expression])))))))`
-- **Proof Term:** `PForaR_prf (...)  (183 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (183 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_global_choice, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_approximation_on, def_recursion_law, def_transfinite_approximation, def_class_eq, def_subclass, def_is_set, def_domain_restriction, def_pure_graph, def_family, def_class_function, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_binary_intersection, def_graph_agreement, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_limit_ordinal, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `183 (expanded: 819801823)`
+- **Pedestal Prf Nodes:** `183 (expanded: 819801823)`
 - **Standalone Certificate:** [proofs/thm_limit_recursion_approximation.html](../MKTD1/theorems/thm_limit_recursion_approximation.html)
 
-### 3.233 `thm_ordinal_recursion_approximation` — Unique recursion approximation on every set ordinal (Theorem)
+### 3.235 `thm_ordinal_recursion_approximation` — Unique recursion approximation on every set ordinal (Theorem)
 
-- **Identifier:** `thm_ordinal_recursion_approximation` (entry `3.233`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_recursion_approximation` (entry `3.235`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)((G class-function)⟶((Dom(G)=V)⟶∀(A∈ON)(∃!(f:Class)ApproxOn(G,f,A)))))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])(([G@Class.Expression] class-function)⟶((Dom([G@Class.Expression])=V)⟶∀(A∈ON)(∃!([f@Variable]:[Class@Type])ApproxOn([G@Class.Expression],[f@Class.Expression],[A@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (2549 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2549 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_equal_elements, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_global_choice, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_approximation_on, def_recursion_law, def_transfinite_approximation, def_domain_restriction, def_pure_graph, def_family, def_class_function, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_graph_agreement, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `2549 (expanded: 1315558878)`
+- **Pedestal Prf Nodes:** `2549 (expanded: 1315558878)`
 - **Standalone Certificate:** [proofs/thm_ordinal_recursion_approximation.html](../MKTD1/theorems/thm_ordinal_recursion_approximation.html)
 
-### 3.234 `thm_transfinite_recursion` — Existence and uniqueness of transfinite recursion on the ordinals (Theorem)
+### 3.236 `thm_transfinite_recursion` — Existence and uniqueness of transfinite recursion on the ordinals (Theorem)
 
-- **Identifier:** `thm_transfinite_recursion` (entry `3.234`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_transfinite_recursion` (entry `3.236`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(G:Class)(((G class-function)∧(Dom(G)=V))⟶∃!(F:Class)RecSolution(G,F)))`
 - **Schema of Types (Unicode):** `(∀([G@Variable]:[Class@Type])((([G@Class.Expression] class-function)∧(Dom([G@Class.Expression])=V))⟶∃!([F@Variable]:[Class@Type])RecSolution([G@Class.Expression],[F@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (178775 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (178775 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `178775 (expanded: 90764919567)`
+- **Pedestal Prf Nodes:** `178775 (expanded: 90764919567)`
 - **Standalone Certificate:** [proofs/thm_transfinite_recursion.html](../MKTD1/theorems/thm_transfinite_recursion.html)
 
-### 3.235 `thm_von_neumann_stage_graph_is_class_function` — The canonical stage graph is a class function on the ordinals (Theorem)
+### 3.237 `thm_von_neumann_stage_graph_is_class_function` — The canonical stage graph is a class function on the ordinals (Theorem)
 
-- **Identifier:** `thm_von_neumann_stage_graph_is_class_function` (entry `3.235`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_von_neumann_stage_graph_is_class_function` (entry `3.237`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((VStageGraph class-function)∧(Dom(VStageGraph)=ON))`
 - **Schema of Types (Unicode):** `((VStageGraph class-function)∧(Dom(VStageGraph)=ON))`
-- **Proof Term:** `PAlias_prf ("and_elim1") (...)  (7 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("and_elim1") (...)  (7 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_powerful_class`
-- **Kernel Prf Nodes:** `7 (expanded: 95169531858)`
+- **Pedestal Prf Nodes:** `7 (expanded: 95169531858)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_graph_is_class_function.html](../MKTD1/theorems/thm_von_neumann_stage_graph_is_class_function.html)
 
-### 3.236 `thm_von_neumann_stage_graph_laws` — The canonical stage graph satisfies the stage laws (Theorem)
+### 3.238 `thm_von_neumann_stage_graph_laws` — The canonical stage graph satisfies the stage laws (Theorem)
 
-- **Identifier:** `thm_von_neumann_stage_graph_laws` (entry `3.236`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_von_neumann_stage_graph_laws` (entry `3.238`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isVStageSequence(VStageGraph)`
 - **Schema of Types (Unicode):** `isVStageSequence(VStageGraph)`
-- **Proof Term:** `PAlias_prf ("use") (...)  (17 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (17 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_von_neumann_stage_laws, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
-- **Kernel Prf Nodes:** `17 (expanded: 95495196513)`
+- **Pedestal Prf Nodes:** `17 (expanded: 95495196513)`
 - **Standalone Certificate:** [proofs/thm_von_neumann_stage_graph_laws.html](../MKTD1/theorems/thm_von_neumann_stage_graph_laws.html)
 
-### 3.237 `thm_every_set_in_von_neumann_stage` — Every set is included in a stage of the cumulative hierarchy (Theorem)
+### 3.239 `thm_every_set_in_von_neumann_stage` — Every set is included in a stage of the cumulative hierarchy (Theorem)
 
-- **Identifier:** `thm_every_set_in_von_neumann_stage` (entry `3.237`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_every_set_in_von_neumann_stage` (entry `3.239`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)((x set)⟶∃(a∈ON)(x⊆VStageGraph(a))))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶∃(a∈ON)([x@Class.Expression]⊆VStageGraph([a@Class.Expression]))))`
-- **Proof Term:** `PAlias_prf ("use") (...)  (17 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (17 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_class_of_ordinals, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton`
-- **Kernel Prf Nodes:** `17 (expanded: 95489617171)`
+- **Pedestal Prf Nodes:** `17 (expanded: 95489617171)`
 - **Standalone Certificate:** [proofs/thm_every_set_in_von_neumann_stage.html](../MKTD1/theorems/thm_every_set_in_von_neumann_stage.html)
 
-### 3.238 `thm_set_rank_graph_is_class_function` — The canonical rank graph is a class function on all sets (Theorem)
+### 3.240 `thm_set_rank_graph_is_class_function` — The canonical rank graph is a class function on all sets (Theorem)
 
-- **Identifier:** `thm_set_rank_graph_is_class_function` (entry `3.238`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_rank_graph_is_class_function` (entry `3.240`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((SetRankGraph class-function)∧(Dom(SetRankGraph)=V))`
 - **Schema of Types (Unicode):** `((SetRankGraph class-function)∧(Dom(SetRankGraph)=V))`
-- **Proof Term:** `PAlias_prf ("and_elim1") (...)  (7 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("and_elim1") (...)  (7 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws`
-- **Kernel Prf Nodes:** `7 (expanded: 2481031118981)`
+- **Pedestal Prf Nodes:** `7 (expanded: 2481031118981)`
 - **Standalone Certificate:** [proofs/thm_set_rank_graph_is_class_function.html](../MKTD1/theorems/thm_set_rank_graph_is_class_function.html)
 
-### 3.239 `thm_set_rank_is_least_stage` — The rank of a set is the least ordinal whose stage includes the set (Theorem)
+### 3.241 `thm_set_rank_is_least_stage` — The rank of a set is the least ordinal whose stage includes the set (Theorem)
 
-- **Identifier:** `thm_set_rank_is_least_stage` (entry `3.239`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_rank_is_least_stage` (entry `3.241`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)((x set)⟶(((SetRankGraph(x)∈ON)∧(x⊆VStageGraph(SetRankGraph(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(SetRankGraph(x)⊆b)))))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])(([x@Class.Expression] set)⟶(((SetRankGraph([x@Class.Expression])∈ON)∧([x@Class.Expression]⊆VStageGraph(SetRankGraph([x@Class.Expression]))))∧∀([b@Variable]:[Class@Type])((([b@Class.Expression]∈ON)∧([x@Class.Expression]⊆VStageGraph([b@Class.Expression])))⟶(SetRankGraph([x@Class.Expression])⊆[b@Class.Expression])))))`
-- **Proof Term:** `PAlias_prf ("and_elim2") (...)  (7 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("and_elim2") (...)  (7 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws`
-- **Kernel Prf Nodes:** `7 (expanded: 2481031118981)`
+- **Pedestal Prf Nodes:** `7 (expanded: 2481031118981)`
 - **Standalone Certificate:** [proofs/thm_set_rank_is_least_stage.html](../MKTD1/theorems/thm_set_rank_is_least_stage.html)
 
-### 3.240 `thm_set_rank_graph_laws` — The canonical rank graph satisfies the rank laws (Theorem)
+### 3.242 `thm_set_rank_graph_laws` — The canonical rank graph satisfies the rank laws (Theorem)
 
-- **Identifier:** `thm_set_rank_graph_laws` (entry `3.240`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_rank_graph_laws` (entry `3.242`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `SetRankLaws(SetRankGraph,VStageGraph)`
 - **Schema of Types (Unicode):** `SetRankLaws(SetRankGraph,VStageGraph)`
-- **Proof Term:** `PAlias_prf ("use") (...)  (17 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (17 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_pair_set, axm_exponent, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_von_neumann_stage_laws, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
-- **Kernel Prf Nodes:** `17 (expanded: 3148516407625)`
+- **Pedestal Prf Nodes:** `17 (expanded: 3148516407625)`
 - **Standalone Certificate:** [proofs/thm_set_rank_graph_laws.html](../MKTD1/theorems/thm_set_rank_graph_laws.html)
 
-### 3.241 `thm_set_rank_emptyset` — The rank of the empty set is 0 (Theorem)
+### 3.243 `thm_set_rank_emptyset` — The rank of the empty set is 0 (Theorem)
 
-- **Identifier:** `thm_set_rank_emptyset` (entry `3.241`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_rank_emptyset` (entry `3.243`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(SetRankGraph(∅)=∅)`
 - **Schema of Types (Unicode):** `(SetRankGraph(∅)=∅)`
-- **Proof Term:** `PAlias_prf ("eq_trans") (...)  (1152 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("eq_trans") (...)  (1152 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_pair_set, axm_exponent, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_von_neumann_stage_laws, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
-- **Kernel Prf Nodes:** `1152 (expanded: 3148517844823)`
+- **Pedestal Prf Nodes:** `1152 (expanded: 3148517844823)`
 - **Standalone Certificate:** [proofs/thm_set_rank_emptyset.html](../MKTD1/theorems/thm_set_rank_emptyset.html)
 
-### 3.242 `thm_set_rank_singleton` — The rank of a singleton is the successor of the rank of its element (Theorem)
+### 3.244 `thm_set_rank_singleton` — The rank of a singleton is the successor of the rank of its element (Theorem)
 
-- **Identifier:** `thm_set_rank_singleton` (entry `3.242`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_rank_singleton` (entry `3.244`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(y:Class)((y set)⟶(SetRankGraph({y})=(SetRankGraph(y)∪{SetRankGraph(y)}))))`
 - **Schema of Types (Unicode):** `(∀([y@Variable]:[Class@Type])(([y@Class.Expression] set)⟶(SetRankGraph({[y@Class.Expression]})=(SetRankGraph([y@Class.Expression])∪{SetRankGraph([y@Class.Expression])}))))`
-- **Proof Term:** `PForaR_prf (...)  (3336 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3336 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_pair_set, axm_exponent, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_von_neumann_stage_laws, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
-- **Kernel Prf Nodes:** `3336 (expanded: 5629551797321)`
+- **Pedestal Prf Nodes:** `3336 (expanded: 5629551797321)`
 - **Standalone Certificate:** [proofs/thm_set_rank_singleton.html](../MKTD1/theorems/thm_set_rank_singleton.html)
 
-### 3.243 `thm_set_rank_one` — The rank of the singleton of the empty set is 1 (Theorem)
+### 3.245 `thm_set_rank_one` — The rank of the singleton of the empty set is 1 (Theorem)
 
-- **Identifier:** `thm_set_rank_one` (entry `3.243`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_rank_one` (entry `3.245`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(SetRankGraph({∅})=(∅∪{∅}))`
 - **Schema of Types (Unicode):** `(SetRankGraph({∅})=(∅∪{∅}))`
-- **Proof Term:** `PAlias_prf ("rewrite") (...)  (6748 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("rewrite") (...)  (6748 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_pair_set, axm_exponent, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_von_neumann_stage_laws, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
-- **Kernel Prf Nodes:** `6748 (expanded: 8778069672765)`
+- **Pedestal Prf Nodes:** `6748 (expanded: 8778069672765)`
 - **Standalone Certificate:** [proofs/thm_set_rank_one.html](../MKTD1/theorems/thm_set_rank_one.html)
 
-### 3.244 `thm_set_rank_two` — The rank of the singleton of the singleton of the empty set is 2 (Theorem)
+### 3.246 `thm_set_rank_two` — The rank of the singleton of the singleton of the empty set is 2 (Theorem)
 
-- **Identifier:** `thm_set_rank_two` (entry `3.244`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_rank_two` (entry `3.246`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(SetRankGraph({{∅}})=((∅∪{∅})∪{(∅∪{∅})}))`
 - **Schema of Types (Unicode):** `(SetRankGraph({{∅}})=((∅∪{∅})∪{(∅∪{∅})}))`
-- **Proof Term:** `PAlias_prf ("rewrite") (...)  (5613 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("rewrite") (...)  (5613 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_pair_set, axm_exponent, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_von_neumann_stage_laws, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
-- **Kernel Prf Nodes:** `5613 (expanded: 14407621506646)`
+- **Pedestal Prf Nodes:** `5613 (expanded: 14407621506646)`
 - **Standalone Certificate:** [proofs/thm_set_rank_two.html](../MKTD1/theorems/thm_set_rank_two.html)
 
-### 3.245 `thm_class_universe_indexed_union_closed` — Every class-universe is closed under indexed unions (Theorem)
+### 3.247 `thm_class_universe_indexed_union_closed` — Every class-universe is closed under indexed unions (Theorem)
 
-- **Identifier:** `thm_class_universe_indexed_union_closed` (entry `3.245`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_universe_indexed_union_closed` (entry `3.247`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶isIndexedUnionClosed(U)))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶isIndexedUnionClosed([U@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (143448 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (143448 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle`
 - **Definitions Used:** `def_indexed_union_closed, def_tight_class, def_class_universe, def_class_preuniverse, def_subclass, def_is_set, def_unary_union, def_class_eq, def_transitive_class, def_card_less, def_card_less_eq, def_relational_image, def_is_set_valued, def_class_function, def_class_map, def_kuratowski_pair, def_pairful_class, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_universe, def_big_domain, def_universal_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_injective`
-- **Kernel Prf Nodes:** `143448 (expanded: 1440133807)`
+- **Pedestal Prf Nodes:** `143448 (expanded: 1440133807)`
 - **Standalone Certificate:** [proofs/thm_class_universe_indexed_union_closed.html](../MKTD1/theorems/thm_class_universe_indexed_union_closed.html)
 
-### 3.246 `thm_class_universe_eq_von_neumann_stage` — Every class-universe is the stage at its class of ordinals (Theorem)
+### 3.248 `thm_class_universe_eq_von_neumann_stage` — Every class-universe is the stage at its class of ordinals (Theorem)
 
-- **Identifier:** `thm_class_universe_eq_von_neumann_stage` (entry `3.246`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_universe_eq_von_neumann_stage` (entry `3.248`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶(U=VStageGraph((U∩ON)))))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶([U@Class.Expression]=VStageGraph(([U@Class.Expression]∩ON)))))`
-- **Proof Term:** `PForaR_prf (...)  (80 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (80 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_disj_elim, axm_equal_elements, axm_prop_ex_falso, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_verum, axm_regularity, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_set_rank_laws, def_von_neumann_stage_laws, def_maps_into, def_universal_class, def_relational_image, def_set2, def_set1, def_set0, def_inductive_class, def_omega, def_universe, def_pairful_class, def_indexed_union_closed, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph, def_tight_class, def_kuratowski_pair`
-- **Kernel Prf Nodes:** `80 (expanded: 3245815394238)`
+- **Pedestal Prf Nodes:** `80 (expanded: 3245815394238)`
 - **Standalone Certificate:** [proofs/thm_class_universe_eq_von_neumann_stage.html](../MKTD1/theorems/thm_class_universe_eq_von_neumann_stage.html)
 
-### 3.247 `thm_hf_not_class_universe` — The stage at omega is not a class-universe (Theorem)
+### 3.249 `thm_hf_not_class_universe` — The stage at omega is not a class-universe (Theorem)
 
-- **Identifier:** `thm_hf_not_class_universe` (entry `3.247`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_hf_not_class_universe` (entry `3.249`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(¬(VStageGraph(ω) class-universe))`
 - **Schema of Types (Unicode):** `(¬(VStageGraph(ω) class-universe))`
-- **Proof Term:** `PNegR_prf (...)  (51 kernel proof nodes)`
+- **Proof Term:** `PNegR_prf (...)  (51 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_union, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
-- **Kernel Prf Nodes:** `51 (expanded: 95495234389)`
+- **Pedestal Prf Nodes:** `51 (expanded: 95495234389)`
 - **Standalone Certificate:** [proofs/thm_hf_not_class_universe.html](../MKTD1/theorems/thm_hf_not_class_universe.html)
 
-### 3.248 `thm_cardinality_injects` — Every cardinality injects into its class (global choice) (Theorem)
+### 3.250 `thm_cardinality_injects` — Every cardinality injects into its class (global choice) (Theorem)
 
-- **Identifier:** `thm_cardinality_injects` (entry `3.248`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinality_injects` (entry `3.250`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(|X|≼X))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(|[X@Class.Expression]|≼[X@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (129862 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (129862 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `129862 (expanded: 92191224905)`
+- **Pedestal Prf Nodes:** `129862 (expanded: 92191224905)`
 - **Standalone Certificate:** [proofs/thm_cardinality_injects.html](../MKTD1/theorems/thm_cardinality_injects.html)
 
-### 3.249 `thm_universe_injects_into_ordinals` — The universal class injects into the ordinals (global choice) (Theorem)
+### 3.251 `thm_universe_injects_into_ordinals` — The universal class injects into the ordinals (global choice) (Theorem)
 
-- **Identifier:** `thm_universe_injects_into_ordinals` (entry `3.249`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_universe_injects_into_ordinals` (entry `3.251`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(V≼ON)`
 - **Schema of Types (Unicode):** `(V≼ON)`
-- **Proof Term:** `PAlias_prf ("use") (...)  (632002 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (632002 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `632002 (expanded: 100099477081)`
+- **Pedestal Prf Nodes:** `632002 (expanded: 100099477081)`
 - **Standalone Certificate:** [proofs/thm_universe_injects_into_ordinals.html](../MKTD1/theorems/thm_universe_injects_into_ordinals.html)
 
-### 3.250 `thm_card_less_order` — Cardinal order: |A| < |B| exactly when A < B (Theorem)
+### 3.252 `thm_card_less_order` — Cardinal order: |A| < |B| exactly when A < B (Theorem)
 
-- **Identifier:** `thm_card_less_order` (entry `3.250`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_card_less_order` (entry `3.252`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((|X|≺|Y|)⟷(X≺Y)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((|[X@Class.Expression]|≺|[Y@Class.Expression]|)⟷([X@Class.Expression]≺[Y@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (151 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (151 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `151 (expanded: 194379329225)`
+- **Pedestal Prf Nodes:** `151 (expanded: 194379329225)`
 - **Standalone Certificate:** [proofs/thm_card_less_order.html](../MKTD1/theorems/thm_card_less_order.html)
 
-### 3.251 `thm_cardinality_sub_ordinals` — Every cardinality is a class of ordinals (Theorem)
+### 3.253 `thm_cardinality_sub_ordinals` — Every cardinality is a class of ordinals (Theorem)
 
-- **Identifier:** `thm_cardinality_sub_ordinals` (entry `3.251`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinality_sub_ordinals` (entry `3.253`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(|X|⊆ON))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(|[X@Class.Expression]|⊆ON))`
-- **Proof Term:** `PForaR_prf (...)  (536 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (536 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_binary_intersection, def_class_eq, def_cardinality`
-- **Kernel Prf Nodes:** `536 (expanded: 964)`
+- **Pedestal Prf Nodes:** `536 (expanded: 964)`
 - **Standalone Certificate:** [proofs/thm_cardinality_sub_ordinals.html](../MKTD1/theorems/thm_cardinality_sub_ordinals.html)
 
-### 3.252 `thm_class_le_iff_cardinality_sub` — X injects into Y exactly when |X| is a subclass of |Y| (Theorem)
+### 3.254 `thm_class_le_iff_cardinality_sub` — X injects into Y exactly when |X| is a subclass of |Y| (Theorem)
 
-- **Identifier:** `thm_class_le_iff_cardinality_sub` (entry `3.252`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_le_iff_cardinality_sub` (entry `3.254`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X≼Y)⟷(|X|⊆|Y|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]≼[Y@Class.Expression])⟷(|[X@Class.Expression]|⊆|[Y@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (191 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (191 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `191 (expanded: 194379329145)`
+- **Pedestal Prf Nodes:** `191 (expanded: 194379329145)`
 - **Standalone Certificate:** [proofs/thm_class_le_iff_cardinality_sub.html](../MKTD1/theorems/thm_class_le_iff_cardinality_sub.html)
 
-### 3.253 `thm_cantor_bernstein` — Cantor-Bernstein for classes: mutual injections give equal cardinalities (Theorem)
+### 3.255 `thm_cantor_bernstein` — Cantor-Bernstein for classes: mutual injections give equal cardinalities (Theorem)
 
-- **Identifier:** `thm_cantor_bernstein` (entry `3.253`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cantor_bernstein` (entry `3.255`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X≼Y)⟶((Y≼X)⟶(|X|=|Y|))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]≼[Y@Class.Expression])⟶(([Y@Class.Expression]≼[X@Class.Expression])⟶(|[X@Class.Expression]|=|[Y@Class.Expression]|))))`
-- **Proof Term:** `PForaR_prf (...)  (103 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (103 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `103 (expanded: 320022503)`
+- **Pedestal Prf Nodes:** `103 (expanded: 320022503)`
 - **Standalone Certificate:** [proofs/thm_cantor_bernstein.html](../MKTD1/theorems/thm_cantor_bernstein.html)
 
-### 3.254 `thm_cardinality_eq_iff` — |X| = |Y| exactly when X and Y inject into each other (Theorem)
+### 3.256 `thm_cardinality_eq_iff` — |X| = |Y| exactly when X and Y inject into each other (Theorem)
 
-- **Identifier:** `thm_cardinality_eq_iff` (entry `3.254`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinality_eq_iff` (entry `3.256`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((|X|=|Y|)⟷((X≼Y)∧(Y≼X))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((|[X@Class.Expression]|=|[Y@Class.Expression]|)⟷(([X@Class.Expression]≼[Y@Class.Expression])∧([Y@Class.Expression]≼[X@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (211 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (211 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `211 (expanded: 389078681001)`
+- **Pedestal Prf Nodes:** `211 (expanded: 389078681001)`
 - **Standalone Certificate:** [proofs/thm_cardinality_eq_iff.html](../MKTD1/theorems/thm_cardinality_eq_iff.html)
 
-### 3.255 `thm_cardinality_idempotent` — The cardinality of |X| is |X| (Theorem)
+### 3.257 `thm_cardinality_idempotent` — The cardinality of |X| is |X| (Theorem)
 
-- **Identifier:** `thm_cardinality_idempotent` (entry `3.255`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinality_idempotent` (entry `3.257`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(||X||=|X|))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(||[X@Class.Expression]||=|[X@Class.Expression]|))`
-- **Proof Term:** `PForaR_prf (...)  (64 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (64 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_card_less, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `64 (expanded: 194059328920)`
+- **Pedestal Prf Nodes:** `64 (expanded: 194059328920)`
 - **Standalone Certificate:** [proofs/thm_cardinality_idempotent.html](../MKTD1/theorems/thm_cardinality_idempotent.html)
 
-### 3.256 `thm_cardinal_iff_own_cardinality` — C is a cardinal exactly when |C| = C (Theorem)
+### 3.258 `thm_cardinal_iff_own_cardinality` — C is a cardinal exactly when |C| = C (Theorem)
 
-- **Identifier:** `thm_cardinal_iff_own_cardinality` (entry `3.256`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinal_iff_own_cardinality` (entry `3.258`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(isCard(X)⟷(|X|=X)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(isCard([X@Class.Expression])⟷(|[X@Class.Expression]|=[X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (3061 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3061 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_cardinal, def_subclass, def_class_eq, def_cardinality, def_is_set, def_card_less_eq, def_class_map, def_relational_image, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_unary_intersection, def_binary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_card_less, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `3061 (expanded: 194064996006)`
+- **Pedestal Prf Nodes:** `3061 (expanded: 194064996006)`
 - **Standalone Certificate:** [proofs/thm_cardinal_iff_own_cardinality.html](../MKTD1/theorems/thm_cardinal_iff_own_cardinality.html)
 
-### 3.257 `thm_cardinality_is_cardinal` — Every cardinality is a cardinal (Theorem)
+### 3.259 `thm_cardinality_is_cardinal` — Every cardinality is a cardinal (Theorem)
 
-- **Identifier:** `thm_cardinality_is_cardinal` (entry `3.257`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinality_is_cardinal` (entry `3.259`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)isCard(|X|))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])isCard(|[X@Class.Expression]|))`
-- **Proof Term:** `PForaR_prf (...)  (46 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (46 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_cardinal, def_subclass, def_class_eq, def_cardinality, def_is_set, def_card_less_eq, def_class_map, def_relational_image, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_unary_intersection, def_binary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_card_less, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `46 (expanded: 388124324970)`
+- **Pedestal Prf Nodes:** `46 (expanded: 388124324970)`
 - **Standalone Certificate:** [proofs/thm_cardinality_is_cardinal.html](../MKTD1/theorems/thm_cardinality_is_cardinal.html)
 
-### 3.258 `thm_set_cardinality_in_on` — The cardinality of a set is an ordinal in ON (Theorem)
+### 3.260 `thm_set_cardinality_in_on` — The cardinality of a set is an ordinal in ON (Theorem)
 
-- **Identifier:** `thm_set_cardinality_in_on` (entry `3.258`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_cardinality_in_on` (entry `3.260`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X set)⟶(|X|∈ON)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(|[X@Class.Expression]|∈ON)))`
-- **Proof Term:** `PForaR_prf (...)  (33 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (33 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_transitive_class, def_class_of_ordinals, def_ordinal_class, def_universal_class, def_power_class, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `33 (expanded: 645741302)`
+- **Pedestal Prf Nodes:** `33 (expanded: 645741302)`
 - **Standalone Certificate:** [proofs/thm_set_cardinality_in_on.html](../MKTD1/theorems/thm_set_cardinality_in_on.html)
 
-### 3.259 `thm_class_size_comparable` — Any two classes are comparable in size (global choice) (Theorem)
+### 3.261 `thm_class_size_comparable` — Any two classes are comparable in size (global choice) (Theorem)
 
-- **Identifier:** `thm_class_size_comparable` (entry `3.259`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_size_comparable` (entry `3.261`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X≼Y)∨(Y≼X)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]≼[Y@Class.Expression])∨([Y@Class.Expression]≼[X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (135 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (135 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `135 (expanded: 392307354275)`
+- **Pedestal Prf Nodes:** `135 (expanded: 392307354275)`
 - **Standalone Certificate:** [proofs/thm_class_size_comparable.html](../MKTD1/theorems/thm_class_size_comparable.html)
 
-### 3.260 `thm_class_less_iff_cardinality_member` — X < Y exactly when |X| is a member of |Y| (Theorem)
+### 3.262 `thm_class_less_iff_cardinality_member` — X < Y exactly when |X| is a member of |Y| (Theorem)
 
-- **Identifier:** `thm_class_less_iff_cardinality_member` (entry `3.260`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_less_iff_cardinality_member` (entry `3.262`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X≺Y)⟷(|X|∈|Y|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]≺[Y@Class.Expression])⟷(|[X@Class.Expression]|∈|[Y@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (1152 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1152 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `1152 (expanded: 781066013500)`
+- **Pedestal Prf Nodes:** `1152 (expanded: 781066013500)`
 - **Standalone Certificate:** [proofs/thm_class_less_iff_cardinality_member.html](../MKTD1/theorems/thm_class_less_iff_cardinality_member.html)
 
-### 3.261 `thm_smaller_class_is_set` — A class smaller than some class is a set (Theorem)
+### 3.263 `thm_smaller_class_is_set` — A class smaller than some class is a set (Theorem)
 
-- **Identifier:** `thm_smaller_class_is_set` (entry `3.261`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_smaller_class_is_set` (entry `3.263`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X≺Y)⟶(X set)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]≺[Y@Class.Expression])⟶([X@Class.Expression] set)))`
-- **Proof Term:** `PForaR_prf (...)  (312 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (312 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `312 (expanded: 194862186516)`
+- **Pedestal Prf Nodes:** `312 (expanded: 194862186516)`
 - **Standalone Certificate:** [proofs/thm_smaller_class_is_set.html](../MKTD1/theorems/thm_smaller_class_is_set.html)
 
-### 3.262 `thm_cardinal_induction` — Induction on cardinals (Theorem)
+### 3.264 `thm_cardinal_induction` — Induction on cardinals (Theorem)
 
-- **Identifier:** `thm_cardinal_induction` (entry `3.262`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinal_induction` (entry `3.264`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(P:Class)((∀(k∈ON)(isCard(k)⟶((∀(m∈k)(isCard(m)⟶(m∈P)))⟶(k∈P))))⟶∀(k∈ON)(isCard(k)⟶(k∈P))))`
 - **Schema of Types (Unicode):** `(∀([P@Variable]:[Class@Type])((∀(k∈ON)(isCard([k@Class.Expression])⟶((∀(m∈[k@Class.Expression])(isCard([m@Class.Expression])⟶([m@Class.Expression]∈[P@Class.Expression])))⟶([k@Class.Expression]∈[P@Class.Expression]))))⟶∀(k∈ON)(isCard([k@Class.Expression])⟶([k@Class.Expression]∈[P@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (2478 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2478 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class`
-- **Kernel Prf Nodes:** `2478 (expanded: 6497)`
+- **Pedestal Prf Nodes:** `2478 (expanded: 6497)`
 - **Standalone Certificate:** [proofs/thm_cardinal_induction.html](../MKTD1/theorems/thm_cardinal_induction.html)
 
-### 3.263 `thm_induction_on_set_size` — Induction on the size of sets (Theorem)
+### 3.265 `thm_induction_on_set_size` — Induction on the size of sets (Theorem)
 
-- **Identifier:** `thm_induction_on_set_size` (entry `3.263`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_induction_on_set_size` (entry `3.265`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(P:Class)((∀(X:Class)((X set)⟶((∀(Y:Class)((Y set)⟶((Y≺X)⟶(Y∈P))))⟶(X∈P))))⟶∀(X:Class)((X set)⟶(X∈P))))`
 - **Schema of Types (Unicode):** `(∀([P@Variable]:[Class@Type])((∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶((∀([Y@Variable]:[Class@Type])(([Y@Class.Expression] set)⟶(([Y@Class.Expression]≺[X@Class.Expression])⟶([Y@Class.Expression]∈[P@Class.Expression]))))⟶([X@Class.Expression]∈[P@Class.Expression]))))⟶∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶([X@Class.Expression]∈[P@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (2505 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2505 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `2505 (expanded: 781711761292)`
+- **Pedestal Prf Nodes:** `2505 (expanded: 781711761292)`
 - **Standalone Certificate:** [proofs/thm_induction_on_set_size.html](../MKTD1/theorems/thm_induction_on_set_size.html)
 
-### 3.264 `thm_least_size_member` — Every nonempty class has a member of least size (Theorem)
+### 3.266 `thm_least_size_member` — Every nonempty class has a member of least size (Theorem)
 
-- **Identifier:** `thm_least_size_member` (entry `3.264`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_least_size_member` (entry `3.266`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(P:Class)((∃(X:Class)(X∈P))⟶∃(X∈P)(∀(Y∈P)(X≼Y))))`
 - **Schema of Types (Unicode):** `(∀([P@Variable]:[Class@Type])((∃([X@Variable]:[Class@Type])([X@Class.Expression]∈[P@Class.Expression]))⟶∃(X∈[P@Class.Expression])(∀(Y∈[P@Class.Expression])([X@Class.Expression]≼[Y@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (1695 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1695 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `1695 (expanded: 197608059716)`
+- **Pedestal Prf Nodes:** `1695 (expanded: 197608059716)`
 - **Standalone Certificate:** [proofs/thm_least_size_member.html](../MKTD1/theorems/thm_least_size_member.html)
 
-### 3.265 `thm_cantor_no_injection` — Cantor: the power class of a set X does not inject into X (Theorem)
+### 3.267 `thm_cantor_no_injection` — Cantor: the power class of a set X does not inject into X (Theorem)
 
-- **Identifier:** `thm_cantor_no_injection` (entry `3.265`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cantor_no_injection` (entry `3.267`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X set)⟶¬(𝒫(X)≼X)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶¬(𝒫([X@Class.Expression])≼[X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (13763 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (13763 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_equal_elements, axm_prop_neg_elim`
 - **Definitions Used:** `def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_power_class, def_relational_image, def_is_set_valued, def_class_function`
-- **Kernel Prf Nodes:** `13763 (expanded: 20625)`
+- **Pedestal Prf Nodes:** `13763 (expanded: 20625)`
 - **Standalone Certificate:** [proofs/thm_cantor_no_injection.html](../MKTD1/theorems/thm_cantor_no_injection.html)
 
-### 3.266 `thm_cantor` — Cantor for classes: X < P(X) exactly when X is a set (Theorem)
+### 3.268 `thm_cantor` — Cantor for classes: X < P(X) exactly when X is a set (Theorem)
 
-- **Identifier:** `thm_cantor` (entry `3.266`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cantor` (entry `3.268`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X≺𝒫(X))⟷(X set)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression]≺𝒫([X@Class.Expression]))⟷([X@Class.Expression] set)))`
-- **Proof Term:** `PForaR_prf (...)  (85 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (85 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_power_class, def_relational_image, def_is_set_valued, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `85 (expanded: 194862207224)`
+- **Pedestal Prf Nodes:** `85 (expanded: 194862207224)`
 - **Standalone Certificate:** [proofs/thm_cantor.html](../MKTD1/theorems/thm_cantor.html)
 
-### 3.267 `thm_class_injects_into_power_class` — Every class injects into its power class (Theorem)
+### 3.269 `thm_class_injects_into_power_class` — Every class injects into its power class (Theorem)
 
-- **Identifier:** `thm_class_injects_into_power_class` (entry `3.267`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_injects_into_power_class` (entry `3.269`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)(X≼𝒫(X)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])([X@Class.Expression]≼𝒫([X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (32923 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (32923 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `32923 (expanded: 160009029)`
+- **Pedestal Prf Nodes:** `32923 (expanded: 160009029)`
 - **Standalone Certificate:** [proofs/thm_class_injects_into_power_class.html](../MKTD1/theorems/thm_class_injects_into_power_class.html)
 
-### 3.268 `thm_proper_classes_same_cardinality` — All proper classes have the same cardinality (Theorem)
+### 3.270 `thm_proper_classes_same_cardinality` — All proper classes have the same cardinality (Theorem)
 
-- **Identifier:** `thm_proper_classes_same_cardinality` (entry `3.268`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_proper_classes_same_cardinality` (entry `3.270`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X proper)⟶((Y proper)⟶(|X|=|Y|))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression] proper)⟶(([Y@Class.Expression] proper)⟶(|[X@Class.Expression]|=|[Y@Class.Expression]|))))`
-- **Proof Term:** `PForaR_prf (...)  (539 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (539 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_binary_intersection, def_cardinality, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `539 (expanded: 965713161)`
+- **Pedestal Prf Nodes:** `539 (expanded: 965713161)`
 - **Standalone Certificate:** [proofs/thm_proper_classes_same_cardinality.html](../MKTD1/theorems/thm_proper_classes_same_cardinality.html)
 
-### 3.269 `thm_proper_power_class_same_cardinality` — A proper class has the cardinality of its power class (Theorem)
+### 3.271 `thm_proper_power_class_same_cardinality` — A proper class has the cardinality of its power class (Theorem)
 
-- **Identifier:** `thm_proper_power_class_same_cardinality` (entry `3.269`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_proper_power_class_same_cardinality` (entry `3.271`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X proper)⟶(|𝒫(X)|=|X|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] proper)⟶(|𝒫([X@Class.Expression])|=|[X@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (627 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (627 pedestal proof nodes)`
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_binary_intersection, def_cardinality, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `627 (expanded: 1285734259)`
+- **Pedestal Prf Nodes:** `627 (expanded: 1285734259)`
 - **Standalone Certificate:** [proofs/thm_proper_power_class_same_cardinality.html](../MKTD1/theorems/thm_proper_power_class_same_cardinality.html)
 
-### 3.270 `thm_no_largest_set_size` — For every set there is a strictly larger set (Theorem)
+### 3.272 `thm_no_largest_set_size` — For every set there is a strictly larger set (Theorem)
 
-- **Identifier:** `thm_no_largest_set_size` (entry `3.270`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_no_largest_set_size` (entry `3.272`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X set)⟶∃(Y:Class)((Y set)∧(X≺Y))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶∃([Y@Variable]:[Class@Type])(([Y@Class.Expression] set)∧([X@Class.Expression]≺[Y@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (56 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (56 pedestal proof nodes)`
 - **Axioms Used:** `axm_tarski_universes, axm_heredity, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_neg_elim, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_powerful_class, def_card_less, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_power_class, def_relational_image, def_is_set_valued, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_big_domain, def_universal_class, def_pairful_class, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `56 (expanded: 194862207599)`
+- **Pedestal Prf Nodes:** `56 (expanded: 194862207599)`
 - **Standalone Certificate:** [proofs/thm_no_largest_set_size.html](../MKTD1/theorems/thm_no_largest_set_size.html)
 
-### 3.271 `thm_set_cardinals_proper` — The class of the cardinals that are sets is proper (Theorem)
+### 3.273 `thm_set_cardinals_proper` — The class of the cardinals that are sets is proper (Theorem)
 
-- **Identifier:** `thm_set_cardinals_proper` (entry `3.271`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_cardinals_proper` (entry `3.273`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `({k|(k∈ON)∧isCard(k)} proper)`
 - **Schema of Types (Unicode):** `({[k@Class.Expression]|([k@Class.Expression]∈ON)∧isCard([k@Class.Expression])} proper)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (829 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (829 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_tarski_universes, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_proper_class, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_power_class, def_relational_image, def_is_set_valued, def_class_function, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_big_domain, def_universal_class, def_pairful_class, def_flat_values, def_value_at_arg, def_pure_graph, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_powerful_class, def_is_cardinal`
-- **Kernel Prf Nodes:** `829 (expanded: 491283919946)`
+- **Pedestal Prf Nodes:** `829 (expanded: 491283919946)`
 - **Standalone Certificate:** [proofs/thm_set_cardinals_proper.html](../MKTD1/theorems/thm_set_cardinals_proper.html)
 
-### 3.272 `thm_power_class_monotone` — Power classes preserve the order of sizes (Theorem)
+### 3.274 `thm_power_class_monotone` — Power classes preserve the order of sizes (Theorem)
 
-- **Identifier:** `thm_power_class_monotone` (entry `3.272`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_power_class_monotone` (entry `3.274`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X≼Y)⟶(𝒫(X)≼𝒫(Y))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]≼[Y@Class.Expression])⟶(𝒫([X@Class.Expression])≼𝒫([Y@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (74330 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (74330 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection`
-- **Kernel Prf Nodes:** `74330 (expanded: 320024348)`
+- **Pedestal Prf Nodes:** `74330 (expanded: 320024348)`
 - **Standalone Certificate:** [proofs/thm_power_class_monotone.html](../MKTD1/theorems/thm_power_class_monotone.html)
 
-### 3.273 `thm_power_class_cardinality_cong` — Power classes preserve equality of cardinalities (Theorem)
+### 3.275 `thm_power_class_cardinality_cong` — Power classes preserve equality of cardinalities (Theorem)
 
-- **Identifier:** `thm_power_class_cardinality_cong` (entry `3.273`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_power_class_cardinality_cong` (entry `3.275`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((|X|=|Y|)⟶(|𝒫(X)|=|𝒫(Y)|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((|[X@Class.Expression]|=|[Y@Class.Expression]|)⟶(|𝒫([X@Class.Expression])|=|𝒫([Y@Class.Expression])|)))`
-- **Proof Term:** `PForaR_prf (...)  (198 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (198 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `198 (expanded: 1167876091892)`
+- **Pedestal Prf Nodes:** `198 (expanded: 1167876091892)`
 - **Standalone Certificate:** [proofs/thm_power_class_cardinality_cong.html](../MKTD1/theorems/thm_power_class_cardinality_cong.html)
 
-### 3.277 `thm_successor_cardinal_ordinal` — The successor cardinal is an ordinal class (Theorem)
+### 3.279 `thm_successor_cardinal_ordinal` — The successor cardinal is an ordinal class (Theorem)
 
-- **Identifier:** `thm_successor_cardinal_ordinal` (entry `3.277`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_cardinal_ordinal` (entry `3.279`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)isOrdClass(SuccCard(X)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])isOrdClass(SuccCard([X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (3664 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3664 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_ordinal_class, def_transitive_class, def_subclass, def_is_set, def_successor_cardinal, def_class_eq, def_class_of_ordinals, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `3664 (expanded: 320011462)`
+- **Pedestal Prf Nodes:** `3664 (expanded: 320011462)`
 - **Standalone Certificate:** [proofs/thm_successor_cardinal_ordinal.html](../MKTD1/theorems/thm_successor_cardinal_ordinal.html)
 
-### 3.278 `thm_successor_cardinal_set` — Hartogs: the ordinals that inject into a set form a set (Theorem)
+### 3.280 `thm_successor_cardinal_set` — Hartogs: the ordinals that inject into a set form a set (Theorem)
 
-- **Identifier:** `thm_successor_cardinal_set` (entry `3.278`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_cardinal_set` (entry `3.280`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X set)⟶(SuccCard(X) set)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(SuccCard([X@Class.Expression]) set)))`
-- **Proof Term:** `PForaR_prf (...)  (2090 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2090 pedestal proof nodes)`
 - **Axioms Used:** `axm_heredity, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_subclass, def_is_set, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class`
-- **Kernel Prf Nodes:** `2090 (expanded: 3543048986)`
+- **Pedestal Prf Nodes:** `2090 (expanded: 3543048986)`
 - **Standalone Certificate:** [proofs/thm_successor_cardinal_set.html](../MKTD1/theorems/thm_successor_cardinal_set.html)
 
-### 3.279 `thm_successor_cardinal_in_on` — The successor cardinal of a set is an ordinal in ON (Theorem)
+### 3.281 `thm_successor_cardinal_in_on` — The successor cardinal of a set is an ordinal in ON (Theorem)
 
-- **Identifier:** `thm_successor_cardinal_in_on` (entry `3.279`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_cardinal_in_on` (entry `3.281`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X set)⟶(SuccCard(X)∈ON)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(SuccCard([X@Class.Expression])∈ON)))`
-- **Proof Term:** `PForaR_prf (...)  (177 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (177 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class`
-- **Kernel Prf Nodes:** `177 (expanded: 3863060730)`
+- **Pedestal Prf Nodes:** `177 (expanded: 3863060730)`
 - **Standalone Certificate:** [proofs/thm_successor_cardinal_in_on.html](../MKTD1/theorems/thm_successor_cardinal_in_on.html)
 
-### 3.280 `thm_successor_cardinal_is_cardinal` — The successor cardinal is a cardinal (Theorem)
+### 3.282 `thm_successor_cardinal_is_cardinal` — The successor cardinal is a cardinal (Theorem)
 
-- **Identifier:** `thm_successor_cardinal_is_cardinal` (entry `3.280`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_cardinal_is_cardinal` (entry `3.282`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)isCard(SuccCard(X)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])isCard(SuccCard([X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (3330 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3330 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_cardinal, def_subclass, def_class_eq, def_cardinality, def_is_set, def_card_less_eq, def_class_map, def_relational_image, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_unary_intersection, def_binary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_card_less, def_family_equality_over, def_family_equality, def_is_singleton, def_successor_cardinal, def_powerful_class`
-- **Kernel Prf Nodes:** `3330 (expanded: 510905620132)`
+- **Pedestal Prf Nodes:** `3330 (expanded: 510905620132)`
 - **Standalone Certificate:** [proofs/thm_successor_cardinal_is_cardinal.html](../MKTD1/theorems/thm_successor_cardinal_is_cardinal.html)
 
-### 3.281 `thm_successor_cardinal_of_proper_class` — The successor cardinal of a proper class is ON (Theorem)
+### 3.283 `thm_successor_cardinal_of_proper_class` — The successor cardinal of a proper class is ON (Theorem)
 
-- **Identifier:** `thm_successor_cardinal_of_proper_class` (entry `3.281`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_cardinal_of_proper_class` (entry `3.283`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X proper)⟶(SuccCard(X)=ON)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] proper)⟶(SuccCard([X@Class.Expression])=ON)))`
-- **Proof Term:** `PForaR_prf (...)  (1544 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1544 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_successor_cardinal, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_card_less, def_binary_intersection, def_cardinality, def_unary_intersection, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `1544 (expanded: 92994089449)`
+- **Pedestal Prf Nodes:** `1544 (expanded: 92994089449)`
 - **Standalone Certificate:** [proofs/thm_successor_cardinal_of_proper_class.html](../MKTD1/theorems/thm_successor_cardinal_of_proper_class.html)
 
-### 3.282 `thm_set_less_than_successor_cardinal` — Every set is smaller than its successor cardinal (Theorem)
+### 3.284 `thm_set_less_than_successor_cardinal` — Every set is smaller than its successor cardinal (Theorem)
 
-- **Identifier:** `thm_set_less_than_successor_cardinal` (entry `3.282`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set_less_than_successor_cardinal` (entry `3.284`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((X set)⟶(X≺SuccCard(X))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])(([X@Class.Expression] set)⟶([X@Class.Expression]≺SuccCard([X@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (480 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (480 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_successor_cardinal, def_class_of_ordinals, def_transitive_class, def_binary_intersection, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class`
-- **Kernel Prf Nodes:** `480 (expanded: 7726123841)`
+- **Pedestal Prf Nodes:** `480 (expanded: 7726123841)`
 - **Standalone Certificate:** [proofs/thm_set_less_than_successor_cardinal.html](../MKTD1/theorems/thm_set_less_than_successor_cardinal.html)
 
-### 3.283 `thm_successor_cardinal_least` — The successor cardinal of X injects into every class larger than X (Theorem)
+### 3.285 `thm_successor_cardinal_least` — The successor cardinal of X injects into every class larger than X (Theorem)
 
-- **Identifier:** `thm_successor_cardinal_least` (entry `3.283`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_cardinal_least` (entry `3.285`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X≺Y)⟶(SuccCard(X)≼Y)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression]≺[Y@Class.Expression])⟶(SuccCard([X@Class.Expression])≼[Y@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (2716 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2716 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `2716 (expanded: 95891352916)`
+- **Pedestal Prf Nodes:** `2716 (expanded: 95891352916)`
 - **Standalone Certificate:** [proofs/thm_successor_cardinal_least.html](../MKTD1/theorems/thm_successor_cardinal_least.html)
 
-### 3.284 `thm_less_iff_successor_cardinal_le` — For a set X: X < Y exactly when SuccCard(X) injects into Y (Theorem)
+### 3.286 `thm_less_iff_successor_cardinal_le` — For a set X: X < Y exactly when SuccCard(X) injects into Y (Theorem)
 
-- **Identifier:** `thm_less_iff_successor_cardinal_le` (entry `3.284`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_less_iff_successor_cardinal_le` (entry `3.286`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X set)⟶((X≺Y)⟷(SuccCard(X)≼Y))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(([X@Class.Expression]≺[Y@Class.Expression])⟷(SuccCard([X@Class.Expression])≼[Y@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (176 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (176 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_successor_cardinal, def_class_of_ordinals, def_transitive_class, def_binary_intersection, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `176 (expanded: 103777482659)`
+- **Pedestal Prf Nodes:** `176 (expanded: 103777482659)`
 - **Standalone Certificate:** [proofs/thm_less_iff_successor_cardinal_le.html](../MKTD1/theorems/thm_less_iff_successor_cardinal_le.html)
 
-### 3.285 `thm_less_successor_cardinal_iff` — For a set X: Y < SuccCard(X) exactly when Y injects into X (Theorem)
+### 3.287 `thm_less_successor_cardinal_iff` — For a set X: Y < SuccCard(X) exactly when Y injects into X (Theorem)
 
-- **Identifier:** `thm_less_successor_cardinal_iff` (entry `3.285`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_less_successor_cardinal_iff` (entry `3.287`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((X set)⟶((Y≺SuccCard(X))⟷(Y≼X))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(([Y@Class.Expression]≺SuccCard([X@Class.Expression]))⟷([Y@Class.Expression]≼[X@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (275 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (275 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_successor_cardinal, def_class_of_ordinals, def_transitive_class, def_binary_intersection, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `275 (expanded: 103777482758)`
+- **Pedestal Prf Nodes:** `275 (expanded: 103777482758)`
 - **Standalone Certificate:** [proofs/thm_less_successor_cardinal_iff.html](../MKTD1/theorems/thm_less_successor_cardinal_iff.html)
 
-### 3.287 `thm_pair_in_class_product` — (a, b) is in A x B exactly when a is in A and b is in B (Theorem)
+### 3.289 `thm_pair_in_class_product` — (a, b) is in A x B exactly when a is in A and b is in B (Theorem)
 
-- **Identifier:** `thm_pair_in_class_product` (entry `3.287`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_pair_in_class_product` (entry `3.289`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(a:Class)∀(b:Class)(((a,b)∈ClassProduct(A,B))⟷((a∈A)∧(b∈B))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression],[b@Class.Expression])∈ClassProduct([A@Class.Expression],[B@Class.Expression]))⟷(([a@Class.Expression]∈[A@Class.Expression])∧([b@Class.Expression]∈[B@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (1604 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1604 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_class_product, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class`
-- **Kernel Prf Nodes:** `1604 (expanded: 6372262)`
+- **Pedestal Prf Nodes:** `1604 (expanded: 6372262)`
 - **Standalone Certificate:** [proofs/thm_pair_in_class_product.html](../MKTD1/theorems/thm_pair_in_class_product.html)
 
-### 3.288 `thm_class_product_set` — The product of two sets is a set (Theorem)
+### 3.290 `thm_class_product_set` — The product of two sets is a set (Theorem)
 
-- **Identifier:** `thm_class_product_set` (entry `3.288`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_set` (entry `3.290`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A set)⟶((B set)⟶(ClassProduct(A,B) set))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression] set)⟶(([B@Class.Expression] set)⟶(ClassProduct([A@Class.Expression],[B@Class.Expression]) set))))`
-- **Proof Term:** `PForaR_prf (...)  (70916 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (70916 pedestal proof nodes)`
 - **Axioms Used:** `axm_heredity, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_is_set, def_unary_union, def_class_eq, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `70916 (expanded: 341917297)`
+- **Pedestal Prf Nodes:** `70916 (expanded: 341917297)`
 - **Standalone Certificate:** [proofs/thm_class_product_set.html](../MKTD1/theorems/thm_class_product_set.html)
 
-### 3.289 `thm_class_product_monotone` — Products preserve the order of sizes (Theorem)
+### 3.291 `thm_class_product_monotone` — Products preserve the order of sizes (Theorem)
 
-- **Identifier:** `thm_class_product_monotone` (entry `3.289`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_monotone` (entry `3.291`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)∀(D:Class)((A≼C)⟶((B≼D)⟶(ClassProduct(A,B)≼ClassProduct(C,D)))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([A@Class.Expression]≼[C@Class.Expression])⟶(([B@Class.Expression]≼[D@Class.Expression])⟶(ClassProduct([A@Class.Expression],[B@Class.Expression])≼ClassProduct([C@Class.Expression],[D@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (39686 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (39686 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `39686 (expanded: 245416406)`
+- **Pedestal Prf Nodes:** `39686 (expanded: 245416406)`
 - **Standalone Certificate:** [proofs/thm_class_product_monotone.html](../MKTD1/theorems/thm_class_product_monotone.html)
 
-### 3.290 `thm_class_product_cardinality_cong` — Multiplication is well defined on cardinalities (Theorem)
+### 3.292 `thm_class_product_cardinality_cong` — Multiplication is well defined on cardinalities (Theorem)
 
-- **Identifier:** `thm_class_product_cardinality_cong` (entry `3.290`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_cardinality_cong` (entry `3.292`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)∀(D:Class)((|A|=|C|)⟶((|B|=|D|)⟶(|ClassProduct(A,B)|=|ClassProduct(C,D)|))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])((|[A@Class.Expression]|=|[C@Class.Expression]|)⟶((|[B@Class.Expression]|=|[D@Class.Expression]|)⟶(|ClassProduct([A@Class.Expression],[B@Class.Expression])|=|ClassProduct([C@Class.Expression],[D@Class.Expression])|))))`
-- **Proof Term:** `PForaR_prf (...)  (348 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (348 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `348 (expanded: 1557125579660)`
+- **Pedestal Prf Nodes:** `348 (expanded: 1557125579660)`
 - **Standalone Certificate:** [proofs/thm_class_product_cardinality_cong.html](../MKTD1/theorems/thm_class_product_cardinality_cong.html)
 
-### 3.291 `thm_class_product_commutative` — Multiplication of cardinalities is commutative (Theorem)
+### 3.293 `thm_class_product_commutative` — Multiplication of cardinalities is commutative (Theorem)
 
-- **Identifier:** `thm_class_product_commutative` (entry `3.291`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_commutative` (entry `3.293`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(|ClassProduct(A,B)|=|ClassProduct(B,A)|))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(|ClassProduct([A@Class.Expression],[B@Class.Expression])|=|ClassProduct([B@Class.Expression],[A@Class.Expression])|))`
-- **Proof Term:** `PForaR_prf (...)  (93 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (93 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `93 (expanded: 723277633)`
+- **Pedestal Prf Nodes:** `93 (expanded: 723277633)`
 - **Standalone Certificate:** [proofs/thm_class_product_commutative.html](../MKTD1/theorems/thm_class_product_commutative.html)
 
-### 3.292 `thm_class_product_associative` — Multiplication of cardinalities is associative (Theorem)
+### 3.294 `thm_class_product_associative` — Multiplication of cardinalities is associative (Theorem)
 
-- **Identifier:** `thm_class_product_associative` (entry `3.292`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_associative` (entry `3.294`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)(|ClassProduct(ClassProduct(A,B),C)|=|ClassProduct(A,ClassProduct(B,C))|))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])(|ClassProduct(ClassProduct([A@Class.Expression],[B@Class.Expression]),[C@Class.Expression])|=|ClassProduct([A@Class.Expression],ClassProduct([B@Class.Expression],[C@Class.Expression]))|))`
-- **Proof Term:** `PForaR_prf (...)  (393 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (393 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `393 (expanded: 2368420032)`
+- **Pedestal Prf Nodes:** `393 (expanded: 2368420032)`
 - **Standalone Certificate:** [proofs/thm_class_product_associative.html](../MKTD1/theorems/thm_class_product_associative.html)
 
-### 3.293 `thm_class_injects_into_product` — A injects into its product with a nonempty class (Theorem)
+### 3.295 `thm_class_injects_into_product` — A injects into its product with a nonempty class (Theorem)
 
-- **Identifier:** `thm_class_injects_into_product` (entry `3.293`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_injects_into_product` (entry `3.295`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((∃(b:Class)(b∈B))⟶(A≼ClassProduct(A,B))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((∃([b@Variable]:[Class@Type])([b@Class.Expression]∈[B@Class.Expression]))⟶([A@Class.Expression]≼ClassProduct([A@Class.Expression],[B@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (31179 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (31179 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product`
-- **Kernel Prf Nodes:** `31179 (expanded: 169054768)`
+- **Pedestal Prf Nodes:** `31179 (expanded: 169054768)`
 - **Standalone Certificate:** [proofs/thm_class_injects_into_product.html](../MKTD1/theorems/thm_class_injects_into_product.html)
 
-### 3.294 `thm_class_product_singleton` — One is neutral for multiplication of cardinalities (Theorem)
+### 3.296 `thm_class_product_singleton` — One is neutral for multiplication of cardinalities (Theorem)
 
-- **Identifier:** `thm_class_product_singleton` (entry `3.294`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_singleton` (entry `3.296`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(b:Class)((b set)⟶(|ClassProduct(A,{b})|=|A|)))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(([b@Class.Expression] set)⟶(|ClassProduct([A@Class.Expression],{[b@Class.Expression]})|=|[A@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (69972 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (69972 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `69972 (expanded: 686267731)`
+- **Pedestal Prf Nodes:** `69972 (expanded: 686267731)`
 - **Standalone Certificate:** [proofs/thm_class_product_singleton.html](../MKTD1/theorems/thm_class_product_singleton.html)
 
-### 3.295 `thm_class_product_empty` — The product with the empty set is empty (Theorem)
+### 3.297 `thm_class_product_empty` — The product with the empty set is empty (Theorem)
 
-- **Identifier:** `thm_class_product_empty` (entry `3.295`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_empty` (entry `3.297`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)(ClassProduct(A,∅)=∅))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(ClassProduct([A@Class.Expression],∅)=∅))`
-- **Proof Term:** `PForaR_prf (...)  (442 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (442 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_empty_set, def_is_set, def_class_product, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_universal_class, def_pairful_class, def_power_class, def_second_projection`
-- **Kernel Prf Nodes:** `442 (expanded: 7298245)`
+- **Pedestal Prf Nodes:** `442 (expanded: 7298245)`
 - **Standalone Certificate:** [proofs/thm_class_product_empty.html](../MKTD1/theorems/thm_class_product_empty.html)
 
-### 3.296 `thm_class_product_proper` — The product of a proper class and a nonempty class is proper (Theorem)
+### 3.298 `thm_class_product_proper` — The product of a proper class and a nonempty class is proper (Theorem)
 
-- **Identifier:** `thm_class_product_proper` (entry `3.296`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_proper` (entry `3.298`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A proper)⟶((∃(b:Class)(b∈B))⟶(ClassProduct(A,B) proper))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression] proper)⟶((∃([b@Variable]:[Class@Type])([b@Class.Expression]∈[B@Class.Expression]))⟶(ClassProduct([A@Class.Expression],[B@Class.Expression]) proper))))`
-- **Proof Term:** `PForaR_prf (...)  (133 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (133 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product`
-- **Kernel Prf Nodes:** `133 (expanded: 329066882)`
+- **Pedestal Prf Nodes:** `133 (expanded: 329066882)`
 - **Standalone Certificate:** [proofs/thm_class_product_proper.html](../MKTD1/theorems/thm_class_product_proper.html)
 
-### 3.298 `thm_class_sum_set` — The disjoint sum of two sets is a set (Theorem)
+### 3.300 `thm_class_sum_set` — The disjoint sum of two sets is a set (Theorem)
 
-- **Identifier:** `thm_class_sum_set` (entry `3.298`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_sum_set` (entry `3.300`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A set)⟶((B set)⟶(ClassSum(A,B) set))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression] set)⟶(([B@Class.Expression] set)⟶(ClassSum([A@Class.Expression],[B@Class.Expression]) set))))`
-- **Proof Term:** `PForaR_prf (...)  (2331 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2331 pedestal proof nodes)`
 - **Axioms Used:** `axm_heredity, axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_neg_elim, axm_prop_ex_falso, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_sum, def_class_eq, def_is_set, def_binary_union, def_unary_union, def_unordered_pair, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `2331 (expanded: 1367747299)`
+- **Pedestal Prf Nodes:** `2331 (expanded: 1367747299)`
 - **Standalone Certificate:** [proofs/thm_class_sum_set.html](../MKTD1/theorems/thm_class_sum_set.html)
 
-### 3.299 `thm_class_sum_monotone` — Disjoint sums preserve the order of sizes (Theorem)
+### 3.301 `thm_class_sum_monotone` — Disjoint sums preserve the order of sizes (Theorem)
 
-- **Identifier:** `thm_class_sum_monotone` (entry `3.299`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_sum_monotone` (entry `3.301`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)∀(D:Class)((A≼C)⟶((B≼D)⟶(ClassSum(A,B)≼ClassSum(C,D)))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])(([A@Class.Expression]≼[C@Class.Expression])⟶(([B@Class.Expression]≼[D@Class.Expression])⟶(ClassSum([A@Class.Expression],[B@Class.Expression])≼ClassSum([C@Class.Expression],[D@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (72646 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (72646 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `72646 (expanded: 375457153)`
+- **Pedestal Prf Nodes:** `72646 (expanded: 375457153)`
 - **Standalone Certificate:** [proofs/thm_class_sum_monotone.html](../MKTD1/theorems/thm_class_sum_monotone.html)
 
-### 3.300 `thm_class_sum_cardinality_cong` — Addition is well defined on cardinalities (Theorem)
+### 3.302 `thm_class_sum_cardinality_cong` — Addition is well defined on cardinalities (Theorem)
 
-- **Identifier:** `thm_class_sum_cardinality_cong` (entry `3.300`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_sum_cardinality_cong` (entry `3.302`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)∀(D:Class)((|A|=|C|)⟶((|B|=|D|)⟶(|ClassSum(A,B)|=|ClassSum(C,D)|))))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])∀([D@Variable]:[Class@Type])((|[A@Class.Expression]|=|[C@Class.Expression]|)⟶((|[B@Class.Expression]|=|[D@Class.Expression]|)⟶(|ClassSum([A@Class.Expression],[B@Class.Expression])|=|ClassSum([C@Class.Expression],[D@Class.Expression])|))))`
-- **Proof Term:** `PForaR_prf (...)  (348 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (348 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `348 (expanded: 1557385661154)`
+- **Pedestal Prf Nodes:** `348 (expanded: 1557385661154)`
 - **Standalone Certificate:** [proofs/thm_class_sum_cardinality_cong.html](../MKTD1/theorems/thm_class_sum_cardinality_cong.html)
 
-### 3.301 `thm_class_sum_commutative` — Addition of cardinalities is commutative (Theorem)
+### 3.303 `thm_class_sum_commutative` — Addition of cardinalities is commutative (Theorem)
 
-- **Identifier:** `thm_class_sum_commutative` (entry `3.301`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_sum_commutative` (entry `3.303`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(|ClassSum(A,B)|=|ClassSum(B,A)|))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(|ClassSum([A@Class.Expression],[B@Class.Expression])|=|ClassSum([B@Class.Expression],[A@Class.Expression])|))`
-- **Proof Term:** `PForaR_prf (...)  (93 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (93 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `93 (expanded: 983359609)`
+- **Pedestal Prf Nodes:** `93 (expanded: 983359609)`
 - **Standalone Certificate:** [proofs/thm_class_sum_commutative.html](../MKTD1/theorems/thm_class_sum_commutative.html)
 
-### 3.302 `thm_class_sum_associative` — Addition of cardinalities is associative (Theorem)
+### 3.304 `thm_class_sum_associative` — Addition of cardinalities is associative (Theorem)
 
-- **Identifier:** `thm_class_sum_associative` (entry `3.302`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_sum_associative` (entry `3.304`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)(|ClassSum(ClassSum(A,B),C)|=|ClassSum(A,ClassSum(B,C))|))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])(|ClassSum(ClassSum([A@Class.Expression],[B@Class.Expression]),[C@Class.Expression])|=|ClassSum([A@Class.Expression],ClassSum([B@Class.Expression],[C@Class.Expression]))|))`
-- **Proof Term:** `PForaR_prf (...)  (393 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (393 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `393 (expanded: 5852196304344)`
+- **Pedestal Prf Nodes:** `393 (expanded: 5852196304344)`
 - **Standalone Certificate:** [proofs/thm_class_sum_associative.html](../MKTD1/theorems/thm_class_sum_associative.html)
 
-### 3.303 `thm_class_sum_empty` — Zero is neutral for addition of cardinalities (Theorem)
+### 3.305 `thm_class_sum_empty` — Zero is neutral for addition of cardinalities (Theorem)
 
-- **Identifier:** `thm_class_sum_empty` (entry `3.303`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_sum_empty` (entry `3.305`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)(|ClassSum(A,∅)|=|A|))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])(|ClassSum([A@Class.Expression],∅)|=|[A@Class.Expression]|))`
-- **Proof Term:** `PForaR_prf (...)  (63190 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (63190 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `63190 (expanded: 782607070)`
+- **Pedestal Prf Nodes:** `63190 (expanded: 782607070)`
 - **Standalone Certificate:** [proofs/thm_class_sum_empty.html](../MKTD1/theorems/thm_class_sum_empty.html)
 
-### 3.304 `thm_exhaustion_by_rank` — Exhaustion by rank: a class ranked by ordinals injects into K if K injects into none of its initial segments (Theorem)
+### 3.306 `thm_exhaustion_by_rank` — Exhaustion by rank: a class ranked by ordinals injects into K if K injects into none of its initial segments (Theorem)
 
-- **Identifier:** `thm_exhaustion_by_rank` (entry `3.304`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_exhaustion_by_rank` (entry `3.306`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(K:Class)∀(W:Class)∀(R:Class)((K∈ON)⟶((∀(w∈W)(R(w)∈ON))⟶((∀(w∈W)(¬(K≼{v|(v∈W)∧(R(v)⊆R(w))})))⟶(W≼K)))))`
 - **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])∀([W@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(([K@Class.Expression]∈ON)⟶((∀(w∈[W@Class.Expression])([R@Class.Expression]([w@Class.Expression])∈ON))⟶((∀(w∈[W@Class.Expression])(¬([K@Class.Expression]≼{[v@Class.Expression]|([v@Class.Expression]∈[W@Class.Expression])∧([R@Class.Expression]([v@Class.Expression])⊆[R@Class.Expression]([w@Class.Expression]))})))⟶([W@Class.Expression]≼[K@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (157328 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (157328 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `157328 (expanded: 92971961132)`
+- **Pedestal Prf Nodes:** `157328 (expanded: 92971961132)`
 - **Standalone Certificate:** [proofs/thm_exhaustion_by_rank.html](../MKTD1/theorems/thm_exhaustion_by_rank.html)
 
-### 3.305 `thm_product_injects_into_ordinal_product` — The product of two ordinals injects into their ordinal product (Theorem)
+### 3.307 `thm_product_injects_into_ordinal_product` — The product of two ordinals injects into their ordinal product (Theorem)
 
-- **Identifier:** `thm_product_injects_into_ordinal_product` (entry `3.305`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_product_injects_into_ordinal_product` (entry `3.307`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(ClassProduct(a,b)≼OrdProd(a,b))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(ClassProduct([a@Class.Expression],[b@Class.Expression])≼OrdProd([a@Class.Expression],[b@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (38099 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (38099 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_ordinal_product, def_ordinal_iteration_solution, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_card_less, def_cardinality, def_unary_intersection, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_class_product`
-- **Kernel Prf Nodes:** `38099 (expanded: 65630764988247)`
+- **Pedestal Prf Nodes:** `38099 (expanded: 65630764988247)`
 - **Standalone Certificate:** [proofs/thm_product_injects_into_ordinal_product.html](../MKTD1/theorems/thm_product_injects_into_ordinal_product.html)
 
-### 3.306 `thm_omega_closed_under_sum` — The ordinal sum of two natural numbers is a natural number (Theorem)
+### 3.308 `thm_omega_closed_under_sum` — The ordinal sum of two natural numbers is a natural number (Theorem)
 
-- **Identifier:** `thm_omega_closed_under_sum` (entry `3.306`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_omega_closed_under_sum` (entry `3.308`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(m:Class)∀(n:Class)(((m∈ω)∧(n∈ω))⟶(OrdSum(m,n)∈ω)))`
 - **Schema of Types (Unicode):** `(∀([m@Variable]:[Class@Type])∀([n@Variable]:[Class@Type])((([m@Class.Expression]∈ω)∧([n@Class.Expression]∈ω))⟶(OrdSum([m@Class.Expression],[n@Class.Expression])∈ω)))`
-- **Proof Term:** `PForaR_prf (...)  (1786 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1786 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_omega, def_successor, def_subclass, def_class_eq, def_inductive_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `1786 (expanded: 21301199307238)`
+- **Pedestal Prf Nodes:** `1786 (expanded: 21301199307238)`
 - **Standalone Certificate:** [proofs/thm_omega_closed_under_sum.html](../MKTD1/theorems/thm_omega_closed_under_sum.html)
 
-### 3.307 `thm_omega_closed_under_product` — The ordinal product of two natural numbers is a natural number (Theorem)
+### 3.309 `thm_omega_closed_under_product` — The ordinal product of two natural numbers is a natural number (Theorem)
 
-- **Identifier:** `thm_omega_closed_under_product` (entry `3.307`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_omega_closed_under_product` (entry `3.309`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(m:Class)∀(n:Class)(((m∈ω)∧(n∈ω))⟶(OrdProd(m,n)∈ω)))`
 - **Schema of Types (Unicode):** `(∀([m@Variable]:[Class@Type])∀([n@Variable]:[Class@Type])((([m@Class.Expression]∈ω)∧([n@Class.Expression]∈ω))⟶(OrdProd([m@Class.Expression],[n@Class.Expression])∈ω)))`
-- **Proof Term:** `PForaR_prf (...)  (1807 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1807 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_omega, def_successor, def_subclass, def_class_eq, def_inductive_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `1807 (expanded: 85779902402108)`
+- **Pedestal Prf Nodes:** `1807 (expanded: 85779902402108)`
 - **Standalone Certificate:** [proofs/thm_omega_closed_under_product.html](../MKTD1/theorems/thm_omega_closed_under_product.html)
 
-### 3.308 `thm_infinite_ordinal_square` — An infinite ordinal has as many pairs as elements (Theorem)
+### 3.310 `thm_infinite_ordinal_square` — An infinite ordinal has as many pairs as elements (Theorem)
 
-- **Identifier:** `thm_infinite_ordinal_square` (entry `3.308`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_ordinal_square` (entry `3.310`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)((ω⊆a)⟶(ClassProduct(a,a)≼a)))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)((ω⊆[a@Class.Expression])⟶(ClassProduct([a@Class.Expression],[a@Class.Expression])≼[a@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (5181 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5181 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
-- **Kernel Prf Nodes:** `5181 (expanded: 239146473768615)`
+- **Pedestal Prf Nodes:** `5181 (expanded: 239146473768615)`
 - **Standalone Certificate:** [proofs/thm_infinite_ordinal_square.html](../MKTD1/theorems/thm_infinite_ordinal_square.html)
 
-### 3.309 `thm_infinite_class_square` — An infinite class has the size of its square (Theorem)
+### 3.311 `thm_infinite_class_square` — An infinite class has the size of its square (Theorem)
 
-- **Identifier:** `thm_infinite_class_square` (entry `3.309`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_class_square` (entry `3.311`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)((ω≼X)⟶(|ClassProduct(X,X)|=|X|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])((ω≼[X@Class.Expression])⟶(|ClassProduct([X@Class.Expression],[X@Class.Expression])|=|[X@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (2316 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2316 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
-- **Kernel Prf Nodes:** `2316 (expanded: 239639404926616)`
+- **Pedestal Prf Nodes:** `2316 (expanded: 239639404926616)`
 - **Standalone Certificate:** [proofs/thm_infinite_class_square.html](../MKTD1/theorems/thm_infinite_class_square.html)
 
-### 3.310 `thm_infinite_class_product` — An infinite class absorbs a smaller nonempty factor (Theorem)
+### 3.312 `thm_infinite_class_product` — An infinite class absorbs a smaller nonempty factor (Theorem)
 
-- **Identifier:** `thm_infinite_class_product` (entry `3.310`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_class_product` (entry `3.312`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((ω≼X)⟶((Y≼X)⟶((∃(y:Class)(y∈Y))⟶(|ClassProduct(X,Y)|=|X|)))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((ω≼[X@Class.Expression])⟶(([Y@Class.Expression]≼[X@Class.Expression])⟶((∃([y@Variable]:[Class@Type])([y@Class.Expression]∈[Y@Class.Expression]))⟶(|ClassProduct([X@Class.Expression],[Y@Class.Expression])|=|[X@Class.Expression]|)))))`
-- **Proof Term:** `PForaR_prf (...)  (301 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (301 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
-- **Kernel Prf Nodes:** `301 (expanded: 240029538107262)`
+- **Pedestal Prf Nodes:** `301 (expanded: 240029538107262)`
 - **Standalone Certificate:** [proofs/thm_infinite_class_product.html](../MKTD1/theorems/thm_infinite_class_product.html)
 
-### 3.311 `thm_infinite_class_sum` — An infinite class absorbs a smaller summand (Theorem)
+### 3.313 `thm_infinite_class_sum` — An infinite class absorbs a smaller summand (Theorem)
 
-- **Identifier:** `thm_infinite_class_sum` (entry `3.311`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_class_sum` (entry `3.313`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((ω≼X)⟶((Y≼X)⟶(|ClassSum(X,Y)|=|X|))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((ω≼[X@Class.Expression])⟶(([Y@Class.Expression]≼[X@Class.Expression])⟶(|ClassSum([X@Class.Expression],[Y@Class.Expression])|=|[X@Class.Expression]|))))`
-- **Proof Term:** `PForaR_prf (...)  (73331 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (73331 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_ordinal_class, def_class_of_ordinals, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal`
-- **Kernel Prf Nodes:** `73331 (expanded: 240030051713789)`
+- **Pedestal Prf Nodes:** `73331 (expanded: 240030051713789)`
 - **Standalone Certificate:** [proofs/thm_infinite_class_sum.html](../MKTD1/theorems/thm_infinite_class_sum.html)
 
-### 3.312 `thm_infinite_class_union` — An infinite class absorbs the union with a smaller class (Theorem)
+### 3.314 `thm_infinite_class_union` — An infinite class absorbs the union with a smaller class (Theorem)
 
-- **Identifier:** `thm_infinite_class_union` (entry `3.312`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_class_union` (entry `3.314`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((ω≼X)⟶((Y≼X)⟶(|(X∪Y)|=|X|))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((ω≼[X@Class.Expression])⟶(([Y@Class.Expression]≼[X@Class.Expression])⟶(|([X@Class.Expression]∪[Y@Class.Expression])|=|[X@Class.Expression]|))))`
-- **Proof Term:** `PForaR_prf (...)  (73824 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (73824 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_ordinal_class, def_class_of_ordinals, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal`
-- **Kernel Prf Nodes:** `73824 (expanded: 240030386171250)`
+- **Pedestal Prf Nodes:** `73824 (expanded: 240030386171250)`
 - **Standalone Certificate:** [proofs/thm_infinite_class_union.html](../MKTD1/theorems/thm_infinite_class_union.html)
 
-### 3.313 `thm_infinite_union_bound` — A union of at most X classes, each of size at most X, has size at most X, for X infinite (Theorem)
+### 3.315 `thm_infinite_union_bound` — A union of at most X classes, each of size at most X, has size at most X, for X infinite (Theorem)
 
-- **Identifier:** `thm_infinite_union_bound` (entry `3.313`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_union_bound` (entry `3.315`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(I:Class)((ω≼X)⟶((I≼X)⟶((∀(x∈I)(x≼X))⟶(⋃I≼X)))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([I@Variable]:[Class@Type])((ω≼[X@Class.Expression])⟶(([I@Class.Expression]≼[X@Class.Expression])⟶((∀(x∈[I@Class.Expression])([x@Class.Expression]≼[X@Class.Expression]))⟶(⋃[I@Class.Expression]≼[X@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (184098 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (184098 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_set_function, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
-- **Kernel Prf Nodes:** `184098 (expanded: 240029989302183)`
+- **Pedestal Prf Nodes:** `184098 (expanded: 240029989302183)`
 - **Standalone Certificate:** [proofs/thm_infinite_union_bound.html](../MKTD1/theorems/thm_infinite_union_bound.html)
 
-### 3.314 `thm_countable_union` — A countable union of countable sets is countable (Theorem)
+### 3.316 `thm_countable_union` — A countable union of countable sets is countable (Theorem)
 
-- **Identifier:** `thm_countable_union` (entry `3.314`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_countable_union` (entry `3.316`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(I:Class)((I≼ω)⟶((∀(x∈I)(x≼ω))⟶(⋃I≼ω))))`
 - **Schema of Types (Unicode):** `(∀([I@Variable]:[Class@Type])(([I@Class.Expression]≼ω)⟶((∀(x∈[I@Class.Expression])([x@Class.Expression]≼ω))⟶(⋃[I@Class.Expression]≼ω))))`
-- **Proof Term:** `PForaR_prf (...)  (97 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (97 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_set_function, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
-- **Kernel Prf Nodes:** `97 (expanded: 240030149302223)`
+- **Pedestal Prf Nodes:** `97 (expanded: 240030149302223)`
 - **Standalone Certificate:** [proofs/thm_countable_union.html](../MKTD1/theorems/thm_countable_union.html)
 
-### 3.315 `thm_successor_cardinal_regular` — The successor of an infinite cardinal is regular (Theorem)
+### 3.317 `thm_successor_cardinal_regular` — The successor of an infinite cardinal is regular (Theorem)
 
-- **Identifier:** `thm_successor_cardinal_regular` (entry `3.315`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_successor_cardinal_regular` (entry `3.317`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(B:Class)((ω≼X)⟶((B⊆SuccCard(X))⟶((B≺SuccCard(X))⟶(⋃B∈SuccCard(X))))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((ω≼[X@Class.Expression])⟶(([B@Class.Expression]⊆SuccCard([X@Class.Expression]))⟶(([B@Class.Expression]≺SuccCard([X@Class.Expression]))⟶(⋃[B@Class.Expression]∈SuccCard([X@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (2373 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2373 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_tarski_universes, axm_heredity, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_successor_cardinal, def_class_eq, def_subclass, def_class_of_ordinals, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_product, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_powerful_class`
-- **Kernel Prf Nodes:** `2373 (expanded: 240913855574324)`
+- **Pedestal Prf Nodes:** `2373 (expanded: 240913855574324)`
 - **Standalone Certificate:** [proofs/thm_successor_cardinal_regular.html](../MKTD1/theorems/thm_successor_cardinal_regular.html)
 
-### 3.316 `thm_functions_agreeing_sub` — Class functions that agree on their domain: one inclusion (Theorem)
+### 3.318 `thm_functions_agreeing_sub` — Class functions that agree on their domain: one inclusion (Theorem)
 
-- **Identifier:** `thm_functions_agreeing_sub` (entry `3.316`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_agreeing_sub` (entry `3.318`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(f:Class)∀(g:Class)((((f class-function)∧(g class-function))∧((Dom(f)=X)∧(Dom(g)=X)))⟶((∀(x∈X)(f(x)=g(x)))⟶(f⊆g))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])(((([f@Class.Expression] class-function)∧([g@Class.Expression] class-function))∧((Dom([f@Class.Expression])=[X@Class.Expression])∧(Dom([g@Class.Expression])=[X@Class.Expression])))⟶((∀(x∈[X@Class.Expression])([f@Class.Expression]([x@Class.Expression])=[g@Class.Expression]([x@Class.Expression])))⟶([f@Class.Expression]⊆[g@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (5953 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5953 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_subclass, def_pure_graph, def_family, def_class_function, def_graph_agreement, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one`
-- **Kernel Prf Nodes:** `5953 (expanded: 54365612)`
+- **Pedestal Prf Nodes:** `5953 (expanded: 54365612)`
 - **Standalone Certificate:** [proofs/thm_functions_agreeing_sub.html](../MKTD1/theorems/thm_functions_agreeing_sub.html)
 
-### 3.317 `thm_functions_extensional` — Functions from X to A with the same values are equal (Theorem)
+### 3.319 `thm_functions_extensional` — Functions from X to A with the same values are equal (Theorem)
 
-- **Identifier:** `thm_functions_extensional` (entry `3.317`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_extensional` (entry `3.319`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(A:Class)∀(f:Class)∀(g:Class)(((f∈Functions(X,A))∧(g∈Functions(X,A)))⟶((∀(x∈X)(f(x)=g(x)))⟶(f=g))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])∀([f@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])((([f@Class.Expression]∈Functions([X@Class.Expression],[A@Class.Expression]))∧([g@Class.Expression]∈Functions([X@Class.Expression],[A@Class.Expression])))⟶((∀(x∈[X@Class.Expression])([f@Class.Expression]([x@Class.Expression])=[g@Class.Expression]([x@Class.Expression])))⟶([f@Class.Expression]=[g@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (3315 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3315 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_pure_graph, def_family, def_class_function, def_graph_agreement, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_functions_class`
-- **Kernel Prf Nodes:** `3315 (expanded: 108736249)`
+- **Pedestal Prf Nodes:** `3315 (expanded: 108736249)`
 - **Standalone Certificate:** [proofs/thm_functions_extensional.html](../MKTD1/theorems/thm_functions_extensional.html)
 
-### 3.318 `thm_power_class_injects_into_functions` — There are at least as many functions from X to A as subsets of X (Theorem)
+### 3.320 `thm_power_class_injects_into_functions` — There are at least as many functions from X to A as subsets of X (Theorem)
 
-- **Identifier:** `thm_power_class_injects_into_functions` (entry `3.318`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_power_class_injects_into_functions` (entry `3.320`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(A:Class)∀(p:Class)∀(q:Class)((X set)⟶((((p∈A)∧(q∈A))∧¬(p=q))⟶(𝒫(X)≼Functions(X,A)))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(((([p@Class.Expression]∈[A@Class.Expression])∧([q@Class.Expression]∈[A@Class.Expression]))∧¬([p@Class.Expression]=[q@Class.Expression]))⟶(𝒫([X@Class.Expression])≼Functions([X@Class.Expression],[A@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (669341 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (669341 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_functions_class, def_set_function, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_maps_into`
-- **Kernel Prf Nodes:** `669341 (expanded: 2820185871)`
+- **Pedestal Prf Nodes:** `669341 (expanded: 2820185871)`
 - **Standalone Certificate:** [proofs/thm_power_class_injects_into_functions.html](../MKTD1/theorems/thm_power_class_injects_into_functions.html)
 
-### 3.319 `thm_functions_inject_into_power_of_square` — A function into A as a subset of the square (Theorem)
+### 3.321 `thm_functions_inject_into_power_of_square` — A function into A as a subset of the square (Theorem)
 
-- **Identifier:** `thm_functions_inject_into_power_of_square` (entry `3.319`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_inject_into_power_of_square` (entry `3.321`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(A:Class)((X set)⟶((A≼𝒫(X))⟶(Functions(X,A)≼𝒫(ClassProduct(X,X))))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(([A@Class.Expression]≼𝒫([X@Class.Expression]))⟶(Functions([X@Class.Expression],[A@Class.Expression])≼𝒫(ClassProduct([X@Class.Expression],[X@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (45414 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (45414 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice, axm_prop_excluded_middle`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_set_function, def_functions_class, def_maps_into`
-- **Kernel Prf Nodes:** `45414 (expanded: 653453018)`
+- **Pedestal Prf Nodes:** `45414 (expanded: 653453018)`
 - **Standalone Certificate:** [proofs/thm_functions_inject_into_power_of_square.html](../MKTD1/theorems/thm_functions_inject_into_power_of_square.html)
 
-### 3.320 `thm_infinite_functions_cardinality` — The functions from an infinite set X to A are as many as the subsets of X (Theorem)
+### 3.322 `thm_infinite_functions_cardinality` — The functions from an infinite set X to A are as many as the subsets of X (Theorem)
 
-- **Identifier:** `thm_infinite_functions_cardinality` (entry `3.320`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_functions_cardinality` (entry `3.322`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(A:Class)∀(p:Class)∀(q:Class)(((ω≼X)∧(X set))⟶((((p∈A)∧(q∈A))∧¬(p=q))⟶((A≼𝒫(X))⟶(|Functions(X,A)|=|𝒫(X)|)))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])(((ω≼[X@Class.Expression])∧([X@Class.Expression] set))⟶(((([p@Class.Expression]∈[A@Class.Expression])∧([q@Class.Expression]∈[A@Class.Expression]))∧¬([p@Class.Expression]=[q@Class.Expression]))⟶(([A@Class.Expression]≼𝒫([X@Class.Expression]))⟶(|Functions([X@Class.Expression],[A@Class.Expression])|=|𝒫([X@Class.Expression])|)))))`
-- **Proof Term:** `PForaR_prf (...)  (306 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (306 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice, axm_prop_excluded_middle`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_card_less, def_class_product, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_set_function, def_functions_class, def_maps_into, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
-- **Kernel Prf Nodes:** `306 (expanded: 240032757299385)`
+- **Pedestal Prf Nodes:** `306 (expanded: 240032757299385)`
 - **Standalone Certificate:** [proofs/thm_infinite_functions_cardinality.html](../MKTD1/theorems/thm_infinite_functions_cardinality.html)
 
-### 3.321 `thm_koenig` — The inequality of Koenig: a sum is smaller than the product of larger factors (Theorem)
+### 3.323 `thm_koenig` — The inequality of Koenig: a sum is smaller than the product of larger factors (Theorem)
 
-- **Identifier:** `thm_koenig` (entry `3.321`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_koenig` (entry `3.323`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(G:Class)(((Dom(F) set)∧(Dom(G)=Dom(F)))⟶((∀(x∈Dom(F))(F(x)≺G(x)))⟶(Sigma(F)≺Pi(G)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([G@Variable]:[Class@Type])(((Dom([F@Class.Expression]) set)∧(Dom([G@Class.Expression])=Dom([F@Class.Expression])))⟶((∀(x∈Dom([F@Class.Expression]))([F@Class.Expression]([x@Class.Expression])≺[G@Class.Expression]([x@Class.Expression])))⟶(Sigma([F@Class.Expression])≺Pi([G@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (3159394 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3159394 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_global_choice, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_dependent_sum, def_first_projection, def_tagged_projection, def_second_projection, def_dependent_product, def_total_on, def_single_valued, def_set_function, def_family_membership_over, def_family_membership, def_cardinality, def_binary_intersection, def_unary_intersection`
-- **Kernel Prf Nodes:** `3159394 (expanded: 15381387466)`
+- **Pedestal Prf Nodes:** `3159394 (expanded: 15381387466)`
 - **Standalone Certificate:** [proofs/thm_koenig.html](../MKTD1/theorems/thm_koenig.html)
 
-### 3.322 `thm_koenig_cofinality` — The inequality of Koenig for a class covered by smaller classes (Theorem)
+### 3.324 `thm_koenig_cofinality` — The inequality of Koenig for a class covered by smaller classes (Theorem)
 
-- **Identifier:** `thm_koenig_cofinality` (entry `3.322`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_koenig_cofinality` (entry `3.324`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(S:Class)∀(A:Class)(((S set)∧(A⊆⋃S))⟶((∀(x∈S)(x≺A))⟶(A≺Functions(S,A)))))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((([S@Class.Expression] set)∧([A@Class.Expression]⊆⋃[S@Class.Expression]))⟶((∀(x∈[S@Class.Expression])([x@Class.Expression]≺[A@Class.Expression]))⟶([A@Class.Expression]≺Functions([S@Class.Expression],[A@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (2569847 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2569847 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_unary_union, def_class_eq, def_subclass, def_relational_image, def_is_set_valued, def_class_function, def_class_map, def_functions_class, def_set_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection, def_maps_into`
-- **Kernel Prf Nodes:** `2569847 (expanded: 11741664552)`
+- **Pedestal Prf Nodes:** `2569847 (expanded: 11741664552)`
 - **Standalone Certificate:** [proofs/thm_koenig_cofinality.html](../MKTD1/theorems/thm_koenig_cofinality.html)
 
-### 3.323 `thm_functions_monotone_values` — The cardinal power is monotone in the base (Theorem)
+### 3.325 `thm_functions_monotone_values` — The cardinal power is monotone in the base (Theorem)
 
-- **Identifier:** `thm_functions_monotone_values` (entry `3.323`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_monotone_values` (entry `3.325`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(A:Class)∀(B:Class)((X set)⟶((A≼B)⟶(Functions(X,A)≼Functions(X,B)))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(([A@Class.Expression]≼[B@Class.Expression])⟶(Functions([X@Class.Expression],[A@Class.Expression])≼Functions([X@Class.Expression],[B@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (469788 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (469788 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_functions_class, def_set_function, def_maps_into, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `469788 (expanded: 1861286435)`
+- **Pedestal Prf Nodes:** `469788 (expanded: 1861286435)`
 - **Standalone Certificate:** [proofs/thm_functions_monotone_values.html](../MKTD1/theorems/thm_functions_monotone_values.html)
 
-### 3.324 `thm_functions_monotone_domain` — The cardinal power is monotone in the exponent (Theorem)
+### 3.326 `thm_functions_monotone_domain` — The cardinal power is monotone in the exponent (Theorem)
 
-- **Identifier:** `thm_functions_monotone_domain` (entry `3.324`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_monotone_domain` (entry `3.326`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)∀(A:Class)((Y set)⟶((X≼Y)⟶((∃(y:Class)(y∈A))⟶(Functions(X,A)≼Functions(Y,A))))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])(([Y@Class.Expression] set)⟶(([X@Class.Expression]≼[Y@Class.Expression])⟶((∃([y@Variable]:[Class@Type])([y@Class.Expression]∈[A@Class.Expression]))⟶(Functions([X@Class.Expression],[A@Class.Expression])≼Functions([Y@Class.Expression],[A@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (516059 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (516059 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_functions_class, def_set_function, def_maps_into, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `516059 (expanded: 1864146923)`
+- **Pedestal Prf Nodes:** `516059 (expanded: 1864146923)`
 - **Standalone Certificate:** [proofs/thm_functions_monotone_domain.html](../MKTD1/theorems/thm_functions_monotone_domain.html)
 
-### 3.325 `thm_functions_size_cong` — The size of the class of functions depends only on the sizes of the two classes (Theorem)
+### 3.327 `thm_functions_size_cong` — The size of the class of functions depends only on the sizes of the two classes (Theorem)
 
-- **Identifier:** `thm_functions_size_cong` (entry `3.325`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_size_cong` (entry `3.327`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)∀(A:Class)∀(B:Class)(((X set)∧(Y set))⟶(((|X|=|Y|)∧(|A|=|B|))⟶((∃(y:Class)(y∈A))⟶(|Functions(X,A)|=|Functions(Y,B)|)))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))⟶(((|[X@Class.Expression]|=|[Y@Class.Expression]|)∧(|[A@Class.Expression]|=|[B@Class.Expression]|))⟶((∃([y@Variable]:[Class@Type])([y@Class.Expression]∈[A@Class.Expression]))⟶(|Functions([X@Class.Expression],[A@Class.Expression])|=|Functions([Y@Class.Expression],[B@Class.Expression])|)))))`
-- **Proof Term:** `PForaR_prf (...)  (1364 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1364 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_functions_class, def_set_function, def_maps_into, def_card_less, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `1364 (expanded: 1953484307248)`
+- **Pedestal Prf Nodes:** `1364 (expanded: 1953484307248)`
 - **Standalone Certificate:** [proofs/thm_functions_size_cong.html](../MKTD1/theorems/thm_functions_size_cong.html)
 
-### 3.326 `thm_functions_into_product` — The power of a product is the product of the powers (Theorem)
+### 3.328 `thm_functions_into_product` — The power of a product is the product of the powers (Theorem)
 
-- **Identifier:** `thm_functions_into_product` (entry `3.326`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_into_product` (entry `3.328`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(A:Class)∀(B:Class)((X set)⟶(|Functions(X,ClassProduct(A,B))|=|ClassProduct(Functions(X,A),Functions(X,B))|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(|Functions([X@Class.Expression],ClassProduct([A@Class.Expression],[B@Class.Expression]))|=|ClassProduct(Functions([X@Class.Expression],[A@Class.Expression]),Functions([X@Class.Expression],[B@Class.Expression]))|)))`
-- **Proof Term:** `PForaR_prf (...)  (1479119 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1479119 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_functions_class, def_set_function, def_first_projection, def_tagged_projection, def_second_projection, def_maps_into, def_card_less, def_graph_agreement`
-- **Kernel Prf Nodes:** `1479119 (expanded: 10152346901)`
+- **Pedestal Prf Nodes:** `1479119 (expanded: 10152346901)`
 - **Standalone Certificate:** [proofs/thm_functions_into_product.html](../MKTD1/theorems/thm_functions_into_product.html)
 
-### 3.327 `thm_functions_on_product` — The power of a power: a function of two arguments is a function to functions (Theorem)
+### 3.329 `thm_functions_on_product` — The power of a power: a function of two arguments is a function to functions (Theorem)
 
-- **Identifier:** `thm_functions_on_product` (entry `3.327`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_on_product` (entry `3.329`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)∀(A:Class)(((X set)∧(Y set))⟶(|Functions(ClassProduct(X,Y),A)|=|Functions(Y,Functions(X,A))|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))⟶(|Functions(ClassProduct([X@Class.Expression],[Y@Class.Expression]),[A@Class.Expression])|=|Functions([Y@Class.Expression],Functions([X@Class.Expression],[A@Class.Expression]))|)))`
-- **Proof Term:** `PForaR_prf (...)  (9091124 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (9091124 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_functions_class, def_set_function, def_maps_into, def_class_product, def_card_less, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `9091124 (expanded: 53155766728)`
+- **Pedestal Prf Nodes:** `9091124 (expanded: 53155766728)`
 - **Standalone Certificate:** [proofs/thm_functions_on_product.html](../MKTD1/theorems/thm_functions_on_product.html)
 
-### 3.328 `thm_functions_on_sum` — The power with a sum as exponent is the product of the powers (Theorem)
+### 3.330 `thm_functions_on_sum` — The power with a sum as exponent is the product of the powers (Theorem)
 
-- **Identifier:** `thm_functions_on_sum` (entry `3.328`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_on_sum` (entry `3.330`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)∀(A:Class)(((X set)∧(Y set))⟶(|Functions(ClassSum(X,Y),A)|=|ClassProduct(Functions(X,A),Functions(Y,A))|)))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])∀([A@Variable]:[Class@Type])((([X@Class.Expression] set)∧([Y@Class.Expression] set))⟶(|Functions(ClassSum([X@Class.Expression],[Y@Class.Expression]),[A@Class.Expression])|=|ClassProduct(Functions([X@Class.Expression],[A@Class.Expression]),Functions([Y@Class.Expression],[A@Class.Expression]))|)))`
-- **Proof Term:** `PForaR_prf (...)  (1898534 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1898534 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_functions_class, def_set_function, def_maps_into, def_class_sum, def_card_less, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `1898534 (expanded: 26332694094)`
+- **Pedestal Prf Nodes:** `1898534 (expanded: 26332694094)`
 - **Standalone Certificate:** [proofs/thm_functions_on_sum.html](../MKTD1/theorems/thm_functions_on_sum.html)
 
-### 3.329 `thm_two_valued_functions` — The functions from X to a class of two sets are as many as the subsets of X (Theorem)
+### 3.331 `thm_two_valued_functions` — The functions from X to a class of two sets are as many as the subsets of X (Theorem)
 
-- **Identifier:** `thm_two_valued_functions` (entry `3.329`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_two_valued_functions` (entry `3.331`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(p:Class)∀(q:Class)((X set)⟶((((p set)∧(q set))∧¬(p=q))⟶(|Functions(X,{p,q})|=|𝒫(X)|))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])(([X@Class.Expression] set)⟶(((([p@Class.Expression] set)∧([q@Class.Expression] set))∧¬([p@Class.Expression]=[q@Class.Expression]))⟶(|Functions([X@Class.Expression],{[p@Class.Expression],[q@Class.Expression]})|=|𝒫([X@Class.Expression])|))))`
-- **Proof Term:** `PForaR_prf (...)  (36571 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (36571 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection, def_set_function, def_functions_class, def_maps_into, def_card_less`
-- **Kernel Prf Nodes:** `36571 (expanded: 3408953270)`
+- **Pedestal Prf Nodes:** `36571 (expanded: 3408953270)`
 - **Standalone Certificate:** [proofs/thm_two_valued_functions.html](../MKTD1/theorems/thm_two_valued_functions.html)
 
-### 3.330 `thm_cardinal_induction_by_cases` — Induction on cardinals: zero, successor, limit (Theorem)
+### 3.332 `thm_cardinal_induction_by_cases` — Induction on cardinals: zero, successor, limit (Theorem)
 
-- **Identifier:** `thm_cardinal_induction_by_cases` (entry `3.330`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_cardinal_induction_by_cases` (entry `3.332`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(P:Class)((∅∈P)⟶((∀(k∈ON)(isCard(k)⟶((k∈P)⟶(SuccCard(k)∈P))))⟶((∀(k∈ON)(isLimitCard(k)⟶((∀(m∈k)(isCard(m)⟶(m∈P)))⟶(k∈P))))⟶∀(k∈ON)(isCard(k)⟶(k∈P))))))`
 - **Schema of Types (Unicode):** `(∀([P@Variable]:[Class@Type])((∅∈[P@Class.Expression])⟶((∀(k∈ON)(isCard([k@Class.Expression])⟶(([k@Class.Expression]∈[P@Class.Expression])⟶(SuccCard([k@Class.Expression])∈[P@Class.Expression]))))⟶((∀(k∈ON)(isLimitCard([k@Class.Expression])⟶((∀(m∈[k@Class.Expression])(isCard([m@Class.Expression])⟶([m@Class.Expression]∈[P@Class.Expression])))⟶([k@Class.Expression]∈[P@Class.Expression]))))⟶∀(k∈ON)(isCard([k@Class.Expression])⟶([k@Class.Expression]∈[P@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (976 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (976 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_limit_cardinal`
-- **Kernel Prf Nodes:** `976 (expanded: 160008781)`
+- **Pedestal Prf Nodes:** `976 (expanded: 160008781)`
 - **Standalone Certificate:** [proofs/thm_cardinal_induction_by_cases.html](../MKTD1/theorems/thm_cardinal_induction_by_cases.html)
 
-### 3.331 `thm_in_own_successor_cardinal` — An ordinal is a member of its successor cardinal (Theorem)
+### 3.333 `thm_in_own_successor_cardinal` — An ordinal is a member of its successor cardinal (Theorem)
 
-- **Identifier:** `thm_in_own_successor_cardinal` (entry `3.331`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_in_own_successor_cardinal` (entry `3.333`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X∈ON)(X∈SuccCard(X)))`
 - **Schema of Types (Unicode):** `(∀(X∈ON)([X@Class.Expression]∈SuccCard([X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (450 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (450 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_successor_cardinal, def_class_eq, def_subclass, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective`
-- **Kernel Prf Nodes:** `450 (expanded: 160000608)`
+- **Pedestal Prf Nodes:** `450 (expanded: 160000608)`
 - **Standalone Certificate:** [proofs/thm_in_own_successor_cardinal.html](../MKTD1/theorems/thm_in_own_successor_cardinal.html)
 
-### 3.332 `thm_limit_cardinal_closed` — A limit cardinal is closed under the successor cardinal (Theorem)
+### 3.334 `thm_limit_cardinal_closed` — A limit cardinal is closed under the successor cardinal (Theorem)
 
-- **Identifier:** `thm_limit_cardinal_closed` (entry `3.332`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_limit_cardinal_closed` (entry `3.334`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(k∈ON)(isLimitCard(k)⟶∀(m:Class)(((m∈k)∧isCard(m))⟶(SuccCard(m)∈k))))`
 - **Schema of Types (Unicode):** `(∀(k∈ON)(isLimitCard([k@Class.Expression])⟶∀([m@Variable]:[Class@Type])((([m@Class.Expression]∈[k@Class.Expression])∧isCard([m@Class.Expression]))⟶(SuccCard([m@Class.Expression])∈[k@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (2719 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2719 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_limit_cardinal, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `2719 (expanded: 2362525382096)`
+- **Pedestal Prf Nodes:** `2719 (expanded: 2362525382096)`
 - **Standalone Certificate:** [proofs/thm_limit_cardinal_closed.html](../MKTD1/theorems/thm_limit_cardinal_closed.html)
 
-### 3.333 `thm_functions_into_successor_bounded` — Functions into a successor cardinal are bounded (Theorem)
+### 3.335 `thm_functions_into_successor_bounded` — Functions into a successor cardinal are bounded (Theorem)
 
-- **Identifier:** `thm_functions_into_successor_bounded` (entry `3.333`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_functions_into_successor_bounded` (entry `3.335`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)((ω≼X)⟶(((Y set)∧(Y≺SuccCard(X)))⟶(Functions(Y,SuccCard(X))≼ClassProduct(Functions(Y,X),SuccCard(X))))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((ω≼[X@Class.Expression])⟶((([Y@Class.Expression] set)∧([Y@Class.Expression]≺SuccCard([X@Class.Expression])))⟶(Functions([Y@Class.Expression],SuccCard([X@Class.Expression]))≼ClassProduct(Functions([Y@Class.Expression],[X@Class.Expression]),SuccCard([X@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (77348890 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (77348890 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_product, def_functions_class, def_set_function, def_maps_into, def_successor_cardinal, def_ordinal_class, def_class_of_ordinals, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_powerful_class`
-- **Kernel Prf Nodes:** `77348890 (expanded: 456880442441448622)`
+- **Pedestal Prf Nodes:** `77348890 (expanded: 456880442441448622)`
 - **Standalone Certificate:** [proofs/thm_functions_into_successor_bounded.html](../MKTD1/theorems/thm_functions_into_successor_bounded.html)
 
-### 3.334 `thm_hausdorff_formula` — Hausdorff's formula for the power of a successor cardinal (Theorem)
+### 3.336 `thm_hausdorff_formula` — Hausdorff's formula for the power of a successor cardinal (Theorem)
 
-- **Identifier:** `thm_hausdorff_formula` (entry `3.334`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_hausdorff_formula` (entry `3.336`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(X:Class)∀(Y:Class)(((ω≼X)∧(X set))⟶(((ω≼Y)∧(Y set))⟶(|Functions(Y,SuccCard(X))|=|ClassProduct(Functions(Y,X),SuccCard(X))|))))`
 - **Schema of Types (Unicode):** `(∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(((ω≼[X@Class.Expression])∧([X@Class.Expression] set))⟶(((ω≼[Y@Class.Expression])∧([Y@Class.Expression] set))⟶(|Functions([Y@Class.Expression],SuccCard([X@Class.Expression]))|=|ClassProduct(Functions([Y@Class.Expression],[X@Class.Expression]),SuccCard([X@Class.Expression]))|))))`
-- **Proof Term:** `PForaR_prf (...)  (779195 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (779195 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_product, def_functions_class, def_maps_into, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_successor_cardinal, def_powerful_class`
-- **Kernel Prf Nodes:** `779195 (expanded: 457361703829422348)`
+- **Pedestal Prf Nodes:** `779195 (expanded: 457361703829422348)`
 - **Standalone Certificate:** [proofs/thm_hausdorff_formula.html](../MKTD1/theorems/thm_hausdorff_formula.html)
 
-### 3.335 `thm_aleph_power` — The infinite powers of the first successor cardinals above omega (Theorem)
+### 3.337 `thm_aleph_power` — The infinite powers of the first successor cardinals above omega (Theorem)
 
-- **Identifier:** `thm_aleph_power` (entry `3.335`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_aleph_power` (entry `3.337`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(Y:Class)(((F(∅)=ω)∧∀(x∈ω)(F((x∪{x}))=SuccCard(F(x))))⟶(((ω≼Y)∧(Y set))⟶∀(x∈ω)(|Functions(Y,F(x))|=|ClassProduct(𝒫(Y),F(x))|))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])((([F@Class.Expression](∅)=ω)∧∀(x∈ω)([F@Class.Expression](([x@Class.Expression]∪{[x@Class.Expression]}))=SuccCard([F@Class.Expression]([x@Class.Expression]))))⟶(((ω≼[Y@Class.Expression])∧([Y@Class.Expression] set))⟶∀(x∈ω)(|Functions([Y@Class.Expression],[F@Class.Expression]([x@Class.Expression]))|=|ClassProduct(𝒫([Y@Class.Expression]),[F@Class.Expression]([x@Class.Expression]))|))))`
-- **Proof Term:** `PForaR_prf (...)  (78466 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (78466 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_omega, def_successor, def_subclass, def_class_eq, def_inductive_class, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_product, def_functions_class, def_maps_into, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_successor_cardinal, def_powerful_class`
-- **Kernel Prf Nodes:** `78466 (expanded: 915687466496985892)`
+- **Pedestal Prf Nodes:** `78466 (expanded: 915687466496985892)`
 - **Standalone Certificate:** [proofs/thm_aleph_power.html](../MKTD1/theorems/thm_aleph_power.html)
 
-### 3.337 `thm_aleph_sequence_exists` — The sequence of the alephs exists (Theorem)
+### 3.339 `thm_aleph_sequence_exists` — The sequence of the alephs exists (Theorem)
 
-- **Identifier:** `thm_aleph_sequence_exists` (entry `3.337`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_aleph_sequence_exists` (entry `3.339`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∃(F:Class)isAlephSequence(F))`
 - **Schema of Types (Unicode):** `(∃([F@Variable]:[Class@Type])isAlephSequence([F@Class.Expression]))`
-- **Proof Term:** `PExisR_prf (...)  (34850 kernel proof nodes)`
+- **Proof Term:** `PExisR_prf (...)  (34850 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_aleph_sequence, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_successor_cardinal, def_powerful_class`
-- **Kernel Prf Nodes:** `34850 (expanded: 1221500671127)`
+- **Pedestal Prf Nodes:** `34850 (expanded: 1221500671127)`
 - **Standalone Certificate:** [proofs/thm_aleph_sequence_exists.html](../MKTD1/theorems/thm_aleph_sequence_exists.html)
 
-### 3.338 `thm_aleph_is_cardinal` — Every aleph is a cardinal that includes omega (Theorem)
+### 3.340 `thm_aleph_is_cardinal` — Every aleph is a cardinal that includes omega (Theorem)
 
-- **Identifier:** `thm_aleph_is_cardinal` (entry `3.338`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_aleph_is_cardinal` (entry `3.340`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(b:Class)(isAlephSequence(F)⟶((b∈ON)⟶(((F(b)∈ON)∧isCard(F(b)))∧(ω⊆F(b))))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])(isAlephSequence([F@Class.Expression])⟶(([b@Class.Expression]∈ON)⟶((([F@Class.Expression]([b@Class.Expression])∈ON)∧isCard([F@Class.Expression]([b@Class.Expression])))∧(ω⊆[F@Class.Expression]([b@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (2457 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2457 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_aleph_sequence, def_binary_union, def_unary_union, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection`
-- **Kernel Prf Nodes:** `2457 (expanded: 1757806219222)`
+- **Pedestal Prf Nodes:** `2457 (expanded: 1757806219222)`
 - **Standalone Certificate:** [proofs/thm_aleph_is_cardinal.html](../MKTD1/theorems/thm_aleph_is_cardinal.html)
 
-### 3.339 `thm_aleph_strictly_increasing` — The sequence of the alephs is strictly increasing (Theorem)
+### 3.341 `thm_aleph_strictly_increasing` — The sequence of the alephs is strictly increasing (Theorem)
 
-- **Identifier:** `thm_aleph_strictly_increasing` (entry `3.339`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_aleph_strictly_increasing` (entry `3.341`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(b:Class)∀(c:Class)(isAlephSequence(F)⟶((b∈ON)⟶((c∈b)⟶(F(c)∈F(b))))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(isAlephSequence([F@Class.Expression])⟶(([b@Class.Expression]∈ON)⟶(([c@Class.Expression]∈[b@Class.Expression])⟶([F@Class.Expression]([c@Class.Expression])∈[F@Class.Expression]([b@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (179 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (179 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_aleph_sequence, def_is_set, def_successor_cardinal, def_class_eq, def_subclass, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_card_less, def_powerful_class`
-- **Kernel Prf Nodes:** `179 (expanded: 11909267488)`
+- **Pedestal Prf Nodes:** `179 (expanded: 11909267488)`
 - **Standalone Certificate:** [proofs/thm_aleph_strictly_increasing.html](../MKTD1/theorems/thm_aleph_strictly_increasing.html)
 
-### 3.340 `thm_infinite_cardinal_is_aleph` — Every cardinal that includes omega is an aleph (Theorem)
+### 3.342 `thm_infinite_cardinal_is_aleph` — Every cardinal that includes omega is an aleph (Theorem)
 
-- **Identifier:** `thm_infinite_cardinal_is_aleph` (entry `3.340`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_infinite_cardinal_is_aleph` (entry `3.342`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(K:Class)(isAlephSequence(F)⟶((((K∈ON)∧isCard(K))∧(ω⊆K))⟶∃(b∈ON)(K=F(b)))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([K@Variable]:[Class@Type])(isAlephSequence([F@Class.Expression])⟶(((([K@Class.Expression]∈ON)∧isCard([K@Class.Expression]))∧(ω⊆[K@Class.Expression]))⟶∃(b∈ON)([K@Class.Expression]=[F@Class.Expression]([b@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (11087 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (11087 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_excluded_middle, axm_equal_elements, axm_prop_disj_elim, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_aleph_sequence, def_binary_union, def_unary_union, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_class_injection`
-- **Kernel Prf Nodes:** `11087 (expanded: 2411291225443)`
+- **Pedestal Prf Nodes:** `11087 (expanded: 2411291225443)`
 - **Standalone Certificate:** [proofs/thm_infinite_cardinal_is_aleph.html](../MKTD1/theorems/thm_infinite_cardinal_is_aleph.html)
 
-### 3.341 `thm_closed_class_is_tight` — A transitive class closed under pairs, powers and indexed unions is tight (Theorem)
+### 3.343 `thm_closed_class_is_tight` — A transitive class closed under pairs, powers and indexed unions is tight (Theorem)
 
-- **Identifier:** `thm_closed_class_is_tight` (entry `3.341`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_closed_class_is_tight` (entry `3.343`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶isTight(U)))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((isTransClass([U@Class.Expression])∧(isPairful([U@Class.Expression])∧(isPowerful([U@Class.Expression])∧isIndexedUnionClosed([U@Class.Expression]))))⟶isTight([U@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (4021 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (4021 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_power_class, def_relational_image, def_is_set_valued, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_powerful_class, def_indexed_union_closed, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws, def_maps_into`
-- **Kernel Prf Nodes:** `4021 (expanded: 69679524523943)`
+- **Pedestal Prf Nodes:** `4021 (expanded: 69679524523943)`
 - **Standalone Certificate:** [proofs/thm_closed_class_is_tight.html](../MKTD1/theorems/thm_closed_class_is_tight.html)
 
-### 3.342 `thm_class_universe_iff_grothendieck` — The class-universes are the Grothendieck universes that contain omega (Theorem)
+### 3.344 `thm_class_universe_iff_grothendieck` — The class-universes are the Grothendieck universes that contain omega (Theorem)
 
-- **Identifier:** `thm_class_universe_iff_grothendieck` (entry `3.342`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_universe_iff_grothendieck` (entry `3.344`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟷((ω∈U)∧(isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U)))))))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟷((ω∈[U@Class.Expression])∧(isTransClass([U@Class.Expression])∧(isPairful([U@Class.Expression])∧(isPowerful([U@Class.Expression])∧isIndexedUnionClosed([U@Class.Expression])))))))`
-- **Proof Term:** `PForaR_prf (...)  (932 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (932 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_hereditary_class, def_is_set, def_power_class, def_class_eq, def_subclass, def_transitive_class, def_powerful_class, def_tight_class, def_card_less, def_card_less_eq, def_at_most_one, def_injective, def_class_map, def_relational_image, def_is_set_valued, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_indexed_union_closed, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws, def_maps_into, def_kuratowski_pair`
-- **Kernel Prf Nodes:** `932 (expanded: 69680964658894)`
+- **Pedestal Prf Nodes:** `932 (expanded: 69680964658894)`
 - **Standalone Certificate:** [proofs/thm_class_universe_iff_grothendieck.html](../MKTD1/theorems/thm_class_universe_iff_grothendieck.html)
 
-### 3.343 `thm_class_universe_cardinality` — The cardinality of a universe is its class of ordinals (Theorem)
+### 3.345 `thm_class_universe_cardinality` — The cardinality of a universe is its class of ordinals (Theorem)
 
-- **Identifier:** `thm_class_universe_cardinality` (entry `3.343`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_universe_cardinality` (entry `3.345`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶(|U|=(U∩ON))))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶(|[U@Class.Expression]|=([U@Class.Expression]∩ON))))`
-- **Proof Term:** `PForaR_prf (...)  (9989 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (9989 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair`
-- **Kernel Prf Nodes:** `9989 (expanded: 314637041762783)`
+- **Pedestal Prf Nodes:** `9989 (expanded: 314637041762783)`
 - **Standalone Certificate:** [proofs/thm_class_universe_cardinality.html](../MKTD1/theorems/thm_class_universe_cardinality.html)
 
-### 3.344 `thm_class_universe_strong_limit` — The cardinality of a universe is a strong limit (Theorem)
+### 3.346 `thm_class_universe_strong_limit` — The cardinality of a universe is a strong limit (Theorem)
 
-- **Identifier:** `thm_class_universe_strong_limit` (entry `3.344`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_universe_strong_limit` (entry `3.346`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶∀(x∈U)(|𝒫(x)|∈|U|)))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶∀(x∈[U@Class.Expression])(|𝒫([x@Class.Expression])|∈|[U@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (407 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (407 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_tight_class, def_powerful_class`
-- **Kernel Prf Nodes:** `407 (expanded: 781066013906)`
+- **Pedestal Prf Nodes:** `407 (expanded: 781066013906)`
 - **Standalone Certificate:** [proofs/thm_class_universe_strong_limit.html](../MKTD1/theorems/thm_class_universe_strong_limit.html)
 
-### 3.345 `thm_class_universe_regular` — The cardinality of a universe is regular (Theorem)
+### 3.347 `thm_class_universe_regular` — The cardinality of a universe is regular (Theorem)
 
-- **Identifier:** `thm_class_universe_regular` (entry `3.345`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_universe_regular` (entry `3.347`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)((U class-universe)⟶∀(B:Class)((B⊆|U|)⟶((B≺|U|)⟶(⋃B∈|U|)))))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])(([U@Class.Expression] class-universe)⟶∀([B@Variable]:[Class@Type])(([B@Class.Expression]⊆|[U@Class.Expression]|)⟶(([B@Class.Expression]≺|[U@Class.Expression]|)⟶(⋃[B@Class.Expression]∈|[U@Class.Expression]|)))))`
-- **Proof Term:** `PForaR_prf (...)  (3867 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3867 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair, def_identity_class_function, def_single_valued`
-- **Kernel Prf Nodes:** `3867 (expanded: 1852186469956987)`
+- **Pedestal Prf Nodes:** `3867 (expanded: 1852186469956987)`
 - **Standalone Certificate:** [proofs/thm_class_universe_regular.html](../MKTD1/theorems/thm_class_universe_regular.html)
 
-### 3.346 `thm_inaccessible_above_ordinal` — Every ordinal lies below the cardinality of a universe (Theorem)
+### 3.348 `thm_inaccessible_above_ordinal` — Every ordinal lies below the cardinality of a universe (Theorem)
 
-- **Identifier:** `thm_inaccessible_above_ordinal` (entry `3.346`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_inaccessible_above_ordinal` (entry `3.348`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)(∃(U:Class)((U universe)∧(a∈|U|))))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)(∃([U@Variable]:[Class@Type])(([U@Class.Expression] universe)∧([a@Class.Expression]∈|[U@Class.Expression]|))))`
-- **Proof Term:** `PForaR_prf (...)  (788 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (788 pedestal proof nodes)`
 - **Axioms Used:** `axm_tarski_universes, axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_class_eq, def_subclass, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair`
-- **Kernel Prf Nodes:** `788 (expanded: 314637041763998)`
+- **Pedestal Prf Nodes:** `788 (expanded: 314637041763998)`
 - **Standalone Certificate:** [proofs/thm_inaccessible_above_ordinal.html](../MKTD1/theorems/thm_inaccessible_above_ordinal.html)
 
-### 3.348 `thm_inaccessible_stage_is_class_universe` — The stage at a strongly inaccessible cardinal is a universe (Theorem)
+### 3.350 `thm_inaccessible_stage_is_class_universe` — The stage at a strongly inaccessible cardinal is a universe (Theorem)
 
-- **Identifier:** `thm_inaccessible_stage_is_class_universe` (entry `3.348`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_inaccessible_stage_is_class_universe` (entry `3.350`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(K:Class)(isInaccessible(K)⟶(VStageGraph(K) class-universe)))`
 - **Schema of Types (Unicode):** `(∀([K@Variable]:[Class@Type])(isInaccessible([K@Class.Expression])⟶(VStageGraph([K@Class.Expression]) class-universe)))`
-- **Proof Term:** `PForaR_prf (...)  (1046208 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1046208 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_hereditary_class, def_is_set, def_power_class, def_class_eq, def_subclass, def_transitive_class, def_powerful_class, def_tight_class, def_card_less, def_card_less_eq, def_at_most_one, def_injective, def_class_map, def_relational_image, def_is_set_valued, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_indexed_union_closed, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws, def_maps_into, def_kuratowski_pair, def_inaccessible, def_is_cardinal, def_class_product, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_class_sum`
-- **Kernel Prf Nodes:** `1046208 (expanded: 3322682325592505)`
+- **Pedestal Prf Nodes:** `1046208 (expanded: 3322682325592505)`
 - **Standalone Certificate:** [proofs/thm_inaccessible_stage_is_class_universe.html](../MKTD1/theorems/thm_inaccessible_stage_is_class_universe.html)
 
-### 3.349 `thm_class_universe_cardinality_inaccessible` — The cardinality of a universe that is a set is strongly inaccessible (Theorem)
+### 3.351 `thm_class_universe_cardinality_inaccessible` — The cardinality of a universe that is a set is strongly inaccessible (Theorem)
 
-- **Identifier:** `thm_class_universe_cardinality_inaccessible` (entry `3.349`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_universe_cardinality_inaccessible` (entry `3.351`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(U:Class)(((U class-universe)∧(U set))⟶isInaccessible(|U|)))`
 - **Schema of Types (Unicode):** `(∀([U@Variable]:[Class@Type])((([U@Class.Expression] class-universe)∧([U@Class.Expression] set))⟶isInaccessible(|[U@Class.Expression]|)))`
-- **Proof Term:** `PForaR_prf (...)  (1671 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1671 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_inaccessible, def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_transitive_class, def_class_of_ordinals, def_ordinal_class, def_universal_class, def_power_class, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_at_most_one, def_flat_values, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_singleton, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair, def_identity_class_function, def_single_valued`
-- **Kernel Prf Nodes:** `1671 (expanded: 2483605514936991)`
+- **Pedestal Prf Nodes:** `1671 (expanded: 2483605514936991)`
 - **Standalone Certificate:** [proofs/thm_class_universe_cardinality_inaccessible.html](../MKTD1/theorems/thm_class_universe_cardinality_inaccessible.html)
 
-### 3.350 `thm_omega_sub_hf` — Every numeral is hereditarily finite (Theorem)
+### 3.352 `thm_omega_sub_hf` — Every numeral is hereditarily finite (Theorem)
 
-- **Identifier:** `thm_omega_sub_hf` (entry `3.350`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_omega_sub_hf` (entry `3.352`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(ω⊆VStageGraph(ω))`
 - **Schema of Types (Unicode):** `(ω⊆VStageGraph(ω))`
-- **Proof Term:** `PAlias_prf ("use") (...)  (17 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (17 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
-- **Kernel Prf Nodes:** `17 (expanded: 285834302077)`
+- **Pedestal Prf Nodes:** `17 (expanded: 285834302077)`
 - **Standalone Certificate:** [proofs/thm_omega_sub_hf.html](../MKTD1/theorems/thm_omega_sub_hf.html)
 
-### 3.351 `thm_hf_empty_member` — The empty set is hereditarily finite (Theorem)
+### 3.353 `thm_hf_empty_member` — The empty set is hereditarily finite (Theorem)
 
-- **Identifier:** `thm_hf_empty_member` (entry `3.351`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_hf_empty_member` (entry `3.353`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∅∈VStageGraph(ω))`
 - **Schema of Types (Unicode):** `(∅∈VStageGraph(ω))`
-- **Proof Term:** `PMP_prf (..., ...)  (63 kernel proof nodes)`
+- **Proof Term:** `PMP_prf (..., ...)  (63 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_inductive_class, def_successor, def_subclass, def_class_eq, def_omega, def_is_set, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
-- **Kernel Prf Nodes:** `63 (expanded: 285834308982)`
+- **Pedestal Prf Nodes:** `63 (expanded: 285834308982)`
 - **Standalone Certificate:** [proofs/thm_hf_empty_member.html](../MKTD1/theorems/thm_hf_empty_member.html)
 
-### 3.352 `thm_hf_succ_closed` — The hereditarily finite sets are closed under successor (Theorem)
+### 3.354 `thm_hf_succ_closed` — The hereditarily finite sets are closed under successor (Theorem)
 
-- **Identifier:** `thm_hf_succ_closed` (entry `3.352`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_hf_succ_closed` (entry `3.354`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈VStageGraph(ω))(Succ(a)∈VStageGraph(ω)))`
 - **Schema of Types (Unicode):** `(∀(a∈VStageGraph(ω))(Succ([a@Class.Expression])∈VStageGraph(ω)))`
-- **Proof Term:** `PForaR_prf (...)  (38874 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (38874 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_unary_union, def_class_eq, def_subclass, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
-- **Kernel Prf Nodes:** `38874 (expanded: 3430663734793)`
+- **Pedestal Prf Nodes:** `38874 (expanded: 3430663734793)`
 - **Standalone Certificate:** [proofs/thm_hf_succ_closed.html](../MKTD1/theorems/thm_hf_succ_closed.html)
 
-### 3.353 `thm_hf_kuratowski_pair_closed` — The hereditarily finite sets are closed under Kuratowski pairs (Theorem)
+### 3.355 `thm_hf_kuratowski_pair_closed` — The hereditarily finite sets are closed under Kuratowski pairs (Theorem)
 
-- **Identifier:** `thm_hf_kuratowski_pair_closed` (entry `3.353`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_hf_kuratowski_pair_closed` (entry `3.355`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈VStageGraph(ω))∧(b∈VStageGraph(ω)))⟶(opairK(a,b)∈VStageGraph(ω))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈VStageGraph(ω))∧([b@Class.Expression]∈VStageGraph(ω)))⟶(opairK([a@Class.Expression],[b@Class.Expression])∈VStageGraph(ω))))`
-- **Proof Term:** `PForaR_prf (...)  (3811156 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3811156 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_kuratowski_pair, def_class_eq, def_is_set, def_unary_union, def_subclass, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
-- **Kernel Prf Nodes:** `3811156 (expanded: 353123972142989)`
+- **Pedestal Prf Nodes:** `3811156 (expanded: 353123972142989)`
 - **Standalone Certificate:** [proofs/thm_hf_kuratowski_pair_closed.html](../MKTD1/theorems/thm_hf_kuratowski_pair_closed.html)
 
-### 3.356 `thm_name_codes_closed` — The codes of names are closed under adding a character (Theorem)
+### 3.359 `thm_name_codes_closed` — The codes of names are closed under adding a character (Theorem)
 
-- **Identifier:** `thm_name_codes_closed` (entry `3.356`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_name_codes_closed` (entry `3.359`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isNameClosed(NameCodes)`
 - **Schema of Types (Unicode):** `isNameClosed(NameCodes)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (2339 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (14609 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_name_closed, def_is_set, def_name_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair`
-- **Kernel Prf Nodes:** `2339 (expanded: 285834370610)`
+- **Definitions Used:** `def_name_closed, def_is_set, def_name_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_one_bit_longer, def_kuratowski_pair`
+- **Pedestal Prf Nodes:** `14609 (expanded: 285836179976)`
 - **Standalone Certificate:** [proofs/thm_name_codes_closed.html](../MKTD1/theorems/thm_name_codes_closed.html)
 
-### 3.357 `thm_name_codes_induction` — Induction on codes of names (Theorem)
+### 3.360 `thm_name_codes_induction` — Induction on codes of names (Theorem)
 
-- **Identifier:** `thm_name_codes_induction` (entry `3.357`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_name_codes_induction` (entry `3.360`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(N:Class)(isNameClosed(N)⟶(NameCodes⊆N)))`
 - **Schema of Types (Unicode):** `(∀([N@Variable]:[Class@Type])(isNameClosed([N@Class.Expression])⟶(NameCodes⊆[N@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (375 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (375 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_name_codes, def_class_eq`
-- **Kernel Prf Nodes:** `375 (expanded: 589)`
+- **Pedestal Prf Nodes:** `375 (expanded: 589)`
 - **Standalone Certificate:** [proofs/thm_name_codes_induction.html](../MKTD1/theorems/thm_name_codes_induction.html)
 
-### 3.363 `thm_syntax_codes_closed` — Formation steps on codes of terms and formulas (Theorem)
+### 3.374 `thm_syntax_codes_closed` — Formation steps on codes of terms and formulas (Theorem)
 
-- **Identifier:** `thm_syntax_codes_closed` (entry `3.363`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_syntax_codes_closed` (entry `3.374`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `SyntaxClosed(TermCodes,FormulaCodes,ArgumentCodes)`
 - **Schema of Types (Unicode):** `SyntaxClosed(TermCodes,FormulaCodes,ArgumentCodes)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (155664 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (158296 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_syntax_closed, def_is_set, def_formula_codes, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `155664 (expanded: 9146701312160)`
+- **Definitions Used:** `def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `158296 (expanded: 9146701314792)`
 - **Standalone Certificate:** [proofs/thm_syntax_codes_closed.html](../MKTD1/theorems/thm_syntax_codes_closed.html)
 
-### 3.364 `thm_syntax_code_induction` — Induction on codes of terms and formulas (Theorem)
+### 3.375 `thm_syntax_code_induction` — Induction on codes of terms and formulas (Theorem)
 
-- **Identifier:** `thm_syntax_code_induction` (entry `3.364`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_syntax_code_induction` (entry `3.375`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(T:Class)∀(F:Class)∀(L:Class)(SyntaxClosed(T,F,L)⟶(((TermCodes⊆T)∧(FormulaCodes⊆F))∧(ArgumentCodes⊆L))))`
 - **Schema of Types (Unicode):** `(∀([T@Variable]:[Class@Type])∀([F@Variable]:[Class@Type])∀([L@Variable]:[Class@Type])(SyntaxClosed([T@Class.Expression],[F@Class.Expression],[L@Class.Expression])⟶(((TermCodes⊆[T@Class.Expression])∧(FormulaCodes⊆[F@Class.Expression]))∧(ArgumentCodes⊆[L@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (1153 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1153 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_term_codes, def_class_eq, def_formula_codes, def_argument_codes`
-- **Kernel Prf Nodes:** `1153 (expanded: 1795)`
+- **Pedestal Prf Nodes:** `1153 (expanded: 1795)`
 - **Standalone Certificate:** [proofs/thm_syntax_code_induction.html](../MKTD1/theorems/thm_syntax_code_induction.html)
 
-### 3.365 `thm_syntax_codes_in_hf` — The codes of terms and formulas are hereditarily finite (Theorem)
+### 3.376 `thm_syntax_codes_in_hf` — The codes of terms and formulas are hereditarily finite (Theorem)
 
-- **Identifier:** `thm_syntax_codes_in_hf` (entry `3.365`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_syntax_codes_in_hf` (entry `3.376`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(((TermCodes⊆VStageGraph(ω))∧(FormulaCodes⊆VStageGraph(ω)))∧(ArgumentCodes⊆VStageGraph(ω)))`
 - **Schema of Types (Unicode):** `(((TermCodes⊆VStageGraph(ω))∧(FormulaCodes⊆VStageGraph(ω)))∧(ArgumentCodes⊆VStageGraph(ω)))`
-- **Proof Term:** `PAlias_prf ("use") (...)  (120525 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (122422 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_subclass, def_is_set, def_term_codes, def_class_eq, def_formula_codes, def_argument_codes, def_syntax_closed, def_kuratowski_pair, def_unary_union, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_set9, def_set8, def_name_codes, def_name_closed, def_set10, def_variable_codes, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `120525 (expanded: 87995325971861642)`
+- **Definitions Used:** `def_subclass, def_is_set, def_term_codes, def_class_eq, def_formula_codes, def_argument_codes, def_syntax_closed, def_unary_closed, def_kuratowski_pair, def_unary_union, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_name_codes, def_name_closed, def_one_bit_longer, def_set9, def_connective_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_formula_binder_closed, def_variable_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `122422 (expanded: 87995326008491277)`
 - **Standalone Certificate:** [proofs/thm_syntax_codes_in_hf.html](../MKTD1/theorems/thm_syntax_codes_in_hf.html)
 
-### 3.368 `thm_not_free_codes_closed` — Rules for a name that is not free in a code (Theorem)
+### 3.385 `thm_not_free_codes_closed` — Rules for a name that is not free in a code (Theorem)
 
-- **Identifier:** `thm_not_free_codes_closed` (entry `3.368`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_not_free_codes_closed` (entry `3.385`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)NotFreeClosed(x,NotFreeCodes(x)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])NotFreeClosed([x@Class.Expression],NotFreeCodes([x@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (195257 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (231210 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_not_free_closed, def_is_set, def_not_free_codes, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `195257 (expanded: 857507658259)`
+- **Definitions Used:** `def_not_free_closed, def_other_name_closed, def_is_set, def_not_free_codes, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_set9, def_connective_closed, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_unary_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_not_free_formula_binder_closed, def_not_free_binder_closed, def_not_free_named_binder_closed, def_not_free_binding_closed, def_set22, def_set21, def_set24, def_set23, def_not_free_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `231210 (expanded: 857507712188)`
 - **Standalone Certificate:** [proofs/thm_not_free_codes_closed.html](../MKTD1/theorems/thm_not_free_codes_closed.html)
 
-### 3.369 `thm_not_free_codes_induction` — Induction on codes in which a name is not free (Theorem)
+### 3.386 `thm_not_free_codes_induction` — Induction on codes in which a name is not free (Theorem)
 
-- **Identifier:** `thm_not_free_codes_induction` (entry `3.369`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_not_free_codes_induction` (entry `3.386`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(R:Class)(NotFreeClosed(x,R)⟶(NotFreeCodes(x)⊆R)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(NotFreeClosed([x@Class.Expression],[R@Class.Expression])⟶(NotFreeCodes([x@Class.Expression])⊆[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (392 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (392 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_not_free_codes, def_class_eq`
-- **Kernel Prf Nodes:** `392 (expanded: 606)`
+- **Pedestal Prf Nodes:** `392 (expanded: 606)`
 - **Standalone Certificate:** [proofs/thm_not_free_codes_induction.html](../MKTD1/theorems/thm_not_free_codes_induction.html)
 
-### 3.370 `thm_not_free_codes_are_codes` — A code in which a name is not free is a code (Theorem)
+### 3.387 `thm_not_free_codes_are_codes` — A code in which a name is not free is a code (Theorem)
 
-- **Identifier:** `thm_not_free_codes_are_codes` (entry `3.370`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_not_free_codes_are_codes` (entry `3.387`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(c∈NotFreeCodes(x))((c∈TermCodes)∨((c∈FormulaCodes)∨(c∈ArgumentCodes))))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀(c∈NotFreeCodes([x@Class.Expression]))(([c@Class.Expression]∈TermCodes)∨(([c@Class.Expression]∈FormulaCodes)∨([c@Class.Expression]∈ArgumentCodes))))`
-- **Proof Term:** `PForaR_prf (...)  (16094 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (39525 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_syntax_closed, def_formula_codes, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `16094 (expanded: 575670512664627)`
+- **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_other_name_closed, def_unary_closed, def_syntax_closed, def_term_codes, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_not_free_formula_binder_closed, def_not_free_binder_closed, def_variable_codes, def_not_free_named_binder_closed, def_not_free_binding_closed, def_not_free_term_binder_closed`
+- **Pedestal Prf Nodes:** `39525 (expanded: 575670512863012)`
 - **Standalone Certificate:** [proofs/thm_not_free_codes_are_codes.html](../MKTD1/theorems/thm_not_free_codes_are_codes.html)
 
-### 3.373 `thm_substitution_pairs_closed` — Rules for substitution in codes (Theorem)
+### 3.405 `thm_substitution_pairs_closed` — Rules for substitution in codes (Theorem)
 
-- **Identifier:** `thm_substitution_pairs_closed` (entry `3.373`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_substitution_pairs_closed` (entry `3.405`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)SubstitutionClosed(x,s,SubstitutionPairs(x,s)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])SubstitutionClosed([x@Class.Expression],[s@Class.Expression],SubstitutionPairs([x@Class.Expression],[s@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (369769 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (386471 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_substitution_closed, def_is_set, def_substitution_pairs, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `369769 (expanded: 1715015671389)`
+- **Definitions Used:** `def_substitution_closed, def_variable_substitution, def_is_set, def_substitution_pairs, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_set9, def_connective_compatible, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_unary_compatible, def_tagged_related, def_related_in, def_binary_compatible, def_ternary_compatible, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_symbol_compatible, def_formula_binder_compatible, def_binder_compatible, def_scope_substitution, def_named_binder_compatible, def_binding_compatible, def_set22, def_set21, def_set24, def_set23, def_term_binder_compatible, def_list_compatible`
+- **Pedestal Prf Nodes:** `386471 (expanded: 1715015688091)`
 - **Standalone Certificate:** [proofs/thm_substitution_pairs_closed.html](../MKTD1/theorems/thm_substitution_pairs_closed.html)
 
-### 3.374 `thm_substitution_pairs_induction` — Induction on substitutions in codes (Theorem)
+### 3.406 `thm_substitution_pairs_induction` — Induction on substitutions in codes (Theorem)
 
-- **Identifier:** `thm_substitution_pairs_induction` (entry `3.374`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_substitution_pairs_induction` (entry `3.406`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(R:Class)(SubstitutionClosed(x,s,R)⟶(SubstitutionPairs(x,s)⊆R)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(SubstitutionClosed([x@Class.Expression],[s@Class.Expression],[R@Class.Expression])⟶(SubstitutionPairs([x@Class.Expression],[s@Class.Expression])⊆[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (409 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (409 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_substitution_pairs, def_class_eq`
-- **Kernel Prf Nodes:** `409 (expanded: 623)`
+- **Pedestal Prf Nodes:** `409 (expanded: 623)`
 - **Standalone Certificate:** [proofs/thm_substitution_pairs_induction.html](../MKTD1/theorems/thm_substitution_pairs_induction.html)
 
-### 3.375 `thm_substitution_pairs_same_sort` — Substitution in codes keeps the sort (Theorem)
+### 3.407 `thm_substitution_pairs_same_sort` — Substitution in codes keeps the sort (Theorem)
 
-- **Identifier:** `thm_substitution_pairs_same_sort` (entry `3.375`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_substitution_pairs_same_sort` (entry `3.407`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(z∈SubstitutionPairs(x,s))(∃(c:Class)∃(d:Class)((z=opairK(c,d))∧(((c∈TermCodes)∧(d∈TermCodes))∨(((c∈FormulaCodes)∧(d∈FormulaCodes))∨((c∈ArgumentCodes)∧(d∈ArgumentCodes)))))))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀(z∈SubstitutionPairs([x@Class.Expression],[s@Class.Expression]))(∃([c@Variable]:[Class@Type])∃([d@Variable]:[Class@Type])(([z@Class.Expression]=opairK([c@Class.Expression],[d@Class.Expression]))∧((([c@Class.Expression]∈TermCodes)∧([d@Class.Expression]∈TermCodes))∨((([c@Class.Expression]∈FormulaCodes)∧([d@Class.Expression]∈FormulaCodes))∨(([c@Class.Expression]∈ArgumentCodes)∧([d@Class.Expression]∈ArgumentCodes)))))))`
-- **Proof Term:** `PForaR_prf (...)  (34336 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (47153 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_is_set, def_subclass, def_substitution_pairs, def_class_eq, def_substitution_closed, def_kuratowski_pair, def_unordered_pair, def_syntax_closed, def_formula_codes, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `34336 (expanded: 1187927830821373)`
+- **Definitions Used:** `def_is_set, def_subclass, def_substitution_pairs, def_class_eq, def_substitution_closed, def_variable_substitution, def_kuratowski_pair, def_unordered_pair, def_unary_closed, def_syntax_closed, def_term_codes, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_connective_compatible, def_unary_compatible, def_tagged_related, def_related_in, def_binary_compatible, def_ternary_compatible, def_symbol_compatible, def_formula_binder_compatible, def_binder_compatible, def_variable_codes, def_scope_substitution, def_named_binder_compatible, def_binding_compatible, def_term_binder_compatible, def_list_compatible`
+- **Pedestal Prf Nodes:** `47153 (expanded: 1187927831171086)`
 - **Standalone Certificate:** [proofs/thm_substitution_pairs_same_sort.html](../MKTD1/theorems/thm_substitution_pairs_same_sort.html)
 
-### 3.376 `thm_substitution_not_free` — Substitution for a name that is not free changes nothing (Theorem)
+### 3.408 `thm_substitution_not_free` — Substitution for a name that is not free changes nothing (Theorem)
 
-- **Identifier:** `thm_substitution_not_free` (entry `3.376`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_substitution_not_free` (entry `3.408`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(c∈NotFreeCodes(x))(opairK(c,c)∈SubstitutionPairs(x,s)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀(c∈NotFreeCodes([x@Class.Expression]))(opairK([c@Class.Expression],[c@Class.Expression])∈SubstitutionPairs([x@Class.Expression],[s@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (44904 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (100752 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_substitution_closed, def_substitution_pairs`
-- **Kernel Prf Nodes:** `44904 (expanded: 106330960670533)`
+- **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_other_name_closed, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_set9, def_connective_closed, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_unary_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_not_free_formula_binder_closed, def_not_free_binder_closed, def_not_free_named_binder_closed, def_not_free_binding_closed, def_set22, def_set21, def_set24, def_set23, def_not_free_term_binder_closed, def_list_closed, def_variable_substitution, def_substitution_closed, def_substitution_pairs, def_connective_compatible, def_unary_compatible, def_tagged_related, def_related_in, def_binary_compatible, def_ternary_compatible, def_symbol_compatible, def_formula_binder_compatible, def_binder_compatible, def_scope_substitution, def_named_binder_compatible, def_binding_compatible, def_term_binder_compatible, def_list_compatible`
+- **Pedestal Prf Nodes:** `100752 (expanded: 106330964611923)`
 - **Standalone Certificate:** [proofs/thm_substitution_not_free.html](../MKTD1/theorems/thm_substitution_not_free.html)
 
-### 3.379 `thm_context_codes_closed` — The codes of contexts are closed under adding a formula (Theorem)
+### 3.411 `thm_context_codes_closed` — The codes of contexts are closed under adding a formula (Theorem)
 
-- **Identifier:** `thm_context_codes_closed` (entry `3.379`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_context_codes_closed` (entry `3.411`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isContextClosed(ContextCodes)`
 - **Schema of Types (Unicode):** `isContextClosed(ContextCodes)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (1311 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (1311 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair`
-- **Kernel Prf Nodes:** `1311 (expanded: 285834318265)`
+- **Pedestal Prf Nodes:** `1311 (expanded: 285834318265)`
 - **Standalone Certificate:** [proofs/thm_context_codes_closed.html](../MKTD1/theorems/thm_context_codes_closed.html)
 
-### 3.380 `thm_context_codes_induction` — Induction on codes of contexts (Theorem)
+### 3.412 `thm_context_codes_induction` — Induction on codes of contexts (Theorem)
 
-- **Identifier:** `thm_context_codes_induction` (entry `3.380`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_context_codes_induction` (entry `3.412`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(R:Class)(isContextClosed(R)⟶(ContextCodes⊆R)))`
 - **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])(isContextClosed([R@Class.Expression])⟶(ContextCodes⊆[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (375 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (375 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_context_codes, def_class_eq`
-- **Kernel Prf Nodes:** `375 (expanded: 589)`
+- **Pedestal Prf Nodes:** `375 (expanded: 589)`
 - **Standalone Certificate:** [proofs/thm_context_codes_induction.html](../MKTD1/theorems/thm_context_codes_induction.html)
 
-### 3.382 `thm_sequent_codes_in_hf` — The codes of sequents are hereditarily finite (Theorem)
+### 3.414 `thm_sequent_codes_in_hf` — The codes of sequents are hereditarily finite (Theorem)
 
-- **Identifier:** `thm_sequent_codes_in_hf` (entry `3.382`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_sequent_codes_in_hf` (entry `3.414`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(SequentCodes⊆VStageGraph(ω))`
 - **Schema of Types (Unicode):** `(SequentCodes⊆VStageGraph(ω))`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (880 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (880 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_subclass, def_is_set, def_sequent_codes, def_class_eq, def_kuratowski_pair, def_unary_union, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_context_codes, def_context_closed, def_term_codes, def_formula_codes, def_argument_codes, def_syntax_closed, def_set3, def_set4, def_set5, def_set6, def_set7, def_set9, def_set8, def_name_codes, def_name_closed, def_set10, def_variable_codes, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `880 (expanded: 176697185722320165)`
+- **Definitions Used:** `def_subclass, def_is_set, def_sequent_codes, def_class_eq, def_kuratowski_pair, def_unary_union, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_context_codes, def_context_closed, def_term_codes, def_formula_codes, def_argument_codes, def_syntax_closed, def_unary_closed, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_name_codes, def_name_closed, def_one_bit_longer, def_set9, def_connective_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_formula_binder_closed, def_variable_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `880 (expanded: 176697185795579435)`
 - **Standalone Certificate:** [proofs/thm_sequent_codes_in_hf.html](../MKTD1/theorems/thm_sequent_codes_in_hf.html)
 
-### 3.385 `thm_context_member_pairs_closed` — Rules for a formula in a context (Theorem)
+### 3.417 `thm_context_member_pairs_closed` — Rules for a formula in a context (Theorem)
 
-- **Identifier:** `thm_context_member_pairs_closed` (entry `3.385`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_context_member_pairs_closed` (entry `3.417`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `ContextMemberClosed(ContextMemberPairs)`
 - **Schema of Types (Unicode):** `ContextMemberClosed(ContextMemberPairs)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (1703 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (1703 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim`
 - **Definitions Used:** `def_context_member_closed, def_is_set, def_context_member_pairs, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair`
-- **Kernel Prf Nodes:** `1703 (expanded: 31669)`
+- **Pedestal Prf Nodes:** `1703 (expanded: 31669)`
 - **Standalone Certificate:** [proofs/thm_context_member_pairs_closed.html](../MKTD1/theorems/thm_context_member_pairs_closed.html)
 
-### 3.386 `thm_context_member_pairs_induction` — Induction on the place of a formula in a context (Theorem)
+### 3.418 `thm_context_member_pairs_induction` — Induction on the place of a formula in a context (Theorem)
 
-- **Identifier:** `thm_context_member_pairs_induction` (entry `3.386`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_context_member_pairs_induction` (entry `3.418`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(R:Class)(ContextMemberClosed(R)⟶(ContextMemberPairs⊆R)))`
 - **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])(ContextMemberClosed([R@Class.Expression])⟶(ContextMemberPairs⊆[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (375 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (375 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_context_member_pairs, def_class_eq`
-- **Kernel Prf Nodes:** `375 (expanded: 589)`
+- **Pedestal Prf Nodes:** `375 (expanded: 589)`
 - **Standalone Certificate:** [proofs/thm_context_member_pairs_induction.html](../MKTD1/theorems/thm_context_member_pairs_induction.html)
 
-### 3.388 `thm_context_inclusion_reflexive` — A context is included in itself (Theorem)
+### 3.420 `thm_context_inclusion_reflexive` — A context is included in itself (Theorem)
 
-- **Identifier:** `thm_context_inclusion_reflexive` (entry `3.388`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_context_inclusion_reflexive` (entry `3.420`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(g:Class)ContextInclusion(g,g))`
 - **Schema of Types (Unicode):** `(∀([g@Variable]:[Class@Type])ContextInclusion([g@Class.Expression],[g@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (47 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (47 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward`
 - **Definitions Used:** `def_context_inclusion`
-- **Kernel Prf Nodes:** `47`
+- **Pedestal Prf Nodes:** `47`
 - **Standalone Certificate:** [proofs/thm_context_inclusion_reflexive.html](../MKTD1/theorems/thm_context_inclusion_reflexive.html)
 
-### 3.389 `thm_context_inclusion_transitive` — Inclusion of contexts is transitive (Theorem)
+### 3.421 `thm_context_inclusion_transitive` — Inclusion of contexts is transitive (Theorem)
 
-- **Identifier:** `thm_context_inclusion_transitive` (entry `3.389`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_context_inclusion_transitive` (entry `3.421`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(g:Class)∀(h:Class)∀(k:Class)((ContextInclusion(g,h)∧ContextInclusion(h,k))⟶ContextInclusion(g,k)))`
 - **Schema of Types (Unicode):** `(∀([g@Variable]:[Class@Type])∀([h@Variable]:[Class@Type])∀([k@Variable]:[Class@Type])((ContextInclusion([g@Class.Expression],[h@Class.Expression])∧ContextInclusion([h@Class.Expression],[k@Class.Expression]))⟶ContextInclusion([g@Class.Expression],[k@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (149 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (149 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward`
 - **Definitions Used:** `def_context_inclusion`
-- **Kernel Prf Nodes:** `149`
+- **Pedestal Prf Nodes:** `149`
 - **Standalone Certificate:** [proofs/thm_context_inclusion_transitive.html](../MKTD1/theorems/thm_context_inclusion_transitive.html)
 
-### 3.390 `thm_context_inclusion_cons` — A context is included in the context with one more formula (Theorem)
+### 3.422 `thm_context_inclusion_cons` — A context is included in the context with one more formula (Theorem)
 
-- **Identifier:** `thm_context_inclusion_cons` (entry `3.390`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_context_inclusion_cons` (entry `3.422`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(q:Class)∀(g:Class)(((q∈FormulaCodes)∧(g∈ContextCodes))⟶ContextInclusion(g,opairK(q,g))))`
 - **Schema of Types (Unicode):** `(∀([q@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])((([q@Class.Expression]∈FormulaCodes)∧([g@Class.Expression]∈ContextCodes))⟶ContextInclusion([g@Class.Expression],opairK([q@Class.Expression],[g@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (129 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (129 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim`
 - **Definitions Used:** `def_context_inclusion, def_context_member_closed, def_is_set, def_context_member_pairs, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair`
-- **Kernel Prf Nodes:** `129 (expanded: 31797)`
+- **Pedestal Prf Nodes:** `129 (expanded: 31797)`
 - **Standalone Certificate:** [proofs/thm_context_inclusion_cons.html](../MKTD1/theorems/thm_context_inclusion_cons.html)
 
-### 3.392 `thm_implication_code_is_formula` — The code of an implication is the code of a formula (Theorem)
+### 3.424 `thm_implication_code_is_formula` — The code of an implication is the code of a formula (Theorem)
 
-- **Identifier:** `thm_implication_code_is_formula` (entry `3.392`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_implication_code_is_formula` (entry `3.424`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(ImplicationCode(p,q)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧([q@Class.Expression]∈FormulaCodes))⟶(ImplicationCode([p@Class.Expression],[q@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (333 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (420 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_implication_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `333 (expanded: 9146701312736)`
+- **Definitions Used:** `def_implication_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `420 (expanded: 9146701315455)`
 - **Standalone Certificate:** [proofs/thm_implication_code_is_formula.html](../MKTD1/theorems/thm_implication_code_is_formula.html)
 
-### 3.398 `thm_derivable_identity` — Identity rule on codes (Theorem)
+### 3.430 `thm_derivable_identity` — Identity rule on codes (Theorem)
 
-- **Identifier:** `thm_derivable_identity` (entry `3.398`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_derivable_identity` (entry `3.430`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(R:Class)∀(g:Class)∀(p:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧(p∈FormulaCodes)))⟶(opairK(opairK(p,g),p)∈R)))`
 - **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((PropositionalRules([R@Class.Expression])∧(([g@Class.Expression]∈ContextCodes)∧([p@Class.Expression]∈FormulaCodes)))⟶(opairK(opairK([p@Class.Expression],[g@Class.Expression]),[p@Class.Expression])∈[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (237 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (237 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_assumption_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair, def_context_member_closed, def_context_member_pairs`
-- **Kernel Prf Nodes:** `237 (expanded: 285834350169)`
+- **Pedestal Prf Nodes:** `237 (expanded: 285834350169)`
 - **Standalone Certificate:** [proofs/thm_derivable_identity.html](../MKTD1/theorems/thm_derivable_identity.html)
 
-### 3.399 `thm_derivable_cut` — Cut rule on codes (Theorem)
+### 3.431 `thm_derivable_cut` — Cut rule on codes (Theorem)
 
-- **Identifier:** `thm_derivable_cut` (entry `3.399`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_derivable_cut` (entry `3.431`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(R:Class)∀(g:Class)∀(p:Class)∀(q:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧((opairK(g,p)∈R)∧(opairK(opairK(p,g),q)∈R))))))⟶(opairK(g,q)∈R)))`
 - **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((PropositionalRules([R@Class.Expression])∧(([g@Class.Expression]∈ContextCodes)∧(([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧((opairK([g@Class.Expression],[p@Class.Expression])∈[R@Class.Expression])∧(opairK(opairK([p@Class.Expression],[g@Class.Expression]),[q@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK([g@Class.Expression],[q@Class.Expression])∈[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (377 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (377 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward`
 - **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_discharge_rule`
-- **Kernel Prf Nodes:** `377`
+- **Pedestal Prf Nodes:** `377`
 - **Standalone Certificate:** [proofs/thm_derivable_cut.html](../MKTD1/theorems/thm_derivable_cut.html)
 
-### 3.400 `thm_derivable_undischarge` — An implication gives its conclusion from one more assumption, on codes (Theorem)
+### 3.432 `thm_derivable_undischarge` — An implication gives its conclusion from one more assumption, on codes (Theorem)
 
-- **Identifier:** `thm_derivable_undischarge` (entry `3.400`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_derivable_undischarge` (entry `3.432`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(R:Class)∀(g:Class)∀(p:Class)∀(q:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(opairK(g,ImplicationCode(p,q))∈R)))))⟶(opairK(opairK(p,g),q)∈R)))`
 - **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((PropositionalRules([R@Class.Expression])∧(([g@Class.Expression]∈ContextCodes)∧(([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(opairK([g@Class.Expression],ImplicationCode([p@Class.Expression],[q@Class.Expression]))∈[R@Class.Expression])))))⟶(opairK(opairK([p@Class.Expression],[g@Class.Expression]),[q@Class.Expression])∈[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (596 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (596 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair, def_inclusion_rule, def_implication_code, def_syntax_closed, def_formula_codes, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_context_inclusion, def_context_member_closed, def_context_member_pairs, def_assumption_rule`
-- **Kernel Prf Nodes:** `596 (expanded: 10004204331823)`
+- **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair, def_inclusion_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_context_inclusion, def_context_member_closed, def_context_member_pairs, def_assumption_rule`
+- **Pedestal Prf Nodes:** `596 (expanded: 10004204334542)`
 - **Standalone Certificate:** [proofs/thm_derivable_undischarge.html](../MKTD1/theorems/thm_derivable_undischarge.html)
 
-### 3.402 `thm_universal_code_is_formula` — The code of a universally quantified formula is the code of a formula (Theorem)
+### 3.434 `thm_universal_code_is_formula` — The code of a universally quantified formula is the code of a formula (Theorem)
 
-- **Identifier:** `thm_universal_code_is_formula` (entry `3.402`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_universal_code_is_formula` (entry `3.434`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(UniversalCode(x,p)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(UniversalCode([x@Class.Expression],[p@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (400 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (457 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_universal_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `400 (expanded: 9432535689272)`
+- **Definitions Used:** `def_universal_code, def_class_eq, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `457 (expanded: 9432535691961)`
 - **Standalone Certificate:** [proofs/thm_universal_code_is_formula.html](../MKTD1/theorems/thm_universal_code_is_formula.html)
 
-### 3.404 `thm_existential_code_is_formula` — The code of an existentially quantified formula is the code of a formula (Theorem)
+### 3.436 `thm_existential_code_is_formula` — The code of an existentially quantified formula is the code of a formula (Theorem)
 
-- **Identifier:** `thm_existential_code_is_formula` (entry `3.404`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_existential_code_is_formula` (entry `3.436`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(ExistentialCode(x,p)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(ExistentialCode([x@Class.Expression],[p@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (406 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (463 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_existential_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `406 (expanded: 9432535689278)`
+- **Definitions Used:** `def_existential_code, def_class_eq, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `463 (expanded: 9432535691967)`
 - **Standalone Certificate:** [proofs/thm_existential_code_is_formula.html](../MKTD1/theorems/thm_existential_code_is_formula.html)
 
-### 3.413 `thm_derivable_instance_left` — Rule for a universal assumption on codes (Theorem)
+### 3.445 `thm_derivable_instance_left` — Rule for a universal assumption on codes (Theorem)
 
-- **Identifier:** `thm_derivable_instance_left` (entry `3.413`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_derivable_instance_left` (entry `3.445`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(R:Class)∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)∀(r:Class)((PropositionalRules(R)∧(QuantifierRules(R)∧((g∈ContextCodes)∧((r∈FormulaCodes)∧(TermInstance(x,s,p,q)∧(opairK(opairK(q,g),r)∈R))))))⟶(opairK(opairK(UniversalCode(x,p),g),r)∈R)))`
 - **Schema of Types (Unicode):** `(∀([R@Variable]:[Class@Type])∀([g@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])∀([r@Variable]:[Class@Type])((PropositionalRules([R@Class.Expression])∧(QuantifierRules([R@Class.Expression])∧(([g@Class.Expression]∈ContextCodes)∧(([r@Class.Expression]∈FormulaCodes)∧(TermInstance([x@Class.Expression],[s@Class.Expression],[p@Class.Expression],[q@Class.Expression])∧(opairK(opairK([q@Class.Expression],[g@Class.Expression]),[r@Class.Expression])∈[R@Class.Expression]))))))⟶(opairK(opairK(UniversalCode([x@Class.Expression],[p@Class.Expression]),[g@Class.Expression]),[r@Class.Expression])∈[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (1969 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1969 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair, def_universal_code, def_syntax_closed, def_formula_codes, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes, def_term_instance, def_inclusion_rule, def_implication_code, def_context_inclusion, def_context_member_closed, def_context_member_pairs, def_discharge_rule, def_instance_rule, def_quantifier_rules, def_assumption_rule`
-- **Kernel Prf Nodes:** `1969 (expanded: 57452717097815)`
+- **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_kuratowski_pair, def_universal_code, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_variable_codes, def_term_instance, def_inclusion_rule, def_implication_code, def_context_inclusion, def_context_member_closed, def_context_member_pairs, def_discharge_rule, def_instance_rule, def_quantifier_rules, def_assumption_rule`
+- **Pedestal Prf Nodes:** `1969 (expanded: 57452717113979)`
 - **Standalone Certificate:** [proofs/thm_derivable_instance_left.html](../MKTD1/theorems/thm_derivable_instance_left.html)
 
-### 3.415 `thm_negation_code_is_formula` — The code of the negation of a formula is the code of a formula (Theorem)
+### 3.447 `thm_negation_code_is_formula` — The code of the negation of a formula is the code of a formula (Theorem)
 
-- **Identifier:** `thm_negation_code_is_formula` (entry `3.415`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_negation_code_is_formula` (entry `3.447`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(p∈FormulaCodes)(NegationCode(p)∈FormulaCodes))`
 - **Schema of Types (Unicode):** `(∀(p∈FormulaCodes)(NegationCode([p@Class.Expression])∈FormulaCodes))`
-- **Proof Term:** `PForaR_prf (...)  (310 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (386 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_negation_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `310 (expanded: 9146701312713)`
+- **Definitions Used:** `def_negation_code, def_class_eq, def_unary_closed, def_connective_closed, def_syntax_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `386 (expanded: 9146701315421)`
 - **Standalone Certificate:** [proofs/thm_negation_code_is_formula.html](../MKTD1/theorems/thm_negation_code_is_formula.html)
 
-### 3.417 `thm_conjunction_code_is_formula` — The code of a conjunction of two formulas is the code of a formula (Theorem)
+### 3.449 `thm_conjunction_code_is_formula` — The code of a conjunction of two formulas is the code of a formula (Theorem)
 
-- **Identifier:** `thm_conjunction_code_is_formula` (entry `3.417`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_conjunction_code_is_formula` (entry `3.449`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(ConjunctionCode(p,q)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧([q@Class.Expression]∈FormulaCodes))⟶(ConjunctionCode([p@Class.Expression],[q@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (339 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (426 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_conjunction_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `339 (expanded: 9146701312742)`
+- **Definitions Used:** `def_conjunction_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `426 (expanded: 9146701315461)`
 - **Standalone Certificate:** [proofs/thm_conjunction_code_is_formula.html](../MKTD1/theorems/thm_conjunction_code_is_formula.html)
 
-### 3.419 `thm_disjunction_code_is_formula` — The code of a disjunction of two formulas is the code of a formula (Theorem)
+### 3.451 `thm_disjunction_code_is_formula` — The code of a disjunction of two formulas is the code of a formula (Theorem)
 
-- **Identifier:** `thm_disjunction_code_is_formula` (entry `3.419`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_disjunction_code_is_formula` (entry `3.451`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(DisjunctionCode(p,q)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧([q@Class.Expression]∈FormulaCodes))⟶(DisjunctionCode([p@Class.Expression],[q@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (345 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (432 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_disjunction_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `345 (expanded: 9146701312748)`
+- **Definitions Used:** `def_disjunction_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `432 (expanded: 9146701315467)`
 - **Standalone Certificate:** [proofs/thm_disjunction_code_is_formula.html](../MKTD1/theorems/thm_disjunction_code_is_formula.html)
 
-### 3.421 `thm_biconditional_code_is_formula` — The code of a biconditional between two formulas is the code of a formula (Theorem)
+### 3.453 `thm_biconditional_code_is_formula` — The code of a biconditional between two formulas is the code of a formula (Theorem)
 
-- **Identifier:** `thm_biconditional_code_is_formula` (entry `3.421`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_biconditional_code_is_formula` (entry `3.453`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(BiconditionalCode(p,q)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧([q@Class.Expression]∈FormulaCodes))⟶(BiconditionalCode([p@Class.Expression],[q@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (351 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (438 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_biconditional_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `351 (expanded: 9146701312754)`
+- **Definitions Used:** `def_biconditional_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `438 (expanded: 9146701315473)`
 - **Standalone Certificate:** [proofs/thm_biconditional_code_is_formula.html](../MKTD1/theorems/thm_biconditional_code_is_formula.html)
 
-### 3.423 `thm_falsity_code_is_formula` — FalsityCode is the code of a formula (Theorem)
+### 3.455 `thm_falsity_code_is_formula` — FalsityCode is the code of a formula (Theorem)
 
-- **Identifier:** `thm_falsity_code_is_formula` (entry `3.423`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_falsity_code_is_formula` (entry `3.455`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(FalsityCode∈FormulaCodes)`
 - **Schema of Types (Unicode):** `(FalsityCode∈FormulaCodes)`
-- **Proof Term:** `PAlias_prf ("rewrite") (...)  (272 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("rewrite") (...)  (313 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_falsity_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `272 (expanded: 9146701312675)`
+- **Definitions Used:** `def_falsity_code, def_class_eq, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `313 (expanded: 9146701315348)`
 - **Standalone Certificate:** [proofs/thm_falsity_code_is_formula.html](../MKTD1/theorems/thm_falsity_code_is_formula.html)
 
-### 3.425 `thm_truth_code_is_formula` — TruthCode is the code of a formula (Theorem)
+### 3.457 `thm_truth_code_is_formula` — TruthCode is the code of a formula (Theorem)
 
-- **Identifier:** `thm_truth_code_is_formula` (entry `3.425`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_truth_code_is_formula` (entry `3.457`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(TruthCode∈FormulaCodes)`
 - **Schema of Types (Unicode):** `(TruthCode∈FormulaCodes)`
-- **Proof Term:** `PAlias_prf ("rewrite") (...)  (278 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("rewrite") (...)  (319 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_truth_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `278 (expanded: 9146701312681)`
+- **Definitions Used:** `def_truth_code, def_class_eq, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `319 (expanded: 9146701315354)`
 - **Standalone Certificate:** [proofs/thm_truth_code_is_formula.html](../MKTD1/theorems/thm_truth_code_is_formula.html)
 
-### 3.432 `thm_propositional_axiom_is_formula` — The axioms for the connectives are codes of formulas (Theorem)
+### 3.464 `thm_propositional_axiom_is_formula` — The axioms for the connectives are codes of formulas (Theorem)
 
-- **Identifier:** `thm_propositional_axiom_is_formula` (entry `3.432`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_propositional_axiom_is_formula` (entry `3.464`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(z:Class)(PropositionalAxiom(z)⟶(z∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([z@Variable]:[Class@Type])(PropositionalAxiom([z@Class.Expression])⟶([z@Class.Expression]∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (6181 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (6181 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_propositional_axiom, def_implication_axiom, def_class_eq, def_implication_code, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_conjunction_axiom, def_conjunction_code, def_disjunction_axiom, def_disjunction_code, def_negation_axiom, def_negation_code, def_falsity_code, def_truth_code, def_biconditional_axiom, def_biconditional_code`
-- **Kernel Prf Nodes:** `6181 (expanded: 466481766959421)`
+- **Definitions Used:** `def_propositional_axiom, def_implication_axiom, def_class_eq, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_conjunction_axiom, def_conjunction_code, def_disjunction_axiom, def_disjunction_code, def_negation_axiom, def_negation_code, def_falsity_code, def_truth_code, def_biconditional_axiom, def_biconditional_code`
+- **Pedestal Prf Nodes:** `6181 (expanded: 466481767097908)`
 - **Standalone Certificate:** [proofs/thm_propositional_axiom_is_formula.html](../MKTD1/theorems/thm_propositional_axiom_is_formula.html)
 
-### 3.455 `thm_variable_code_is_term` — The code of a variable is the code of a term (Theorem)
+### 3.487 `thm_variable_code_is_term` — The code of a variable is the code of a term (Theorem)
 
-- **Identifier:** `thm_variable_code_is_term` (entry `3.455`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_variable_code_is_term` (entry `3.487`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x∈NameCodes)(VariableCode(x)∈TermCodes))`
 - **Schema of Types (Unicode):** `(∀(x∈NameCodes)(VariableCode([x@Class.Expression])∈TermCodes))`
-- **Proof Term:** `PForaR_prf (...)  (412 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (339 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_variable_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `412 (expanded: 9146701312815)`
+- **Definitions Used:** `def_variable_code, def_class_eq, def_unary_closed, def_syntax_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `339 (expanded: 9146701315374)`
 - **Standalone Certificate:** [proofs/thm_variable_code_is_term.html](../MKTD1/theorems/thm_variable_code_is_term.html)
 
-### 3.457 `thm_membership_code_is_formula` — The code of a membership between two terms is the code of a formula (Theorem)
+### 3.489 `thm_membership_code_is_formula` — The code of a membership between two terms is the code of a formula (Theorem)
 
-- **Identifier:** `thm_membership_code_is_formula` (entry `3.457`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_membership_code_is_formula` (entry `3.489`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(s:Class)∀(t:Class)(((s∈TermCodes)∧(t∈TermCodes))⟶(MembershipCode(s,t)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([s@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([s@Class.Expression]∈TermCodes)∧([t@Class.Expression]∈TermCodes))⟶(MembershipCode([s@Class.Expression],[t@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (383 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (439 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_membership_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `383 (expanded: 9146701312786)`
+- **Definitions Used:** `def_membership_code, def_class_eq, def_binary_closed, def_atom_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `439 (expanded: 9146701315474)`
 - **Standalone Certificate:** [proofs/thm_membership_code_is_formula.html](../MKTD1/theorems/thm_membership_code_is_formula.html)
 
-### 3.459 `thm_sethood_code_is_formula` — The code of the statement that a term is a set is the code of a formula (Theorem)
+### 3.491 `thm_sethood_code_is_formula` — The code of the statement that a term is a set is the code of a formula (Theorem)
 
-- **Identifier:** `thm_sethood_code_is_formula` (entry `3.459`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_sethood_code_is_formula` (entry `3.491`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(s∈TermCodes)(SethoodCode(s)∈FormulaCodes))`
 - **Schema of Types (Unicode):** `(∀(s∈TermCodes)(SethoodCode([s@Class.Expression])∈FormulaCodes))`
-- **Proof Term:** `PForaR_prf (...)  (831 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (680 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_sethood_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_sethood_name, def_bits_0110, def_bits_1001, def_name_closed, def_name_codes, def_bits_0111, def_bits_0011, def_bits_0101, def_bits_0100`
-- **Kernel Prf Nodes:** `831 (expanded: 29155111972078)`
+- **Definitions Used:** `def_sethood_code, def_class_eq, def_binary_closed, def_atom_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_sethood_name, def_bits_0110, def_bits_1001, def_one_bit_longer, def_bits_0111, def_bits_0011, def_bits_0101, def_bits_0100, def_name_closed, def_name_codes`
+- **Pedestal Prf Nodes:** `680 (expanded: 29155123162119)`
 - **Standalone Certificate:** [proofs/thm_sethood_code_is_formula.html](../MKTD1/theorems/thm_sethood_code_is_formula.html)
 
-### 3.461 `thm_equality_code_is_formula` — The code of an equality between two terms is the code of a formula (Theorem)
+### 3.493 `thm_equality_code_is_formula` — The code of an equality between two terms is the code of a formula (Theorem)
 
-- **Identifier:** `thm_equality_code_is_formula` (entry `3.461`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_equality_code_is_formula` (entry `3.493`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(s:Class)∀(t:Class)(((s∈TermCodes)∧(t∈TermCodes))⟶(EqualityCode(s,t)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([s@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([s@Class.Expression]∈TermCodes)∧([t@Class.Expression]∈TermCodes))⟶(EqualityCode([s@Class.Expression],[t@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (1093 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (857 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_equality_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_equality_name, def_bits_0100, def_bits_0101, def_name_closed, def_name_codes, def_bits_0111, def_bits_0001`
-- **Kernel Prf Nodes:** `1093 (expanded: 37444309078315)`
+- **Definitions Used:** `def_equality_code, def_class_eq, def_binary_closed, def_atom_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_equality_name, def_bits_0100, def_bits_0101, def_one_bit_longer, def_bits_0111, def_bits_0001, def_name_closed, def_name_codes`
+- **Pedestal Prf Nodes:** `857 (expanded: 37444314647145)`
 - **Standalone Certificate:** [proofs/thm_equality_code_is_formula.html](../MKTD1/theorems/thm_equality_code_is_formula.html)
 
-### 3.463 `thm_comprehension_code_is_term` — The code of a comprehension is the code of a term (Theorem)
+### 3.495 `thm_comprehension_code_is_term` — The code of a comprehension is the code of a term (Theorem)
 
-- **Identifier:** `thm_comprehension_code_is_term` (entry `3.463`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_comprehension_code_is_term` (entry `3.495`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(ComprehensionCode(x,p)∈TermCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(ComprehensionCode([x@Class.Expression],[p@Class.Expression])∈TermCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (472 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (475 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_comprehension_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `472 (expanded: 9432535689344)`
+- **Definitions Used:** `def_comprehension_code, def_class_eq, def_binary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `475 (expanded: 9432535691979)`
 - **Standalone Certificate:** [proofs/thm_comprehension_code_is_term.html](../MKTD1/theorems/thm_comprehension_code_is_term.html)
 
-### 3.465 `thm_epsilon_code_is_term` — The code of a chosen set is the code of a term (Theorem)
+### 3.497 `thm_epsilon_code_is_term` — The code of a chosen set is the code of a term (Theorem)
 
-- **Identifier:** `thm_epsilon_code_is_term` (entry `3.465`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_epsilon_code_is_term` (entry `3.497`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(EpsilonCode(x,p)∈TermCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(EpsilonCode([x@Class.Expression],[p@Class.Expression])∈TermCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (478 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (481 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_epsilon_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `478 (expanded: 9432535689350)`
+- **Definitions Used:** `def_epsilon_code, def_class_eq, def_binary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `481 (expanded: 9432535691985)`
 - **Standalone Certificate:** [proofs/thm_epsilon_code_is_term.html](../MKTD1/theorems/thm_epsilon_code_is_term.html)
 
-### 3.467 `thm_class_epsilon_code_is_term` — The code of a chosen class is the code of a term (Theorem)
+### 3.499 `thm_class_epsilon_code_is_term` — The code of a chosen class is the code of a term (Theorem)
 
-- **Identifier:** `thm_class_epsilon_code_is_term` (entry `3.467`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_epsilon_code_is_term` (entry `3.499`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(ClassEpsilonCode(x,p)∈TermCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(ClassEpsilonCode([x@Class.Expression],[p@Class.Expression])∈TermCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (484 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (487 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_class_epsilon_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `484 (expanded: 9432535689356)`
+- **Definitions Used:** `def_class_epsilon_code, def_class_eq, def_binary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `487 (expanded: 9432535691991)`
 - **Standalone Certificate:** [proofs/thm_class_epsilon_code_is_term.html](../MKTD1/theorems/thm_class_epsilon_code_is_term.html)
 
-### 3.469 `thm_formula_substitution_code_is_formula` — The code of an explicit substitution in a formula is the code of a formula (Theorem)
+### 3.501 `thm_formula_substitution_code_is_formula` — The code of an explicit substitution in a formula is the code of a formula (Theorem)
 
-- **Identifier:** `thm_formula_substitution_code_is_formula` (entry `3.469`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_formula_substitution_code_is_formula` (entry `3.501`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(p:Class)(((x∈NameCodes)∧((s∈TermCodes)∧(p∈FormulaCodes)))⟶(FormulaSubstitutionCode(x,s,p)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧(([s@Class.Expression]∈TermCodes)∧([p@Class.Expression]∈FormulaCodes)))⟶(FormulaSubstitutionCode([x@Class.Expression],[s@Class.Expression],[p@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (485 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (541 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_formula_substitution_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `485 (expanded: 9432535689357)`
+- **Definitions Used:** `def_formula_substitution_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `541 (expanded: 9432535692045)`
 - **Standalone Certificate:** [proofs/thm_formula_substitution_code_is_formula.html](../MKTD1/theorems/thm_formula_substitution_code_is_formula.html)
 
-### 3.471 `thm_term_substitution_code_is_term` — The code of an explicit substitution in a term is the code of a term (Theorem)
+### 3.503 `thm_term_substitution_code_is_term` — The code of an explicit substitution in a term is the code of a term (Theorem)
 
-- **Identifier:** `thm_term_substitution_code_is_term` (entry `3.471`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_term_substitution_code_is_term` (entry `3.503`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(t:Class)(((x∈NameCodes)∧((s∈TermCodes)∧(t∈TermCodes)))⟶(TermSubstitutionCode(x,s,t)∈TermCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧(([s@Class.Expression]∈TermCodes)∧([t@Class.Expression]∈TermCodes)))⟶(TermSubstitutionCode([x@Class.Expression],[s@Class.Expression],[t@Class.Expression])∈TermCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (551 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (553 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_term_substitution_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `551 (expanded: 9432535689423)`
+- **Definitions Used:** `def_term_substitution_code, def_class_eq, def_ternary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `553 (expanded: 9432535692057)`
 - **Standalone Certificate:** [proofs/thm_term_substitution_code_is_term.html](../MKTD1/theorems/thm_term_substitution_code_is_term.html)
 
-### 3.473 `thm_formula_let_code_is_formula` — The code of a let in a formula is the code of a formula (Theorem)
+### 3.505 `thm_formula_let_code_is_formula` — The code of a let in a formula is the code of a formula (Theorem)
 
-- **Identifier:** `thm_formula_let_code_is_formula` (entry `3.473`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_formula_let_code_is_formula` (entry `3.505`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(p:Class)(((x∈NameCodes)∧((s∈TermCodes)∧(p∈FormulaCodes)))⟶(FormulaLetCode(x,s,p)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧(([s@Class.Expression]∈TermCodes)∧([p@Class.Expression]∈FormulaCodes)))⟶(FormulaLetCode([x@Class.Expression],[s@Class.Expression],[p@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (497 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (553 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_formula_let_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `497 (expanded: 9432535689369)`
+- **Definitions Used:** `def_formula_let_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `553 (expanded: 9432535692057)`
 - **Standalone Certificate:** [proofs/thm_formula_let_code_is_formula.html](../MKTD1/theorems/thm_formula_let_code_is_formula.html)
 
-### 3.475 `thm_term_let_code_is_term` — The code of a let in a term is the code of a term (Theorem)
+### 3.507 `thm_term_let_code_is_term` — The code of a let in a term is the code of a term (Theorem)
 
-- **Identifier:** `thm_term_let_code_is_term` (entry `3.475`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_term_let_code_is_term` (entry `3.507`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(s:Class)∀(t:Class)(((x∈NameCodes)∧((s∈TermCodes)∧(t∈TermCodes)))⟶(TermLetCode(x,s,t)∈TermCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧(([s@Class.Expression]∈TermCodes)∧([t@Class.Expression]∈TermCodes)))⟶(TermLetCode([x@Class.Expression],[s@Class.Expression],[t@Class.Expression])∈TermCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (563 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (565 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_term_let_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes`
-- **Kernel Prf Nodes:** `563 (expanded: 9432535689435)`
+- **Definitions Used:** `def_term_let_code, def_class_eq, def_ternary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_list_closed, def_variable_codes`
+- **Pedestal Prf Nodes:** `565 (expanded: 9432535692069)`
 - **Standalone Certificate:** [proofs/thm_term_let_code_is_term.html](../MKTD1/theorems/thm_term_let_code_is_term.html)
 
-### 3.477 `thm_conditional_code_is_term` — The code of a conditional term is the code of a term (Theorem)
+### 3.509 `thm_conditional_code_is_term` — The code of a conditional term is the code of a term (Theorem)
 
-- **Identifier:** `thm_conditional_code_is_term` (entry `3.477`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_conditional_code_is_term` (entry `3.509`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(p:Class)∀(s:Class)∀(t:Class)(((p∈FormulaCodes)∧((s∈TermCodes)∧(t∈TermCodes)))⟶(ConditionalCode(p,s,t)∈TermCodes)))`
 - **Schema of Types (Unicode):** `(∀([p@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([t@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([s@Class.Expression]∈TermCodes)∧([t@Class.Expression]∈TermCodes)))⟶(ConditionalCode([p@Class.Expression],[s@Class.Expression],[t@Class.Expression])∈TermCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (528 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (471 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_conditional_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23`
-- **Kernel Prf Nodes:** `528 (expanded: 9146701312931)`
+- **Definitions Used:** `def_conditional_code, def_class_eq, def_ternary_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed`
+- **Pedestal Prf Nodes:** `471 (expanded: 9146701315506)`
 - **Standalone Certificate:** [proofs/thm_conditional_code_is_term.html](../MKTD1/theorems/thm_conditional_code_is_term.html)
 
-### 3.479 `thm_at_most_one_code_is_formula` — The code of a statement 'at most one' is the code of a formula (Theorem)
+### 3.511 `thm_at_most_one_code_is_formula` — The code of a statement 'at most one' is the code of a formula (Theorem)
 
-- **Identifier:** `thm_at_most_one_code_is_formula` (entry `3.479`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_at_most_one_code_is_formula` (entry `3.511`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(AtMostOneCode(x,p)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(AtMostOneCode([x@Class.Expression],[p@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (444 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (506 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_at_most_one_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_at_most_one_name, def_bits_0100, def_bits_0001, def_name_closed, def_name_codes, def_bits_0111, def_bits_1101, def_bits_0110, def_bits_1111, def_bits_0011, def_bits_1110, def_bits_0101, def_variable_codes`
-- **Kernel Prf Nodes:** `444 (expanded: 12290882661546)`
+- **Definitions Used:** `def_at_most_one_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_at_most_one_name, def_bits_0100, def_bits_0001, def_one_bit_longer, def_bits_0111, def_bits_1101, def_bits_0110, def_bits_1111, def_bits_0011, def_bits_1110, def_bits_0101, def_name_closed, def_name_codes, def_variable_codes`
+- **Pedestal Prf Nodes:** `506 (expanded: 12290901344880)`
 - **Standalone Certificate:** [proofs/thm_at_most_one_code_is_formula.html](../MKTD1/theorems/thm_at_most_one_code_is_formula.html)
 
-### 3.481 `thm_exists_unique_code_is_formula` — The code of a statement 'exactly one' is the code of a formula (Theorem)
+### 3.513 `thm_exists_unique_code_is_formula` — The code of a statement 'exactly one' is the code of a formula (Theorem)
 
-- **Identifier:** `thm_exists_unique_code_is_formula` (entry `3.481`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_exists_unique_code_is_formula` (entry `3.513`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(ExistsUniqueCode(x,p)∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(ExistsUniqueCode([x@Class.Expression],[p@Class.Expression])∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (444 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (506 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_exists_unique_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_exists_unique_name, def_bits_0100, def_bits_0101, def_name_closed, def_name_codes, def_bits_0111, def_bits_1000, def_bits_0110, def_bits_1001, def_bits_0011, def_bits_1110, def_bits_0001, def_variable_codes`
-- **Kernel Prf Nodes:** `444 (expanded: 13148386856106)`
+- **Definitions Used:** `def_exists_unique_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_exists_unique_name, def_bits_0100, def_bits_0101, def_one_bit_longer, def_bits_0111, def_bits_1000, def_bits_0110, def_bits_1001, def_bits_0011, def_bits_1110, def_bits_0001, def_name_closed, def_name_codes, def_variable_codes`
+- **Pedestal Prf Nodes:** `506 (expanded: 13148411163198)`
 - **Standalone Certificate:** [proofs/thm_exists_unique_code_is_formula.html](../MKTD1/theorems/thm_exists_unique_code_is_formula.html)
 
-### 3.483 `thm_description_code_is_term` — The code of a description is the code of a term (Theorem)
+### 3.515 `thm_description_code_is_term` — The code of a description is the code of a term (Theorem)
 
-- **Identifier:** `thm_description_code_is_term` (entry `3.483`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_description_code_is_term` (entry `3.515`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(DescriptionCode(x,p)∈TermCodes)))`
 - **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([x@Class.Expression]∈NameCodes)∧([p@Class.Expression]∈FormulaCodes))⟶(DescriptionCode([x@Class.Expression],[p@Class.Expression])∈TermCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (510 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (518 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_description_code, def_class_eq, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_description_name, def_bits_0100, def_name_closed, def_name_codes, def_bits_0110, def_bits_0101, def_bits_0111, def_bits_0011, def_bits_0010, def_bits_1001, def_bits_0000, def_bits_1111, def_bits_1110, def_variable_codes`
-- **Kernel Prf Nodes:** `510 (expanded: 12862552113028)`
+- **Definitions Used:** `def_description_code, def_class_eq, def_ternary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_binary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_list_closed, def_description_name, def_bits_0100, def_one_bit_longer, def_bits_0110, def_bits_0101, def_bits_0111, def_bits_0011, def_bits_0010, def_bits_1001, def_bits_0000, def_bits_1111, def_bits_1110, def_name_closed, def_name_codes, def_variable_codes`
+- **Pedestal Prf Nodes:** `518 (expanded: 12862574545480)`
 - **Standalone Certificate:** [proofs/thm_description_code_is_term.html](../MKTD1/theorems/thm_description_code_is_term.html)
 
-### 3.496 `thm_logical_axiom_is_formula` — The axioms with a letter for a formula or a term are codes of formulas (Theorem)
+### 3.528 `thm_logical_axiom_is_formula` — The axioms with a letter for a formula or a term are codes of formulas (Theorem)
 
-- **Identifier:** `thm_logical_axiom_is_formula` (entry `3.496`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_logical_axiom_is_formula` (entry `3.528`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(z:Class)(LogicalAxiom(z)⟶(z∈FormulaCodes)))`
 - **Schema of Types (Unicode):** `(∀([z@Variable]:[Class@Type])(LogicalAxiom([z@Class.Expression])⟶([z@Class.Expression]∈FormulaCodes)))`
-- **Proof Term:** `PForaR_prf (...)  (7731 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (7731 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_logical_axiom, def_propositional_axiom, def_implication_axiom, def_class_eq, def_implication_code, def_syntax_closed, def_is_set, def_formula_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_conjunction_axiom, def_conjunction_code, def_disjunction_axiom, def_disjunction_code, def_negation_axiom, def_negation_code, def_falsity_code, def_truth_code, def_biconditional_axiom, def_biconditional_code, def_comprehension_axiom, def_universal_code, def_variable_codes, def_membership_code, def_variable_code, def_comprehension_code, def_sethood_code, def_sethood_name, def_bits_0110, def_bits_1001, def_name_closed, def_name_codes, def_bits_0111, def_bits_0011, def_bits_0101, def_bits_0100, def_choice_axiom, def_existential_code, def_epsilon_code, def_formula_substitution_code, def_class_epsilon_code, def_formula_substitution_axiom, def_term_substitution_axiom, def_equality_code, def_equality_name, def_bits_0001, def_term_substitution_code, def_formula_let_axiom, def_formula_let_code, def_term_let_axiom, def_term_let_code, def_fresh_for_terms, def_conditional_axiom, def_conditional_code, def_at_most_one_axiom, def_at_most_one_code, def_at_most_one_name, def_bits_1101, def_bits_1111, def_bits_1110, def_exists_unique_axiom, def_exists_unique_code, def_exists_unique_name, def_bits_1000, def_description_axiom, def_description_code, def_description_name, def_bits_0010, def_bits_0000`
-- **Kernel Prf Nodes:** `7731 (expanded: 1479478959916658)`
+- **Definitions Used:** `def_logical_axiom, def_propositional_axiom, def_implication_axiom, def_class_eq, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_kuratowski_pair, def_unordered_pair, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_conjunction_axiom, def_conjunction_code, def_disjunction_axiom, def_disjunction_code, def_negation_axiom, def_negation_code, def_falsity_code, def_truth_code, def_biconditional_axiom, def_biconditional_code, def_comprehension_axiom, def_universal_code, def_variable_codes, def_membership_code, def_variable_code, def_comprehension_code, def_sethood_code, def_sethood_name, def_bits_0110, def_bits_1001, def_one_bit_longer, def_bits_0111, def_bits_0011, def_bits_0101, def_bits_0100, def_name_closed, def_name_codes, def_choice_axiom, def_existential_code, def_epsilon_code, def_formula_substitution_code, def_class_epsilon_code, def_formula_substitution_axiom, def_term_substitution_axiom, def_equality_code, def_equality_name, def_bits_0001, def_term_substitution_code, def_formula_let_axiom, def_formula_let_code, def_term_let_axiom, def_term_let_code, def_fresh_for_terms, def_conditional_axiom, def_conditional_code, def_at_most_one_axiom, def_at_most_one_code, def_at_most_one_name, def_bits_1101, def_bits_1111, def_bits_1110, def_exists_unique_axiom, def_exists_unique_code, def_exists_unique_name, def_bits_1000, def_description_axiom, def_description_code, def_description_name, def_bits_0010, def_bits_0000`
+- **Pedestal Prf Nodes:** `7731 (expanded: 1479479130011196)`
 - **Standalone Certificate:** [proofs/thm_logical_axiom_is_formula.html](../MKTD1/theorems/thm_logical_axiom_is_formula.html)
 
-### 3.501 `thm_derivable_sequents_closed` — The derivable sequents are closed under all rules (Theorem)
+### 3.533 `thm_derivable_sequents_closed` — The derivable sequents are closed under all rules (Theorem)
 
-- **Identifier:** `thm_derivable_sequents_closed` (entry `3.501`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_derivable_sequents_closed` (entry `3.533`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(D:Class)DerivationRules(D,DerivableSequents(D)))`
 - **Schema of Types (Unicode):** `(∀([D@Variable]:[Class@Type])DerivationRules([D@Class.Expression],DerivableSequents([D@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (10126 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (10126 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_derivation_rules, def_axiom_rule, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_syntax_closed, def_formula_codes, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule`
-- **Kernel Prf Nodes:** `10126 (expanded: 28011772771240)`
+- **Definitions Used:** `def_derivation_rules, def_axiom_rule, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule`
+- **Pedestal Prf Nodes:** `10126 (expanded: 28011772779337)`
 - **Standalone Certificate:** [proofs/thm_derivable_sequents_closed.html](../MKTD1/theorems/thm_derivable_sequents_closed.html)
 
-### 3.502 `thm_derivable_sequents_induction` — Induction on derivable sequents (Theorem)
+### 3.534 `thm_derivable_sequents_induction` — Induction on derivable sequents (Theorem)
 
-- **Identifier:** `thm_derivable_sequents_induction` (entry `3.502`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_derivable_sequents_induction` (entry `3.534`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(D:Class)∀(R:Class)(DerivationRules(D,R)⟶(DerivableSequents(D)⊆R)))`
 - **Schema of Types (Unicode):** `(∀([D@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])(DerivationRules([D@Class.Expression],[R@Class.Expression])⟶(DerivableSequents([D@Class.Expression])⊆[R@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (392 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (392 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_derivable_sequents, def_class_eq`
-- **Kernel Prf Nodes:** `392 (expanded: 606)`
+- **Pedestal Prf Nodes:** `392 (expanded: 606)`
 - **Standalone Certificate:** [proofs/thm_derivable_sequents_induction.html](../MKTD1/theorems/thm_derivable_sequents_induction.html)
 
-### 3.503 `thm_derivable_sequents_monotone` — More axioms derive more sequents (Theorem)
+### 3.535 `thm_derivable_sequents_monotone` — More axioms derive more sequents (Theorem)
 
-- **Identifier:** `thm_derivable_sequents_monotone` (entry `3.503`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_derivable_sequents_monotone` (entry `3.535`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(D:Class)∀(E:Class)((D⊆E)⟶(DerivableSequents(D)⊆DerivableSequents(E))))`
 - **Schema of Types (Unicode):** `(∀([D@Variable]:[Class@Type])∀([E@Variable]:[Class@Type])(([D@Class.Expression]⊆[E@Class.Expression])⟶(DerivableSequents([D@Class.Expression])⊆DerivableSequents([E@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (2293 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2293 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_subclass, def_is_set, def_derivable_sequents, def_class_eq, def_derivation_rules, def_axiom_rule, def_kuratowski_pair, def_unordered_pair, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_syntax_closed, def_formula_codes, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule`
-- **Kernel Prf Nodes:** `2293 (expanded: 252105954944049)`
+- **Definitions Used:** `def_subclass, def_is_set, def_derivable_sequents, def_class_eq, def_derivation_rules, def_axiom_rule, def_kuratowski_pair, def_unordered_pair, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule`
+- **Pedestal Prf Nodes:** `2293 (expanded: 252105955016922)`
 - **Standalone Certificate:** [proofs/thm_derivable_sequents_monotone.html](../MKTD1/theorems/thm_derivable_sequents_monotone.html)
 
-### 3.504 `thm_provable_axiom` — An axiom is provable, on codes (Theorem)
+### 3.536 `thm_provable_axiom` — An axiom is provable, on codes (Theorem)
 
-- **Identifier:** `thm_provable_axiom` (entry `3.504`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_provable_axiom` (entry `3.536`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(D:Class)∀(p:Class)(((p∈FormulaCodes)∧(LogicalAxiom(p)∨(p∈D)))⟶Provable(D,p)))`
 - **Schema of Types (Unicode):** `(∀([D@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(LogicalAxiom([p@Class.Expression])∨([p@Class.Expression]∈[D@Class.Expression])))⟶Provable([D@Class.Expression],[p@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (157 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (157 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_provable, def_axiom_rule, def_derivation_rules, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_syntax_closed, def_formula_codes, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule, def_context_closed, def_context_codes`
-- **Kernel Prf Nodes:** `157 (expanded: 28297607089660)`
+- **Definitions Used:** `def_provable, def_axiom_rule, def_derivation_rules, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule, def_context_closed, def_context_codes`
+- **Pedestal Prf Nodes:** `157 (expanded: 28297607097757)`
 - **Standalone Certificate:** [proofs/thm_provable_axiom.html](../MKTD1/theorems/thm_provable_axiom.html)
 
-### 3.505 `thm_provable_detachment` — Provability is closed under modus ponens, on codes (Theorem)
+### 3.537 `thm_provable_detachment` — Provability is closed under modus ponens, on codes (Theorem)
 
-- **Identifier:** `thm_provable_detachment` (entry `3.505`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_provable_detachment` (entry `3.537`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(D:Class)∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(Provable(D,ImplicationCode(p,q))∧Provable(D,p))))⟶Provable(D,q)))`
 - **Schema of Types (Unicode):** `(∀([D@Variable]:[Class@Type])∀([p@Variable]:[Class@Type])∀([q@Variable]:[Class@Type])((([p@Class.Expression]∈FormulaCodes)∧(([q@Class.Expression]∈FormulaCodes)∧(Provable([D@Class.Expression],ImplicationCode([p@Class.Expression],[q@Class.Expression]))∧Provable([D@Class.Expression],[p@Class.Expression]))))⟶Provable([D@Class.Expression],[q@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (300 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (300 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_pair_set, axm_equal_elements, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_provable, def_detachment_rule, def_propositional_rules, def_derivation_rules, def_axiom_rule, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_assumption_rule, def_inclusion_rule, def_discharge_rule, def_implication_code, def_syntax_closed, def_formula_codes, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule, def_context_closed, def_context_codes`
-- **Kernel Prf Nodes:** `300 (expanded: 28297607089803)`
+- **Definitions Used:** `def_provable, def_detachment_rule, def_propositional_rules, def_derivation_rules, def_axiom_rule, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_assumption_rule, def_inclusion_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule, def_context_closed, def_context_codes`
+- **Pedestal Prf Nodes:** `300 (expanded: 28297607097900)`
 - **Standalone Certificate:** [proofs/thm_provable_detachment.html](../MKTD1/theorems/thm_provable_detachment.html)
 
-### 3.515 `thm_ordinal_iteration_solution` — The iteration of S from a set solves its recursion (Theorem)
+### 3.547 `thm_ordinal_iteration_solution` — The iteration of S from a set solves its recursion (Theorem)
 
-- **Identifier:** `thm_ordinal_iteration_solution` (entry `3.515`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_iteration_solution` (entry `3.547`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a:Class)((a set)⟶OrdIterationSolution(S,a,OrdIteration(S,a))))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])(([a@Class.Expression] set)⟶OrdIterationSolution([S@Class.Expression],[a@Class.Expression],OrdIteration([S@Class.Expression],[a@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (15731 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (15731 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration_solution, def_ordinal_iteration`
-- **Kernel Prf Nodes:** `15731 (expanded: 95800305848)`
+- **Pedestal Prf Nodes:** `15731 (expanded: 95800305848)`
 - **Standalone Certificate:** [proofs/thm_ordinal_iteration_solution.html](../MKTD1/theorems/thm_ordinal_iteration_solution.html)
 
-### 3.516 `thm_ordinal_iteration_in_on` — An iteration of a map on the ordinals has ordinal values (Theorem)
+### 3.548 `thm_ordinal_iteration_in_on` — An iteration of a map on the ordinals has ordinal values (Theorem)
 
-- **Identifier:** `thm_ordinal_iteration_in_on` (entry `3.516`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_iteration_in_on` (entry `3.548`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a∈ON)((∀(x∈ON)(S(x)∈ON))⟶∀(b∈ON)(OrdIteration(S,a)(b)∈ON)))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀(a∈ON)((∀(x∈ON)([S@Class.Expression]([x@Class.Expression])∈ON))⟶∀(b∈ON)(OrdIteration([S@Class.Expression],[a@Class.Expression])([b@Class.Expression])∈ON)))`
-- **Proof Term:** `PForaR_prf (...)  (39493 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (39493 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration`
-- **Kernel Prf Nodes:** `39493 (expanded: 95960352851)`
+- **Pedestal Prf Nodes:** `39493 (expanded: 95960352851)`
 - **Standalone Certificate:** [proofs/thm_ordinal_iteration_in_on.html](../MKTD1/theorems/thm_ordinal_iteration_in_on.html)
 
-### 3.517 `thm_ordinal_iteration_members` — The members of a value of an iteration (Theorem)
+### 3.549 `thm_ordinal_iteration_members` — The members of a value of an iteration (Theorem)
 
-- **Identifier:** `thm_ordinal_iteration_members` (entry `3.517`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_iteration_members` (entry `3.549`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(S:Class)∀(a∈ON)((∀(x∈ON)(S(x)∈ON))⟶∀(b∈ON)(∀(z:Class)((z∈OrdIteration(S,a)(b))⟷((z∈a)∨∃(c∈b)(z∈S(OrdIteration(S,a)(c))))))))`
 - **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀(a∈ON)((∀(x∈ON)([S@Class.Expression]([x@Class.Expression])∈ON))⟶∀(b∈ON)(∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdIteration([S@Class.Expression],[a@Class.Expression])([b@Class.Expression]))⟷(([z@Class.Expression]∈[a@Class.Expression])∨∃(c∈[b@Class.Expression])([z@Class.Expression]∈[S@Class.Expression](OrdIteration([S@Class.Expression],[a@Class.Expression])([c@Class.Expression]))))))))`
-- **Proof Term:** `PForaR_prf (...)  (3967 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3967 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration`
-- **Kernel Prf Nodes:** `3967 (expanded: 383521324827)`
+- **Pedestal Prf Nodes:** `3967 (expanded: 383521324827)`
 - **Standalone Certificate:** [proofs/thm_ordinal_iteration_members.html](../MKTD1/theorems/thm_ordinal_iteration_members.html)
 
-### 3.518 `thm_ordinal_sum_in_on` — The sum of two ordinals is an ordinal (Theorem)
+### 3.550 `thm_ordinal_sum_in_on` — The sum of two ordinals is an ordinal (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_in_on` (entry `3.518`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_in_on` (entry `3.550`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(OrdSum(a,b)∈ON)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(OrdSum([a@Class.Expression],[b@Class.Expression])∈ON)))`
-- **Proof Term:** `PForaR_prf (...)  (620 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (620 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_sum, def_class_eq, def_is_set, def_subclass, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `620 (expanded: 95972260599)`
+- **Pedestal Prf Nodes:** `620 (expanded: 95972260599)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_in_on.html](../MKTD1/theorems/thm_ordinal_sum_in_on.html)
 
-### 3.519 `thm_ordinal_sum_members` — The members of a + b: the members of a and a + c for c < b (Theorem)
+### 3.551 `thm_ordinal_sum_members` — The members of a + b: the members of a and a + c for c < b (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_members` (entry `3.519`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_members` (entry `3.551`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶∀(z:Class)((z∈OrdSum(a,b))⟷((z∈a)∨∃(c∈b)(z=OrdSum(a,c))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdSum([a@Class.Expression],[b@Class.Expression]))⟷(([z@Class.Expression]∈[a@Class.Expression])∨∃(c∈[b@Class.Expression])([z@Class.Expression]=OrdSum([a@Class.Expression],[c@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (19170 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (19170 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_sum, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `19170 (expanded: 1919022499471)`
+- **Pedestal Prf Nodes:** `19170 (expanded: 1919022499471)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_members.html](../MKTD1/theorems/thm_ordinal_sum_members.html)
 
-### 3.520 `thm_ordinal_sum_zero` — a + 0 = a (Theorem)
+### 3.552 `thm_ordinal_sum_zero` — a + 0 = a (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_zero` (entry `3.520`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_zero` (entry `3.552`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)(OrdSum(a,∅)=a))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)(OrdSum([a@Class.Expression],∅)=[a@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (425 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (425 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `425 (expanded: 3838045022250)`
+- **Pedestal Prf Nodes:** `425 (expanded: 3838045022250)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_zero.html](../MKTD1/theorems/thm_ordinal_sum_zero.html)
 
-### 3.521 `thm_ordinal_zero_sum` — 0 + b = b (Theorem)
+### 3.553 `thm_ordinal_zero_sum` — 0 + b = b (Theorem)
 
-- **Identifier:** `thm_ordinal_zero_sum` (entry `3.521`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_zero_sum` (entry `3.553`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(b∈ON)(OrdSum(∅,b)=b))`
 - **Schema of Types (Unicode):** `(∀(b∈ON)(OrdSum(∅,[b@Class.Expression])=[b@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (4827 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (4827 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `4827 (expanded: 3838045032229)`
+- **Pedestal Prf Nodes:** `4827 (expanded: 3838045032229)`
 - **Standalone Certificate:** [proofs/thm_ordinal_zero_sum.html](../MKTD1/theorems/thm_ordinal_zero_sum.html)
 
-### 3.522 `thm_ordinal_sum_successor` — a + (b + 1) = (a + b) + 1 (Theorem)
+### 3.554 `thm_ordinal_sum_successor` — a + (b + 1) = (a + b) + 1 (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_successor` (entry `3.522`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_successor` (entry `3.554`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(OrdSum(a,(b∪{b}))=(OrdSum(a,b)∪{OrdSum(a,b)}))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(OrdSum([a@Class.Expression],([b@Class.Expression]∪{[b@Class.Expression]}))=(OrdSum([a@Class.Expression],[b@Class.Expression])∪{OrdSum([a@Class.Expression],[b@Class.Expression])}))))`
-- **Proof Term:** `PForaR_prf (...)  (9313 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (9313 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `9313 (expanded: 17463154145319)`
+- **Pedestal Prf Nodes:** `9313 (expanded: 17463154145319)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_successor.html](../MKTD1/theorems/thm_ordinal_sum_successor.html)
 
-### 3.523 `thm_ordinal_sum_one` — a + 1 is the successor of a (Theorem)
+### 3.555 `thm_ordinal_sum_one` — a + 1 is the successor of a (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_one` (entry `3.523`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_one` (entry `3.555`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)(OrdSum(a,(∅∪{∅}))=(a∪{a})))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)(OrdSum([a@Class.Expression],(∅∪{∅}))=([a@Class.Expression]∪{[a@Class.Expression]})))`
-- **Proof Term:** `PForaR_prf (...)  (2694 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2694 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `2694 (expanded: 21301199201360)`
+- **Pedestal Prf Nodes:** `2694 (expanded: 21301199201360)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_one.html](../MKTD1/theorems/thm_ordinal_sum_one.html)
 
-### 3.524 `thm_ordinal_sum_limit` — a + b is the union of a + c over c < b, for a limit b > 0 (Theorem)
+### 3.556 `thm_ordinal_sum_limit` — a + b is the union of a + c over c < b, for a limit b > 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_limit` (entry `3.524`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_limit` (entry `3.556`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(isLimitOrd(b)⟶((∅∈b)⟶(OrdSum(a,b)=⋃{y|∃(c∈b)(y=OrdSum(a,c))})))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(isLimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶(OrdSum([a@Class.Expression],[b@Class.Expression])=⋃{[y@Class.Expression]|∃(c∈[b@Class.Expression])([y@Class.Expression]=OrdSum([a@Class.Expression],[c@Class.Expression]))})))))`
-- **Proof Term:** `PForaR_prf (...)  (5430 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5430 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_limit_ordinal`
-- **Kernel Prf Nodes:** `5430 (expanded: 11802051839659)`
+- **Pedestal Prf Nodes:** `5430 (expanded: 11802051839659)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_limit.html](../MKTD1/theorems/thm_ordinal_sum_limit.html)
 
-### 3.525 `thm_ordinal_sum_right_monotone` — If b < c, then a + b < a + c (Theorem)
+### 3.557 `thm_ordinal_sum_right_monotone` — If b < c, then a + b < a + c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_right_monotone` (entry `3.525`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_right_monotone` (entry `3.557`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((b∈c)⟶(OrdSum(a,b)∈OrdSum(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(([b@Class.Expression]∈[c@Class.Expression])⟶(OrdSum([a@Class.Expression],[b@Class.Expression])∈OrdSum([a@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (176 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (176 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_sum, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `176 (expanded: 1919022499646)`
+- **Pedestal Prf Nodes:** `176 (expanded: 1919022499646)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_right_monotone.html](../MKTD1/theorems/thm_ordinal_sum_right_monotone.html)
 
-### 3.526 `thm_ordinal_sum_reflects_order` — If a + b < a + c, then b < c (Theorem)
+### 3.558 `thm_ordinal_sum_reflects_order` — If a + b < a + c, then b < c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_reflects_order` (entry `3.526`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_reflects_order` (entry `3.558`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((OrdSum(a,b)∈OrdSum(a,c))⟶(b∈c))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶((OrdSum([a@Class.Expression],[b@Class.Expression])∈OrdSum([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]∈[c@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (3044 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3044 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `3044 (expanded: 2015001852606)`
+- **Pedestal Prf Nodes:** `3044 (expanded: 2015001852606)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_reflects_order.html](../MKTD1/theorems/thm_ordinal_sum_reflects_order.html)
 
-### 3.527 `thm_ordinal_sum_left_cancellation` — If a + b = a + c, then b = c (Theorem)
+### 3.559 `thm_ordinal_sum_left_cancellation` — If a + b = a + c, then b = c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_left_cancellation` (entry `3.527`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_left_cancellation` (entry `3.559`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((OrdSum(a,b)=OrdSum(a,c))⟶(b=c))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶((OrdSum([a@Class.Expression],[b@Class.Expression])=OrdSum([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]=[c@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (1060 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1060 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `1060 (expanded: 3838045019195)`
+- **Pedestal Prf Nodes:** `1060 (expanded: 3838045019195)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_left_cancellation.html](../MKTD1/theorems/thm_ordinal_sum_left_cancellation.html)
 
-### 3.528 `thm_ordinal_sum_left_monotone` — If a <= b, then a + c <= b + c (Theorem)
+### 3.560 `thm_ordinal_sum_left_monotone` — If a <= b, then a + c <= b + c (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_left_monotone` (entry `3.528`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_left_monotone` (entry `3.560`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((a⊆b)⟶(OrdSum(a,c)⊆OrdSum(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶(OrdSum([a@Class.Expression],[c@Class.Expression])⊆OrdSum([b@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (6529 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (6529 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `6529 (expanded: 9883029310543)`
+- **Pedestal Prf Nodes:** `6529 (expanded: 9883029310543)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_left_monotone.html](../MKTD1/theorems/thm_ordinal_sum_left_monotone.html)
 
-### 3.529 `thm_ordinal_sum_contains_left` — a <= a + b (Theorem)
+### 3.561 `thm_ordinal_sum_contains_left` — a <= a + b (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_contains_left` (entry `3.529`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_contains_left` (entry `3.561`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(a⊆OrdSum(a,b))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶([a@Class.Expression]⊆OrdSum([a@Class.Expression],[b@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (108 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (108 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_ordinal_sum, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `108 (expanded: 1919022499578)`
+- **Pedestal Prf Nodes:** `108 (expanded: 1919022499578)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_left.html](../MKTD1/theorems/thm_ordinal_sum_contains_left.html)
 
-### 3.530 `thm_ordinal_sum_contains_right` — b <= a + b (Theorem)
+### 3.562 `thm_ordinal_sum_contains_right` — b <= a + b (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_contains_right` (entry `3.530`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_contains_right` (entry `3.562`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(b⊆OrdSum(a,b))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶([b@Class.Expression]⊆OrdSum([a@Class.Expression],[b@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (5267 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5267 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `5267 (expanded: 5949012049071)`
+- **Pedestal Prf Nodes:** `5267 (expanded: 5949012049071)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_right.html](../MKTD1/theorems/thm_ordinal_sum_contains_right.html)
 
-### 3.531 `thm_ordinal_sum_associative` — (a + b) + c = a + (b + c) (Theorem)
+### 3.563 `thm_ordinal_sum_associative` — (a + b) + c = a + (b + c) (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_associative` (entry `3.531`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_associative` (entry `3.563`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶(OrdSum(OrdSum(a,b),c)=OrdSum(a,OrdSum(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(OrdSum(OrdSum([a@Class.Expression],[b@Class.Expression]),[c@Class.Expression])=OrdSum([a@Class.Expression],OrdSum([b@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (13276 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (13276 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `13276 (expanded: 27634100169753)`
+- **Pedestal Prf Nodes:** `13276 (expanded: 27634100169753)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_associative.html](../MKTD1/theorems/thm_ordinal_sum_associative.html)
 
-### 3.532 `thm_ordinal_sum_is_limit` — a + b is a limit if b > 0 is a limit (Theorem)
+### 3.564 `thm_ordinal_sum_is_limit` — a + b is a limit if b > 0 is a limit (Theorem)
 
-- **Identifier:** `thm_ordinal_sum_is_limit` (entry `3.532`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_sum_is_limit` (entry `3.564`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(isLimitOrd(b)⟶((∅∈b)⟶isLimitOrd(OrdSum(a,b))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(isLimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶isLimitOrd(OrdSum([a@Class.Expression],[b@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (6073 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (6073 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_class_of_ordinals, def_is_set, def_ordinal_sum, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `6073 (expanded: 38860318554794)`
+- **Pedestal Prf Nodes:** `6073 (expanded: 38860318554794)`
 - **Standalone Certificate:** [proofs/thm_ordinal_sum_is_limit.html](../MKTD1/theorems/thm_ordinal_sum_is_limit.html)
 
-### 3.533 `thm_ordinal_subtraction` — If a <= b, then a + c = b for some ordinal c (Theorem)
+### 3.565 `thm_ordinal_subtraction` — If a <= b, then a + c = b for some ordinal c (Theorem)
 
-- **Identifier:** `thm_ordinal_subtraction` (entry `3.533`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_subtraction` (entry `3.565`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((a⊆b)⟶∃(c∈ON)(OrdSum(a,c)=b))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶∃(c∈ON)(OrdSum([a@Class.Expression],[c@Class.Expression])=[b@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (717 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (717 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `717 (expanded: 7964006829332)`
+- **Pedestal Prf Nodes:** `717 (expanded: 7964006829332)`
 - **Standalone Certificate:** [proofs/thm_ordinal_subtraction.html](../MKTD1/theorems/thm_ordinal_subtraction.html)
 
-### 3.534 `thm_ordinal_product_in_on` — The product of two ordinals is an ordinal (Theorem)
+### 3.566 `thm_ordinal_product_in_on` — The product of two ordinals is an ordinal (Theorem)
 
-- **Identifier:** `thm_ordinal_product_in_on` (entry `3.534`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_in_on` (entry `3.566`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(OrdProd(a,b)∈ON)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(OrdProd([a@Class.Expression],[b@Class.Expression])∈ON)))`
-- **Proof Term:** `PForaR_prf (...)  (658 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (658 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_is_set, def_subclass, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `658 (expanded: 383887613271)`
+- **Pedestal Prf Nodes:** `658 (expanded: 383887613271)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_in_on.html](../MKTD1/theorems/thm_ordinal_product_in_on.html)
 
-### 3.535 `thm_ordinal_product_one_step` — The members of a b: the members of a c + a for c < b (Theorem)
+### 3.567 `thm_ordinal_product_one_step` — The members of a b: the members of a c + a for c < b (Theorem)
 
-- **Identifier:** `thm_ordinal_product_one_step` (entry `3.535`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_one_step` (entry `3.567`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶∀(z:Class)((z∈OrdProd(a,b))⟷((z∈∅)∨∃(c∈b)(z∈OrdSum(OrdProd(a,c),a))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdProd([a@Class.Expression],[b@Class.Expression]))⟷(([z@Class.Expression]∈∅)∨∃(c∈[b@Class.Expression])([z@Class.Expression]∈OrdSum(OrdProd([a@Class.Expression],[c@Class.Expression]),[a@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (2891 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2891 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `2891 (expanded: 2494585180357)`
+- **Pedestal Prf Nodes:** `2891 (expanded: 2494585180357)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_one_step.html](../MKTD1/theorems/thm_ordinal_product_one_step.html)
 
-### 3.536 `thm_ordinal_product_members` — The members of a b: a c + r for c < b and r < a (Theorem)
+### 3.568 `thm_ordinal_product_members` — The members of a b: a c + r for c < b and r < a (Theorem)
 
-- **Identifier:** `thm_ordinal_product_members` (entry `3.536`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_members` (entry `3.568`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶∀(z:Class)((z∈OrdProd(a,b))⟷(∃(c∈b)(∃(r∈a)(z=OrdSum(OrdProd(a,c),r)))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdProd([a@Class.Expression],[b@Class.Expression]))⟷(∃(c∈[b@Class.Expression])(∃(r∈[a@Class.Expression])([z@Class.Expression]=OrdSum(OrdProd([a@Class.Expression],[c@Class.Expression]),[r@Class.Expression])))))))`
-- **Proof Term:** `PForaR_prf (...)  (4329 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (4329 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `4329 (expanded: 9594990597166)`
+- **Pedestal Prf Nodes:** `4329 (expanded: 9594990597166)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_members.html](../MKTD1/theorems/thm_ordinal_product_members.html)
 
-### 3.537 `thm_ordinal_product_zero` — a 0 = 0 (Theorem)
+### 3.569 `thm_ordinal_product_zero` — a 0 = 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_product_zero` (entry `3.537`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_zero` (entry `3.569`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)(OrdProd(a,∅)=∅))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)(OrdProd([a@Class.Expression],∅)=∅))`
-- **Proof Term:** `PForaR_prf (...)  (484 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (484 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `484 (expanded: 9594990609252)`
+- **Pedestal Prf Nodes:** `484 (expanded: 9594990609252)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_zero.html](../MKTD1/theorems/thm_ordinal_product_zero.html)
 
-### 3.538 `thm_ordinal_zero_product` — 0 a = 0 (Theorem)
+### 3.570 `thm_ordinal_zero_product` — 0 a = 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_zero_product` (entry `3.538`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_zero_product` (entry `3.570`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)(OrdProd(∅,a)=∅))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)(OrdProd(∅,[a@Class.Expression])=∅))`
-- **Proof Term:** `PForaR_prf (...)  (483 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (483 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `483 (expanded: 9594990609251)`
+- **Pedestal Prf Nodes:** `483 (expanded: 9594990609251)`
 - **Standalone Certificate:** [proofs/thm_ordinal_zero_product.html](../MKTD1/theorems/thm_ordinal_zero_product.html)
 
-### 3.539 `thm_ordinal_product_successor` — a (b + 1) = a b + a (Theorem)
+### 3.571 `thm_ordinal_product_successor` — a (b + 1) = a b + a (Theorem)
 
-- **Identifier:** `thm_ordinal_product_successor` (entry `3.539`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_successor` (entry `3.571`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(OrdProd(a,(b∪{b}))=OrdSum(OrdProd(a,b),a))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(OrdProd([a@Class.Expression],([b@Class.Expression]∪{[b@Class.Expression]}))=OrdSum(OrdProd([a@Class.Expression],[b@Class.Expression]),[a@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (7195 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (7195 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `7195 (expanded: 54883712345929)`
+- **Pedestal Prf Nodes:** `7195 (expanded: 54883712345929)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_successor.html](../MKTD1/theorems/thm_ordinal_product_successor.html)
 
-### 3.540 `thm_ordinal_product_one` — a 1 = a (Theorem)
+### 3.572 `thm_ordinal_product_one` — a 1 = a (Theorem)
 
-- **Identifier:** `thm_ordinal_product_one` (entry `3.540`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_one` (entry `3.572`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)(OrdProd(a,(∅∪{∅}))=a))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)(OrdProd([a@Class.Expression],(∅∪{∅}))=[a@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (3182 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3182 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `3182 (expanded: 68316755073100)`
+- **Pedestal Prf Nodes:** `3182 (expanded: 68316755073100)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_one.html](../MKTD1/theorems/thm_ordinal_product_one.html)
 
-### 3.541 `thm_ordinal_one_product` — 1 b = b (Theorem)
+### 3.573 `thm_ordinal_one_product` — 1 b = b (Theorem)
 
-- **Identifier:** `thm_ordinal_one_product` (entry `3.541`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_one_product` (entry `3.573`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(b∈ON)(OrdProd((∅∪{∅}),b)=b))`
 - **Schema of Types (Unicode):** `(∀(b∈ON)(OrdProd((∅∪{∅}),[b@Class.Expression])=[b@Class.Expression]))`
-- **Proof Term:** `PForaR_prf (...)  (10972 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (10972 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `10972 (expanded: 27633853670288)`
+- **Pedestal Prf Nodes:** `10972 (expanded: 27633853670288)`
 - **Standalone Certificate:** [proofs/thm_ordinal_one_product.html](../MKTD1/theorems/thm_ordinal_one_product.html)
 
-### 3.542 `thm_ordinal_product_limit` — a b is the union of a c over c < b, for a limit b (Theorem)
+### 3.574 `thm_ordinal_product_limit` — a b is the union of a c over c < b, for a limit b (Theorem)
 
-- **Identifier:** `thm_ordinal_product_limit` (entry `3.542`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_limit` (entry `3.574`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(isLimitOrd(b)⟶(OrdProd(a,b)=⋃{y|∃(c∈b)(y=OrdProd(a,c))}))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(isLimitOrd([b@Class.Expression])⟶(OrdProd([a@Class.Expression],[b@Class.Expression])=⋃{[y@Class.Expression]|∃(c∈[b@Class.Expression])([y@Class.Expression]=OrdProd([a@Class.Expression],[c@Class.Expression]))}))))`
-- **Proof Term:** `PForaR_prf (...)  (4505 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (4505 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_limit_ordinal`
-- **Kernel Prf Nodes:** `4505 (expanded: 48358840637058)`
+- **Pedestal Prf Nodes:** `4505 (expanded: 48358840637058)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_limit.html](../MKTD1/theorems/thm_ordinal_product_limit.html)
 
-### 3.543 `thm_ordinal_product_right_monotone` — If a > 0 and b < c, then a b < a c (Theorem)
+### 3.575 `thm_ordinal_product_right_monotone` — If a > 0 and b < c, then a b < a c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_right_monotone` (entry `3.543`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_right_monotone` (entry `3.575`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((∅∈a)⟶((b∈c)⟶(OrdProd(a,b)∈OrdProd(a,c))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶((∅∈[a@Class.Expression])⟶(([b@Class.Expression]∈[c@Class.Expression])⟶(OrdProd([a@Class.Expression],[b@Class.Expression])∈OrdProd([a@Class.Expression],[c@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (382 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (382 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
-- **Kernel Prf Nodes:** `382 (expanded: 13816923233310)`
+- **Pedestal Prf Nodes:** `382 (expanded: 13816923233310)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_right_monotone.html](../MKTD1/theorems/thm_ordinal_product_right_monotone.html)
 
-### 3.544 `thm_ordinal_product_right_weakly_monotone` — If b <= c, then a b <= a c (Theorem)
+### 3.576 `thm_ordinal_product_right_weakly_monotone` — If b <= c, then a b <= a c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_right_weakly_monotone` (entry `3.544`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_right_weakly_monotone` (entry `3.576`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((b⊆c)⟶(OrdProd(a,b)⊆OrdProd(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(([b@Class.Expression]⊆[c@Class.Expression])⟶(OrdProd([a@Class.Expression],[b@Class.Expression])⊆OrdProd([a@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (592 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (592 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `592 (expanded: 19189981195166)`
+- **Pedestal Prf Nodes:** `592 (expanded: 19189981195166)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_right_weakly_monotone.html](../MKTD1/theorems/thm_ordinal_product_right_weakly_monotone.html)
 
-### 3.545 `thm_ordinal_product_left_monotone` — If a <= b, then a c <= b c (Theorem)
+### 3.577 `thm_ordinal_product_left_monotone` — If a <= b, then a c <= b c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_left_monotone` (entry `3.545`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_left_monotone` (entry `3.577`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((a⊆b)⟶(OrdProd(a,c)⊆OrdProd(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶(OrdProd([a@Class.Expression],[c@Class.Expression])⊆OrdProd([b@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (7327 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (7327 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `7327 (expanded: 50278402061641)`
+- **Pedestal Prf Nodes:** `7327 (expanded: 50278402061641)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_left_monotone.html](../MKTD1/theorems/thm_ordinal_product_left_monotone.html)
 
-### 3.546 `thm_ordinal_product_left_cancellation` — If a > 0 and a b = a c, then b = c (Theorem)
+### 3.578 `thm_ordinal_product_left_cancellation` — If a > 0 and a b = a c, then b = c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_left_cancellation` (entry `3.546`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_left_cancellation` (entry `3.578`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((∅∈a)⟶((OrdProd(a,b)=OrdProd(a,c))⟶(b=c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶((∅∈[a@Class.Expression])⟶((OrdProd([a@Class.Expression],[b@Class.Expression])=OrdProd([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]=[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (927 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (927 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
-- **Kernel Prf Nodes:** `927 (expanded: 27633846486740)`
+- **Pedestal Prf Nodes:** `927 (expanded: 27633846486740)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_left_cancellation.html](../MKTD1/theorems/thm_ordinal_product_left_cancellation.html)
 
-### 3.547 `thm_ordinal_product_contains_right` — If a > 0, then b <= a b (Theorem)
+### 3.579 `thm_ordinal_product_contains_right` — If a > 0, then b <= a b (Theorem)
 
-- **Identifier:** `thm_ordinal_product_contains_right` (entry `3.547`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_contains_right` (entry `3.579`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((∅∈a)⟶(b⊆OrdProd(a,b)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶((∅∈[a@Class.Expression])⟶([b@Class.Expression]⊆OrdProd([a@Class.Expression],[b@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (6258 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (6258 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
-- **Kernel Prf Nodes:** `6258 (expanded: 42218544959875)`
+- **Pedestal Prf Nodes:** `6258 (expanded: 42218544959875)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_contains_right.html](../MKTD1/theorems/thm_ordinal_product_contains_right.html)
 
-### 3.548 `thm_ordinal_product_distributive` — a (b + c) = a b + a c (Theorem)
+### 3.580 `thm_ordinal_product_distributive` — a (b + c) = a b + a c (Theorem)
 
-- **Identifier:** `thm_ordinal_product_distributive` (entry `3.548`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_distributive` (entry `3.580`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶(OrdProd(a,OrdSum(b,c))=OrdSum(OrdProd(a,b),OrdProd(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(OrdProd([a@Class.Expression],OrdSum([b@Class.Expression],[c@Class.Expression]))=OrdSum(OrdProd([a@Class.Expression],[b@Class.Expression]),OrdProd([a@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (23064 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (23064 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `23064 (expanded: 138074112656522)`
+- **Pedestal Prf Nodes:** `23064 (expanded: 138074112656522)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_distributive.html](../MKTD1/theorems/thm_ordinal_product_distributive.html)
 
-### 3.549 `thm_ordinal_product_associative` — (a b) c = a (b c) (Theorem)
+### 3.581 `thm_ordinal_product_associative` — (a b) c = a (b c) (Theorem)
 
-- **Identifier:** `thm_ordinal_product_associative` (entry `3.549`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_associative` (entry `3.581`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶(OrdProd(OrdProd(a,b),c)=OrdProd(a,OrdProd(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(OrdProd(OrdProd([a@Class.Expression],[b@Class.Expression]),[c@Class.Expression])=OrdProd([a@Class.Expression],OrdProd([b@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (27848 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (27848 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `27848 (expanded: 412783080301425)`
+- **Pedestal Prf Nodes:** `27848 (expanded: 412783080301425)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_associative.html](../MKTD1/theorems/thm_ordinal_product_associative.html)
 
-### 3.550 `thm_ordinal_product_is_limit` — a b is a limit if b is a limit (Theorem)
+### 3.582 `thm_ordinal_product_is_limit` — a b is a limit if b is a limit (Theorem)
 
-- **Identifier:** `thm_ordinal_product_is_limit` (entry `3.550`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_product_is_limit` (entry `3.582`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(isLimitOrd(b)⟶isLimitOrd(OrdProd(a,b)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(isLimitOrd([b@Class.Expression])⟶isLimitOrd(OrdProd([a@Class.Expression],[b@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (8918 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (8918 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_neg_elim, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_class_of_ordinals, def_is_set, def_ordinal_product, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `8918 (expanded: 81750170385109)`
+- **Pedestal Prf Nodes:** `8918 (expanded: 81750170385109)`
 - **Standalone Certificate:** [proofs/thm_ordinal_product_is_limit.html](../MKTD1/theorems/thm_ordinal_product_is_limit.html)
 
-### 3.551 `thm_ordinal_division` — Division with remainder: b = a q + r with r < a (Theorem)
+### 3.583 `thm_ordinal_division` — Division with remainder: b = a q + r with r < a (Theorem)
 
-- **Identifier:** `thm_ordinal_division` (entry `3.551`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_division` (entry `3.583`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((∅∈a)⟶∃(q∈ON)(∃(r∈a)(b=OrdSum(OrdProd(a,q),r))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶((∅∈[a@Class.Expression])⟶∃(q∈ON)(∃(r∈[a@Class.Expression])([b@Class.Expression]=OrdSum(OrdProd([a@Class.Expression],[q@Class.Expression]),[r@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (3871 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3871 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `3871 (expanded: 94032080587493)`
+- **Pedestal Prf Nodes:** `3871 (expanded: 94032080587493)`
 - **Standalone Certificate:** [proofs/thm_ordinal_division.html](../MKTD1/theorems/thm_ordinal_division.html)
 
-### 3.552 `thm_ordinal_division_unique` — Quotient and remainder are unique (Theorem)
+### 3.584 `thm_ordinal_division_unique` — Quotient and remainder are unique (Theorem)
 
-- **Identifier:** `thm_ordinal_division_unique` (entry `3.552`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_division_unique` (entry `3.584`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶∀(r:Class)∀(s:Class)((((r∈a)∧(s∈a))∧(OrdSum(OrdProd(a,b),r)=OrdSum(OrdProd(a,c),s)))⟶((b=c)∧(r=s)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶∀([r@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])(((([r@Class.Expression]∈[a@Class.Expression])∧([s@Class.Expression]∈[a@Class.Expression]))∧(OrdSum(OrdProd([a@Class.Expression],[b@Class.Expression]),[r@Class.Expression])=OrdSum(OrdProd([a@Class.Expression],[c@Class.Expression]),[s@Class.Expression])))⟶(([b@Class.Expression]=[c@Class.Expression])∧([r@Class.Expression]=[s@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (5067 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5067 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
-- **Kernel Prf Nodes:** `5067 (expanded: 28017763058092)`
+- **Pedestal Prf Nodes:** `5067 (expanded: 28017763058092)`
 - **Standalone Certificate:** [proofs/thm_ordinal_division_unique.html](../MKTD1/theorems/thm_ordinal_division_unique.html)
 
-### 3.553 `thm_ordinal_power_in_on` — The power of two ordinals is an ordinal (Theorem)
+### 3.585 `thm_ordinal_power_in_on` — The power of two ordinals is an ordinal (Theorem)
 
-- **Identifier:** `thm_ordinal_power_in_on` (entry `3.553`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_in_on` (entry `3.585`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(OrdPow(a,b)∈ON)))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(OrdPow([a@Class.Expression],[b@Class.Expression])∈ON)))`
-- **Proof Term:** `PForaR_prf (...)  (692 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (692 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_prop_verum, axm_regularity, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_power, def_subclass, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `692 (expanded: 1247637217031)`
+- **Pedestal Prf Nodes:** `692 (expanded: 1247637217031)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_in_on.html](../MKTD1/theorems/thm_ordinal_power_in_on.html)
 
-### 3.554 `thm_ordinal_power_one_step` — The members of a^b: 0 and the members of a^c a for c < b (Theorem)
+### 3.586 `thm_ordinal_power_one_step` — The members of a^b: 0 and the members of a^c a for c < b (Theorem)
 
-- **Identifier:** `thm_ordinal_power_one_step` (entry `3.554`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_one_step` (entry `3.586`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶∀(z:Class)((z∈OrdPow(a,b))⟷((z∈(∅∪{∅}))∨∃(c∈b)(z∈OrdProd(OrdPow(a,c),a))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶∀([z@Variable]:[Class@Type])(([z@Class.Expression]∈OrdPow([a@Class.Expression],[b@Class.Expression]))⟷(([z@Class.Expression]∈(∅∪{∅}))∨∃(c∈[b@Class.Expression])([z@Class.Expression]∈OrdProd(OrdPow([a@Class.Expression],[c@Class.Expression]),[a@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (2959 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (2959 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_power, def_subclass, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `2959 (expanded: 7101252074727)`
+- **Pedestal Prf Nodes:** `2959 (expanded: 7101252074727)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_one_step.html](../MKTD1/theorems/thm_ordinal_power_one_step.html)
 
-### 3.555 `thm_ordinal_power_zero` — a^0 = 1 (Theorem)
+### 3.587 `thm_ordinal_power_zero` — a^0 = 1 (Theorem)
 
-- **Identifier:** `thm_ordinal_power_zero` (entry `3.555`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_zero` (entry `3.587`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)(OrdPow(a,∅)=(∅∪{∅})))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)(OrdPow([a@Class.Expression],∅)=(∅∪{∅})))`
-- **Proof Term:** `PForaR_prf (...)  (425 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (425 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `425 (expanded: 14202504172762)`
+- **Pedestal Prf Nodes:** `425 (expanded: 14202504172762)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_zero.html](../MKTD1/theorems/thm_ordinal_power_zero.html)
 
-### 3.556 `thm_ordinal_power_successor` — If a > 0, then a^(b + 1) = a^b a (Theorem)
+### 3.588 `thm_ordinal_power_successor` — If a > 0, then a^(b + 1) = a^b a (Theorem)
 
-- **Identifier:** `thm_ordinal_power_successor` (entry `3.556`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_successor` (entry `3.588`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((∅∈a)⟶(OrdPow(a,(b∪{b}))=OrdProd(OrdPow(a,b),a)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶((∅∈[a@Class.Expression])⟶(OrdPow([a@Class.Expression],([b@Class.Expression]∪{[b@Class.Expression]}))=OrdProd(OrdPow([a@Class.Expression],[b@Class.Expression]),[a@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (9249 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (9249 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `9249 (expanded: 145561918083099)`
+- **Pedestal Prf Nodes:** `9249 (expanded: 145561918083099)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_successor.html](../MKTD1/theorems/thm_ordinal_power_successor.html)
 
-### 3.557 `thm_ordinal_power_one` — If a > 0, then a^1 = a (Theorem)
+### 3.589 `thm_ordinal_power_one` — If a > 0, then a^1 = a (Theorem)
 
-- **Identifier:** `thm_ordinal_power_one` (entry `3.557`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_one` (entry `3.589`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a∈ON)((∅∈a)⟶(OrdPow(a,(∅∪{∅}))=a)))`
 - **Schema of Types (Unicode):** `(∀(a∈ON)((∅∈[a@Class.Expression])⟶(OrdPow([a@Class.Expression],(∅∪{∅}))=[a@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (3191 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (3191 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `3191 (expanded: 187398297851076)`
+- **Pedestal Prf Nodes:** `3191 (expanded: 187398297851076)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_one.html](../MKTD1/theorems/thm_ordinal_power_one.html)
 
-### 3.558 `thm_ordinal_one_power` — 1^b = 1 (Theorem)
+### 3.590 `thm_ordinal_one_power` — 1^b = 1 (Theorem)
 
-- **Identifier:** `thm_ordinal_one_power` (entry `3.558`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_one_power` (entry `3.590`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(b∈ON)(OrdPow((∅∪{∅}),b)=(∅∪{∅})))`
 - **Schema of Types (Unicode):** `(∀(b∈ON)(OrdPow((∅∪{∅}),[b@Class.Expression])=(∅∪{∅})))`
-- **Proof Term:** `PForaR_prf (...)  (4114 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (4114 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `4114 (expanded: 83766896517888)`
+- **Pedestal Prf Nodes:** `4114 (expanded: 83766896517888)`
 - **Standalone Certificate:** [proofs/thm_ordinal_one_power.html](../MKTD1/theorems/thm_ordinal_one_power.html)
 
-### 3.559 `thm_ordinal_power_limit` — a^b is the union of a^c over c < b, for a limit b > 0 (Theorem)
+### 3.591 `thm_ordinal_power_limit` — a^b is the union of a^c over c < b, for a limit b > 0 (Theorem)
 
-- **Identifier:** `thm_ordinal_power_limit` (entry `3.559`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_limit` (entry `3.591`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(isLimitOrd(b)⟶((∅∈b)⟶(OrdPow(a,b)=⋃{y|∃(c∈b)(y=OrdPow(a,c))})))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(isLimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶(OrdPow([a@Class.Expression],[b@Class.Expression])=⋃{[y@Class.Expression]|∃(c∈[b@Class.Expression])([y@Class.Expression]=OrdPow([a@Class.Expression],[c@Class.Expression]))})))))`
-- **Proof Term:** `PForaR_prf (...)  (4744 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (4744 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_limit_ordinal`
-- **Kernel Prf Nodes:** `4744 (expanded: 59305291092859)`
+- **Pedestal Prf Nodes:** `4744 (expanded: 59305291092859)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_limit.html](../MKTD1/theorems/thm_ordinal_power_limit.html)
 
-### 3.560 `thm_ordinal_power_right_weakly_monotone` — If b <= c, then a^b <= a^c (Theorem)
+### 3.592 `thm_ordinal_power_right_weakly_monotone` — If b <= c, then a^b <= a^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_right_weakly_monotone` (entry `3.560`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_right_weakly_monotone` (entry `3.592`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((b⊆c)⟶(OrdPow(a,b)⊆OrdPow(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(([b@Class.Expression]⊆[c@Class.Expression])⟶(OrdPow([a@Class.Expression],[b@Class.Expression])⊆OrdPow([a@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (351 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (351 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_ordinal_power, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `351 (expanded: 21303756224529)`
+- **Pedestal Prf Nodes:** `351 (expanded: 21303756224529)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_right_weakly_monotone.html](../MKTD1/theorems/thm_ordinal_power_right_weakly_monotone.html)
 
-### 3.561 `thm_ordinal_power_right_monotone` — If a > 1 and b < c, then a^b < a^c (Theorem)
+### 3.593 `thm_ordinal_power_right_monotone` — If a > 1 and b < c, then a^b < a^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_right_monotone` (entry `3.561`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_right_monotone` (entry `3.593`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶(((∅∪{∅})∈a)⟶((b∈c)⟶(OrdPow(a,b)∈OrdPow(a,c))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(((∅∪{∅})∈[a@Class.Expression])⟶(([b@Class.Expression]∈[c@Class.Expression])⟶(OrdPow([a@Class.Expression],[b@Class.Expression])∈OrdPow([a@Class.Expression],[c@Class.Expression]))))))`
-- **Proof Term:** `PForaR_prf (...)  (1456 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (1456 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_power, def_subclass, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `1456 (expanded: 98831456937604)`
+- **Pedestal Prf Nodes:** `1456 (expanded: 98831456937604)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_right_monotone.html](../MKTD1/theorems/thm_ordinal_power_right_monotone.html)
 
-### 3.562 `thm_ordinal_power_left_monotone` — If a <= b, then a^c <= b^c (Theorem)
+### 3.594 `thm_ordinal_power_left_monotone` — If a <= b, then a^c <= b^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_left_monotone` (entry `3.562`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_left_monotone` (entry `3.594`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((a⊆b)⟶(OrdPow(a,c)⊆OrdPow(b,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(([a@Class.Expression]⊆[b@Class.Expression])⟶(OrdPow([a@Class.Expression],[c@Class.Expression])⊆OrdPow([b@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (5013 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (5013 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `5013 (expanded: 94515051144485)`
+- **Pedestal Prf Nodes:** `5013 (expanded: 94515051144485)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_left_monotone.html](../MKTD1/theorems/thm_ordinal_power_left_monotone.html)
 
-### 3.563 `thm_ordinal_power_left_cancellation` — If a > 1 and a^b = a^c, then b = c (Theorem)
+### 3.595 `thm_ordinal_power_left_cancellation` — If a > 1 and a^b = a^c, then b = c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_left_cancellation` (entry `3.563`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_left_cancellation` (entry `3.595`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶(((∅∪{∅})∈a)⟶((OrdPow(a,b)=OrdPow(a,c))⟶(b=c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(((∅∪{∅})∈[a@Class.Expression])⟶((OrdPow([a@Class.Expression],[b@Class.Expression])=OrdPow([a@Class.Expression],[c@Class.Expression]))⟶([b@Class.Expression]=[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (927 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (927 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `927 (expanded: 197662913895328)`
+- **Pedestal Prf Nodes:** `927 (expanded: 197662913895328)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_left_cancellation.html](../MKTD1/theorems/thm_ordinal_power_left_cancellation.html)
 
-### 3.564 `thm_ordinal_power_contains_exponent` — If a > 1, then b <= a^b (Theorem)
+### 3.596 `thm_ordinal_power_contains_exponent` — If a > 1, then b <= a^b (Theorem)
 
-- **Identifier:** `thm_ordinal_power_contains_exponent` (entry `3.564`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_contains_exponent` (entry `3.596`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(((∅∪{∅})∈a)⟶(b⊆OrdPow(a,b)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(((∅∪{∅})∈[a@Class.Expression])⟶([b@Class.Expression]⊆OrdPow([a@Class.Expression],[b@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (6258 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (6258 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `6258 (expanded: 298989645280277)`
+- **Pedestal Prf Nodes:** `6258 (expanded: 298989645280277)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_contains_exponent.html](../MKTD1/theorems/thm_ordinal_power_contains_exponent.html)
 
-### 3.565 `thm_ordinal_power_of_sum` — a^(b + c) = a^b a^c (Theorem)
+### 3.597 `thm_ordinal_power_of_sum` — a^(b + c) = a^b a^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_of_sum` (entry `3.565`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_of_sum` (entry `3.597`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶(OrdPow(a,OrdSum(b,c))=OrdProd(OrdPow(a,b),OrdPow(a,c)))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(OrdPow([a@Class.Expression],OrdSum([b@Class.Expression],[c@Class.Expression]))=OrdProd(OrdPow([a@Class.Expression],[b@Class.Expression]),OrdPow([a@Class.Expression],[c@Class.Expression])))))`
-- **Proof Term:** `PForaR_prf (...)  (36352 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (36352 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `36352 (expanded: 1106526128250967)`
+- **Pedestal Prf Nodes:** `36352 (expanded: 1106526128250967)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_of_sum.html](../MKTD1/theorems/thm_ordinal_power_of_sum.html)
 
-### 3.566 `thm_ordinal_power_of_product` — a^(b c) = (a^b)^c (Theorem)
+### 3.598 `thm_ordinal_power_of_product` — a^(b c) = (a^b)^c (Theorem)
 
-- **Identifier:** `thm_ordinal_power_of_product` (entry `3.566`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_of_product` (entry `3.598`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶(OrdPow(a,OrdProd(b,c))=OrdPow(OrdPow(a,b),c))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])(((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))∧([c@Class.Expression]∈ON))⟶(OrdPow([a@Class.Expression],OrdProd([b@Class.Expression],[c@Class.Expression]))=OrdPow(OrdPow([a@Class.Expression],[b@Class.Expression]),[c@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (26048 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (26048 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `26048 (expanded: 2806041547944585)`
+- **Pedestal Prf Nodes:** `26048 (expanded: 2806041547944585)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_of_product.html](../MKTD1/theorems/thm_ordinal_power_of_product.html)
 
-### 3.567 `thm_ordinal_power_is_limit` — a^b is a limit if a > 1 and b > 0 is a limit (Theorem)
+### 3.599 `thm_ordinal_power_is_limit` — a^b is a limit if a > 1 and b > 0 is a limit (Theorem)
 
-- **Identifier:** `thm_ordinal_power_is_limit` (entry `3.567`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_ordinal_power_is_limit` (entry `3.599`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(isLimitOrd(b)⟶((∅∈b)⟶(((∅∪{∅})∈a)⟶isLimitOrd(OrdPow(a,b)))))))`
 - **Schema of Types (Unicode):** `(∀([a@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])((([a@Class.Expression]∈ON)∧([b@Class.Expression]∈ON))⟶(isLimitOrd([b@Class.Expression])⟶((∅∈[b@Class.Expression])⟶(((∅∪{∅})∈[a@Class.Expression])⟶isLimitOrd(OrdPow([a@Class.Expression],[b@Class.Expression])))))))`
-- **Proof Term:** `PForaR_prf (...)  (9625 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (9625 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_class_of_ordinals, def_is_set, def_ordinal_power, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_is_set_valued, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_pure_graph, def_is_proper_class, def_first_projection, def_tagged_projection, def_second_projection, def_at_most_one, def_graph_agreement, def_flat_values, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_relational_image, def_injective, def_family_equality_over, def_family_equality, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
-- **Kernel Prf Nodes:** `9625 (expanded: 444171526487630)`
+- **Pedestal Prf Nodes:** `9625 (expanded: 444171526487630)`
 - **Standalone Certificate:** [proofs/thm_ordinal_power_is_limit.html](../MKTD1/theorems/thm_ordinal_power_is_limit.html)
 
-### 3.568 `thm_class_injects_into_sum` — A injects into A + B (Theorem)
+### 3.600 `thm_class_injects_into_sum` — A injects into A + B (Theorem)
 
-- **Identifier:** `thm_class_injects_into_sum` (entry `3.568`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_injects_into_sum` (entry `3.600`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(A≼ClassSum(A,B)))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])([A@Class.Expression]≼ClassSum([A@Class.Expression],[B@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (31686 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (31686 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product`
-- **Kernel Prf Nodes:** `31686 (expanded: 169066660)`
+- **Pedestal Prf Nodes:** `31686 (expanded: 169066660)`
 - **Standalone Certificate:** [proofs/thm_class_injects_into_sum.html](../MKTD1/theorems/thm_class_injects_into_sum.html)
 
-### 3.569 `thm_union_injects_into_sum` — The union of two classes injects into their disjoint sum (Theorem)
+### 3.601 `thm_union_injects_into_sum` — The union of two classes injects into their disjoint sum (Theorem)
 
-- **Identifier:** `thm_union_injects_into_sum` (entry `3.569`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_union_injects_into_sum` (entry `3.601`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)((A∪B)≼ClassSum(A,B)))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(([A@Class.Expression]∪[B@Class.Expression])≼ClassSum([A@Class.Expression],[B@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (41696 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (41696 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product`
-- **Kernel Prf Nodes:** `41696 (expanded: 183517742)`
+- **Pedestal Prf Nodes:** `41696 (expanded: 183517742)`
 - **Standalone Certificate:** [proofs/thm_union_injects_into_sum.html](../MKTD1/theorems/thm_union_injects_into_sum.html)
 
-### 3.570 `thm_class_product_distributive` — Multiplication of cardinalities distributes over addition (Theorem)
+### 3.602 `thm_class_product_distributive` — Multiplication of cardinalities distributes over addition (Theorem)
 
-- **Identifier:** `thm_class_product_distributive` (entry `3.570`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_class_product_distributive` (entry `3.602`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(A:Class)∀(B:Class)∀(C:Class)(|ClassProduct(A,ClassSum(B,C))|=|ClassSum(ClassProduct(A,B),ClassProduct(A,C))|))`
 - **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])∀([C@Variable]:[Class@Type])(|ClassProduct([A@Class.Expression],ClassSum([B@Class.Expression],[C@Class.Expression]))|=|ClassSum(ClassProduct([A@Class.Expression],[B@Class.Expression]),ClassProduct([A@Class.Expression],[C@Class.Expression]))|))`
-- **Proof Term:** `PForaR_prf (...)  (122 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (122 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_class_sum, def_class_product, def_first_projection, def_tagged_projection, def_second_projection`
-- **Kernel Prf Nodes:** `122 (expanded: 1185010104)`
+- **Pedestal Prf Nodes:** `122 (expanded: 1185010104)`
 - **Standalone Certificate:** [proofs/thm_class_product_distributive.html](../MKTD1/theorems/thm_class_product_distributive.html)
 
-### 3.571 `thm_universal_class_is_tight` — The universal class is tight (Theorem)
+### 3.603 `thm_universal_class_is_tight` — The universal class is tight (Theorem)
 
-- **Identifier:** `thm_universal_class_is_tight` (entry `3.571`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_universal_class_is_tight` (entry `3.603`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `isTight(V)`
 - **Schema of Types (Unicode):** `isTight(V)`
-- **Proof Term:** `PAlias_prf ("bwd") (...)  (3019 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("bwd") (...)  (3019 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_relational_image, def_at_most_one, def_injective, def_is_proper_class, def_family, def_has_concentrated_values, def_exists_unique, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_pairful_class, def_flat_values, def_value_at_arg, def_pure_graph, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_first_projection, def_tagged_projection, def_second_projection, def_graph_agreement, def_cardinality, def_unary_intersection, def_family_equality_over, def_family_equality, def_is_singleton`
-- **Kernel Prf Nodes:** `3019 (expanded: 192936397629)`
+- **Pedestal Prf Nodes:** `3019 (expanded: 192936397629)`
 - **Standalone Certificate:** [proofs/thm_universal_class_is_tight.html](../MKTD1/theorems/thm_universal_class_is_tight.html)
 
-### 3.572 `thm_m_bisimulation` — Coinduction: a bisimulation on an M-type relates only equal trees (Theorem)
+### 3.604 `thm_m_bisimulation` — Coinduction: a bisimulation on an M-type relates only equal trees (Theorem)
 
-- **Identifier:** `thm_m_bisimulation` (entry `3.572`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_bisimulation` (entry `3.604`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(R:Class)((∀(t:Class)∀(u:Class)(((t,u)∈R)⟶((t∈MType(F))∧((u∈MType(F))∧((t(∅)=u(∅))∧∀(b∈F(t(∅)))((MTail(t,(t(∅),b)),MTail(u,(u(∅),b)))∈R))))))⟶∀(t:Class)∀(u:Class)(((t,u)∈R)⟶(t=u))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([R@Variable]:[Class@Type])((∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])⟶(([t@Class.Expression]∈MType([F@Class.Expression]))∧(([u@Class.Expression]∈MType([F@Class.Expression]))∧(([t@Class.Expression](∅)=[u@Class.Expression](∅))∧∀(b∈[F@Class.Expression]([t@Class.Expression](∅)))((MTail([t@Class.Expression],([t@Class.Expression](∅),[b@Class.Expression])),MTail([u@Class.Expression],([u@Class.Expression](∅),[b@Class.Expression])))∈[R@Class.Expression]))))))⟶∀([t@Variable]:[Class@Type])∀([u@Variable]:[Class@Type])((([t@Class.Expression],[u@Class.Expression])∈[R@Class.Expression])⟶([t@Class.Expression]=[u@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (54597 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (54693 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_regularity, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle`
-- **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_m_type, def_pure_graph, def_m_invariant, def_m_paths, def_big_domain, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_family, def_class_function, def_set_function, def_is_set_valued, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_m_tail`
-- **Kernel Prf Nodes:** `54597 (expanded: 114505681)`
+- **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_m_type, def_pure_graph, def_m_invariant, def_m_paths, def_m_keys_enabled, def_big_domain, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_family, def_class_function, def_set_function, def_is_set_valued, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_m_tail`
+- **Pedestal Prf Nodes:** `54693 (expanded: 114505777)`
 - **Standalone Certificate:** [proofs/thm_m_bisimulation.html](../MKTD1/theorems/thm_m_bisimulation.html)
 
-### 3.574 `thm_m_corecursion` — Existence of corecursion into an M-type whose fibres are sets (Theorem)
+### 3.606 `thm_m_corecursion` — Existence of corecursion into an M-type whose fibres are sets (Theorem)
 
-- **Identifier:** `thm_m_corecursion` (entry `3.574`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_corecursion` (entry `3.606`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(X:Class)∀(a:Class)∀(s:Class)(((F set-valued)∧∀(x∈X)((a(x)∈Dom(F))∧∀(b∈F(a(x)))(s(x)(b)∈X)))⟶∃(H:Class)(((H class-function)∧(Dom(H)=X))∧MCoalgHom(F,X,a,s,H))))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])((([F@Class.Expression] set-valued)∧∀(x∈[X@Class.Expression])(([a@Class.Expression]([x@Class.Expression])∈Dom([F@Class.Expression]))∧∀(b∈[F@Class.Expression]([a@Class.Expression]([x@Class.Expression])))([s@Class.Expression]([x@Class.Expression])([b@Class.Expression])∈[X@Class.Expression])))⟶∃([H@Variable]:[Class@Type])((([H@Class.Expression] class-function)∧(Dom([H@Class.Expression])=[X@Class.Expression]))∧MCoalgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[s@Class.Expression],[H@Class.Expression]))))`
-- **Proof Term:** `PForaR_prf (...)  (48981129 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (48981265 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
-- **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_m_coalgebra_hom, def_m_type, def_m_invariant, def_m_paths, def_m_tail, def_set_function, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_second_projection, def_tagged_projection, def_first_projection`
-- **Kernel Prf Nodes:** `48981129 (expanded: 127128934417)`
+- **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_big_domain, def_universal_class, def_pairful_class, def_at_most_one, def_flat_values, def_is_proper_class, def_value_at_arg, def_pure_graph, def_is_set_valued, def_m_coalgebra_hom, def_m_type, def_m_invariant, def_m_paths, def_m_tail, def_set_function, def_m_keys_enabled, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_binary_intersection, def_unary_intersection, def_relational_image, def_injective, def_class_of_ordinals, def_ordinal_class, def_second_projection, def_tagged_projection, def_first_projection`
+- **Pedestal Prf Nodes:** `48981265 (expanded: 127128934553)`
 - **Standalone Certificate:** [proofs/thm_m_corecursion.html](../MKTD1/theorems/thm_m_corecursion.html)
 
-### 3.575 `thm_m_corecursion_unique` — Uniqueness of corecursion into an M-type (Theorem)
+### 3.607 `thm_m_corecursion_unique` — Uniqueness of corecursion into an M-type (Theorem)
 
-- **Identifier:** `thm_m_corecursion_unique` (entry `3.575`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_m_corecursion_unique` (entry `3.607`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(∀(F:Class)∀(X:Class)∀(a:Class)∀(s:Class)∀(H:Class)∀(G:Class)((MCoalgHom(F,X,a,s,H)∧MCoalgHom(F,X,a,s,G))⟶FamEqOver(H,G,X)))`
 - **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])∀([H@Variable]:[Class@Type])∀([G@Variable]:[Class@Type])((MCoalgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[s@Class.Expression],[H@Class.Expression])∧MCoalgHom([F@Class.Expression],[X@Class.Expression],[a@Class.Expression],[s@Class.Expression],[G@Class.Expression]))⟶FamEqOver([H@Class.Expression],[G@Class.Expression],[X@Class.Expression])))`
-- **Proof Term:** `PForaR_prf (...)  (635 kernel proof nodes)`
+- **Proof Term:** `PForaR_prf (...)  (80 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_regularity, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle`
-- **Definitions Used:** `def_family_equality_over, def_class_eq, def_subclass, def_is_set, def_m_type, def_pure_graph, def_m_invariant, def_m_paths, def_big_domain, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_family, def_class_function, def_set_function, def_is_set_valued, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_m_tail, def_m_coalgebra_hom`
-- **Kernel Prf Nodes:** `635 (expanded: 179368982)`
+- **Definitions Used:** `def_family_equality_over, def_class_eq, def_subclass, def_is_set, def_m_type, def_pure_graph, def_m_invariant, def_m_paths, def_m_keys_enabled, def_big_domain, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_family, def_class_function, def_set_function, def_is_set_valued, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_m_tail, def_m_coalgebra_hom`
+- **Pedestal Prf Nodes:** `80 (expanded: 333162344)`
 - **Standalone Certificate:** [proofs/thm_m_corecursion_unique.html](../MKTD1/theorems/thm_m_corecursion_unique.html)
 
-### 3.577 `thm_set1_singleton` — The ordinal one is the singleton of the empty set (Theorem)
+### 3.609 `thm_set1_singleton` — The ordinal one is the singleton of the empty set (Theorem)
 
-- **Identifier:** `thm_set1_singleton` (entry `3.577`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set1_singleton` (entry `3.609`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(set1={set0})`
 - **Schema of Types (Unicode):** `(set1={set0})`
-- **Proof Term:** `PAlias_prf ("use") (...)  (3088 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (3088 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_set1, def_successor, def_set0, def_singleton_set, def_is_set, def_binary_union, def_empty_set`
-- **Kernel Prf Nodes:** `3088 (expanded: 20354)`
+- **Pedestal Prf Nodes:** `3088 (expanded: 20354)`
 - **Standalone Certificate:** [proofs/thm_set1_singleton.html](../MKTD1/theorems/thm_set1_singleton.html)
 
-### 3.578 `thm_set2_pair` — The ordinal two is the pair of zero and one (Theorem)
+### 3.610 `thm_set2_pair` — The ordinal two is the pair of zero and one (Theorem)
 
-- **Identifier:** `thm_set2_pair` (entry `3.578`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_set2_pair` (entry `3.610`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(set2={set0,set1})`
 - **Schema of Types (Unicode):** `(set2={set0,set1})`
-- **Proof Term:** `PAlias_prf ("use") (...)  (15183 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (15183 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_is_set, def_binary_union, def_empty_set, def_unordered_pair`
-- **Kernel Prf Nodes:** `15183 (expanded: 71551)`
+- **Pedestal Prf Nodes:** `15183 (expanded: 71551)`
 - **Standalone Certificate:** [proofs/thm_set2_pair.html](../MKTD1/theorems/thm_set2_pair.html)
 
-### 3.579 `thm_numeral_tags_distinct` — The three Dunaev pair tags are pairwise distinct (Theorem)
+### 3.611 `thm_numeral_tags_distinct` — The three Dunaev pair tags are pairwise distinct (Theorem)
 
-- **Identifier:** `thm_numeral_tags_distinct` (entry `3.579`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_numeral_tags_distinct` (entry `3.611`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((¬(set0=set1))∧((¬(set0=set2))∧¬(set1=set2)))`
 - **Schema of Types (Unicode):** `((¬(set0=set1))∧((¬(set0=set2))∧¬(set1=set2)))`
-- **Proof Term:** `PAndR_prf (..., ...)  (37394 kernel proof nodes)`
+- **Proof Term:** `PAndR_prf (..., ...)  (37394 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_neg_elim, axm_prop_disj_elim, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_empty_set, def_subclass, def_is_set, def_singleton_set, def_set0, def_set1, def_successor, def_binary_union, def_unordered_pair, def_set2, def_universal_class, def_pairful_class, def_power_class`
-- **Kernel Prf Nodes:** `37394 (expanded: 137747)`
+- **Pedestal Prf Nodes:** `37394 (expanded: 137747)`
 - **Standalone Certificate:** [proofs/thm_numeral_tags_distinct.html](../MKTD1/theorems/thm_numeral_tags_distinct.html)
 
 ## 4. Metalogical Laws (4.01-4.05) (4.01-4.05)
@@ -3853,60 +3853,71 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Identifier:** `thm_reduced_var_subst_laws` (entry `4.05`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `((∀(t:Class)∀(x:Class)∀(v:Class)(((v=x)⟶(SubstVar(t,x,v)=t))∧((¬(v=x))⟶(SubstVar(t,x,v)=v))))∧((∀(x:Class)∀(v:Class)(SubstVar(x,x,v)=v))∧∀(a:Class)∀(x:Class)(SubstVar(a,x,x)=a)))`
 - **Schema of Types (Unicode):** `((∀([t@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])((([v@Class.Expression]=[x@Class.Expression])⟶(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[t@Class.Expression]))∧((¬([v@Class.Expression]=[x@Class.Expression]))⟶(SubstVar([t@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))))∧((∀([x@Variable]:[Class@Type])∀([v@Variable]:[Class@Type])(SubstVar([x@Class.Expression],[x@Class.Expression],[v@Class.Expression])=[v@Class.Expression]))∧∀([a@Variable]:[Class@Type])∀([x@Variable]:[Class@Type])(SubstVar([a@Class.Expression],[x@Class.Expression],[x@Class.Expression])=[a@Class.Expression])))`
-- **Proof Term:** `PAndR_prf (..., ...)  (2826 kernel proof nodes)`
+- **Proof Term:** `PAndR_prf (..., ...)  (2826 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_excluded_middle`
 - **Definitions Used:** `def_reduced_var_subst, def_class_eq, def_subclass, def_is_set`
-- **Kernel Prf Nodes:** `2826 (expanded: 4324)`
-- **Kernel Note:** Kernel theorem thm_reduced_var_subst_laws, for arbitrary classes: the hit law (v = x) -> (SubstVar(t, x, v) = t), the miss law (~(v = x)) -> (SubstVar(t, x, v) = v), SubstVar(x, x, v) = v and SubstVar(a, x, x) = a.
+- **Pedestal Prf Nodes:** `2826 (expanded: 4324)`
+- **Pedestal Note:** Pedestal theorem thm_reduced_var_subst_laws, for arbitrary classes: the hit law (v = x) -> (SubstVar(t, x, v) = t), the miss law (~(v = x)) -> (SubstVar(t, x, v) = v), SubstVar(x, x, v) = v and SubstVar(a, x, x) = a.
 - **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](../MKTD1/theorems/thm_reduced_var_subst_laws.html)
 
-## 5. Incompleteness-Related Statements (5.01-5.29) (5.01-5.29)
+## 5. Incompleteness-Related Statements (5.01-5.30) (5.01-5.30)
 
 Formalized Löb's theorem and Gödel's second incompleteness theorem.
 
-### 5.26 `thm_code_of_no_self_member` — The code of a formula with a binder, written out (Theorem)
+### 5.26 `thm_code_of_variable_x` — The code of a variable, written out (Theorem)
 
-- **Identifier:** `thm_code_of_no_self_member` (entry `5.26`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(Enc(‹∀(x:Class)¬(x∈x)›)=opairK(set10,opairK(opairK(set8,opairK(set0,opairK(set1,opairK(set1,opairK(set1,opairK(set1,opairK(set0,opairK(set0,opairK(set0,∅))))))))),opairK(set2,opairK(set7,opairK(opairK(set8,opairK(set0,opairK(set1,opairK(set1,opairK(set1,opairK(set1,opairK(set0,opairK(set0,opairK(set0,∅))))))))),opairK(set8,opairK(set0,opairK(set1,opairK(set1,opairK(set1,opairK(set1,opairK(set0,opairK(set0,opairK(set0,∅)))))))))))))))`
-- **Schema of Types (Unicode):** `(Enc(‹∀([x@Variable]:[Class@Type])¬([x@Class.Expression]∈[x@Class.Expression])›)=opairK(set10,opairK(opairK(set8,opairK(set0,opairK(set1,opairK(set1,opairK(set1,opairK(set1,opairK(set0,opairK(set0,opairK(set0,∅))))))))),opairK(set2,opairK(set7,opairK(opairK(set8,opairK(set0,opairK(set1,opairK(set1,opairK(set1,opairK(set1,opairK(set0,opairK(set0,opairK(set0,∅))))))))),opairK(set8,opairK(set0,opairK(set1,opairK(set1,opairK(set1,opairK(set1,opairK(set0,opairK(set0,opairK(set0,∅)))))))))))))))`
-- **Proof Term:** `PAlias_prf ("use") (...)  (1686 kernel proof nodes)`
-- **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_enc_bot, axm_enc_forall, axm_comprehension_intro, axm_comprehension_elim, axm_enc_variable, axm_enc_neg, axm_enc_in`
+- **Identifier:** `thm_code_of_variable_x` (entry `5.26`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(Enc(‹x›)=opairK(set8,Bits0111(Bits1000(∅))))`
+- **Schema of Types (Unicode):** `(Enc(‹[x@Class.Expression]›)=opairK(set8,Bits0111(Bits1000(∅))))`
+- **Proof Term:** `PEncAx_prf  (1 pedestal proof node)`
+- **Axioms Used:** `axm_enc_variable`
+- **Definitions Used:** `(none)`
+- **Pedestal Prf Nodes:** `1`
+- **Standalone Certificate:** [proofs/thm_code_of_variable_x.html](../MKTD1/theorems/thm_code_of_variable_x.html)
+
+### 5.27 `thm_code_of_no_self_member` — The code of a formula with a binder, by the code of its variable (Theorem)
+
+- **Identifier:** `thm_code_of_no_self_member` (entry `5.27`, kind: `Theorem`, status: `Verified`)
+- **Formula (Unicode):** `(Enc(‹∀(x:Class)¬(x∈x)›)=opairK(set10,opairK(Enc(‹x›),opairK(set2,opairK(set7,opairK(Enc(‹x›),Enc(‹x›)))))))`
+- **Schema of Types (Unicode):** `(Enc(‹∀([x@Variable]:[Class@Type])¬([x@Class.Expression]∈[x@Class.Expression])›)=opairK(set10,opairK(Enc(‹[x@Class.Expression]›),opairK(set2,opairK(set7,opairK(Enc(‹[x@Class.Expression]›),Enc(‹[x@Class.Expression]›)))))))`
+- **Proof Term:** `PAlias_prf ("use") (...)  (1956 pedestal proof nodes)`
+- **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_enc_bot, axm_enc_forall, axm_comprehension_intro, axm_comprehension_elim, axm_enc_neg, axm_enc_in`
 - **Definitions Used:** `def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_is_set`
-- **Kernel Prf Nodes:** `1686 (expanded: 660735)`
+- **Pedestal Prf Nodes:** `1956 (expanded: 661005)`
 - **Standalone Certificate:** [proofs/thm_code_of_no_self_member.html](../MKTD1/theorems/thm_code_of_no_self_member.html)
 
-### 5.27 `thm_code_of_no_self_member_is_formula_code` — The code of a formula with a binder is a member of FormulaCodes (Theorem)
+### 5.28 `thm_code_of_no_self_member_is_formula_code` — The code of a formula with a binder is a member of FormulaCodes (Theorem)
 
-- **Identifier:** `thm_code_of_no_self_member_is_formula_code` (entry `5.27`, kind: `Theorem`, status: `Verified`)
+- **Identifier:** `thm_code_of_no_self_member_is_formula_code` (entry `5.28`, kind: `Theorem`, status: `Verified`)
 - **Formula (Unicode):** `(Enc(‹∀(x:Class)¬(x∈x)›)∈FormulaCodes)`
 - **Schema of Types (Unicode):** `(Enc(‹∀([x@Variable]:[Class@Type])¬([x@Class.Expression]∈[x@Class.Expression])›)∈FormulaCodes)`
-- **Proof Term:** `PAlias_prf ("use") (...)  (23294 kernel proof nodes)`
+- **Proof Term:** `PAlias_prf ("use") (...)  (28617 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_enc_bot, axm_enc_forall, axm_comprehension_intro, axm_comprehension_elim, axm_enc_variable, axm_enc_neg, axm_enc_in, axm_pair_set, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
-- **Definitions Used:** `def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_is_set, def_syntax_closed, def_formula_codes, def_set0, def_inductive_class, def_successor, def_omega, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set3, def_set4, def_set5, def_set6, def_set7, def_term_codes, def_set9, def_set8, def_set10, def_set11, def_set16, def_set15, def_set14, def_set13, def_set12, def_argument_codes, def_set18, def_set17, def_set20, def_set19, def_set22, def_set21, def_set24, def_set23, def_variable_codes, def_name_closed, def_name_codes`
-- **Kernel Prf Nodes:** `23294 (expanded: 47734348158793)`
+- **Definitions Used:** `def_class_eq, def_subclass, def_kuratowski_pair, def_unordered_pair, def_is_set, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_inductive_class, def_successor, def_omega, def_set7, def_set6, def_set5, def_set4, def_set3, def_set2, def_set1, def_set0, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_cardinality, def_unary_intersection, def_class_function, def_family, def_has_concentrated_values, def_exists_unique, def_big_domain, def_at_most_one, def_flat_values, def_pure_graph, def_is_set_valued, def_relational_image, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality_over, def_family_equality, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_formula_codes, def_set9, def_connective_closed, def_ternary_closed, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_atom_closed, def_argument_codes, def_set22, def_set21, def_set24, def_set23, def_term_binder_closed, def_list_closed, def_variable_codes, def_bits_0111, def_bits_1000, def_one_bit_longer, def_name_closed, def_name_codes`
+- **Pedestal Prf Nodes:** `28617 (expanded: 47734359970672)`
 - **Standalone Certificate:** [proofs/thm_code_of_no_self_member_is_formula_code.html](../MKTD1/theorems/thm_code_of_no_self_member_is_formula_code.html)
 
-### 5.28 `thm_loeb` — Löb's theorem (Theorem)
+### 5.29 `thm_loeb` — Löb's theorem (Theorem)
 
-- **Identifier:** `thm_loeb` (entry `5.28`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_loeb` (entry `5.29`, kind: `Theorem`, status: `Postulated (Unchecked Pedestal Schema, Not Derived)`)
 - **Formula (Unicode):** `(∀(𝛗:Fm)(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢𝛗)⟶⟦𝛗⟧›)⟶(𝒯,[]⊢𝛗)›))`
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢[𝛗@Fm.Expression])⟶⟦[𝛗@Fm.Expression]⟧›)⟶(𝒯,[]⊢[𝛗@Fm.Expression])›))`
-- **Proof Term:** `PKernelDef_prf ("thm_loeb")  (1 kernel proof node)`
+- **Proof Term:** `PPedestalDef_prf ("thm_loeb")  (1 pedestal proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: thm_loeb (this entry)`
-- **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
+- **Pedestal Prf Nodes:** `1`
+- **Pedestal Note:** Not derived: the pedestal accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the pedestal, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
 
-### 5.29 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
+### 5.30 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
-- **Identifier:** `thm_second_incompleteness` (entry `5.29`, kind: `Theorem`, status: `Postulated (Unchecked Kernel Schema, Not Derived)`)
+- **Identifier:** `thm_second_incompleteness` (entry `5.30`, kind: `Theorem`, status: `Postulated (Unchecked Pedestal Schema, Not Derived)`)
 - **Formula (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
 - **Schema of Types (Unicode):** `(ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)`
-- **Proof Term:** `PKernelDef_prf ("thm_second_incompleteness")  (1 kernel proof node)`
+- **Proof Term:** `PPedestalDef_prf ("thm_second_incompleteness")  (1 pedestal proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: thm_second_incompleteness (this entry)`
-- **Kernel Prf Nodes:** `1`
-- **Kernel Note:** Not derived: the kernel accepts this statement as an unchecked postulate of the same name, and it depends on thm_loeb. It is about the r.e. base theory 𝒯 and is stated in ℱ, as thm_loeb (#8194, 2026-12-05); it does not apply to ℱ, which is not r.e. An informal outline, not connected to the kernel, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
+- **Pedestal Prf Nodes:** `1`
+- **Pedestal Note:** Not derived: the pedestal accepts this statement as an unchecked postulate of the same name, and it depends on thm_loeb. It is about the r.e. base theory 𝒯 and is stated in ℱ, as thm_loeb (#8194, 2026-12-05); it does not apply to ℱ, which is not r.e. An informal outline, not connected to the pedestal, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
 - **Standalone Certificate:** [proofs/thm_second_incompleteness.html](../MKTD1/theorems/thm_second_incompleteness.html)
 
