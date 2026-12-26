@@ -2564,7 +2564,8 @@ abbrevTerm dDefinition : String := "definition" ;
 abbrevTerm dTypeBlock : String := "the Type block " ;
 abbrevTerm dNoFormation : String := " has no Formation rule: a constant is declared by Const, an axiom by Axm" ;
 abbrevTerm dDeclared : String := " is already declared" ;
-abbrevTerm dInRule : String := " stands in a rule above, so its definition would change that rule" ;
+abbrevTerm dLeftUses : String := "the left side of the rule uses " ;
+abbrevTerm dNotAbove : String := ", which is not declared above" ;
 abbrevTerm dReserved : String := "type is no name for a symbol or a theorem: A : type says that A is a type" ;
 abbrevTerm dRuleOfConstant : String := "the rule of the constant " ;
 abbrevTerm dIsAbout : String := " is about " ;
@@ -2670,11 +2671,24 @@ Const mentions (names : (List String)) (t : Tm) |- (mentions names t) : Bool ;
     (names : (List String)) (t : Tm) (ts : (List Tm)) |- (mentionsTms names (cons Tm t ts)) =COMP= (orb (mentions names t) (mentionsTms names ts)) : Bool ;
 End ;
 
-# Does the name occur in the left side of one of the rules?
-Const inSubjects (n : String) (rs : (List Rule)) |- (inSubjects n rs) : Bool ;
+# symbols and innerSymbols in obt_type_checker.ML
+Const symbols (t : Tm) |- (symbols t) : (List String) ;
+  and innerSymbols (t : Tm) |- (innerSymbols t) : (List String) ;
+  and symbolsArgs (args : (List Arg)) |- (symbolsArgs args) : (List String) ;
+  and symbolsTms (ts : (List Tm)) |- (symbolsTms ts) : (List String) ;
   Computation
-    (n : String) |- (inSubjects n (nil Rule)) =COMP= false : Bool ;
-    (n : String) (q : Rule) (rs : (List Rule)) |- (inSubjects n (cons Rule q rs)) =COMP= (orb (mentions (cons String n (nil String)) (ruleSubject q)) (inSubjects n rs)) : Bool ;
+    (x : String) |- (symbols (var x)) =COMP= (nil String) : (List String) ;
+    (f : String) (args : (List Arg)) |- (symbols (sym f args)) =COMP= (cons String f (symbolsArgs args)) : (List String) ;
+    (m : String) (ts : (List Tm)) |- (symbols (meta m ts)) =COMP= (symbolsTms ts) : (List String) ;
+    (m : String) (ts : (List Tm)) |- (symbols (par m ts)) =COMP= (symbolsTms ts) : (List String) ;
+    (x : String) |- (innerSymbols (var x)) =COMP= (nil String) : (List String) ;
+    (f : String) (args : (List Arg)) |- (innerSymbols (sym f args)) =COMP= (symbolsArgs args) : (List String) ;
+    (m : String) (ts : (List Tm)) |- (innerSymbols (meta m ts)) =COMP= (symbolsTms ts) : (List String) ;
+    (m : String) (ts : (List Tm)) |- (innerSymbols (par m ts)) =COMP= (symbolsTms ts) : (List String) ;
+    (symbolsArgs (nil Arg)) =COMP= (nil String) : (List String) ;
+    (xs : (List String)) (u : Tm) (rest : (List Arg)) |- (symbolsArgs (cons Arg (arg xs u) rest)) =COMP= (append String (symbols u) (symbolsArgs rest)) : (List String) ;
+    (symbolsTms (nil Tm)) =COMP= (nil String) : (List String) ;
+    (t : Tm) (ts : (List Tm)) |- (symbolsTms (cons Tm t ts)) =COMP= (append String (symbols t) (symbolsTms ts)) : (List String) ;
 End ;
 
 # the subject of a schema or an abbreviation: the name applied to its premises
@@ -2786,6 +2800,13 @@ Const typedSymbols (rs : (List Rule)) |- (typedSymbols rs) : (List String) ;
     (x : String) (names : (List String)) |- (withSymbolOf (var x) names) =COMP= names : (List String) ;
     (m : String) (ts : (List Tm)) (names : (List String)) |- (withSymbolOf (meta m ts) names) =COMP= names : (List String) ;
     (m : String) (ts : (List Tm)) (names : (List String)) |- (withSymbolOf (par m ts) names) =COMP= names : (List String) ;
+End ;
+
+# the symbols inside the left side of a rule that nothing above declares
+Const undeclaredInside (th : Theory) (t : Tm) |- (undeclaredInside th t) : (List String) ;
+  Computation
+    (th : Theory) (t : Tm)
+      |- (undeclaredInside th t) =COMP= (without (innerSymbols t) (append String (typedSymbols (thTypings th)) (theoremNames (thTheorems th)))) : (List String) ;
 End ;
 
 Const formationRules (secs : (List (Prod String (List Rule)))) |- (formationRules secs) : (List Rule) ;
@@ -2913,7 +2934,7 @@ Const distinct (what : String) (xs : (List String)) (s : State) (k (a1 : Unit) (
          =COMP= (ite Ans (mentions (cons String wType0 (nil String)) (ruleSubject q)) (h (obtError dReserved) s) (symbolRuleAdd q th ctx s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) : Ans ;
     (ps : (List Premise)) (subject : Tm) (ty : Tm) (th : Theory) (ctx : Context) (s : State) (k (a1 : Theory) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (symbolRuleAdd (rule ps subject (none Tm) ty) th ctx s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (k (addTyping th (rule ps subject (none Tm) ty)) s) : Ans ;
+         =COMP= (ite Ans (isNoName (undeclaredInside th subject)) (k (addTyping th (rule ps subject (none Tm) ty)) s) (h (obtError (cat dLeftUses (cat (firstOr (undeclaredInside th subject)) dNotAbove))) s)) : Ans ;
     (ps : (List Premise)) (subject : Tm) (u : Tm) (ty : Tm) (th : Theory) (ctx : Context) (s : State) (k (a1 : Theory) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (symbolRuleAdd (rule ps subject (some Tm u) ty) th ctx s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (check th ctx (rigid subject) (rigid ty) s (z. s1. (check th ctx (rigid u) (rigid ty) s1 (z2. s2. (ite Ans (isNoName (without (metas u) (metas subject))) (k (addEquation th (rule ps subject (some Tm u) ty)) s2) (h (obtError (cat dRightUses (cat (firstOr (without (metas u) (metas subject))) dWhichLeft))) s2))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))) : Ans ;
@@ -2925,7 +2946,7 @@ Const distinct (what : String) (xs : (List String)) (s : State) (k (a1 : Unit) (
          =COMP= (ite Ans (mentions names (ruleSubject q)) (declareRule wComputation q th s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2))) (h (obtError (cat dNotMention (joinWith dOr names))) s)) : Ans ;
     (w : String) (n : String) (ps : (List Premise)) (ty : (Option Tm)) (body : Tm) (th : Theory) (s : State) (k (a1 : Theory) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (declareAbbrev w n ps ty body th s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
-         =COMP= (declarePremises th ps (context (nil (Prod String Tm)) (nil Premise)) s (ctx. s1. (abbrevType w n ty th ctx s1 (a. s2. (anyAboutName n (append Rule (thTypings th) (thEquations th)) s2 (b. s3. (ite Ans (orb b (isIn n (theoremNames (thTheorems th)))) (h (obtError (cat n dDeclared)) s3) (ite Ans (inSubjects n (thTypings th)) (h (obtError (cat n dInRule)) s3) (check th ctx (rigid body) (rigid a) s3 (z. s4. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (none Tm) a) th s4 (th1. s5. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (some Tm body) a) th1 (forget s5) (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))) : Ans ;
+         =COMP= (declarePremises th ps (context (nil (Prod String Tm)) (nil Premise)) s (ctx. s1. (abbrevType w n ty th ctx s1 (a. s2. (anyAboutName n (append Rule (thTypings th) (thEquations th)) s2 (b. s3. (ite Ans (orb b (isIn n (theoremNames (thTheorems th)))) (h (obtError (cat n dDeclared)) s3) (check th ctx (rigid body) (rigid a) s3 (z. s4. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (none Tm) a) th s4 (th1. s5. (declareSymbolRule (rule ps (sym n (premiseArgs ps)) (some Tm body) a) th1 (forget s5) (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2)))) (y1. y2. (h y1 y2))) : Ans ;
     (w : String) (n : String) (ty : (Option Tm)) (th : Theory) (ctx : Context) (s : State) (k (a1 : Tm) (a2 : State) : Ans) (h (a1 : Err) (a2 : State) : Ans)
       |- (abbrevType w n ty th ctx s (y1. y2. (k y1 y2)) (y1. y2. (h y1 y2)))
          =COMP= (ite Ans (andb (eqName w wAbbrevFm) (isNoneTm ty)) (k (sym dProp (nil Arg)) s) (ite Ans (andb (eqName w wAbbrevType) (isNoneTm ty)) (k isTypeTm s) (ite Ans (andb (eqName w wAbbrevTerm) (notb (isNoneTm ty))) (check th ctx (rigid (someTm ty)) isTypeTm s (z. s1. (check th ctx (rigid (someTm ty)) (sym dProp (nil Arg)) s1 (z2. s2. (h (obtError (cat dTypeOf (cat n dIsProposition))) s2)) (e. s2. (onError e s2 (ite Ans (same (someTm ty) isTypeTm) (h (obtError (cat dBodyOf (cat n dIsTypeAbbrev))) s2) (k (someTm ty) s2)) (y1. y2. (h y1 y2)))))) (y1. y2. (h y1 y2))) (h (obtError (cat w (cat mSpace (cat n dTypeStated)))) s)))) : Ans ;
