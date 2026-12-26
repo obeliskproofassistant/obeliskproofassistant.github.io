@@ -1,0 +1,238 @@
+# texts/numbers/differences.obt
+# The ordered field of the differences of positive numbers.
+# [WHY] The same construction as for the integers (integers.obt): pairs (a, b) stand for a - b, and the operations compute on pairs. A difference
+# is a pair with a = 0 or b = 0, so each number has one form, and equal differences are equal without a quotient. Two
+# such pairs with the same entries are equal because proofs of a proposition are: the premise is ProofIrrelevance.
+# The result is (differenceField G irr). A difference is not negative if b = 0; its positive part is (a, 0), and the maximum of x and y is
+# y + (x - y)^+; the inverse is taken in both entries.
+use "../common/positive_cone.obt";
+use "../topology/subspace.obt";
+use "predicates.obt";
+use "representatives.obt";
+use "positive_numbers.obt";
+
+# ---- pairs ----
+
+abbrevTerm DifferencePair (G : PositiveNumbers) : (LargeType 0) := (Sigma (a : (numCarrier G)) * (numCarrier G)) ;
+abbrevTerm diffPair (G : PositiveNumbers) (a : (numCarrier G)) (b : (numCarrier G)) : (DifferencePair G) := (pair (x. (numCarrier G)) a b) ;
+# a - b = a' - b', without a difference: a + b' = a' + b
+abbrevFm EqualDifference (G : PositiveNumbers) (d : (DifferencePair G)) (e : (DifferencePair G)) := (Id (numCarrier G) (numAdd G (fst d) (snd e)) (numAdd G (fst e) (snd d))) ;
+
+abbrevTerm diffPairAdd (G : PositiveNumbers) (d : (DifferencePair G)) (e : (DifferencePair G)) : (DifferencePair G) := (diffPair G (numAdd G (fst d) (fst e)) (numAdd G (snd d) (snd e))) ;
+abbrevTerm diffPairNeg (G : PositiveNumbers) (d : (DifferencePair G)) : (DifferencePair G) := (diffPair G (snd d) (fst d)) ;
+abbrevTerm diffPairMul (G : PositiveNumbers) (d : (DifferencePair G)) (e : (DifferencePair G)) : (DifferencePair G) :=
+  (diffPair G (numCrossSum G (fst d) (snd d) (fst e) (snd e)) (numCrossSum G (fst d) (snd d) (snd e) (fst e))) ;
+
+# pairs with equal entries have the same difference
+Schema equal_difference_of_entries (G : PositiveNumbers) (d : (DifferencePair G)) (e : (DifferencePair G)) (h : (Id (numCarrier G) (fst d) (fst e))) (k : (Id (numCarrier G) (snd d) (snd e)))
+    : (EqualDifference G d e) :=
+  (eq_trans (numCarrier G) (numAdd G (fst d) (snd e)) (numAdd G (fst e) (snd e)) (numAdd G (fst e) (snd d))
+    (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G u (snd e))) (fst d) (fst e) h)
+    (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G (fst e) u)) (snd e) (snd d) (eq_sym (numCarrier G) (snd d) (snd e) k))) ;
+
+Schema diff_pair_add_congruent (G : PositiveNumbers)
+    : (Congruent (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairAdd G d e))) :=
+  (both (Forall (d : (DifferencePair G)) -> (Forall (e : (DifferencePair G)) -> (EqualDifference G (diffPairAdd G d e) (diffPairAdd G e d))))
+    (Forall (d : (DifferencePair G)) -> (Forall (d' : (DifferencePair G)) -> (Forall (e : (DifferencePair G)) -> (Forall (h : (EqualDifference G d d')) -> (EqualDifference G (diffPairAdd G d e) (diffPairAdd G d' e))))))
+    (fn (d : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (equal_difference_of_entries G (diffPairAdd G d e) (diffPairAdd G e d) (num_add_comm G (fst d) (fst e)) (num_add_comm G (snd d) (snd e)))))
+    (fn (d : (DifferencePair G)) => (fn (d' : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (fn (h : (EqualDifference G d d')) => (add_equal_difference G (fst d) (snd d) (fst d') (snd d') (fst e) (snd e) h)))))) ;
+
+Schema diff_pair_mul_congruent (G : PositiveNumbers)
+    : (Congruent (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairMul G d e))) :=
+  (both (Forall (d : (DifferencePair G)) -> (Forall (e : (DifferencePair G)) -> (EqualDifference G (diffPairMul G d e) (diffPairMul G e d))))
+    (Forall (d : (DifferencePair G)) -> (Forall (d' : (DifferencePair G)) -> (Forall (e : (DifferencePair G)) -> (Forall (h : (EqualDifference G d d')) -> (EqualDifference G (diffPairMul G d e) (diffPairMul G d' e))))))
+    (fn (d : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (equal_difference_of_entries G (diffPairMul G d e) (diffPairMul G e d) (num_cross_comm G (fst d) (snd d) (fst e) (snd e)) (num_cross_swap G (fst d) (snd d) (fst e) (snd e)))))
+    (fn (d : (DifferencePair G)) => (fn (d' : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (fn (h : (EqualDifference G d d')) => (num_cross_equal_difference G (fst d) (snd d) (fst d') (snd d') (fst e) (snd e) h)))))) ;
+
+Schema diff_pair_add_assoc (G : PositiveNumbers)
+    : (AssociativeUpTo (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairAdd G d e))) :=
+  (fn (d : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (fn (f : (DifferencePair G)) => (equal_difference_of_entries G (diffPairAdd G (diffPairAdd G d e) f) (diffPairAdd G d (diffPairAdd G e f)) (num_add_assoc G (fst d) (fst e) (fst f)) (num_add_assoc G (snd d) (snd e) (snd f)))))) ;
+
+Schema diff_pair_mul_assoc (G : PositiveNumbers)
+    : (AssociativeUpTo (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairMul G d e))) :=
+  (fn (d : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (fn (f : (DifferencePair G)) => (equal_difference_of_entries G (diffPairMul G (diffPairMul G d e) f) (diffPairMul G d (diffPairMul G e f))
+    (num_cross_assoc G (fst d) (snd d) (fst e) (snd e) (fst f) (snd f)) (num_cross_assoc G (fst d) (snd d) (fst e) (snd e) (snd f) (fst f)))))) ;
+
+Schema diff_pair_distributive (G : PositiveNumbers)
+    : (DistributiveUpTo (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairAdd G d e)) (d. e. (diffPairMul G d e))) :=
+  (both (Both (Congruent (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairAdd G d e))) (Congruent (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairMul G d e))))
+    (Forall (d : (DifferencePair G)) -> (Forall (e : (DifferencePair G)) -> (Forall (f : (DifferencePair G)) -> (EqualDifference G (diffPairMul G d (diffPairAdd G e f)) (diffPairAdd G (diffPairMul G d e) (diffPairMul G d f))))))
+    (both (Congruent (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairAdd G d e))) (Congruent (DifferencePair G) (d. e. (EqualDifference G d e)) (d. e. (diffPairMul G d e))) (diff_pair_add_congruent G) (diff_pair_mul_congruent G))
+    (fn (d : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (fn (f : (DifferencePair G)) => (equal_difference_of_entries G (diffPairMul G d (diffPairAdd G e f)) (diffPairAdd G (diffPairMul G d e) (diffPairMul G d f))
+      (num_cross_distrib G (fst d) (snd d) (fst e) (snd e) (fst f) (snd f)) (num_cross_distrib G (fst d) (snd d) (snd e) (fst e) (snd f) (fst f))))))) ;
+
+Schema diff_pair_mul_one (G : PositiveNumbers) (d : (DifferencePair G))
+    : (EqualDifference G (diffPairMul G (diffPair G (numOne G) (numZero G)) d) d) :=
+  (equal_difference_of_entries G (diffPairMul G (diffPair G (numOne G) (numZero G)) d) d (num_cross_one G (fst d) (snd d)) (num_cross_one G (snd d) (fst d))) ;
+
+Schema diff_pair_neg_add (G : PositiveNumbers) (d : (DifferencePair G))
+    : (EqualDifference G (diffPairAdd G (diffPairNeg G d) d) (diffPair G (numZero G) (numZero G))) :=
+  (eq_trans (numCarrier G) (numAdd G (numAdd G (snd d) (fst d)) (numZero G)) (numAdd G (snd d) (fst d)) (numAdd G (numZero G) (numAdd G (fst d) (snd d)))
+    (num_zero_right G (numAdd G (snd d) (fst d)))
+    (eq_trans (numCarrier G) (numAdd G (snd d) (fst d)) (numAdd G (fst d) (snd d)) (numAdd G (numZero G) (numAdd G (fst d) (snd d)))
+      (num_add_comm G (snd d) (fst d))
+      (eq_sym (numCarrier G) (numAdd G (numZero G) (numAdd G (fst d) (snd d))) (numAdd G (fst d) (snd d)) (num_zero_left G (numAdd G (fst d) (snd d)))))) ;
+
+Schema diff_pair_zero_add (G : PositiveNumbers) (d : (DifferencePair G))
+    : (EqualDifference G (diffPairAdd G (diffPair G (numZero G) (numZero G)) d) d) :=
+  (equal_difference_of_entries G (diffPairAdd G (diffPair G (numZero G) (numZero G)) d) d (num_zero_left G (fst d)) (num_zero_left G (snd d))) ;
+
+# ---- differences: pairs with an entry 0 ----
+
+abbrevFm Reduced (G : PositiveNumbers) (d : (DifferencePair G)) := (Or (Id (numCarrier G) (fst d) (numZero G)) (Id (numCarrier G) (snd d) (numZero G))) ;
+abbrevTerm SmallReduced (G : PositiveNumbers) (d : (DifferencePair G)) : (SmallType 0) := (Reduced G d) ;
+abbrevTerm LargeReduced (G : PositiveNumbers) (d : (DifferencePair G)) : (LargeType 0) := (SmallReduced G d) ;
+abbrevTerm Difference (G : PositiveNumbers) : (LargeType 0) := (Sigma (d : (DifferencePair G)) * (LargeReduced G d)) ;
+abbrevTerm reduce (G : PositiveNumbers) (d : (DifferencePair G)) : (DifferencePair G) := (diffPair G (numSub G (fst d) (snd d)) (numSub G (snd d) (fst d))) ;
+
+Schema reduce_same (G : PositiveNumbers) (d : (DifferencePair G))
+    : (EqualDifference G (reduce G d) d) :=
+  (or_elim (IsDifference (numCarrier G) (a. b. (numAdd G a b)) (a. b. (numSub G a b)) (numZero G) (fst d) (snd d)) (IsDifference (numCarrier G) (a. b. (numAdd G a b)) (a. b. (numSub G a b)) (numZero G) (snd d) (fst d)) (EqualDifference G (reduce G d) d)
+    (s. (eq_trans (numCarrier G) (numAdd G (numSub G (fst d) (snd d)) (snd d)) (fst d) (numAdd G (fst d) (numSub G (snd d) (fst d)))
+    (fst s)
+    (eq_trans (numCarrier G) (fst d) (numAdd G (fst d) (numZero G)) (numAdd G (fst d) (numSub G (snd d) (fst d)))
+      (eq_sym (numCarrier G) (numAdd G (fst d) (numZero G)) (fst d) (num_zero_right G (fst d)))
+      (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G (fst d) u)) (numZero G) (numSub G (snd d) (fst d)) (eq_sym (numCarrier G) (numSub G (snd d) (fst d)) (numZero G) (snd s))))))
+    (s. (eq_trans (numCarrier G) (numAdd G (numSub G (fst d) (snd d)) (snd d)) (numAdd G (numZero G) (snd d)) (numAdd G (fst d) (numSub G (snd d) (fst d)))
+    (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G u (snd d))) (numSub G (fst d) (snd d)) (numZero G) (snd s))
+    (eq_trans (numCarrier G) (numAdd G (numZero G) (snd d)) (snd d) (numAdd G (fst d) (numSub G (snd d) (fst d)))
+      (num_zero_left G (snd d))
+      (eq_trans (numCarrier G) (snd d) (numAdd G (numSub G (snd d) (fst d)) (fst d)) (numAdd G (fst d) (numSub G (snd d) (fst d)))
+        (eq_sym (numCarrier G) (numAdd G (numSub G (snd d) (fst d)) (fst d)) (snd d) (fst s))
+        (num_add_comm G (numSub G (snd d) (fst d)) (fst d))))))
+    (num_differences G (fst d) (snd d))) ;
+
+Schema reduce_reduced (G : PositiveNumbers) (d : (DifferencePair G))
+    : (Reduced G (reduce G d)) :=
+  (or_elim (IsDifference (numCarrier G) (a. b. (numAdd G a b)) (a. b. (numSub G a b)) (numZero G) (fst d) (snd d)) (IsDifference (numCarrier G) (a. b. (numAdd G a b)) (a. b. (numSub G a b)) (numZero G) (snd d) (fst d)) (Reduced G (reduce G d))
+    (s. (or_right (Id (numCarrier G) (numSub G (fst d) (snd d)) (numZero G)) (Id (numCarrier G) (numSub G (snd d) (fst d)) (numZero G)) (snd s)))
+    (s. (or_left (Id (numCarrier G) (numSub G (fst d) (snd d)) (numZero G)) (Id (numCarrier G) (numSub G (snd d) (fst d)) (numZero G)) (snd s)))
+    (num_differences G (fst d) (snd d))) ;
+
+abbrevFm SameEntries (G : PositiveNumbers) (a : (numCarrier G)) (b : (numCarrier G)) (c : (numCarrier G)) (d : (numCarrier G)) := (Both (Id (numCarrier G) a c) (Id (numCarrier G) b d)) ;
+
+# reduced pairs with the same difference have the same entries
+Schema reduced_unique (G : PositiveNumbers) (a : (numCarrier G)) (b : (numCarrier G)) (c : (numCarrier G)) (d : (numCarrier G)) (r : (Or (Id (numCarrier G) a (numZero G)) (Id (numCarrier G) b (numZero G)))) (s : (Or (Id (numCarrier G) c (numZero G)) (Id (numCarrier G) d (numZero G)))) (e : (Id (numCarrier G) (numAdd G a d) (numAdd G c b)))
+    : (SameEntries G a b c d) :=
+  (or_elim (Id (numCarrier G) a (numZero G)) (Id (numCarrier G) b (numZero G)) (SameEntries G a b c d)
+    (p. (or_elim (Id (numCarrier G) c (numZero G)) (Id (numCarrier G) d (numZero G)) (SameEntries G a b c d)
+      (q. (both (Id (numCarrier G) a c) (Id (numCarrier G) b d) (eq_trans (numCarrier G) a (numZero G) c p (eq_sym (numCarrier G) c (numZero G) q)) (eq_trans (numCarrier G) b (numAdd G (numZero G) b) d
+    (eq_sym (numCarrier G) (numAdd G (numZero G) b) b (num_zero_left G b))
+    (eq_trans (numCarrier G) (numAdd G (numZero G) b) (numAdd G c b) d
+      (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G u b)) (numZero G) c (eq_sym (numCarrier G) c (numZero G) q))
+      (eq_trans (numCarrier G) (numAdd G c b) (numAdd G a d) d
+        (eq_sym (numCarrier G) (numAdd G a d) (numAdd G c b) e)
+        (eq_trans (numCarrier G) (numAdd G a d) (numAdd G (numZero G) d) d
+          (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G u d)) a (numZero G) p)
+          (num_zero_left G d)))))))
+      (q. ((fn (z : (Id (numCarrier G) (numAdd G c b) (numZero G))) => (both (Id (numCarrier G) a c) (Id (numCarrier G) b d) (eq_trans (numCarrier G) a (numZero G) c p (eq_sym (numCarrier G) c (numZero G) (num_sum_zero G c b z))) (eq_trans (numCarrier G) b (numZero G) d (num_sum_zero G b c (eq_trans (numCarrier G) (numAdd G b c) (numAdd G c b) (numZero G)
+    (num_add_comm G b c)
+    z)) (eq_sym (numCarrier G) d (numZero G) q))))
+        (eq_trans (numCarrier G) (numAdd G c b) (numAdd G a d) (numZero G)
+    (eq_sym (numCarrier G) (numAdd G a d) (numAdd G c b) e)
+    (eq_trans (numCarrier G) (numAdd G a d) (numAdd G (numZero G) d) (numZero G)
+      (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G u d)) a (numZero G) p)
+      (eq_trans (numCarrier G) (numAdd G (numZero G) d) (numAdd G (numZero G) (numZero G)) (numZero G)
+        (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G (numZero G) u)) d (numZero G) q)
+        (num_zero_left G (numZero G)))))))
+      s))
+    (p. (or_elim (Id (numCarrier G) c (numZero G)) (Id (numCarrier G) d (numZero G)) (SameEntries G a b c d)
+      (q. ((fn (z : (Id (numCarrier G) (numAdd G a d) (numZero G))) => (both (Id (numCarrier G) a c) (Id (numCarrier G) b d) (eq_trans (numCarrier G) a (numZero G) c (num_sum_zero G a d z) (eq_sym (numCarrier G) c (numZero G) q)) (eq_trans (numCarrier G) b (numZero G) d p (eq_sym (numCarrier G) d (numZero G) (num_sum_zero G d a (eq_trans (numCarrier G) (numAdd G d a) (numAdd G a d) (numZero G)
+    (num_add_comm G d a)
+    z))))))
+        (eq_trans (numCarrier G) (numAdd G a d) (numAdd G c b) (numZero G)
+    e
+    (eq_trans (numCarrier G) (numAdd G c b) (numAdd G (numZero G) b) (numZero G)
+      (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G u b)) c (numZero G) q)
+      (eq_trans (numCarrier G) (numAdd G (numZero G) b) (numAdd G (numZero G) (numZero G)) (numZero G)
+        (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G (numZero G) u)) b (numZero G) p)
+        (num_zero_left G (numZero G)))))))
+      (q. (both (Id (numCarrier G) a c) (Id (numCarrier G) b d) (eq_trans (numCarrier G) a (numAdd G a (numZero G)) c
+    (eq_sym (numCarrier G) (numAdd G a (numZero G)) a (num_zero_right G a))
+    (eq_trans (numCarrier G) (numAdd G a (numZero G)) (numAdd G a d) c
+      (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G a u)) (numZero G) d (eq_sym (numCarrier G) d (numZero G) q))
+      (eq_trans (numCarrier G) (numAdd G a d) (numAdd G c b) c
+        e
+        (eq_trans (numCarrier G) (numAdd G c b) (numAdd G c (numZero G)) c
+          (eq_map (numCarrier G) (numCarrier G) (u. (numAdd G c u)) b (numZero G) p)
+          (num_zero_right G c))))) (eq_trans (numCarrier G) b (numZero G) d p (eq_sym (numCarrier G) d (numZero G) q))))
+      s))
+    r) ;
+
+Schema difference_injective (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G)) (y : (Difference G)) (e : (EqualDifference G (fst x) (fst y)))
+    : (Id (Difference G) x y) :=
+  ((fn (s : (SameEntries G (fst (fst x)) (snd (fst x)) (fst (fst y)) (snd (fst y)))) =>
+      (with_proofs_equal irr (DifferencePair G) (d. (Reduced G d)) x y
+        (eq_map2 (numCarrier G) (numCarrier G) (DifferencePair G) (a. b. (diffPair G a b)) (fst (fst x)) (fst (fst y)) (snd (fst x)) (snd (fst y)) (fst s) (snd s))))
+    (reduced_unique G (fst (fst x)) (snd (fst x)) (fst (fst y)) (snd (fst y)) (snd x) (snd y) e)) ;
+
+# as in rationals.obt, a theorem as a definition: the type checker does not look into differenceOf
+Schema difference_exists (G : PositiveNumbers) (d : (DifferencePair G))
+    : (Sigma (x : (Difference G)) * (EqualDifference G (fst x) d)) :=
+  (pair (x. (EqualDifference G (fst x) d)) (pair (d. (LargeReduced G d)) (reduce G d) (reduce_reduced G d)) (reduce_same G d)) ;
+
+abbrevTerm differenceOf (G : PositiveNumbers) (d : (DifferencePair G)) : (Difference G) := (fst (difference_exists G d)) ;
+
+Schema difference_representatives (G : PositiveNumbers) (irr : ProofIrrelevance)
+    : (Representatives (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d))) :=
+  (both (Both (SymmetricRelation (DifferencePair G) (d. e. (EqualDifference G d e))) (TransitiveRelation (DifferencePair G) (d. e. (EqualDifference G d e)))) (Both (Forall (d : (DifferencePair G)) -> (EqualDifference G (fst (differenceOf G d)) d)) (Forall (x : (Difference G)) -> (Forall (y : (Difference G)) -> (Forall (h : (EqualDifference G (fst x) (fst y))) -> (Id (Difference G) x y)))))
+    (both (SymmetricRelation (DifferencePair G) (d. e. (EqualDifference G d e))) (TransitiveRelation (DifferencePair G) (d. e. (EqualDifference G d e)))
+      (fn (d : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (fn (h : (EqualDifference G d e)) => (eq_sym (numCarrier G) (numAdd G (fst d) (snd e)) (numAdd G (fst e) (snd d)) h))))
+      (fn (d : (DifferencePair G)) => (fn (e : (DifferencePair G)) => (fn (f : (DifferencePair G)) => (fn (h : (EqualDifference G d e)) => (fn (k : (EqualDifference G e f)) => (equal_difference_trans G (fst d) (snd d) (fst e) (snd e) (fst f) (snd f) h k)))))))
+    (both (Forall (d : (DifferencePair G)) -> (EqualDifference G (fst (differenceOf G d)) d)) (Forall (x : (Difference G)) -> (Forall (y : (Difference G)) -> (Forall (h : (EqualDifference G (fst x) (fst y))) -> (Id (Difference G) x y))))
+      (fn (d : (DifferencePair G)) => (snd (difference_exists G d)))
+      (fn (x : (Difference G)) => (fn (y : (Difference G)) => (fn (h : (EqualDifference G (fst x) (fst y))) => (difference_injective G irr x y h)))))) ;
+
+# ---- the ring ----
+
+abbrevTerm diffAdd (G : PositiveNumbers) (x : (Difference G)) (y : (Difference G)) : (Difference G) := (lifted (DifferencePair G) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (d. e. (diffPairAdd G d e)) x y) ;
+abbrevTerm diffMul (G : PositiveNumbers) (x : (Difference G)) (y : (Difference G)) : (Difference G) := (lifted (DifferencePair G) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (d. e. (diffPairMul G d e)) x y) ;
+abbrevTerm diffNeg (G : PositiveNumbers) (x : (Difference G)) : (Difference G) := (differenceOf G (diffPairNeg G (fst x))) ;
+abbrevTerm diffZero (G : PositiveNumbers) : (Difference G) := (differenceOf G (diffPair G (numZero G) (numZero G))) ;
+abbrevTerm diffOne (G : PositiveNumbers) : (Difference G) := (differenceOf G (diffPair G (numOne G) (numZero G))) ;
+
+Schema diff_add_comm (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G)) (y : (Difference G))
+    : (Id (Difference G) (diffAdd G x y) (diffAdd G y x)) :=
+  (rep_lifted_comm (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairAdd G d e)) (diff_pair_add_congruent G) x y) ;
+
+Schema diff_add_assoc (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G)) (y : (Difference G)) (z : (Difference G))
+    : (Id (Difference G) (diffAdd G (diffAdd G x y) z) (diffAdd G x (diffAdd G y z))) :=
+  (rep_lifted_assoc (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairAdd G d e)) (diff_pair_add_congruent G) (diff_pair_add_assoc G) x y z) ;
+
+Schema diff_zero_add (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G))
+    : (Id (Difference G) (diffAdd G (diffZero G) x) x) :=
+  (rep_lifted_unit (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairAdd G d e)) (diff_pair_add_congruent G) (diffPair G (numZero G) (numZero G)) (d. (diff_pair_zero_add G d)) x) ;
+
+Schema diff_neg_add (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G))
+    : (Id (Difference G) (diffAdd G (diffNeg G x) x) (diffZero G)) :=
+  (rep_lifted_inverse (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairAdd G d e)) (diff_pair_add_congruent G) (diffPair G (numZero G) (numZero G)) (d. (diffPairNeg G d)) (d. (diff_pair_neg_add G d)) x) ;
+
+Schema diff_mul_comm (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G)) (y : (Difference G))
+    : (Id (Difference G) (diffMul G x y) (diffMul G y x)) :=
+  (rep_lifted_comm (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairMul G d e)) (diff_pair_mul_congruent G) x y) ;
+
+Schema diff_mul_assoc (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G)) (y : (Difference G)) (z : (Difference G))
+    : (Id (Difference G) (diffMul G (diffMul G x y) z) (diffMul G x (diffMul G y z))) :=
+  (rep_lifted_assoc (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairMul G d e)) (diff_pair_mul_congruent G) (diff_pair_mul_assoc G) x y z) ;
+
+Schema diff_one_mul (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G))
+    : (Id (Difference G) (diffMul G (diffOne G) x) x) :=
+  (rep_lifted_unit (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairMul G d e)) (diff_pair_mul_congruent G) (diffPair G (numOne G) (numZero G)) (d. (diff_pair_mul_one G d)) x) ;
+
+Schema diff_distrib (G : PositiveNumbers) (irr : ProofIrrelevance) (x : (Difference G)) (y : (Difference G)) (z : (Difference G))
+    : (Id (Difference G) (diffMul G x (diffAdd G y z)) (diffAdd G (diffMul G x y) (diffMul G x z))) :=
+  (rep_lifted_distrib (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives G irr) (d. e. (diffPairAdd G d e)) (d. e. (diffPairMul G d e)) (diff_pair_distributive G) x y z) ;
+
+abbrevTerm differenceGroup (G : PositiveNumbers) (irr : ProofIrrelevance) : AbelianGroup :=
+  (mkAbelianGroup (Difference G) (x. y. (diffAdd G x y)) (diffZero G) (x. (diffNeg G x))
+    (x. y. (diff_add_comm G irr x y)) (x. y. z. (diff_add_assoc G irr x y z)) (x. (diff_zero_add G irr x)) (x. (diff_neg_add G irr x))) ;
+
+Schema difference_ring_laws (G : PositiveNumbers) (irr : ProofIrrelevance)
+    : (RingLaws (differenceGroup G irr) (x. y. (diffMul G x y)) (diffOne G)) :=
+  (ring_laws_intro (differenceGroup G irr) (x. y. (diffMul G x y)) (diffOne G)
+    (fn (x : (Difference G)) => (fn (y : (Difference G)) => (diff_mul_comm G irr x y)))
+    (fn (x : (Difference G)) => (fn (y : (Difference G)) => (fn (z : (Difference G)) => (diff_mul_assoc G irr x y z))))
+    (fn (x : (Difference G)) => (diff_one_mul G irr x))
+    (fn (x : (Difference G)) => (fn (y : (Difference G)) => (fn (z : (Difference G)) => (diff_distrib G irr x y z))))) ;
+
+abbrevTerm differenceRing (G : PositiveNumbers) (irr : ProofIrrelevance) : CommutativeRing := (mkCommutativeRing (differenceGroup G irr) (x. y. (diffMul G x y)) (diffOne G) (difference_ring_laws G irr)) ;

@@ -1,0 +1,89 @@
+# texts/analysis/limit_in_field.obt
+# Limits of functions with values in an ordered field K: the criterion with e and d, uniqueness, sums, products, composition with
+# a continuous function. Everything holds for every ordered field K, not only for the real numbers.
+#
+# The limit itself is defined with open sets, in texts/topology/limit.obt, for the order topology of K (order_topology.obt).
+#   (LimitAt K K f a l)          f(x) tends to l as x tends to a, x /= a
+#   (LimitAlong T K D f a l)   for a function f on any space T, as x tends to a in the set D
+# K stands here for the space (orderSpace K). limit_from_balls and limit_to_balls say that for T = K this is the usual definition:
+#   for each e > 0 there is a d > 0 with |f(x) - l| < e for all x in D with |x - a| < d
+use "../topology/limit.obt";
+use "../topology/field_arithmetic.obt";
+
+# ---- the criterion with e and d ----
+
+# f sends the points of D that are nearer to a than d into the ball around l with radius e
+abbrevFm WithinBall (K : OrderedField) (D : (Sets (rel (ring K)))) (f : (Map (orderSpace K) (orderSpace K))) (a : (rel (ring K))) (l : (rel (ring K))) (e : (rel (ring K))) (d : (rel (ring K))) :=
+  (Forall (x : (rel (ring K))) -> (Forall (m : (D x)) -> (Forall (h : (flt K (distance K a x) d)) -> (flt K (distance K l (f x)) e)))) ;
+abbrevFm BallLimit (K : OrderedField) (D : (Sets (rel (ring K)))) (f : (Map (orderSpace K) (orderSpace K))) (a : (rel (ring K))) (l : (rel (ring K))) :=
+  (Forall (e : (rel (ring K))) -> (Forall (h : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (WithinBall K D f a l e d))))) ;
+
+# a neighbourhood of a holds a ball around a
+Schema near_has_ball (K : OrderedField) (a : (rel (ring K))) (P : (Sets (rel (ring K)))) (h : (Near (orderSpace K) a P)) : (HasBall K P a) :=
+  (exists_elim (U. i. (exists_elim (d. j.
+    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (Within (rel (ring K)) (ball K a d) P))) d
+      (both (flt K (rzero (ring K)) d) (Within (rel (ring K)) (ball K a d) P) (fst j) (fn (x : (rel (ring K))) => (fn (b : ((ball K a d) x)) => (((snd (snd i)) x) (((snd j) x) b)))))))
+    (open_has_ball K U (fst i) a (fst (snd i))))) h) ;
+
+Schema limit_from_balls (K : OrderedField) (D : (Sets (rel (ring K)))) (f : (Map (orderSpace K) (orderSpace K))) (a : (rel (ring K))) (l : (rel (ring K))) (h : (BallLimit K D f a l)) : (LimitAlong (orderSpace K) (orderSpace K) D f a l) :=
+  (fn (V : (Sets (rel (ring K)))) => (fn (o : (Open (orderSpace K) V)) => (fn (v : (V l)) =>
+    (exists_elim (e. i. (exists_elim (d. j.
+      (near_within (orderSpace K) a (ball K a d) (sentInto (orderSpace K) (orderSpace K) D f V)
+        (fn (x : (rel (ring K))) => (fn (b : ((ball K a d) x)) => (fn (m : (D x)) => (((snd i) (f x)) ((((snd j) x) m) b)))))
+        (near_open (orderSpace K) a (ball K a d) (ball_open K a d) (ball_center K a d (fst j))))) ((h e) (fst i)))) (open_has_ball K V o l v))))) ;
+
+Schema limit_to_balls (K : OrderedField) (D : (Sets (rel (ring K)))) (f : (Map (orderSpace K) (orderSpace K))) (a : (rel (ring K))) (l : (rel (ring K))) (h : (LimitAlong (orderSpace K) (orderSpace K) D f a l)) : (BallLimit K D f a l) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. j.
+    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (WithinBall K D f a l e d))) d
+      (both (flt K (rzero (ring K)) d) (WithinBall K D f a l e d) (fst j)
+        (fn (x : (rel (ring K))) => (fn (m : (D x)) => (fn (b : (flt K (distance K a x) d)) => ((((snd j) x) b) m)))))))
+    (near_has_ball K a (sentInto (orderSpace K) (orderSpace K) D f (ball K l e)) (((h (ball K l e)) (ball_open K l e)) (ball_center K l e p)))))) ;
+
+# ---- uniqueness ----
+
+# K has no isolated point: a + e/2 is a point /= a that is nearer to a than e
+Schema fhalf_less (K : OrderedField) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (flt K (rmul (ring K) (fhalf K) e) e) :=
+  (flt_eq K (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (refl (rmul (ring K) (fhalf K) e)) (fhalf_sum K e)
+    (fabove K (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e h))) ;
+
+Schema shifted_near (K : OrderedField) (a : (rel (ring K))) (h : (rel (ring K))) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) h)) (l : (flt K h e)) : ((ball K a e) (radd (ring K) a h)) :=
+  (((interval_ball K a e) (radd (ring K) a h))
+    (both (flt K (rsub (ring K) a e) (radd (ring K) a h)) (flt K (radd (ring K) a h) (radd (ring K) a e))
+      (fle_lt_trans K (rsub (ring K) a e) a (radd (ring K) a h) (fst (fbelow K a e (fle_lt_trans K (rzero (ring K)) h e (fst p) l))) (fabove K a h p))
+      (flt_eq K (radd (ring K) h a) (radd (ring K) a h) (radd (ring K) e a) (radd (ring K) a e) (gcomm (additive (ring K)) h a) (gcomm (additive (ring K)) e a) (flt_add K h e a l)))) ;
+
+Schema field_adherent (K : OrderedField) (a : (rel (ring K))) : (Adherent (orderSpace K) (away (rel (ring K)) a) a) :=
+  (fn (P : (Sets (rel (ring K)))) => (fn (h : (Near (orderSpace K) a P)) => (exists_elim (e. i.
+    (exists_intro (x. (Both ((away (rel (ring K)) a) x) (P x))) (radd (ring K) a (rmul (ring K) (fhalf K) e))
+      (both ((away (rel (ring K)) a) (radd (ring K) a (rmul (ring K) (fhalf K) e))) (P (radd (ring K) a (rmul (ring K) (fhalf K) e)))
+        (fn (q : (Id (rel (ring K)) (radd (ring K) a (rmul (ring K) (fhalf K) e)) a)) =>
+          ((snd (fabove K a (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e (fst i)))) (eq_sym (rel (ring K)) (radd (ring K) a (rmul (ring K) (fhalf K) e)) a q)))
+        (((snd i) (radd (ring K) a (rmul (ring K) (fhalf K) e))) (shifted_near K a (rmul (ring K) (fhalf K) e) e (fhalf_of_pos K e (fst i)) (fhalf_less K e (fst i)))))))
+    (near_has_ball K a P h)))) ;
+
+Schema field_decidable (K : OrderedField) : (Decidable (rel (ring K))) := (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (feq_or_ne K x y))) ;
+
+Schema field_limit_unique (K : OrderedField) (f : (Map (orderSpace K) (orderSpace K))) (a : (rel (ring K))) (l : (rel (ring K))) (m : (rel (ring K)))
+    (h : (LimitAt (orderSpace K) (orderSpace K) f a l)) (k : (LimitAt (orderSpace K) (orderSpace K) f a m)) : (Id (rel (ring K)) l m) :=
+  (limit_unique (orderSpace K) (orderSpace K) (away (rel (ring K)) a) f a l m (hausdorff_order K) (field_decidable K) (field_adherent K a) h k) ;
+
+# f is continuous at a if and only if f(x) tends to f(a); one direction is continuous_at_limit, for all spaces
+Schema field_continuous_at (K : OrderedField) (f : (Map (orderSpace K) (orderSpace K))) (a : (rel (ring K))) (h : (LimitAt (orderSpace K) (orderSpace K) f a (f a))) : (ContinuousAt (orderSpace K) (orderSpace K) f a) :=
+  (continuous_at_from_limit (orderSpace K) (orderSpace K) f a (field_decidable K) h) ;
+
+# ---- sums, negatives and products ----
+
+Schema limit_sum (T : TopSpace) (K : OrderedField) (D : (Sets (pt T))) (f : (Map T (orderSpace K))) (g : (Map T (orderSpace K))) (a : (pt T)) (l : (rel (ring K))) (m : (rel (ring K)))
+    (h : (LimitAlong T (orderSpace K) D f a l)) (k : (LimitAlong T (orderSpace K) D g a m)) : (LimitAlong T (orderSpace K) D (sumOf T K f g) a (radd (ring K) l m)) :=
+  (limit_compose T (product (orderSpace K) (orderSpace K)) (orderSpace K) D (sumMap K) (pairing T (orderSpace K) (orderSpace K) f g) a (pairOf (orderSpace K) (orderSpace K) l m)
+    (continuous_at_points (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K) (continuous_sum_map K) (pairOf (orderSpace K) (orderSpace K) l m)) (limit_pairing T (orderSpace K) (orderSpace K) D f g a l m h k)) ;
+
+Schema limit_product (T : TopSpace) (K : OrderedField) (D : (Sets (pt T))) (f : (Map T (orderSpace K))) (g : (Map T (orderSpace K))) (a : (pt T)) (l : (rel (ring K))) (m : (rel (ring K)))
+    (h : (LimitAlong T (orderSpace K) D f a l)) (k : (LimitAlong T (orderSpace K) D g a m)) : (LimitAlong T (orderSpace K) D (productOf T K f g) a (rmul (ring K) l m)) :=
+  (limit_compose T (product (orderSpace K) (orderSpace K)) (orderSpace K) D (productMap K) (pairing T (orderSpace K) (orderSpace K) f g) a (pairOf (orderSpace K) (orderSpace K) l m)
+    (continuous_at_points (product (orderSpace K) (orderSpace K)) (orderSpace K) (productMap K) (continuous_product_map K) (pairOf (orderSpace K) (orderSpace K) l m)) (limit_pairing T (orderSpace K) (orderSpace K) D f g a l m h k)) ;
+
+Schema limit_negation (T : TopSpace) (K : OrderedField) (D : (Sets (pt T))) (f : (Map T (orderSpace K))) (a : (pt T)) (l : (rel (ring K)))
+    (h : (LimitAlong T (orderSpace K) D f a l)) : (LimitAlong T (orderSpace K) D (negationOf T K f) a (rneg (ring K) l)) :=
+  (limit_compose T (orderSpace K) (orderSpace K) D (negation K) f a l (continuous_at_points (orderSpace K) (orderSpace K) (negation K) (continuous_negation K) l) h) ;
+# The composition with a function that is continuous at the limit is limit_compose (texts/topology/limit.obt).

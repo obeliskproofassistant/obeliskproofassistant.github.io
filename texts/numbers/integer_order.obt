@@ -1,0 +1,152 @@
+# texts/numbers/integer_order.obt
+# The order of the integers, and cancellation of positive factors.
+# [WHY] That an integer is not negative is read off its form, n or -(n + 1), so (IntNonneg z) computes to a true or a false
+# proposition and most cases need no proof. The order follows from this by positive_cone.obt. Cancellation is needed for fractions, whose
+# denominators are written (intPos n) = n + 1: they are positive without a proof.
+use "integers.obt";
+
+# ---- natural numbers as integers ----
+
+# n - 0 = n
+Schema difference_zero (n : Nat)
+    : (Id Int ((intDifference n) 0) (intNat n)) :=
+  (nat_rec (k. (Id Int ((intDifference k) 0) (intNat k))) (refl intZero) (k. h. (refl (intNat (succ k)))) n) ;
+
+# the sum of natural numbers is their sum as integers
+Schema int_nat_add (m : Nat) (n : Nat)
+    : (Id Int (intAdd (intNat m) (intNat n)) (intNat (plus m n))) :=
+  (difference_zero (plus m n)) ;
+
+# the product of natural numbers is their product as integers
+Schema int_nat_mul (m : Nat) (n : Nat)
+    : (Id Int (intMul (intNat m) (intNat n)) (intNat (times m n))) :=
+  (eq_trans Int (intMul (intNat m) (intNat n)) ((intDifference (times m n)) 0) (intNat (times m n))
+    (eq_map2 Nat Nat Int (u. v. ((intDifference u) v)) (crossSum m 0 n 0) (times m n) (crossSum m 0 0 n) 0
+      (plus_zero (times m n))
+      (eq_trans Nat (crossSum m 0 0 n) (times m 0) 0 (plus_zero (times m 0)) (times_zero m)))
+    (difference_zero (times m n))) ;
+
+# n + 1 as an integer, and the product of n + 1 and m + 1 as such a number
+abbrevTerm intPos (n : Nat) : Int := (intNat (succ n)) ;
+abbrevTerm posMul (m : Nat) (n : Nat) : Nat := (plus n (times m (succ n))) ;
+
+# the product of positive integers
+Schema int_pos_mul (m : Nat) (n : Nat)
+    : (Id Int (intMul (intPos m) (intPos n)) (intPos (posMul m n))) :=
+  (int_nat_mul (succ m) (succ n)) ;
+
+# a positive integer times a negative one
+Schema int_pos_mul_minus (m : Nat) (n : Nat)
+    : (Id Int (intMul (intPos m) (intMinus n)) (intMinus (posMul m n))) :=
+  (eq_trans Int (intMul (intPos m) (intMinus n)) (intNeg (intMul (intPos m) (intPos n))) (intMinus (posMul m n))
+    (ring_mul_neg intRing (intPos m) (intPos n))
+    (eq_map Int Int (u. (intNeg u)) (intMul (intPos m) (intPos n)) (intPos (posMul m n)) (int_pos_mul m n))) ;
+
+# ---- integers that are not negative ----
+
+abbrevFm IntNonneg (z : Int) := (sum_rec (s. prop) (n. (Not False)) (n. False) z) ;
+
+# a negative integer is no natural number
+Schema int_minus_not_nat (m : Nat) (n : Nat)
+    : (Not (Id Int (intMinus m) (intNat n))) :=
+  (fn (e : (Id Int (intMinus m) (intNat n))) =>
+    (transport Int (u. (IntNonneg u)) (intNat n) (intMinus m) (eq_sym Int (intMinus m) (intNat n) e) (fn (f : False) => f))) ;
+
+# equal integers m and n are equal natural numbers
+Schema int_nat_injective (m : Nat) (n : Nat) (e : (Id Int (intNat m) (intNat n)))
+    : (Id Nat m n) :=
+  (eq_map Int Nat (u. (sum_rec (s. Nat) (k. k) (k. 0) u)) (intNat m) (intNat n) e) ;
+
+# 0 <= x and 0 <= y give 0 <= x + y
+Schema int_nonneg_add (x : Int) (y : Int) (h : (IntNonneg x)) (k : (IntNonneg y))
+    : (IntNonneg (intAdd x y)) :=
+  (((sum_rec (s. (Forall (h : (IntNonneg s)) -> (Forall (k : (IntNonneg y)) -> (IntNonneg (intAdd s y)))))
+    (m. (sum_rec (t. (Forall (h : (IntNonneg (intNat m))) -> (Forall (k : (IntNonneg t)) -> (IntNonneg (intAdd (intNat m) t)))))
+      (n. (fn (h : (Not False)) => (fn (k : (Not False)) =>
+        (transport Int (u. (IntNonneg u)) (intNat (plus m n)) (intAdd (intNat m) (intNat n)) (eq_sym Int (intAdd (intNat m) (intNat n)) (intNat (plus m n)) (int_nat_add m n)) (fn (f : False) => f)))))
+      (n. (fn (h : (Not False)) => (fn (k : False) => (false_elim (IntNonneg (intAdd (intNat m) (intMinus n))) k))))
+      y))
+    (m. (fn (h : False) => (fn (k : (IntNonneg y)) => (false_elim (IntNonneg (intAdd (intMinus m) y)) h))))
+    x) h) k) ;
+
+# 0 <= x and 0 <= y give 0 <= x y
+Schema int_nonneg_mul (x : Int) (y : Int) (h : (IntNonneg x)) (k : (IntNonneg y))
+    : (IntNonneg (intMul x y)) :=
+  (((sum_rec (s. (Forall (h : (IntNonneg s)) -> (Forall (k : (IntNonneg y)) -> (IntNonneg (intMul s y)))))
+    (m. (sum_rec (t. (Forall (h : (IntNonneg (intNat m))) -> (Forall (k : (IntNonneg t)) -> (IntNonneg (intMul (intNat m) t)))))
+      (n. (fn (h : (Not False)) => (fn (k : (Not False)) =>
+        (transport Int (u. (IntNonneg u)) (intNat (times m n)) (intMul (intNat m) (intNat n)) (eq_sym Int (intMul (intNat m) (intNat n)) (intNat (times m n)) (int_nat_mul m n)) (fn (f : False) => f)))))
+      (n. (fn (h : (Not False)) => (fn (k : False) => (false_elim (IntNonneg (intMul (intNat m) (intMinus n))) k))))
+      y))
+    (m. (fn (h : False) => (fn (k : (IntNonneg y)) => (false_elim (IntNonneg (intMul (intMinus m) y)) h))))
+    x) h) k) ;
+
+# 0 <= x and 0 <= -x give x = 0
+Schema int_nonneg_pointed (x : Int) (h : (IntNonneg x)) (k : (IntNonneg (intNeg x)))
+    : (Id Int x intZero) :=
+  (((sum_rec (s. (Forall (h : (IntNonneg s)) -> (Forall (k : (IntNonneg (intNeg s))) -> (Id Int s intZero))))
+    (n. (nat_rec (j. (Forall (h : (IntNonneg (intNat j))) -> (Forall (k : (IntNonneg (intNeg (intNat j)))) -> (Id Int (intNat j) intZero))))
+      (fn (h : (Not False)) => (fn (k : (Not False)) => (refl intZero)))
+      (j. i. (fn (h : (Not False)) => (fn (k : False) => (false_elim (Id Int (intNat (succ j)) intZero) k))))
+      n))
+    (n. (fn (h : False) => (fn (k : (Not False)) => (false_elim (Id Int (intMinus n) intZero) h))))
+    x) h) k) ;
+
+# 0 <= x, or 0 <= -x and x is not 0
+Schema int_nonneg_total (x : Int)
+    : (Or (IntNonneg x) (Both (IntNonneg (intNeg x)) (Not (Id Int x intZero)))) :=
+  (sum_rec (s. (Or (IntNonneg s) (Both (IntNonneg (intNeg s)) (Not (Id Int s intZero)))))
+    (n. (or_left (Not False) (Both (IntNonneg (intNeg (intNat n))) (Not (Id Int (intNat n) intZero))) (fn (f : False) => f)))
+    (n. (or_right False (Both (IntNonneg (intNeg (intMinus n))) (Not (Id Int (intMinus n) intZero)))
+      (both (Not False) (Not (Id Int (intMinus n) intZero)) (fn (f : False) => f) (int_minus_not_nat n 0))))
+    x) ;
+
+# the laws of PositiveCone as one proposition
+Thm int_cone
+    : (PositiveCone intRing (x. (IntNonneg x))) :=
+  (both (Both (ConeOfSums intRing (x. (IntNonneg x))) (ConeOfProducts intRing (x. (IntNonneg x)))) (Both (ConePointed intRing (x. (IntNonneg x))) (ConeTotal intRing (x. (IntNonneg x))))
+    (both (ConeOfSums intRing (x. (IntNonneg x))) (ConeOfProducts intRing (x. (IntNonneg x)))
+      (fn (x : Int) => (fn (y : Int) => (fn (h : (IntNonneg x)) => (fn (k : (IntNonneg y)) => (int_nonneg_add x y h k)))))
+      (fn (x : Int) => (fn (y : Int) => (fn (h : (IntNonneg x)) => (fn (k : (IntNonneg y)) => (int_nonneg_mul x y h k))))))
+    (both (ConePointed intRing (x. (IntNonneg x))) (ConeTotal intRing (x. (IntNonneg x)))
+      (fn (x : Int) => (fn (h : (IntNonneg x)) => (fn (k : (IntNonneg (intNeg x))) => (int_nonneg_pointed x h k))))
+      (fn (x : Int) => (int_nonneg_total x)))) ;
+
+# x <= y for integers, and the laws of the order
+abbrevFm intLe (x : Int) (y : Int) := (coneLe intRing (x. (IntNonneg x)) x y) ;
+Thm int_order_laws : (OrderLaws intRing (x. y. (intLe x y))) := (cone_order_laws intRing (x. (IntNonneg x)) int_cone) ;
+
+# ---- cancellation of positive factors ----
+
+# (m + 1) x = 0 gives x = 0
+Schema int_pos_mul_zero (m : Nat) (x : Int) (e : (Id Int (intMul (intPos m) x) intZero))
+    : (Id Int x intZero) :=
+  ((sum_rec (s. (Forall (e : (Id Int (intMul (intPos m) s) intZero)) -> (Id Int s intZero)))
+    (n. (nat_rec (j. (Forall (e : (Id Int (intMul (intPos m) (intNat j)) intZero)) -> (Id Int (intNat j) intZero)))
+      (fn (e : (Id Int (intMul (intPos m) intZero) intZero)) => (refl intZero))
+      (n. i. (fn (e : (Id Int (intMul (intPos m) (intPos n)) intZero)) => (false_elim (Id Int (intPos n) intZero)
+        ((succ_not_zero (posMul m n)) (int_nat_injective (succ (posMul m n)) 0
+          (eq_trans Int (intPos (posMul m n)) (intMul (intPos m) (intPos n)) intZero (eq_sym Int (intMul (intPos m) (intPos n)) (intPos (posMul m n)) (int_pos_mul m n)) e))))))
+      n))
+    (n. (fn (e : (Id Int (intMul (intPos m) (intMinus n)) intZero)) => (false_elim (Id Int (intMinus n) intZero)
+      ((int_minus_not_nat (posMul m n) 0)
+        (eq_trans Int (intMinus (posMul m n)) (intMul (intPos m) (intMinus n)) intZero (eq_sym Int (intMul (intPos m) (intMinus n)) (intMinus (posMul m n)) (int_pos_mul_minus m n)) e)))))
+    x) e) ;
+
+# (m + 1) x = (m + 1) y gives x = y
+Schema int_pos_cancel (m : Nat) (x : Int) (y : Int) (e : (Id Int (intMul (intPos m) x) (intMul (intPos m) y)))
+    : (Id Int x y) :=
+  (group_sub_zero intGroup x y (int_pos_mul_zero m (intAdd x (intNeg y))
+    (eq_trans Int (intMul (intPos m) (intAdd x (intNeg y))) (intAdd (intMul (intPos m) x) (intNeg (intMul (intPos m) y))) intZero
+      (ring_mul_sub intRing (intPos m) x y)
+      (eq_trans Int (intAdd (intMul (intPos m) x) (intNeg (intMul (intPos m) y))) (intAdd (intMul (intPos m) y) (intNeg (intMul (intPos m) y))) intZero
+        (eq_map Int Int (u. (intAdd u (intNeg (intMul (intPos m) y)))) (intMul (intPos m) x) (intMul (intPos m) y) e)
+        (group_neg_right (additive intRing) (intMul (intPos m) y)))))) ;
+
+# 0 <= (m + 1) x gives 0 <= x
+Schema int_nonneg_cancel (m : Nat) (x : Int) (h : (IntNonneg (intMul (intPos m) x)))
+    : (IntNonneg x) :=
+  ((sum_rec (s. (Forall (h : (IntNonneg (intMul (intPos m) s))) -> (IntNonneg s)))
+    (n. (fn (h : (IntNonneg (intMul (intPos m) (intNat n)))) => (fn (f : False) => f)))
+    (n. (fn (h : (IntNonneg (intMul (intPos m) (intMinus n)))) => (transport Int (u. (IntNonneg u)) (intMul (intPos m) (intMinus n)) (intMinus (posMul m n)) (int_pos_mul_minus m n) h)))
+    x) h) ;

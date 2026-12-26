@@ -1,0 +1,64 @@
+# texts/numbers/cut_supremum.obt
+# A family of cuts below one cut has a least upper bound: the union.
+# [WHY] The family is a predicate F on the cuts. 0 is put into the union separately, so the family may be empty.
+# Premises: EqualityPremises T. No excluded middle.
+use "cuts.obt";
+
+# every x in F is <= y
+abbrevFm CutUpper (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (y : (Cut K T)) := (Forall (x : (Cut K T)) -> (Forall (i : (F x)) -> (CutLe K T x y))) ;
+abbrevFm CutLeast (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (s : (Cut K T)) := (Forall (y : (Cut K T)) -> (Forall (u : (CutUpper K T F y)) -> (CutLe K T s y))) ;
+abbrevFm IsCutSupremum (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (s : (Cut K T)) := (Both (CutUpper K T F s) (CutLeast K T F s)) ;
+
+abbrevFm InSome (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (q : (rel (ring K))) := (Exists (x : (Cut K T)) * (Both (F x) (Mem K T x q))) ;
+abbrevFm UnionMember (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (q : (rel (ring K))) := (Or (Id (rel (ring K)) q (rzero (ring K))) (InSome K T F q)) ;
+abbrevTerm UnionValues (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) : (Predicate (rel (ring K))) := (fn (q : (rel (ring K))) => (UnionMember K T F q)) ;
+
+Schema union_member (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (x : (Cut K T)) (q : (rel (ring K))) (i : (F x)) (s : (Mem K T x q))
+    : (UnionMember K T F q) :=
+  (or_right (Id (rel (ring K)) q (rzero (ring K))) (InSome K T F q) (exists_intro (x. (Both (F x) (Mem K T x q))) x (both (F x) (Mem K T x q) i s))) ;
+
+Schema union_nonneg (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (q : (rel (ring K))) (s : (UnionMember K T F q))
+    : (fle K (rzero (ring K)) q) :=
+  (or_elim (Id (rel (ring K)) q (rzero (ring K))) (InSome K T F q) (fle K (rzero (ring K)) q)
+    (e. (fle_eq K (rzero (ring K)) (rzero (ring K)) (rzero (ring K)) q (refl (rzero (ring K))) (eq_sym (rel (ring K)) q (rzero (ring K)) e) (fle_refl K (rzero (ring K)))))
+    (m. (exists_elim (x. v. (mem_nonneg K T x q (snd v))) m))
+    s) ;
+
+Schema union_down (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (q : (rel (ring K))) (p : (rel (ring K))) (s : (UnionMember K T F q)) (n : (fle K (rzero (ring K)) p)) (k : (fle K p q))
+    : (UnionMember K T F p) :=
+  (or_elim (Id (rel (ring K)) q (rzero (ring K))) (InSome K T F q) (UnionMember K T F p)
+    (e. (or_left (Id (rel (ring K)) p (rzero (ring K))) (InSome K T F p) (fle_zero K p n (fle_eq K p p q (rzero (ring K))
+      (refl p)
+      e
+      k))))
+    (m. (exists_elim (x. v. (union_member K T F x p (fst v) (mem_down K T x q p (snd v) n k))) m))
+    s) ;
+
+Schema union_open (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (q : (rel (ring K))) (s : (UnionMember K T F q)) (p : (flt K (rzero (ring K)) q))
+    : (Above K (UnionValues K T F) q) :=
+  (or_elim (Id (rel (ring K)) q (rzero (ring K))) (InSome K T F q) (Above K (UnionValues K T F) q)
+    (e. (false_elim (Above K (UnionValues K T F) q) ((fpos_ne_zero K q p) e)))
+    (m. (exists_elim (x. v. (exists_elim (r. m. (above K (UnionValues K T F) q r (union_member K T F x r (fst v) (fst m)) (snd m))) (mem_open K T x q (snd v) p))) m))
+    s) ;
+
+Schema union_below (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (y : (Cut K T)) (q : (rel (ring K))) (u : (CutUpper K T F y)) (s : (UnionMember K T F q))
+    : (Mem K T y q) :=
+  (or_elim (Id (rel (ring K)) q (rzero (ring K))) (InSome K T F q) (Mem K T y q)
+    (e. (mem_eq K T y (rzero (ring K)) q (eq_sym (rel (ring K)) q (rzero (ring K)) e) (mem_zero K T y)))
+    (m. (exists_elim (x. v. ((((u x) (fst v)) q) (snd v))) m))
+    s) ;
+
+Schema union_laws (K : OrderedField) (T : prop) (F : (Predicate (Cut K T))) (y : (Cut K T))  (u : (CutUpper K T F y))
+    : (CutLaws K (UnionValues K T F)) :=
+  (cut_laws K (UnionValues K T F)
+    (fn (q : (rel (ring K))) => (fn (s : (UnionMember K T F q)) => (union_nonneg K T F q s))) (or_left (Id (rel (ring K)) (rzero (ring K)) (rzero (ring K))) (InSome K T F (rzero (ring K))) (refl (rzero (ring K))))
+    (fn (q : (rel (ring K))) => (fn (p : (rel (ring K))) => (fn (s : (UnionMember K T F q)) => (fn (n : (fle K (rzero (ring K)) p)) => (fn (k : (fle K p q)) => (union_down K T F q p s n k))))))
+    (fn (q : (rel (ring K))) => (fn (s : (UnionMember K T F q)) => (fn (p : (flt K (rzero (ring K)) q)) => (union_open K T F q s p))))
+    (exists_elim (b. l. (exists_intro (b. (UpperBound K (q. (UnionMember K T F q)) b)) b (fn (q : (rel (ring K))) => (fn (s : (UnionMember K T F q)) => ((l q) (union_below K T F y q u s)))))) (mem_bounded K T y))) ;
+
+Schema cut_supremum (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (F : (Predicate (Cut K T))) (y : (Cut K T)) (u : (CutUpper K T F y))
+    : (Exists (s : (Cut K T)) * (IsCutSupremum K T F s)) :=
+  (exists_intro (s. (IsCutSupremum K T F s)) (cutOf K T h (UnionValues K T F) (union_laws K T F y u))
+    (both (CutUpper K T F (cutOf K T h (UnionValues K T F) (union_laws K T F y u))) (CutLeast K T F (cutOf K T h (UnionValues K T F) (union_laws K T F y u)))
+      (fn (x : (Cut K T)) => (fn (i : (F x)) => (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => (cut_in K T h (UnionValues K T F) (union_laws K T F y u) q (union_member K T F x q i s))))))
+      (fn (z : (Cut K T)) => (fn (v : (CutUpper K T F z)) => (fn (q : (rel (ring K))) => (fn (s : (Mem K T (cutOf K T h (UnionValues K T F) (union_laws K T F y u)) q)) => (union_below K T F z q v (cut_out K T h (UnionValues K T F) (union_laws K T F y u) q s)))))))) ;

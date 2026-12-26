@@ -1,0 +1,410 @@
+# texts/analysis/differentiable_map.obt
+# Differentiable maps between normed spaces over an ordered field K, in particular between K^n and K^m: the derivative as a linear
+# map, its uniqueness, continuity, constants, linear maps, sums, and the chain rule.
+#
+# The linear map L : E -> F is the derivative of f at a if f(y) = f(a) + L(y - a) + r(y) with a small remainder r(y):
+#   for each e > 0 there is a d > 0 with |r(y)| <= e |y - a| for all y with |y - a| < d                     (Frechet)
+# Everything holds for every ordered field K. Uniqueness needs nothing else. The chain rule needs that the derivatives are
+# bounded; on K^n that is a theorem (linear_bounded), so coordinate_derivative_chain has no such premise. The norm on
+# K^n is the sum of the |x_i|. Not treated: other norms on K^n, and that the continuity used here (NormContinuousAt) is the
+# continuity for the topology of (coordinateSpace K n). For f : K -> K, derivative_as_linear_map.obt compares with derivative.obt.
+use "normed_product.obt";
+
+# ---- the definition ----
+
+# r(y) = (f(y) - f(a)) - L(y - a)
+abbrevTerm remainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (y : (el (vecs E))) : (el (vecs F)) := (nsub K F (nsub K F (f y) (f a)) (L (nsub K E y a))) ;
+abbrevFm RemainderAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (e : (rel (ring K))) (y : (el (vecs E))) :=
+  (fle K (norm F (remainder K E F f a L y)) (rmul (ring K) e (norm E (nsub K E y a)))) ;
+abbrevFm RemainderWithin (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (e : (rel (ring K))) (d : (rel (ring K))) :=
+  (Forall (y : (el (vecs E))) -> (Forall (h : (flt K (norm E (nsub K E y a)) d)) -> (RemainderAt K E F f a L e y))) ;
+abbrevFm SmallRemainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) :=
+  (Forall (e : (rel (ring K))) -> (Forall (h : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (RemainderWithin K E F f a L e d))))) ;
+abbrevFm IsDerivative (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) := (Both (IsLinear K E F L) (SmallRemainder K E F f a L)) ;
+
+# ---- numbers ----
+
+# c (e / c) = e
+Schema fmul_quotient (K : OrderedField) (c : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) c)) : (Id (rel (ring K)) (rmul (ring K) c (rmul (ring K) (finv K c) e)) e) :=
+  (eq_trans (rel (ring K)) (rmul (ring K) c (rmul (ring K) (finv K c) e)) (rmul (ring K) (rmul (ring K) c (finv K c)) e) e
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) c (finv K c)) e) (rmul (ring K) c (rmul (ring K) (finv K c) e)) (rmul_assoc (ring K) c (finv K c) e))
+      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) c (finv K c)) e) (rmul (ring K) (rone (ring K)) e) e
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u e)) (rmul (ring K) c (finv K c)) (rone (ring K)) (finv_right K c (fpos_ne_zero K c h)))
+      (rone_left (ring K) e))) ;
+
+# (e/2) h + (e/2) h = e h
+Schema fhalves_mul (K : OrderedField) (e : (rel (ring K))) (h : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) e) h) (rmul (ring K) (rmul (ring K) (fhalf K) e) h)) (rmul (ring K) e h)) :=
+  (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) e) h) (rmul (ring K) (rmul (ring K) (fhalf K) e) h)) (rmul (ring K) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) h) (rmul (ring K) e h)
+    (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) h) (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) e) h) (rmul (ring K) (rmul (ring K) (fhalf K) e) h)) (ring_distrib_right (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) h))
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u h)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (fhalf_sum K e))) ;
+
+# x < c gives (e / c) x < e, for x >= 0 and e, c > 0
+Schema fquotient_small (K : OrderedField) (c : (rel (ring K))) (e : (rel (ring K))) (x : (rel (ring K))) (hc : (flt K (rzero (ring K)) c)) (he : (flt K (rzero (ring K)) e)) (l : (flt K x c)) : (flt K (rmul (ring K) (rmul (ring K) (finv K c) e) x) e) :=
+  (flt_eq K (rmul (ring K) (rmul (ring K) (finv K c) e) x) (rmul (ring K) (rmul (ring K) (finv K c) e) x) (rmul (ring K) (rmul (ring K) (finv K c) e) c) e (refl (rmul (ring K) (rmul (ring K) (finv K c) e) x))
+    (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K c) e) c) (rmul (ring K) c (rmul (ring K) (finv K c) e)) e (rmul_comm (ring K) (rmul (ring K) (finv K c) e) c) (fmul_quotient K c e hc))
+    (fmul_lt K (rmul (ring K) (finv K c) e) x c (fquotient_pos K c e hc he) l)) ;
+
+# |x - y| <= |x| + |y|
+Schema norm_sub_le (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (fle K (norm E (nsub K E x y)) (radd (ring K) (norm E x) (norm E y))) :=
+  (fle_eq K (norm E (nsub K E x y)) (norm E (nsub K E x y)) (radd (ring K) (norm E x) (norm E (gneg (vecs E) y))) (radd (ring K) (norm E x) (norm E y)) (refl (norm E (nsub K E x y)))
+    (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) (norm E x) t)) (norm E (gneg (vecs E) y)) (norm E y) (norm_neg K E y)) (norm_triangle K E x (gneg (vecs E) y))) ;
+
+# ---- uniqueness ----
+
+# |D(x)| <= e |x|
+abbrevFm SmallAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (D : (Fun K E F)) (e : (rel (ring K))) (x : (el (vecs E))) := (fle K (norm F (D x)) (rmul (ring K) e (norm E x))) ;
+abbrevFm SmallWithin (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (D : (Fun K E F)) (e : (rel (ring K))) (d : (rel (ring K))) :=
+  (Forall (x : (el (vecs E))) -> (Forall (h : (flt K (norm E x) d)) -> (fle K (norm F (D x)) (rmul (ring K) e (norm E x))))) ;
+# |D(x)| <= e |x| for x near 0, for each e > 0
+abbrevFm SmallMap (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (D : (Fun K E F)) :=
+  (Forall (e : (rel (ring K))) -> (Forall (h : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (SmallWithin K E F D e d))))) ;
+abbrevFm Homogeneous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (D : (Fun K E F)) := (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs F)) (D (scaled E c x)) (scaled F c (D x))))) ;
+
+abbrevTerm normPlus (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (rel (ring K)) := (radd (ring K) (norm E x) (rone (ring K))) ;
+
+# |t x| = t |x| for t > 0
+Schema norm_scaled_pos (K : OrderedField) (E : (NormedSpace K)) (t : (rel (ring K))) (x : (el (vecs E))) (h : (flt K (rzero (ring K)) t)) : (Id (rel (ring K)) (norm E (scaled E t x)) (rmul (ring K) t (norm E x))) :=
+  (eq_trans (rel (ring K)) (norm E (scaled E t x)) (rmul (ring K) (fabs K t) (norm E x)) (rmul (ring K) t (norm E x)) (norm_scaled K E t x)
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u (norm E x))) (fabs K t) t (fabs_of_nonneg K t (fst h)))) ;
+
+# If D(x) /= 0, take e = |D(x)| / (|x| + 1) and t = d / (|x| + 1): then t |D(x)| = |D(t x)| <= e t |x| < t |D(x)|.
+Schema small_not_positive (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (D : (Fun K E F)) (hom : (Homogeneous K E F D)) (s : (SmallMap K E F D)) (x : (el (vecs E))) (n : (flt K (rzero (ring K)) (norm F (D x)))) : False :=
+  (exists_elim (d. i.
+    (flt_not_le K (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (norm E x))) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (norm F (D x)))
+      (fmul_lt K (rmul (ring K) (finv K (normPlus K E x)) d) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (norm E x)) (norm F (D x))
+        (fquotient_pos K (normPlus K E x) d (fsuccessor_pos K (norm E x) (norm_nonneg K E x)) (fst i))
+        (fquotient_small K (normPlus K E x) (norm F (D x)) (norm E x) (fsuccessor_pos K (norm E x) (norm_nonneg K E x)) n (fabove K (norm E x) (rone (ring K)) (fzero_lt_one K))))
+      (fle_eq K (norm F (D (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x))) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (norm F (D x)))
+        (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (norm E (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x)))
+        (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (norm E x)))
+        (eq_trans (rel (ring K)) (norm F (D (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x))) (norm F (scaled F (rmul (ring K) (finv K (normPlus K E x)) d) (D x))) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (norm F (D x)))
+          (norm_eq K F (D (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x)) (scaled F (rmul (ring K) (finv K (normPlus K E x)) d) (D x)) ((hom (rmul (ring K) (finv K (normPlus K E x)) d)) x))
+          (norm_scaled_pos K F (rmul (ring K) (finv K (normPlus K E x)) d) (D x) (fquotient_pos K (normPlus K E x) d (fsuccessor_pos K (norm E x) (norm_nonneg K E x)) (fst i))))
+        (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (norm E (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x)))
+          (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (norm E x)))
+          (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (norm E x)))
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) u)) (norm E (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x)) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (norm E x))
+            (norm_scaled_pos K E (rmul (ring K) (finv K (normPlus K E x)) d) x (fquotient_pos K (normPlus K E x) d (fsuccessor_pos K (norm E x) (norm_nonneg K E x)) (fst i))))
+          (ring_mul_left_comm (ring K) (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x))) (rmul (ring K) (finv K (normPlus K E x)) d) (norm E x)))
+        (((snd i) (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x))
+          (flt_eq K (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (norm E x)) (norm E (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x)) d d
+            (eq_sym (rel (ring K)) (norm E (scaled E (rmul (ring K) (finv K (normPlus K E x)) d) x)) (rmul (ring K) (rmul (ring K) (finv K (normPlus K E x)) d) (norm E x))
+              (norm_scaled_pos K E (rmul (ring K) (finv K (normPlus K E x)) d) x (fquotient_pos K (normPlus K E x) d (fsuccessor_pos K (norm E x) (norm_nonneg K E x)) (fst i))))
+            (refl d)
+            (fquotient_small K (normPlus K E x) d (norm E x) (fsuccessor_pos K (norm E x) (norm_nonneg K E x)) (fst i) (fabove K (norm E x) (rone (ring K)) (fzero_lt_one K))))))))
+    ((s (rmul (ring K) (finv K (normPlus K E x)) (norm F (D x)))) (fquotient_pos K (normPlus K E x) (norm F (D x)) (fsuccessor_pos K (norm E x) (norm_nonneg K E x)) n))) ;
+
+Schema small_homogeneous_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (D : (Fun K E F)) (hom : (Homogeneous K E F D)) (s : (SmallMap K E F D)) (x : (el (vecs E))) : (Id (el (vecs F)) (D x) (gzero (vecs F))) :=
+  (norm_definite K F (D x)
+    (or_elim (Id (rel (ring K)) (norm F (D x)) (rzero (ring K))) (Not (Id (rel (ring K)) (norm F (D x)) (rzero (ring K)))) (Id (rel (ring K)) (norm F (D x)) (rzero (ring K))) (e. e)
+      (n. (false_elim (Id (rel (ring K)) (norm F (D x)) (rzero (ring K))) (small_not_positive K E F D hom s x (fpos_of_nonneg K (norm F (D x)) (norm_nonneg K F (D x)) n))))
+      (feq_or_ne K (norm F (D x)) (rzero (ring K))))) ;
+
+# (a + x) - a = x
+Schema vector_shift (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (x : (el (vecs E))) : (Id (el (vecs E)) (nsub K E (gadd (vecs E) a x) a) x) :=
+  (eq_trans (el (vecs E)) (nsub K E (gadd (vecs E) a x) a) (gadd (vecs E) a (nsub K E x a)) x (gassoc (vecs E) a x (gneg (vecs E) a)) (group_add_sub (vecs E) a x)) ;
+
+abbrevTerm mapDifference (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (M : (Fun K E F)) (L : (Fun K E F)) : (Fun K E F) := (fn (x : (el (vecs E))) => (nsub K F (M x) (L x))) ;
+
+# the remainders for L and for M at y differ by M(y - a) - L(y - a)
+Schema remainder_difference (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (M : (Fun K E F)) (e : (rel (ring K))) (y : (el (vecs E)))
+    (h : (RemainderAt K E F f a L (rmul (ring K) (fhalf K) e) y)) (k : (RemainderAt K E F f a M (rmul (ring K) (fhalf K) e) y))
+    : (SmallAt K E F (mapDifference K E F M L) e (nsub K E y a)) :=
+  (fle_eq K (norm F (nsub K F (remainder K E F f a L y) (remainder K E F f a M y))) (norm F ((mapDifference K E F M L) (nsub K E y a)))
+    (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a)))) (rmul (ring K) e (norm E (nsub K E y a)))
+    (norm_eq K F (nsub K F (remainder K E F f a L y) (remainder K E F f a M y)) ((mapDifference K E F M L) (nsub K E y a))
+      (group_sub_cancel_left (vecs F) (nsub K F (f y) (f a)) (L (nsub K E y a)) (M (nsub K E y a))))
+    (fhalves_mul K e (norm E (nsub K E y a)))
+    (fle_trans K (norm F (nsub K F (remainder K E F f a L y) (remainder K E F f a M y))) (radd (ring K) (norm F (remainder K E F f a L y)) (norm F (remainder K E F f a M y)))
+      (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))))
+      (norm_sub_le K F (remainder K E F f a L y) (remainder K E F f a M y))
+      (fle_add_both K (norm F (remainder K E F f a L y)) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))) (norm F (remainder K E F f a M y)) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a)))
+        h k))) ;
+
+Schema derivatives_difference_small (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (M : (Fun K E F))
+    (h : (SmallRemainder K E F f a L)) (k : (SmallRemainder K E F f a M)) : (SmallMap K E F (mapDifference K E F M L)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. i. (exists_elim (d'. j. (exists_elim (c. m.
+    (exists_intro (c. (Both (flt K (rzero (ring K)) c) (SmallWithin K E F (mapDifference K E F M L) e c))) c
+      (both (flt K (rzero (ring K)) c) (SmallWithin K E F (mapDifference K E F M L) e c) (fst m)
+        (fn (x : (el (vecs E))) => (fn (l : (flt K (norm E x) c)) =>
+          (transport (el (vecs E)) (z. (fle K (norm F ((mapDifference K E F M L) z)) (rmul (ring K) e (norm E z)))) (nsub K E (gadd (vecs E) a x) a) x (vector_shift K E a x)
+            (remainder_difference K E F f a L M e (gadd (vecs E) a x)
+              (((snd i) (gadd (vecs E) a x)) (flt_eq K (norm E x) (norm E (nsub K E (gadd (vecs E) a x) a)) d d (norm_eq K E x (nsub K E (gadd (vecs E) a x) a) (eq_sym (el (vecs E)) (nsub K E (gadd (vecs E) a x) a) x (vector_shift K E a x))) (refl d)
+                (flt_le_trans K (norm E x) c d l (fst (snd m)))))
+              (((snd j) (gadd (vecs E) a x)) (flt_eq K (norm E x) (norm E (nsub K E (gadd (vecs E) a x) a)) d' d' (norm_eq K E x (nsub K E (gadd (vecs E) a x) a) (eq_sym (el (vecs E)) (nsub K E (gadd (vecs E) a x) a) x (vector_shift K E a x))) (refl d')
+                (flt_le_trans K (norm E x) c d' l (snd (snd m))))))))))))
+    (smaller_above K d d' (rzero (ring K)) (fst i) (fst j)))) ((k (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)))) ((h (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p))))) ;
+
+Schema difference_homogeneous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (M : (Fun K E F)) (L : (Fun K E F)) (hM : (IsLinear K E F M)) (hL : (IsLinear K E F L)) : (Homogeneous K E F (mapDifference K E F M L)) :=
+  (fn (c : (rel (ring K))) => (fn (x : (el (vecs E))) =>
+    (eq_trans (el (vecs F)) (nsub K F (M (scaled E c x)) (L (scaled E c x))) (nsub K F (scaled F c (M x)) (scaled F c (L x))) (scaled F c (nsub K F (M x) (L x)))
+      (group_add_eq (vecs F) (M (scaled E c x)) (scaled F c (M x)) (gneg (vecs F) (L (scaled E c x))) (gneg (vecs F) (scaled F c (L x))) (((snd hM) c) x)
+        (group_neg_eq (vecs F) (L (scaled E c x)) (scaled F c (L x)) (((snd hL) c) x)))
+      (eq_sym (el (vecs F)) (scaled F c (nsub K F (M x) (L x))) (nsub K F (scaled F c (M x)) (scaled F c (L x)))
+        (group_hom_sub (vecs F) (vecs F) (z. (scaled F c z)) (z. w. (scaled_add K F c z w)) (M x) (L x)))))) ;
+
+# A map has at most one derivative at a point.
+Schema map_derivative_unique (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (M : (Fun K E F))
+    (h : (IsDerivative K E F f a L)) (k : (IsDerivative K E F f a M)) (x : (el (vecs E))) : (Id (el (vecs F)) (L x) (M x)) :=
+  (eq_sym (el (vecs F)) (M x) (L x) (group_sub_zero (vecs F) (M x) (L x)
+    (small_homogeneous_zero K E F (mapDifference K E F M L) (difference_homogeneous K E F M L (fst k) (fst h))
+      (derivatives_difference_small K E F f a L M (snd h) (snd k)) x))) ;
+
+# ---- growth and continuity ----
+
+# (p - q) = ((p - q) - s) + s
+Schema group_sub_add (G : AbelianGroup) (u : (el G)) (s : (el G)) : (Id (el G) (gadd G (gadd G u (gneg G s)) s) u) :=
+  (eq_trans (el G) (gadd G (gadd G u (gneg G s)) s) (gadd G u (gadd G (gneg G s) s)) u (gassoc G u (gneg G s) s)
+    (eq_trans (el G) (gadd G u (gadd G (gneg G s) s)) (gadd G u (gzero G)) u (eq_map (el G) (el G) (t. (gadd G u t)) (gadd G (gneg G s) s) (gzero G) (gneg_left G s)) (group_zero_right G u))) ;
+
+# |f(y) - f(a)| <= (1 + B) |y - a| if |r(y)| <= 1 |y - a| and |L(x)| <= B |x|
+abbrevFm GrowthAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (c : (rel (ring K))) (y : (el (vecs E))) := (fle K (norm F (nsub K F (f y) (f a))) (rmul (ring K) c (norm E (nsub K E y a)))) ;
+Schema growth_at (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (B : (rel (ring K))) (b : (BoundedBy K E F L B)) (y : (el (vecs E))) (h : (RemainderAt K E F f a L (rone (ring K)) y))
+    : (GrowthAt K E F f a (radd (ring K) (rone (ring K)) B) y) :=
+  (fle_eq K (norm F (gadd (vecs F) (remainder K E F f a L y) (L (nsub K E y a)))) (norm F (nsub K F (f y) (f a)))
+    (radd (ring K) (rmul (ring K) (rone (ring K)) (norm E (nsub K E y a))) (rmul (ring K) B (norm E (nsub K E y a)))) (rmul (ring K) (radd (ring K) (rone (ring K)) B) (norm E (nsub K E y a)))
+    (norm_eq K F (gadd (vecs F) (remainder K E F f a L y) (L (nsub K E y a))) (nsub K F (f y) (f a)) (group_sub_add (vecs F) (nsub K F (f y) (f a)) (L (nsub K E y a))))
+    (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) (rone (ring K)) B) (norm E (nsub K E y a))) (radd (ring K) (rmul (ring K) (rone (ring K)) (norm E (nsub K E y a))) (rmul (ring K) B (norm E (nsub K E y a)))) (ring_distrib_right (ring K) (rone (ring K)) B (norm E (nsub K E y a))))
+    (fle_trans K (norm F (gadd (vecs F) (remainder K E F f a L y) (L (nsub K E y a)))) (radd (ring K) (norm F (remainder K E F f a L y)) (norm F (L (nsub K E y a))))
+      (radd (ring K) (rmul (ring K) (rone (ring K)) (norm E (nsub K E y a))) (rmul (ring K) B (norm E (nsub K E y a))))
+      (norm_triangle K F (remainder K E F f a L y) (L (nsub K E y a)))
+      (fle_add_both K (norm F (remainder K E F f a L y)) (rmul (ring K) (rone (ring K)) (norm E (nsub K E y a))) (norm F (L (nsub K E y a))) (rmul (ring K) B (norm E (nsub K E y a))) h (b (nsub K E y a))))) ;
+
+# near a, |f(y) - f(a)| <= c |y - a| for some c > 0
+# c is positive and |f(y) - f(a)| <= c |y - a|
+abbrevFm GrowsBy (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (c : (rel (ring K))) (y : (el (vecs E))) := (Both (flt K (rzero (ring K)) c) (GrowthAt K E F f a c y)) ;
+abbrevFm GrowthWithin (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (c : (rel (ring K))) (d : (rel (ring K))) := (Forall (y : (el (vecs E))) -> (Forall (h : (flt K (norm E (nsub K E y a)) d)) -> (GrowthAt K E F f a c y))) ;
+abbrevFm GrowthNear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (c : (rel (ring K))) := (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (GrowthWithin K E F f a c d))) ;
+abbrevFm LinearGrowth (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) := (Exists (c : (rel (ring K))) * (Both (flt K (rzero (ring K)) c) (GrowthNear K E F f a c))) ;
+
+Schema linear_growth (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (h : (IsDerivative K E F f a L)) (b : (Bounded K E F L)) : (LinearGrowth K E F f a) :=
+  (exists_elim (B. i. (exists_elim (d. j.
+    (exists_intro (c. (Both (flt K (rzero (ring K)) c) (GrowthNear K E F f a c))) (radd (ring K) (rone (ring K)) B)
+      (both (flt K (rzero (ring K)) (radd (ring K) (rone (ring K)) B)) (GrowthNear K E F f a (radd (ring K) (rone (ring K)) B)) (fle_lt_trans K (rzero (ring K)) (rone (ring K)) (radd (ring K) (rone (ring K)) B) (fst (fzero_lt_one K)) (fabove K (rone (ring K)) B (fst i)))
+        (exists_intro (d. (Both (flt K (rzero (ring K)) d) (GrowthWithin K E F f a (radd (ring K) (rone (ring K)) B) d))) d
+          (both (flt K (rzero (ring K)) d) (GrowthWithin K E F f a (radd (ring K) (rone (ring K)) B) d) (fst j)
+            (fn (y : (el (vecs E))) => (fn (l : (flt K (norm E (nsub K E y a)) d)) => (growth_at K E F f a L B (snd i) y (((snd j) y) l)))))))))
+    (((snd h) (rone (ring K))) (fzero_lt_one K)))) b) ;
+
+# A map with a bounded derivative at a is continuous at a.
+abbrevFm NormWithin (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (e : (rel (ring K))) (d : (rel (ring K))) :=
+  (Forall (y : (el (vecs E))) -> (Forall (h : (flt K (norm E (nsub K E y a)) d)) -> (flt K (norm F (nsub K F (f y) (f a))) e))) ;
+abbrevFm NormContinuousAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) :=
+  (Forall (e : (rel (ring K))) -> (Forall (h : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (NormWithin K E F f a e d))))) ;
+
+Schema growth_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (g : (LinearGrowth K E F f a)) : (NormContinuousAt K E F f a) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (c. i. (exists_elim (d. j. (exists_elim (m. k.
+    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (NormWithin K E F f a e d))) m
+      (both (flt K (rzero (ring K)) m) (NormWithin K E F f a e m) (fst k)
+        (fn (y : (el (vecs E))) => (fn (l : (flt K (norm E (nsub K E y a)) m)) =>
+          (fle_lt_trans K (norm F (nsub K F (f y) (f a))) (rmul (ring K) c (norm E (nsub K E y a))) e
+            (((snd j) y) (flt_le_trans K (norm E (nsub K E y a)) m d l (fst (snd k))))
+            (fmul_lt_of_quotient K c (norm E (nsub K E y a)) e (fst i) (flt_le_trans K (norm E (nsub K E y a)) m (rmul (ring K) (finv K c) e) l (snd (snd k))))))))))
+    (smaller_above K d (rmul (ring K) (finv K c) e) (rzero (ring K)) (fst j) (fquotient_pos K c e (fst i) p)))) (snd i))) g))) ;
+
+Schema map_derivative_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (h : (IsDerivative K E F f a L)) (b : (Bounded K E F L)) : (NormContinuousAt K E F f a) :=
+  (growth_continuous K E F f a (linear_growth K E F f a L h b)) ;
+
+# ---- the chain rule ----
+
+abbrevTerm mapAfter (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) : (Fun K E G) := (fn (x : (el (vecs E))) => (g (f x))) ;
+
+abbrevTerm outerRemainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (y : (el (vecs E))) : (el (vecs G)) := (remainder K F G g (f a) M (f y)) ;
+abbrevTerm chainRemainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (L : (Fun K E F)) (y : (el (vecs E))) : (el (vecs G)) :=
+  (remainder K E G (mapAfter K E F G g f) a (mapAfter K E F G M L) y) ;
+
+# r(g o f, y) = r(g, f(y)) + M(r(f, y))
+Schema chain_remainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (L : (Fun K E F)) (hM : (IsLinear K F G M)) (y : (el (vecs E)))
+    : (Id (el (vecs G)) (gadd (vecs G) (outerRemainder K E F G g f a M y) (M (remainder K E F f a L y))) (chainRemainder K E F G g f a M L y)) :=
+  (eq_trans (el (vecs G)) (gadd (vecs G) (outerRemainder K E F G g f a M y) (M (remainder K E F f a L y)))
+    (gadd (vecs G) (outerRemainder K E F G g f a M y) (nsub K G (M (nsub K F (f y) (f a))) (M (L (nsub K E y a)))))
+    (chainRemainder K E F G g f a M L y)
+    (eq_map (el (vecs G)) (el (vecs G)) (t. (gadd (vecs G) (outerRemainder K E F G g f a M y) t)) (M (remainder K E F f a L y)) (nsub K G (M (nsub K F (f y) (f a))) (M (L (nsub K E y a))))
+      (linear_sub K F G M hM (nsub K F (f y) (f a)) (L (nsub K E y a))))
+    (group_sub_split (vecs G) (nsub K G (g (f y)) (g (f a))) (M (nsub K F (f y) (f a))) (M (L (nsub K E y a))))) ;
+
+# c ((e / c) h) = e h
+Schema fquotient_mul (K : OrderedField) (c : (rel (ring K))) (e : (rel (ring K))) (h : (rel (ring K))) (p : (flt K (rzero (ring K)) c)) : (Id (rel (ring K)) (rmul (ring K) c (rmul (ring K) (rmul (ring K) (finv K c) e) h)) (rmul (ring K) e h)) :=
+  (eq_trans (rel (ring K)) (rmul (ring K) c (rmul (ring K) (rmul (ring K) (finv K c) e) h)) (rmul (ring K) (rmul (ring K) c (rmul (ring K) (finv K c) e)) h) (rmul (ring K) e h)
+    (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) c (rmul (ring K) (finv K c) e)) h) (rmul (ring K) c (rmul (ring K) (rmul (ring K) (finv K c) e) h)) (rmul_assoc (ring K) c (rmul (ring K) (finv K c) e) h))
+    (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t h)) (rmul (ring K) c (rmul (ring K) (finv K c) e)) e (fmul_quotient K c e p))) ;
+# u <= c h gives (e / c) u <= e h,   and   v <= C u, u <= (e / C) h give v <= e h
+Schema fquotient_le (K : OrderedField) (c : (rel (ring K))) (e : (rel (ring K))) (h : (rel (ring K))) (u : (rel (ring K))) (p : (flt K (rzero (ring K)) c)) (q : (flt K (rzero (ring K)) e)) (k : (fle K u (rmul (ring K) c h))) : (fle K (rmul (ring K) (rmul (ring K) (finv K c) e) u) (rmul (ring K) e h)) :=
+  (fle_eq K (rmul (ring K) (rmul (ring K) (finv K c) e) u) (rmul (ring K) (rmul (ring K) (finv K c) e) u) (rmul (ring K) (rmul (ring K) (finv K c) e) (rmul (ring K) c h)) (rmul (ring K) e h) (refl (rmul (ring K) (rmul (ring K) (finv K c) e) u))
+    (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K c) e) (rmul (ring K) c h)) (rmul (ring K) c (rmul (ring K) (rmul (ring K) (finv K c) e) h)) (rmul (ring K) e h) (ring_mul_left_comm (ring K) (rmul (ring K) (finv K c) e) c h) (fquotient_mul K c e h p))
+    (fmul_le K u (rmul (ring K) c h) (rmul (ring K) (finv K c) e) (fst (fquotient_pos K c e p q)) k)) ;
+Schema fle_through (K : OrderedField) (C : (rel (ring K))) (e : (rel (ring K))) (h : (rel (ring K))) (u : (rel (ring K))) (v : (rel (ring K))) (p : (flt K (rzero (ring K)) C)) (j : (fle K v (rmul (ring K) C u))) (k : (fle K u (rmul (ring K) (rmul (ring K) (finv K C) e) h))) : (fle K v (rmul (ring K) e h)) :=
+  (fle_trans K v (rmul (ring K) C u) (rmul (ring K) e h) j
+    (fle_eq K (rmul (ring K) C u) (rmul (ring K) C u) (rmul (ring K) C (rmul (ring K) (rmul (ring K) (finv K C) e) h)) (rmul (ring K) e h) (refl (rmul (ring K) C u)) (fquotient_mul K C e h p) (fmul_le K u (rmul (ring K) (rmul (ring K) (finv K C) e) h) C (fst p) k))) ;
+
+# u <= (e/2) |y - a|
+abbrevFm HalfBound (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (e : (rel (ring K))) (y : (el (vecs E))) (u : (rel (ring K))) := (fle K u (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a)))) ;
+
+abbrevFm HalfOuter (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (e : (rel (ring K))) (y : (el (vecs E))) := (HalfBound K E a e y (norm G (outerRemainder K E F G g f a M y))) ;
+abbrevFm HalfInner (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (L : (Fun K E F)) (e : (rel (ring K))) (y : (el (vecs E))) := (HalfBound K E a e y (norm G (M (remainder K E F f a L y)))) ;
+# (e/2) / c
+abbrevTerm halfOver (K : OrderedField) (c : (rel (ring K))) (e : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (finv K c) (rmul (ring K) (fhalf K) e)) ;
+
+abbrevFm OuterAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (c : (rel (ring K))) (e : (rel (ring K))) (y : (el (vecs E))) := (RemainderAt K F G g (f a) M (halfOver K c e) (f y)) ;
+abbrevFm Positive (K : OrderedField) (e : (rel (ring K))) := (flt K (rzero (ring K)) e) ;
+
+# c is the growth of f, C the bound of M
+Schema outer_small (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (e : (rel (ring K))) (p : (Positive K e)) (y : (el (vecs E)))
+    (c : (rel (ring K))) (i : (GrowsBy K E F f a c y)) (h : (OuterAt K E F G g f a M c e y)) : (HalfOuter K E F G g f a M e y) :=
+  (fle_trans K (norm G (outerRemainder K E F G g f a M y)) (rmul (ring K) (rmul (ring K) (finv K c) (rmul (ring K) (fhalf K) e)) (norm F (nsub K F (f y) (f a)))) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))) h
+    (fquotient_le K c (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a)) (norm F (nsub K F (f y) (f a))) (fst i) (fhalf_of_pos K e p) (snd i))) ;
+
+abbrevFm BoundedWith (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (C : (rel (ring K))) := (Both (flt K (rzero (ring K)) C) (BoundedBy K E F L C)) ;
+Schema inner_small (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (L : (Fun K E F)) (e : (rel (ring K))) (y : (el (vecs E))) (C : (rel (ring K))) (b : (BoundedWith K F G M C))
+    (k : (RemainderAt K E F f a L (halfOver K C e) y)) : (HalfInner K E F G f a M L e y) :=
+  (fle_through K C (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a)) (norm F (remainder K E F f a L y)) (norm G (M (remainder K E F f a L y))) (fst b) ((snd b) (remainder K E F f a L y)) k) ;
+
+# |w| <= |u| + |v|
+abbrevFm NormSum (K : OrderedField) (E : (NormedSpace K)) (w : (el (vecs E))) (u : (el (vecs E))) (v : (el (vecs E))) := (fle K (norm E w) (radd (ring K) (norm E u) (norm E v))) ;
+Schema chain_triangle (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (L : (Fun K E F)) (hM : (IsLinear K F G M)) (y : (el (vecs E)))
+    : (NormSum K G (chainRemainder K E F G g f a M L y) (outerRemainder K E F G g f a M y) (M (remainder K E F f a L y))) :=
+  (fle_eq K (norm G (gadd (vecs G) (outerRemainder K E F G g f a M y) (M (remainder K E F f a L y)))) (norm G (chainRemainder K E F G g f a M L y))
+    (radd (ring K) (norm G (outerRemainder K E F G g f a M y)) (norm G (M (remainder K E F f a L y)))) (radd (ring K) (norm G (outerRemainder K E F G g f a M y)) (norm G (M (remainder K E F f a L y))))
+    (norm_eq K G (gadd (vecs G) (outerRemainder K E F G g f a M y) (M (remainder K E F f a L y))) (chainRemainder K E F G g f a M L y) (chain_remainder K E F G g f a M L hM y))
+    (refl (radd (ring K) (norm G (outerRemainder K E F G g f a M y)) (norm G (M (remainder K E F f a L y)))))
+    (norm_triangle K G (outerRemainder K E F G g f a M y) (M (remainder K E F f a L y)))) ;
+
+Schema half_bounds (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (e : (rel (ring K))) (y : (el (vecs E))) (u : (rel (ring K))) (v : (rel (ring K))) (h : (HalfBound K E a e y u)) (k : (HalfBound K E a e y v)) : (fle K (radd (ring K) u v) (rmul (ring K) e (norm E (nsub K E y a)))) :=
+  (fle_eq K (radd (ring K) u v) (radd (ring K) u v) (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))) (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a)))) (rmul (ring K) e (norm E (nsub K E y a)))
+    (refl (radd (ring K) u v)) (fhalves_mul K e (norm E (nsub K E y a)))
+    (fle_add_both K u (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))) v (rmul (ring K) (rmul (ring K) (fhalf K) e) (norm E (nsub K E y a))) h k)) ;
+
+# three positive numbers have a positive lower bound
+abbrevFm BelowThree (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (m : (rel (ring K))) := (Both (flt K (rzero (ring K)) m) (Both (fle K m a) (Both (fle K m b) (fle K m c)))) ;
+Schema below_three (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (i : (flt K (rzero (ring K)) a)) (j : (flt K (rzero (ring K)) b)) (k : (flt K (rzero (ring K)) c)) : (Exists (m : (rel (ring K))) * (BelowThree K a b c m)) :=
+  (exists_elim (n. h. (exists_elim (m. l.
+    (exists_intro (m. (BelowThree K a b c m)) m
+      (both (flt K (rzero (ring K)) m) (Both (fle K m a) (Both (fle K m b) (fle K m c))) (fst l) (both (fle K m a) (Both (fle K m b) (fle K m c)) (fle_trans K m n a (fst (snd l)) (fst (snd h)))
+        (both (fle K m b) (fle K m c) (fle_trans K m n b (fst (snd l)) (snd (snd h))) (snd (snd l)))))))
+    (smaller_above K n c (rzero (ring K)) (fst h) k))) (smaller_above K a b (rzero (ring K)) i j)) ;
+
+# d bounds |f(y) - f(a)| for the remainder of g, d1 for the growth of f, d2 for the remainder of f
+Schema chain_small (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (L : (Fun K E F))
+    (h : (IsDerivative K F G g (f a) M)) (k : (SmallRemainder K E F f a L)) (b : (Bounded K F G M)) (w : (LinearGrowth K E F f a))
+    : (SmallRemainder K E G (mapAfter K E F G g f) a (mapAfter K E F G M L)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (C. i. (exists_elim (c. j. (exists_elim (d1. j1. (exists_elim (d2. j2. (exists_elim (d. j3. (exists_elim (m. l.
+    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RemainderWithin K E G (mapAfter K E F G g f) a (mapAfter K E F G M L) e d))) m
+      (both (flt K (rzero (ring K)) m) (RemainderWithin K E G (mapAfter K E F G g f) a (mapAfter K E F G M L) e m) (fst l)
+        (fn (y : (el (vecs E))) => (fn (t : (flt K (norm E (nsub K E y a)) m)) =>
+          (fle_trans K (norm G (chainRemainder K E F G g f a M L y)) (radd (ring K) (norm G (outerRemainder K E F G g f a M y)) (norm G (M (remainder K E F f a L y)))) (rmul (ring K) e (norm E (nsub K E y a)))
+            (chain_triangle K E F G g f a M L (fst h) y) (half_bounds K E a e y (norm G (outerRemainder K E F G g f a M y)) (norm G (M (remainder K E F f a L y))) (outer_small K E F G g f a M e p y c (both (flt K (rzero (ring K)) c) (GrowthAt K E F f a c y) (fst j) (((snd j1) y) (flt_le_trans K (norm E (nsub K E y a)) m d1 t (fst (snd l)))))
+            (((snd j3) (f y)) (fle_lt_trans K (norm F (nsub K F (f y) (f a))) (rmul (ring K) c (norm E (nsub K E y a))) d
+              (((snd j1) y) (flt_le_trans K (norm E (nsub K E y a)) m d1 t (fst (snd l))))
+              (fmul_lt_of_quotient K c (norm E (nsub K E y a)) d (fst j) (flt_le_trans K (norm E (nsub K E y a)) m (rmul (ring K) (finv K c) d) t (snd (snd (snd l))))))))
+            (inner_small K E F G f a M L e y C i (((snd j2) y) (flt_le_trans K (norm E (nsub K E y a)) m d2 t (fst (snd (snd l)))))))))))))
+    (below_three K d1 d2 (rmul (ring K) (finv K c) d) (fst j1) (fst j2) (fquotient_pos K c d (fst j) (fst j3)))))
+    (((snd h) (rmul (ring K) (finv K c) (rmul (ring K) (fhalf K) e))) (fquotient_pos K c (rmul (ring K) (fhalf K) e) (fst j) (fhalf_of_pos K e p)))))
+    ((k (rmul (ring K) (finv K C) (rmul (ring K) (fhalf K) e))) (fquotient_pos K C (rmul (ring K) (fhalf K) e) (fst i) (fhalf_of_pos K e p))))) (snd j))) w)) b))) ;
+
+# The derivative of g o f at a is M o L, where L is the derivative of f at a and M that of g at f(a).
+Schema map_derivative_chain (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (el (vecs E))) (M : (Fun K F G)) (L : (Fun K E F))
+    (h : (IsDerivative K F G g (f a) M)) (k : (IsDerivative K E F f a L)) (b : (Bounded K F G M)) (b' : (Bounded K E F L))
+    : (IsDerivative K E G (mapAfter K E F G g f) a (mapAfter K E F G M L)) :=
+  (both (IsLinear K E G (mapAfter K E F G M L)) (SmallRemainder K E G (mapAfter K E F G g f) a (mapAfter K E F G M L))
+    (linear_compose K E F G M L (fst h) (fst k)) (chain_small K E F G g f a M L h (snd k) b (linear_growth K E F f a L k b'))) ;
+
+# ---- constants, linear maps and sums ----
+
+Schema small_of_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (z(y : (el (vecs E))) : (Id (el (vecs F)) (remainder K E F f a L y) (gzero (vecs F)))) : (SmallRemainder K E F f a L) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RemainderWithin K E F f a L e d))) (rone (ring K))
+    (both (flt K (rzero (ring K)) (rone (ring K))) (RemainderWithin K E F f a L e (rone (ring K))) (fzero_lt_one K)
+      (fn (y : (el (vecs E))) => (fn (l : (flt K (norm E (nsub K E y a)) (rone (ring K)))) =>
+        (fle_eq K (rzero (ring K)) (norm F (remainder K E F f a L y)) (rmul (ring K) e (norm E (nsub K E y a))) (rmul (ring K) e (norm E (nsub K E y a)))
+          (eq_sym (rel (ring K)) (norm F (remainder K E F f a L y)) (rzero (ring K)) (eq_trans (rel (ring K)) (norm F (remainder K E F f a L y)) (norm F (gzero (vecs F))) (rzero (ring K)) (norm_eq K F (remainder K E F f a L y) (gzero (vecs F)) (z y)) (norm_zero K F)))
+          (refl (rmul (ring K) e (norm E (nsub K E y a))))
+          (fle_eq K (rmul (ring K) e (rzero (ring K))) (rzero (ring K)) (rmul (ring K) e (norm E (nsub K E y a))) (rmul (ring K) e (norm E (nsub K E y a))) (ring_mul_zero (ring K) e) (refl (rmul (ring K) e (norm E (nsub K E y a))))
+            (fmul_le K (rzero (ring K)) (norm E (nsub K E y a)) e (fst p) (norm_nonneg K E (nsub K E y a))))))))))) ;
+
+# A linear map is its own derivative at each point.
+Schema map_derivative_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (h : (IsLinear K E F L)) (a : (el (vecs E))) : (IsDerivative K E F L a L) :=
+  (both (IsLinear K E F L) (SmallRemainder K E F L a L) h
+    (small_of_zero K E F L a L (y. (eq_trans (el (vecs F)) (nsub K F (nsub K F (L y) (L a)) (L (nsub K E y a))) (nsub K F (nsub K F (L y) (L a)) (nsub K F (L y) (L a))) (gzero (vecs F))
+      (eq_map (el (vecs F)) (el (vecs F)) (t. (nsub K F (nsub K F (L y) (L a)) t)) (L (nsub K E y a)) (nsub K F (L y) (L a)) (linear_sub K E F L h y a)) (group_neg_right (vecs F) (nsub K F (L y) (L a))))))) ;
+
+abbrevTerm zeroMap (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (Fun K E F) := (fn (x : (el (vecs E))) => (gzero (vecs F))) ;
+Schema zero_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (IsLinear K E F (zeroMap K E F)) :=
+  (both (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs F)) (gzero (vecs F)) (gadd (vecs F) (gzero (vecs F)) (gzero (vecs F)))))) (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs F)) (gzero (vecs F)) (scaled F c (gzero (vecs F))))))
+    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (eq_sym (el (vecs F)) (gadd (vecs F) (gzero (vecs F)) (gzero (vecs F))) (gzero (vecs F)) (gzero_left (vecs F) (gzero (vecs F))))))
+    (fn (c : (rel (ring K))) => (fn (x : (el (vecs E))) => (eq_sym (el (vecs F)) (scaled F c (gzero (vecs F))) (gzero (vecs F)) (scaled_zero K F c))))) ;
+Schema map_derivative_constant (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (b : (el (vecs F))) (a : (el (vecs E))) : (IsDerivative K E F (fn (x : (el (vecs E))) => b) a (zeroMap K E F)) :=
+  (both (IsLinear K E F (zeroMap K E F)) (SmallRemainder K E F (fn (x : (el (vecs E))) => b) a (zeroMap K E F)) (zero_linear K E F)
+    (small_of_zero K E F (fn (x : (el (vecs E))) => b) a (zeroMap K E F) (y. (eq_trans (el (vecs F)) (nsub K F (nsub K F b b) (gzero (vecs F))) (nsub K F (gzero (vecs F)) (gzero (vecs F))) (gzero (vecs F))
+      (eq_map (el (vecs F)) (el (vecs F)) (t. (nsub K F t (gzero (vecs F)))) (nsub K F b b) (gzero (vecs F)) (group_neg_right (vecs F) b)) (group_neg_right (vecs F) (gzero (vecs F))))))) ;
+
+abbrevTerm mapSum (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (g : (Fun K E F)) : (Fun K E F) := (fn (x : (el (vecs E))) => (gadd (vecs F) (f x) (g x))) ;
+Schema sum_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (M : (Fun K E F)) (h : (IsLinear K E F L)) (k : (IsLinear K E F M)) : (IsLinear K E F (mapSum K E F L M)) :=
+  (both (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs F)) (gadd (vecs F) (L (gadd (vecs E) x y)) (M (gadd (vecs E) x y))) (gadd (vecs F) (gadd (vecs F) (L x) (M x)) (gadd (vecs F) (L y) (M y))))))
+    (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs F)) (gadd (vecs F) (L (scaled E c x)) (M (scaled E c x))) (scaled F c (gadd (vecs F) (L x) (M x))))))
+    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (eq_trans (el (vecs F)) (gadd (vecs F) (L (gadd (vecs E) x y)) (M (gadd (vecs E) x y))) (gadd (vecs F) (gadd (vecs F) (L x) (L y)) (gadd (vecs F) (M x) (M y))) (gadd (vecs F) (gadd (vecs F) (L x) (M x)) (gadd (vecs F) (L y) (M y)))
+      (group_add_eq (vecs F) (L (gadd (vecs E) x y)) (gadd (vecs F) (L x) (L y)) (M (gadd (vecs E) x y)) (gadd (vecs F) (M x) (M y)) (((fst h) x) y) (((fst k) x) y)) (group_medial (vecs F) (L x) (L y) (M x) (M y)))))
+    (fn (c : (rel (ring K))) => (fn (x : (el (vecs E))) => (eq_trans (el (vecs F)) (gadd (vecs F) (L (scaled E c x)) (M (scaled E c x))) (gadd (vecs F) (scaled F c (L x)) (scaled F c (M x))) (scaled F c (gadd (vecs F) (L x) (M x)))
+      (group_add_eq (vecs F) (L (scaled E c x)) (scaled F c (L x)) (M (scaled E c x)) (scaled F c (M x)) (((snd h) c) x) (((snd k) c) x))
+      (eq_sym (el (vecs F)) (scaled F c (gadd (vecs F) (L x) (M x))) (gadd (vecs F) (scaled F c (L x)) (scaled F c (M x))) (scaled_add K F c (L x) (M x))))))) ;
+
+# (p + q) - (r + s) = (p - r) + (q - s)
+Schema group_sub_medial (G : AbelianGroup) (p : (el G)) (q : (el G)) (r : (el G)) (s : (el G))
+    : (Id (el G) (gadd G (gadd G p q) (gneg G (gadd G r s))) (gadd G (gadd G p (gneg G r)) (gadd G q (gneg G s)))) :=
+  (eq_trans (el G) (gadd G (gadd G p q) (gneg G (gadd G r s))) (gadd G (gadd G p q) (gadd G (gneg G r) (gneg G s))) (gadd G (gadd G p (gneg G r)) (gadd G q (gneg G s)))
+    (eq_map (el G) (el G) (t. (gadd G (gadd G p q) t)) (gneg G (gadd G r s)) (gadd G (gneg G r) (gneg G s)) (group_neg_add G r s)) (group_medial G p q (gneg G r) (gneg G s))) ;
+
+Schema sum_remainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (g : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (M : (Fun K E F)) (y : (el (vecs E)))
+    : (Id (el (vecs F)) (remainder K E F (mapSum K E F f g) a (mapSum K E F L M) y) (gadd (vecs F) (remainder K E F f a L y) (remainder K E F g a M y))) :=
+  (eq_trans (el (vecs F)) (remainder K E F (mapSum K E F f g) a (mapSum K E F L M) y) (nsub K F (gadd (vecs F) (nsub K F (f y) (f a)) (nsub K F (g y) (g a))) (gadd (vecs F) (L (nsub K E y a)) (M (nsub K E y a)))) (gadd (vecs F) (remainder K E F f a L y) (remainder K E F g a M y))
+    (eq_map (el (vecs F)) (el (vecs F)) (t. (nsub K F t (gadd (vecs F) (L (nsub K E y a)) (M (nsub K E y a))))) (nsub K F (gadd (vecs F) (f y) (g y)) (gadd (vecs F) (f a) (g a))) (gadd (vecs F) (nsub K F (f y) (f a)) (nsub K F (g y) (g a))) (group_sub_medial (vecs F) (f y) (g y) (f a) (g a)))
+    (group_sub_medial (vecs F) (nsub K F (f y) (f a)) (nsub K F (g y) (g a)) (L (nsub K E y a)) (M (nsub K E y a)))) ;
+
+abbrevFm SumAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (g : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (M : (Fun K E F)) (e : (rel (ring K))) (y : (el (vecs E))) :=
+  (RemainderAt K E F (mapSum K E F f g) a (mapSum K E F L M) e y) ;
+abbrevFm HalfRemainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (e : (rel (ring K))) (y : (el (vecs E))) := (HalfBound K E a e y (norm F (remainder K E F f a L y))) ;
+Schema sum_at (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (g : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (M : (Fun K E F)) (e : (rel (ring K))) (y : (el (vecs E)))
+    (h : (HalfRemainder K E F f a L e y)) (k : (HalfRemainder K E F g a M e y)) : (SumAt K E F f g a L M e y) :=
+  (fle_trans K (norm F (remainder K E F (mapSum K E F f g) a (mapSum K E F L M) y)) (radd (ring K) (norm F (remainder K E F f a L y)) (norm F (remainder K E F g a M y))) (rmul (ring K) e (norm E (nsub K E y a)))
+    (fle_eq K (norm F (gadd (vecs F) (remainder K E F f a L y) (remainder K E F g a M y))) (norm F (remainder K E F (mapSum K E F f g) a (mapSum K E F L M) y))
+      (radd (ring K) (norm F (remainder K E F f a L y)) (norm F (remainder K E F g a M y))) (radd (ring K) (norm F (remainder K E F f a L y)) (norm F (remainder K E F g a M y)))
+      (norm_eq K F (gadd (vecs F) (remainder K E F f a L y) (remainder K E F g a M y)) (remainder K E F (mapSum K E F f g) a (mapSum K E F L M) y)
+        (eq_sym (el (vecs F)) (remainder K E F (mapSum K E F f g) a (mapSum K E F L M) y) (gadd (vecs F) (remainder K E F f a L y) (remainder K E F g a M y)) (sum_remainder K E F f g a L M y)))
+      (refl (radd (ring K) (norm F (remainder K E F f a L y)) (norm F (remainder K E F g a M y)))) (norm_triangle K F (remainder K E F f a L y) (remainder K E F g a M y)))
+    (half_bounds K E a e y (norm F (remainder K E F f a L y)) (norm F (remainder K E F g a M y)) h k)) ;
+
+Schema map_derivative_sum (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (g : (Fun K E F)) (a : (el (vecs E))) (L : (Fun K E F)) (M : (Fun K E F))
+    (h : (IsDerivative K E F f a L)) (k : (IsDerivative K E F g a M)) : (IsDerivative K E F (mapSum K E F f g) a (mapSum K E F L M)) :=
+  (both (IsLinear K E F (mapSum K E F L M)) (SmallRemainder K E F (mapSum K E F f g) a (mapSum K E F L M)) (sum_linear K E F L M (fst h) (fst k))
+    (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. i. (exists_elim (d'. j. (exists_elim (m. l.
+      (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RemainderWithin K E F (mapSum K E F f g) a (mapSum K E F L M) e d))) m
+        (both (flt K (rzero (ring K)) m) (RemainderWithin K E F (mapSum K E F f g) a (mapSum K E F L M) e m) (fst l)
+          (fn (y : (el (vecs E))) => (fn (t : (flt K (norm E (nsub K E y a)) m)) =>
+            (sum_at K E F f g a L M e y (((snd i) y) (flt_le_trans K (norm E (nsub K E y a)) m d t (fst (snd l)))) (((snd j) y) (flt_le_trans K (norm E (nsub K E y a)) m d' t (snd (snd l)))))))))
+      ) (smaller_above K d d' (rzero (ring K)) (fst i) (fst j)))) (((snd k) (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)))) (((snd h) (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)))))) ;
+
+# ---- maps between K^n and K^m ----
+
+abbrevTerm CoordinateMap (K : OrderedField) (n : Nat) (m : Nat) : (LargeType 0) := (Fun K (normedPower K n) (normedPower K m)) ;
+abbrevTerm Coordinates (K : OrderedField) (n : Nat) : (LargeType 0) := (el (vecs (normedPower K n))) ;
+abbrevFm CoordinateDerivative (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (L : (CoordinateMap K n m)) :=
+  (IsDerivative K (normedPower K n) (normedPower K m) f a L) ;
+abbrevTerm coordinateAfter (K : OrderedField) (n : Nat) (m : Nat) (p : Nat) (g : (CoordinateMap K m p)) (f : (CoordinateMap K n m)) : (CoordinateMap K n p) :=
+  (mapAfter K (normedPower K n) (normedPower K m) (normedPower K p) g f) ;
+
+Schema coordinate_derivative_unique (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (L : (CoordinateMap K n m)) (M : (CoordinateMap K n m))
+    (h : (CoordinateDerivative K n m f a L)) (k : (CoordinateDerivative K n m f a M)) (x : (Coordinates K n)) : (Id (Coordinates K m) (L x) (M x)) :=
+  (map_derivative_unique K (normedPower K n) (normedPower K m) f a L M h k x) ;
+
+Schema coordinate_derivative_continuous (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (L : (CoordinateMap K n m))
+    (h : (CoordinateDerivative K n m f a L)) : (NormContinuousAt K (normedPower K n) (normedPower K m) f a) :=
+  (map_derivative_continuous K (normedPower K n) (normedPower K m) f a L h (((linear_bounded K n (normedPower K m)) L) (fst h))) ;
+
+# Each linear map from K^n to K^m is continuous.
+Schema coordinate_linear_continuous (K : OrderedField) (n : Nat) (m : Nat) (L : (CoordinateMap K n m)) (h : (IsLinear K (normedPower K n) (normedPower K m) L)) (a : (Coordinates K n))
+    : (NormContinuousAt K (normedPower K n) (normedPower K m) L a) :=
+  (coordinate_derivative_continuous K n m L a L (map_derivative_linear K (normedPower K n) (normedPower K m) L h a)) ;
+
+Schema coordinate_derivative_chain (K : OrderedField) (n : Nat) (m : Nat) (p : Nat) (g : (CoordinateMap K m p)) (f : (CoordinateMap K n m)) (a : (Coordinates K n))
+    (M : (CoordinateMap K m p)) (L : (CoordinateMap K n m)) (h : (CoordinateDerivative K m p g (f a) M)) (k : (CoordinateDerivative K n m f a L))
+    : (CoordinateDerivative K n p (coordinateAfter K n m p g f) a (coordinateAfter K n m p M L)) :=
+  (map_derivative_chain K (normedPower K n) (normedPower K m) (normedPower K p) g f a M L h k
+    (((linear_bounded K m (normedPower K p)) M) (fst h)) (((linear_bounded K n (normedPower K m)) L) (fst k))) ;

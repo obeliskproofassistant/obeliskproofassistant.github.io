@@ -1,0 +1,133 @@
+# texts/topology/limit.obt
+# Limits of maps between topological spaces, and continuity at a point.
+#
+# How to read the names:
+#   (Near T a P)               P holds on an open set around a: P is a neighbourhood of a
+#   (LimitAlong T S D f a l)   f(x) tends to l as x tends to a in the set D: for each open V around l, f(x) is in V for the x in D near a
+#   (LimitAt T S f a l)        D is the set of the points x /= a, so the value f(a) does not matter
+#   (ContinuousAt T S f a)     D is the set of all points and l = f(a)
+# [WHY] With the set D the rules for constants, pairs and compositions are proved once, for limits and for continuity at a point.
+use "product.obt";
+use "countable.obt";
+
+# ---- neighbourhoods ----
+
+abbrevFm Near (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) := (Inside (pt T) (opens T) P a) ;
+
+Schema near_open (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) (o : (Open T P)) (h : (P a)) : (Near T a P) :=
+  (inside (pt T) (opens T) P a P o h (fn (x : (pt T)) => (fn (k : (P x)) => k))) ;
+
+Schema near_within (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) (Q : (Sets (pt T))) (k : (Within (pt T) P Q)) (h : (Near T a P)) : (Near T a Q) :=
+  (exists_elim (U. i. (inside (pt T) (opens T) Q a U (fst i) (fst (snd i)) (fn (x : (pt T)) => (fn (u : (U x)) => ((k x) (((snd (snd i)) x) u)))))) h) ;
+
+Schema near_meet (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) (Q : (Sets (pt T))) (h : (Near T a P)) (k : (Near T a Q)) : (Near T a (meet (pt T) P Q)) :=
+  (exists_elim (U. i. (exists_elim (V. j.
+    (inside (pt T) (opens T) (meet (pt T) P Q) a (meet (pt T) U V) (open_meet T U V (fst i) (fst j)) (both (U a) (V a) (fst (snd i)) (fst (snd j)))
+      (fn (x : (pt T)) => (fn (m : ((meet (pt T) U V) x)) => (both (P x) (Q x) (((snd (snd i)) x) (fst m)) (((snd (snd j)) x) (snd m))))))) k)) h) ;
+
+Schema near_everywhere (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) (h : (Forall (x : (pt T)) -> (P x))) : (Near T a P) :=
+  (near_open T a P (open_whole T P (x. (h x))) (h a)) ;
+
+# ---- limits ----
+
+# f(x) is in V if x is in D
+abbrevTerm sentInto (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (f : (Map T S)) (V : (Sets (pt S))) : (Sets (pt T)) :=
+  (fn (x : (pt T)) => (Forall (d : (D x)) -> (V (f x)))) ;
+abbrevFm LimitAlong (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (f : (Map T S)) (a : (pt T)) (l : (pt S)) :=
+  (Forall (V : (Sets (pt S))) -> (Forall (o : (Open S V)) -> (Forall (h : (V l)) -> (Near T a (sentInto T S D f V))))) ;
+# the points x /= a
+abbrevTerm away (X : (LargeType 0)) (a : X) : (Sets X) := (fn (x : X) => (Not (Id X x a))) ;
+abbrevFm LimitAt (T : TopSpace) (S : TopSpace) (f : (Map T S)) (a : (pt T)) (l : (pt S)) := (LimitAlong T S (away (pt T) a) f a l) ;
+abbrevFm ContinuousAt (T : TopSpace) (S : TopSpace) (f : (Map T S)) (a : (pt T)) := (LimitAlong T S (wholeSet (pt T)) f a (f a)) ;
+
+Schema limit_constant (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (a : (pt T)) (l : (pt S)) : (LimitAlong T S D (fn (x : (pt T)) => l) a l) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) => (fn (h : (V l)) =>
+    (near_everywhere T a (sentInto T S D (fn (x : (pt T)) => l) V) (fn (x : (pt T)) => (fn (d : (D x)) => h)))))) ;
+
+Schema limit_identity (T : TopSpace) (D : (Sets (pt T))) (a : (pt T)) : (LimitAlong T T D (identity T) a a) :=
+  (fn (V : (Sets (pt T))) => (fn (o : (Open T V)) => (fn (h : (V a)) =>
+    (near_within T a V (sentInto T T D (identity T) V) (fn (x : (pt T)) => (fn (v : (V x)) => (fn (d : (D x)) => v))) (near_open T a V o h))))) ;
+
+# only the values on D matter
+Schema limit_same (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (f : (Map T S)) (g : (Map T S)) (a : (pt T)) (l : (pt S))
+    (e(x : (pt T)) (d : (D x)) : (Id (pt S) (f x) (g x))) (h : (LimitAlong T S D f a l)) : (LimitAlong T S D g a l) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) => (fn (v : (V l)) =>
+    (near_within T a (sentInto T S D f V) (sentInto T S D g V)
+      (fn (x : (pt T)) => (fn (k : ((sentInto T S D f V) x)) => (fn (d : (D x)) => (transport (pt S) (y. (V y)) (f x) (g x) (e x d) (k d)))))
+      (((h V) o) v))))) ;
+
+# a limit along D is one along every subset of D
+Schema limit_subset (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (D' : (Sets (pt T))) (f : (Map T S)) (a : (pt T)) (l : (pt S))
+    (k : (Within (pt T) D' D)) (h : (LimitAlong T S D f a l)) : (LimitAlong T S D' f a l) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) => (fn (v : (V l)) =>
+    (near_within T a (sentInto T S D f V) (sentInto T S D' f V)
+      (fn (x : (pt T)) => (fn (m : ((sentInto T S D f V) x)) => (fn (d : (D' x)) => (m ((k x) d))))) (((h V) o) v))))) ;
+
+# If f(x) tends to l and g is continuous at l, then g(f(x)) tends to g(l).
+Schema limit_compose (T : TopSpace) (S : TopSpace) (R : TopSpace) (D : (Sets (pt T))) (g : (Map S R)) (f : (Map T S)) (a : (pt T)) (l : (pt S))
+    (c : (ContinuousAt S R g l)) (h : (LimitAlong T S D f a l)) : (LimitAlong T R D (compose T S R g f) a (g l)) :=
+  (fn (V : (Sets (pt R))) => (fn (o : (Open R V)) => (fn (v : (V (g l))) =>
+    (exists_elim (U. i.
+      (near_within T a (sentInto T S D f U) (sentInto T R D (compose T S R g f) V)
+        (fn (x : (pt T)) => (fn (m : ((sentInto T S D f U) x)) => (fn (d : (D x)) => ((((snd (snd i)) (f x)) (m d)) (refl (f x))))))
+        (((h U) (fst i)) (fst (snd i))))) (((c V) o) v))))) ;
+
+# the limits of the two components of a map into a product
+Schema limit_pairing (T : TopSpace) (S : TopSpace) (R : TopSpace) (D : (Sets (pt T))) (f : (Map T S)) (g : (Map T R)) (a : (pt T)) (l : (pt S)) (m : (pt R))
+    (h : (LimitAlong T S D f a l)) (k : (LimitAlong T R D g a m)) : (LimitAlong T (product S R) D (pairing T S R f g) a (pairOf S R l m)) :=
+  (fn (W : (Sets (Pairs S R))) => (fn (o : ((productOpens S R) W)) => (fn (w : (W (pairOf S R l m))) =>
+    (exists_elim (U. i. (exists_elim (V. j.
+      (near_within T a (meet (pt T) (sentInto T S D f U) (sentInto T R D g V)) (sentInto T (product S R) D (pairing T S R f g) W)
+        (fn (x : (pt T)) => (fn (n : ((meet (pt T) (sentInto T S D f U) (sentInto T R D g V)) x)) => (fn (d : (D x)) =>
+          (((snd (snd j)) (pairOf S R (f x) (g x))) (both (U (f x)) (V (g x)) ((fst n) d) ((snd n) d))))))
+        (near_meet T a (sentInto T S D f U) (sentInto T R D g V)
+          (((h U) (fst (fst j))) (fst (fst (snd j)))) (((k V) (snd (fst j))) (snd (fst (snd j))))))) i))
+      ((o (pairOf S R l m)) w))))) ;
+
+# ---- uniqueness ----
+
+# each open set around a has a point of D
+abbrevFm Adherent (T : TopSpace) (D : (Sets (pt T))) (a : (pt T)) :=
+  (Forall (P : (Sets (pt T))) -> (Forall (h : (Near T a P)) -> (Exists (x : (pt T)) * (Both (D x) (P x))))) ;
+
+# In a Hausdorff space two limits are equal. That a is a point of adherence of D is needed: else every l is a limit.
+Schema limit_unique (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (f : (Map T S)) (a : (pt T)) (l : (pt S)) (m : (pt S))
+    (hS : (Hausdorff S)) (dec : (Decidable (pt S))) (ad : (Adherent T D a)) (h : (LimitAlong T S D f a l)) (k : (LimitAlong T S D f a m)) : (Id (pt S) l m) :=
+  (or_elim (Id (pt S) l m) (Not (Id (pt S) l m)) (Id (pt S) l m) (e. e)
+    (n. (false_elim (Id (pt S) l m) (exists_elim (U. i. (exists_elim (V. j. (exists_elim (x. d.
+      ((((snd (snd j)) (f x)) ((fst (snd d)) (fst d))) ((snd (snd d)) (fst d))))
+      ((ad (meet (pt T) (sentInto T S D f U) (sentInto T S D f V)))
+        (near_meet T a (sentInto T S D f U) (sentInto T S D f V)
+          (((h U) (fst (fst j))) (fst (fst (snd j)))) (((k V) (snd (fst j))) (snd (fst (snd j)))))))) i)) (((hS l) m) n))))
+    ((dec l) m)) ;
+
+# ---- continuity at a point ----
+
+# A map is continuous if and only if it is continuous at every point.
+Schema continuous_at_points (T : TopSpace) (S : TopSpace) (f : (Map T S)) (c : (Continuous T S f)) (a : (pt T)) : (ContinuousAt T S f a) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) => (fn (v : (V (f a))) =>
+    (near_within T a (preimage T S f V) (sentInto T S (wholeSet (pt T)) f V)
+      (fn (x : (pt T)) => (fn (m : (V (f x))) => (fn (d : ((wholeSet (pt T)) x)) => m))) (near_open T a (preimage T S f V) ((c V) o) v))))) ;
+
+Schema continuous_from_points (T : TopSpace) (S : TopSpace) (f : (Map T S)) (c(a : (pt T)) : (ContinuousAt T S f a)) : (Continuous T S f) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) =>
+    (open_local T (preimage T S f V) (a. v.
+      (near_within T a (sentInto T S (wholeSet (pt T)) f V) (preimage T S f V)
+        (fn (x : (pt T)) => (fn (m : ((sentInto T S (wholeSet (pt T)) f V) x)) => (m (refl x)))) ((((c a) V) o) v)))))) ;
+
+# f is continuous at a if and only if f(x) tends to f(a) as x tends to a with x /= a. The converse decides whether x = a.
+Schema continuous_at_limit (T : TopSpace) (S : TopSpace) (f : (Map T S)) (a : (pt T)) (c : (ContinuousAt T S f a)) : (LimitAt T S f a (f a)) :=
+  (limit_subset T S (wholeSet (pt T)) (away (pt T) a) f a (f a) (fn (x : (pt T)) => (fn (n : ((away (pt T) a) x)) => (refl x))) c) ;
+
+Schema continuous_at_from_limit (T : TopSpace) (S : TopSpace) (f : (Map T S)) (a : (pt T)) (dec : (Decidable (pt T))) (h : (LimitAt T S f a (f a)))
+    : (ContinuousAt T S f a) :=
+  (fn (V : (Sets (pt S))) => (fn (o : (Open S V)) => (fn (v : (V (f a))) =>
+    (near_within T a (sentInto T S (away (pt T) a) f V) (sentInto T S (wholeSet (pt T)) f V)
+      (fn (x : (pt T)) => (fn (m : ((sentInto T S (away (pt T) a) f V) x)) => (fn (d : ((wholeSet (pt T)) x)) =>
+        (or_elim (Id (pt T) x a) (Not (Id (pt T) x a)) (V (f x))
+          (e. (transport (pt T) (z. (V (f z))) a x (eq_sym (pt T) x a e) v)) (n. (m n)) ((dec x) a)))))
+      (((h V) o) v))))) ;
+
+Schema continuous_at_compose (T : TopSpace) (S : TopSpace) (R : TopSpace) (g : (Map S R)) (f : (Map T S)) (a : (pt T))
+    (cg : (ContinuousAt S R g (f a))) (cf : (ContinuousAt T S f a)) : (ContinuousAt T R (compose T S R g f) a) :=
+  (limit_compose T S R (wholeSet (pt T)) g f a (f a) cg cf) ;

@@ -1,0 +1,82 @@
+# texts/functional_analysis/bounded_form.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Proposition
+# 7.4.2 (Babuska, Lax and Milgram): a bounded sesquilinear form B on a Hilbert space E is B(x, y) = <T x, y> for exactly one
+# operator T, which is linear and bounded, and T and B have the same bounds, so |T| = |B|.
+#
+# [WHY] The pointwise statement comes first: for each x there is exactly one vector z with B(x, y) = <z, y> for all y
+# (form_vector); it follows from the theorem of Frechet and Riesz and needs no choice. To make a function T of these vectors,
+# form_operator has UniqueChoice as a parameter. What holds for every T with B(x, y) = <T x, y> (linear, the bounds, only one
+# such T) needs neither completeness nor choice.
+# - The notes have two spaces H1 and H2; here both are E.
+# - "Bounded by c" is |B(x, y)|^2 <= c |x|^2 |y|^2 and |T x|^2 <= c |x|^2 with c >= 0; so c is the square of the bound in the
+#   notes. |T| = |B| says that the two have the same bounds (operator_bound, form_bound).
+# - "Only one T" means equal values, T x = T' x for all x.
+# How to read the other parameters: see limits.obt.
+use "riesz_theorem.obt";
+use "closed_subspace.obt";
+
+# Definition 7.4.1: linear in the second and conjugate linear in the first argument
+abbrevFm IsSesquilinear (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) :=
+  (And (l : (AdditiveLeft (vectors E) (Cx E) B)) * (And (r : (AdditiveRight (vectors E) (Cx E) B)) *
+    (And (sl : (ScalesLeft (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) B)) *
+      (ScalesRight (vectors E) (Cx E) (scale_of E) (RingMul (cf_ring (field_of E))) B)))) ;
+abbrevFm FormBoundedBy (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) :=
+  (Both (le E (gzero (Rx E)) c) (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (le E (csq E ((B x) y)) (rtimes E (rtimes E c (nsq E x)) (nsq E y)))))) ;
+abbrevFm OperatorBoundedBy (E : InnerProductSpace) (T : (Operator E)) (c : (el (Rx E))) :=
+  (Both (le E (gzero (Rx E)) c) (Forall (x : (Vector E)) -> (le E (nsq E (T x)) (rtimes E c (nsq E x))))) ;
+# B(x, y) = <T x, y> for all x and y
+abbrevFm FormOf (E : InnerProductSpace) (T : (Operator E)) (B : (Form (vectors E) (Cx E))) :=
+  (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (Id (el (Cx E)) (ip E (T x) y) ((B x) y)))) ;
+
+# ---- one vector at a time ----
+
+# y -> B(x, y) is a linear functional, bounded by c |x|^2
+Schema form_functional (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (x : (Vector E))
+    : (IsFunctional E (B x)) :=
+  (pair (a. (Forall (c : (el (Cx E))) -> (Forall (y : (Vector E)) -> (Id (el (Cx E)) ((B x) (smul E c y)) (ctimes E c ((B x) y))))))
+    ((fst (snd s)) x) (fn (c : (el (Cx E))) => (fn (y : (Vector E)) => ((((snd (snd (snd s))) c) x) y)))) ;
+
+Schema form_functional_bound (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (b : (FormBoundedBy E B c)) (x : (Vector E))
+    : (BoundedBy E (B x) (rtimes E c (nsq E x))) :=
+  (both (le E (gzero (Rx E)) (rtimes E c (nsq E x))) (Forall (y : (Vector E)) -> (le E (csq E ((B x) y)) (rtimes E (rtimes E c (nsq E x)) (nsq E y)))) (fmul_nonneg (RealField E) c (nsq E x) (fst b) (snd ((snd (space_laws E)) x))) ((snd b) x)) ;
+
+# for each x exactly one z with B(x, y) = <z, y> for all y
+Schema form_vector (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (c : (el (Rx E))) (b : (FormBoundedBy E B c)) (x : (Vector E))
+    : (Exists (z : (Vector E)) * (OnlyOne E (y. (RepresentedBy E (B x) y)) z)) :=
+  (riesz_theorem E h em (B x) (form_functional E B s x) (rtimes E c (nsq E x)) (form_functional_bound E B c b x)) ;
+
+# ---- the operator ----
+
+# there is at most one T
+Schema form_operator_unique (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (T : (Operator E)) (r : (FormOf E T B)) (T' : (Operator E)) (r' : (FormOf E T' B)) (x : (Vector E))
+    : (Id (Vector E) (T x) (T' x)) :=
+  (riesz_unique (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (B x) (T x) (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E (T x) y) ((B x) y) ((r x) y))) (T' x) (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E (T' x) y) ((B x) y) ((r' x) y)))) ;
+
+# and it is linear
+Schema form_operator_linear (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (T : (Operator E)) (r : (FormOf E T B))
+    : (IsLinear E T) :=
+  (pair (a. (Homogeneous (vectors E) (Cx E) (scale_of E) T))
+    (represented_additive (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) B (fst s) T r)
+    (represented_homogeneous (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) B (fst (snd (snd s))) T r)) ;
+
+# every bound of T is one of B, and every bound of B is one of T: |T| = |B|
+Schema form_bound (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (T : (Operator E)) (r : (FormOf E T B)) (c : (el (Rx E))) (b : (OperatorBoundedBy E T c))
+    : (FormBoundedBy E B c) :=
+  (both (le E (gzero (Rx E)) c) (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (le E (csq E ((B x) y)) (rtimes E (rtimes E c (nsq E x)) (nsq E y))))) (fst b) (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fle_trans (RealField E) (csq E ((B x) y)) (rtimes E (nsq E (T x)) (nsq E y)) (rtimes E (rtimes E c (nsq E x)) (nsq E y))
+    (fle_eq (RealField E) (csq E (ip E (T x) y)) (csq E ((B x) y)) (rtimes E (nsq E (T x)) (nsq E y)) (rtimes E (nsq E (T x)) (nsq E y)) (eq_map (el (Cx E)) (el (Rx E)) (u. (csq E u)) (ip E (T x) y) ((B x) y) ((r x) y)) (refl (rtimes E (nsq E (T x)) (nsq E y))) (cauchy_schwarz E (T x) y))
+    (fmul_le_both (RealField E) (nsq E (T x)) (rtimes E c (nsq E x)) (nsq E y) (nsq E y) (snd ((snd (space_laws E)) (T x))) ((snd b) x) (snd ((snd (space_laws E)) y)) (fle_refl (RealField E) (nsq E y))))))) ;
+
+Schema operator_bound (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (T : (Operator E)) (r : (FormOf E T B)) (c : (el (Rx E))) (b : (FormBoundedBy E B c))
+    : (OperatorBoundedBy E T c) :=
+  (both (le E (gzero (Rx E)) c) (Forall (x : (Vector E)) -> (le E (nsq E (T x)) (rtimes E c (nsq E x)))) (fst b) (fn (x : (Vector E)) => (represented_norm E (B x) (T x) (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E (T x) y) ((B x) y) ((r x) y))) (rtimes E c (nsq E x)) (form_functional_bound E B c b x)))) ;
+
+# T is linear, bounded by c, and gives B
+abbrevFm OperatorOf (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (T : (Operator E)) :=
+  (Both (FormOf E T B) (Both (IsLinear E T) (OperatorBoundedBy E T c))) ;
+
+# Proposition 7.4.2
+Schema form_operator (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (uc : (UniqueChoice (Vector E) (Vector E))) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (c : (el (Rx E))) (b : (FormBoundedBy E B c))
+    : (Exists (T : (Operator E)) * (OperatorOf E B c T)) :=
+  (exists_elim (T. a. ((fn (r : (FormOf E T B)) => (exists_intro (T. (OperatorOf E B c T)) T (both (FormOf E T B) (Both (IsLinear E T) (OperatorBoundedBy E T c)) r (both (IsLinear E T) (OperatorBoundedBy E T c) (form_operator_linear E B s T r) (operator_bound E B T r c b)))))
+      (fn (x : (Vector E)) => (fn (y : (Vector E)) => (eq_sym (el (Cx E)) ((B x) y) (ip E (T x) y) ((a x) y)))))) 
+    ((uc (fn (x : (Vector E)) => (fn (z : (Vector E)) => (RepresentedBy E (B x) z)))) (fn (x : (Vector E)) => (form_vector E h em B s c b x)))) ;

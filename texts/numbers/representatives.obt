@@ -1,0 +1,113 @@
+# texts/numbers/representatives.obt
+# Laws of operations on chosen representatives.
+# [WHY] An integer is a class of pairs of natural numbers, a rational number a class of fractions. MKTD3 has no quotient types,
+# so a type C is taken with one element for each class: (val x) is the representative of x in D, and (mk d) the element of C for d.
+# An operation of C computes on the representatives and gives the element for the result. Here its laws are proved once from laws
+# on D that hold up to the equivalence E only. integers.obt and rationals.obt apply this.
+use "../common/equality.obt";
+use "../common/logic.obt";
+
+abbrevFm SymmetricRelation (D : type) (E(d : D) (e : D) : prop) := (Forall (d : D) -> (Forall (e : D) -> (Forall (h : (E d e)) -> (E e d)))) ;
+abbrevFm TransitiveRelation (D : type) (E(d : D) (e : D) : prop) :=
+  (Forall (d : D) -> (Forall (e : D) -> (Forall (f : D) -> (Forall (h : (E d e)) -> (Forall (k : (E e f)) -> (E d f)))))) ;
+
+# E is an equivalence, (mk d) is an element with a representative equivalent to d, and only one element has such a representative
+abbrevFm Representatives (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) :=
+  (Both (Both (SymmetricRelation D E) (TransitiveRelation D E))
+    (Both (Forall (d : D) -> (E (val (mk d)) d)) (Forall (x : C) -> (Forall (y : C) -> (Forall (h : (E (val x) (val y))) -> (Id C x y)))))) ;
+
+# the operation of D is commutative, and equivalent arguments give equivalent values
+abbrevFm Congruent (D : type) (E(d : D) (e : D) : prop) (op(d : D) (e : D) : D) :=
+  (Both (Forall (d : D) -> (Forall (e : D) -> (E (op d e) (op e d))))
+    (Forall (d : D) -> (Forall (d' : D) -> (Forall (e : D) -> (Forall (h : (E d d')) -> (E (op d e) (op d' e))))))) ;
+
+# the operation of D is associative up to E
+abbrevFm AssociativeUpTo (D : type) (E(d : D) (e : D) : prop) (op(d : D) (e : D) : D) :=
+  (Forall (d : D) -> (Forall (e : D) -> (Forall (f : D) -> (E (op (op d e) f) (op d (op e f)))))) ;
+
+# add and mul respect the equivalence, and d (e + f) is d e + d f up to E
+abbrevFm DistributiveUpTo (D : type) (E(d : D) (e : D) : prop) (add(d : D) (e : D) : D) (mul(d : D) (e : D) : D) :=
+  (Both (Both (Congruent D E add) (Congruent D E mul))
+    (Forall (d : D) -> (Forall (e : D) -> (Forall (f : D) -> (E (mul d (add e f)) (add (mul d e) (mul d f))))))) ;
+
+# the operation on C
+abbrevTerm lifted (D : type) (C : type) (val(x : C) : D) (mk(d : D) : C) (op(d : D) (e : D) : D) (x : C) (y : C) : C := (mk (op (val x) (val y))) ;
+
+# equivalent d and e give the same element
+Schema rep_mk_eq (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (d : D) (e : D) (h : (E d e))
+    : (Id C (mk d) (mk e)) :=
+  ((((snd (snd r)) (mk d)) (mk e))
+    ((((((snd (fst r)) (val (mk d))) d) (val (mk e))) ((fst (snd r)) d)) ((((((snd (fst r)) d) e) (val (mk e))) h) ((((fst (fst r)) (val (mk e))) e) ((fst (snd r)) e))))) ;
+
+# x is the element for its representative
+Schema rep_mk_val (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (x : C)
+    : (Id C (mk (val x)) x) :=
+  ((((snd (snd r)) (mk (val x))) x) ((fst (snd r)) (val x))) ;
+
+# the operation on C is commutative
+Schema rep_lifted_comm (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (op(d : D) (e : D) : D) (c : (Congruent D E op)) (x : C) (y : C)
+    : (Id C (lifted D C val mk op x y) (lifted D C val mk op y x)) :=
+  (rep_mk_eq D E C val mk r (op (val x) (val y)) (op (val y) (val x)) (((fst c) (val x)) (val y))) ;
+
+# on the left, d may stand for the representative of (mk d)
+Schema rep_lifted_left (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (op(d : D) (e : D) : D) (c : (Congruent D E op)) (d : D) (y : C)
+    : (Id C (lifted D C val mk op (mk d) y) (mk (op d (val y)))) :=
+  (rep_mk_eq D E C val mk r (op (val (mk d)) (val y)) (op d (val y)) (((((snd c) (val (mk d))) d) (val y)) ((fst (snd r)) d))) ;
+
+# the same on the right
+Schema rep_lifted_right (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (op(d : D) (e : D) : D) (c : (Congruent D E op)) (x : C) (d : D)
+    : (Id C (lifted D C val mk op x (mk d)) (mk (op (val x) d))) :=
+  (eq_trans C (lifted D C val mk op x (mk d)) (lifted D C val mk op (mk d) x) (mk (op (val x) d))
+    (rep_lifted_comm D E C val mk r op c x (mk d))
+    (eq_trans C (lifted D C val mk op (mk d) x) (mk (op d (val x))) (mk (op (val x) d))
+      (rep_lifted_left D E C val mk r op c d x)
+      (rep_mk_eq D E C val mk r (op d (val x)) (op (val x) d) (((fst c) d) (val x))))) ;
+
+# (mk d) and (mk e) give the element for (op d e)
+Schema rep_lifted_both (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (op(d : D) (e : D) : D) (c : (Congruent D E op)) (d : D) (e : D)
+    : (Id C (lifted D C val mk op (mk d) (mk e)) (mk (op d e))) :=
+  (eq_trans C (lifted D C val mk op (mk d) (mk e)) (mk (op d (val (mk e)))) (mk (op d e))
+    (rep_lifted_left D E C val mk r op c d (mk e))
+    (rep_mk_eq D E C val mk r (op d (val (mk e))) (op d e)
+      ((((((snd (fst r)) (op d (val (mk e)))) (op (val (mk e)) d)) (op d e)) (((fst c) d) (val (mk e)))) ((((((snd (fst r)) (op (val (mk e)) d)) (op e d)) (op d e)) (((((snd c) (val (mk e))) e) d) ((fst (snd r)) e))) (((fst c) e) d))))) ;
+
+# the operation on C is associative if that of D is
+Schema rep_lifted_assoc (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (op(d : D) (e : D) : D) (c : (Congruent D E op)) (assoc : (AssociativeUpTo D E op))
+    (x : C) (y : C) (z : C)
+    : (Id C (lifted D C val mk op (lifted D C val mk op x y) z) (lifted D C val mk op x (lifted D C val mk op y z))) :=
+  (eq_trans C (lifted D C val mk op (lifted D C val mk op x y) z) (mk (op (op (val x) (val y)) (val z))) (lifted D C val mk op x (lifted D C val mk op y z))
+    (rep_lifted_left D E C val mk r op c (op (val x) (val y)) z)
+    (eq_trans C (mk (op (op (val x) (val y)) (val z))) (mk (op (val x) (op (val y) (val z)))) (lifted D C val mk op x (lifted D C val mk op y z))
+      (rep_mk_eq D E C val mk r (op (op (val x) (val y)) (val z)) (op (val x) (op (val y) (val z))) (((assoc (val x)) (val y)) (val z)))
+      (eq_sym C (lifted D C val mk op x (lifted D C val mk op y z)) (mk (op (val x) (op (val y) (val z)))) (rep_lifted_right D E C val mk r op c x (op (val y) (val z)))))) ;
+
+# (mk u) is a unit if u is one
+Schema rep_lifted_unit (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (op(d : D) (e : D) : D) (c : (Congruent D E op)) (u : D) (unit(d : D) : (E (op u d) d)) (x : C)
+    : (Id C (lifted D C val mk op (mk u) x) x) :=
+  (eq_trans C (lifted D C val mk op (mk u) x) (mk (op u (val x))) x
+    (rep_lifted_left D E C val mk r op c u x)
+    (eq_trans C (mk (op u (val x))) (mk (val x)) x
+      (rep_mk_eq D E C val mk r (op u (val x)) (val x) (unit (val x)))
+      (rep_mk_val D E C val mk r x))) ;
+
+# (mk (neg (val x))) is the inverse of x if (neg d) is that of d
+Schema rep_lifted_inverse (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (op(d : D) (e : D) : D) (c : (Congruent D E op)) (u : D) (neg(d : D) : D) (inverse(d : D) : (E (op (neg d) d) u)) (x : C)
+    : (Id C (lifted D C val mk op (mk (neg (val x))) x) (mk u)) :=
+  (eq_trans C (lifted D C val mk op (mk (neg (val x))) x) (mk (op (neg (val x)) (val x))) (mk u)
+    (rep_lifted_left D E C val mk r op c (neg (val x)) x)
+    (rep_mk_eq D E C val mk r (op (neg (val x)) (val x)) u (inverse (val x)))) ;
+
+# x (y + z) = x y + x z for the operations on C
+abbrevFm LiftedDistributive (D : type) (C : type) (val(x : C) : D) (mk(d : D) : C) (add(d : D) (e : D) : D) (mul(d : D) (e : D) : D) (x : C) (y : C) (z : C) :=
+  (Id C (lifted D C val mk mul x (lifted D C val mk add y z)) (lifted D C val mk add (lifted D C val mk mul x y) (lifted D C val mk mul x z))) ;
+
+# the operations on C are distributive if those of D are
+Schema rep_lifted_distrib (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) (r : (Representatives D E C val mk)) (add(d : D) (e : D) : D) (mul(d : D) (e : D) : D)
+    (h : (DistributiveUpTo D E add mul)) (x : C) (y : C) (z : C)
+    : (LiftedDistributive D C val mk add mul x y z) :=
+  (eq_trans C (lifted D C val mk mul x (lifted D C val mk add y z)) (mk (mul (val x) (add (val y) (val z)))) (lifted D C val mk add (lifted D C val mk mul x y) (lifted D C val mk mul x z))
+    (rep_lifted_right D E C val mk r mul (snd (fst h)) x (add (val y) (val z)))
+    (eq_trans C (mk (mul (val x) (add (val y) (val z)))) (mk (add (mul (val x) (val y)) (mul (val x) (val z)))) (lifted D C val mk add (lifted D C val mk mul x y) (lifted D C val mk mul x z))
+      (rep_mk_eq D E C val mk r (mul (val x) (add (val y) (val z))) (add (mul (val x) (val y)) (mul (val x) (val z))) ((((snd h) (val x)) (val y)) (val z)))
+      (eq_sym C (lifted D C val mk add (lifted D C val mk mul x y) (lifted D C val mk mul x z)) (mk (add (mul (val x) (val y)) (mul (val x) (val z))))
+        (rep_lifted_both D E C val mk r add (fst (fst h)) (mul (val x) (val y)) (mul (val x) (val z)))))) ;

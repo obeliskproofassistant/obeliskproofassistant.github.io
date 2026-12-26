@@ -1,0 +1,86 @@
+# texts/numbers/division.obt
+# Division of natural numbers with remainder: the quotient and the remainder, and that they are the only ones.
+# [WHY] The quotient is data and not only a statement with Exists, because rational_codes.obt computes with it; (Divided r k) is the type
+# of a quotient and a remainder together with the proof that they are right.
+use "naturals.obt";
+
+# r = u + a (k + 1) and u + j = k: a is the quotient of r by k + 1, u the remainder
+abbrevFm Division (r : Nat) (k : Nat) (a : Nat) (u : Nat) (j : Nat) :=
+  (Both (Id Nat r (plus u (times a (succ k)))) (Id Nat (plus u j) k)) ;
+abbrevType Divided (r : Nat) (k : Nat) := (Sigma (a : Nat) * (Sigma (u : Nat) * (Sigma (j : Nat) * (Division r k a u j)))) ;
+abbrevTerm divided (r : Nat) (k : Nat) (a : Nat) (u : Nat) (j : Nat) (d : (Division r k a u j)) : (Divided r k) :=
+  (pair (a. (Sigma (u : Nat) * (Sigma (j : Nat) * (Division r k a u j)))) a
+    (pair (u. (Sigma (j : Nat) * (Division r k a u j))) u (pair (j. (Division r k a u j)) j d))) ;
+
+# the division of r + 1, from that of r: the remainder grows by 1, or the quotient does
+Schema division_next (r : Nat) (k : Nat) (a : Nat) (u : Nat) (j : Nat) (d : (Division r k a u j))
+    : (Divided (succ r) k) :=
+  ((nat_rec (i. (Pi (d : (Division r k a u i)) -> (Divided (succ r) k)))
+    (fn (d : (Division r k a u 0)) => (divided (succ r) k (succ a) 0 k
+      (both (Id Nat (succ r) (times (succ a) (succ k))) (Id Nat k k)
+        (eq_map Nat Nat (u. (succ u)) r (plus k (times a (succ k))) (eq_trans Nat r (plus u (times a (succ k))) (plus k (times a (succ k)))
+          (fst d)
+          (eq_trans Nat (plus u (times a (succ k))) (plus (plus u 0) (times a (succ k))) (plus k (times a (succ k)))
+            (eq_map Nat Nat (u. (plus u (times a (succ k)))) u (plus u 0) (eq_sym Nat (plus u 0) u (plus_zero u)))
+            (eq_map Nat Nat (u. (plus u (times a (succ k)))) (plus u 0) k (snd d)))))
+        (refl k))))
+    (i. h. (fn (d : (Division r k a u (succ i))) => (divided (succ r) k a (succ u) i
+      (both (Id Nat (succ r) (succ (plus u (times a (succ k))))) (Id Nat (plus (succ u) i) k)
+        (eq_map Nat Nat (u. (succ u)) r (plus u (times a (succ k))) (fst d))
+        (eq_trans Nat (plus (succ u) i) (plus u (succ i)) k
+          (eq_sym Nat (plus u (succ i)) (plus (succ u) i) (plus_succ u i))
+          (snd d))))))
+    j) d) ;
+
+# every r has a division by k + 1
+Schema divide (r : Nat) (k : Nat)
+    : (Divided r k) :=
+  (nat_rec (i. (Divided i k))
+    (divided 0 k 0 0 k (both (Id Nat 0 0) (Id Nat k k) (refl 0) (refl k)))
+    (i. h. (division_next i k (fst h) (fst (snd h)) (fst (snd (snd h))) (snd (snd (snd h)))))
+    r) ;
+
+# ---- uniqueness ----
+
+# u is not u + (x + 1) + w
+Schema not_beyond (u : Nat) (x : Nat) (w : Nat) (e : (Id Nat u (plus (plus u (succ x)) w)))
+    : False :=
+  ((succ_not_zero (plus x w)) (eq_sym Nat 0 (plus (succ x) w) (plus_cancel u 0 (plus (succ x) w)
+    (eq_trans Nat (plus u 0) u (plus u (plus (succ x) w))
+      (plus_zero u)
+      (eq_trans Nat u (plus (plus u (succ x)) w) (plus u (plus (succ x) w))
+        e
+        (plus_assoc u (succ x) w)))))) ;
+
+# u < K is not (b + 1) K + v
+Schema quotient_too_large (K : Nat) (b : Nat) (u : Nat) (v : Nat) (x : Nat) (e : (Id Nat u (plus (plus K (times b K)) v))) (f : (Id Nat (plus u (succ x)) K))
+    : False :=
+  (not_beyond u x (plus (times b K) v)
+    (eq_trans Nat u (plus (plus K (times b K)) v) (plus (plus u (succ x)) (plus (times b K) v))
+    e
+    (eq_trans Nat (plus (plus K (times b K)) v) (plus K (plus (times b K) v)) (plus (plus u (succ x)) (plus (times b K) v))
+      (plus_assoc K (times b K) v)
+      (eq_map Nat Nat (u. (plus u (plus (times b K) v))) K (plus u (succ x)) (eq_sym Nat (plus u (succ x)) K f))))) ;
+
+Schema next_quotients (a : Nat) (b : Nat) (u : Nat) (v : Nat) (h : (Both (Id Nat a b) (Id Nat u v)))
+    : (Both (Id Nat (succ a) (succ b)) (Id Nat u v)) :=
+  (both (Id Nat (succ a) (succ b)) (Id Nat u v) (eq_map Nat Nat (u. (succ u)) a b (fst h)) (snd h)) ;
+
+# a K + u = b K + v with u, v < K gives a = b and u = v
+Schema division_unique (K : Nat) (u : Nat) (v : Nat) (x : Nat) (y : Nat) (f : (Id Nat (plus u (succ x)) K)) (g : (Id Nat (plus v (succ y)) K)) (a : Nat)
+    : (Forall (b : Nat) -> (Forall (e : (Id Nat (plus (times a K) u) (plus (times b K) v))) -> (Both (Id Nat a b) (Id Nat u v)))) :=
+  (nat_rec (a. (Forall (b : Nat) -> (Forall (e : (Id Nat (plus (times a K) u) (plus (times b K) v))) -> (Both (Id Nat a b) (Id Nat u v)))))
+    (fn (b : Nat) => (nat_rec (b. (Forall (e : (Id Nat (plus (times 0 K) u) (plus (times b K) v))) -> (Both (Id Nat 0 b) (Id Nat u v))))
+      (fn (e : (Id Nat (plus (times 0 K) u) (plus (times 0 K) v))) => (both (Id Nat 0 0) (Id Nat u v) (refl 0) e))
+      (b. h. (fn (e : (Id Nat (plus (times 0 K) u) (plus (times (succ b) K) v))) => (false_elim (Both (Id Nat 0 (succ b)) (Id Nat u v)) (quotient_too_large K b u v x e f))))
+      b))
+    (a. h. (fn (b : Nat) => (nat_rec (b. (Forall (e : (Id Nat (plus (times (succ a) K) u) (plus (times b K) v))) -> (Both (Id Nat (succ a) b) (Id Nat u v))))
+      (fn (e : (Id Nat (plus (times (succ a) K) u) (plus (times 0 K) v))) => (false_elim (Both (Id Nat (succ a) 0) (Id Nat u v)) (quotient_too_large K a v u y (eq_sym Nat (plus (times (succ a) K) u) v e) g)))
+      (b. i. (fn (e : (Id Nat (plus (times (succ a) K) u) (plus (times (succ b) K) v))) => (next_quotients a b u v ((h b) (plus_cancel K (plus (times a K) u) (plus (times b K) v)
+        (eq_trans Nat (plus K (plus (times a K) u)) (plus (plus K (times a K)) u) (plus K (plus (times b K) v))
+          (eq_sym Nat (plus (plus K (times a K)) u) (plus K (plus (times a K) u)) (plus_assoc K (times a K) u))
+          (eq_trans Nat (plus (plus K (times a K)) u) (plus (plus K (times b K)) v) (plus K (plus (times b K) v))
+            e
+            (plus_assoc K (times b K) v))))))))
+      b)))
+    a) ;

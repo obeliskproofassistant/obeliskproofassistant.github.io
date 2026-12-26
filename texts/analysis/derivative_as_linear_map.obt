@@ -1,0 +1,89 @@
+# texts/analysis/derivative_as_linear_map.obt
+# For a function f : K -> K the two notions of derivative agree: c is the derivative of f at a (HasDerivative, equivalent to the limit
+# of the difference quotient, derivative.obt) exactly if the linear map h |-> h c is (IsDerivative, differentiable_map.obt).
+use "differentiable_map.obt";
+use "derivative.obt";
+
+abbrevTerm multipleOf (K : OrderedField) (c : (rel (ring K))) : (Fun K (fieldNormed K) (fieldNormed K)) := (fn (h : (rel (ring K))) => (rmul (ring K) h c)) ;
+abbrevFm FieldDerivative (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (L : (FieldMap K)) := (IsDerivative K (fieldNormed K) (fieldNormed K) f a L) ;
+
+Schema multiple_linear (K : OrderedField) (c : (rel (ring K))) : (IsLinear K (fieldNormed K) (fieldNormed K) (multipleOf K c)) :=
+  (both (Forall (x : (rel (ring K))) -> (Forall (y : (rel (ring K))) -> (Id (rel (ring K)) (rmul (ring K) (radd (ring K) x y) c) (radd (ring K) (rmul (ring K) x c) (rmul (ring K) y c))))) (Forall (d : (rel (ring K))) -> (Forall (x : (rel (ring K))) -> (Id (rel (ring K)) (rmul (ring K) (rmul (ring K) d x) c) (rmul (ring K) d (rmul (ring K) x c)))))
+    (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (ring_distrib_right (ring K) x y c))) (fn (d : (rel (ring K))) => (fn (x : (rel (ring K))) => (rmul_assoc (ring K) d x c)))) ;
+
+# q u - u c = (q - c) u
+Schema fslope_sub (K : OrderedField) (q : (rel (ring K))) (u : (rel (ring K))) (c : (rel (ring K))) : (Id (rel (ring K)) (rsub (ring K) (rmul (ring K) q u) (rmul (ring K) u c)) (rmul (ring K) (rsub (ring K) q c) u)) :=
+  (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) q u) (rmul (ring K) u c)) (rsub (ring K) (rmul (ring K) u q) (rmul (ring K) u c)) (rmul (ring K) (rsub (ring K) q c) u)
+      (group_add_eq (additive (ring K)) (rmul (ring K) q u) (rmul (ring K) u q) (rneg (ring K) (rmul (ring K) u c)) (rneg (ring K) (rmul (ring K) u c)) (rmul_comm (ring K) q u) (refl (rneg (ring K) (rmul (ring K) u c))))
+      (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) u q) (rmul (ring K) u c)) (rmul (ring K) u (rsub (ring K) q c)) (rmul (ring K) (rsub (ring K) q c) u)
+      (eq_sym (rel (ring K)) (rmul (ring K) u (rsub (ring K) q c)) (rsub (ring K) (rmul (ring K) u q) (rmul (ring K) u c)) (ring_mul_sub (ring K) u q c))
+      (rmul_comm (ring K) u (rsub (ring K) q c)))) ;
+
+# (f(y) - f(a)) - (y - a) c
+abbrevTerm fieldRemainder (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (y : (rel (ring K))) : (rel (ring K)) := (rsub (ring K) (rsub (ring K) (f y) (f a)) (rmul (ring K) (rsub (ring K) y a) c)) ;
+
+# f(y) - f(a) = q (y - a) gives |r(y)| = |q - c| |y - a|
+Schema slope_remainder (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (y : (rel (ring K))) (q : (rel (ring K))) (s : (Id (rel (ring K)) (rsub (ring K) (f y) (f a)) (rmul (ring K) q (rsub (ring K) y a))))
+    : (Id (rel (ring K)) (fabs K (fieldRemainder K f a c y)) (rmul (ring K) (fabs K (rsub (ring K) q c)) (fabs K (rsub (ring K) y a)))) :=
+  (eq_trans (rel (ring K)) (fabs K (fieldRemainder K f a c y)) (fabs K (rsub (ring K) (rmul (ring K) q (rsub (ring K) y a)) (rmul (ring K) (rsub (ring K) y a) c))) (rmul (ring K) (fabs K (rsub (ring K) q c)) (fabs K (rsub (ring K) y a)))
+      (eq_map (rel (ring K)) (rel (ring K)) (t. (fabs K (rsub (ring K) t (rmul (ring K) (rsub (ring K) y a) c)))) (rsub (ring K) (f y) (f a)) (rmul (ring K) q (rsub (ring K) y a)) s)
+      (eq_trans (rel (ring K)) (fabs K (rsub (ring K) (rmul (ring K) q (rsub (ring K) y a)) (rmul (ring K) (rsub (ring K) y a) c))) (fabs K (rmul (ring K) (rsub (ring K) q c) (rsub (ring K) y a))) (rmul (ring K) (fabs K (rsub (ring K) q c)) (fabs K (rsub (ring K) y a)))
+      (eq_map (rel (ring K)) (rel (ring K)) (t. (fabs K t)) (rsub (ring K) (rmul (ring K) q (rsub (ring K) y a)) (rmul (ring K) (rsub (ring K) y a) c)) (rmul (ring K) (rsub (ring K) q c) (rsub (ring K) y a)) (fslope_sub K q (rsub (ring K) y a) c))
+      (fabs_mul K (rsub (ring K) q c) (rsub (ring K) y a)))) ;
+
+abbrevFm EstimateAt (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (e : (rel (ring K))) (y : (rel (ring K))) := (fle K (fabs K (fieldRemainder K f a c y)) (rmul (ring K) e (fabs K (rsub (ring K) y a)))) ;
+abbrevFm FieldEstimate (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (e : (rel (ring K))) (d : (rel (ring K))) :=
+  (Forall (y : (rel (ring K))) -> (Forall (h : (flt K (fabs K (rsub (ring K) y a)) d)) -> (EstimateAt K f a c e y))) ;
+abbrevFm FieldSmall (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) :=
+  (Forall (e : (rel (ring K))) -> (Forall (h : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (FieldEstimate K f a c e d))))) ;
+
+abbrevFm SlopeAt (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (y : (rel (ring K))) (q : (rel (ring K))) := (Id (rel (ring K)) (rsub (ring K) (f y) (f a)) (rmul (ring K) q (rsub (ring K) y a))) ;
+Schema slope_estimate (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (e : (rel (ring K))) (y : (rel (ring K))) (q : (rel (ring K))) (s : (SlopeAt K f a y q)) (l : (flt K (fabs K (rsub (ring K) q c)) e))
+    : (EstimateAt K f a c e y) :=
+  (fle_eq K (rmul (ring K) (fabs K (rsub (ring K) q c)) (fabs K (rsub (ring K) y a))) (fabs K (fieldRemainder K f a c y)) (rmul (ring K) e (fabs K (rsub (ring K) y a))) (rmul (ring K) e (fabs K (rsub (ring K) y a)))
+    (eq_sym (rel (ring K)) (fabs K (fieldRemainder K f a c y)) (rmul (ring K) (fabs K (rsub (ring K) q c)) (fabs K (rsub (ring K) y a))) (slope_remainder K f a c y q s)) (refl (rmul (ring K) e (fabs K (rsub (ring K) y a))))
+    (fmul_le_right K (fabs K (rsub (ring K) q c)) e (fabs K (rsub (ring K) y a)) (fabs_nonneg K (rsub (ring K) y a)) (fst l))) ;
+
+Schema slope_small (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (q : (FieldMap K)) (s : (IsSlope K f a q)) (b : (BallLimit K (wholeSet (rel (ring K))) q a (q a))) : (FieldSmall K f a (q a)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. j.
+    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (FieldEstimate K f a (q a) e d))) d (both (flt K (rzero (ring K)) d) (FieldEstimate K f a (q a) e d) (fst j)
+      (fn (y : (rel (ring K))) => (fn (l : (flt K (fabs K (rsub (ring K) y a)) d)) => (slope_estimate K f a (q a) e y (q y) (s y) ((((snd j) y) (refl y)) l)))))))
+    ((b e) p)))) ;
+
+Schema field_derivative_small (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (HasDerivative K f a c)) : (FieldSmall K f a c) :=
+  (exists_elim (q. i. (transport (rel (ring K)) (z. (FieldSmall K f a z)) (q a) c (snd (snd i)) (slope_small K f a q (fst i) (limit_to_balls K (wholeSet (rel (ring K))) q a (q a) (fst (snd i)))))) h) ;
+
+Schema field_small_remainder (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (FieldSmall K f a c)) : (SmallRemainder K (fieldNormed K) (fieldNormed K) f a (multipleOf K c)) := h ;
+Schema field_remainder_small (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (SmallRemainder K (fieldNormed K) (fieldNormed K) f a (multipleOf K c))) : (FieldSmall K f a c) := h ;
+
+Schema field_derivative_to_map (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (HasDerivative K f a c)) : (FieldDerivative K f a (multipleOf K c)) :=
+  (both (IsLinear K (fieldNormed K) (fieldNormed K) (multipleOf K c)) (SmallRemainder K (fieldNormed K) (fieldNormed K) f a (multipleOf K c)) (multiple_linear K c)
+    (field_small_remainder K f a c (field_derivative_small K f a c h))) ;
+
+# Conversely: for y /= a the estimate |r(y)| <= (e/2) |y - a| gives |q(y) - c| < e for the difference quotient q.
+Schema quotient_close (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) (y : (rel (ring K))) (n : (Not (Id (rel (ring K)) y a)))
+    (k : (EstimateAt K f a c (rmul (ring K) (fhalf K) e) y)) : (flt K (distance K c ((differenceQuotient K f a) y)) e) :=
+  (or_elim (fle K e (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c))) (flt K (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c)) e) (flt K (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c)) e)
+    (g. (false_elim (flt K (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c)) e)
+      (flt_not_le K (rmul (ring K) (fabs K (rsub (ring K) y a)) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fabs K (rsub (ring K) y a)) e)
+        (fmul_lt K (fabs K (rsub (ring K) y a)) (rmul (ring K) (fhalf K) e) e (fpos_of_nonneg K (fabs K (rsub (ring K) y a)) (fabs_nonneg K (rsub (ring K) y a)) (fn (z : (Id (rel (ring K)) (fabs K (rsub (ring K) y a)) (rzero (ring K)))) => ((fsub_ne_zero K y a n) (fabs_definite K (rsub (ring K) y a) z)))) (fhalf_less K e p))
+        (fle_eq K (rmul (ring K) e (fabs K (rsub (ring K) y a))) (rmul (ring K) (fabs K (rsub (ring K) y a)) e) (rmul (ring K) (rmul (ring K) (fhalf K) e) (fabs K (rsub (ring K) y a))) (rmul (ring K) (fabs K (rsub (ring K) y a)) (rmul (ring K) (fhalf K) e))
+          (rmul_comm (ring K) e (fabs K (rsub (ring K) y a))) (rmul_comm (ring K) (rmul (ring K) (fhalf K) e) (fabs K (rsub (ring K) y a)))
+          (fle_trans K (rmul (ring K) e (fabs K (rsub (ring K) y a))) (rmul (ring K) (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c)) (fabs K (rsub (ring K) y a))) (rmul (ring K) (rmul (ring K) (fhalf K) e) (fabs K (rsub (ring K) y a)))
+            (fmul_le_right K e (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c)) (fabs K (rsub (ring K) y a)) (fabs_nonneg K (rsub (ring K) y a)) g)
+            (fle_eq K (fabs K (fieldRemainder K f a c y)) (rmul (ring K) (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c)) (fabs K (rsub (ring K) y a))) (rmul (ring K) (rmul (ring K) (fhalf K) e) (fabs K (rsub (ring K) y a))) (rmul (ring K) (rmul (ring K) (fhalf K) e) (fabs K (rsub (ring K) y a)))
+              (slope_remainder K f a c y ((differenceQuotient K f a) y) (fproduct_of_quotient K (rsub (ring K) (f y) (f a)) (rsub (ring K) y a) (fsub_ne_zero K y a n))) (refl (rmul (ring K) (rmul (ring K) (fhalf K) e) (fabs K (rsub (ring K) y a)))) k))))))
+    (l. l) (fle_or_lt K e (fabs K (rsub (ring K) ((differenceQuotient K f a) y) c)))) ;
+
+Schema small_quotient_limit (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (FieldSmall K f a c)) : (BallLimit K (away (rel (ring K)) a) (differenceQuotient K f a) a c) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. j.
+    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (WithinBall K (away (rel (ring K)) a) (differenceQuotient K f a) a c e d))) d (both (flt K (rzero (ring K)) d) (WithinBall K (away (rel (ring K)) a) (differenceQuotient K f a) a c e d) (fst j)
+      (fn (y : (rel (ring K))) => (fn (n : ((away (rel (ring K)) a) y)) => (fn (l : (flt K (distance K a y) d)) => (quotient_close K f a c e p y n (((snd j) y) l))))))))
+    ((h (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p))))) ;
+
+Schema field_derivative_from_map (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (FieldDerivative K f a (multipleOf K c))) : (HasDerivative K f a c) :=
+  (derivative_from_limit K f a c (limit_from_balls K (away (rel (ring K)) a) (differenceQuotient K f a) a c (small_quotient_limit K f a c (field_remainder_small K f a c (snd h))))) ;
+
+# Each linear map K -> K has this form: L(t) = t L(1).
+Schema linear_is_multiple (K : OrderedField) (L : (FieldMap K)) (h : (IsLinear K (fieldNormed K) (fieldNormed K) L)) (t : (rel (ring K))) : (Id (rel (ring K)) (L t) ((multipleOf K (L (rone (ring K)))) t)) :=
+  (eq_trans (rel (ring K)) (L t) (L (rmul (ring K) t (rone (ring K)))) (rmul (ring K) t (L (rone (ring K)))) (eq_map (rel (ring K)) (rel (ring K)) (z. (L z)) t (rmul (ring K) t (rone (ring K))) (eq_sym (rel (ring K)) (rmul (ring K) t (rone (ring K))) t (ring_one_right (ring K) t))) (((snd h) t) (rone (ring K)))) ;

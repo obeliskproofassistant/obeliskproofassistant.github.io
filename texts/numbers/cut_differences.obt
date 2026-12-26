@@ -1,0 +1,250 @@
+# texts/numbers/cut_differences.obt
+# Differences of cuts: the order is total, sums can be cancelled, and y <= x gives a cut x - y with (x - y) + y = x.
+# [WHY] All of it rests on one fact, cut_gap: for each e > 0 a cut x has an element s with s + e not in x. It needs that K is Archimedean and
+# excluded middle. (cutSub ... x y) has 0, and each q >= 0 with q + r in x for some r that is not in y; for x <= y this is the cut of 0.
+# So the difference is defined for all x and y, and no choice is made. K is Archimedean is a premise here; for the rational numbers it is a
+# theorem (rational_archimedean.obt).
+use "cut_arithmetic.obt";
+use "../common/classical.obt";
+
+abbrevFm Archimedean (K : OrderedField) := (Forall (x : (rel (ring K))) -> (BelowNatural K x)) ;
+
+# ---- a gap of every size ----
+
+abbrevFm GapAt (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) (s : (rel (ring K))) := (Both (Mem K T x s) (Not (Mem K T x (radd (ring K) s e)))) ;
+abbrevFm HasGap (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) := (Exists (s : (rel (ring K))) * (GapAt K T x e s)) ;
+# x has s + e for each s that it has
+abbrevFm ClosedUnder (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) := (Forall (s : (rel (ring K))) -> (Forall (i : (Mem K T x s)) -> (Mem K T x (radd (ring K) s e)))) ;
+
+Schema closed_of_no_gap (K : OrderedField) (T : prop) (em : ExcludedMiddle) (x : (Cut K T)) (e : (rel (ring K))) (no : (Not (HasGap K T x e)))
+    : (ClosedUnder K T x e) :=
+  (fn (s : (rel (ring K))) => (fn (i : (Mem K T x s)) => (by_contradiction em (Mem K T x (radd (ring K) s e)) (n. (no (exists_intro (s. (Both (Mem K T x s) (Not (Mem K T x (radd (ring K) s e))))) s (both (Mem K T x s) (Not (Mem K T x (radd (ring K) s e))) i n))))))) ;
+
+Schema closed_multiples (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) (c : (ClosedUnder K T x e)) (n : Nat)
+    : (Mem K T x (rmul (ring K) (fnat K n) e)) :=
+  (nat_rec (n. (Mem K T x (rmul (ring K) (fnat K n) e)))
+    (mem_eq K T x (rzero (ring K)) (rmul (ring K) (rzero (ring K)) e) (eq_sym (rel (ring K)) (rmul (ring K) (rzero (ring K)) e) (rzero (ring K)) (ring_zero_mul (ring K) e))
+      (mem_zero K T x))
+    (n. i. (mem_eq K T x (radd (ring K) (rmul (ring K) (fnat K n) e) e) (rmul (ring K) (radd (ring K) (fnat K n) (rone (ring K))) e) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fnat K n) e) e) (radd (ring K) (rmul (ring K) e (fnat K n)) e) (rmul (ring K) (radd (ring K) (fnat K n) (rone (ring K))) e)
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u e)) (rmul (ring K) (fnat K n) e) (rmul (ring K) e (fnat K n)) (rmul_comm (ring K) (fnat K n) e))
+    (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e (fnat K n)) e) (radd (ring K) e (rmul (ring K) e (fnat K n))) (rmul (ring K) (radd (ring K) (fnat K n) (rone (ring K))) e)
+      (gcomm (additive (ring K)) (rmul (ring K) e (fnat K n)) e)
+      (eq_trans (rel (ring K)) (radd (ring K) e (rmul (ring K) e (fnat K n))) (radd (ring K) e (rmul (ring K) (fnat K n) e)) (rmul (ring K) (radd (ring K) (fnat K n) (rone (ring K))) e)
+        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) e u)) (rmul (ring K) e (fnat K n)) (rmul (ring K) (fnat K n) e) (rmul_comm (ring K) e (fnat K n)))
+        (eq_trans (rel (ring K)) (radd (ring K) e (rmul (ring K) (fnat K n) e)) (radd (ring K) (rmul (ring K) (rone (ring K)) e) (rmul (ring K) (fnat K n) e)) (rmul (ring K) (radd (ring K) (fnat K n) (rone (ring K))) e)
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (rmul (ring K) (fnat K n) e))) e (rmul (ring K) (rone (ring K)) e) (eq_sym (rel (ring K)) (rmul (ring K) (rone (ring K)) e) e (rone_left (ring K) e)))
+          (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) e) (rmul (ring K) (fnat K n) e)) (rmul (ring K) (radd (ring K) (rone (ring K)) (fnat K n)) e) (rmul (ring K) (radd (ring K) (fnat K n) (rone (ring K))) e)
+            (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) (rone (ring K)) (fnat K n)) e) (radd (ring K) (rmul (ring K) (rone (ring K)) e) (rmul (ring K) (fnat K n) e)) (ring_distrib_right (ring K) (rone (ring K)) (fnat K n) e))
+            (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u e)) (radd (ring K) (rone (ring K)) (fnat K n)) (radd (ring K) (fnat K n) (rone (ring K))) (gcomm (additive (ring K)) (rone (ring K)) (fnat K n)))))))) ((c (rmul (ring K) (fnat K n) e)) i)))
+    n) ;
+
+# x is bounded, and some multiple of e is above the bound
+Schema not_closed (K : OrderedField) (T : prop) (ar : (Archimedean K)) (x : (Cut K T)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) (c : (ClosedUnder K T x e))
+    : False :=
+  (exists_elim (b. u. (exists_elim (n. l. (flt_not_le K b (rmul (ring K) (fnat K n) e)
+      (flt_eq K (rmul (ring K) e (fquot K b e)) b (rmul (ring K) e (fnat K n)) (rmul (ring K) (fnat K n) e)
+      (eq_trans (rel (ring K)) (rmul (ring K) e (fquot K b e)) (rmul (ring K) (fquot K b e) e) b
+    (rmul_comm (ring K) e (fquot K b e))
+    (fquot_mul K b e p))
+      (rmul_comm (ring K) e (fnat K n))
+      (fmul_lt_left K (fquot K b e) (fnat K n) e p l))
+      ((u (rmul (ring K) (fnat K n) e)) (closed_multiples K T x e c n))))
+    (ar (fquot K b e))))
+    (mem_bounded K T x)) ;
+
+Schema cut_gap (K : OrderedField) (T : prop) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e))
+    : (HasGap K T x e) :=
+  (by_contradiction em (HasGap K T x e) (no. (not_closed K T ar x e p (closed_of_no_gap K T em x e no)))) ;
+
+# ---- the order is total ----
+
+# if s is in y and not in x, then all of x is below s
+Schema cut_le_total (K : OrderedField) (T : prop) (em : ExcludedMiddle) (x : (Cut K T)) (y : (Cut K T))
+    : (Or (CutLe K T x y) (CutLe K T y x)) :=
+  (or_elim (CutLe K T x y) (Not (CutLe K T x y)) (Or (CutLe K T x y) (CutLe K T y x))
+    (l. (or_left (CutLe K T x y) (CutLe K T y x) l))
+    (n. (or_right (CutLe K T x y) (CutLe K T y x) (fn (s : (rel (ring K))) => (fn (i : (Mem K T y s)) => (by_contradiction em (Mem K T x s) (k. (n (fn (q : (rel (ring K))) => (fn (j : (Mem K T x q)) => (mem_down K T y s q i (mem_nonneg K T x q j) (fst (below_nonmember K T x q s j (mem_nonneg K T y s i) k))))))))))))
+    (em (CutLe K T x y))) ;
+
+# ---- cancellation ----
+
+Schema cut_cancel_member (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T)) (q : (rel (ring K))) (r : (rel (ring K))) (l : (CutLe K T (cutAdd K T h x z) (cutAdd K T h y z))) (i : (Mem K T x r)) (n : (fle K (rzero (ring K)) q)) (k : (flt K q r))
+    : (Mem K T y q) :=
+  (exists_elim (s. g. (op_member_elim K T (a. b. (radd (ring K) a b)) y z (radd (ring K) r s) (Mem K T y q)
+    (a. b. i0. (mem_down K T y a q (fst (snd i0)) n (fle_add_cancel K q a (radd (ring K) s (rsub (ring K) r q)) (fle_eq K (radd (ring K) a b) (radd (ring K) q (radd (ring K) s (rsub (ring K) r q))) (radd (ring K) a (radd (ring K) s (rsub (ring K) r q))) (radd (ring K) a (radd (ring K) s (rsub (ring K) r q)))
+      (eq_trans (rel (ring K)) (radd (ring K) a b) (radd (ring K) r s) (radd (ring K) q (radd (ring K) s (rsub (ring K) r q)))
+    (eq_sym (rel (ring K)) (radd (ring K) r s) (radd (ring K) a b) (fst i0))
+    (eq_trans (rel (ring K)) (radd (ring K) r s) (radd (ring K) q (radd (ring K) (rneg (ring K) q) (radd (ring K) r s))) (radd (ring K) q (radd (ring K) s (rsub (ring K) r q)))
+      (eq_sym (rel (ring K)) (radd (ring K) q (radd (ring K) (rneg (ring K) q) (radd (ring K) r s))) (radd (ring K) r s) (ring_add_neg_cancel (ring K) q (radd (ring K) r s)))
+      (eq_trans (rel (ring K)) (radd (ring K) q (radd (ring K) (rneg (ring K) q) (radd (ring K) r s))) (radd (ring K) q (radd (ring K) (rneg (ring K) q) (radd (ring K) s r))) (radd (ring K) q (radd (ring K) s (rsub (ring K) r q)))
+        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) q (radd (ring K) (rneg (ring K) q) u))) (radd (ring K) r s) (radd (ring K) s r) (gcomm (additive (ring K)) r s))
+        (eq_trans (rel (ring K)) (radd (ring K) q (radd (ring K) (rneg (ring K) q) (radd (ring K) s r))) (radd (ring K) q (radd (ring K) s (radd (ring K) (rneg (ring K) q) r))) (radd (ring K) q (radd (ring K) s (rsub (ring K) r q)))
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) q u)) (radd (ring K) (rneg (ring K) q) (radd (ring K) s r)) (radd (ring K) s (radd (ring K) (rneg (ring K) q) r)) (ring_add_left_comm (ring K) (rneg (ring K) q) s r))
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) q (radd (ring K) s u))) (radd (ring K) (rneg (ring K) q) r) (rsub (ring K) r q) (gcomm (additive (ring K)) (rneg (ring K) q) r))))))
+      (refl (radd (ring K) a (radd (ring K) s (rsub (ring K) r q))))
+      (fst (flt_add_left K b (radd (ring K) s (rsub (ring K) r q)) a (below_nonmember K T z b (radd (ring K) s (rsub (ring K) r q)) (snd (snd i0)) (fadd_nonneg K s (rsub (ring K) r q) (mem_nonneg K T z s (fst g)) (fsub_nonneg K q r (fst k))) (snd g))))))))
+    (cut_op_out K T h (a. b. (radd (ring K) a b)) (add_operation K) y z (radd (ring K) r s) ((l (radd (ring K) r s)) (cut_op_in K T h (a. b. (radd (ring K) a b)) (add_operation K) x z r s i (fst g))))))
+    (cut_gap K T em ar z (rsub (ring K) r q) (fsub_pos K q r k))) ;
+
+# x + z <= y + z gives x <= y
+Schema cut_le_cancel (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T))  (l : (CutLe K T (cutAdd K T h x z) (cutAdd K T h y z)))
+    : (CutLe K T x y) :=
+  (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => (or_elim (Id (rel (ring K)) q (rzero (ring K))) (flt K (rzero (ring K)) q) (Mem K T y q)
+    (e. (mem_eq K T y (rzero (ring K)) q (eq_sym (rel (ring K)) q (rzero (ring K)) e) (mem_zero K T y)))
+    (p. (exists_elim (r. m. (cut_cancel_member K T h em ar x y z q r l (fst m) (fst p) (snd m))) (mem_open K T x q s p)))
+    (fzero_or_pos K q (mem_nonneg K T x q s))))) ;
+
+Schema cut_cancel (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T))  (e : (Id (Cut K T) (cutAdd K T h x z) (cutAdd K T h y z)))
+    : (Id (Cut K T) x y) :=
+  (cut_antisym K T h x y (cut_le_cancel K T h em ar x y z (cut_le_of_eq K T (cutAdd K T h x z) (cutAdd K T h y z) e))
+    (cut_le_cancel K T h em ar y x z (cut_le_of_eq K T (cutAdd K T h y z) (cutAdd K T h x z) (eq_sym (Cut K T) (cutAdd K T h x z) (cutAdd K T h y z) e)))) ;
+
+# x + y = 0 gives x = 0
+Schema cut_sum_zero (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T))  (e : (Id (Cut K T) (cutAdd K T h x y) (cutZero K T h)))
+    : (Id (Cut K T) x (cutZero K T h)) :=
+  (cut_antisym K T h x (cutZero K T h) (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => (mem_eq K T (cutZero K T h) (radd (ring K) q (rzero (ring K))) q (group_zero_right (additive (ring K)) q)
+      (((cut_le_of_eq K T (cutAdd K T h x y) (cutZero K T h) e) (radd (ring K) q (rzero (ring K)))) (cut_op_in K T h (a. b. (radd (ring K) a b)) (add_operation K) x y q (rzero (ring K)) s (mem_zero K T y)))))) (cut_zero_le K T h x)) ;
+
+# ---- the difference ----
+
+abbrevFm Outside (K : OrderedField) (T : prop) (x : (Cut K T)) (r : (rel (ring K))) := (Both (fle K (rzero (ring K)) r) (Not (Mem K T x r))) ;
+# q + r is in x for some r >= 0 that is not in y
+abbrevFm SubWitness (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) := (Exists (r : (rel (ring K))) * (Both (Outside K T y r) (Mem K T x (radd (ring K) q r)))) ;
+abbrevFm SubMember (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) := (Both (fle K (rzero (ring K)) q) (Or (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q))) ;
+abbrevTerm SubValues (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) : (Predicate (rel (ring K))) := (fn (q : (rel (ring K))) => (SubMember K T x y q)) ;
+
+Schema sub_down (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (p : (rel (ring K))) (s : (SubMember K T x y q)) (n : (fle K (rzero (ring K)) p)) (k : (fle K p q))
+    : (SubMember K T x y p) :=
+  (both (fle K (rzero (ring K)) p) (Or (Id (rel (ring K)) p (rzero (ring K))) (SubWitness K T x y p)) n (or_elim (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q) (Or (Id (rel (ring K)) p (rzero (ring K))) (SubWitness K T x y p))
+    (e. (or_left (Id (rel (ring K)) p (rzero (ring K))) (SubWitness K T x y p) (fle_zero K p n (fle_eq K p p q (rzero (ring K))
+      (refl p)
+      e
+      k))))
+    (m. (or_right (Id (rel (ring K)) p (rzero (ring K))) (SubWitness K T x y p) (exists_elim (r. w. (exists_intro (z. (Both (Outside K T y z) (Mem K T x (radd (ring K) p z)))) r (both (Outside K T y r) (Mem K T x (radd (ring K) p r)) (both (fle K (rzero (ring K)) r) (Not (Mem K T y r)) (fst (fst w)) (snd (fst w))) (mem_down K T x (radd (ring K) q r) (radd (ring K) p r) (snd w) (fadd_nonneg K p r n (fst (fst w))) (fle_add K p q r k))))) m)))
+    (snd s))) ;
+
+Schema sub_open_witness (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (r : (rel (ring K))) (w : (Both (Outside K T y r) (Mem K T x (radd (ring K) q r)))) (p : (flt K (rzero (ring K)) q))
+    : (Above K (SubValues K T x y) q) :=
+  (exists_elim (t. m. ((fn (l : (flt K q (rsub (ring K) t r))) => (above K (SubValues K T x y) q (rsub (ring K) t r)
+      (both (fle K (rzero (ring K)) (rsub (ring K) t r)) (Or (Id (rel (ring K)) (rsub (ring K) t r) (rzero (ring K))) (SubWitness K T x y (rsub (ring K) t r))) (fst (fle_lt_trans K (rzero (ring K)) q (rsub (ring K) t r) (fst p) l)) (or_right (Id (rel (ring K)) (rsub (ring K) t r) (rzero (ring K))) (SubWitness K T x y (rsub (ring K) t r)) (exists_intro (z. (Both (Outside K T y z) (Mem K T x (radd (ring K) (rsub (ring K) t r) z)))) r (both (Outside K T y r) (Mem K T x (radd (ring K) (rsub (ring K) t r) r)) (both (fle K (rzero (ring K)) r) (Not (Mem K T y r)) (fst (fst w)) (snd (fst w))) (mem_eq K T x t (radd (ring K) (rsub (ring K) t r) r) (eq_trans (rel (ring K)) t (radd (ring K) (rneg (ring K) r) (radd (ring K) r t)) (radd (ring K) (rsub (ring K) t r) r)
+      (eq_sym (rel (ring K)) (radd (ring K) (rneg (ring K) r) (radd (ring K) r t)) t (ring_neg_add_cancel (ring K) r t))
+      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) r) (radd (ring K) r t)) (radd (ring K) (rneg (ring K) r) (radd (ring K) t r)) (radd (ring K) (rsub (ring K) t r) r)
+        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) r) u)) (radd (ring K) r t) (radd (ring K) t r) (gcomm (additive (ring K)) r t))
+        (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) r) (radd (ring K) t r)) (radd (ring K) (radd (ring K) (rneg (ring K) r) t) r) (radd (ring K) (rsub (ring K) t r) r)
+          (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) r) t) r) (radd (ring K) (rneg (ring K) r) (radd (ring K) t r)) (gassoc (additive (ring K)) (rneg (ring K) r) t r))
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u r)) (radd (ring K) (rneg (ring K) r) t) (rsub (ring K) t r) (gcomm (additive (ring K)) (rneg (ring K) r) t)))))
+      (fst m)))))) l))
+      (flt_eq K (rsub (ring K) (radd (ring K) q r) r) q (rsub (ring K) t r) (rsub (ring K) t r)
+      (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) q r) r) (radd (ring K) q (rsub (ring K) r r)) q
+        (gassoc (additive (ring K)) q r (rneg (ring K) r))
+        (eq_trans (rel (ring K)) (radd (ring K) q (rsub (ring K) r r)) (radd (ring K) q (rzero (ring K))) q
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) q u)) (rsub (ring K) r r) (rzero (ring K)) (group_neg_right (additive (ring K)) r))
+          (group_zero_right (additive (ring K)) q)))
+      (refl (rsub (ring K) t r))
+      (flt_add K (radd (ring K) q r) t (rneg (ring K) r) (snd m)))))
+    (mem_open K T x (radd (ring K) q r) (snd w) (flt_le_trans K (rzero (ring K)) q (radd (ring K) q r) p (fle_add_nonneg K q r (fst (fst w)))))) ;
+
+Schema sub_open (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (s : (SubMember K T x y q)) (p : (flt K (rzero (ring K)) q))
+    : (Above K (SubValues K T x y) q) :=
+  (or_elim (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q) (Above K (SubValues K T x y) q)
+    (e. (false_elim (Above K (SubValues K T x y) q) ((fpos_ne_zero K q p) e)))
+    (m. (exists_elim (r. w. (sub_open_witness K T x y q r w p)) m))
+    (snd s)) ;
+
+Schema sub_bounded (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T))
+    : (CutBounded K (SubValues K T x y)) :=
+  (exists_elim (b. u. (exists_intro (b. (UpperBound K (q. (SubMember K T x y q)) b)) b (fn (q : (rel (ring K))) => (fn (s : (SubMember K T x y q)) => (or_elim (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q) (fle K q b)
+      (e. (fle_eq K (rzero (ring K)) q b b (eq_sym (rel (ring K)) q (rzero (ring K)) e) (refl b) ((u (rzero (ring K))) (mem_zero K T x))))
+      (m. (exists_elim (r. w. (fle_trans K q (radd (ring K) q r) b (fle_add_nonneg K q r (fst (fst w))) ((u (radd (ring K) q r)) (snd w)))) m))
+      (snd s))))))
+    (mem_bounded K T x)) ;
+
+Schema sub_laws (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T))
+    : (CutLaws K (SubValues K T x y)) :=
+  (cut_laws K (SubValues K T x y)
+    (fn (q : (rel (ring K))) => (fn (s : (SubMember K T x y q)) => (fst s))) (both (fle K (rzero (ring K)) (rzero (ring K))) (Or (Id (rel (ring K)) (rzero (ring K)) (rzero (ring K))) (SubWitness K T x y (rzero (ring K)))) (fle_refl K (rzero (ring K))) (or_left (Id (rel (ring K)) (rzero (ring K)) (rzero (ring K))) (SubWitness K T x y (rzero (ring K))) (refl (rzero (ring K)))))
+    (fn (q : (rel (ring K))) => (fn (p : (rel (ring K))) => (fn (s : (SubMember K T x y q)) => (fn (n : (fle K (rzero (ring K)) p)) => (fn (k : (fle K p q)) => (sub_down K T x y q p s n k))))))
+    (fn (q : (rel (ring K))) => (fn (s : (SubMember K T x y q)) => (fn (p : (flt K (rzero (ring K)) q)) => (sub_open K T x y q s p)))) (sub_bounded K T x y)) ;
+
+abbrevTerm cutSub (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) : (Cut K T) := (cutOf K T h (SubValues K T x y) (sub_laws K T x y)) ;
+
+Schema in_sub (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (r : (rel (ring K))) (n : (fle K (rzero (ring K)) q)) (w : (Both (Outside K T y r) (Mem K T x (radd (ring K) q r))))
+    : (Mem K T (cutSub K T h x y) q) :=
+  (cut_in K T h (SubValues K T x y) (sub_laws K T x y) q (both (fle K (rzero (ring K)) q) (Or (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q)) n (or_right (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q) (exists_intro (r. (Both (Outside K T y r) (Mem K T x (radd (ring K) q r)))) r w)))) ;
+
+Schema sub_out (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (s : (Mem K T (cutSub K T h x y) q))
+    : (SubMember K T x y q) :=
+  (cut_out K T h (SubValues K T x y) (sub_laws K T x y) q s) ;
+
+Schema sub_zero_le (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T))  (l : (CutLe K T x y))
+    : (CutLe K T (cutSub K T h x y) (cutZero K T h)) :=
+  (fn (q : (rel (ring K))) => (fn (s : (Mem K T (cutSub K T h x y) q)) => (or_elim (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q) (Mem K T (cutZero K T h) q)
+    (e. (mem_eq K T (cutZero K T h) (rzero (ring K)) q (eq_sym (rel (ring K)) q (rzero (ring K)) e) (mem_zero K T (cutZero K T h))))
+    (m. (exists_elim (r. w. (false_elim (Mem K T (cutZero K T h) q) ((snd (fst w)) (mem_down K T y (radd (ring K) q r) r ((l (radd (ring K) q r)) (snd w)) (fst (fst w)) (fle_eq K r r (radd (ring K) r q) (radd (ring K) q r)
+      (refl r)
+      (gcomm (additive (ring K)) r q)
+      (fle_add_nonneg K r q (mem_nonneg K T (cutSub K T h x y) q s))))))) m))
+    (snd (sub_out K T h x y q s))))) ;
+
+# x <= y gives x - y = 0
+Schema cut_sub_zero (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T))  (l : (CutLe K T x y))
+    : (Id (Cut K T) (cutSub K T h x y) (cutZero K T h)) :=
+  (cut_antisym K T h (cutSub K T h x y) (cutZero K T h) (sub_zero_le K T h x y l) (cut_zero_le K T h (cutSub K T h x y))) ;
+
+Schema sub_add_member (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) (a : (rel (ring K))) (b : (rel (ring K))) (l : (CutLe K T y x)) (s : (Mem K T (cutSub K T h x y) a)) (t : (Mem K T y b))
+    : (Mem K T x (radd (ring K) a b)) :=
+  (or_elim (Id (rel (ring K)) a (rzero (ring K))) (SubWitness K T x y a) (Mem K T x (radd (ring K) a b))
+    (e. (mem_eq K T x b (radd (ring K) a b) (eq_sym (rel (ring K)) (radd (ring K) a b) b (eq_trans (rel (ring K)) (radd (ring K) a b) (radd (ring K) (rzero (ring K)) b) b
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u b)) a (rzero (ring K)) e)
+    (gzero_left (additive (ring K)) b))) ((l b) t)))
+    (m. (exists_elim (r. w. (mem_down K T x (radd (ring K) a r) (radd (ring K) a b) (snd w) (fadd_nonneg K a b (mem_nonneg K T (cutSub K T h x y) a s) (mem_nonneg K T y b t)) (fst (flt_add_left K b r a (below_nonmember K T y b r t (fst (fst w)) (snd (fst w))))))) m))
+    (snd (sub_out K T h x y a s))) ;
+
+Schema member_sub_add_gap (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) (t : (rel (ring K))) (r : (rel (ring K))) (s : (rel (ring K))) (m : (Mem K T x r)) (k : (flt K t r)) (n : (Outside K T y t)) (g : (GapAt K T y (rsub (ring K) r t) s))
+    : (Mem K T (cutAdd K T h (cutSub K T h x y) y) t) :=
+  (mem_eq K T (cutAdd K T h (cutSub K T h x y) y) (radd (ring K) (rsub (ring K) t s) s) t (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) t s) s) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) s) t
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u s)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
+      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) s) (radd (ring K) (rneg (ring K) s) (radd (ring K) t s)) t
+        (gassoc (additive (ring K)) (rneg (ring K) s) t s)
+        (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) t s)) (radd (ring K) (rneg (ring K) s) (radd (ring K) s t)) t
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) s) u)) (radd (ring K) t s) (radd (ring K) s t) (gcomm (additive (ring K)) t s))
+          (ring_neg_add_cancel (ring K) s t))))
+      (cut_op_in K T h (a. b. (radd (ring K) a b)) (add_operation K) (cutSub K T h x y) y (rsub (ring K) t s) s (in_sub K T h x y (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)) (fsub_nonneg K s t (fst (below_nonmember K T y s t (fst g) (fst n) (snd n))))
+        (both (Outside K T y (radd (ring K) s (rsub (ring K) r t))) (Mem K T x (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))) (both (fle K (rzero (ring K)) (radd (ring K) s (rsub (ring K) r t))) (Not (Mem K T y (radd (ring K) s (rsub (ring K) r t)))) (fadd_nonneg K s (rsub (ring K) r t) (mem_nonneg K T y s (fst g)) (fsub_nonneg K t r (fst k))) (snd g)) (mem_eq K T x r (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t))) (eq_trans (rel (ring K)) r (radd (ring K) r (rzero (ring K))) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+      (eq_sym (rel (ring K)) (radd (ring K) r (rzero (ring K))) r (group_zero_right (additive (ring K)) r))
+      (eq_trans (rel (ring K)) (radd (ring K) r (rzero (ring K))) (radd (ring K) r (radd (ring K) (rneg (ring K) s) s)) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) r u)) (rzero (ring K)) (radd (ring K) (rneg (ring K) s) s) (eq_sym (rel (ring K)) (radd (ring K) (rneg (ring K) s) s) (rzero (ring K)) (gneg_left (additive (ring K)) s)))
+        (eq_trans (rel (ring K)) (radd (ring K) r (radd (ring K) (rneg (ring K) s) s)) (radd (ring K) (rneg (ring K) s) (radd (ring K) r s)) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+          (ring_add_left_comm (ring K) r (rneg (ring K) s) s)
+          (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) r s)) (radd (ring K) (rneg (ring K) s) (radd (ring K) r (radd (ring K) s (rzero (ring K))))) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+            (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) s) (radd (ring K) r u))) s (radd (ring K) s (rzero (ring K))) (eq_sym (rel (ring K)) (radd (ring K) s (rzero (ring K))) s (group_zero_right (additive (ring K)) s)))
+            (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) r (radd (ring K) s (rzero (ring K))))) (radd (ring K) (rneg (ring K) s) (radd (ring K) r (radd (ring K) s (rsub (ring K) t t)))) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+              (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) s) (radd (ring K) r (radd (ring K) s u)))) (rzero (ring K)) (rsub (ring K) t t) (eq_sym (rel (ring K)) (rsub (ring K) t t) (rzero (ring K)) (group_neg_right (additive (ring K)) t)))
+              (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) r (radd (ring K) s (rsub (ring K) t t)))) (radd (ring K) (rneg (ring K) s) (radd (ring K) r (radd (ring K) t (rsub (ring K) s t)))) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+                (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) s) (radd (ring K) r u))) (radd (ring K) s (rsub (ring K) t t)) (radd (ring K) t (rsub (ring K) s t)) (ring_add_left_comm (ring K) s t (rneg (ring K) t)))
+                (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) r (radd (ring K) t (rsub (ring K) s t)))) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (radd (ring K) r (rsub (ring K) s t)))) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+                  (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) s) u)) (radd (ring K) r (radd (ring K) t (rsub (ring K) s t))) (radd (ring K) t (radd (ring K) r (rsub (ring K) s t))) (ring_add_left_comm (ring K) r t (rsub (ring K) s t)))
+                  (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (radd (ring K) r (rsub (ring K) s t)))) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) r (rsub (ring K) s t))) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+                    (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) r (rsub (ring K) s t))) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (radd (ring K) r (rsub (ring K) s t)))) (gassoc (additive (ring K)) (rneg (ring K) s) t (radd (ring K) r (rsub (ring K) s t))))
+                    (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) r (rsub (ring K) s t))) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) s (rsub (ring K) r t))) (radd (ring K) (rsub (ring K) t s) (radd (ring K) s (rsub (ring K) r t)))
+                      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) (rneg (ring K) s) t) u)) (radd (ring K) r (rsub (ring K) s t)) (radd (ring K) s (rsub (ring K) r t)) (ring_add_left_comm (ring K) r s (rneg (ring K) t)))
+                      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (radd (ring K) s (rsub (ring K) r t)))) (radd (ring K) (rneg (ring K) s) t) (rsub (ring K) t s) (gcomm (additive (ring K)) (rneg (ring K) s) t)))))))))))
+      m))) (fst g))) ;
+
+Schema member_sub_add (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T)) (t : (rel (ring K))) (m : (Mem K T x t))
+    : (Mem K T (cutAdd K T h (cutSub K T h x y) y) t) :=
+  (or_elim (Mem K T y t) (Not (Mem K T y t)) (Mem K T (cutAdd K T h (cutSub K T h x y) y) t)
+    (i. (mem_eq K T (cutAdd K T h (cutSub K T h x y) y) (radd (ring K) (rzero (ring K)) t) t (gzero_left (additive (ring K)) t)
+      (cut_op_in K T h (a. b. (radd (ring K) a b)) (add_operation K) (cutSub K T h x y) y (rzero (ring K)) t (mem_zero K T (cutSub K T h x y)) i)))
+    (no. (exists_elim (r. v. (exists_elim (s. g. (member_sub_add_gap K T h x y t r s (fst v) (snd v) (both (fle K (rzero (ring K)) t) (Not (Mem K T y t)) (mem_nonneg K T x t m) no) g))
+        (cut_gap K T em ar y (rsub (ring K) r t) (fsub_pos K t r (snd v)))))
+      (mem_open K T x t m (fpos_of_nonneg K t (mem_nonneg K T x t m) (fn (e : (Id (rel (ring K)) t (rzero (ring K)))) => (no (mem_eq K T y (rzero (ring K)) t (eq_sym (rel (ring K)) t (rzero (ring K)) e) (mem_zero K T y))))))))
+    (em (Mem K T y t))) ;
+
+# y <= x gives (x - y) + y = x
+Schema cut_sub_add (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T))  (l : (CutLe K T y x))
+    : (Id (Cut K T) (cutAdd K T h (cutSub K T h x y) y) x) :=
+  (cut_antisym K T h (cutAdd K T h (cutSub K T h x y) y) x
+    (cut_op_le K T h (a. b. (radd (ring K) a b)) (add_operation K) (cutSub K T h x y) y x
+    (fn (a : (rel (ring K))) => (fn (b : (rel (ring K))) => (fn (s : (Mem K T (cutSub K T h x y) a)) => (fn (t : (Mem K T y b)) => (sub_add_member K T h x y a b l s t))))))
+    (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => (member_sub_add K T h em ar x y q s)))) ;

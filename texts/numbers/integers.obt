@@ -1,0 +1,342 @@
+# texts/numbers/integers.obt
+# The integers as a commutative ring.
+# [WHY] An integer is a natural number n, or -(n + 1): an element of (Sum Nat Nat). So each integer has one form, and equal integers
+# are equal without a quotient. The operations compute on pairs of natural numbers, (a, b) standing for a - b, where the laws of the ring are
+# laws of the natural numbers; representatives.obt carries them over.
+# The order is in integer_order.obt.
+use "../common/positive_cone.obt";
+use "naturals.obt";
+use "representatives.obt";
+
+abbrevTerm Int : (LargeType 0) := (Sum Nat Nat) ;
+# n as an integer, and -(n + 1)
+abbrevTerm intNat (n : Nat) : Int := (inl Nat Nat n) ;
+abbrevTerm intMinus (n : Nat) : Int := (inr Nat Nat n) ;
+abbrevTerm intZero : Int := (intNat 0) ;
+abbrevTerm intOne : Int := (intNat 1) ;
+
+# ---- pairs of natural numbers ----
+
+# a - b = a' - b', without a difference: a + b' = a' + b
+abbrevFm SameDifference (d : NaturalPair) (e : NaturalPair) := (Id Nat (plus (fst d) (snd e)) (plus (fst e) (snd d))) ;
+
+abbrevTerm pairAdd (d : NaturalPair) (e : NaturalPair) : NaturalPair := (naturalPair (plus (fst d) (fst e)) (plus (snd d) (snd e))) ;
+abbrevTerm pairNeg (d : NaturalPair) : NaturalPair := (naturalPair (snd d) (fst d)) ;
+# (a - b) (c - d) = (a c + b d) - (a d + b c)
+abbrevTerm crossSum (a : Nat) (b : Nat) (c : Nat) (d : Nat) : Nat := (plus (times a c) (times b d)) ;
+abbrevTerm pairMul (d : NaturalPair) (e : NaturalPair) : NaturalPair :=
+  (naturalPair (crossSum (fst d) (snd d) (fst e) (snd e)) (crossSum (fst d) (snd d) (snd e) (fst e))) ;
+
+# ---- laws of the pairs, on natural numbers ----
+
+Schema cross_is (a : Nat) (b : Nat) (c : Nat) (d : Nat)
+    : (Id Nat (crossSum a b c d) (plus (times a c) (times b d))) :=
+  (refl (crossSum a b c d)) ;
+
+# a + d = c + b and c + f = e + d give a + f = e + b
+Schema same_difference_trans (a : Nat) (b : Nat) (c : Nat) (d : Nat) (e : Nat) (f : Nat) (h : (Id Nat (plus a d) (plus c b))) (k : (Id Nat (plus c f) (plus e d)))
+    : (Id Nat (plus a f) (plus e b)) :=
+  (plus_cancel (plus c d) (plus a f) (plus e b)
+    (eq_trans Nat (plus (plus c d) (plus a f)) (plus (plus c a) (plus d f)) (plus (plus c d) (plus e b))
+      (plus_medial c d a f)
+      (eq_trans Nat (plus (plus c a) (plus d f)) (plus (plus a c) (plus d f)) (plus (plus c d) (plus e b))
+        (eq_map Nat Nat (u. (plus u (plus d f))) (plus c a) (plus a c) (plus_comm c a))
+        (eq_trans Nat (plus (plus a c) (plus d f)) (plus (plus a d) (plus c f)) (plus (plus c d) (plus e b))
+          (plus_medial a c d f)
+          (eq_trans Nat (plus (plus a d) (plus c f)) (plus (plus c b) (plus c f)) (plus (plus c d) (plus e b))
+            (eq_map Nat Nat (u. (plus u (plus c f))) (plus a d) (plus c b) h)
+            (eq_trans Nat (plus (plus c b) (plus c f)) (plus (plus c b) (plus e d)) (plus (plus c d) (plus e b))
+              (eq_map Nat Nat (u. (plus (plus c b) u)) (plus c f) (plus e d) k)
+              (eq_trans Nat (plus (plus c b) (plus e d)) (plus (plus c b) (plus d e)) (plus (plus c d) (plus e b))
+                (eq_map Nat Nat (u. (plus (plus c b) u)) (plus e d) (plus d e) (plus_comm e d))
+                (eq_trans Nat (plus (plus c b) (plus d e)) (plus (plus c d) (plus b e)) (plus (plus c d) (plus e b))
+                  (plus_medial c b d e)
+                  (eq_map Nat Nat (u. (plus (plus c d) u)) (plus b e) (plus e b) (plus_comm b e)))))))))) ;
+
+# equal differences stay equal when x - y is added
+Schema add_same_difference (a : Nat) (b : Nat) (c : Nat) (d : Nat) (x : Nat) (y : Nat) (h : (Id Nat (plus a d) (plus c b)))
+    : (Id Nat (plus (plus a x) (plus d y)) (plus (plus c x) (plus b y))) :=
+  (eq_trans Nat (plus (plus a x) (plus d y)) (plus (plus a d) (plus x y)) (plus (plus c x) (plus b y))
+    (plus_medial a x d y)
+    (eq_trans Nat (plus (plus a d) (plus x y)) (plus (plus c b) (plus x y)) (plus (plus c x) (plus b y))
+      (eq_map Nat Nat (u. (plus u (plus x y))) (plus a d) (plus c b) h)
+      (plus_medial c b x y))) ;
+
+# (a x + b y) + (c y + d x) = (a + d) x + (c + b) y
+Schema cross_collect (a : Nat) (b : Nat) (c : Nat) (d : Nat) (x : Nat) (y : Nat)
+    : (Id Nat (plus (crossSum a b x y) (crossSum c d y x)) (plus (times (plus a d) x) (times (plus c b) y))) :=
+  (eq_trans Nat (plus (crossSum a b x y) (crossSum c d y x)) (plus (plus (times a x) (times b y)) (crossSum c d y x)) (plus (times (plus a d) x) (times (plus c b) y))
+    (eq_map Nat Nat (u. (plus u (crossSum c d y x))) (crossSum a b x y) (plus (times a x) (times b y)) (cross_is a b x y))
+    (eq_trans Nat (plus (plus (times a x) (times b y)) (crossSum c d y x)) (plus (plus (times a x) (times b y)) (plus (times c y) (times d x))) (plus (times (plus a d) x) (times (plus c b) y))
+      (eq_map Nat Nat (u. (plus (plus (times a x) (times b y)) u)) (crossSum c d y x) (plus (times c y) (times d x)) (cross_is c d y x))
+      (eq_trans Nat (plus (plus (times a x) (times b y)) (plus (times c y) (times d x))) (plus (plus (times a x) (times b y)) (plus (times d x) (times c y))) (plus (times (plus a d) x) (times (plus c b) y))
+        (eq_map Nat Nat (u. (plus (plus (times a x) (times b y)) u)) (plus (times c y) (times d x)) (plus (times d x) (times c y)) (plus_comm (times c y) (times d x)))
+        (eq_trans Nat (plus (plus (times a x) (times b y)) (plus (times d x) (times c y))) (plus (plus (times a x) (times d x)) (plus (times b y) (times c y))) (plus (times (plus a d) x) (times (plus c b) y))
+          (plus_medial (times a x) (times b y) (times d x) (times c y))
+          (eq_trans Nat (plus (plus (times a x) (times d x)) (plus (times b y) (times c y))) (plus (times (plus a d) x) (plus (times b y) (times c y))) (plus (times (plus a d) x) (times (plus c b) y))
+            (eq_map Nat Nat (u. (plus u (plus (times b y) (times c y)))) (plus (times a x) (times d x)) (times (plus a d) x) (eq_sym Nat (times (plus a d) x) (plus (times a x) (times d x)) (plus_times a d x)))
+            (eq_trans Nat (plus (times (plus a d) x) (plus (times b y) (times c y))) (plus (times (plus a d) x) (times (plus b c) y)) (plus (times (plus a d) x) (times (plus c b) y))
+              (eq_map Nat Nat (u. (plus (times (plus a d) x) u)) (plus (times b y) (times c y)) (times (plus b c) y) (eq_sym Nat (times (plus b c) y) (plus (times b y) (times c y)) (plus_times b c y)))
+              (eq_map Nat Nat (u. (plus (times (plus a d) x) (times u y))) (plus b c) (plus c b) (plus_comm b c)))))))) ;
+
+# equal differences stay equal when they are multiplied by x - y
+Schema cross_same_difference (a : Nat) (b : Nat) (c : Nat) (d : Nat) (x : Nat) (y : Nat) (h : (Id Nat (plus a d) (plus c b)))
+    : (Id Nat (plus (crossSum a b x y) (crossSum c d y x)) (plus (crossSum c d x y) (crossSum a b y x))) :=
+  (eq_trans Nat (plus (crossSum a b x y) (crossSum c d y x)) (plus (times (plus a d) x) (times (plus c b) y)) (plus (crossSum c d x y) (crossSum a b y x))
+    (cross_collect a b c d x y)
+    (eq_trans Nat (plus (times (plus a d) x) (times (plus c b) y)) (plus (times (plus c b) x) (times (plus c b) y)) (plus (crossSum c d x y) (crossSum a b y x))
+      (eq_map Nat Nat (u. (plus (times u x) (times (plus c b) y))) (plus a d) (plus c b) h)
+      (eq_trans Nat (plus (times (plus c b) x) (times (plus c b) y)) (plus (times (plus c b) x) (times (plus a d) y)) (plus (crossSum c d x y) (crossSum a b y x))
+        (eq_map Nat Nat (u. (plus (times (plus c b) x) (times u y))) (plus c b) (plus a d) (eq_sym Nat (plus a d) (plus c b) h))
+        (eq_sym Nat (plus (crossSum c d x y) (crossSum a b y x)) (plus (times (plus c b) x) (times (plus a d) y)) (cross_collect c d a b x y))))) ;
+
+# a c + b d = c a + d b
+Schema cross_comm (a : Nat) (b : Nat) (c : Nat) (d : Nat)
+    : (Id Nat (crossSum a b c d) (crossSum c d a b)) :=
+  (eq_trans Nat (crossSum a b c d) (plus (times a c) (times b d)) (crossSum c d a b)
+    (cross_is a b c d)
+    (eq_trans Nat (plus (times a c) (times b d)) (plus (times c a) (times b d)) (crossSum c d a b)
+      (eq_map Nat Nat (u. (plus u (times b d))) (times a c) (times c a) (times_comm a c))
+      (eq_trans Nat (plus (times c a) (times b d)) (plus (times c a) (times d b)) (crossSum c d a b)
+        (eq_map Nat Nat (u. (plus (times c a) u)) (times b d) (times d b) (times_comm b d))
+        (eq_sym Nat (crossSum c d a b) (plus (times c a) (times d b)) (cross_is c d a b))))) ;
+
+# a d + b c = c b + d a
+Schema cross_swap (a : Nat) (b : Nat) (c : Nat) (d : Nat)
+    : (Id Nat (crossSum a b d c) (crossSum c d b a)) :=
+  (eq_trans Nat (crossSum a b d c) (plus (times a d) (times b c)) (crossSum c d b a)
+    (cross_is a b d c)
+    (eq_trans Nat (plus (times a d) (times b c)) (plus (times b c) (times a d)) (crossSum c d b a)
+      (plus_comm (times a d) (times b c))
+      (eq_trans Nat (plus (times b c) (times a d)) (plus (times c b) (times a d)) (crossSum c d b a)
+        (eq_map Nat Nat (u. (plus u (times a d))) (times b c) (times c b) (times_comm b c))
+        (eq_trans Nat (plus (times c b) (times a d)) (plus (times c b) (times d a)) (crossSum c d b a)
+          (eq_map Nat Nat (u. (plus (times c b) u)) (times a d) (times d a) (times_comm a d))
+          (eq_sym Nat (crossSum c d b a) (plus (times c b) (times d a)) (cross_is c d b a)))))) ;
+
+# (a c + b d) e + (a d + b c) f = a (c e + d f) + b (c f + d e)
+Schema cross_assoc (a : Nat) (b : Nat) (c : Nat) (d : Nat) (e : Nat) (f : Nat)
+    : (Id Nat (crossSum (crossSum a b c d) (crossSum a b d c) e f) (crossSum a b (crossSum c d e f) (crossSum c d f e))) :=
+  (eq_trans Nat (crossSum (crossSum a b c d) (crossSum a b d c) e f) (plus (times (crossSum a b c d) e) (times (crossSum a b d c) f)) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+    (cross_is (crossSum a b c d) (crossSum a b d c) e f)
+    (eq_trans Nat (plus (times (crossSum a b c d) e) (times (crossSum a b d c) f)) (plus (times (plus (times a c) (times b d)) e) (times (crossSum a b d c) f)) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+      (eq_map Nat Nat (u. (plus (times u e) (times (crossSum a b d c) f))) (crossSum a b c d) (plus (times a c) (times b d)) (cross_is a b c d))
+      (eq_trans Nat (plus (times (plus (times a c) (times b d)) e) (times (crossSum a b d c) f)) (plus (times (plus (times a c) (times b d)) e) (times (plus (times a d) (times b c)) f)) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+        (eq_map Nat Nat (u. (plus (times (plus (times a c) (times b d)) e) (times u f))) (crossSum a b d c) (plus (times a d) (times b c)) (cross_is a b d c))
+        (eq_trans Nat (plus (times (plus (times a c) (times b d)) e) (times (plus (times a d) (times b c)) f)) (plus (plus (times (times a c) e) (times (times b d) e)) (times (plus (times a d) (times b c)) f)) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+          (eq_map Nat Nat (u. (plus u (times (plus (times a d) (times b c)) f))) (times (plus (times a c) (times b d)) e) (plus (times (times a c) e) (times (times b d) e)) (plus_times (times a c) (times b d) e))
+          (eq_trans Nat (plus (plus (times (times a c) e) (times (times b d) e)) (times (plus (times a d) (times b c)) f)) (plus (plus (times (times a c) e) (times (times b d) e)) (plus (times (times a d) f) (times (times b c) f))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+            (eq_map Nat Nat (u. (plus (plus (times (times a c) e) (times (times b d) e)) u)) (times (plus (times a d) (times b c)) f) (plus (times (times a d) f) (times (times b c) f)) (plus_times (times a d) (times b c) f))
+            (eq_trans Nat (plus (plus (times (times a c) e) (times (times b d) e)) (plus (times (times a d) f) (times (times b c) f))) (plus (plus (times (times a c) e) (times (times a d) f)) (plus (times (times b d) e) (times (times b c) f))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+              (plus_medial (times (times a c) e) (times (times b d) e) (times (times a d) f) (times (times b c) f))
+              (eq_trans Nat (plus (plus (times (times a c) e) (times (times a d) f)) (plus (times (times b d) e) (times (times b c) f))) (plus (plus (times (times a c) e) (times (times a d) f)) (plus (times (times b c) f) (times (times b d) e))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                (eq_map Nat Nat (u. (plus (plus (times (times a c) e) (times (times a d) f)) u)) (plus (times (times b d) e) (times (times b c) f)) (plus (times (times b c) f) (times (times b d) e)) (plus_comm (times (times b d) e) (times (times b c) f)))
+                (eq_trans Nat (plus (plus (times (times a c) e) (times (times a d) f)) (plus (times (times b c) f) (times (times b d) e))) (plus (plus (times a (times c e)) (times (times a d) f)) (plus (times (times b c) f) (times (times b d) e))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                  (eq_map Nat Nat (u. (plus (plus u (times (times a d) f)) (plus (times (times b c) f) (times (times b d) e)))) (times (times a c) e) (times a (times c e)) (times_assoc a c e))
+                  (eq_trans Nat (plus (plus (times a (times c e)) (times (times a d) f)) (plus (times (times b c) f) (times (times b d) e))) (plus (plus (times a (times c e)) (times a (times d f))) (plus (times (times b c) f) (times (times b d) e))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                    (eq_map Nat Nat (u. (plus (plus (times a (times c e)) u) (plus (times (times b c) f) (times (times b d) e)))) (times (times a d) f) (times a (times d f)) (times_assoc a d f))
+                    (eq_trans Nat (plus (plus (times a (times c e)) (times a (times d f))) (plus (times (times b c) f) (times (times b d) e))) (plus (plus (times a (times c e)) (times a (times d f))) (plus (times b (times c f)) (times (times b d) e))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                      (eq_map Nat Nat (u. (plus (plus (times a (times c e)) (times a (times d f))) (plus u (times (times b d) e)))) (times (times b c) f) (times b (times c f)) (times_assoc b c f))
+                      (eq_trans Nat (plus (plus (times a (times c e)) (times a (times d f))) (plus (times b (times c f)) (times (times b d) e))) (plus (plus (times a (times c e)) (times a (times d f))) (plus (times b (times c f)) (times b (times d e)))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                        (eq_map Nat Nat (u. (plus (plus (times a (times c e)) (times a (times d f))) (plus (times b (times c f)) u))) (times (times b d) e) (times b (times d e)) (times_assoc b d e))
+                        (eq_trans Nat (plus (plus (times a (times c e)) (times a (times d f))) (plus (times b (times c f)) (times b (times d e)))) (plus (times a (plus (times c e) (times d f))) (plus (times b (times c f)) (times b (times d e)))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                          (eq_map Nat Nat (u. (plus u (plus (times b (times c f)) (times b (times d e))))) (plus (times a (times c e)) (times a (times d f))) (times a (plus (times c e) (times d f))) (eq_sym Nat (times a (plus (times c e) (times d f))) (plus (times a (times c e)) (times a (times d f))) (times_plus a (times c e) (times d f))))
+                          (eq_trans Nat (plus (times a (plus (times c e) (times d f))) (plus (times b (times c f)) (times b (times d e)))) (plus (times a (plus (times c e) (times d f))) (times b (plus (times c f) (times d e)))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                            (eq_map Nat Nat (u. (plus (times a (plus (times c e) (times d f))) u)) (plus (times b (times c f)) (times b (times d e))) (times b (plus (times c f) (times d e))) (eq_sym Nat (times b (plus (times c f) (times d e))) (plus (times b (times c f)) (times b (times d e))) (times_plus b (times c f) (times d e))))
+                            (eq_trans Nat (plus (times a (plus (times c e) (times d f))) (times b (plus (times c f) (times d e)))) (plus (times a (crossSum c d e f)) (times b (plus (times c f) (times d e)))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                              (eq_map Nat Nat (u. (plus (times a u) (times b (plus (times c f) (times d e))))) (plus (times c e) (times d f)) (crossSum c d e f) (eq_sym Nat (crossSum c d e f) (plus (times c e) (times d f)) (cross_is c d e f)))
+                              (eq_trans Nat (plus (times a (crossSum c d e f)) (times b (plus (times c f) (times d e)))) (plus (times a (crossSum c d e f)) (times b (crossSum c d f e))) (crossSum a b (crossSum c d e f) (crossSum c d f e))
+                                (eq_map Nat Nat (u. (plus (times a (crossSum c d e f)) (times b u))) (plus (times c f) (times d e)) (crossSum c d f e) (eq_sym Nat (crossSum c d f e) (plus (times c f) (times d e)) (cross_is c d f e)))
+                                (eq_sym Nat (crossSum a b (crossSum c d e f) (crossSum c d f e)) (plus (times a (crossSum c d e f)) (times b (crossSum c d f e))) (cross_is a b (crossSum c d e f) (crossSum c d f e)))))))))))))))))) ;
+
+# a (c + e) + b (d + f) = (a c + b d) + (a e + b f)
+Schema cross_distrib (a : Nat) (b : Nat) (c : Nat) (d : Nat) (e : Nat) (f : Nat)
+    : (Id Nat (crossSum a b (plus c e) (plus d f)) (plus (crossSum a b c d) (crossSum a b e f))) :=
+  (eq_trans Nat (crossSum a b (plus c e) (plus d f)) (plus (times a (plus c e)) (times b (plus d f))) (plus (crossSum a b c d) (crossSum a b e f))
+    (cross_is a b (plus c e) (plus d f))
+    (eq_trans Nat (plus (times a (plus c e)) (times b (plus d f))) (plus (plus (times a c) (times a e)) (times b (plus d f))) (plus (crossSum a b c d) (crossSum a b e f))
+      (eq_map Nat Nat (u. (plus u (times b (plus d f)))) (times a (plus c e)) (plus (times a c) (times a e)) (times_plus a c e))
+      (eq_trans Nat (plus (plus (times a c) (times a e)) (times b (plus d f))) (plus (plus (times a c) (times a e)) (plus (times b d) (times b f))) (plus (crossSum a b c d) (crossSum a b e f))
+        (eq_map Nat Nat (u. (plus (plus (times a c) (times a e)) u)) (times b (plus d f)) (plus (times b d) (times b f)) (times_plus b d f))
+        (eq_trans Nat (plus (plus (times a c) (times a e)) (plus (times b d) (times b f))) (plus (plus (times a c) (times b d)) (plus (times a e) (times b f))) (plus (crossSum a b c d) (crossSum a b e f))
+          (plus_medial (times a c) (times a e) (times b d) (times b f))
+          (eq_trans Nat (plus (plus (times a c) (times b d)) (plus (times a e) (times b f))) (plus (crossSum a b c d) (plus (times a e) (times b f))) (plus (crossSum a b c d) (crossSum a b e f))
+            (eq_map Nat Nat (u. (plus u (plus (times a e) (times b f)))) (plus (times a c) (times b d)) (crossSum a b c d) (eq_sym Nat (crossSum a b c d) (plus (times a c) (times b d)) (cross_is a b c d)))
+            (eq_map Nat Nat (u. (plus (crossSum a b c d) u)) (plus (times a e) (times b f)) (crossSum a b e f) (eq_sym Nat (crossSum a b e f) (plus (times a e) (times b f)) (cross_is a b e f)))))))) ;
+
+# 1 c + 0 d = c
+Schema cross_one (c : Nat) (d : Nat)
+    : (Id Nat (crossSum 1 0 c d) c) :=
+  (eq_trans Nat (crossSum 1 0 c d) (plus (times 1 c) (times 0 d)) c
+    (cross_is 1 0 c d)
+    (eq_trans Nat (plus (times 1 c) (times 0 d)) (plus (times 1 c) 0) c
+      (eq_map Nat Nat (u. (plus (times 1 c) u)) (times 0 d) 0 (refl 0))
+      (eq_trans Nat (plus (times 1 c) 0) (times 1 c) c
+        (plus_zero (times 1 c))
+        (one_times c)))) ;
+
+# ---- laws of the pairs ----
+
+# pairs with equal parts have the same difference
+Schema same_parts (d : NaturalPair) (e : NaturalPair) (h : (Id Nat (fst d) (fst e))) (k : (Id Nat (snd d) (snd e)))
+    : (SameDifference d e) :=
+  (eq_map2 Nat Nat Nat (u. v. (plus u v)) (fst d) (fst e) (snd e) (snd d) h (eq_sym Nat (snd d) (snd e) k)) ;
+
+Thm pair_add_congruent
+    : (Congruent NaturalPair (d. e. (SameDifference d e)) (d. e. (pairAdd d e))) :=
+  (both (Forall (d : NaturalPair) -> (Forall (e : NaturalPair) -> (SameDifference (pairAdd d e) (pairAdd e d))))
+    (Forall (d : NaturalPair) -> (Forall (d' : NaturalPair) -> (Forall (e : NaturalPair) -> (Forall (h : (SameDifference d d')) -> (SameDifference (pairAdd d e) (pairAdd d' e))))))
+    (fn (d : NaturalPair) => (fn (e : NaturalPair) => (same_parts (pairAdd d e) (pairAdd e d) (plus_comm (fst d) (fst e)) (plus_comm (snd d) (snd e)))))
+    (fn (d : NaturalPair) => (fn (d' : NaturalPair) => (fn (e : NaturalPair) => (fn (h : (SameDifference d d')) => (add_same_difference (fst d) (snd d) (fst d') (snd d') (fst e) (snd e) h)))))) ;
+
+Thm pair_mul_congruent
+    : (Congruent NaturalPair (d. e. (SameDifference d e)) (d. e. (pairMul d e))) :=
+  (both (Forall (d : NaturalPair) -> (Forall (e : NaturalPair) -> (SameDifference (pairMul d e) (pairMul e d))))
+    (Forall (d : NaturalPair) -> (Forall (d' : NaturalPair) -> (Forall (e : NaturalPair) -> (Forall (h : (SameDifference d d')) -> (SameDifference (pairMul d e) (pairMul d' e))))))
+    (fn (d : NaturalPair) => (fn (e : NaturalPair) => (same_parts (pairMul d e) (pairMul e d) (cross_comm (fst d) (snd d) (fst e) (snd e)) (cross_swap (fst d) (snd d) (fst e) (snd e)))))
+    (fn (d : NaturalPair) => (fn (d' : NaturalPair) => (fn (e : NaturalPair) => (fn (h : (SameDifference d d')) => (cross_same_difference (fst d) (snd d) (fst d') (snd d') (fst e) (snd e) h)))))) ;
+
+Schema pair_add_assoc (d : NaturalPair) (e : NaturalPair) (f : NaturalPair)
+    : (SameDifference (pairAdd (pairAdd d e) f) (pairAdd d (pairAdd e f))) :=
+  (same_parts (pairAdd (pairAdd d e) f) (pairAdd d (pairAdd e f))
+    (plus_assoc (fst d) (fst e) (fst f)) (plus_assoc (snd d) (snd e) (snd f))) ;
+
+Schema pair_mul_assoc (d : NaturalPair) (e : NaturalPair) (f : NaturalPair)
+    : (SameDifference (pairMul (pairMul d e) f) (pairMul d (pairMul e f))) :=
+  (same_parts (pairMul (pairMul d e) f) (pairMul d (pairMul e f))
+    (cross_assoc (fst d) (snd d) (fst e) (snd e) (fst f) (snd f)) (cross_assoc (fst d) (snd d) (fst e) (snd e) (snd f) (fst f))) ;
+
+Schema pair_distrib (d : NaturalPair) (e : NaturalPair) (f : NaturalPair)
+    : (SameDifference (pairMul d (pairAdd e f)) (pairAdd (pairMul d e) (pairMul d f))) :=
+  (same_parts (pairMul d (pairAdd e f)) (pairAdd (pairMul d e) (pairMul d f))
+    (cross_distrib (fst d) (snd d) (fst e) (snd e) (fst f) (snd f)) (cross_distrib (fst d) (snd d) (snd e) (fst e) (snd f) (fst f))) ;
+
+# the sum and the product respect equal differences, and x (y + z) = x y + x z
+Thm pair_distributive
+    : (DistributiveUpTo NaturalPair (d. e. (SameDifference d e)) (d. e. (pairAdd d e)) (d. e. (pairMul d e))) :=
+  (both (Both (Congruent NaturalPair (d. e. (SameDifference d e)) (d. e. (pairAdd d e))) (Congruent NaturalPair (d. e. (SameDifference d e)) (d. e. (pairMul d e))))
+    (Forall (d : NaturalPair) -> (Forall (e : NaturalPair) -> (Forall (f : NaturalPair) -> (SameDifference (pairMul d (pairAdd e f)) (pairAdd (pairMul d e) (pairMul d f))))))
+    (both (Congruent NaturalPair (d. e. (SameDifference d e)) (d. e. (pairAdd d e))) (Congruent NaturalPair (d. e. (SameDifference d e)) (d. e. (pairMul d e))) pair_add_congruent pair_mul_congruent)
+    (fn (d : NaturalPair) => (fn (e : NaturalPair) => (fn (f : NaturalPair) => (pair_distrib d e f))))) ;
+
+Schema pair_mul_one (d : NaturalPair)
+    : (SameDifference (pairMul (naturalPair 1 0) d) d) :=
+  (same_parts (pairMul (naturalPair 1 0) d) d (cross_one (fst d) (snd d)) (cross_one (snd d) (fst d))) ;
+
+Schema pair_neg_add (d : NaturalPair)
+    : (SameDifference (pairAdd (pairNeg d) d) (naturalPair 0 0)) :=
+  (eq_trans Nat (plus (plus (snd d) (fst d)) 0) (plus (snd d) (fst d)) (plus (fst d) (snd d))
+    (plus_zero (plus (snd d) (fst d))) (plus_comm (snd d) (fst d))) ;
+
+# ---- the integer of a pair, and the pair of an integer ----
+
+abbrevTerm intPair (z : Int) : NaturalPair := (sum_rec (s. NaturalPair) (n. (naturalPair n 0)) (n. (naturalPair 0 (succ n))) z) ;
+
+# a - b: 0 - b is 0 or -(k + 1) for b = k + 1; (a + 1) - 0 = a + 1; (a + 1) - (b + 1) = a - b
+abbrevTerm intDifference (a : Nat) : (Pi (b : Nat) -> Int) :=
+  (nat_rec (k. (Pi (b : Nat) -> Int))
+    (fn (b : Nat) => (nat_rec (k. Int) intZero (k. h. (intMinus k)) b))
+    (k. h. (fn (b : Nat) => (nat_rec (j. Int) (intNat (succ k)) (j. i. (h j)) b)))
+    a) ;
+abbrevTerm intOf (d : NaturalPair) : Int := ((intDifference (fst d)) (snd d)) ;
+
+# the pair of a - b has the difference a - b
+Schema difference_pair (a : Nat)
+    : (Forall (b : Nat) -> (SameDifference (intPair ((intDifference a) b)) (naturalPair a b))) :=
+  (nat_rec (k. (Forall (b : Nat) -> (SameDifference (intPair ((intDifference k) b)) (naturalPair k b))))
+    (fn (b : Nat) => (nat_rec (k. (SameDifference (intPair ((intDifference 0) k)) (naturalPair 0 k))) (refl 0) (k. h. (refl (succ k))) b))
+    (k. h. (fn (b : Nat) => (nat_rec (j. (SameDifference (intPair ((intDifference (succ k)) j)) (naturalPair (succ k) j))) (refl (plus (succ k) 0))
+      (j. i. (eq_trans Nat (plus (fst (intPair ((intDifference k) j))) (succ j)) (succ (plus (fst (intPair ((intDifference k) j))) j)) (succ (plus k (snd (intPair ((intDifference k) j)))))
+        (plus_succ (fst (intPair ((intDifference k) j))) j)
+        (eq_map Nat Nat (u. (succ u)) (plus (fst (intPair ((intDifference k) j))) j) (plus k (snd (intPair ((intDifference k) j)))) (h j))))
+      b)))
+    a) ;
+
+# an integer is determined by its difference
+Schema int_pair_injective (x : Int) (y : Int) (h : (SameDifference (intPair x) (intPair y)))
+    : (Id Int x y) :=
+  ((sum_rec (s. (Forall (h : (SameDifference (intPair s) (intPair y))) -> (Id Int s y)))
+    (m. (sum_rec (t. (Forall (h : (SameDifference (intPair (intNat m)) (intPair t))) -> (Id Int (intNat m) t)))
+      (n. (fn (h : (Id Nat (plus m 0) (plus n 0))) => (eq_map Nat Int (u. (intNat u)) m n
+        (eq_trans Nat m (plus m 0) n (eq_sym Nat (plus m 0) m (plus_zero m)) (eq_trans Nat (plus m 0) (plus n 0) n h (plus_zero n))))))
+      (n. (fn (h : (Id Nat (plus m (succ n)) 0)) => (false_elim (Id Int (intNat m) (intMinus n)) ((succ_not_zero (plus m n)) (eq_trans Nat (succ (plus m n)) (plus m (succ n)) 0 (eq_sym Nat (plus m (succ n)) (succ (plus m n)) (plus_succ m n)) h)))))
+      y))
+    (m. (sum_rec (t. (Forall (h : (SameDifference (intPair (intMinus m)) (intPair t))) -> (Id Int (intMinus m) t)))
+      (n. (fn (h : (Id Nat 0 (plus n (succ m)))) => (false_elim (Id Int (intMinus m) (intNat n)) ((succ_not_zero (plus n m)) (eq_trans Nat (succ (plus n m)) (plus n (succ m)) 0 (eq_sym Nat (plus n (succ m)) (succ (plus n m)) (plus_succ n m)) (eq_sym Nat 0 (plus n (succ m)) h))))))
+      (n. (fn (h : (Id Nat (succ n) (succ m))) => (eq_map Nat Int (u. (intMinus u)) m n (eq_sym Nat n m (succ_injective n m h)))))
+      y))
+    x) h) ;
+
+# (intPair x) is a representative of x
+Thm int_representatives
+    : (Representatives NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d))) :=
+  (both (Both (SymmetricRelation NaturalPair (d. e. (SameDifference d e))) (TransitiveRelation NaturalPair (d. e. (SameDifference d e))))
+    (Both (Forall (d : NaturalPair) -> (SameDifference (intPair (intOf d)) d)) (Forall (x : Int) -> (Forall (y : Int) -> (Forall (h : (SameDifference (intPair x) (intPair y))) -> (Id Int x y)))))
+    (both (SymmetricRelation NaturalPair (d. e. (SameDifference d e))) (TransitiveRelation NaturalPair (d. e. (SameDifference d e)))
+      (fn (d : NaturalPair) => (fn (e : NaturalPair) => (fn (h : (SameDifference d e)) => (eq_sym Nat (plus (fst d) (snd e)) (plus (fst e) (snd d)) h))))
+      (fn (d : NaturalPair) => (fn (e : NaturalPair) => (fn (f : NaturalPair) => (fn (h : (SameDifference d e)) => (fn (k : (SameDifference e f)) => (same_difference_trans (fst d) (snd d) (fst e) (snd e) (fst f) (snd f) h k)))))))
+    (both (Forall (d : NaturalPair) -> (SameDifference (intPair (intOf d)) d)) (Forall (x : Int) -> (Forall (y : Int) -> (Forall (h : (SameDifference (intPair x) (intPair y))) -> (Id Int x y))))
+      (fn (d : NaturalPair) => ((difference_pair (fst d)) (snd d)))
+      (fn (x : Int) => (fn (y : Int) => (fn (h : (SameDifference (intPair x) (intPair y))) => (int_pair_injective x y h)))))) ;
+
+# ---- the ring of the integers ----
+
+abbrevTerm intAdd (x : Int) (y : Int) : Int := (lifted NaturalPair Int (x. (intPair x)) (d. (intOf d)) (d. e. (pairAdd d e)) x y) ;
+abbrevTerm intMul (x : Int) (y : Int) : Int := (lifted NaturalPair Int (x. (intPair x)) (d. (intOf d)) (d. e. (pairMul d e)) x y) ;
+abbrevTerm intNeg (x : Int) : Int := (intOf (pairNeg (intPair x))) ;
+
+# The laws are theorems of their own: the type checker checks an application of a theorem without its proof, and it checks
+# the laws again wherever an operation of intGroup is computed.
+# x + y = y + x
+Schema int_add_comm (x : Int) (y : Int)
+    : (Id Int (intAdd x y) (intAdd y x)) :=
+  (rep_lifted_comm NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairAdd d e)) pair_add_congruent x y) ;
+
+# (x + y) + z = x + (y + z)
+Schema int_add_assoc (x : Int) (y : Int) (z : Int)
+    : (Id Int (intAdd (intAdd x y) z) (intAdd x (intAdd y z))) :=
+  (rep_lifted_assoc NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairAdd d e)) pair_add_congruent (fn (d : NaturalPair) => (fn (e : NaturalPair) => (fn (f : NaturalPair) => (pair_add_assoc d e f)))) x y z) ;
+
+# 0 + x = x
+Schema int_zero_left (x : Int)
+    : (Id Int (intAdd intZero x) x) :=
+  (rep_lifted_unit NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairAdd d e)) pair_add_congruent (naturalPair 0 0) (d. (refl (plus (fst d) (snd d)))) x) ;
+
+# -x + x = 0
+Schema int_neg_left (x : Int)
+    : (Id Int (intAdd (intNeg x) x) intZero) :=
+  (rep_lifted_inverse NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairAdd d e)) pair_add_congruent (naturalPair 0 0) (d. (pairNeg d)) (d. (pair_neg_add d)) x) ;
+
+abbrevTerm intGroup : AbelianGroup :=
+  (mkAbelianGroup Int (x. y. (intAdd x y)) intZero (x. (intNeg x))
+    (x. y. (int_add_comm x y)) (x. y. z. (int_add_assoc x y z)) (x. (int_zero_left x)) (x. (int_neg_left x))) ;
+
+# x y = y x
+Schema int_mul_comm (x : Int) (y : Int)
+    : (Id Int (intMul x y) (intMul y x)) :=
+  (rep_lifted_comm NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairMul d e)) pair_mul_congruent x y) ;
+
+# (x y) z = x (y z)
+Schema int_mul_assoc (x : Int) (y : Int) (z : Int)
+    : (Id Int (intMul (intMul x y) z) (intMul x (intMul y z))) :=
+  (rep_lifted_assoc NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairMul d e)) pair_mul_congruent (fn (d : NaturalPair) => (fn (e : NaturalPair) => (fn (f : NaturalPair) => (pair_mul_assoc d e f)))) x y z) ;
+
+# 1 x = x
+Schema int_one_left (x : Int)
+    : (Id Int (intMul intOne x) x) :=
+  (rep_lifted_unit NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairMul d e)) pair_mul_congruent (naturalPair 1 0) (d. (pair_mul_one d)) x) ;
+
+# x (y + z) = x y + x z
+Schema int_distrib (x : Int) (y : Int) (z : Int)
+    : (Id Int (intMul x (intAdd y z)) (intAdd (intMul x y) (intMul x z))) :=
+  (rep_lifted_distrib NaturalPair (d. e. (SameDifference d e)) Int (x. (intPair x)) (d. (intOf d)) int_representatives (d. e. (pairAdd d e)) (d. e. (pairMul d e)) pair_distributive x y z) ;
+
+Thm int_ring_laws
+    : (RingLaws intGroup (x. y. (intMul x y)) intOne) :=
+  (ring_laws_intro intGroup (x. y. (intMul x y)) intOne
+    (fn (x : Int) => (fn (y : Int) => (int_mul_comm x y)))
+    (fn (x : Int) => (fn (y : Int) => (fn (z : Int) => (int_mul_assoc x y z))))
+    (fn (x : Int) => (int_one_left x))
+    (fn (x : Int) => (fn (y : Int) => (fn (z : Int) => (int_distrib x y z))))) ;
+
+abbrevTerm intRing : CommutativeRing := (mkCommutativeRing intGroup (x. y. (intMul x y)) intOne int_ring_laws) ;

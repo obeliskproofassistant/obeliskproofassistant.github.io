@@ -1,0 +1,103 @@
+# texts/numbers/nonneg_suprema.obt
+# An ordered field K is complete if the elements that are not negative have suprema.
+# [WHY] The elements that are not negative are given as the images (emb x) of the elements of a type M with its own order: in the use these are the
+# cuts, whose suprema are unions (cut_supremum.obt). For a set S with the element s0 the elements x of M with x + s0 in S are looked at; if u is their
+# supremum, u + s0 is that of S.
+use "../common/complete_ordered_field_laws.obt";
+use "../common/ordered_field_estimates.obt";
+use "predicates.obt";
+
+abbrevFm FamilyUpper (M : (LargeType 0)) (le(x : M) (y : M) : prop) (F : (Predicate M)) (c : M) := (Forall (x : M) -> (Forall (i : (F x)) -> (le x c))) ;
+abbrevFm FamilySupremum (M : (LargeType 0)) (le(x : M) (y : M) : prop) (F : (Predicate M)) (s : M) :=
+  (Both (FamilyUpper M le F s) (Forall (c : M) -> (Forall (u : (FamilyUpper M le F c)) -> (le s c)))) ;
+# every family with an upper bound has a least upper bound
+abbrevFm FamilySuprema (M : (LargeType 0)) (le(x : M) (y : M) : prop) :=
+  (Forall (F : (Predicate M)) -> (Forall (c : M) -> (Forall (u : (FamilyUpper M le F c)) -> (Exists (s : M) * (FamilySupremum M le F s))))) ;
+
+# the elements >= zero of A are the (emb x), and emb keeps the order in both directions
+# [WHY] A, zero and leA are parameters here and not a field: then the facts are checked for the differences without computing in their field.
+abbrevFm EmbOnto (A : (LargeType 0)) (zero : A) (leA(x : A) (y : A) : prop) (M : (LargeType 0)) (emb(x : M) : A) :=
+  (Forall (z : A) -> (Forall (h : (leA zero z)) -> (Exists (x : M) * (Id A z (emb x))))) ;
+abbrevFm EmbOrder (A : (LargeType 0)) (leA(x : A) (y : A) : prop) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : A) :=
+  (Forall (x : M) -> (Forall (y : M) -> (Both (Forall (h : (le x y)) -> (leA (emb x) (emb y))) (Forall (h : (leA (emb x) (emb y))) -> (le x y))))) ;
+abbrevFm OrderImage (A : (LargeType 0)) (zero : A) (leA(x : A) (y : A) : prop) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : A) :=
+  (Both (Forall (x : M) -> (leA zero (emb x))) (Both (EmbOnto A zero leA M emb) (EmbOrder A leA M le emb))) ;
+abbrevFm NonnegImage (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring K))) := (OrderImage (rel (ring K)) (rzero (ring K)) (x. y. (fle K x y)) M le emb) ;
+
+# the x with x + a in S
+abbrevTerm Shifted (K : OrderedField) (M : (LargeType 0)) (emb(x : M) : (rel (ring K))) (S : (Predicate (rel (ring K)))) (a : (rel (ring K))) : (Predicate M) := (fn (x : M) => (S (radd (ring K) (emb x) a))) ;
+
+Schema shifted_member (K : OrderedField) (M : (LargeType 0)) (emb(x : M) : (rel (ring K))) (S : (Predicate (rel (ring K)))) (a : (rel (ring K))) (t : (rel (ring K))) (x : M) (e : (Id (rel (ring K)) (rsub (ring K) t a) (emb x))) (i : (S t))
+    : ((Shifted K M emb S a) x) :=
+  (transport (rel (ring K)) (u. (S u)) t (radd (ring K) (emb x) a) (eq_trans (rel (ring K)) t (radd (ring K) (rneg (ring K) a) (radd (ring K) a t)) (radd (ring K) (emb x) a)
+    (eq_sym (rel (ring K)) (radd (ring K) (rneg (ring K) a) (radd (ring K) a t)) t (ring_neg_add_cancel (ring K) a t))
+    (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) a) (radd (ring K) a t)) (radd (ring K) (rneg (ring K) a) (radd (ring K) t a)) (radd (ring K) (emb x) a)
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) a) u)) (radd (ring K) a t) (radd (ring K) t a) (gcomm (additive (ring K)) a t))
+      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) a) (radd (ring K) t a)) (radd (ring K) (radd (ring K) (rneg (ring K) a) t) a) (radd (ring K) (emb x) a)
+        (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) t) a) (radd (ring K) (rneg (ring K) a) (radd (ring K) t a)) (gassoc (additive (ring K)) (rneg (ring K) a) t a))
+        (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) t) a) (radd (ring K) (rsub (ring K) t a) a) (radd (ring K) (emb x) a)
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u a)) (radd (ring K) (rneg (ring K) a) t) (rsub (ring K) t a) (gcomm (additive (ring K)) (rneg (ring K) a) t))
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u a)) (rsub (ring K) t a) (emb x) e))))) i) ;
+
+# a bound b of S gives b - a as a bound
+Schema shifted_upper (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring K))) (w : (NonnegImage K M le emb)) (S : (Predicate (rel (ring K)))) (a : (rel (ring K))) (b : (rel (ring K))) (c : M) (u : (UpperBound K (x. (S x)) b)) (e : (Id (rel (ring K)) (rsub (ring K) b a) (emb c)))
+    : (FamilyUpper M le (Shifted K M emb S a) c) :=
+  (fn (x : M) => (fn (i : ((Shifted K M emb S a) x)) => ((snd (((snd (snd w)) x) c))
+    (fle_eq K (rsub (ring K) (radd (ring K) (emb x) a) a) (emb x) (rsub (ring K) b a) (emb c)
+      (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) (emb x) a) a) (rsub (ring K) (radd (ring K) a (emb x)) a) (emb x)
+        (eq_map (rel (ring K)) (rel (ring K)) (u. (rsub (ring K) u a)) (radd (ring K) (emb x) a) (radd (ring K) a (emb x)) (gcomm (additive (ring K)) (emb x) a))
+        (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) a (emb x)) a) (radd (ring K) a (rsub (ring K) (emb x) a)) (emb x)
+          (gassoc (additive (ring K)) a (emb x) (rneg (ring K) a))
+          (eq_trans (rel (ring K)) (radd (ring K) a (rsub (ring K) (emb x) a)) (radd (ring K) a (radd (ring K) (rneg (ring K) a) (emb x))) (emb x)
+            (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) a u)) (rsub (ring K) (emb x) a) (radd (ring K) (rneg (ring K) a) (emb x)) (gcomm (additive (ring K)) (emb x) (rneg (ring K) a)))
+            (ring_add_neg_cancel (ring K) a (emb x)))))
+      e
+      (fle_add K (radd (ring K) (emb x) a) b (rneg (ring K) a) ((u (radd (ring K) (emb x) a)) i)))))) ;
+
+Schema shifted_bound (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring K))) (w : (NonnegImage K M le emb)) (S : (Predicate (rel (ring K)))) (a : (rel (ring K))) (s : M) (m : (FamilySupremum M le (Shifted K M emb S a) s))
+    : (UpperBound K (x. (S x)) (radd (ring K) (emb s) a)) :=
+  (fn (t : (rel (ring K))) => (fn (i : (S t)) => (or_elim (fle K t a) (fle K a t) (fle K t (radd (ring K) (emb s) a))
+    (l. (fle_trans K t a (radd (ring K) (emb s) a) l (fle_eq K (radd (ring K) (rzero (ring K)) a) a (radd (ring K) (emb s) a) (radd (ring K) (emb s) a)
+      (gzero_left (additive (ring K)) a)
+      (refl (radd (ring K) (emb s) a))
+      (fle_add K (rzero (ring K)) (emb s) a ((fst w) s)))))
+    (l. (exists_elim (x. e. (fle_eq K (radd (ring K) (emb x) a) t (radd (ring K) (emb s) a) (radd (ring K) (emb s) a)
+      (eq_trans (rel (ring K)) (radd (ring K) (emb x) a) (radd (ring K) (rsub (ring K) t a) a) t
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u a)) (emb x) (rsub (ring K) t a) (eq_sym (rel (ring K)) (rsub (ring K) t a) (emb x) e))
+    (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) t a) a) (radd (ring K) (radd (ring K) (rneg (ring K) a) t) a) t
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u a)) (rsub (ring K) t a) (radd (ring K) (rneg (ring K) a) t) (gcomm (additive (ring K)) t (rneg (ring K) a)))
+      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) t) a) (radd (ring K) (rneg (ring K) a) (radd (ring K) t a)) t
+        (gassoc (additive (ring K)) (rneg (ring K) a) t a)
+        (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) a) (radd (ring K) t a)) (radd (ring K) (rneg (ring K) a) (radd (ring K) a t)) t
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) a) u)) (radd (ring K) t a) (radd (ring K) a t) (gcomm (additive (ring K)) t a))
+          (ring_neg_add_cancel (ring K) a t)))))
+      (refl (radd (ring K) (emb s) a))
+      (fle_add K (emb x) (emb s) a ((fst (((snd (snd w)) x) s)) (((fst m) x) (shifted_member K M emb S a t x e i))))))
+      (((fst (snd w)) (rsub (ring K) t a)) (fsub_nonneg K a t l))))
+    (fle_total K t a)))) ;
+
+Schema shifted_least (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring K))) (w : (NonnegImage K M le emb)) (S : (Predicate (rel (ring K)))) (a : (rel (ring K))) (i : (S a)) (s : M) (m : (FamilySupremum M le (Shifted K M emb S a) s)) (b : (rel (ring K))) (u : (UpperBound K (x. (S x)) b))
+    : (fle K (radd (ring K) (emb s) a) b) :=
+  (exists_elim (c. e. (fle_eq K (radd (ring K) (emb s) a) (radd (ring K) (emb s) a) (radd (ring K) (emb c) a) b
+      (refl (radd (ring K) (emb s) a))
+      (eq_trans (rel (ring K)) (radd (ring K) (emb c) a) (radd (ring K) (rsub (ring K) b a) a) b
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u a)) (emb c) (rsub (ring K) b a) (eq_sym (rel (ring K)) (rsub (ring K) b a) (emb c) e))
+    (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) b a) a) (radd (ring K) (radd (ring K) (rneg (ring K) a) b) a) b
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u a)) (rsub (ring K) b a) (radd (ring K) (rneg (ring K) a) b) (gcomm (additive (ring K)) b (rneg (ring K) a)))
+      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) b) a) (radd (ring K) (rneg (ring K) a) (radd (ring K) b a)) b
+        (gassoc (additive (ring K)) (rneg (ring K) a) b a)
+        (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) a) (radd (ring K) b a)) (radd (ring K) (rneg (ring K) a) (radd (ring K) a b)) b
+          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rneg (ring K) a) u)) (radd (ring K) b a) (radd (ring K) a b) (gcomm (additive (ring K)) b a))
+          (ring_neg_add_cancel (ring K) a b)))))
+      (fle_add K (emb s) (emb c) a ((fst (((snd (snd w)) s) c)) (((snd m) c) (shifted_upper K M le emb w S a b c u e))))))
+    (((fst (snd w)) (rsub (ring K) b a)) (fsub_nonneg K a b ((u a) i)))) ;
+
+# K is complete
+Schema supremum_law_of_nonneg (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring K))) (w : (NonnegImage K M le emb)) (sup : (FamilySuprema M le))
+    : (SupremumLaw K) :=
+  (fn (S : (Predicate (rel (ring K)))) => (fn (h : (HasElement K (x. (S x)))) => (fn (k : (BoundedAbove K (x. (S x)))) =>
+    (exists_elim (a. i. (exists_elim (b. u. (exists_elim (c. e. (exists_elim (s. m. (exists_intro (s. (IsSupremum K (x. (S x)) s)) (radd (ring K) (emb s) a)
+        (both (UpperBound K (x. (S x)) (radd (ring K) (emb s) a)) (Forall (d : (rel (ring K))) -> (Forall (v : (UpperBound K (x. (S x)) d)) -> (fle K (radd (ring K) (emb s) a) d))) (shifted_bound K M le emb w S a s m)
+          (fn (d : (rel (ring K))) => (fn (v : (UpperBound K (x. (S x)) d)) => (shifted_least K M le emb w S a i s m d v))))))
+        (((sup (Shifted K M emb S a)) c) (shifted_upper K M le emb w S a b c u e))))
+      (((fst (snd w)) (rsub (ring K) b a)) (fsub_nonneg K a b ((u a) i))))) k)) h)))) ;

@@ -1,0 +1,29 @@
+# texts/functional_analysis/norm.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Proposition
+# 7.1.6: the norm |x| of an inner product space is the square root of <x, x>. cauchy_schwarz.obt proves the laws of a norm for
+# a function n with n(x) >= 0 and n(x)^2 = <x, x> (NormOf); here such a number, and such a function, is shown to exist.
+#
+# [WHY] If the real numbers are complete, every |x|^2 has exactly one square root (complete_ordered_field.obt). To make a
+# function of these numbers one needs UniqueChoice, as the rules of MKTD3 in mktd3_types.obt give no function from "for every x
+# there is exactly one y". It is a parameter of norm_exists only. How to read the other parameters: see cauchy_schwarz.obt.
+use "cauchy_schwarz.obt";
+use "../common/complete_ordered_field.obt";
+
+# if for every x : A there is exactly one y : B with R x y, then a function gives this y
+abbrevFm UniqueChoice (A : type) (B : type) :=
+  (Forall (R : (Pi (x : A) -> (Pi (y : B) -> prop))) ->
+    (Forall (h : (Forall (x : A) -> (Exists (y : B) * (Both ((R x) y) (Forall (z : B) -> (Forall (k : ((R x) z)) -> (Id B z y))))))) ->
+      (Exists (f : (Pi (x : A) -> B)) * (Forall (x : A) -> ((R x) (f x)))))) ;
+# r is |x|
+abbrevFm IsNorm (E : InnerProductSpace) (x : (Vector E)) (r : (el (Rx E))) := (IsSquareRoot (RealField E) (nsq E x) r) ;
+
+# every vector has exactly one norm
+Schema norm_value (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (x : (Vector E))
+    : (Exists (r : (el (Rx E))) * (Both (IsNorm E x r) (Forall (t : (el (Rx E))) -> (Forall (h : (IsNorm E x t)) -> (Id (el (Rx E)) t r))))) :=
+  (square_root (mkCompleteOrderedField (RealField E) sup) (nsq E x) (snd ((snd (space_laws E)) x))) ;
+
+# so there is a norm, and the results of cauchy_schwarz.obt hold for it
+Schema norm_exists (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (uc : (UniqueChoice (Vector E) (el (Rx E))))
+    : (Exists (n : (Map (vectors E) (Rx E))) * (NormOf E n)) :=
+  (exists_elim (n. a. (exists_intro (n. (NormOf E n)) n (fn (x : (Vector E)) => (pair (e. (le E (gzero (Rx E)) (n x))) (snd (a x)) (fst (a x)))))) 
+    ((uc (fn (x : (Vector E)) => (fn (r : (el (Rx E))) => (IsNorm E x r)))) (fn (x : (Vector E)) => (norm_value E sup x)))) ;

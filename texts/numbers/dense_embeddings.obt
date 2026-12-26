@@ -1,0 +1,97 @@
+# texts/numbers/dense_embeddings.obt
+# Embeddings f of an ordered field K into an ordered field L, and when the images lie densely: between any two elements of L is some (f q).
+# [WHY] As in nonneg_suprema.obt, the elements >= 0 of L are the images (emb s) of the elements of a type M (the cuts). If between two of these there are
+# always elements of K (Interpolates), the images are dense: at first between 0 <= x < y, and then everywhere, since f keeps the negative.
+use "nonneg_suprema.obt";
+
+abbrevFm KeepsRingSums (K : OrderedField) (R : CommutativeRing) (f(q : (rel (ring K))) : (rel R)) := (Forall (p : (rel (ring K))) -> (Forall (q : (rel (ring K))) -> (Id (rel R) (f (radd (ring K) p q)) (radd R (f p) (f q))))) ;
+abbrevFm KeepsRingProducts (K : OrderedField) (R : CommutativeRing) (f(q : (rel (ring K))) : (rel R)) := (Forall (p : (rel (ring K))) -> (Forall (q : (rel (ring K))) -> (Id (rel R) (f (rmul (ring K) p q)) (rmul R (f p) (f q))))) ;
+abbrevFm KeepsOrder (K : OrderedField) (R : CommutativeRing) (leA(x : (rel R)) (y : (rel R)) : prop) (f(q : (rel (ring K))) : (rel R)) := (Forall (p : (rel (ring K))) -> (Forall (q : (rel (ring K))) -> (Forall (l : (flt K p q)) -> (Strictly (rel R) leA (f p) (f q))))) ;
+# f keeps 1, sums, products and the order
+abbrevFm EmbeddingLaws (K : OrderedField) (R : CommutativeRing) (leA(x : (rel R)) (y : (rel R)) : prop) (f(q : (rel (ring K))) : (rel R)) :=
+  (Both (Id (rel R) (f (rone (ring K))) (rone R)) (Both (KeepsRingSums K R f) (Both (KeepsRingProducts K R f) (KeepsOrder K R leA f)))) ;
+abbrevFm FieldEmbedding (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) := (EmbeddingLaws K (ring L) (x. y. (fle L x y)) f) ;
+
+Schema embedding_lt (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (e : (FieldEmbedding K L f)) (p : (rel (ring K))) (q : (rel (ring K))) (l : (flt K p q))
+    : (flt L (f p) (f q)) :=
+  ((((snd (snd (snd e))) p) q) l) ;
+
+Schema embedding_zero (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (e : (FieldEmbedding K L f))
+    : (Id (rel (ring L)) (f (rzero (ring K))) (rzero (ring L))) :=
+  (group_hom_zero (additive (ring K)) (additive (ring L)) (q. (f q)) (p. q. (((fst (snd e)) p) q))) ;
+
+Schema embedding_neg (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (e : (FieldEmbedding K L f)) (q : (rel (ring K)))
+    : (Id (rel (ring L)) (f (rneg (ring K) q)) (rneg (ring L) (f q))) :=
+  (group_hom_neg (additive (ring K)) (additive (ring L)) (q. (f q)) (p. q. (((fst (snd e)) p) q)) q) ;
+
+# ---- elements of K between two elements of L ----
+
+# x < f q < y for some q
+abbrevFm ImageBetween (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (x : (rel (ring L))) (y : (rel (ring L))) := (Exists (q : (rel (ring K))) * (Both (flt L x (f q)) (flt L (f q) y))) ;
+abbrevFm DenseImage (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) := (Forall (x : (rel (ring L))) -> (Forall (y : (rel (ring L))) -> (Forall (l : (flt L x y)) -> (ImageBetween K L f x y)))) ;
+abbrevFm DenseFromZero (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) := (Forall (x : (rel (ring L))) -> (Forall (y : (rel (ring L))) -> (Forall (n : (fle L (rzero (ring L)) x)) -> (Forall (l : (flt L x y)) -> (ImageBetween K L f x y))))) ;
+
+# x < y gives -y < -x
+Schema lt_neg (L : OrderedField) (x : (rel (ring L))) (y : (rel (ring L))) (l : (flt L x y))
+    : (flt L (rneg (ring L) y) (rneg (ring L) x)) :=
+  (both (fle L (rneg (ring L) y) (rneg (ring L) x)) (Not (Id (rel (ring L)) (rneg (ring L) y) (rneg (ring L) x))) (fle_neg L x y (fst l)) (fn (e : (Id (rel (ring L)) (rneg (ring L) y) (rneg (ring L) x))) => ((snd l) (eq_sym (rel (ring L)) y x (eq_trans (rel (ring L)) y (rneg (ring L) (rneg (ring L) y)) x (eq_sym (rel (ring L)) (rneg (ring L) (rneg (ring L) y)) y (group_neg_neg (additive (ring L)) y))
+    (eq_trans (rel (ring L)) (rneg (ring L) (rneg (ring L) y)) (rneg (ring L) (rneg (ring L) x)) x (eq_map (rel (ring L)) (rel (ring L)) (u. (rneg (ring L) u)) (rneg (ring L) y) (rneg (ring L) x) e) (group_neg_neg (additive (ring L)) x))))))) ;
+
+# between x < y <= 0 lies the negative of an image between -y and -x
+Schema dense_below_zero (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (e : (FieldEmbedding K L f)) (x : (rel (ring L))) (y : (rel (ring L)))  (d : (DenseFromZero K L f)) (n : (fle L y (rzero (ring L)))) (l : (flt L x y))
+    : (ImageBetween K L f x y) :=
+  (exists_elim (q. m. (exists_intro (q. (Both (flt L x (f q)) (flt L (f q) y))) (rneg (ring K) q) (both (flt L x (f (rneg (ring K) q))) (flt L (f (rneg (ring K) q)) y) (flt_eq L (rneg (ring L) (rneg (ring L) x)) x (rneg (ring L) (f q)) (f (rneg (ring K) q)) (group_neg_neg (additive (ring L)) x) (eq_sym (rel (ring L)) (f (rneg (ring K) q)) (rneg (ring L) (f q)) (embedding_neg K L f e q)) (lt_neg L (f q) (rneg (ring L) x) (snd m))) (flt_eq L (rneg (ring L) (f q)) (f (rneg (ring K) q)) (rneg (ring L) (rneg (ring L) y)) y (eq_sym (rel (ring L)) (f (rneg (ring K) q)) (rneg (ring L) (f q)) (embedding_neg K L f e q)) (group_neg_neg (additive (ring L)) y) (lt_neg L (rneg (ring L) y) (f q) (fst m))))))
+    ((((d (rneg (ring L) y)) (rneg (ring L) x)) (fneg_nonneg L y n)) (lt_neg L x y l))) ;
+
+Schema dense_of_nonneg (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (e : (FieldEmbedding K L f))  (d : (DenseFromZero K L f))
+    : (DenseImage K L f) :=
+  (fn (x : (rel (ring L))) => (fn (y : (rel (ring L))) => (fn (l : (flt L x y)) => (or_elim (fle L (rzero (ring L)) x) (flt L x (rzero (ring L))) (ImageBetween K L f x y)
+    (n. ((((d x) y) n) l))
+    (k. (or_elim (fle L y (rzero (ring L))) (flt L (rzero (ring L)) y) (ImageBetween K L f x y)
+      (n. (dense_below_zero K L f e x y d n l))
+      (n. (exists_elim (q. m. (exists_intro (q. (Both (flt L x (f q)) (flt L (f q) y))) q (both (flt L x (f q)) (flt L (f q) y) (fle_lt_trans L x (rzero (ring L)) (f q) (fst k) (fst m)) (snd m)))) ((((d (rzero (ring L))) y) (fle_refl L (rzero (ring L)))) n)))
+      (fle_or_lt L y (rzero (ring L)))))
+    (fle_or_lt L (rzero (ring L)) x))))) ;
+
+# ---- the images of M ----
+
+# s <= b q and b r <= t for some 0 <= q < r
+abbrevFm Interpolated (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (b(q : (rel (ring K))) : M) (s : M) (t : M) :=
+  (Exists (q : (rel (ring K))) * (Exists (r : (rel (ring K))) * (Both (Both (fle K (rzero (ring K)) q) (flt K q r)) (Both (le s (b q)) (le (b r) t))))) ;
+abbrevFm Interpolates (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (b(q : (rel (ring K))) : M) :=
+  (Forall (s : M) -> (Forall (t : M) -> (Forall (n : (Not (le t s))) -> (Interpolated K M le b s t)))) ;
+# f q = emb (b q) for q >= 0
+abbrevFm AgreesFromZero (K : OrderedField) (A : (LargeType 0)) (f(q : (rel (ring K))) : A) (M : (LargeType 0)) (emb(x : M) : A) (b(q : (rel (ring K))) : M) :=
+  (Forall (q : (rel (ring K))) -> (Forall (n : (fle K (rzero (ring K)) q)) -> (Id A (f q) (emb (b q))))) ;
+abbrevFm NonnegDescribed (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring L))) (b(q : (rel (ring K))) : M) := (Both (NonnegImage L M le emb) (AgreesFromZero K (rel (ring L)) f M emb b)) ;
+
+Schema image_between_of (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (e : (FieldEmbedding K L f)) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring L))) (b(q : (rel (ring K))) : M) (w : (NonnegDescribed K L f M le emb b)) (s : M) (t : M) (i : (Interpolated K M le b s t))
+    : (ImageBetween K L f (emb s) (emb t)) :=
+  (exists_elim (q. i. (exists_elim (r. k. (exists_intro (q. (Both (flt L (emb s) (f q)) (flt L (f q) (emb t)))) (fmid K q r) (both (flt L (emb s) (f (fmid K q r))) (flt L (f (fmid K q r)) (emb t)) (fle_lt_trans L (emb s) (f q) (f (fmid K q r)) (fle_eq L (emb s) (emb s) (emb (b q)) (f q) (refl (emb s)) (eq_sym (rel (ring L)) (f q) (emb (b q)) (((snd w) q) (fst (fst k)))) ((fst (((snd (snd (fst w))) s) (b q))) (fst (snd k)))) (embedding_lt K L f e q (fmid K q r) (fmid_above K q r (snd (fst k))))) (flt_le_trans L (f (fmid K q r)) (f r) (emb t) (embedding_lt K L f e (fmid K q r) r (fmid_below K q r (snd (fst k)))) (fle_eq L (emb (b r)) (f r) (emb t) (emb t) (eq_sym (rel (ring L)) (f r) (emb (b r)) (((snd w) r) (fst (fle_lt_trans K (rzero (ring K)) q r (fst (fst k)) (snd (fst k)))))) (refl (emb t)) ((fst (((snd (snd (fst w))) (b r)) t)) (snd (snd k)))))))) i)) i) ;
+
+# the images are dense
+Schema dense_of_interpolation (K : OrderedField) (L : OrderedField) (f(q : (rel (ring K))) : (rel (ring L))) (e : (FieldEmbedding K L f)) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring L))) (b(q : (rel (ring K))) : M) (w : (NonnegDescribed K L f M le emb b))  (i : (Interpolates K M le b))
+    : (DenseImage K L f) :=
+  (dense_of_nonneg K L f e (fn (x : (rel (ring L))) => (fn (y : (rel (ring L))) => (fn (n : (fle L (rzero (ring L)) x)) => (fn (l : (flt L x y)) =>
+    (exists_elim (s. g. (exists_elim (t. h. (transport (rel (ring L)) (x. (ImageBetween K L f x y)) (emb s) x (eq_sym (rel (ring L)) x (emb s) g)
+        (transport (rel (ring L)) (y. (ImageBetween K L f (emb s) y)) (emb t) y (eq_sym (rel (ring L)) y (emb t) h)
+          (image_between_of K L f e M le emb b w s t (((i s) t) (fn (c : (le t s)) => (flt_not_le L x y l
+            (fle_eq L (emb t) y (emb s) x (eq_sym (rel (ring L)) y (emb t) h) (eq_sym (rel (ring L)) x (emb s) g) ((fst (((snd (snd (fst w))) t) s)) c)))))))))
+      (((fst (snd (fst w))) y) (fle_trans L (rzero (ring L)) x y n (fst l)))))
+      (((fst (snd (fst w))) x) n))))))) ;
+
+# ---- fields given by their parts ----
+
+# [WHY] As in difference_embedding.obt: the two forms of each fact are compared here, for variables.
+Schema field_embedding_of_parts (K : OrderedField) (R : CommutativeRing) (leA(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R leA max inv)) (f(q : (rel (ring K))) : (rel R))
+    (e : (EmbeddingLaws K R leA f))
+    : (FieldEmbedding K (mkOrderedField R leA max inv laws) f) :=
+  e ;
+
+abbrevFm DescribedFromZero (K : OrderedField) (R : CommutativeRing) (leA(x : (rel R)) (y : (rel R)) : prop) (f(q : (rel (ring K))) : (rel R)) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel R)) (b(q : (rel (ring K))) : M) :=
+  (Both (OrderImage (rel R) (rzero R) leA M le emb) (AgreesFromZero K (rel R) f M emb b)) ;
+
+Schema dense_of_parts (K : OrderedField) (R : CommutativeRing) (leA(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R leA max inv)) (f(q : (rel (ring K))) : (rel R))
+    (e : (EmbeddingLaws K R leA f)) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel R)) (b(q : (rel (ring K))) : M) (w : (DescribedFromZero K R leA f M le emb b)) (i : (Interpolates K M le b))
+    : (DenseImage K (mkOrderedField R leA max inv laws) f) :=
+  (dense_of_interpolation K (mkOrderedField R leA max inv laws) f (field_embedding_of_parts K R leA max inv laws f e) M le emb b w i) ;

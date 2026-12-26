@@ -1,0 +1,123 @@
+# texts/functional_analysis/lax_milgram.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Exercise
+# 7.4.4, the lemma of Lax and Milgram: for a bounded sesquilinear form B with |B(x, x)| >= c |x|^2, c > 0, and every y there is
+# exactly one x with B(x, w) = <y, w> for all w (lax_milgram); and the operator T of B (bounded_form.obt) has an inverse,
+# which is linear and bounded with |T^-1| <= 1/c (coercive_inverse).
+#
+# [WHY] The first statement needs no function, hence no choice; it is proved with the relation "B(x, .) = <z, .>"
+# (linear_relation.obt). Only coercive_inverse has UniqueChoice as a parameter, as an inverse is a function.
+# - The notes assume that B(x, x) is real and >= c |x|^2. Coercive is weaker, c^2 |x|^4 <= |B(x, x)|^2, and
+#   coercive_from_real derives it from the assumption of the notes.
+# - The proof of the exercise is not in the notes. |T^-1| <= 1/c is |T^-1 y|^2 <= (1/c^2) |y|^2.
+# How to read the other parameters: see bounded_form.obt.
+use "linear_relation.obt";
+use "bounded_form.obt";
+
+# c > 0 and (c |x|^2)^2 <= |B(x, x)|^2
+abbrevFm Coercive (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) :=
+  (Both (pos E c) (Forall (x : (Vector E)) -> (le E (rsquare (ring (RealField E)) (rtimes E c (nsq E x))) (csq E ((B x) x))))) ;
+# B(x, x) is a real number r >= c |x|^2
+abbrevFm RealAbove (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (x : (Vector E)) (r : (el (Rx E))) :=
+  (Both (Id (el (Cx E)) (creal E r) ((B x) x)) (le E (rtimes E c (nsq E x)) r)) ;
+
+# the assumption of the notes
+Schema coercive_from_real (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (p : (pos E c)) (h : (Forall (x : (Vector E)) -> (Exists (r : (el (Rx E))) * (RealAbove E B c x r))))
+    : (Coercive E B c) :=
+  (both (pos E c) (Forall (x : (Vector E)) -> (le E (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (csq E ((B x) x)))) p (fn (x : (Vector E)) => (exists_elim (r. a. (fle_eq (RealField E) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (rtimes E r r) (csq E ((B x) x)) (refl (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x)))) (eq_trans (el (Rx E)) (rtimes E r r) (csq E (creal E r)) (csq E ((B x) x)) (eq_sym (el (Rx E)) (csq E (creal E r)) (rtimes E r r) (modulus_of_real E r)) (eq_map (el (Cx E)) (el (Rx E)) (h'. (csq E h')) (creal E r) ((B x) x) (fst a)))
+      (fsquare_le (RealField E) (rtimes E c (nsq E x)) r (fmul_nonneg (RealField E) c (nsq E x) (fst p) (snd ((snd (space_laws E)) x))) (snd a)))) (h x)))) ;
+
+# G x z: z is the vector with B(x, y) = <z, y> for all y
+abbrevTerm VectorsOf (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) : (Relation E) := (fn (x : (Vector E)) => (fn (z : (Vector E)) => (RepresentedBy E (B x) z))) ;
+
+Schema vectors_differences (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B))
+    : (KeepsDifferences E (VectorsOf E B)) :=
+  (fn (x : (Vector E)) => (fn (x' : (Vector E)) => (fn (z : (Vector E)) => (fn (z' : (Vector E)) => (fn (u : (((VectorsOf E B) x) z)) => (fn (v : (((VectorsOf E B) x') z')) => (fn (y : (Vector E)) => (eq_trans (el (Cx E)) ((B (vsub E x x')) y) (gadd (Cx E) ((B x) y) (gneg (Cx E) ((B x') y))) (ip E (vsub E z z') y) (group_hom_sub (vectors E) (Cx E) (r. ((B r) y)) (r. s'. ((((fst s) r) s') y)) x x') (eq_trans (el (Cx E)) (gadd (Cx E) ((B x) y) (gneg (Cx E) ((B x') y))) (gadd (Cx E) (ip E z y) (gneg (Cx E) ((B x') y))) (ip E (vsub E z z') y) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) h' (gneg (Cx E) ((B x') y)))) ((B x) y) (ip E z y) (u y)) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E z y) (gneg (Cx E) ((B x') y))) (gadd (Cx E) (ip E z y) (gneg (Cx E) (ip E z' y))) (ip E (vsub E z z') y) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (ip E z y) (gneg (Cx E) h'))) ((B x') y) (ip E z' y) (v y)) (eq_sym (el (Cx E)) (ip E (vsub E z z') y) (gadd (Cx E) (ip E z y) (gneg (Cx E) (ip E z' y))) (group_hom_sub (vectors E) (Cx E) (r. (ip E r y)) (r. s. ((((fst (fst (space_laws E))) r) s) y)) z z')))))))))))) ;
+
+Schema vectors_multiples (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B))
+    : (KeepsMultiples E (VectorsOf E B)) :=
+  (fn (c : (el (Cx E))) => (fn (x : (Vector E)) => (fn (z : (Vector E)) => (fn (u : (((VectorsOf E B) x) z)) => (fn (y : (Vector E)) => (eq_trans (el (Cx E)) ((B (smul E c x)) y) (ctimes E (cbar E c) ((B x) y)) (ip E (smul E c z) y) ((((fst (snd (snd s))) c) x) y) (eq_trans (el (Cx E)) (ctimes E (cbar E c) ((B x) y)) (ctimes E (cbar E c) (ip E z y)) (ip E (smul E c z) y) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E (cbar E c) h')) ((B x) y) (ip E z y) (u y)) (eq_sym (el (Cx E)) (ip E (smul E c z) y) (ctimes E (cbar E c) (ip E z y)) ((((fst (snd (snd (fst (space_laws E))))) c) z) y))))))))) ;
+
+# this relation is linear, and bounded as B is
+Schema vectors_linear (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (a : (el (Rx E))) (b : (FormBoundedBy E B a))
+    : (IsLinearRelation E (VectorsOf E B)) :=
+  (both (KeepsDifferences E (VectorsOf E B)) (Both (KeepsMultiples E (VectorsOf E B)) (HasValues E (VectorsOf E B))) (vectors_differences E B s) (both (KeepsMultiples E (VectorsOf E B)) (HasValues E (VectorsOf E B)) (vectors_multiples E B s) (fn (x : (Vector E)) => (exists_elim (z. o. (exists_intro (z. (((VectorsOf E B) x) z)) z (fst o))) (form_vector E h em B s a b x))))) ;
+
+Schema vectors_bounded (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (a : (el (Rx E))) (b : (FormBoundedBy E B a))
+    : (ValuesBounded E (VectorsOf E B) a) :=
+  (both (le E (gzero (Rx E)) a) (Forall (x : (Vector E)) -> (Forall (z : (Vector E)) -> (Forall (u : (((VectorsOf E B) x) z)) -> (le E (nsq E z) (rtimes E a (nsq E x)))))) (fst b) (fn (x : (Vector E)) => (fn (z : (Vector E)) => (fn (u : (((VectorsOf E B) x) z)) => (represented_norm E (B x) z u (rtimes E a (nsq E x)) (form_functional_bound E B a b x)))))) ;
+
+# (c n)^2 <= t n gives c^2 n <= t, if n and t are not negative
+Schema fcancel_square (K : OrderedField) (c : (rel (ring K))) (n : (rel (ring K))) (t : (rel (ring K))) (n0 : (fle K (rzero (ring K)) n)) (t0 : (fle K (rzero (ring K)) t))
+    (h : (fle K (rmul (ring K) (rmul (ring K) c n) (rmul (ring K) c n)) (rmul (ring K) t n)))
+    : (fle K (rmul (ring K) (rmul (ring K) c c) n) t) :=
+  (or_elim (Id (rel (ring K)) n (rzero (ring K))) (Not (Id (rel (ring K)) n (rzero (ring K)))) (fle K (rmul (ring K) (rmul (ring K) c c) n) t)
+    (e. (fle_eq K (rzero (ring K)) (rmul (ring K) (rmul (ring K) c c) n) t t (eq_trans (rel (ring K)) (rzero (ring K)) (rmul (ring K) (rmul (ring K) c c) (rzero (ring K))) (rmul (ring K) (rmul (ring K) c c) n) (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) c c) (rzero (ring K))) (rzero (ring K)) (ring_mul_zero (ring K) (rmul (ring K) c c))) (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (rmul (ring K) c c) u)) (rzero (ring K)) n (eq_sym (rel (ring K)) n (rzero (ring K)) e))) (refl t) t0))
+    (d. (fcancel_le K n (rmul (ring K) (rmul (ring K) c c) n) t (fpos_of_nonneg K n n0 d) (fle_eq K (rmul (ring K) (rmul (ring K) c n) (rmul (ring K) c n)) (rmul (ring K) n (rmul (ring K) (rmul (ring K) c c) n)) (rmul (ring K) t n) (rmul (ring K) n t) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) c n) (rmul (ring K) c n)) (rmul (ring K) c (rmul (ring K) c (rmul (ring K) n n))) (rmul (ring K) n (rmul (ring K) (rmul (ring K) c c) n)) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) c n) (rmul (ring K) c n)) (rmul (ring K) c (rmul (ring K) n (rmul (ring K) c n))) (rmul (ring K) c (rmul (ring K) c (rmul (ring K) n n))) (rmul_assoc (ring K) c n (rmul (ring K) c n)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rmul (ring K) c h')) (rmul (ring K) n (rmul (ring K) c n)) (rmul (ring K) c (rmul (ring K) n n)) (ring_mul_left_comm (ring K) n c n))) (eq_sym (rel (ring K)) (rmul (ring K) n (rmul (ring K) (rmul (ring K) c c) n)) (rmul (ring K) c (rmul (ring K) c (rmul (ring K) n n))) (eq_trans (rel (ring K)) (rmul (ring K) n (rmul (ring K) (rmul (ring K) c c) n)) (rmul (ring K) n (rmul (ring K) c (rmul (ring K) c n))) (rmul (ring K) c (rmul (ring K) c (rmul (ring K) n n))) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rmul (ring K) n h')) (rmul (ring K) (rmul (ring K) c c) n) (rmul (ring K) c (rmul (ring K) c n)) (rmul_assoc (ring K) c c n)) (eq_trans (rel (ring K)) (rmul (ring K) n (rmul (ring K) c (rmul (ring K) c n))) (rmul (ring K) c (rmul (ring K) n (rmul (ring K) c n))) (rmul (ring K) c (rmul (ring K) c (rmul (ring K) n n))) (ring_mul_left_comm (ring K) n c (rmul (ring K) c n)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rmul (ring K) c h')) (rmul (ring K) n (rmul (ring K) c n)) (rmul (ring K) c (rmul (ring K) n n)) (ring_mul_left_comm (ring K) n c n)))))) (rmul_comm (ring K) t n) h))) (feq_or_ne K n (rzero (ring K)))) ;
+
+# c^2 |x|^2 <= |z|^2, by the inequality of Cauchy and Schwarz
+Schema vectors_large (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (k : (Coercive E B c))
+    : (ValuesLarge E (VectorsOf E B) (rtimes E c c)) :=
+  (both (pos E (rtimes E c c)) (Forall (x : (Vector E)) -> (Forall (z : (Vector E)) -> (Forall (u : (((VectorsOf E B) x) z)) -> (le E (rtimes E (rtimes E c c) (nsq E x)) (nsq E z))))) (fmul_pos (RealField E) c c (fst k) (fst k)) (fn (x : (Vector E)) => (fn (z : (Vector E)) => (fn (u : (((VectorsOf E B) x) z)) => (fcancel_square (RealField E) c (nsq E x) (nsq E z) (snd ((snd (space_laws E)) x)) (snd ((snd (space_laws E)) z))
+      (fle_trans (RealField E) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (csq E ((B x) x)) (rtimes E (nsq E z) (nsq E x)) ((snd k) x)
+        (fle_eq (RealField E) (csq E (ip E z x)) (csq E ((B x) x)) (rtimes E (nsq E z) (nsq E x)) (rtimes E (nsq E z) (nsq E x)) (eq_map (el (Cx E)) (el (Rx E)) (h'. (csq E h')) (ip E z x) ((B x) x) (eq_sym (el (Cx E)) ((B x) x) (ip E z x) (u x))) (refl (rtimes E (nsq E z) (nsq E x))) (cauchy_schwarz E z x)))))))) ;
+
+# |0|^2 = 0
+Schema modulus_zero (E : InnerProductSpace)
+    : (Id (el (Rx E)) (csq E (gzero (Cx E))) (gzero (Rx E))) :=
+  ((((fst (snd (snd (complex_laws (field_of E))))) (csq E (gzero (Cx E)))) (gzero (Rx E))) (eq_trans (el (Cx E)) (creal E (csq E (gzero (Cx E)))) (ctimes E (cbar E (gzero (Cx E))) (gzero (Cx E))) (creal E (gzero (Rx E))) (fst ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) (gzero (Cx E)))) (eq_trans (el (Cx E)) (ctimes E (cbar E (gzero (Cx E))) (gzero (Cx E))) (gzero (Cx E)) (creal E (gzero (Rx E))) (ring_mul_zero (cf_ring (field_of E)) (cbar E (gzero (Cx E)))) (eq_sym (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E)) (group_hom_zero (Rx E) (Cx E) (r. (creal E r)) (r. s. (((fst (complex_laws (field_of E))) r) s)) ))))) ;
+
+# B(x, x) = 0 only for x = 0
+Schema coercive_definite (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (k : (Coercive E B c)) (x : (Vector E)) (e : (Id (el (Cx E)) ((B x) x) (gzero (Cx E))))
+    : (Id (Vector E) x (gzero (vectors E))) :=
+  (square_definite E x (fmul_zero (RealField E) c (nsq E x) (fpos_ne_zero (RealField E) c (fst k)) (fsquare_zero (RealField E) (rtimes E c (nsq E x)) (fle_antisym (RealField E) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (gzero (Rx E))
+    (fle_eq (RealField E) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (csq E ((B x) x)) (gzero (Rx E)) (refl (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x)))) (eq_trans (el (Rx E)) (csq E ((B x) x)) (csq E (gzero (Cx E))) (gzero (Rx E)) (eq_map (el (Cx E)) (el (Rx E)) (h'. (csq E h')) ((B x) x) (gzero (Cx E)) e) (modulus_zero E)) ((snd k) x)) (fsquare_nonneg (RealField E) (rtimes E c (nsq E x))))))) ;
+
+# a vector w orthogonal to all values has B(w, w) = 0
+Schema vectors_perp_zero (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (a : (el (Rx E))) (b : (FormBoundedBy E B a)) (c : (el (Rx E))) (k : (Coercive E B c))
+    : (OnlyZeroPerp E (ValuesOf E (VectorsOf E B))) :=
+  (fn (w : (Vector E)) => (fn (o : ((PerpOf E (ValuesOf E (VectorsOf E B))) w)) => (exists_elim (z. u. (coercive_definite E B c k w (eq_trans (el (Cx E)) ((B w) w) (ip E z w) (gzero (Cx E)) ((fst u) w) (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) w z ((o z) (exists_intro (x. (((VectorsOf E B) x) z)) w (fst u))))))) (form_vector E h em B s a b w)))) ;
+
+# exactly one x with B(x, w) = <y, w> for all w
+Schema lax_milgram (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (a : (el (Rx E))) (b : (FormBoundedBy E B a)) (c : (el (Rx E))) (k : (Coercive E B c)) (y : (Vector E))
+    : (Exists (x : (Vector E)) * (OnlyOne E (z. (RepresentedBy E (B z) y)) x)) :=
+  (relation_solution E h em (VectorsOf E B) (vectors_linear E h em B s a b) a (rtimes E c c) (vectors_bounded E B a b)
+    (vectors_large E B c k) (vectors_perp_zero E h em B s a b c k) y) ;
+
+# ---- the inverse of the operator ----
+abbrevFm InverseOf (E : InnerProductSpace) (T : (Operator E)) (S : (Operator E)) :=
+  (Both (Forall (y : (Vector E)) -> (Id (Vector E) (T (S y)) y)) (Forall (x : (Vector E)) -> (Id (Vector E) (S (T x)) x))) ;
+
+Schema form_value (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (T : (Operator E)) (r : (FormOf E T B)) (x : (Vector E)) (y : (Vector E)) (u : (RepresentedBy E (B x) y))
+    : (Id (Vector E) (T x) y) :=
+  (riesz_unique (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (B x) (T x) (fn (w : (Vector E)) => (eq_sym (el (Cx E)) (ip E (T x) w) ((B x) w) ((r x) w))) y u) ;
+
+Schema value_form (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (T : (Operator E)) (r : (FormOf E T B)) (x : (Vector E))
+    : (RepresentedBy E (B x) (T x)) :=
+  (fn (w : (Vector E)) => (eq_sym (el (Cx E)) (ip E (T x) w) ((B x) w) ((r x) w))) ;
+
+# the function of these x is the inverse of T
+Schema solution_inverse (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (k : (Coercive E B c)) (l : (IsLinearRelation E (VectorsOf E B))) (T : (Operator E)) (r : (FormOf E T B)) (S : (Operator E)) (v : (Forall (y : (Vector E)) -> (RepresentedBy E (B (S y)) y)))
+    : (InverseOf E T S) :=
+  (both (Forall (y : (Vector E)) -> (Id (Vector E) (T (S y)) y)) (Forall (x : (Vector E)) -> (Id (Vector E) (S (T x)) x)) (fn (y : (Vector E)) => (form_value E B T r (S y) y (v y))) (fn (x : (Vector E)) => (value_injective E (VectorsOf E B) l (rtimes E c c) (vectors_large E B c k) (S (T x)) x (T x) (v (T x)) (value_form E B T r x)))) ;
+
+# the inverse of a linear operator is linear
+Schema inverse_linear (E : InnerProductSpace) (T : (Operator E)) (l : (IsLinear E T)) (S : (Operator E)) (i : (InverseOf E T S))
+    : (IsLinear E S) :=
+  (pair (a. (Homogeneous (vectors E) (Cx E) (scale_of E) S))
+    (fn (x : (Vector E)) => (fn (y : (Vector E)) => (eq_trans (Vector E) (S (gadd (vectors E) x y)) (S (T (gadd (vectors E) (S x) (S y)))) (gadd (vectors E) (S x) (S y)) (eq_map (Vector E) (Vector E) (h'. (S h')) (gadd (vectors E) x y) (T (gadd (vectors E) (S x) (S y))) (eq_sym (Vector E) (T (gadd (vectors E) (S x) (S y))) (gadd (vectors E) x y) (eq_trans (Vector E) (T (gadd (vectors E) (S x) (S y))) (gadd (vectors E) (T (S x)) (T (S y))) (gadd (vectors E) x y) (((fst l) (S x)) (S y)) (group_add_eq (vectors E) (T (S x)) x (T (S y)) y ((fst i) x) ((fst i) y))))) ((snd i) (gadd (vectors E) (S x) (S y))))))
+    (fn (c : (el (Cx E))) => (fn (x : (Vector E)) => (eq_trans (Vector E) (S (smul E c x)) (S (T (smul E c (S x)))) (smul E c (S x)) (eq_map (Vector E) (Vector E) (h'. (S h')) (smul E c x) (T (smul E c (S x))) (eq_sym (Vector E) (T (smul E c (S x))) (smul E c x) (eq_trans (Vector E) (T (smul E c (S x))) (smul E c (T (S x))) (smul E c x) (((snd l) c) (S x)) (eq_map (Vector E) (Vector E) (h'. (smul E c h')) (T (S x)) x ((fst i) x))))) ((snd i) (smul E c (S x))))))) ;
+
+# |S y|^2 <= (1/c^2) |y|^2
+Schema solution_bound (E : InnerProductSpace) (B : (Form (vectors E) (Cx E))) (c : (el (Rx E))) (k : (Coercive E B c)) (S : (Operator E)) (v : (Forall (y : (Vector E)) -> (RepresentedBy E (B (S y)) y)))
+    : (OperatorBoundedBy E S (finv (RealField E) (rtimes E c c))) :=
+  (both (le E (gzero (Rx E)) (finv (RealField E) (rtimes E c c))) (Forall (y : (Vector E)) -> (le E (nsq E (S y)) (rtimes E (finv (RealField E) (rtimes E c c)) (nsq E y)))) (fst (finv_pos (RealField E) (rtimes E c c) (fmul_pos (RealField E) c c (fst k) (fst k)))) (fn (y : (Vector E)) => (fle_eq (RealField E) (rtimes E (finv (RealField E) (rtimes E c c)) (rtimes E (rtimes E c c) (nsq E (S y)))) (nsq E (S y)) (rtimes E (finv (RealField E) (rtimes E c c)) (nsq E y)) (rtimes E (finv (RealField E) (rtimes E c c)) (nsq E y)) (eq_trans (el (Rx E)) (rtimes E (finv (RealField E) (rtimes E c c)) (rtimes E (rtimes E c c) (nsq E (S y)))) (rtimes E (rtimes E (finv (RealField E) (rtimes E c c)) (rtimes E c c)) (nsq E (S y))) (nsq E (S y)) (eq_sym (el (Rx E)) (rtimes E (rtimes E (finv (RealField E) (rtimes E c c)) (rtimes E c c)) (nsq E (S y))) (rtimes E (finv (RealField E) (rtimes E c c)) (rtimes E (rtimes E c c) (nsq E (S y)))) (rmul_assoc (ring (RealField E)) (finv (RealField E) (rtimes E c c)) (rtimes E c c) (nsq E (S y)))) (eq_trans (el (Rx E)) (rtimes E (rtimes E (finv (RealField E) (rtimes E c c)) (rtimes E c c)) (nsq E (S y))) (rtimes E (rone (ring (RealField E))) (nsq E (S y))) (nsq E (S y)) (eq_map (el (Rx E)) (el (Rx E)) (h'. (rtimes E h' (nsq E (S y)))) (rtimes E (finv (RealField E) (rtimes E c c)) (rtimes E c c)) (rone (ring (RealField E))) (finv_left (RealField E) (rtimes E c c) (fpos_ne_zero (RealField E) (rtimes E c c) (fmul_pos (RealField E) c c (fst k) (fst k))))) (rone_left (ring (RealField E)) (nsq E (S y))))) (refl (rtimes E (finv (RealField E) (rtimes E c c)) (nsq E y)))
+      (fmul_le (RealField E) (rtimes E (rtimes E c c) (nsq E (S y))) (nsq E y) (finv (RealField E) (rtimes E c c)) (fst (finv_pos (RealField E) (rtimes E c c) (fmul_pos (RealField E) c c (fst k) (fst k)))) ((((snd (vectors_large E B c k)) (S y)) y) (v y)))))) ;
+
+abbrevFm LinearInverse (E : InnerProductSpace) (T : (Operator E)) (d : (el (Rx E))) (S : (Operator E)) :=
+  (Both (InverseOf E T S) (Both (IsLinear E S) (OperatorBoundedBy E S d))) ;
+
+# Exercise 7.4.4
+Schema coercive_inverse (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (uc : (UniqueChoice (Vector E) (Vector E))) (B : (Form (vectors E) (Cx E))) (s : (IsSesquilinear E B)) (a : (el (Rx E))) (b : (FormBoundedBy E B a)) (c : (el (Rx E))) (k : (Coercive E B c)) (T : (Operator E)) (r : (FormOf E T B))
+    : (Exists (S : (Operator E)) * (LinearInverse E T (finv (RealField E) (rtimes E c c)) S)) :=
+  (exists_elim (S. v. (exists_intro (S. (LinearInverse E T (finv (RealField E) (rtimes E c c)) S)) S (both (InverseOf E T S) (Both (IsLinear E S) (OperatorBoundedBy E S (finv (RealField E) (rtimes E c c)))) (solution_inverse E B c k (vectors_linear E h em B s a b) T r S v) (both (IsLinear E S) (OperatorBoundedBy E S (finv (RealField E) (rtimes E c c))) (inverse_linear E T (form_operator_linear E B s T r) S (solution_inverse E B c k (vectors_linear E h em B s a b) T r S v)) (solution_bound E B c k S v))))) 
+    ((uc (fn (y : (Vector E)) => (fn (x : (Vector E)) => (RepresentedBy E (B x) y)))) (fn (y : (Vector E)) => (lax_milgram E h em B s a b c k y)))) ;

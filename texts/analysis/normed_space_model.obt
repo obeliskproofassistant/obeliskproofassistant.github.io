@@ -1,0 +1,59 @@
+# texts/analysis/normed_space_model.obt
+# The review of the Type block NormedSpace (normed_space.obt): its rules hold for records. Here the symbols of the block are
+# defined, a normed space as a nested Sigma type over the abelian groups, and its operations and laws as projections. So the
+# typing rules of the block are checked declarations, and its computation and uniqueness rules are the schemas named ..._mk and
+# normed_eta. Both files take the laws from normed_space_laws.obt. No other file uses this one: both declare the same names.
+use "normed_space_laws.obt";
+
+# the parts of the record from one field on, the last first
+abbrevType ScaleMap (K : OrderedField) (V : AbelianGroup) := (Pi (c : (rel (ring K))) -> (Pi (x : (el V)) -> (el V))) ;
+abbrevType NormMap (K : OrderedField) (V : AbelianGroup) := (Pi (x : (el V)) -> (rel (ring K))) ;
+abbrevType NormedFromNorm (K : OrderedField) (V : AbelianGroup) (s : (ScaleMap K V)) :=
+  (Sigma (n : (NormMap K V)) * (NormLaws K V (c. x. ((s c) x)) (x. (n x)))) ;
+abbrevType NormedFromScale (K : OrderedField) (V : AbelianGroup) := (Sigma (s : (ScaleMap K V)) * (NormedFromNorm K V s)) ;
+abbrevType NormedSpace (K : OrderedField) := (Sigma (V : AbelianGroup) * (NormedFromScale K V)) ;
+
+# the projections. In the block the field is found from the type of E; here it is an argument
+abbrevTerm vecs (K : OrderedField) (E : (NormedSpace K)) : AbelianGroup := (fst E) ;
+abbrevTerm scaleOf (K : OrderedField) (E : (NormedSpace K)) : (ScaleMap K (vecs K E)) := (fst (snd E)) ;
+abbrevTerm scaled (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (x : (el (vecs K E))) : (el (vecs K E)) := (((scaleOf K E) c) x) ;
+abbrevTerm normOf (K : OrderedField) (E : (NormedSpace K)) : (NormMap K (vecs K E)) := (fst (snd (snd E))) ;
+abbrevTerm norm (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs K E))) : (rel (ring K)) := ((normOf K E) x) ;
+abbrevPrf norm_laws (K : OrderedField) (E : (NormedSpace K)) : (NormLaws K (vecs K E) (c. x. (scaled K E c x)) (x. (norm K E x))) := (snd (snd (snd E))) ;
+
+# the constructor
+abbrevTerm mkNormedSpace (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) : (NormedSpace K) :=
+  (pair (V. (NormedFromScale K V)) V
+    (pair (s. (NormedFromNorm K V s)) (fn (c : (rel (ring K))) => (fn (x : (el V)) => (scale c x)))
+      (pair (n. (NormLaws K V scale (x. (n x)))) (fn (x : (el V)) => (nrm x)) laws))) ;
+
+# the computation rules
+Schema vecs_mk (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
+    : (Id AbelianGroup (vecs K (mkNormedSpace K V scale nrm laws)) V) := (refl V) ;
+Schema scaled_mk (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) (c : (rel (ring K))) (x : (el V))
+    : (Id (el V) (scaled K (mkNormedSpace K V scale nrm laws) c x) (scale c x)) := (refl (scale c x)) ;
+Schema norm_mk (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) (x : (el V))
+    : (Id (rel (ring K)) (norm K (mkNormedSpace K V scale nrm laws) x) (nrm x)) := (refl (nrm x)) ;
+Schema norm_laws_mk (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
+    : (Id (NormLaws K V scale nrm) (snd (snd (snd (mkNormedSpace K V scale nrm laws)))) laws) := (refl laws) ;
+
+# the uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record
+abbrevTerm normPart (K : OrderedField) (V : AbelianGroup) (s : (ScaleMap K V)) (r : (NormedFromNorm K V s)) : (NormedFromNorm K V s) :=
+  (pair (n. (NormLaws K V (c. x. ((s c) x)) (x. (n x)))) (fst r) (snd r)) ;
+Schema norm_part_eta (K : OrderedField) (V : AbelianGroup) (s : (ScaleMap K V)) (r : (NormedFromNorm K V s)) : (Id (NormedFromNorm K V s) (normPart K V s r) r) := (refl r) ;
+abbrevTerm scaleThen (K : OrderedField) (V : AbelianGroup) (r : (NormedFromScale K V)) (t : (NormedFromNorm K V (fst r))) : (NormedFromScale K V) :=
+  (pair (s. (NormedFromNorm K V s)) (fst r) t) ;
+Schema scale_part_eta (K : OrderedField) (V : AbelianGroup) (r : (NormedFromScale K V))
+    : (Id (NormedFromScale K V) (scaleThen K V r (normPart K V (fst r) (snd r))) r) :=
+  (eq_trans (NormedFromScale K V) (scaleThen K V r (normPart K V (fst r) (snd r))) (scaleThen K V r (snd r)) r
+    (eq_map (NormedFromNorm K V (fst r)) (NormedFromScale K V) (t. (scaleThen K V r t)) (normPart K V (fst r) (snd r)) (snd r) (norm_part_eta K V (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm groupThen (K : OrderedField) (E : (NormedSpace K)) (t : (NormedFromScale K (vecs K E))) : (NormedSpace K) :=
+  (pair (V. (NormedFromScale K V)) (vecs K E) t) ;
+# (snd (snd (snd E))) is the proof (norm_laws K E): the name of a proof is not unfolded
+Schema normed_eta (K : OrderedField) (E : (NormedSpace K))
+    : (Id (NormedSpace K) (mkNormedSpace K (vecs K E) (c. x. (scaled K E c x)) (x. (norm K E x)) (snd (snd (snd E)))) E) :=
+  (eq_trans (NormedSpace K) (mkNormedSpace K (vecs K E) (c. x. (scaled K E c x)) (x. (norm K E x)) (snd (snd (snd E)))) (groupThen K E (snd E)) E
+    (eq_map (NormedFromScale K (vecs K E)) (NormedSpace K) (t. (groupThen K E t))
+      (scaleThen K (vecs K E) (snd E) (normPart K (vecs K E) (scaleOf K E) (snd (snd E)))) (snd E) (scale_part_eta K (vecs K E) (snd E)))
+    (refl E)) ;

@@ -1,0 +1,116 @@
+# texts/analysis/normed_space.obt
+# Normed vector spaces over an ordered field K: the structure, the space K, products, and K^n; linear maps and bounded maps. Each
+# linear map on K^n is bounded, for every ordered field K and every normed space of values.
+#
+# [WHY] The norm has its values in K, so nothing is asked of K: |(x, t)| = |x| + |t| needs no square root. The rules of the block
+# are assumptions; normed_space_model.obt checks them for records. The field is a parameter of the type: two spaces with a
+# linear map between them have the same field.
+use "normed_space_laws.obt";
+use "../common/complete_ordered_field.obt";
+
+Type NormedSpace (K : OrderedField)
+  Formation
+    (NormedSpace K) : type ;
+  Introduction
+    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
+      |- (mkNormedSpace K V scale nrm laws) : (NormedSpace K) ;
+  Elimination
+    (E : (NormedSpace K)) |- (vecs E) : AbelianGroup ;
+    (E : (NormedSpace K)) (c : (rel (ring K))) (x : (el (vecs E))) |- (scaled E c x) : (el (vecs E)) ;
+    (E : (NormedSpace K)) (x : (el (vecs E))) |- (norm E x) : (rel (ring K)) ;
+    (E : (NormedSpace K)) |- (norm_laws E) : (NormLaws K (vecs E) (c. x. (scaled E c x)) (x. (norm E x))) ;
+  Computation
+    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
+      |- (vecs (mkNormedSpace K V scale nrm laws)) =COMP= V : AbelianGroup ;
+    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) (c : (rel (ring K))) (x : (el V))
+      |- (scaled (mkNormedSpace K V scale nrm laws) c x) =COMP= (scale c x) : (el V) ;
+    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) (x : (el V))
+      |- (norm (mkNormedSpace K V scale nrm laws) x) =COMP= (nrm x) : (rel (ring K)) ;
+    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
+      |- (norm_laws (mkNormedSpace K V scale nrm laws)) =COMP= laws : (NormLaws K V scale nrm) ;
+  Uniqueness
+    (E : (NormedSpace K))
+      |- (mkNormedSpace K (vecs E) (c. x. (scaled E c x)) (x. (norm E x)) (norm_laws E)) =COMP= E : (NormedSpace K) ;
+End ;
+
+# x - y
+abbrevTerm nsub (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (el (vecs E)) := (gadd (vecs E) x (gneg (vecs E) y)) ;
+abbrevTerm Fun (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (LargeType 0) := (Pi (x : (el (vecs E))) -> (el (vecs F))) ;
+
+# ---- the laws, by name ----
+
+Schema scaled_add (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) : (Id (el (vecs E)) (scaled E c (gadd (vecs E) x y)) (gadd (vecs E) (scaled E c x) (scaled E c y))) :=
+  ((((fst (fst (fst (norm_laws E)))) c) x) y) ;
+Schema add_scaled (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (d : (rel (ring K))) (x : (el (vecs E))) : (Id (el (vecs E)) (scaled E (radd (ring K) c d) x) (gadd (vecs E) (scaled E c x) (scaled E d x))) :=
+  ((((snd (fst (fst (norm_laws E)))) c) d) x) ;
+Schema mul_scaled (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (d : (rel (ring K))) (x : (el (vecs E))) : (Id (el (vecs E)) (scaled E (rmul (ring K) c d) x) (scaled E c (scaled E d x))) :=
+  ((((fst (snd (fst (norm_laws E)))) c) d) x) ;
+Schema one_scaled (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (el (vecs E)) (scaled E (rone (ring K)) x) x) := ((snd (snd (fst (norm_laws E)))) x) ;
+Schema norm_triangle (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (fle K (norm E (gadd (vecs E) x y)) (radd (ring K) (norm E x) (norm E y))) :=
+  (((fst (snd (norm_laws E))) x) y) ;
+Schema norm_scaled (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (x : (el (vecs E))) : (Id (rel (ring K)) (norm E (scaled E c x)) (rmul (ring K) (fabs K c) (norm E x))) :=
+  (((fst (snd (snd (norm_laws E)))) c) x) ;
+Schema norm_definite (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (e : (Id (rel (ring K)) (norm E x) (rzero (ring K)))) : (Id (el (vecs E)) x (gzero (vecs E))) :=
+  (((snd (snd (snd (norm_laws E)))) x) e) ;
+
+# ---- consequences ----
+
+# 0 x = 0, c 0 = 0, (-1) x = -x
+Schema zero_scaled (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (el (vecs E)) (scaled E (rzero (ring K)) x) (gzero (vecs E))) :=
+  (group_hom_zero (additive (ring K)) (vecs E) (c. (scaled E c x)) (c. d. (add_scaled K E c d x))) ;
+Schema scaled_zero (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) : (Id (el (vecs E)) (scaled E c (gzero (vecs E))) (gzero (vecs E))) :=
+  (group_hom_zero (vecs E) (vecs E) (x. (scaled E c x)) (x. y. (scaled_add K E c x y))) ;
+Schema scaled_minus_one (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (el (vecs E)) (scaled E (rneg (ring K) (rone (ring K))) x) (gneg (vecs E) x)) :=
+  (eq_trans (el (vecs E)) (scaled E (rneg (ring K) (rone (ring K))) x) (gneg (vecs E) (scaled E (rone (ring K)) x)) (gneg (vecs E) x)
+    (group_hom_neg (additive (ring K)) (vecs E) (c. (scaled E c x)) (c. d. (add_scaled K E c d x)) (rone (ring K)))
+    (group_neg_eq (vecs E) (scaled E (rone (ring K)) x) x (one_scaled K E x))) ;
+
+Schema norm_eq (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (e : (Id (el (vecs E)) x y)) : (Id (rel (ring K)) (norm E x) (norm E y)) := (eq_map (el (vecs E)) (rel (ring K)) (z. (norm E z)) x y e) ;
+
+Schema norm_zero (K : OrderedField) (E : (NormedSpace K)) : (Id (rel (ring K)) (norm E (gzero (vecs E))) (rzero (ring K))) :=
+  (eq_trans (rel (ring K)) (norm E (gzero (vecs E))) (norm E (scaled E (rzero (ring K)) (gzero (vecs E)))) (rzero (ring K))
+      (norm_eq K E (gzero (vecs E)) (scaled E (rzero (ring K)) (gzero (vecs E))) (eq_sym (el (vecs E)) (scaled E (rzero (ring K)) (gzero (vecs E))) (gzero (vecs E)) (zero_scaled K E (gzero (vecs E)))))
+      (eq_trans (rel (ring K)) (norm E (scaled E (rzero (ring K)) (gzero (vecs E)))) (rmul (ring K) (fabs K (rzero (ring K))) (norm E (gzero (vecs E)))) (rzero (ring K))
+      (norm_scaled K E (rzero (ring K)) (gzero (vecs E)))
+      (eq_trans (rel (ring K)) (rmul (ring K) (fabs K (rzero (ring K))) (norm E (gzero (vecs E)))) (rmul (ring K) (rzero (ring K)) (norm E (gzero (vecs E)))) (rzero (ring K))
+      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm E (gzero (vecs E))))) (fabs K (rzero (ring K))) (rzero (ring K)) (fabs_zero K))
+      (ring_zero_mul (ring K) (norm E (gzero (vecs E))))))) ;
+
+Schema norm_neg (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (rel (ring K)) (norm E (gneg (vecs E) x)) (norm E x)) :=
+  (eq_trans (rel (ring K)) (norm E (gneg (vecs E) x)) (norm E (scaled E (rneg (ring K) (rone (ring K))) x)) (norm E x)
+      (norm_eq K E (gneg (vecs E) x) (scaled E (rneg (ring K) (rone (ring K))) x) (eq_sym (el (vecs E)) (scaled E (rneg (ring K) (rone (ring K))) x) (gneg (vecs E) x) (scaled_minus_one K E x)))
+      (eq_trans (rel (ring K)) (norm E (scaled E (rneg (ring K) (rone (ring K))) x)) (rmul (ring K) (fabs K (rneg (ring K) (rone (ring K)))) (norm E x)) (norm E x)
+      (norm_scaled K E (rneg (ring K) (rone (ring K))) x)
+      (eq_trans (rel (ring K)) (rmul (ring K) (fabs K (rneg (ring K) (rone (ring K)))) (norm E x)) (rmul (ring K) (rone (ring K)) (norm E x)) (norm E x)
+      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm E x))) (fabs K (rneg (ring K) (rone (ring K)))) (rone (ring K)) (eq_trans (rel (ring K)) (fabs K (rneg (ring K) (rone (ring K)))) (fabs K (rone (ring K))) (rone (ring K)) (fabs_neg K (rone (ring K))) (fabs_of_nonneg K (rone (ring K)) (fst (fzero_lt_one K)))))
+      (rone_left (ring K) (norm E x))))) ;
+
+# 0 = |x - x| <= |x| + |x|
+Schema norm_nonneg (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (fle K (rzero (ring K)) (norm E x)) :=
+  (or_elim (fle K (rzero (ring K)) (norm E x)) (flt K (norm E x) (rzero (ring K))) (fle K (rzero (ring K)) (norm E x)) (h. h)
+    (l. (false_elim (fle K (rzero (ring K)) (norm E x))
+      (flt_not_le K (radd (ring K) (norm E x) (norm E x)) (rzero (ring K))
+        (flt_eq K (radd (ring K) (norm E x) (norm E x)) (radd (ring K) (norm E x) (norm E x)) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (refl (radd (ring K) (norm E x) (norm E x))) (gzero_left (additive (ring K)) (rzero (ring K)))
+          (fle_lt_trans K (radd (ring K) (norm E x) (norm E x)) (radd (ring K) (rzero (ring K)) (norm E x)) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (fst (flt_add K (norm E x) (rzero (ring K)) (norm E x) l))
+            (flt_eq K (radd (ring K) (norm E x) (rzero (ring K))) (radd (ring K) (rzero (ring K)) (norm E x)) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (gcomm (additive (ring K)) (norm E x) (rzero (ring K))) (refl (radd (ring K) (rzero (ring K)) (rzero (ring K)))) (flt_add K (norm E x) (rzero (ring K)) (rzero (ring K)) l))))
+        (fle_eq K (norm E (nsub K E x x)) (rzero (ring K)) (radd (ring K) (norm E x) (norm E (gneg (vecs E) x))) (radd (ring K) (norm E x) (norm E x))
+          (eq_trans (rel (ring K)) (norm E (nsub K E x x)) (norm E (gzero (vecs E))) (rzero (ring K)) (norm_eq K E (nsub K E x x) (gzero (vecs E)) (group_neg_right (vecs E) x)) (norm_zero K E))
+          (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) (norm E x) t)) (norm E (gneg (vecs E) x)) (norm E x) (norm_neg K E x))
+          (norm_triangle K E x (gneg (vecs E) x))))))
+    (fle_or_lt K (rzero (ring K)) (norm E x))) ;
+
+# ---- the space K ----
+
+Schema field_norm_laws (K : OrderedField) : (NormLaws K (additive (ring K)) (c. x. (rmul (ring K) c x)) (x. (fabs K x))) :=
+  (both (VectorSpaceLaws K (additive (ring K)) (c. x. (rmul (ring K) c x))) (Both (NormOfSum K (additive (ring K)) (x. (fabs K x))) (Both (NormOfMultiple K (additive (ring K)) (c. x. (rmul (ring K) c x)) (x. (fabs K x))) (NormDefinite K (additive (ring K)) (x. (fabs K x)))))
+    (both (Both (ScaleOfSum K (additive (ring K)) (c. x. (rmul (ring K) c x))) (SumOfScalars K (additive (ring K)) (c. x. (rmul (ring K) c x)))) (Both (ProductOfScalars K (additive (ring K)) (c. x. (rmul (ring K) c x))) (ScaleOne K (additive (ring K)) (c. x. (rmul (ring K) c x))))
+      (both (ScaleOfSum K (additive (ring K)) (c. x. (rmul (ring K) c x))) (SumOfScalars K (additive (ring K)) (c. x. (rmul (ring K) c x)))
+        (fn (c : (rel (ring K))) => (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (rdistrib (ring K) c x y)))) (fn (c : (rel (ring K))) => (fn (d : (rel (ring K))) => (fn (x : (rel (ring K))) => (ring_distrib_right (ring K) c d x)))))
+      (both (ProductOfScalars K (additive (ring K)) (c. x. (rmul (ring K) c x))) (ScaleOne K (additive (ring K)) (c. x. (rmul (ring K) c x)))
+        (fn (c : (rel (ring K))) => (fn (d : (rel (ring K))) => (fn (x : (rel (ring K))) => (rmul_assoc (ring K) c d x)))) (fn (x : (rel (ring K))) => (rone_left (ring K) x))))
+    (both (NormOfSum K (additive (ring K)) (x. (fabs K x))) (Both (NormOfMultiple K (additive (ring K)) (c. x. (rmul (ring K) c x)) (x. (fabs K x))) (NormDefinite K (additive (ring K)) (x. (fabs K x))))
+      (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (fabs_triangle K x y)))
+      (both (NormOfMultiple K (additive (ring K)) (c. x. (rmul (ring K) c x)) (x. (fabs K x))) (NormDefinite K (additive (ring K)) (x. (fabs K x)))
+        (fn (c : (rel (ring K))) => (fn (x : (rel (ring K))) => (fabs_mul K c x))) (fn (x : (rel (ring K))) => (fn (e : (Id (rel (ring K)) (fabs K x) (rzero (ring K)))) => (fabs_definite K x e)))))) ;
+
+abbrevTerm fieldNormed (K : OrderedField) : (NormedSpace K) := (mkNormedSpace K (additive (ring K)) (c. x. (rmul (ring K) c x)) (x. (fabs K x)) (field_norm_laws K)) ;

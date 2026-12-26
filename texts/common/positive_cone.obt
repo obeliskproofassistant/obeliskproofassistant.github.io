@@ -1,0 +1,75 @@
+# texts/common/positive_cone.obt
+# An order on a commutative ring R from its elements that are not negative.
+# [WHY] The laws of an order on sums and products (OrderLaws, ordered_field_laws.obt) speak of two or three elements. With
+# x <= y for "y - x is not negative" they follow from four facts on one or two elements, which are easier to show for numbers that are
+# given by a sign and a size: integer_order.obt and rational_field.obt use this.
+use "ordered_field.obt";
+use "ring_abbreviations.obt";
+
+# P holds for sums and products of elements with P; only 0 has P x and P (-x); P x, or P (-x) and x is not 0
+abbrevFm ConeOfSums (R : CommutativeRing) (P(x : (rel R)) : prop) :=
+  (Forall (x : (rel R)) -> (Forall (y : (rel R)) -> (Forall (h : (P x)) -> (Forall (k : (P y)) -> (P (radd R x y)))))) ;
+abbrevFm ConeOfProducts (R : CommutativeRing) (P(x : (rel R)) : prop) :=
+  (Forall (x : (rel R)) -> (Forall (y : (rel R)) -> (Forall (h : (P x)) -> (Forall (k : (P y)) -> (P (rmul R x y)))))) ;
+abbrevFm ConePointed (R : CommutativeRing) (P(x : (rel R)) : prop) :=
+  (Forall (x : (rel R)) -> (Forall (h : (P x)) -> (Forall (k : (P (rneg R x))) -> (Id (rel R) x (rzero R))))) ;
+abbrevFm ConeTotal (R : CommutativeRing) (P(x : (rel R)) : prop) :=
+  (Forall (x : (rel R)) -> (Or (P x) (Both (P (rneg R x)) (Not (Id (rel R) x (rzero R)))))) ;
+abbrevFm PositiveCone (R : CommutativeRing) (P(x : (rel R)) : prop) :=
+  (Both (Both (ConeOfSums R P) (ConeOfProducts R P)) (Both (ConePointed R P) (ConeTotal R P))) ;
+
+# x <= y: y - x has P
+abbrevFm coneLe (R : CommutativeRing) (P(x : (rel R)) : prop) (x : (rel R)) (y : (rel R)) := (P (rsub R y x)) ;
+
+# x <= y and y <= x give x = y
+Schema cone_le_antisym (R : CommutativeRing) (P(x : (rel R)) : prop) (c : (PositiveCone R P)) (x : (rel R)) (y : (rel R)) (h : (coneLe R P x y)) (k : (coneLe R P y x))
+    : (Id (rel R) x y) :=
+  (eq_sym (rel R) y x (group_sub_zero (additive R) y x
+    ((((fst (snd c)) (rsub R y x)) h) (transport (rel R) (u. (P u)) (rsub R x y) (rneg R (rsub R y x))
+    (eq_sym (rel R) (rneg R (rsub R y x)) (rsub R x y) (group_neg_sub (additive R) y x))
+    k)))) ;
+
+# x <= y and y <= z give x <= z
+Schema cone_le_trans (R : CommutativeRing) (P(x : (rel R)) : prop) (c : (PositiveCone R P)) (x : (rel R)) (y : (rel R)) (z : (rel R)) (h : (coneLe R P x y)) (k : (coneLe R P y z))
+    : (coneLe R P x z) :=
+  (transport (rel R) (u. (P u)) (radd R (rsub R z y) (rsub R y x)) (rsub R z x)
+    (group_sub_split (additive R) z y x)
+    (((((fst (fst c)) (rsub R z y)) (rsub R y x)) k) h)) ;
+
+# x <= y or y < x
+Schema cone_le_total (R : CommutativeRing) (P(x : (rel R)) : prop) (c : (PositiveCone R P)) (x : (rel R)) (y : (rel R))
+    : (Or (coneLe R P x y) (Strictly (rel R) (x. y. (coneLe R P x y)) y x)) :=
+  (or_elim (coneLe R P x y) (Both (P (rneg R (rsub R y x))) (Not (Id (rel R) (rsub R y x) (rzero R)))) (Or (coneLe R P x y) (Strictly (rel R) (x. y. (coneLe R P x y)) y x))
+    (h. (or_left (coneLe R P x y) (Strictly (rel R) (x. y. (coneLe R P x y)) y x) h))
+    (h. (or_right (coneLe R P x y) (Strictly (rel R) (x. y. (coneLe R P x y)) y x)
+      (both (coneLe R P y x) (Not (Id (rel R) y x))
+        (transport (rel R) (u. (P u)) (rneg R (rsub R y x)) (rsub R x y) (group_neg_sub (additive R) y x) (fst h))
+        (fn (e : (Id (rel R) y x)) => ((snd h) (eq_trans (rel R) (rsub R y x) (rsub R x x) (rzero R)
+          (eq_map (rel R) (rel R) (u. (rsub R u x)) y x e) (group_neg_right (additive R) x)))))))
+    ((snd (snd c)) (rsub R y x))) ;
+
+# x <= y gives x + z <= y + z
+Schema cone_le_add (R : CommutativeRing) (P(x : (rel R)) : prop) (x : (rel R)) (y : (rel R)) (z : (rel R)) (h : (coneLe R P x y))
+    : (coneLe R P (radd R x z) (radd R y z)) :=
+  (transport (rel R) (u. (P u)) (rsub R y x) (rsub R (radd R y z) (radd R x z))
+    (eq_sym (rel R) (rsub R (radd R y z) (radd R x z)) (rsub R y x) (ring_sub_add_cancel R y z x))
+    h) ;
+
+# 0 <= x and 0 <= y give 0 <= x y
+Schema cone_le_mul (R : CommutativeRing) (P(x : (rel R)) : prop) (c : (PositiveCone R P)) (x : (rel R)) (y : (rel R)) (h : (coneLe R P (rzero R) x)) (k : (coneLe R P (rzero R) y))
+    : (coneLe R P (rzero R) (rmul R x y)) :=
+  (transport (rel R) (u. (P u)) (rmul R x y) (rsub R (rmul R x y) (rzero R))
+    (eq_sym (rel R) (rsub R (rmul R x y) (rzero R)) (rmul R x y) (ring_sub_zero R (rmul R x y)))
+    (((((snd (fst c)) x) y)
+      (transport (rel R) (u. (P u)) (rsub R x (rzero R)) x (ring_sub_zero R x) h))
+      (transport (rel R) (u. (P u)) (rsub R y (rzero R)) y (ring_sub_zero R y) k))) ;
+
+# the laws of the order
+Schema cone_order_laws (R : CommutativeRing) (P(x : (rel R)) : prop) (c : (PositiveCone R P))
+    : (OrderLaws R (x. y. (coneLe R P x y))) :=
+  (order_laws_intro R (x. y. (coneLe R P x y))
+    (fn (x : (rel R)) => (fn (y : (rel R)) => (fn (h : (coneLe R P x y)) => (fn (k : (coneLe R P y x)) => (cone_le_antisym R P c x y h k)))))
+    (fn (x : (rel R)) => (fn (y : (rel R)) => (fn (z : (rel R)) => (fn (h : (coneLe R P x y)) => (fn (k : (coneLe R P y z)) => (cone_le_trans R P c x y z h k))))))
+    (fn (x : (rel R)) => (fn (y : (rel R)) => (cone_le_total R P c x y)))
+    (fn (x : (rel R)) => (fn (y : (rel R)) => (fn (z : (rel R)) => (fn (h : (coneLe R P x y)) => (cone_le_add R P x y z h)))))
+    (fn (x : (rel R)) => (fn (y : (rel R)) => (fn (h : (coneLe R P (rzero R) x)) => (fn (k : (coneLe R P (rzero R) y)) => (cone_le_mul R P c x y h k)))))) ;

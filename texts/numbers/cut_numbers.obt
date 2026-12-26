@@ -1,0 +1,77 @@
+# texts/numbers/cut_numbers.obt
+# The cuts of an Archimedean ordered field K are positive numbers (positive_numbers.obt) with suprema; their differences are a complete ordered field.
+# [WHY] This file only puts together what the files on cuts prove. K, the premises for the equality of cuts, excluded middle and the Archimedean
+# property of K stay parameters; real_numbers.obt takes the rational numbers for K.
+use "cut_inverse.obt";
+use "cut_supremum.obt";
+use "difference_embedding.obt";
+
+Schema cut_is_difference (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T))  (l : (CutLe K T y x))
+    : (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) x y) :=
+  (both (Id (Cut K T) (cutAdd K T h (cutSub K T h x y) y) x) (Id (Cut K T) (cutSub K T h y x) (cutZero K T h)) (cut_sub_add K T h em ar x y l) (cut_sub_zero K T h y x l)) ;
+
+Schema cut_differences (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T))
+    : (Or (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) x y) (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) y x)) :=
+  (or_elim (CutLe K T x y) (CutLe K T y x) (Or (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) x y) (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) y x))
+    (l. (or_right (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) x y) (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) y x) (cut_is_difference K T h em ar y x l)))
+    (l. (or_left (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) x y) (IsDifference (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutSub K T h x y)) (cutZero K T h) y x) (cut_is_difference K T h em ar x y l)))
+    (cut_le_total K T em x y)) ;
+
+Schema cut_add_laws (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K))
+    : (AddLaws (Cut K T) (x. y. (cutAdd K T h x y)) (cutZero K T h)) :=
+  (add_laws_intro (Cut K T) (x. y. (cutAdd K T h x y)) (cutZero K T h)
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (cut_op_comm K T h (a. b. (radd (ring K) a b)) (add_operation K) x y)))
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (fn (z : (Cut K T)) => (cut_op_assoc K T h (a. b. (radd (ring K) a b)) (add_operation K) x y z))))
+    (fn (x : (Cut K T)) => (cut_zero_add K T h x))
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (fn (z : (Cut K T)) => (fn (e : (Id (Cut K T) (cutAdd K T h x z) (cutAdd K T h y z))) => (cut_cancel K T h em ar x y z e)))))
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (fn (e : (Id (Cut K T) (cutAdd K T h x y) (cutZero K T h))) => (cut_sum_zero K T h x y e))))) ;
+
+Schema cut_mul_laws (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K))
+    : (MulLaws (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (cutZero K T h) (cutOne K T h)) :=
+  (mul_laws_intro (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (cutZero K T h) (cutOne K T h)
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (cut_op_comm K T h (a. b. (rmul (ring K) a b)) (mul_operation K) x y)))
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (fn (z : (Cut K T)) => (cut_op_assoc K T h (a. b. (rmul (ring K) a b)) (mul_operation K) x y z))))
+    (fn (x : (Cut K T)) => (cut_one_mul K T h x))
+    (fn (x : (Cut K T)) => (cut_zero_mul K T h x))
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (fn (z : (Cut K T)) => (cut_distrib K T h x y z))))) ;
+
+Schema cut_inv_laws (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K))
+    : (InvLaws (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv K T h em x)) (cutZero K T h) (cutOne K T h)) :=
+  (inv_laws_intro (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv K T h em x)) (cutZero K T h) (cutOne K T h) (cut_one_ne_zero K T h)
+    (fn (x : (Cut K T)) => (em (Id (Cut K T) x (cutZero K T h))))
+    (fn (x : (Cut K T)) => (fn (n : (Not (Id (Cut K T) x (cutZero K T h)))) => (cut_inv_mul K T h em ar x n)))
+    (cut_inv_zero K T h em)
+    (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (cut_differences K T h em ar x y)))) ;
+
+abbrevTerm cutNumbers (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) : PositiveNumbers :=
+  (positiveNumbers (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv K T h em x)) (cutZero K T h) (cutOne K T h)
+    (cut_add_laws K T h em ar) (cut_mul_laws K T h em ar) (cut_inv_laws K T h em ar)) ;
+
+# ---- suprema ----
+
+# c + x = y for some cut c: the order of cutNumbers
+abbrevFm CutBelow (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) := (Exists (c : (Cut K T)) * (Id (Cut K T) (cutAdd K T h c x) y)) ;
+
+Schema cut_below_of_le (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) (x : (Cut K T)) (y : (Cut K T))  (l : (CutLe K T x y))
+    : (CutBelow K T h x y) :=
+  (exists_intro (c. (Id (Cut K T) (cutAdd K T h c x) y)) (cutSub K T h y x) (cut_sub_add K T h em ar y x l)) ;
+
+Schema cut_le_of_below (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T))  (l : (CutBelow K T h x y))
+    : (CutLe K T x y) :=
+  (exists_elim (c. e. (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => (((cut_le_of_eq K T (cutAdd K T h c x) y e) q)
+      (mem_eq K T (cutAdd K T h c x) (radd (ring K) (rzero (ring K)) q) q (gzero_left (additive (ring K)) q)
+      (cut_op_in K T h (a. b. (radd (ring K) a b)) (add_operation K) c x (rzero (ring K)) q (mem_zero K T c) s)))))) l) ;
+
+Schema cut_family_suprema (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K))
+    : (FamilySuprema (Cut K T) (x. y. (CutBelow K T h x y))) :=
+  (fn (F : (Predicate (Cut K T))) => (fn (c : (Cut K T)) => (fn (u : (FamilyUpper (Cut K T) (x. y. (CutBelow K T h x y)) F c)) =>
+    (exists_elim (s. m. (exists_intro (s. (FamilySupremum (Cut K T) (x. y. (CutBelow K T h x y)) F s)) s
+      (both (FamilyUpper (Cut K T) (x. y. (CutBelow K T h x y)) F s) (Forall (d : (Cut K T)) -> (Forall (v : (FamilyUpper (Cut K T) (x. y. (CutBelow K T h x y)) F d)) -> (CutBelow K T h s d)))
+        (fn (x : (Cut K T)) => (fn (i : (F x)) => (cut_below_of_le K T h em ar x s (((fst m) x) i))))
+        (fn (d : (Cut K T)) => (fn (v : (FamilyUpper (Cut K T) (x. y. (CutBelow K T h x y)) F d)) => (cut_below_of_le K T h em ar s d (((snd m) d) (fn (x : (Cut K T)) => (fn (i : (F x)) => (cut_le_of_below K T h x d ((v x) i)))))))))))
+      (cut_supremum K T h F c (fn (x : (Cut K T)) => (fn (i : (F x)) => (cut_le_of_below K T h x c ((u x) i))))))))) ;
+
+# the complete ordered field of the differences of cuts
+abbrevTerm cutField (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (em : ExcludedMiddle) (ar : (Archimedean K)) : CompleteOrderedField := (completeDifferenceField (cutNumbers K T h em ar) (snd (snd h))
+    (suprema_of_operations (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv K T h em x)) (cutZero K T h) (cutOne K T h)
+      (cut_add_laws K T h em ar) (cut_mul_laws K T h em ar) (cut_inv_laws K T h em ar) (cut_family_suprema K T h em ar))) ;

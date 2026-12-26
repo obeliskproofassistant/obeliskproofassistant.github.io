@@ -1,0 +1,61 @@
+# texts/numbers/predicates.obt
+# Equality of predicates, and of elements with a property.
+# [WHY] The real numbers are predicates on the rational numbers (cuts.obt), and equal cuts must be equal elements. The rules of
+# mktd3_types.obt do not give that, so a theorem that needs it has these facts of the library of MKTD3 as premises:
+# - FunctionExtensionality: functions with equal values are equal (pst_funext);
+# - ProofIrrelevance: two proofs of a proposition are equal (pst_proof_irrelevance; subspace.obt);
+# - PaddedPropositionsEqual T: equivalent propositions P and Q are equal when each stands behind the true proposition T, as T and P,
+#   T and Q. In the library T is (isSet EmptySet), and this is thm_padded_propositions_equal. That P and Q themselves are equal is not
+#   known there. So the predicates here are padded: (S x) is the same proposition as T and (S x), and every predicate has an
+#   equivalent padded one.
+# EqualityPremises T is all of them, with T. Excluded middle is not among them.
+use "../common/equality.obt";
+use "../common/logic.obt";
+use "../topology/subspace.obt";
+
+abbrevFm FunctionExtensionality :=
+  (Forall (A : (LargeType 0)) -> (Forall (B : (Pi (x : A) -> (LargeType 0))) ->
+    (Forall (f : (Pi (x : A) -> (B x))) -> (Forall (g : (Pi (x : A) -> (B x))) ->
+      (Forall (h : (Forall (x : A) -> (Id (B x) (f x) (g x)))) -> (Id (Pi (x : A) -> (B x)) f g)))))) ;
+
+abbrevFm Padded (T : prop) (P : prop) := (Both T P) ;
+abbrevFm PaddedPropositionsEqual (T : prop) :=
+  (Forall (P : prop) -> (Forall (Q : prop) -> (Forall (f : (Forall (h : P) -> Q)) -> (Forall (g : (Forall (h : Q) -> P)) ->
+    (Id prop (Padded T P) (Padded T Q)))))) ;
+abbrevFm EqualityPremises (T : prop) :=
+  (Both (Both T (PaddedPropositionsEqual T)) (Both FunctionExtensionality ProofIrrelevance)) ;
+
+# ---- predicates ----
+
+abbrevTerm Predicate (A : (LargeType 0)) : (LargeType 0) := (Pi (x : A) -> prop) ;
+abbrevFm IsPadded (T : prop) (A : (LargeType 0)) (S : (Predicate A)) := (Forall (x : A) -> (Id prop (S x) (Padded T (S x)))) ;
+abbrevTerm padded (T : prop) (A : (LargeType 0)) (S : (Predicate A)) : (Predicate A) := (fn (x : A) => (Padded T (S x))) ;
+
+Schema padded_intro (T : prop) (h : (EqualityPremises T)) (P : prop) (p : P) : (Padded T P) := (both T P (fst (fst h)) p) ;
+
+# the padded form of a predicate is padded
+Schema padded_is_padded (T : prop) (h : (EqualityPremises T)) (A : (LargeType 0)) (S : (Predicate A))
+    : (IsPadded T A (padded T A S)) :=
+  (fn (x : A) => (((((snd (fst h)) (S x)) (Padded T (S x))) (fn (p : (S x)) => (padded_intro T h (S x) p))) (fn (p : (Padded T (S x))) => (snd p)))) ;
+
+# padded predicates that hold for the same elements are equal
+Schema predicates_equal (T : prop) (h : (EqualityPremises T)) (A : (LargeType 0)) (S : (Predicate A)) (S' : (Predicate A)) (p : (IsPadded T A S)) (p' : (IsPadded T A S'))
+    (f(x : A) (s : (S x)) : (S' x)) (g(x : A) (s : (S' x)) : (S x))
+    : (Id (Predicate A) S S') :=
+  ((((((fst (snd h)) A) (fn (x : A) => prop)) S) S') (fn (x : A) =>
+    (eq_trans prop (S x) (Padded T (S x)) (S' x) (p x)
+      (eq_trans prop (Padded T (S x)) (Padded T (S' x)) (S' x)
+        (((((snd (fst h)) (S x)) (S' x)) (fn (s : (S x)) => (f x s))) (fn (s : (S' x)) => (g x s)))
+        (eq_sym prop (S' x) (Padded T (S' x)) (p' x)))))) ;
+
+# ---- elements with a property ----
+
+abbrevFm EqualWithProofs (A : (LargeType 0)) (B(x : A) : prop) (x : A) (b : (B x)) (y : A) :=
+  (Forall (c : (B y)) -> (Id (Sigma (x : A) * (B x)) (pair (x. (B x)) x b) (pair (x. (B x)) y c))) ;
+
+# elements with a property are equal if the elements are
+Schema with_proofs_equal (irr : ProofIrrelevance) (A : (LargeType 0)) (B(x : A) : prop) (p : (Sigma (x : A) * (B x))) (q : (Sigma (x : A) * (B x))) (e : (Id A (fst p) (fst q)))
+    : (Id (Sigma (x : A) * (B x)) p q) :=
+  ((transport A (y. (EqualWithProofs A B (fst p) (snd p) y)) (fst p) (fst q) e
+    (fn (c : (B (fst p))) => (eq_map (B (fst p)) (Sigma (x : A) * (B x)) (c. (pair (x. (B x)) (fst p) c)) (snd p) c (((irr (B (fst p))) (snd p)) c))))
+    (snd q)) ;

@@ -1,0 +1,353 @@
+# texts/numbers/fractions.obt
+# The arithmetic of fractions over a commutative ring R, up to the equality of cross products.
+# [WHY] A fraction is a pair (a, n) of an element of R and a number n that stands for the denominator (den n), so a denominator needs
+# no proof that it can be cancelled. The laws hold here only up to SameFraction; representatives.obt carries them over to a type
+# with one element for each fraction (rationals.obt). R is a parameter and not the ring of the integers: then the type checker
+# has no operation to compute, and compares the terms as they stand.
+# Assumed of the denominators, as the premise Denominators: products of denominators are denominators, (den 0) is 1, and a
+# denominator can be cancelled.
+use "../common/ring_abbreviations.obt";
+use "representatives.obt";
+
+abbrevFm DenominatorsOfProducts (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) :=
+  (Forall (m : Nat) -> (Forall (n : Nat) -> (Id (rel R) (den (mul m n)) (rmul R (den m) (den n))))) ;
+abbrevFm DenominatorsCancel (R : CommutativeRing) (den(n : Nat) : (rel R)) :=
+  (Forall (n : Nat) -> (Forall (x : (rel R)) -> (Forall (y : (rel R)) ->
+    (Forall (e : (Id (rel R) (rmul R (den n) x) (rmul R (den n) y))) -> (Id (rel R) x y))))) ;
+abbrevFm Denominators (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) :=
+  (Both (DenominatorsOfProducts R den mul) (Both (Id (rel R) (den 0) (rone R)) (DenominatorsCancel R den))) ;
+
+abbrevType Fraction (R : CommutativeRing) := (Sigma (a : (rel R)) * Nat) ;
+abbrevTerm fraction (R : CommutativeRing) (a : (rel R)) (n : Nat) : (Fraction R) := (pair (a. Nat) a n) ;
+# a/p = b/q for elements of R: a q = b p
+abbrevFm CrossEqual (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R)) := (Id (rel R) (rmul R a q) (rmul R b p)) ;
+abbrevFm SameFraction (R : CommutativeRing) (den(n : Nat) : (rel R)) (d : (Fraction R)) (e : (Fraction R)) :=
+  (CrossEqual R (fst d) (den (snd d)) (fst e) (den (snd e))) ;
+
+# a/m + b/n = (a n + b m)/(m n)
+abbrevTerm sumNumerator (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R)) : (rel R) :=
+  (radd R (rmul R a q) (rmul R b p)) ;
+abbrevTerm fractionAdd (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Fraction R)) (e : (Fraction R)) : (Fraction R) :=
+  (fraction R (sumNumerator R (fst d) (den (snd d)) (fst e) (den (snd e))) (mul (snd d) (snd e))) ;
+abbrevTerm fractionMul (R : CommutativeRing) (mul(m : Nat) (n : Nat) : Nat) (d : (Fraction R)) (e : (Fraction R)) : (Fraction R) :=
+  (fraction R (rmul R (fst d) (fst e)) (mul (snd d) (snd e))) ;
+abbrevTerm fractionNeg (R : CommutativeRing) (d : (Fraction R)) : (Fraction R) := (fraction R (rneg R (fst d)) (snd d)) ;
+abbrevTerm fractionZero (R : CommutativeRing) : (Fraction R) := (fraction R (rzero R) 0) ;
+abbrevTerm fractionOne (R : CommutativeRing) : (Fraction R) := (fraction R (rone R) 0) ;
+
+# ---- identities in the ring: a, b, c are numerators, p, q, r denominators ----
+
+Schema sum_numerator_is (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R))
+    : (Id (rel R) (sumNumerator R a p b q) (radd R (rmul R a q) (rmul R b p))) :=
+  (refl (sumNumerator R a p b q)) ;
+
+# a q = b p and b r = c q give q (a r) = q (c p)
+Schema cross_trans (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R)) (c : (rel R)) (r : (rel R)) (h : (Id (rel R) (rmul R a q) (rmul R b p))) (k : (Id (rel R) (rmul R b r) (rmul R c q)))
+    : (Id (rel R) (rmul R q (rmul R a r)) (rmul R q (rmul R c p))) :=
+  (eq_trans (rel R) (rmul R q (rmul R a r)) (rmul R a (rmul R q r)) (rmul R q (rmul R c p))
+    (ring_mul_left_comm R q a r)
+    (eq_trans (rel R) (rmul R a (rmul R q r)) (rmul R (rmul R a q) r) (rmul R q (rmul R c p))
+      (eq_sym (rel R) (rmul R (rmul R a q) r) (rmul R a (rmul R q r)) (rmul_assoc R a q r))
+      (eq_trans (rel R) (rmul R (rmul R a q) r) (rmul R (rmul R b p) r) (rmul R q (rmul R c p))
+        (eq_map (rel R) (rel R) (u. (rmul R u r)) (rmul R a q) (rmul R b p) h)
+        (eq_trans (rel R) (rmul R (rmul R b p) r) (rmul R b (rmul R p r)) (rmul R q (rmul R c p))
+          (rmul_assoc R b p r)
+          (eq_trans (rel R) (rmul R b (rmul R p r)) (rmul R b (rmul R r p)) (rmul R q (rmul R c p))
+            (eq_map (rel R) (rel R) (u. (rmul R b u)) (rmul R p r) (rmul R r p) (rmul_comm R p r))
+            (eq_trans (rel R) (rmul R b (rmul R r p)) (rmul R (rmul R b r) p) (rmul R q (rmul R c p))
+              (eq_sym (rel R) (rmul R (rmul R b r) p) (rmul R b (rmul R r p)) (rmul_assoc R b r p))
+              (eq_trans (rel R) (rmul R (rmul R b r) p) (rmul R (rmul R c q) p) (rmul R q (rmul R c p))
+                (eq_map (rel R) (rel R) (u. (rmul R u p)) (rmul R b r) (rmul R c q) k)
+                (eq_trans (rel R) (rmul R (rmul R c q) p) (rmul R (rmul R q c) p) (rmul R q (rmul R c p))
+                  (eq_map (rel R) (rel R) (u. (rmul R u p)) (rmul R c q) (rmul R q c) (rmul_comm R c q))
+                  (rmul_assoc R q c p))))))))) ;
+
+# a q = b p gives (a c) (q r) = (b c) (p r)
+Schema product_congruent (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R)) (c : (rel R)) (r : (rel R)) (h : (Id (rel R) (rmul R a q) (rmul R b p)))
+    : (Id (rel R) (rmul R (rmul R a c) (rmul R q r)) (rmul R (rmul R b c) (rmul R p r))) :=
+  (eq_trans (rel R) (rmul R (rmul R a c) (rmul R q r)) (rmul R (rmul R a q) (rmul R c r)) (rmul R (rmul R b c) (rmul R p r))
+    (ring_mul_medial R a c q r)
+    (eq_trans (rel R) (rmul R (rmul R a q) (rmul R c r)) (rmul R (rmul R b p) (rmul R c r)) (rmul R (rmul R b c) (rmul R p r))
+      (eq_map (rel R) (rel R) (u. (rmul R u (rmul R c r))) (rmul R a q) (rmul R b p) h)
+      (ring_mul_medial R b p c r))) ;
+
+# a q = b p gives (a r + c p) (q r) = (b r + c q) (p r)
+Schema sum_congruent (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R)) (c : (rel R)) (r : (rel R)) (h : (Id (rel R) (rmul R a q) (rmul R b p)))
+    : (Id (rel R) (rmul R (sumNumerator R a p c r) (rmul R q r)) (rmul R (sumNumerator R b q c r) (rmul R p r))) :=
+  (eq_trans (rel R) (rmul R (sumNumerator R a p c r) (rmul R q r)) (rmul R (radd R (rmul R a r) (rmul R c p)) (rmul R q r)) (rmul R (sumNumerator R b q c r) (rmul R p r))
+    (eq_map (rel R) (rel R) (u. (rmul R u (rmul R q r))) (sumNumerator R a p c r) (radd R (rmul R a r) (rmul R c p)) (sum_numerator_is R a p c r))
+    (eq_trans (rel R) (rmul R (radd R (rmul R a r) (rmul R c p)) (rmul R q r)) (radd R (rmul R (rmul R a r) (rmul R q r)) (rmul R (rmul R c p) (rmul R q r))) (rmul R (sumNumerator R b q c r) (rmul R p r))
+      (ring_distrib_right R (rmul R a r) (rmul R c p) (rmul R q r))
+      (eq_trans (rel R) (radd R (rmul R (rmul R a r) (rmul R q r)) (rmul R (rmul R c p) (rmul R q r))) (radd R (rmul R (rmul R a q) (rmul R r r)) (rmul R (rmul R c p) (rmul R q r))) (rmul R (sumNumerator R b q c r) (rmul R p r))
+        (eq_map (rel R) (rel R) (u. (radd R u (rmul R (rmul R c p) (rmul R q r)))) (rmul R (rmul R a r) (rmul R q r)) (rmul R (rmul R a q) (rmul R r r)) (ring_mul_medial R a r q r))
+        (eq_trans (rel R) (radd R (rmul R (rmul R a q) (rmul R r r)) (rmul R (rmul R c p) (rmul R q r))) (radd R (rmul R (rmul R b p) (rmul R r r)) (rmul R (rmul R c p) (rmul R q r))) (rmul R (sumNumerator R b q c r) (rmul R p r))
+          (eq_map (rel R) (rel R) (u. (radd R (rmul R u (rmul R r r)) (rmul R (rmul R c p) (rmul R q r)))) (rmul R a q) (rmul R b p) h)
+          (eq_trans (rel R) (radd R (rmul R (rmul R b p) (rmul R r r)) (rmul R (rmul R c p) (rmul R q r))) (radd R (rmul R (rmul R b r) (rmul R p r)) (rmul R (rmul R c p) (rmul R q r))) (rmul R (sumNumerator R b q c r) (rmul R p r))
+            (eq_map (rel R) (rel R) (u. (radd R u (rmul R (rmul R c p) (rmul R q r)))) (rmul R (rmul R b p) (rmul R r r)) (rmul R (rmul R b r) (rmul R p r)) (ring_mul_medial R b p r r))
+            (eq_trans (rel R) (radd R (rmul R (rmul R b r) (rmul R p r)) (rmul R (rmul R c p) (rmul R q r))) (radd R (rmul R (rmul R b r) (rmul R p r)) (rmul R (rmul R c q) (rmul R p r))) (rmul R (sumNumerator R b q c r) (rmul R p r))
+              (eq_map (rel R) (rel R) (u. (radd R (rmul R (rmul R b r) (rmul R p r)) u)) (rmul R (rmul R c p) (rmul R q r)) (rmul R (rmul R c q) (rmul R p r)) (ring_mul_medial R c p q r))
+              (eq_trans (rel R) (radd R (rmul R (rmul R b r) (rmul R p r)) (rmul R (rmul R c q) (rmul R p r))) (rmul R (radd R (rmul R b r) (rmul R c q)) (rmul R p r)) (rmul R (sumNumerator R b q c r) (rmul R p r))
+                (eq_sym (rel R) (rmul R (radd R (rmul R b r) (rmul R c q)) (rmul R p r)) (radd R (rmul R (rmul R b r) (rmul R p r)) (rmul R (rmul R c q) (rmul R p r))) (ring_distrib_right R (rmul R b r) (rmul R c q) (rmul R p r)))
+                (eq_map (rel R) (rel R) (u. (rmul R u (rmul R p r))) (radd R (rmul R b r) (rmul R c q)) (sumNumerator R b q c r) (eq_sym (rel R) (sumNumerator R b q c r) (radd R (rmul R b r) (rmul R c q)) (sum_numerator_is R b q c r)))))))))) ;
+
+# (a/p + b/q) + c/r and a/p + (b/q + c/r) have the same numerator
+Schema sum_assoc (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R)) (c : (rel R)) (r : (rel R))
+    : (Id (rel R) (sumNumerator R (sumNumerator R a p b q) (rmul R p q) c r) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))) :=
+  (eq_trans (rel R) (sumNumerator R (sumNumerator R a p b q) (rmul R p q) c r) (radd R (rmul R (sumNumerator R a p b q) r) (rmul R c (rmul R p q))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+    (sum_numerator_is R (sumNumerator R a p b q) (rmul R p q) c r)
+    (eq_trans (rel R) (radd R (rmul R (sumNumerator R a p b q) r) (rmul R c (rmul R p q))) (radd R (rmul R (radd R (rmul R a q) (rmul R b p)) r) (rmul R c (rmul R p q))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+      (eq_map (rel R) (rel R) (u. (radd R (rmul R u r) (rmul R c (rmul R p q)))) (sumNumerator R a p b q) (radd R (rmul R a q) (rmul R b p)) (sum_numerator_is R a p b q))
+      (eq_trans (rel R) (radd R (rmul R (radd R (rmul R a q) (rmul R b p)) r) (rmul R c (rmul R p q))) (radd R (radd R (rmul R (rmul R a q) r) (rmul R (rmul R b p) r)) (rmul R c (rmul R p q))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+        (eq_map (rel R) (rel R) (u. (radd R u (rmul R c (rmul R p q)))) (rmul R (radd R (rmul R a q) (rmul R b p)) r) (radd R (rmul R (rmul R a q) r) (rmul R (rmul R b p) r)) (ring_distrib_right R (rmul R a q) (rmul R b p) r))
+        (eq_trans (rel R) (radd R (radd R (rmul R (rmul R a q) r) (rmul R (rmul R b p) r)) (rmul R c (rmul R p q))) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b p) r)) (rmul R c (rmul R p q))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+          (eq_map (rel R) (rel R) (u. (radd R (radd R u (rmul R (rmul R b p) r)) (rmul R c (rmul R p q)))) (rmul R (rmul R a q) r) (rmul R a (rmul R q r)) (rmul_assoc R a q r))
+          (eq_trans (rel R) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b p) r)) (rmul R c (rmul R p q))) (radd R (radd R (rmul R a (rmul R q r)) (rmul R b (rmul R p r))) (rmul R c (rmul R p q))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+            (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R a (rmul R q r)) u) (rmul R c (rmul R p q)))) (rmul R (rmul R b p) r) (rmul R b (rmul R p r)) (rmul_assoc R b p r))
+            (eq_trans (rel R) (radd R (radd R (rmul R a (rmul R q r)) (rmul R b (rmul R p r))) (rmul R c (rmul R p q))) (radd R (radd R (rmul R a (rmul R q r)) (rmul R b (rmul R r p))) (rmul R c (rmul R p q))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+              (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R a (rmul R q r)) (rmul R b u)) (rmul R c (rmul R p q)))) (rmul R p r) (rmul R r p) (rmul_comm R p r))
+              (eq_trans (rel R) (radd R (radd R (rmul R a (rmul R q r)) (rmul R b (rmul R r p))) (rmul R c (rmul R p q))) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) (rmul R c (rmul R p q))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+                (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R a (rmul R q r)) u) (rmul R c (rmul R p q)))) (rmul R b (rmul R r p)) (rmul R (rmul R b r) p) (eq_sym (rel R) (rmul R (rmul R b r) p) (rmul R b (rmul R r p)) (rmul_assoc R b r p)))
+                (eq_trans (rel R) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) (rmul R c (rmul R p q))) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) (rmul R c (rmul R q p))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+                  (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) (rmul R c u))) (rmul R p q) (rmul R q p) (rmul_comm R p q))
+                  (eq_trans (rel R) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) (rmul R c (rmul R q p))) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) (rmul R (rmul R c q) p)) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+                    (eq_map (rel R) (rel R) (u. (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) u)) (rmul R c (rmul R q p)) (rmul R (rmul R c q) p) (eq_sym (rel R) (rmul R (rmul R c q) p) (rmul R c (rmul R q p)) (rmul_assoc R c q p)))
+                    (eq_trans (rel R) (radd R (radd R (rmul R a (rmul R q r)) (rmul R (rmul R b r) p)) (rmul R (rmul R c q) p)) (radd R (rmul R a (rmul R q r)) (radd R (rmul R (rmul R b r) p) (rmul R (rmul R c q) p))) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+                      (gassoc (additive R) (rmul R a (rmul R q r)) (rmul R (rmul R b r) p) (rmul R (rmul R c q) p))
+                      (eq_trans (rel R) (radd R (rmul R a (rmul R q r)) (radd R (rmul R (rmul R b r) p) (rmul R (rmul R c q) p))) (radd R (rmul R a (rmul R q r)) (rmul R (radd R (rmul R b r) (rmul R c q)) p)) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+                        (eq_map (rel R) (rel R) (u. (radd R (rmul R a (rmul R q r)) u)) (radd R (rmul R (rmul R b r) p) (rmul R (rmul R c q) p)) (rmul R (radd R (rmul R b r) (rmul R c q)) p) (eq_sym (rel R) (rmul R (radd R (rmul R b r) (rmul R c q)) p) (radd R (rmul R (rmul R b r) p) (rmul R (rmul R c q) p)) (ring_distrib_right R (rmul R b r) (rmul R c q) p)))
+                        (eq_trans (rel R) (radd R (rmul R a (rmul R q r)) (rmul R (radd R (rmul R b r) (rmul R c q)) p)) (radd R (rmul R a (rmul R q r)) (rmul R (sumNumerator R b q c r) p)) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r))
+                          (eq_map (rel R) (rel R) (u. (radd R (rmul R a (rmul R q r)) (rmul R u p))) (radd R (rmul R b r) (rmul R c q)) (sumNumerator R b q c r) (eq_sym (rel R) (sumNumerator R b q c r) (radd R (rmul R b r) (rmul R c q)) (sum_numerator_is R b q c r)))
+                          (eq_sym (rel R) (sumNumerator R a p (sumNumerator R b q c r) (rmul R q r)) (radd R (rmul R a (rmul R q r)) (rmul R (sumNumerator R b q c r) p)) (sum_numerator_is R a p (sumNumerator R b q c r) (rmul R q r))))))))))))))) ;
+
+# a b/(p q) + a c/(p r) has the numerator p (a (b r + c q))
+Schema distrib_numerator (R : CommutativeRing) (a : (rel R)) (p : (rel R)) (b : (rel R)) (q : (rel R)) (c : (rel R)) (r : (rel R))
+    : (Id (rel R) (sumNumerator R (rmul R a b) (rmul R p q) (rmul R a c) (rmul R p r)) (rmul R p (rmul R a (sumNumerator R b q c r)))) :=
+  (eq_trans (rel R) (sumNumerator R (rmul R a b) (rmul R p q) (rmul R a c) (rmul R p r)) (radd R (rmul R (rmul R a b) (rmul R p r)) (rmul R (rmul R a c) (rmul R p q))) (rmul R p (rmul R a (sumNumerator R b q c r)))
+    (sum_numerator_is R (rmul R a b) (rmul R p q) (rmul R a c) (rmul R p r))
+    (eq_trans (rel R) (radd R (rmul R (rmul R a b) (rmul R p r)) (rmul R (rmul R a c) (rmul R p q))) (radd R (rmul R (rmul R a p) (rmul R b r)) (rmul R (rmul R a c) (rmul R p q))) (rmul R p (rmul R a (sumNumerator R b q c r)))
+      (eq_map (rel R) (rel R) (u. (radd R u (rmul R (rmul R a c) (rmul R p q)))) (rmul R (rmul R a b) (rmul R p r)) (rmul R (rmul R a p) (rmul R b r)) (ring_mul_medial R a b p r))
+      (eq_trans (rel R) (radd R (rmul R (rmul R a p) (rmul R b r)) (rmul R (rmul R a c) (rmul R p q))) (radd R (rmul R (rmul R a p) (rmul R b r)) (rmul R (rmul R a p) (rmul R c q))) (rmul R p (rmul R a (sumNumerator R b q c r)))
+        (eq_map (rel R) (rel R) (u. (radd R (rmul R (rmul R a p) (rmul R b r)) u)) (rmul R (rmul R a c) (rmul R p q)) (rmul R (rmul R a p) (rmul R c q)) (ring_mul_medial R a c p q))
+        (eq_trans (rel R) (radd R (rmul R (rmul R a p) (rmul R b r)) (rmul R (rmul R a p) (rmul R c q))) (rmul R (rmul R a p) (radd R (rmul R b r) (rmul R c q))) (rmul R p (rmul R a (sumNumerator R b q c r)))
+          (eq_sym (rel R) (rmul R (rmul R a p) (radd R (rmul R b r) (rmul R c q))) (radd R (rmul R (rmul R a p) (rmul R b r)) (rmul R (rmul R a p) (rmul R c q))) (rdistrib R (rmul R a p) (rmul R b r) (rmul R c q)))
+          (eq_trans (rel R) (rmul R (rmul R a p) (radd R (rmul R b r) (rmul R c q))) (rmul R (rmul R p a) (radd R (rmul R b r) (rmul R c q))) (rmul R p (rmul R a (sumNumerator R b q c r)))
+            (eq_map (rel R) (rel R) (u. (rmul R u (radd R (rmul R b r) (rmul R c q)))) (rmul R a p) (rmul R p a) (rmul_comm R a p))
+            (eq_trans (rel R) (rmul R (rmul R p a) (radd R (rmul R b r) (rmul R c q))) (rmul R p (rmul R a (radd R (rmul R b r) (rmul R c q)))) (rmul R p (rmul R a (sumNumerator R b q c r)))
+              (rmul_assoc R p a (radd R (rmul R b r) (rmul R c q)))
+              (eq_map (rel R) (rel R) (u. (rmul R p (rmul R a u))) (radd R (rmul R b r) (rmul R c q)) (sumNumerator R b q c r) (eq_sym (rel R) (sumNumerator R b q c r) (radd R (rmul R b r) (rmul R c q)) (sum_numerator_is R b q c r))))))))) ;
+
+# z = p x gives x (p y) = z y
+Schema scaled_cross (R : CommutativeRing) (p : (rel R)) (x : (rel R)) (y : (rel R)) (z : (rel R)) (h : (Id (rel R) z (rmul R p x)))
+    : (Id (rel R) (rmul R x (rmul R p y)) (rmul R z y)) :=
+  (eq_trans (rel R) (rmul R x (rmul R p y)) (rmul R (rmul R x p) y) (rmul R z y)
+    (eq_sym (rel R) (rmul R (rmul R x p) y) (rmul R x (rmul R p y)) (rmul_assoc R x p y))
+    (eq_trans (rel R) (rmul R (rmul R x p) y) (rmul R (rmul R p x) y) (rmul R z y)
+      (eq_map (rel R) (rel R) (u. (rmul R u y)) (rmul R x p) (rmul R p x) (rmul_comm R x p))
+      (eq_map (rel R) (rel R) (u. (rmul R u y)) (rmul R p x) z (eq_sym (rel R) z (rmul R p x) h)))) ;
+
+# (p q) (p r) = p (p (q r))
+Schema product_square (R : CommutativeRing) (p : (rel R)) (q : (rel R)) (r : (rel R))
+    : (Id (rel R) (rmul R (rmul R p q) (rmul R p r)) (rmul R p (rmul R p (rmul R q r)))) :=
+  (eq_trans (rel R) (rmul R (rmul R p q) (rmul R p r)) (rmul R (rmul R p p) (rmul R q r)) (rmul R p (rmul R p (rmul R q r)))
+    (ring_mul_medial R p q p r)
+    (rmul_assoc R p p (rmul R q r))) ;
+
+# the numerator of 0/1 + a/p
+Schema sum_zero_left (R : CommutativeRing) (a : (rel R)) (p : (rel R))
+    : (Id (rel R) (sumNumerator R (rzero R) (rone R) a p) a) :=
+  (eq_trans (rel R) (sumNumerator R (rzero R) (rone R) a p) (radd R (rmul R (rzero R) p) (rmul R a (rone R))) a
+    (sum_numerator_is R (rzero R) (rone R) a p)
+    (eq_trans (rel R) (radd R (rmul R (rzero R) p) (rmul R a (rone R))) (radd R (rzero R) (rmul R a (rone R))) a
+      (eq_map (rel R) (rel R) (u. (radd R u (rmul R a (rone R)))) (rmul R (rzero R) p) (rzero R) (ring_zero_mul R p))
+      (eq_trans (rel R) (radd R (rzero R) (rmul R a (rone R))) (rmul R a (rone R)) a
+        (gzero_left (additive R) (rmul R a (rone R)))
+        (ring_one_right R a)))) ;
+
+# the numerator of -a/p + a/p
+Schema sum_neg_left (R : CommutativeRing) (a : (rel R)) (p : (rel R))
+    : (Id (rel R) (sumNumerator R (rneg R a) p a p) (rzero R)) :=
+  (eq_trans (rel R) (sumNumerator R (rneg R a) p a p) (radd R (rmul R (rneg R a) p) (rmul R a p)) (rzero R)
+    (sum_numerator_is R (rneg R a) p a p)
+    (eq_trans (rel R) (radd R (rmul R (rneg R a) p) (rmul R a p)) (rmul R (radd R (rneg R a) a) p) (rzero R)
+      (eq_sym (rel R) (rmul R (radd R (rneg R a) a) p) (radd R (rmul R (rneg R a) p) (rmul R a p)) (ring_distrib_right R (rneg R a) a p))
+      (eq_trans (rel R) (rmul R (radd R (rneg R a) a) p) (rmul R (rzero R) p) (rzero R)
+        (eq_map (rel R) (rel R) (u. (rmul R u p)) (radd R (rneg R a) a) (rzero R) (gneg_left (additive R) a))
+        (ring_zero_mul R p)))) ;
+
+# ---- the denominators ----
+
+Schema den_mul (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (m : Nat) (n : Nat)
+    : (Id (rel R) (den (mul m n)) (rmul R (den m) (den n))) :=
+  (((fst d) m) n) ;
+
+Schema den_cancel (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (n : Nat) (x : (rel R)) (y : (rel R)) (e : (Id (rel R) (rmul R (den n) x) (rmul R (den n) y)))
+    : (Id (rel R) x y) :=
+  (((((snd (snd d)) n) x) y) e) ;
+
+# the denominators of products commute, up to their value in R
+Schema den_mul_comm (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (m : Nat) (n : Nat)
+    : (Id (rel R) (den (mul m n)) (den (mul n m))) :=
+  (eq_trans (rel R) (den (mul m n)) (rmul R (den m) (den n)) (den (mul n m))
+    (den_mul R den mul d m n)
+    (eq_trans (rel R) (rmul R (den m) (den n)) (rmul R (den n) (den m)) (den (mul n m))
+      (rmul_comm R (den m) (den n))
+      (eq_sym (rel R) (den (mul n m)) (rmul R (den n) (den m)) (den_mul R den mul d n m)))) ;
+
+Schema den_mul_triple (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (m : Nat) (n : Nat) (k : Nat)
+    : (Id (rel R) (den (mul (mul m n) k)) (rmul R (rmul R (den m) (den n)) (den k))) :=
+  (eq_trans (rel R) (den (mul (mul m n) k)) (rmul R (den (mul m n)) (den k)) (rmul R (rmul R (den m) (den n)) (den k))
+    (den_mul R den mul d (mul m n) k)
+    (eq_map (rel R) (rel R) (u. (rmul R u (den k))) (den (mul m n)) (rmul R (den m) (den n)) (den_mul R den mul d m n))) ;
+
+Schema den_mul_assoc (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (m : Nat) (n : Nat) (k : Nat)
+    : (Id (rel R) (den (mul (mul m n) k)) (den (mul m (mul n k)))) :=
+  (eq_trans (rel R) (den (mul (mul m n) k)) (rmul R (rmul R (den m) (den n)) (den k)) (den (mul m (mul n k)))
+    (den_mul_triple R den mul d m n k)
+    (eq_trans (rel R) (rmul R (rmul R (den m) (den n)) (den k)) (rmul R (den m) (rmul R (den n) (den k))) (den (mul m (mul n k)))
+      (rmul_assoc R (den m) (den n) (den k))
+      (eq_trans (rel R) (rmul R (den m) (rmul R (den n) (den k))) (rmul R (den m) (den (mul n k))) (den (mul m (mul n k)))
+        (eq_map (rel R) (rel R) (u. (rmul R (den m) u)) (rmul R (den n) (den k)) (den (mul n k)) (eq_sym (rel R) (den (mul n k)) (rmul R (den n) (den k)) (den_mul R den mul d n k)))
+        (eq_sym (rel R) (den (mul m (mul n k))) (rmul R (den m) (den (mul n k))) (den_mul R den mul d m (mul n k)))))) ;
+
+# (den 0) is 1
+Schema den_mul_zero (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (n : Nat)
+    : (Id (rel R) (den (mul 0 n)) (den n)) :=
+  (eq_trans (rel R) (den (mul 0 n)) (rmul R (den 0) (den n)) (den n)
+    (den_mul R den mul d 0 n)
+    (eq_trans (rel R) (rmul R (den 0) (den n)) (rmul R (rone R) (den n)) (den n)
+      (eq_map (rel R) (rel R) (u. (rmul R u (den n))) (den 0) (rone R) (fst (snd d)))
+      (rone_left R (den n)))) ;
+
+# ---- laws of the fractions ----
+
+# equal numerators and equal denominators
+Schema same_fraction_parts (R : CommutativeRing) (a : (rel R)) (b : (rel R)) (p : (rel R)) (q : (rel R)) (e : (Id (rel R) a b)) (f : (Id (rel R) p q))
+    : (Id (rel R) (rmul R a q) (rmul R b p)) :=
+  (eq_map2 (rel R) (rel R) (rel R) (u. v. (rmul R u v)) a b q p e (eq_sym (rel R) p q f)) ;
+
+# a/m = b/n and b/n = c/k give a/m = c/k
+Schema same_fraction_trans (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (a : (rel R)) (b : (rel R)) (c : (rel R)) (m : Nat) (n : Nat) (k : Nat) (h : (CrossEqual R a (den m) b (den n))) (k' : (CrossEqual R b (den n) c (den k)))
+    : (CrossEqual R a (den m) c (den k)) :=
+  (den_cancel R den mul d n (rmul R a (den k)) (rmul R c (den m)) (cross_trans R a (den m) b (den n) c (den k) h k')) ;
+
+Schema same_fraction_symmetric (R : CommutativeRing) (den(n : Nat) : (rel R))
+    : (SymmetricRelation (Fraction R) (d. e. (SameFraction R den d e))) :=
+  (fn (d : (Fraction R)) => (fn (e : (Fraction R)) => (fn (h : (SameFraction R den d e)) => (eq_sym (rel R) (rmul R (fst d) (den (snd e))) (rmul R (fst e) (den (snd d))) h)))) ;
+
+Schema same_fraction_transitive (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul))
+    : (TransitiveRelation (Fraction R) (d. e. (SameFraction R den d e))) :=
+  (fn (x : (Fraction R)) => (fn (y : (Fraction R)) => (fn (z : (Fraction R)) => (fn (h : (SameFraction R den x y)) => (fn (k : (SameFraction R den y z)) => (same_fraction_trans R den mul d (fst x) (fst y) (fst z) (snd x) (snd y) (snd z) h k)))))) ;
+
+# a/m = b/n gives a/m + c/k = b/n + c/k
+Schema sum_same_left (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (a : (rel R)) (b : (rel R)) (c : (rel R)) (m : Nat) (n : Nat) (k : Nat) (h : (CrossEqual R a (den m) b (den n)))
+    : (CrossEqual R (sumNumerator R a (den m) c (den k)) (den (mul m k)) (sumNumerator R b (den n) c (den k)) (den (mul n k))) :=
+  (eq_trans (rel R) (rmul R (sumNumerator R a (den m) c (den k)) (den (mul n k))) (rmul R (sumNumerator R a (den m) c (den k)) (rmul R (den n) (den k))) (rmul R (sumNumerator R b (den n) c (den k)) (den (mul m k)))
+    (eq_map (rel R) (rel R) (u. (rmul R (sumNumerator R a (den m) c (den k)) u)) (den (mul n k)) (rmul R (den n) (den k)) (den_mul R den mul d n k))
+    (eq_trans (rel R) (rmul R (sumNumerator R a (den m) c (den k)) (rmul R (den n) (den k))) (rmul R (sumNumerator R b (den n) c (den k)) (rmul R (den m) (den k))) (rmul R (sumNumerator R b (den n) c (den k)) (den (mul m k)))
+      (sum_congruent R a (den m) b (den n) c (den k) h)
+      (eq_map (rel R) (rel R) (u. (rmul R (sumNumerator R b (den n) c (den k)) u)) (rmul R (den m) (den k)) (den (mul m k)) (eq_sym (rel R) (den (mul m k)) (rmul R (den m) (den k)) (den_mul R den mul d m k))))) ;
+
+# a/m = b/n gives (a/m) (c/k) = (b/n) (c/k)
+Schema product_same_left (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (a : (rel R)) (b : (rel R)) (c : (rel R)) (m : Nat) (n : Nat) (k : Nat) (h : (CrossEqual R a (den m) b (den n)))
+    : (CrossEqual R (rmul R a c) (den (mul m k)) (rmul R b c) (den (mul n k))) :=
+  (eq_trans (rel R) (rmul R (rmul R a c) (den (mul n k))) (rmul R (rmul R a c) (rmul R (den n) (den k))) (rmul R (rmul R b c) (den (mul m k)))
+    (eq_map (rel R) (rel R) (u. (rmul R (rmul R a c) u)) (den (mul n k)) (rmul R (den n) (den k)) (den_mul R den mul d n k))
+    (eq_trans (rel R) (rmul R (rmul R a c) (rmul R (den n) (den k))) (rmul R (rmul R b c) (rmul R (den m) (den k))) (rmul R (rmul R b c) (den (mul m k)))
+      (product_congruent R a (den m) b (den n) c (den k) h)
+      (eq_map (rel R) (rel R) (u. (rmul R (rmul R b c) u)) (rmul R (den m) (den k)) (den (mul m k)) (eq_sym (rel R) (den (mul m k)) (rmul R (den m) (den k)) (den_mul R den mul d m k))))) ;
+
+Schema fraction_add_comm (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R)) (y : (Fraction R))
+    : (SameFraction R den (fractionAdd R den mul x y) (fractionAdd R den mul y x)) :=
+  (same_fraction_parts R (sumNumerator R (fst x) (den (snd x)) (fst y) (den (snd y))) (sumNumerator R (fst y) (den (snd y)) (fst x) (den (snd x))) (den (mul (snd x) (snd y))) (den (mul (snd y) (snd x)))
+    (gcomm (additive R) (rmul R (fst x) (den (snd y))) (rmul R (fst y) (den (snd x))))
+    (den_mul_comm R den mul d (snd x) (snd y))) ;
+
+Schema fraction_add_congruent (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul))
+    : (Congruent (Fraction R) (d. e. (SameFraction R den d e)) (d. e. (fractionAdd R den mul d e))) :=
+  (both (Forall (d : (Fraction R)) -> (Forall (e : (Fraction R)) -> (SameFraction R den (fractionAdd R den mul d e) (fractionAdd R den mul e d))))
+    (Forall (d : (Fraction R)) -> (Forall (d' : (Fraction R)) -> (Forall (e : (Fraction R)) -> (Forall (h : (SameFraction R den d d')) -> (SameFraction R den (fractionAdd R den mul d e) (fractionAdd R den mul d' e))))))
+    (fn (x : (Fraction R)) => (fn (y : (Fraction R)) => (fraction_add_comm R den mul d x y)))
+    (fn (x : (Fraction R)) => (fn (y : (Fraction R)) => (fn (z : (Fraction R)) => (fn (h : (SameFraction R den x y)) => (sum_same_left R den mul d (fst x) (fst y) (fst z) (snd x) (snd y) (snd z) h)))))) ;
+
+Schema fraction_mul_comm (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R)) (y : (Fraction R))
+    : (SameFraction R den (fractionMul R mul x y) (fractionMul R mul y x)) :=
+  (same_fraction_parts R (rmul R (fst x) (fst y)) (rmul R (fst y) (fst x)) (den (mul (snd x) (snd y))) (den (mul (snd y) (snd x)))
+    (rmul_comm R (fst x) (fst y))
+    (den_mul_comm R den mul d (snd x) (snd y))) ;
+
+Schema fraction_mul_congruent (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul))
+    : (Congruent (Fraction R) (d. e. (SameFraction R den d e)) (d. e. (fractionMul R mul d e))) :=
+  (both (Forall (d : (Fraction R)) -> (Forall (e : (Fraction R)) -> (SameFraction R den (fractionMul R mul d e) (fractionMul R mul e d))))
+    (Forall (d : (Fraction R)) -> (Forall (d' : (Fraction R)) -> (Forall (e : (Fraction R)) -> (Forall (h : (SameFraction R den d d')) -> (SameFraction R den (fractionMul R mul d e) (fractionMul R mul d' e))))))
+    (fn (x : (Fraction R)) => (fn (y : (Fraction R)) => (fraction_mul_comm R den mul d x y)))
+    (fn (x : (Fraction R)) => (fn (y : (Fraction R)) => (fn (z : (Fraction R)) => (fn (h : (SameFraction R den x y)) => (product_same_left R den mul d (fst x) (fst y) (fst z) (snd x) (snd y) (snd z) h)))))) ;
+
+# (x + y) + z = x + (y + z)
+Schema fraction_add_assoc (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R)) (y : (Fraction R)) (z : (Fraction R))
+    : (SameFraction R den (fractionAdd R den mul (fractionAdd R den mul x y) z) (fractionAdd R den mul x (fractionAdd R den mul y z))) :=
+  (same_fraction_parts R (sumNumerator R (sumNumerator R (fst x) (den (snd x)) (fst y) (den (snd y))) (den (mul (snd x) (snd y))) (fst z) (den (snd z))) (sumNumerator R (fst x) (den (snd x)) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z))) (den (mul (snd y) (snd z)))) (den (mul (mul (snd x) (snd y)) (snd z))) (den (mul (snd x) (mul (snd y) (snd z))))
+    (eq_trans (rel R) (sumNumerator R (sumNumerator R (fst x) (den (snd x)) (fst y) (den (snd y))) (den (mul (snd x) (snd y))) (fst z) (den (snd z))) (sumNumerator R (sumNumerator R (fst x) (den (snd x)) (fst y) (den (snd y))) (rmul R (den (snd x)) (den (snd y))) (fst z) (den (snd z))) (sumNumerator R (fst x) (den (snd x)) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z))) (den (mul (snd y) (snd z))))
+      (eq_map (rel R) (rel R) (u. (sumNumerator R (sumNumerator R (fst x) (den (snd x)) (fst y) (den (snd y))) u (fst z) (den (snd z)))) (den (mul (snd x) (snd y))) (rmul R (den (snd x)) (den (snd y))) (den_mul R den mul d (snd x) (snd y)))
+      (eq_trans (rel R) (sumNumerator R (sumNumerator R (fst x) (den (snd x)) (fst y) (den (snd y))) (rmul R (den (snd x)) (den (snd y))) (fst z) (den (snd z))) (sumNumerator R (fst x) (den (snd x)) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z))) (rmul R (den (snd y)) (den (snd z)))) (sumNumerator R (fst x) (den (snd x)) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z))) (den (mul (snd y) (snd z))))
+        (sum_assoc R (fst x) (den (snd x)) (fst y) (den (snd y)) (fst z) (den (snd z)))
+        (eq_map (rel R) (rel R) (u. (sumNumerator R (fst x) (den (snd x)) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z))) u)) (rmul R (den (snd y)) (den (snd z))) (den (mul (snd y) (snd z))) (eq_sym (rel R) (den (mul (snd y) (snd z))) (rmul R (den (snd y)) (den (snd z))) (den_mul R den mul d (snd y) (snd z))))))
+    (den_mul_assoc R den mul d (snd x) (snd y) (snd z))) ;
+
+# (x y) z = x (y z)
+Schema fraction_mul_assoc (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R)) (y : (Fraction R)) (z : (Fraction R))
+    : (SameFraction R den (fractionMul R mul (fractionMul R mul x y) z) (fractionMul R mul x (fractionMul R mul y z))) :=
+  (same_fraction_parts R (rmul R (rmul R (fst x) (fst y)) (fst z)) (rmul R (fst x) (rmul R (fst y) (fst z))) (den (mul (mul (snd x) (snd y)) (snd z))) (den (mul (snd x) (mul (snd y) (snd z))))
+    (rmul_assoc R (fst x) (fst y) (fst z))
+    (den_mul_assoc R den mul d (snd x) (snd y) (snd z))) ;
+
+# 1 x = x
+Schema fraction_one_left (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R))
+    : (SameFraction R den (fractionMul R mul (fractionOne R) x) x) :=
+  (same_fraction_parts R (rmul R (rone R) (fst x)) (fst x) (den (mul 0 (snd x))) (den (snd x))
+    (rone_left R (fst x))
+    (den_mul_zero R den mul d (snd x))) ;
+
+# 0 + x = x
+Schema fraction_zero_left (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R))
+    : (SameFraction R den (fractionAdd R den mul (fractionZero R) x) x) :=
+  (same_fraction_parts R (sumNumerator R (rzero R) (den 0) (fst x) (den (snd x))) (fst x) (den (mul 0 (snd x))) (den (snd x))
+    (eq_trans (rel R) (sumNumerator R (rzero R) (den 0) (fst x) (den (snd x))) (sumNumerator R (rzero R) (rone R) (fst x) (den (snd x))) (fst x)
+      (eq_map (rel R) (rel R) (u. (sumNumerator R (rzero R) u (fst x) (den (snd x)))) (den 0) (rone R) (fst (snd d)))
+      (sum_zero_left R (fst x) (den (snd x))))
+    (den_mul_zero R den mul d (snd x))) ;
+
+# -x + x = 0
+Schema fraction_neg_left (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R))
+    : (SameFraction R den (fractionAdd R den mul (fractionNeg R x) x) (fractionZero R)) :=
+  (eq_trans (rel R) (rmul R (sumNumerator R (rneg R (fst x)) (den (snd x)) (fst x) (den (snd x))) (den 0)) (rmul R (rzero R) (den 0)) (rmul R (rzero R) (den (mul (snd x) (snd x))))
+    (eq_map (rel R) (rel R) (u. (rmul R u (den 0))) (sumNumerator R (rneg R (fst x)) (den (snd x)) (fst x) (den (snd x))) (rzero R) (sum_neg_left R (fst x) (den (snd x))))
+    (eq_trans (rel R) (rmul R (rzero R) (den 0)) (rzero R) (rmul R (rzero R) (den (mul (snd x) (snd x))))
+      (ring_zero_mul R (den 0))
+      (eq_sym (rel R) (rmul R (rzero R) (den (mul (snd x) (snd x)))) (rzero R) (ring_zero_mul R (den (mul (snd x) (snd x))))))) ;
+
+# the denominator of a/(l m) + b/(l n) is l times that of c/(l (m n))
+Schema den_mul_products (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (l : Nat) (m : Nat) (n : Nat)
+    : (Id (rel R) (den (mul (mul l m) (mul l n))) (rmul R (den l) (den (mul l (mul m n))))) :=
+  (eq_trans (rel R) (den (mul (mul l m) (mul l n))) (rmul R (den (mul l m)) (den (mul l n))) (rmul R (den l) (den (mul l (mul m n))))
+    (den_mul R den mul d (mul l m) (mul l n))
+    (eq_trans (rel R) (rmul R (den (mul l m)) (den (mul l n))) (rmul R (rmul R (den l) (den m)) (den (mul l n))) (rmul R (den l) (den (mul l (mul m n))))
+      (eq_map (rel R) (rel R) (u. (rmul R u (den (mul l n)))) (den (mul l m)) (rmul R (den l) (den m)) (den_mul R den mul d l m))
+      (eq_trans (rel R) (rmul R (rmul R (den l) (den m)) (den (mul l n))) (rmul R (rmul R (den l) (den m)) (rmul R (den l) (den n))) (rmul R (den l) (den (mul l (mul m n))))
+        (eq_map (rel R) (rel R) (u. (rmul R (rmul R (den l) (den m)) u)) (den (mul l n)) (rmul R (den l) (den n)) (den_mul R den mul d l n))
+        (eq_trans (rel R) (rmul R (rmul R (den l) (den m)) (rmul R (den l) (den n))) (rmul R (den l) (rmul R (den l) (rmul R (den m) (den n)))) (rmul R (den l) (den (mul l (mul m n))))
+          (product_square R (den l) (den m) (den n))
+          (eq_trans (rel R) (rmul R (den l) (rmul R (den l) (rmul R (den m) (den n)))) (rmul R (den l) (rmul R (den l) (den (mul m n)))) (rmul R (den l) (den (mul l (mul m n))))
+            (eq_map (rel R) (rel R) (u. (rmul R (den l) (rmul R (den l) u))) (rmul R (den m) (den n)) (den (mul m n)) (eq_sym (rel R) (den (mul m n)) (rmul R (den m) (den n)) (den_mul R den mul d m n)))
+            (eq_map (rel R) (rel R) (u. (rmul R (den l) u)) (rmul R (den l) (den (mul m n))) (den (mul l (mul m n))) (eq_sym (rel R) (den (mul l (mul m n))) (rmul R (den l) (den (mul m n))) (den_mul R den mul d l (mul m n))))))))) ;
+
+# x (y + z) = x y + x z
+Schema fraction_distrib (R : CommutativeRing) (den(n : Nat) : (rel R)) (mul(m : Nat) (n : Nat) : Nat) (d : (Denominators R den mul)) (x : (Fraction R)) (y : (Fraction R)) (z : (Fraction R))
+    : (SameFraction R den (fractionMul R mul x (fractionAdd R den mul y z)) (fractionAdd R den mul (fractionMul R mul x y) (fractionMul R mul x z))) :=
+  (eq_trans (rel R) (rmul R (rmul R (fst x) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z)))) (den (mul (mul (snd x) (snd y)) (mul (snd x) (snd z))))) (rmul R (rmul R (fst x) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z)))) (rmul R (den (snd x)) (den (mul (snd x) (mul (snd y) (snd z)))))) (rmul R (sumNumerator R (rmul R (fst x) (fst y)) (den (mul (snd x) (snd y))) (rmul R (fst x) (fst z)) (den (mul (snd x) (snd z)))) (den (mul (snd x) (mul (snd y) (snd z)))))
+    (eq_map (rel R) (rel R) (u. (rmul R (rmul R (fst x) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z)))) u)) (den (mul (mul (snd x) (snd y)) (mul (snd x) (snd z)))) (rmul R (den (snd x)) (den (mul (snd x) (mul (snd y) (snd z))))) (den_mul_products R den mul d (snd x) (snd y) (snd z)))
+    (scaled_cross R (den (snd x)) (rmul R (fst x) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z)))) (den (mul (snd x) (mul (snd y) (snd z)))) (sumNumerator R (rmul R (fst x) (fst y)) (den (mul (snd x) (snd y))) (rmul R (fst x) (fst z)) (den (mul (snd x) (snd z))))
+      (eq_trans (rel R) (sumNumerator R (rmul R (fst x) (fst y)) (den (mul (snd x) (snd y))) (rmul R (fst x) (fst z)) (den (mul (snd x) (snd z)))) (sumNumerator R (rmul R (fst x) (fst y)) (rmul R (den (snd x)) (den (snd y))) (rmul R (fst x) (fst z)) (den (mul (snd x) (snd z)))) (rmul R (den (snd x)) (rmul R (fst x) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z)))))
+        (eq_map (rel R) (rel R) (u. (sumNumerator R (rmul R (fst x) (fst y)) u (rmul R (fst x) (fst z)) (den (mul (snd x) (snd z))))) (den (mul (snd x) (snd y))) (rmul R (den (snd x)) (den (snd y))) (den_mul R den mul d (snd x) (snd y)))
+        (eq_trans (rel R) (sumNumerator R (rmul R (fst x) (fst y)) (rmul R (den (snd x)) (den (snd y))) (rmul R (fst x) (fst z)) (den (mul (snd x) (snd z)))) (sumNumerator R (rmul R (fst x) (fst y)) (rmul R (den (snd x)) (den (snd y))) (rmul R (fst x) (fst z)) (rmul R (den (snd x)) (den (snd z)))) (rmul R (den (snd x)) (rmul R (fst x) (sumNumerator R (fst y) (den (snd y)) (fst z) (den (snd z)))))
+          (eq_map (rel R) (rel R) (u. (sumNumerator R (rmul R (fst x) (fst y)) (rmul R (den (snd x)) (den (snd y))) (rmul R (fst x) (fst z)) u)) (den (mul (snd x) (snd z))) (rmul R (den (snd x)) (den (snd z))) (den_mul R den mul d (snd x) (snd z)))
+          (distrib_numerator R (fst x) (den (snd x)) (fst y) (den (snd y)) (fst z) (den (snd z))))))) ;

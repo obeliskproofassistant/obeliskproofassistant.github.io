@@ -1,0 +1,135 @@
+# texts/numbers/cuts.obt
+# Cuts in an ordered field K: the numbers that are not negative, each as the set of the elements of K below it.
+# [WHY] A cut contains 0 and otherwise the q with 0 <= q < x, for a number x >= 0; so 0 itself is the cut {0}. Negative elements are
+# left out: then sums and products of cuts are the sums and the products of their elements, without cases for signs, and the laws follow
+# from those of K element by element (cut_sums.obt, cut_products.obt). Negative numbers come later, as differences (reals.obt). K is a parameter
+# and not the field of the rational numbers: then the type checker has nothing to compute.
+# [WHY] An element of (Cut K T) is a padded predicate with a proof (predicates.obt). cut_exists is a theorem whose statement is a type of data,
+# as rat_exists is: the type checker never looks into (cutOf ... S c), and a cut is only used through cut_in and cut_out.
+# Premises: EqualityPremises T, for cutOf (only its part on propositions) and for cut_antisym (all parts). No excluded middle.
+use "../common/ordered_field_estimates.obt";
+use "predicates.obt";
+
+# ---- the laws of a cut ----
+
+abbrevFm CutNonneg (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
+  (Forall (q : (rel (ring K))) -> (Forall (s : (S q)) -> (fle K (rzero (ring K)) q))) ;
+abbrevFm CutDown (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
+  (Forall (q : (rel (ring K))) -> (Forall (p : (rel (ring K))) -> (Forall (s : (S q)) ->
+    (Forall (h : (fle K (rzero (ring K)) p)) -> (Forall (k : (fle K p q)) -> (S p)))))) ;
+# S has an element above q
+abbrevFm Above (K : OrderedField) (S : (Predicate (rel (ring K)))) (q : (rel (ring K))) := (Exists (r : (rel (ring K))) * (Both (S r) (flt K q r))) ;
+abbrevFm CutOpen (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
+  (Forall (q : (rel (ring K))) -> (Forall (s : (S q)) -> (Forall (h : (flt K (rzero (ring K)) q)) -> (Above K S q)))) ;
+abbrevFm CutBounded (K : OrderedField) (S : (Predicate (rel (ring K)))) := (BoundedAbove K (q. (S q))) ;
+abbrevFm CutLaws (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
+  (Both (Both (CutNonneg K S) (S (rzero (ring K)))) (Both (CutDown K S) (Both (CutOpen K S) (CutBounded K S)))) ;
+
+Schema above (K : OrderedField) (S : (Predicate (rel (ring K)))) (q : (rel (ring K))) (r : (rel (ring K))) (s : (S r)) (h : (flt K q r))
+    : (Above K S q) :=
+  (exists_intro (r. (Both (S r) (flt K q r))) r (both (S r) (flt K q r) s h)) ;
+
+# all laws as one proposition
+Schema cut_laws (K : OrderedField) (S : (Predicate (rel (ring K)))) (nonneg : (CutNonneg K S)) (zero : (S (rzero (ring K))))
+    (down : (CutDown K S)) (open : (CutOpen K S)) (bounded : (CutBounded K S))
+    : (CutLaws K S) :=
+  (both (Both (CutNonneg K S) (S (rzero (ring K)))) (Both (CutDown K S) (Both (CutOpen K S) (CutBounded K S)))
+    (both (CutNonneg K S) (S (rzero (ring K))) nonneg zero)
+    (both (CutDown K S) (Both (CutOpen K S) (CutBounded K S)) down (both (CutOpen K S) (CutBounded K S) open bounded))) ;
+
+# the padded form of a cut is a cut
+Schema padded_cut (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S))
+    : (CutLaws K (padded T (rel (ring K)) S)) :=
+  (cut_laws K (padded T (rel (ring K)) S)
+    (fn (q : (rel (ring K))) => (fn (s : (Padded T (S q))) => (((fst (fst c)) q) (snd s))))
+    (padded_intro T h (S (rzero (ring K))) (snd (fst c)))
+    (fn (q : (rel (ring K))) => (fn (p : (rel (ring K))) => (fn (s : (Padded T (S q))) => (fn (k : (fle K (rzero (ring K)) p)) => (fn (l : (fle K p q)) => (padded_intro T h (S p) ((((((fst (snd c)) q) p) (snd s)) k) l)))))))
+    (fn (q : (rel (ring K))) => (fn (s : (Padded T (S q))) => (fn (k : (flt K (rzero (ring K)) q)) => (exists_elim (r. m. (above K (padded T (rel (ring K)) S) q r (padded_intro T h (S r) (fst m)) (snd m))) ((((fst (snd (snd c))) q) (snd s)) k)))))
+    (exists_elim (b. m. (exists_intro (b. (UpperBound K (q. (Padded T (S q))) b)) b (fn (q : (rel (ring K))) => (fn (s : (Padded T (S q))) => ((m q) (snd s)))))) (snd (snd (snd c))))) ;
+
+# ---- the type of the cuts ----
+
+abbrevFm IsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) := (Both (IsPadded T (rel (ring K)) S) (CutLaws K S)) ;
+abbrevTerm SmallIsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) : (SmallType 0) := (IsCut K T S) ;
+abbrevTerm LargeIsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) : (LargeType 0) := (SmallIsCut K T S) ;
+abbrevTerm Cut (K : OrderedField) (T : prop) : (LargeType 0) := (Sigma (S : (Predicate (rel (ring K)))) * (LargeIsCut K T S)) ;
+# q is an element of the cut x
+abbrevFm Mem (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) := ((fst x) q) ;
+
+Schema mem_nonneg (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (s : (Mem K T x q))
+    : (fle K (rzero (ring K)) q) :=
+  (((fst (fst (snd (snd x)))) q) s) ;
+
+Schema mem_zero (K : OrderedField) (T : prop) (x : (Cut K T))
+    : (Mem K T x (rzero (ring K))) :=
+  (snd (fst (snd (snd x)))) ;
+
+Schema mem_down (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (p : (rel (ring K))) (s : (Mem K T x q)) (h : (fle K (rzero (ring K)) p)) (k : (fle K p q))
+    : (Mem K T x p) :=
+  ((((((fst (snd (snd (snd x)))) q) p) s) h) k) ;
+
+Schema mem_open (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (s : (Mem K T x q)) (h : (flt K (rzero (ring K)) q))
+    : (Above K (fst x) q) :=
+  ((((fst (snd (snd (snd (snd x))))) q) s) h) ;
+
+Schema mem_bounded (K : OrderedField) (T : prop) (x : (Cut K T))
+    : (CutBounded K (fst x)) :=
+  (snd (snd (snd (snd (snd x))))) ;
+
+Schema mem_eq (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (p : (rel (ring K))) (e : (Id (rel (ring K)) q p)) (s : (Mem K T x q))
+    : (Mem K T x p) :=
+  (transport (rel (ring K)) (u. (Mem K T x u)) q p e s) ;
+
+# an element of x is below every r >= 0 that is not in x
+Schema below_nonmember (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (r : (rel (ring K))) (s : (Mem K T x q)) (h : (fle K (rzero (ring K)) r)) (n : (Not (Mem K T x r)))
+    : (flt K q r) :=
+  (or_elim (fle K r q) (flt K q r) (flt K q r)
+    (l. (false_elim (flt K q r) (n (mem_down K T x q r s h l))))
+    (l. l)
+    (fle_or_lt K r q)) ;
+
+# ---- the cut of a predicate ----
+
+# x has the elements that S has
+abbrevFm HasElements (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) (x : (Cut K T)) :=
+  (Forall (q : (rel (ring K))) -> (Both (Forall (s : (S q)) -> (Mem K T x q)) (Forall (s : (Mem K T x q)) -> (S q)))) ;
+
+Schema cut_exists (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S))
+    : (Sigma (x : (Cut K T)) * (HasElements K T S x)) :=
+  (pair (x. (HasElements K T S x))
+    (pair (S. (LargeIsCut K T S)) (padded T (rel (ring K)) S)
+      (both (IsPadded T (rel (ring K)) (padded T (rel (ring K)) S)) (CutLaws K (padded T (rel (ring K)) S)) (padded_is_padded T h (rel (ring K)) S) (padded_cut K T h S c)))
+    (fn (q : (rel (ring K))) => (both (Forall (s : (S q)) -> (Padded T (S q))) (Forall (s : (Padded T (S q))) -> (S q))
+      (fn (s : (S q)) => (padded_intro T h (S q) s)) (fn (s : (Padded T (S q))) => (snd s))))) ;
+
+abbrevTerm cutOf (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) : (Cut K T) := (fst (cut_exists K T h S c)) ;
+
+Schema cut_in (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) (q : (rel (ring K))) (s : (S q))
+    : (Mem K T (cutOf K T h S c) q) :=
+  ((fst ((snd (cut_exists K T h S c)) q)) s) ;
+
+Schema cut_out (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) (q : (rel (ring K))) (s : (Mem K T (cutOf K T h S c) q))
+    : (S q) :=
+  ((snd ((snd (cut_exists K T h S c)) q)) s) ;
+
+# ---- the order ----
+
+abbrevFm CutLe (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) := (Forall (q : (rel (ring K))) -> (Forall (s : (Mem K T x q)) -> (Mem K T y q))) ;
+
+# cuts with the same elements are equal
+Schema cut_antisym (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) (a : (CutLe K T x y)) (b : (CutLe K T y x))
+    : (Id (Cut K T) x y) :=
+  (with_proofs_equal (snd (snd h)) (Predicate (rel (ring K))) (S. (IsCut K T S)) x y
+    (predicates_equal T h (rel (ring K)) (fst x) (fst y) (fst (snd x)) (fst (snd y)) (q. s. ((a q) s)) (q. s. ((b q) s)))) ;
+
+Schema cut_le_refl (K : OrderedField) (T : prop) (x : (Cut K T))
+    : (CutLe K T x x) :=
+  (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => s)) ;
+
+Schema cut_le_of_eq (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (e : (Id (Cut K T) x y))
+    : (CutLe K T x y) :=
+  (transport (Cut K T) (y. (CutLe K T x y)) x y e (cut_le_refl K T x)) ;
+
+Schema cut_le_trans (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T)) (a : (CutLe K T x y)) (b : (CutLe K T y z))
+    : (CutLe K T x z) :=
+  (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => ((b q) ((a q) s)))) ;

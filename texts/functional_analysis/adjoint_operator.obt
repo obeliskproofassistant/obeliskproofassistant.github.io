@@ -1,0 +1,173 @@
+# texts/functional_analysis/adjoint_operator.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), section 7.4:
+# every bounded linear operator S on a Hilbert space E has an adjoint (Definition 7.4.5), and Proposition 7.4.6 (a) to (i).
+# adjoint.obt proves (a) to (f) and (i) by algebra for given adjoint operators.
+#
+# [WHY] The pointwise statement comes first: AdjointAt E S x z says <z, y> = <x, S y> for all y, that is, z = S* x. For every x
+# there is exactly one such z (adjoint_vector), by Proposition 7.4.2 for the form <x, S y>, without choice. (a) to (f) and (i)
+# are stated with these vectors, so they need no choice either. A function S* needs UniqueChoice (adjoint_exists).
+# - The notes have spaces H1, H2, H3; here all are E.
+# - Bounds are squared (OperatorBoundedBy, bounded_form.obt): |S x|^2 <= c |x|^2. |S*| = |S| says that S and S* have the same
+#   bounds (adjoint_bound, adjoint_bound_back). |S* S| = |S|^2 says for k >= 0: k is a bound of S if and only if k^2 is one of
+#   S* S (star_product_bound, star_product_bound_back); the same for S S*, as S is the adjoint of S* (adjoint_back).
+# - (i), that S is injective if and only if the range of S* is dense: injective_dense, dense_injective.
+# How to read the other parameters: see limits.obt.
+use "bounded_form.obt";
+
+abbrevFm AdjointAt (E : InnerProductSpace) (S : (Operator E)) (x : (Vector E)) (z : (Vector E)) :=
+  (Forall (y : (Vector E)) -> (Id (el (Cx E)) (ip E z y) (ip E x (S y)))) ;
+# T is the adjoint of S: <T x, y> = <x, S y>
+abbrevFm IsAdjoint (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) := (Adjoint (vectors E) (Cx E) (form_of E) T S) ;
+# <x, S y>
+abbrevTerm AdjointForm (E : InnerProductSpace) (S : (Operator E)) : (Form (vectors E) (Cx E)) :=
+  (fn (x : (Vector E)) => (fn (y : (Vector E)) => (ip E x (S y)))) ;
+
+# ---- the adjoint at one vector ----
+
+# <x, S y> is a sesquilinear form, bounded as S is
+Schema adjoint_form_sesquilinear (E : InnerProductSpace) (S : (Operator E)) (l : (IsLinear E S))
+    : (IsSesquilinear E (AdjointForm E S)) :=
+  (pair (a. (And (r : (AdditiveRight (vectors E) (Cx E) (AdjointForm E S))) * (And (sl : (ScalesLeft (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (AdjointForm E S))) * (ScalesRight (vectors E) (Cx E) (scale_of E) (RingMul (cf_ring (field_of E))) (AdjointForm E S)))))
+    (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (z : (Vector E)) => ((((fst (fst (space_laws E))) x) y) (S z)))))
+    (pair (r. (And (sl : (ScalesLeft (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (AdjointForm E S))) * (ScalesRight (vectors E) (Cx E) (scale_of E) (RingMul (cf_ring (field_of E))) (AdjointForm E S))))
+      (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (z : (Vector E)) => (eq_trans (el (Cx E)) (ip E x (S (gadd (vectors E) y z))) (ip E x (gadd (vectors E) (S y) (S z))) (gadd (Cx E) (ip E x (S y)) (ip E x (S z))) (eq_map (Vector E) (el (Cx E)) (h'. (ip E x h')) (S (gadd (vectors E) y z)) (gadd (vectors E) (S y) (S z)) (((fst l) y) z)) ((((fst (snd (fst (space_laws E)))) x) (S y)) (S z))))))
+      (pair (s. (ScalesRight (vectors E) (Cx E) (scale_of E) (RingMul (cf_ring (field_of E))) (AdjointForm E S)))
+        (fn (c : (el (Cx E))) => (fn (x : (Vector E)) => (fn (y : (Vector E)) => ((((fst (snd (snd (fst (space_laws E))))) c) x) (S y)))))
+        (fn (c : (el (Cx E))) => (fn (x : (Vector E)) => (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E x (S (smul E c y))) (ip E x (smul E c (S y))) (ctimes E c (ip E x (S y))) (eq_map (Vector E) (el (Cx E)) (h'. (ip E x h')) (S (smul E c y)) (smul E c (S y)) (((snd l) c) y)) ((((fst (snd (snd (snd (fst (space_laws E)))))) c) x) (S y))))))))) ;
+
+Schema adjoint_form_bound (E : InnerProductSpace) (S : (Operator E)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c))
+    : (FormBoundedBy E (AdjointForm E S) c) :=
+  (both (le E (gzero (Rx E)) c) (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (le E (csq E (ip E x (S y))) (rtimes E (rtimes E c (nsq E x)) (nsq E y))))) (fst b) (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fle_trans (RealField E) (csq E (ip E x (S y))) (rtimes E (nsq E x) (nsq E (S y))) (rtimes E (rtimes E c (nsq E x)) (nsq E y)) (cauchy_schwarz E x (S y))
+    (fle_eq (RealField E) (rtimes E (nsq E x) (nsq E (S y))) (rtimes E (nsq E x) (nsq E (S y))) (rtimes E (nsq E x) (rtimes E c (nsq E y))) (rtimes E (rtimes E c (nsq E x)) (nsq E y)) (refl (rtimes E (nsq E x) (nsq E (S y)))) (eq_trans (el (Rx E)) (rtimes E (nsq E x) (rtimes E c (nsq E y))) (rtimes E c (rtimes E (nsq E y) (nsq E x))) (rtimes E (rtimes E c (nsq E x)) (nsq E y)) (eq_trans (el (Rx E)) (rtimes E (nsq E x) (rtimes E c (nsq E y))) (rtimes E c (rtimes E (nsq E x) (nsq E y))) (rtimes E c (rtimes E (nsq E y) (nsq E x))) (ring_mul_left_comm (ring (RealField E)) (nsq E x) c (nsq E y)) (eq_map (el (Rx E)) (el (Rx E)) (h'. (rtimes E c h')) (rtimes E (nsq E x) (nsq E y)) (rtimes E (nsq E y) (nsq E x)) (rmul_comm (ring (RealField E)) (nsq E x) (nsq E y)))) (eq_sym (el (Rx E)) (rtimes E (rtimes E c (nsq E x)) (nsq E y)) (rtimes E c (rtimes E (nsq E y) (nsq E x))) (eq_trans (el (Rx E)) (rtimes E (rtimes E c (nsq E x)) (nsq E y)) (rtimes E c (rtimes E (nsq E x) (nsq E y))) (rtimes E c (rtimes E (nsq E y) (nsq E x))) (rmul_assoc (ring (RealField E)) c (nsq E x) (nsq E y)) (eq_map (el (Rx E)) (el (Rx E)) (h'. (rtimes E c h')) (rtimes E (nsq E x) (nsq E y)) (rtimes E (nsq E y) (nsq E x)) (rmul_comm (ring (RealField E)) (nsq E x) (nsq E y)))))) (fmul_le (RealField E) (nsq E (S y)) (rtimes E c (nsq E y)) (nsq E x) (snd ((snd (space_laws E)) x)) ((snd b) y))))))) ;
+
+Schema adjoint_vector_unique (E : InnerProductSpace) (S : (Operator E)) (x : (Vector E)) (z : (Vector E)) (z' : (Vector E)) (u : (AdjointAt E S x z)) (v : (AdjointAt E S x z'))
+    : (Id (Vector E) z z') :=
+  (riesz_unique (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) ((AdjointForm E S) x) z (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E z y) (ip E x (S y)) (u y))) z' (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E z' y) (ip E x (S y)) (v y)))) ;
+
+# S* x exists, for every x, and only once
+Schema adjoint_vector (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (S : (Operator E)) (l : (IsLinear E S)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c)) (x : (Vector E))
+    : (Exists (z : (Vector E)) * (OnlyOne E (y. (AdjointAt E S x y)) z)) :=
+  (exists_elim (z. o. (exists_intro (z. (OnlyOne E (y. (AdjointAt E S x y)) z)) z (both (AdjointAt E S x z) (Forall (w : (Vector E)) -> (Forall (h : (AdjointAt E S x w)) -> (Id (Vector E) w z))) (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E x (S y)) (ip E z y) ((fst o) y))) (fn (w : (Vector E)) => (fn (v : (AdjointAt E S x w)) => (adjoint_vector_unique E S x w z v (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E x (S y)) (ip E z y) ((fst o) y))))))))) 
+    (form_vector E h em (AdjointForm E S) (adjoint_form_sesquilinear E S l) c (adjoint_form_bound E S c b) x)) ;
+
+# |S* x|^2 <= c |x|^2, with the bound c of S
+Schema adjoint_vector_bound (E : InnerProductSpace) (S : (Operator E)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c)) (x : (Vector E)) (z : (Vector E)) (u : (AdjointAt E S x z))
+    : (le E (nsq E z) (rtimes E c (nsq E x))) :=
+  (represented_norm E ((AdjointForm E S) x) z (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E z y) (ip E x (S y)) (u y))) (rtimes E c (nsq E x)) (form_functional_bound E (AdjointForm E S) c (adjoint_form_bound E S c b) x)) ;
+
+# ---- Proposition 7.4.6 (a) to (f), at one vector ----
+
+# (a): (S + T)* = S* + T*
+Schema adjoint_at_sum (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (x : (Vector E)) (u : (Vector E)) (v : (Vector E)) (a : (AdjointAt E S x u)) (b : (AdjointAt E T x v))
+    : (AdjointAt E (fn (y : (Vector E)) => (gadd (vectors E) (S y) (T y))) x (gadd (vectors E) u v)) :=
+  (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E (gadd (vectors E) u v) y) (gadd (Cx E) (ip E u y) (ip E v y)) (ip E x (gadd (vectors E) (S y) (T y))) ((((fst (fst (space_laws E))) u) v) y) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E u y) (ip E v y)) (gadd (Cx E) (ip E x (S y)) (ip E x (T y))) (ip E x (gadd (vectors E) (S y) (T y))) (eq_map2 (el (Cx E)) (el (Cx E)) (el (Cx E)) (r. s. (gadd (Cx E) r s)) (ip E u y) (ip E x (S y)) (ip E v y) (ip E x (T y)) (a y) (b y)) (eq_sym (el (Cx E)) (ip E x (gadd (vectors E) (S y) (T y))) (gadd (Cx E) (ip E x (S y)) (ip E x (T y))) ((((fst (snd (fst (space_laws E)))) x) (S y)) (T y)))))) ;
+
+# (b): (c S)* = d S* with d = conj(c), that is, conj(d) = c
+Schema adjoint_at_multiple (E : InnerProductSpace) (S : (Operator E)) (c : (el (Cx E))) (d : (el (Cx E))) (i : (Id (el (Cx E)) (cbar E d) c)) (x : (Vector E)) (u : (Vector E)) (a : (AdjointAt E S x u))
+    : (AdjointAt E (fn (y : (Vector E)) => (smul E c (S y))) x (smul E d u)) :=
+  (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E (smul E d u) y) (ctimes E (cbar E d) (ip E u y)) (ip E x (smul E c (S y))) ((((fst (snd (snd (fst (space_laws E))))) d) u) y) (eq_trans (el (Cx E)) (ctimes E (cbar E d) (ip E u y)) (ctimes E c (ip E u y)) (ip E x (smul E c (S y))) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E h' (ip E u y))) (cbar E d) c i) (eq_trans (el (Cx E)) (ctimes E c (ip E u y)) (ctimes E c (ip E x (S y))) (ip E x (smul E c (S y))) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E c h')) (ip E u y) (ip E x (S y)) (a y)) (eq_sym (el (Cx E)) (ip E x (smul E c (S y))) (ctimes E c (ip E x (S y))) ((((fst (snd (snd (snd (fst (space_laws E)))))) c) x) (S y))))))) ;
+
+# (c): (S T)* = T* S*
+Schema adjoint_at_product (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (x : (Vector E)) (u : (Vector E)) (v : (Vector E)) (a : (AdjointAt E S x u)) (b : (AdjointAt E T u v))
+    : (AdjointAt E (fn (y : (Vector E)) => (S (T y))) x v) :=
+  (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E v y) (ip E u (T y)) (ip E x (S (T y))) (b y) (a (T y)))) ;
+
+# (d): (S*)* = S
+Schema adjoint_back (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (t : (IsAdjoint E S T))
+    : (IsAdjoint E T S) :=
+  (adjoint_symmetric (vectors E) (Cx E) (cf_conj (field_of E)) (form_of E) (fst (snd (snd (snd (snd (fst (space_laws E))))))) T S t) ;
+
+# (e): I* = I
+Schema adjoint_at_identity (E : InnerProductSpace) (x : (Vector E))
+    : (AdjointAt E (identity (vectors E)) x x) :=
+  (fn (y : (Vector E)) => (refl (ip E x y))) ;
+
+# (f): if S R = I, then R* (S* x) = x; so (S^-1)* is the inverse of S*
+Schema adjoint_at_inverse (E : InnerProductSpace) (S : (Operator E)) (R : (Operator E)) (r : (Forall (y : (Vector E)) -> (Id (Vector E) (S (R y)) y))) (x : (Vector E)) (u : (Vector E)) (a : (AdjointAt E S x u))
+    : (AdjointAt E R u x) :=
+  (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E u (R y)) (ip E x y) (eq_trans (el (Cx E)) (ip E u (R y)) (ip E x (S (R y))) (ip E x y) (a (R y)) (eq_map (Vector E) (el (Cx E)) (h'. (ip E x h')) (S (R y)) y (r y))))) ;
+
+# ---- the adjoint as a function ----
+abbrevFm AdjointOperator (E : InnerProductSpace) (S : (Operator E)) (c : (el (Rx E))) (T : (Operator E)) :=
+  (Both (IsAdjoint E S T) (Both (IsLinear E T) (OperatorBoundedBy E T c))) ;
+
+# (g) every bound of S is one of S*, and every bound of S* is one of S: |S*| = |S|
+Schema adjoint_linear (E : InnerProductSpace) (S : (Operator E)) (l : (IsLinear E S)) (T : (Operator E)) (t : (IsAdjoint E S T))
+    : (IsLinear E T) :=
+  (form_operator_linear E (AdjointForm E S) (adjoint_form_sesquilinear E S l) T t) ;
+
+Schema adjoint_bound (E : InnerProductSpace) (S : (Operator E)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c)) (T : (Operator E)) (t : (IsAdjoint E S T))
+    : (OperatorBoundedBy E T c) :=
+  (operator_bound E (AdjointForm E S) T t c (adjoint_form_bound E S c b)) ;
+
+Schema adjoint_bound_back (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (t : (IsAdjoint E S T)) (c : (el (Rx E))) (b : (OperatorBoundedBy E T c))
+    : (OperatorBoundedBy E S c) :=
+  (adjoint_bound E T c b S (adjoint_back E S T t)) ;
+
+# Definition 7.4.5: S has an adjoint
+Schema adjoint_exists (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (uc : (UniqueChoice (Vector E) (Vector E))) (S : (Operator E)) (l : (IsLinear E S)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c))
+    : (Exists (T : (Operator E)) * (AdjointOperator E S c T)) :=
+  (exists_elim (T. a. (exists_intro (T. (AdjointOperator E S c T)) T (both (IsAdjoint E S T) (Both (IsLinear E T) (OperatorBoundedBy E T c)) a (both (IsLinear E T) (OperatorBoundedBy E T c) (adjoint_linear E S l T a) (adjoint_bound E S c b T a))))) 
+    ((uc (fn (x : (Vector E)) => (fn (z : (Vector E)) => (AdjointAt E S x z)))) (fn (x : (Vector E)) => (adjoint_vector E h em S l c b x)))) ;
+
+# ---- (h): |S* S| = |S|^2 ----
+
+Schema star_product_bound (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (t : (IsAdjoint E S T)) (k : (el (Rx E))) (b : (OperatorBoundedBy E S k))
+    : (OperatorBoundedBy E (fn (x : (Vector E)) => (T (S x))) (rtimes E k k)) :=
+  (both (le E (gzero (Rx E)) (rtimes E k k)) (Forall (x : (Vector E)) -> (le E (nsq E (T (S x))) (rtimes E (rtimes E k k) (nsq E x)))) (fmul_nonneg (RealField E) k k (fst b) (fst b)) (fn (x : (Vector E)) => (fle_trans (RealField E) (nsq E (T (S x))) (rtimes E k (nsq E (S x))) (rtimes E (rtimes E k k) (nsq E x)) ((snd (adjoint_bound E S k b T t)) (S x))
+    (fle_eq (RealField E) (rtimes E k (nsq E (S x))) (rtimes E k (nsq E (S x))) (rtimes E k (rtimes E k (nsq E x))) (rtimes E (rtimes E k k) (nsq E x)) (refl (rtimes E k (nsq E (S x)))) (eq_sym (el (Rx E)) (rtimes E (rtimes E k k) (nsq E x)) (rtimes E k (rtimes E k (nsq E x))) (rmul_assoc (ring (RealField E)) k k (nsq E x))) (fmul_le (RealField E) (nsq E (S x)) (rtimes E k (nsq E x)) k (fst b) ((snd b) x)))))) ;
+
+# |S x|^4 = |<S* S x, x>|^2
+Schema star_product_square (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (t : (IsAdjoint E S T)) (x : (Vector E))
+    : (Id (el (Rx E)) (rtimes E (nsq E (S x)) (nsq E (S x))) (csq E (ip E (T (S x)) x))) :=
+  (eq_trans (el (Rx E)) (rtimes E (nsq E (S x)) (nsq E (S x))) (csq E (creal E (nsq E (S x)))) (csq E (ip E (T (S x)) x)) (eq_sym (el (Rx E)) (csq E (creal E (nsq E (S x)))) (rtimes E (nsq E (S x)) (nsq E (S x))) (modulus_of_real E (nsq E (S x)))) (eq_map (el (Cx E)) (el (Rx E)) (h'. (csq E h')) (creal E (nsq E (S x))) (ip E (T (S x)) x) (eq_trans (el (Cx E)) (creal E (nsq E (S x))) (ip E (S x) (S x)) (ip E (T (S x)) x) (fst ((snd (space_laws E)) (S x))) (eq_sym (el (Cx E)) (ip E (T (S x)) x) (ip E (S x) (S x)) ((t (S x)) x))))) ;
+
+Schema star_product_bound_back (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (t : (IsAdjoint E S T)) (k : (el (Rx E))) (k0 : (le E (gzero (Rx E)) k)) (b : (OperatorBoundedBy E (fn (x : (Vector E)) => (T (S x))) (rtimes E k k)))
+    : (OperatorBoundedBy E S k) :=
+  (both (le E (gzero (Rx E)) k) (Forall (x : (Vector E)) -> (le E (nsq E (S x)) (rtimes E k (nsq E x)))) k0 (fn (x : (Vector E)) => (fle_of_square_le (RealField E) (nsq E (S x)) (rtimes E k (nsq E x)) (fmul_nonneg (RealField E) k (nsq E x) k0 (snd ((snd (space_laws E)) x)))
+    (fle_eq (RealField E) (csq E (ip E (T (S x)) x)) (rtimes E (nsq E (S x)) (nsq E (S x))) (rtimes E (rtimes E (rtimes E k k) (nsq E x)) (nsq E x)) (rtimes E (rtimes E k (nsq E x)) (rtimes E k (nsq E x))) (eq_sym (el (Rx E)) (rtimes E (nsq E (S x)) (nsq E (S x))) (csq E (ip E (T (S x)) x)) (star_product_square E S T t x)) (eq_trans (el (Rx E)) (rtimes E (rtimes E (rtimes E k k) (nsq E x)) (nsq E x)) (rtimes E k (rtimes E k (rtimes E (nsq E x) (nsq E x)))) (rtimes E (rtimes E k (nsq E x)) (rtimes E k (nsq E x))) (eq_trans (el (Rx E)) (rtimes E (rtimes E (rtimes E k k) (nsq E x)) (nsq E x)) (rtimes E (rtimes E k (rtimes E k (nsq E x))) (nsq E x)) (rtimes E k (rtimes E k (rtimes E (nsq E x) (nsq E x)))) (eq_map (el (Rx E)) (el (Rx E)) (h'. (rtimes E h' (nsq E x))) (rtimes E (rtimes E k k) (nsq E x)) (rtimes E k (rtimes E k (nsq E x))) (rmul_assoc (ring (RealField E)) k k (nsq E x))) (eq_trans (el (Rx E)) (rtimes E (rtimes E k (rtimes E k (nsq E x))) (nsq E x)) (rtimes E k (rtimes E (rtimes E k (nsq E x)) (nsq E x))) (rtimes E k (rtimes E k (rtimes E (nsq E x) (nsq E x)))) (rmul_assoc (ring (RealField E)) k (rtimes E k (nsq E x)) (nsq E x)) (eq_map (el (Rx E)) (el (Rx E)) (h'. (rtimes E k h')) (rtimes E (rtimes E k (nsq E x)) (nsq E x)) (rtimes E k (rtimes E (nsq E x) (nsq E x))) (rmul_assoc (ring (RealField E)) k (nsq E x) (nsq E x))))) (eq_sym (el (Rx E)) (rtimes E (rtimes E k (nsq E x)) (rtimes E k (nsq E x))) (rtimes E k (rtimes E k (rtimes E (nsq E x) (nsq E x)))) (eq_trans (el (Rx E)) (rtimes E (rtimes E k (nsq E x)) (rtimes E k (nsq E x))) (rtimes E k (rtimes E (nsq E x) (rtimes E k (nsq E x)))) (rtimes E k (rtimes E k (rtimes E (nsq E x) (nsq E x)))) (rmul_assoc (ring (RealField E)) k (nsq E x) (rtimes E k (nsq E x))) (eq_map (el (Rx E)) (el (Rx E)) (h'. (rtimes E k h')) (rtimes E (nsq E x) (rtimes E k (nsq E x))) (rtimes E k (rtimes E (nsq E x) (nsq E x))) (ring_mul_left_comm (ring (RealField E)) (nsq E x) k (nsq E x))))))
+      (fle_trans (RealField E) (csq E (ip E (T (S x)) x)) (rtimes E (nsq E (T (S x))) (nsq E x)) (rtimes E (rtimes E (rtimes E k k) (nsq E x)) (nsq E x)) (cauchy_schwarz E (T (S x)) x)
+        (fmul_le_both (RealField E) (nsq E (T (S x))) (rtimes E (rtimes E k k) (nsq E x)) (nsq E x) (nsq E x) (snd ((snd (space_laws E)) (T (S x)))) ((snd b) x) (snd ((snd (space_laws E)) x)) (fle_refl (RealField E) (nsq E x)))))))) ;
+
+# ---- (i): kernels and ranges ----
+abbrevTerm KernelSet (E : InnerProductSpace) (S : (Operator E)) : (Subset (vectors E)) := (fn (x : (Vector E)) => (Id (Vector E) (S x) (gzero (vectors E)))) ;
+abbrevTerm RangeSet (E : InnerProductSpace) (S : (Operator E)) : (Subset (vectors E)) := (fn (z : (Vector E)) => (Exists (x : (Vector E)) * (Id (Vector E) z (S x)))) ;
+# the range of S*: the z with z = S* x for some x; and the kernel of S*
+abbrevTerm AdjointRange (E : InnerProductSpace) (S : (Operator E)) : (Subset (vectors E)) := (fn (z : (Vector E)) => (Exists (x : (Vector E)) * (AdjointAt E S x z))) ;
+abbrevTerm AdjointKernel (E : InnerProductSpace) (S : (Operator E)) : (Subset (vectors E)) := (fn (x : (Vector E)) => (AdjointAt E S x (gzero (vectors E)))) ;
+abbrevFm IsInjective (E : InnerProductSpace) (S : (Operator E)) :=
+  (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (Forall (e : (Id (Vector E) (S x) (S y))) -> (Id (Vector E) x y)))) ;
+abbrevFm IsDense (E : InnerProductSpace) (A : (Subset (vectors E))) := (Forall (x : (Vector E)) -> ((Closure E A) x)) ;
+
+# ker S = (ran S*)^perp and ker S* = (ran S)^perp
+Schema kernel_is_perp (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (S : (Operator E)) (l : (IsLinear E S)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c))
+    : (SameSet (vectors E) (KernelSet E S) (PerpOf E (AdjointRange E S))) :=
+  (pair (i. (Included (vectors E) (PerpOf E (AdjointRange E S)) (KernelSet E S)))
+    (fn (x : (Vector E)) => (fn (k : ((KernelSet E S) x)) => (fn (z : (Vector E)) => (fn (a : ((AdjointRange E S) z)) => (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) z x (exists_elim (w. u. (eq_trans (el (Cx E)) (ip E z x) (ip E w (S x)) (gzero (Cx E)) (u x) (eq_trans (el (Cx E)) (ip E w (S x)) (ip E w (gzero (vectors E))) (gzero (Cx E)) (eq_map (Vector E) (el (Cx E)) (h'. (ip E w h')) (S x) (gzero (vectors E)) k) (group_hom_zero (vectors E) (Cx E) (r. (ip E w r)) (r. s. ((((fst (snd (fst (space_laws E)))) w) r) s)) )))) a))))))
+    (fn (x : (Vector E)) => (fn (o : ((PerpOf E (AdjointRange E S)) x)) => (exists_elim (z. u. (((snd (snd (snd (snd (snd (fst (space_laws E))))))) (S x)) (eq_trans (el (Cx E)) (ip E (S x) (S x)) (ip E z x) (gzero (Cx E)) (eq_sym (el (Cx E)) (ip E z x) (ip E (S x) (S x)) ((fst u) x)) (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) x z ((o z) (exists_intro (w. (AdjointAt E S w z)) (S x) (fst u))))))) (adjoint_vector E h em S l c b (S x)))))) ;
+
+Schema adjoint_kernel_is_perp (E : InnerProductSpace) (S : (Operator E))
+    : (SameSet (vectors E) (AdjointKernel E S) (PerpOf E (RangeSet E S))) :=
+  (pair (i. (Included (vectors E) (PerpOf E (RangeSet E S)) (AdjointKernel E S)))
+    (fn (x : (Vector E)) => (fn (k : ((AdjointKernel E S) x)) => (fn (z : (Vector E)) => (fn (a : ((RangeSet E S) z)) => (exists_elim (y. e. (eq_trans (el (Cx E)) (ip E x z) (ip E x (S y)) (gzero (Cx E)) (eq_map (Vector E) (el (Cx E)) (h'. (ip E x h')) z (S y) e) (eq_trans (el (Cx E)) (ip E x (S y)) (ip E (gzero (vectors E)) y) (gzero (Cx E)) (eq_sym (el (Cx E)) (ip E (gzero (vectors E)) y) (ip E x (S y)) (k y)) (group_hom_zero (vectors E) (Cx E) (r. (ip E r y)) (r. s. ((((fst (fst (space_laws E))) r) s) y)) )))) a)))))
+    (fn (x : (Vector E)) => (fn (o : ((PerpOf E (RangeSet E S)) x)) => (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E (gzero (vectors E)) y) (gzero (Cx E)) (ip E x (S y)) (group_hom_zero (vectors E) (Cx E) (r. (ip E r y)) (r. s. ((((fst (fst (space_laws E))) r) s) y)) ) (eq_sym (el (Cx E)) (ip E x (S y)) (gzero (Cx E)) ((o (S y)) (exists_intro (w. (Id (Vector E) (S y) (S w))) y (refl (S y)))))))))) ;
+
+# the range of S* is a subspace
+Schema adjoint_range_subspace (E : InnerProductSpace) (S : (Operator E))
+    : (SubspaceOf E (AdjointRange E S)) :=
+  (pair (z. (And (d : (ClosedSub (vectors E) (AdjointRange E S))) * (Forall (c : (el (Cx E))) -> (Forall (x : (Vector E)) -> (Forall (p : ((AdjointRange E S) x)) -> ((AdjointRange E S) (smul E c x)))))))
+    (exists_intro (x'. (AdjointAt E S x' (gzero (vectors E)))) (gzero (vectors E)) (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E (gzero (vectors E)) y) (gzero (Cx E)) (ip E (gzero (vectors E)) (S y)) (group_hom_zero (vectors E) (Cx E) (r. (ip E r y)) (r. s. ((((fst (fst (space_laws E))) r) s) y)) ) (eq_sym (el (Cx E)) (ip E (gzero (vectors E)) (S y)) (gzero (Cx E)) (group_hom_zero (vectors E) (Cx E) (r. (ip E r (S y))) (r. s. ((((fst (fst (space_laws E))) r) s) (S y))) )))))
+    (pair (d. (Forall (c : (el (Cx E))) -> (Forall (x : (Vector E)) -> (Forall (p : ((AdjointRange E S) x)) -> ((AdjointRange E S) (smul E c x))))))
+      (fn (z : (Vector E)) => (fn (z' : (Vector E)) => (fn (a : ((AdjointRange E S) z)) => (fn (b : ((AdjointRange E S) z')) => (exists_elim (x. u. (exists_elim (y. v. (exists_intro (x'. (AdjointAt E S x' (vsub E z z'))) (vsub E x y) (fn (w : (Vector E)) => (eq_trans (el (Cx E)) (ip E (vsub E z z') w) (gadd (Cx E) (ip E z w) (gneg (Cx E) (ip E z' w))) (ip E (vsub E x y) (S w)) (group_hom_sub (vectors E) (Cx E) (r. (ip E r w)) (r. s. ((((fst (fst (space_laws E))) r) s) w)) z z') (eq_trans (el (Cx E)) (gadd (Cx E) (ip E z w) (gneg (Cx E) (ip E z' w))) (gadd (Cx E) (ip E x (S w)) (gneg (Cx E) (ip E z' w))) (ip E (vsub E x y) (S w)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) h' (gneg (Cx E) (ip E z' w)))) (ip E z w) (ip E x (S w)) (u w)) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x (S w)) (gneg (Cx E) (ip E z' w))) (gadd (Cx E) (ip E x (S w)) (gneg (Cx E) (ip E y (S w)))) (ip E (vsub E x y) (S w)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (ip E x (S w)) (gneg (Cx E) h'))) (ip E z' w) (ip E y (S w)) (v w)) (eq_sym (el (Cx E)) (ip E (vsub E x y) (S w)) (gadd (Cx E) (ip E x (S w)) (gneg (Cx E) (ip E y (S w)))) (group_hom_sub (vectors E) (Cx E) (r. (ip E r (S w))) (r. s. ((((fst (fst (space_laws E))) r) s) (S w))) x y)))))))) b)) a)))))
+      (fn (c : (el (Cx E))) => (fn (z : (Vector E)) => (fn (a : ((AdjointRange E S) z)) => (exists_elim (x. u. (exists_intro (x'. (AdjointAt E S x' (smul E c z))) (smul E c x) (fn (w : (Vector E)) => (eq_trans (el (Cx E)) (ip E (smul E c z) w) (ctimes E (cbar E c) (ip E z w)) (ip E (smul E c x) (S w)) ((((fst (snd (snd (fst (space_laws E))))) c) z) w) (eq_trans (el (Cx E)) (ctimes E (cbar E c) (ip E z w)) (ctimes E (cbar E c) (ip E x (S w))) (ip E (smul E c x) (S w)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E (cbar E c) h')) (ip E z w) (ip E x (S w)) (u w)) (eq_sym (el (Cx E)) (ip E (smul E c x) (S w)) (ctimes E (cbar E c) (ip E x (S w))) ((((fst (snd (snd (fst (space_laws E))))) c) x) (S w)))))))) a)))))) ;
+
+# S is injective if and only if the range of S* is dense
+Schema injective_dense (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (S : (Operator E)) (l : (IsLinear E S)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c)) (i : (IsInjective E S))
+    : (IsDense E (AdjointRange E S)) :=
+  (fn (x : (Vector E)) => (((snd (closure_double_perp E h em (AdjointRange E S) (adjoint_range_subspace E S))) x) 
+    (fn (w : (Vector E)) => (fn (o : ((PerpOf E (AdjointRange E S)) w)) => (eq_trans (el (Cx E)) (ip E x w) (ip E x (gzero (vectors E))) (gzero (Cx E)) (eq_map (Vector E) (el (Cx E)) (h'. (ip E x h')) w (gzero (vectors E)) (((i w) (gzero (vectors E))) (eq_trans (Vector E) (S w) (gzero (vectors E)) (S (gzero (vectors E))) (((snd (kernel_is_perp E h em S l c b)) w) o) (eq_sym (Vector E) (S (gzero (vectors E))) (gzero (vectors E)) (group_hom_zero (vectors E) (vectors E) (r. (S r)) (r. s. (((fst l) r) s))))))) (group_hom_zero (vectors E) (Cx E) (r. (ip E x r)) (r. s. ((((fst (snd (fst (space_laws E)))) x) r) s)) )))))) ;
+
+Schema dense_injective (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (S : (Operator E)) (l : (IsLinear E S)) (c : (el (Rx E))) (b : (OperatorBoundedBy E S c)) (d : (IsDense E (AdjointRange E S)))
+    : (IsInjective E S) :=
+  (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (e : (Id (Vector E) (S x) (S y))) => (group_sub_zero (vectors E) x y (dense_perp_zero E (AdjointRange E S) d (vsub E x y)
+    (((fst (kernel_is_perp E h em S l c b)) (vsub E x y)) (eq_trans (Vector E) (S (vsub E x y)) (vsub E (S x) (S y)) (gzero (vectors E)) (group_hom_sub (vectors E) (vectors E) (r. (S r)) (r. s. (((fst l) r) s)) x y) (eq_trans (Vector E) (vsub E (S x) (S y)) (vsub E (S y) (S y)) (gzero (vectors E)) (eq_map (Vector E) (Vector E) (h'. (vsub E h' (S y))) (S x) (S y) e) (group_neg_right (vectors E) (S y)))))))))) ;

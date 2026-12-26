@@ -1,0 +1,285 @@
+# texts/numbers/rational_field.obt
+# The rational numbers are an ordered field: ratField, an element of OrderedField.
+# [WHY] A rational number is not negative if the numerator of its fraction is not negative; the order follows from this by
+# positive_cone.obt. The maximum and the inverse are operations and need data for their cases: the form of an integer, n or -(n + 1),
+# gives it, so nothing classical is assumed.
+# That the rational numbers are not complete, and that they lie in every ordered field, is not treated here.
+use "rationals.obt";
+
+abbrevFm QuotientNonneg (d : (Fraction intRing)) := (IntNonneg (fst d)) ;
+abbrevFm RatNonneg (q : Rat) := (QuotientNonneg (ratFraction q)) ;
+
+# ---- the signs of integers, in the notation of the ring intRing ----
+
+# 0 <= x and 0 <= y give 0 <= x + y
+Schema z_nonneg_add (x : (rel intRing)) (y : (rel intRing)) (h : (IntNonneg x)) (k : (IntNonneg y))
+    : (IntNonneg (radd intRing x y)) :=
+  (int_nonneg_add x y h k) ;
+
+# 0 <= x and 0 <= y give 0 <= x y
+Schema z_nonneg_mul (x : (rel intRing)) (y : (rel intRing)) (h : (IntNonneg x)) (k : (IntNonneg y))
+    : (IntNonneg (rmul intRing x y)) :=
+  (int_nonneg_mul x y h k) ;
+
+# 0 <= x and 0 <= -x give x = 0
+Schema z_nonneg_pointed (x : (rel intRing)) (h : (IntNonneg x)) (k : (IntNonneg (rneg intRing x)))
+    : (Id (rel intRing) x (rzero intRing)) :=
+  (int_nonneg_pointed x h k) ;
+
+# 0 <= x, or 0 <= -x and x is not 0
+Schema z_nonneg_total (x : (rel intRing))
+    : (Or (IntNonneg x) (Both (IntNonneg (rneg intRing x)) (Not (Id (rel intRing) x (rzero intRing))))) :=
+  (int_nonneg_total x) ;
+
+# ---- the signs of fractions ----
+
+Schema quotient_nonneg_add (d : (Fraction intRing)) (e : (Fraction intRing)) (h : (QuotientNonneg d)) (k : (QuotientNonneg e))
+    : (QuotientNonneg (quotientAdd d e)) :=
+  (z_nonneg_add (rmul intRing (fst d) (zDen (snd e))) (rmul intRing (fst e) (zDen (snd d))) (z_nonneg_mul (fst d) (zDen (snd e)) h (fn (f : False) => f)) (z_nonneg_mul (fst e) (zDen (snd d)) k (fn (f : False) => f))) ;
+
+Schema quotient_nonneg_mul (d : (Fraction intRing)) (e : (Fraction intRing)) (h : (QuotientNonneg d)) (k : (QuotientNonneg e))
+    : (QuotientNonneg (quotientMul d e)) :=
+  (z_nonneg_mul (fst d) (fst e) h k) ;
+
+Schema quotient_nonneg_pointed (d : (Fraction intRing)) (h : (QuotientNonneg d)) (k : (QuotientNonneg (fractionNeg intRing d)))
+    : (Id (rel intRing) (fst d) (rzero intRing)) :=
+  (z_nonneg_pointed (fst d) h k) ;
+
+Schema quotient_nonneg_total (d : (Fraction intRing))
+    : (Or (QuotientNonneg d) (Both (QuotientNonneg (fractionNeg intRing d)) (Not (Id (rel intRing) (fst d) (rzero intRing))))) :=
+  (z_nonneg_total (fst d)) ;
+
+# ---- equal fractions ----
+
+# equal fractions have the same sign
+Schema quotient_nonneg_same (d : (Fraction intRing)) (e : (Fraction intRing)) (h : (SameQuotient d e)) (k : (QuotientNonneg d))
+    : (QuotientNonneg e) :=
+  (int_nonneg_cancel (snd d) (fst e)
+    (transport (rel intRing) (u. (IntNonneg u)) (rmul intRing (fst d) (zDen (snd e))) (rmul intRing (zDen (snd d)) (fst e))
+      (eq_trans (rel intRing) (rmul intRing (fst d) (zDen (snd e))) (rmul intRing (fst e) (zDen (snd d))) (rmul intRing (zDen (snd d)) (fst e))
+        h
+        (rmul_comm intRing (fst e) (zDen (snd d))))
+      (z_nonneg_mul (fst d) (zDen (snd e)) k (fn (f : False) => f)))) ;
+
+# the fraction of the rational number of d is equal to d
+Schema rat_of_same (d : (Fraction intRing))
+    : (SameQuotient (ratFraction (ratOf d)) d) :=
+  (snd (rat_exists d)) ;
+
+Schema rat_nonneg_of (d : (Fraction intRing)) (h : (QuotientNonneg d))
+    : (RatNonneg (ratOf d)) :=
+  (quotient_nonneg_same d (ratFraction (ratOf d)) ((((same_fraction_symmetric intRing (n. (zDen n))) (ratFraction (ratOf d))) d) (rat_of_same d)) h) ;
+
+Schema quotient_nonneg_of (d : (Fraction intRing)) (h : (RatNonneg (ratOf d)))
+    : (QuotientNonneg d) :=
+  (quotient_nonneg_same (ratFraction (ratOf d)) d (rat_of_same d) h) ;
+
+# fractions of the same rational number are equal
+Schema same_of_rat_eq (d : (Fraction intRing)) (e : (Fraction intRing)) (h : (Id Rat (ratOf d) (ratOf e)))
+    : (SameQuotient d e) :=
+  ((((((same_fraction_transitive intRing (n. (zDen n)) (m. n. (posMul m n)) z_denominators) d) (ratFraction (ratOf d))) e) ((((same_fraction_symmetric intRing (n. (zDen n))) (ratFraction (ratOf d))) d) (rat_of_same d))) 
+    (transport Rat (q. (SameQuotient (ratFraction q) e)) (ratOf e) (ratOf d) (eq_sym Rat (ratOf d) (ratOf e) h) (rat_of_same e))) ;
+
+# ---- zero ----
+
+# a number with the numerator 0 is 0
+Schema rat_zero_of_num (x : Rat) (e : (Id (rel intRing) (fst (ratFraction x)) (rzero intRing)))
+    : (Id Rat x ratZero) :=
+  (eq_trans Rat x (ratOf (ratFraction x)) ratZero
+    (eq_sym Rat (ratOf (ratFraction x)) x (rep_mk_val (Fraction intRing) (d. e. (SameQuotient d e)) Rat (q. (ratFraction q)) (d. (ratOf d)) rational_representatives x))
+    (rep_mk_eq (Fraction intRing) (d. e. (SameQuotient d e)) Rat (q. (ratFraction q)) (d. (ratOf d)) rational_representatives (ratFraction x) (fractionZero intRing)
+      (eq_trans (rel intRing) (rmul intRing (fst (ratFraction x)) (rone intRing)) (rmul intRing (rzero intRing) (rone intRing)) (rmul intRing (rzero intRing) (zDen (snd (ratFraction x))))
+        (eq_map (rel intRing) (rel intRing) (u. (rmul intRing u (rone intRing))) (fst (ratFraction x)) (rzero intRing) e)
+        (eq_trans (rel intRing) (rmul intRing (rzero intRing) (rone intRing)) (rzero intRing) (rmul intRing (rzero intRing) (zDen (snd (ratFraction x))))
+          (ring_zero_mul intRing (rone intRing))
+          (eq_sym (rel intRing) (rmul intRing (rzero intRing) (zDen (snd (ratFraction x)))) (rzero intRing) (ring_zero_mul intRing (zDen (snd (ratFraction x))))))))) ;
+
+# and 0 has the numerator 0
+Schema num_of_rat_zero (x : Rat) (e : (Id Rat x ratZero))
+    : (Id (rel intRing) (fst (ratFraction x)) (rzero intRing)) :=
+  (eq_trans (rel intRing) (fst (ratFraction x)) (rmul intRing (fst (ratFraction x)) (rone intRing)) (rzero intRing)
+    (eq_sym (rel intRing) (rmul intRing (fst (ratFraction x)) (rone intRing)) (fst (ratFraction x)) (ring_one_right intRing (fst (ratFraction x))))
+    (eq_trans (rel intRing) (rmul intRing (fst (ratFraction x)) (rone intRing)) (rmul intRing (rzero intRing) (zDen (snd (ratFraction x)))) (rzero intRing)
+      (same_of_rat_eq (ratFraction x) (fractionZero intRing) (eq_trans Rat (ratOf (ratFraction x)) x ratZero (rep_mk_val (Fraction intRing) (d. e. (SameQuotient d e)) Rat (q. (ratFraction q)) (d. (ratOf d)) rational_representatives x) e))
+      (ring_zero_mul intRing (zDen (snd (ratFraction x)))))) ;
+
+# ---- the order ----
+
+# 0 <= x and 0 <= y give 0 <= x + y
+Schema rat_nonneg_add (x : Rat) (y : Rat) (h : (RatNonneg x)) (k : (RatNonneg y))
+    : (RatNonneg (ratAdd x y)) :=
+  (rat_nonneg_of (quotientAdd (ratFraction x) (ratFraction y)) (quotient_nonneg_add (ratFraction x) (ratFraction y) h k)) ;
+
+# 0 <= x and 0 <= y give 0 <= x y
+Schema rat_nonneg_mul (x : Rat) (y : Rat) (h : (RatNonneg x)) (k : (RatNonneg y))
+    : (RatNonneg (ratMul x y)) :=
+  (rat_nonneg_of (quotientMul (ratFraction x) (ratFraction y)) (quotient_nonneg_mul (ratFraction x) (ratFraction y) h k)) ;
+
+# 0 <= x and 0 <= -x give x = 0
+Schema rat_nonneg_pointed (x : Rat) (h : (RatNonneg x)) (k : (RatNonneg (ratNeg x)))
+    : (Id Rat x ratZero) :=
+  (rat_zero_of_num x (quotient_nonneg_pointed (ratFraction x) h (quotient_nonneg_of (fractionNeg intRing (ratFraction x)) k))) ;
+
+# 0 <= x, or 0 <= -x and x is not 0
+Schema rat_nonneg_total (x : Rat)
+    : (Or (RatNonneg x) (Both (RatNonneg (ratNeg x)) (Not (Id Rat x ratZero)))) :=
+  (or_elim (RatNonneg x) (Both (QuotientNonneg (fractionNeg intRing (ratFraction x))) (Not (Id (rel intRing) (fst (ratFraction x)) (rzero intRing)))) (Or (RatNonneg x) (Both (RatNonneg (ratNeg x)) (Not (Id Rat x ratZero))))
+    (h. (or_left (RatNonneg x) (Both (RatNonneg (ratNeg x)) (Not (Id Rat x ratZero))) h))
+    (h. (or_right (RatNonneg x) (Both (RatNonneg (ratNeg x)) (Not (Id Rat x ratZero)))
+      (both (RatNonneg (ratNeg x)) (Not (Id Rat x ratZero))
+        (rat_nonneg_of (fractionNeg intRing (ratFraction x)) (fst h))
+        (fn (e : (Id Rat x ratZero)) => ((snd h) (num_of_rat_zero x e))))))
+    (quotient_nonneg_total (ratFraction x))) ;
+
+# the laws of PositiveCone as one proposition
+Thm rat_cone
+    : (PositiveCone ratRing (x. (RatNonneg x))) :=
+  (both (Both (ConeOfSums ratRing (x. (RatNonneg x))) (ConeOfProducts ratRing (x. (RatNonneg x)))) (Both (ConePointed ratRing (x. (RatNonneg x))) (ConeTotal ratRing (x. (RatNonneg x))))
+    (both (ConeOfSums ratRing (x. (RatNonneg x))) (ConeOfProducts ratRing (x. (RatNonneg x)))
+      (fn (x : Rat) => (fn (y : Rat) => (fn (h : (RatNonneg x)) => (fn (k : (RatNonneg y)) => (rat_nonneg_add x y h k)))))
+      (fn (x : Rat) => (fn (y : Rat) => (fn (h : (RatNonneg x)) => (fn (k : (RatNonneg y)) => (rat_nonneg_mul x y h k))))))
+    (both (ConePointed ratRing (x. (RatNonneg x))) (ConeTotal ratRing (x. (RatNonneg x)))
+      (fn (x : Rat) => (fn (h : (RatNonneg x)) => (fn (k : (RatNonneg (ratNeg x))) => (rat_nonneg_pointed x h k))))
+      (fn (x : Rat) => (rat_nonneg_total x)))) ;
+
+# x <= y for rational numbers, and the laws of the order
+abbrevFm ratLe (x : Rat) (y : Rat) := (coneLe ratRing (x. (RatNonneg x)) x y) ;
+Thm rat_order_laws : (OrderLaws ratRing (x. y. (ratLe x y))) := (cone_order_laws ratRing (x. (RatNonneg x)) rat_cone) ;
+
+# ---- the maximum ----
+
+# x if z is negative, else y; the larger of x and y is this for the numerator z of y - x
+abbrevTerm ratBySign (z : Int) (x : Rat) (y : Rat) : Rat := (sum_rec (w. Rat) (n. y) (n. x) z) ;
+abbrevTerm ratChoice (q : Rat) (x : Rat) (y : Rat) : Rat := (ratBySign (fst (ratFraction q)) x y) ;
+abbrevTerm ratMax (x : Rat) (y : Rat) : Rat := (ratChoice (rsub ratRing y x) x y) ;
+
+Schema by_sign_nonneg (z : Int) (x : Rat) (y : Rat) (h : (IntNonneg z))
+    : (Id Rat (ratBySign z x y) y) :=
+  ((sum_rec (z. (Forall (h : (IntNonneg z)) -> (Id Rat (ratBySign z x y) y)))
+    (n. (fn (h : (Not False)) => (refl y)))
+    (n. (fn (h : False) => (false_elim (Id Rat x y) h)))
+    z) h) ;
+
+Schema by_sign_equal (z : Int) (x : Rat) (y : Rat) (h : (Forall (k : (IntNonneg z)) -> (Id Rat y x)))
+    : (Id Rat (ratBySign z x y) x) :=
+  ((sum_rec (z. (Forall (h : (Forall (k : (IntNonneg z)) -> (Id Rat y x))) -> (Id Rat (ratBySign z x y) x)))
+    (n. (fn (h : (Forall (k : (Not False)) -> (Id Rat y x))) => (h (fn (f : False) => f))))
+    (n. (fn (h : (Forall (k : False) -> (Id Rat y x))) => (refl x)))
+    z) h) ;
+
+Schema sign_nonneg (d : (Fraction intRing)) (x : Rat) (y : Rat) (h : (QuotientNonneg d))
+    : (Id Rat (ratBySign (fst d) x y) y) :=
+  (by_sign_nonneg (fst d) x y h) ;
+
+Schema sign_equal (d : (Fraction intRing)) (x : Rat) (y : Rat) (h : (Forall (k : (QuotientNonneg d)) -> (Id Rat y x)))
+    : (Id Rat (ratBySign (fst d) x y) x) :=
+  (by_sign_equal (fst d) x y h) ;
+
+Schema choice_nonneg (q : Rat) (x : Rat) (y : Rat) (h : (RatNonneg q))
+    : (Id Rat (ratChoice q x y) y) :=
+  (sign_nonneg (ratFraction q) x y h) ;
+
+Schema choice_equal (q : Rat) (x : Rat) (y : Rat) (h : (Forall (k : (RatNonneg q)) -> (Id Rat y x)))
+    : (Id Rat (ratChoice q x y) x) :=
+  (sign_equal (ratFraction q) x y h) ;
+
+# y <= x gives max(x, y) = x
+Schema rat_max_left (x : Rat) (y : Rat) (h : (ratLe y x))
+    : (Id Rat (ratMax x y) x) :=
+  (choice_equal (rsub ratRing y x) x y
+    (fn (k : (ratLe x y)) => (cone_le_antisym ratRing (x. (RatNonneg x)) rat_cone y x h k))) ;
+
+# x <= y gives max(x, y) = y
+Schema rat_max_right (x : Rat) (y : Rat) (h : (ratLe x y))
+    : (Id Rat (ratMax x y) y) :=
+  (choice_nonneg (rsub ratRing y x) x y h) ;
+
+# ---- the inverse ----
+
+# the inverse of a/(n + 1): (n + 1)/a for a > 0, (-(n + 1))/(-a) for a < 0, and 0 for a = 0
+abbrevTerm quotientInv (a : Int) (n : Nat) : (Fraction intRing) :=
+  (sum_rec (w. (Fraction intRing))
+    (k. (nat_rec (w. (Fraction intRing)) (fractionZero intRing) (k. i. (fraction intRing (zDen n) k)) k))
+    (k. (fraction intRing (rneg intRing (zDen n)) k)) a) ;
+abbrevTerm ratInv (x : Rat) : Rat := (ratOf (quotientInv (fst (ratFraction x)) (snd (ratFraction x)))) ;
+
+# (n + 1) (k + 1) as the denominator of a product
+Schema denominators_cross (k : Nat) (n : Nat)
+    : (Id (rel intRing) (rmul intRing (zDen n) (zDen k)) (rmul intRing (rone intRing) (zDen (posMul k n)))) :=
+  (eq_trans (rel intRing) (rmul intRing (zDen n) (zDen k)) (rmul intRing (zDen k) (zDen n)) (rmul intRing (rone intRing) (zDen (posMul k n)))
+    (rmul_comm intRing (zDen n) (zDen k))
+    (eq_trans (rel intRing) (rmul intRing (zDen k) (zDen n)) (zDen (posMul k n)) (rmul intRing (rone intRing) (zDen (posMul k n)))
+      (eq_sym (rel intRing) (zDen (posMul k n)) (rmul intRing (zDen k) (zDen n)) (den_mul intRing (n. (zDen n)) (m. n. (posMul m n)) z_denominators k n))
+      (eq_sym (rel intRing) (rmul intRing (rone intRing) (zDen (posMul k n))) (zDen (posMul k n)) (rone_left intRing (zDen (posMul k n)))))) ;
+
+Schema quotient_inverse_pos (k : Nat) (n : Nat)
+    : (SameQuotient (quotientMul (fraction intRing (zDen n) k) (fraction intRing (intNat (succ k)) n)) (fractionOne intRing)) :=
+  (eq_trans (rel intRing) (rmul intRing (rmul intRing (zDen n) (zDen k)) (rone intRing)) (rmul intRing (zDen n) (zDen k)) (rmul intRing (rone intRing) (zDen (posMul k n)))
+    (ring_one_right intRing (rmul intRing (zDen n) (zDen k)))
+    (denominators_cross k n)) ;
+
+Schema quotient_inverse_neg (k : Nat) (n : Nat)
+    : (SameQuotient (quotientMul (fraction intRing (rneg intRing (zDen n)) k) (fraction intRing (intMinus k) n)) (fractionOne intRing)) :=
+  (eq_trans (rel intRing) (rmul intRing (rmul intRing (rneg intRing (zDen n)) (rneg intRing (zDen k))) (rone intRing)) (rmul intRing (rneg intRing (zDen n)) (rneg intRing (zDen k))) (rmul intRing (rone intRing) (zDen (posMul k n)))
+    (ring_one_right intRing (rmul intRing (rneg intRing (zDen n)) (rneg intRing (zDen k))))
+    (eq_trans (rel intRing) (rmul intRing (rneg intRing (zDen n)) (rneg intRing (zDen k))) (rmul intRing (zDen n) (zDen k)) (rmul intRing (rone intRing) (zDen (posMul k n)))
+      (ring_neg_mul_neg intRing (zDen n) (zDen k))
+      (denominators_cross k n))) ;
+
+# (quotientInv a n) is the inverse of a/(n + 1)
+abbrevFm InverseLaw (a : Int) (n : Nat) := (SameQuotient (quotientMul (quotientInv a n) (fraction intRing a n)) (fractionOne intRing)) ;
+
+abbrevFm NonzeroInverse (a : Int) (n : Nat) := (Forall (h : (Not (Id Int a intZero))) -> (InverseLaw a n)) ;
+
+Schema nonzero_inverse_zero (n : Nat)
+    : (NonzeroInverse (intNat 0) n) :=
+  (fn (h : (Not (Id Int (intNat 0) intZero))) => (false_elim (InverseLaw (intNat 0) n) (h (refl (intNat 0))))) ;
+
+Schema nonzero_inverse_pos (k : Nat) (n : Nat)
+    : (NonzeroInverse (intNat (succ k)) n) :=
+  (fn (h : (Not (Id Int (intNat (succ k)) intZero))) => (quotient_inverse_pos k n)) ;
+
+Schema nonzero_inverse_neg (k : Nat) (n : Nat)
+    : (NonzeroInverse (intMinus k) n) :=
+  (fn (h : (Not (Id Int (intMinus k) intZero))) => (quotient_inverse_neg k n)) ;
+
+Schema nonzero_inverse_nat (k : Nat) (n : Nat)
+    : (NonzeroInverse (intNat k) n) :=
+  (nat_rec (k. (NonzeroInverse (intNat k) n)) (nonzero_inverse_zero n) (k. i. (nonzero_inverse_pos k n)) k) ;
+
+# every fraction that is not 0 has its inverse
+Schema nonzero_inverse (a : Int) (n : Nat)
+    : (NonzeroInverse a n) :=
+  (sum_rec (a. (NonzeroInverse a n)) (k. (nonzero_inverse_nat k n)) (k. (nonzero_inverse_neg k n)) a) ;
+
+# x^-1 x = 1 if x is not 0
+Schema rat_inverse (x : Rat) (h : (Not (Id Rat x ratZero)))
+    : (Id Rat (ratMul (ratInv x) x) ratOne) :=
+  (eq_trans Rat (ratMul (ratInv x) x) (ratOf (quotientMul (quotientInv (fst (ratFraction x)) (snd (ratFraction x))) (ratFraction x))) ratOne
+    (rep_lifted_left (Fraction intRing) (d. e. (SameQuotient d e)) Rat (q. (ratFraction q)) (d. (ratOf d)) rational_representatives (d. e. (quotientMul d e)) quotient_mul_congruent (quotientInv (fst (ratFraction x)) (snd (ratFraction x))) x)
+    (rep_mk_eq (Fraction intRing) (d. e. (SameQuotient d e)) Rat (q. (ratFraction q)) (d. (ratOf d)) rational_representatives (quotientMul (quotientInv (fst (ratFraction x)) (snd (ratFraction x))) (ratFraction x)) (fractionOne intRing)
+      ((nonzero_inverse (fst (ratFraction x)) (snd (ratFraction x))) (fn (e : (Id (rel intRing) (fst (ratFraction x)) (rzero intRing))) => (h (rat_zero_of_num x e)))))) ;
+
+# ---- the field ----
+
+# 1 is not 0
+Thm rat_one_ne_zero
+    : (Not (Id Rat ratOne ratZero)) :=
+  (fn (e : (Id Rat ratOne ratZero)) => ((succ_not_zero 0) (z_nat_injective 1 0
+    (eq_trans (rel intRing) (rone intRing) (rsquare intRing (rone intRing)) (rzero intRing)
+      (eq_sym (rel intRing) (rsquare intRing (rone intRing)) (rone intRing) (ring_one_right intRing (rone intRing)))
+      (eq_trans (rel intRing) (rsquare intRing (rone intRing)) (rmul intRing (rzero intRing) (rone intRing)) (rzero intRing)
+        (same_of_rat_eq (fractionOne intRing) (fractionZero intRing) e)
+        (ring_zero_mul intRing (rone intRing))))))) ;
+
+Thm rat_field_laws
+    : (OrderedFieldLaws ratRing (x. y. (ratLe x y)) (x. y. (ratMax x y)) (x. (ratInv x))) :=
+  (field_laws_intro ratRing (x. y. (ratLe x y)) (x. y. (ratMax x y)) (x. (ratInv x))
+    rat_order_laws
+    (fn (x : Rat) => (fn (y : Rat) => (both (Forall (h : (ratLe y x)) -> (Id Rat (ratMax x y) x)) (Forall (h : (ratLe x y)) -> (Id Rat (ratMax x y) y))
+      (fn (h : (ratLe y x)) => (rat_max_left x y h)) (fn (h : (ratLe x y)) => (rat_max_right x y h)))))
+    rat_one_ne_zero
+    (fn (x : Rat) => (fn (h : (Not (Id Rat x ratZero))) => (rat_inverse x h)))) ;
+
+# the rational numbers as an ordered field
+abbrevTerm ratField : OrderedField := (mkOrderedField ratRing (x. y. (ratLe x y)) (x. y. (ratMax x y)) (x. (ratInv x)) rat_field_laws) ;

@@ -1,0 +1,374 @@
+# texts/functional_analysis/coordinate_space.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), section 7.1:
+# the space K^(n+1) with the inner product <x, y> = conj(x_0) y_0 + ... + conj(x_n) y_n, for K the real or the complex numbers
+# over an ordered field F. With the supremum law for F it is a Hilbert space (real_coordinate_hilbert,
+# complex_coordinate_hilbert). So the premises of the theorems on Hilbert spaces can be satisfied, once such an F is given.
+#
+# [WHY] K^1 is K (ScalarSpace), and K^(n+2) is K^(n+1) x K; a vector is a pair (x, c), and |(x, c)|^2 = |x|^2 + |c|^2. The group,
+# the scaling, the inner product and the square are defined by recursion on n one after the other, not the space as a whole, so
+# the field of the space is Z by unfolding for every n. K^0 is left out: it would need a group with one element.
+# - ComplexField does not say that conj(a b) = conj(a) conj(b), conj(conj(a)) = a, and that |a| = 0 only for a = 0; the space K
+#   needs these laws. They are a parameter (ConjugationLaws), proved for RealNumbers and ComplexNumbers.
+# - Completeness is NestedComplete (hilbert_space.obt), from complete_product.obt, without choice and without excluded middle.
+use "complete_product.obt";
+use "hilbert_space.obt";
+use "complex_numbers.obt";
+
+abbrevTerm Scalars (Z : ComplexField) : AbelianGroup := (additive (cf_ring Z)) ;
+abbrevTerm conjOf (Z : ComplexField) (a : (el (Scalars Z))) : (el (Scalars Z)) := ((cf_conj Z) a) ;
+# conj(a b) = conj(a) conj(b); conj(conj(a)) = a; |a|^2 = 0 only for a = 0
+abbrevFm ConjProducts (C : CommutativeRing) (conj : (Map (additive C) (additive C))) :=
+  (Forall (a : (rel C)) -> (Forall (b : (rel C)) -> (Id (rel C) (conj (rmul C a b)) (rmul C (conj a) (conj b))))) ;
+abbrevFm ConjTwice (Z : ComplexField) := (Forall (a : (el (Scalars Z))) -> (Id (el (Scalars Z)) (conjOf Z (conjOf Z a)) a)) ;
+abbrevFm OnlyZeroSquare (Z : ComplexField) :=
+  (Forall (a : (el (Scalars Z))) -> (Forall (e : (Id (rel (ring (cf_reals Z))) ((cf_square Z) a) (rzero (ring (cf_reals Z))))) -> (Id (el (Scalars Z)) a (rzero (cf_ring Z))))) ;
+abbrevFm ConjugationLaws (Z : ComplexField) := (Both (ConjProducts (cf_ring Z) (cf_conj Z)) (Both (ConjTwice Z) (OnlyZeroSquare Z))) ;
+
+# ---- K as a space over itself ----
+abbrevTerm scalarForm (Z : ComplexField) : (Form (Scalars Z) (Scalars Z)) :=
+  (fn (x : (el (Scalars Z))) => (fn (y : (el (Scalars Z))) => (rmul (cf_ring Z) (conjOf Z x) y))) ;
+
+# the laws of an inner product, one by one
+Schema scalar_add_left (Z : ComplexField)
+    : (AdditiveLeft (Scalars Z) (Scalars Z) (scalarForm Z)) :=
+  (fn (x : (el (Scalars Z))) => (fn (y : (el (Scalars Z))) => (fn (z : (el (Scalars Z))) => (eq_trans (el (Scalars Z)) (rmul (cf_ring Z) (conjOf Z (gadd (Scalars Z) x y)) z) (rmul (cf_ring Z) (gadd (Scalars Z) (conjOf Z x) (conjOf Z y)) z) (gadd (Scalars Z) (rmul (cf_ring Z) (conjOf Z x) z) (rmul (cf_ring Z) (conjOf Z y) z)) (eq_map (el (Scalars Z)) (el (Scalars Z)) (h'. (rmul (cf_ring Z) h' z)) (conjOf Z (gadd (Scalars Z) x y)) (gadd (Scalars Z) (conjOf Z x) (conjOf Z y)) (((fst (snd (snd (snd (snd (complex_laws Z)))))) x) y)) (ring_distrib_right (cf_ring Z) (conjOf Z x) (conjOf Z y) z))))) ;
+
+Schema scalar_add_right (Z : ComplexField)
+    : (AdditiveRight (Scalars Z) (Scalars Z) (scalarForm Z)) :=
+  (fn (x : (el (Scalars Z))) => (fn (y : (el (Scalars Z))) => (fn (z : (el (Scalars Z))) => (rdistrib (cf_ring Z) (conjOf Z x) y z)))) ;
+
+Schema scalar_scales_left (Z : ComplexField) (k : (ConjugationLaws Z))
+    : (ScalesLeft (Scalars Z) (Scalars Z) (cf_conj Z) (RingMul (cf_ring Z)) (RingMul (cf_ring Z)) (scalarForm Z)) :=
+  (fn (d : (el (Scalars Z))) => (fn (x : (el (Scalars Z))) => (fn (y : (el (Scalars Z))) => (eq_trans (el (Scalars Z)) (rmul (cf_ring Z) (conjOf Z (rmul (cf_ring Z) d x)) y) (rmul (cf_ring Z) (rmul (cf_ring Z) (conjOf Z d) (conjOf Z x)) y) (rmul (cf_ring Z) (conjOf Z d) (rmul (cf_ring Z) (conjOf Z x) y)) (eq_map (el (Scalars Z)) (el (Scalars Z)) (h'. (rmul (cf_ring Z) h' y)) (conjOf Z (rmul (cf_ring Z) d x)) (rmul (cf_ring Z) (conjOf Z d) (conjOf Z x)) (((fst k) d) x)) (eq_trans (el (Scalars Z)) (rmul (cf_ring Z) (rmul (cf_ring Z) (conjOf Z d) (conjOf Z x)) y) (rmul (cf_ring Z) (conjOf Z x) (rmul (cf_ring Z) (conjOf Z d) y)) (rmul (cf_ring Z) (conjOf Z d) (rmul (cf_ring Z) (conjOf Z x) y)) (eq_trans (el (Scalars Z)) (rmul (cf_ring Z) (rmul (cf_ring Z) (conjOf Z d) (conjOf Z x)) y) (rmul (cf_ring Z) (rmul (cf_ring Z) (conjOf Z x) (conjOf Z d)) y) (rmul (cf_ring Z) (conjOf Z x) (rmul (cf_ring Z) (conjOf Z d) y)) (eq_map (el (Scalars Z)) (el (Scalars Z)) (h'. (rmul (cf_ring Z) h' y)) (rmul (cf_ring Z) (conjOf Z d) (conjOf Z x)) (rmul (cf_ring Z) (conjOf Z x) (conjOf Z d)) (rmul_comm (cf_ring Z) (conjOf Z d) (conjOf Z x))) (rmul_assoc (cf_ring Z) (conjOf Z x) (conjOf Z d) y)) (eq_sym (el (Scalars Z)) (rmul (cf_ring Z) (conjOf Z d) (rmul (cf_ring Z) (conjOf Z x) y)) (rmul (cf_ring Z) (conjOf Z x) (rmul (cf_ring Z) (conjOf Z d) y)) (ring_mul_left_comm (cf_ring Z) (conjOf Z d) (conjOf Z x) y))))))) ;
+
+Schema scalar_scales_right (Z : ComplexField)
+    : (ScalesRight (Scalars Z) (Scalars Z) (RingMul (cf_ring Z)) (RingMul (cf_ring Z)) (scalarForm Z)) :=
+  (fn (d : (el (Scalars Z))) => (fn (x : (el (Scalars Z))) => (fn (y : (el (Scalars Z))) => (eq_sym (el (Scalars Z)) (rmul (cf_ring Z) d (rmul (cf_ring Z) (conjOf Z x) y)) (rmul (cf_ring Z) (conjOf Z x) (rmul (cf_ring Z) d y)) (ring_mul_left_comm (cf_ring Z) d (conjOf Z x) y))))) ;
+
+Schema scalar_hermitian (Z : ComplexField) (k : (ConjugationLaws Z))
+    : (Hermitian (Scalars Z) (Scalars Z) (cf_conj Z) (scalarForm Z)) :=
+  (fn (x : (el (Scalars Z))) => (fn (y : (el (Scalars Z))) => (eq_sym (el (Scalars Z)) (conjOf Z (rmul (cf_ring Z) (conjOf Z y) x)) (rmul (cf_ring Z) (conjOf Z x) y) (eq_trans (el (Scalars Z)) (conjOf Z (rmul (cf_ring Z) (conjOf Z y) x)) (rmul (cf_ring Z) (conjOf Z (conjOf Z y)) (conjOf Z x)) (rmul (cf_ring Z) (conjOf Z x) y) (((fst k) (conjOf Z y)) x) (eq_trans (el (Scalars Z)) (rmul (cf_ring Z) (conjOf Z (conjOf Z y)) (conjOf Z x)) (rmul (cf_ring Z) y (conjOf Z x)) (rmul (cf_ring Z) (conjOf Z x) y) (eq_map (el (Scalars Z)) (el (Scalars Z)) (h'. (rmul (cf_ring Z) h' (conjOf Z x))) (conjOf Z (conjOf Z y)) y ((fst (snd k)) y)) (rmul_comm (cf_ring Z) y (conjOf Z x))))))) ;
+
+Schema real_part_zero (Z : ComplexField)
+    : (Id (el (Scalars Z)) ((cf_real Z) (gzero (additive (ring (cf_reals Z))))) (gzero (Scalars Z))) :=
+  (group_hom_zero (additive (ring (cf_reals Z))) (Scalars Z) (r. ((cf_real Z) r)) (r. s. (((fst (complex_laws Z)) r) s))) ;
+
+Schema scalar_definite (Z : ComplexField) (k : (ConjugationLaws Z))
+    : (Definite (Scalars Z) (Scalars Z) (scalarForm Z)) :=
+  (fn (x : (el (Scalars Z))) => (fn (e : (Id (el (Scalars Z)) (rmul (cf_ring Z) (conjOf Z x) x) (gzero (Scalars Z)))) => (((snd (snd k)) x) ((((fst (snd (snd (complex_laws Z)))) ((cf_square Z) x)) (gzero (additive (ring (cf_reals Z))))) (eq_trans (el (Scalars Z)) ((cf_real Z) ((cf_square Z) x)) (gzero (Scalars Z)) ((cf_real Z) (gzero (additive (ring (cf_reals Z))))) (eq_trans (el (Scalars Z)) ((cf_real Z) ((cf_square Z) x)) (rmul (cf_ring Z) (conjOf Z x) x) (gzero (Scalars Z)) (fst ((snd (snd (snd (snd (snd (complex_laws Z)))))) x)) e) (eq_sym (el (Scalars Z)) ((cf_real Z) (gzero (additive (ring (cf_reals Z))))) (gzero (Scalars Z)) (real_part_zero Z))))))) ;
+
+Schema scalar_space_laws (Z : ComplexField) (k : (ConjugationLaws Z))
+    : (SpaceLaws Z (Scalars Z) (RingMul (cf_ring Z)) (scalarForm Z) (cf_square Z)) :=
+  (pair (h'. (SquaredNorm Z (Scalars Z) (scalarForm Z) (cf_square Z)))
+    (pair (h'. (And (h' : (AdditiveRight (Scalars Z) (Scalars Z) (scalarForm Z))) * (And (h' : (ScalesLeft (Scalars Z) (Scalars Z) (cf_conj Z) (RingMul (cf_ring Z)) (RingMul (cf_ring Z)) (scalarForm Z))) * (And (h' : (ScalesRight (Scalars Z) (Scalars Z) (RingMul (cf_ring Z)) (RingMul (cf_ring Z)) (scalarForm Z))) * (And (h' : (Hermitian (Scalars Z) (Scalars Z) (cf_conj Z) (scalarForm Z))) * (Definite (Scalars Z) (Scalars Z) (scalarForm Z))))))) (scalar_add_left Z)
+    (pair (h'. (And (h' : (ScalesLeft (Scalars Z) (Scalars Z) (cf_conj Z) (RingMul (cf_ring Z)) (RingMul (cf_ring Z)) (scalarForm Z))) * (And (h' : (ScalesRight (Scalars Z) (Scalars Z) (RingMul (cf_ring Z)) (RingMul (cf_ring Z)) (scalarForm Z))) * (And (h' : (Hermitian (Scalars Z) (Scalars Z) (cf_conj Z) (scalarForm Z))) * (Definite (Scalars Z) (Scalars Z) (scalarForm Z)))))) (scalar_add_right Z)
+    (pair (h'. (And (h' : (ScalesRight (Scalars Z) (Scalars Z) (RingMul (cf_ring Z)) (RingMul (cf_ring Z)) (scalarForm Z))) * (And (h' : (Hermitian (Scalars Z) (Scalars Z) (cf_conj Z) (scalarForm Z))) * (Definite (Scalars Z) (Scalars Z) (scalarForm Z))))) (scalar_scales_left Z k)
+    (pair (h'. (And (h' : (Hermitian (Scalars Z) (Scalars Z) (cf_conj Z) (scalarForm Z))) * (Definite (Scalars Z) (Scalars Z) (scalarForm Z)))) (scalar_scales_right Z)
+    (pair (h'. (Definite (Scalars Z) (Scalars Z) (scalarForm Z))) (scalar_hermitian Z k)
+    (scalar_definite Z k))))))
+    (snd (snd (snd (snd (snd (complex_laws Z))))))) ;
+
+abbrevTerm ScalarSpace (Z : ComplexField) (k : (ConjugationLaws Z)) : InnerProductSpace :=
+  (mkInnerProductSpace Z (Scalars Z) (RingMul (cf_ring Z)) (scalarForm Z) (cf_square Z) (scalar_space_laws Z k)) ;
+
+# ---- pairs ----
+abbrevType PairOf (G : AbelianGroup) (H : AbelianGroup) := (Sigma (x : (el G)) * (el H)) ;
+abbrevTerm mkPair (G : AbelianGroup) (H : AbelianGroup) (x : (el G)) (y : (el H)) : (PairOf G H) := (pair (x. (el H)) x y) ;
+
+# equal parts give equal pairs
+Schema group_pair_eq (G : AbelianGroup) (H : AbelianGroup) (x : (el G)) (y : (el H)) (x' : (el G)) (y' : (el H)) (e : (Id (el G) x x')) (d : (Id (el H) y y'))
+    : (Id (PairOf G H) (mkPair G H x y) (mkPair G H x' y')) :=
+  (eq_map2 (el G) (el H) (PairOf G H) (r. s'. (mkPair G H r s')) x x' y y' e d) ;
+
+abbrevTerm pairAdd (G : AbelianGroup) (H : AbelianGroup) (x : (PairOf G H)) (y : (PairOf G H)) : (PairOf G H) := (mkPair G H (gadd G (fst x) (fst y)) (gadd H (snd x) (snd y))) ;
+abbrevTerm pairNeg (G : AbelianGroup) (H : AbelianGroup) (x : (PairOf G H)) : (PairOf G H) := (mkPair G H (gneg G (fst x)) (gneg H (snd x))) ;
+
+Schema pair_add_comm (G : AbelianGroup) (H : AbelianGroup) (x : (PairOf G H)) (y : (PairOf G H))
+    : (Id (PairOf G H) (pairAdd G H x y) (pairAdd G H y x)) :=
+  (group_pair_eq G H (gadd G (fst x) (fst y)) (gadd H (snd x) (snd y)) (gadd G (fst y) (fst x)) (gadd H (snd y) (snd x))
+    (eq_sym (el G) (gadd G (fst y) (fst x)) (gadd G (fst x) (fst y)) (gcomm G (fst y) (fst x)))
+    (eq_sym (el H) (gadd H (snd y) (snd x)) (gadd H (snd x) (snd y)) (gcomm H (snd y) (snd x)))) ;
+
+Schema pair_add_assoc (G : AbelianGroup) (H : AbelianGroup) (x : (PairOf G H)) (y : (PairOf G H)) (z : (PairOf G H))
+    : (Id (PairOf G H) (pairAdd G H (pairAdd G H x y) z) (pairAdd G H x (pairAdd G H y z))) :=
+  (group_pair_eq G H (gadd G (gadd G (fst x) (fst y)) (fst z)) (gadd H (gadd H (snd x) (snd y)) (snd z)) (gadd G (fst x) (gadd G (fst y) (fst z))) (gadd H (snd x) (gadd H (snd y) (snd z)))
+    (gassoc G (fst x) (fst y) (fst z))
+    (gassoc H (snd x) (snd y) (snd z))) ;
+
+Schema pair_add_zero (G : AbelianGroup) (H : AbelianGroup) (x : (PairOf G H))
+    : (Id (PairOf G H) (pairAdd G H (mkPair G H (gzero G) (gzero H)) x) x) :=
+  (group_pair_eq G H (gadd G (gzero G) (fst x)) (gadd H (gzero H) (snd x)) (fst x) (snd x)
+    (gzero_left G (fst x))
+    (gzero_left H (snd x))) ;
+
+Schema pair_add_neg (G : AbelianGroup) (H : AbelianGroup) (x : (PairOf G H))
+    : (Id (PairOf G H) (pairAdd G H (pairNeg G H x) x) (mkPair G H (gzero G) (gzero H))) :=
+  (group_pair_eq G H (gadd G (gneg G (fst x)) (fst x)) (gadd H (gneg H (snd x)) (snd x)) (gzero G) (gzero H)
+    (gneg_left G (fst x))
+    (gneg_left H (snd x))) ;
+
+abbrevTerm PairGroup (G : AbelianGroup) (H : AbelianGroup) : AbelianGroup :=
+  (mkAbelianGroup (PairOf G H) (x. y. (pairAdd G H x y)) (mkPair G H (gzero G) (gzero H)) (x. (pairNeg G H x)) (x. y. (pair_add_comm G H x y))
+    (x. y. z. (pair_add_assoc G H x y z)) (x. (pair_add_zero G H x)) (x. (pair_add_neg G H x))) ;
+
+# ---- one more coordinate: H x K ----
+abbrevTerm Extended (Z : ComplexField) (H : AbelianGroup) : AbelianGroup := (PairGroup H (Scalars Z)) ;
+abbrevTerm extendScale (Z : ComplexField) (H : AbelianGroup) (s : (Scaling (Scalars Z) H)) : (Scaling (Scalars Z) (Extended Z H)) :=
+  (fn (c : (el (Scalars Z))) => (fn (p : (el (Extended Z H))) => (mkPair H (Scalars Z) ((s c) (fst p)) (rmul (cf_ring Z) c (snd p))))) ;
+abbrevTerm extendForm (Z : ComplexField) (H : AbelianGroup) (g : (Form H (Scalars Z))) : (Form (Extended Z H) (Scalars Z)) :=
+  (fn (p : (el (Extended Z H))) => (fn (q : (el (Extended Z H))) => (gadd (Scalars Z) ((g (fst p)) (fst q)) (((scalarForm Z) (snd p)) (snd q))))) ;
+abbrevTerm extendSquare (Z : ComplexField) (H : AbelianGroup) (q : (Map H (additive (ring (cf_reals Z))))) : (Map (Extended Z H) (additive (ring (cf_reals Z)))) :=
+  (fn (p : (el (Extended Z H))) => (radd (ring (cf_reals Z)) (q (fst p)) ((cf_square Z) (snd p)))) ;
+
+# (a + b) + (c + e) = (a + c) + (b + e), and t a + t c = t (a + c)
+Schema sum_of_sums (C : CommutativeRing) (l : (rel C)) (m : (rel C)) (a : (rel C)) (b : (rel C)) (c : (rel C)) (e : (rel C)) (h : (Id (rel C) l (radd C a b))) (k : (Id (rel C) m (radd C c e)))
+    : (Id (rel C) (radd C l m) (radd C (radd C a c) (radd C b e))) :=
+  (eq_trans (rel C) (radd C l m) (radd C (radd C a b) m) (radd C (radd C a c) (radd C b e)) (eq_map (rel C) (rel C) (h'. (radd C h' m)) l (radd C a b) h) (eq_trans (rel C) (radd C (radd C a b) m) (radd C (radd C a b) (radd C c e)) (radd C (radd C a c) (radd C b e)) (eq_map (rel C) (rel C) (h'. (radd C (radd C a b) h')) m (radd C c e) k) (eq_trans (rel C) (radd C (radd C a b) (radd C c e)) (radd C a (radd C b (radd C c e))) (radd C (radd C a c) (radd C b e)) (gassoc (additive C) a b (radd C c e)) (eq_sym (rel C) (radd C (radd C a c) (radd C b e)) (radd C a (radd C b (radd C c e))) (eq_trans (rel C) (radd C (radd C a c) (radd C b e)) (radd C a (radd C c (radd C b e))) (radd C a (radd C b (radd C c e))) (gassoc (additive C) a c (radd C b e)) (eq_map (rel C) (rel C) (h'. (radd C a h')) (radd C c (radd C b e)) (radd C b (radd C c e)) (ring_add_left_comm C c b e))))))) ;
+
+Schema sum_of_multiples (C : CommutativeRing) (l : (rel C)) (m : (rel C)) (t : (rel C)) (a : (rel C)) (c : (rel C)) (h : (Id (rel C) l (rmul C t a))) (k : (Id (rel C) m (rmul C t c)))
+    : (Id (rel C) (radd C l m) (rmul C t (radd C a c))) :=
+  (eq_trans (rel C) (radd C l m) (radd C (rmul C t a) m) (rmul C t (radd C a c)) (eq_map (rel C) (rel C) (h'. (radd C h' m)) l (rmul C t a) h) (eq_trans (rel C) (radd C (rmul C t a) m) (radd C (rmul C t a) (rmul C t c)) (rmul C t (radd C a c)) (eq_map (rel C) (rel C) (h'. (radd C (rmul C t a) h')) m (rmul C t c) k) (eq_trans (rel C) (radd C (rmul C t a) (rmul C t c)) (radd C (rmul C a t) (rmul C c t)) (rmul C t (radd C a c)) (eq_map2 (rel C) (rel C) (rel C) (h'. k'. (radd C h' k')) (rmul C t a) (rmul C a t) (rmul C t c) (rmul C c t) (rmul_comm C t a) (rmul_comm C t c)) (eq_sym (rel C) (rmul C t (radd C a c)) (radd C (rmul C a t) (rmul C c t)) (eq_trans (rel C) (rmul C t (radd C a c)) (radd C (rmul C t a) (rmul C t c)) (radd C (rmul C a t) (rmul C c t)) (rdistrib C t a c) (eq_map2 (rel C) (rel C) (rel C) (h'. k'. (radd C h' k')) (rmul C t a) (rmul C a t) (rmul C t c) (rmul C c t) (rmul_comm C t a) (rmul_comm C t c))))))) ;
+
+# the laws for pairs, for a space E
+Schema extended_add_left (E : InnerProductSpace)
+    : (AdditiveLeft (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E))) :=
+  (fn (x : (el (Extended (field_of E) (vectors E)))) => (fn (y : (el (Extended (field_of E) (vectors E)))) => (fn (z : (el (Extended (field_of E) (vectors E)))) => (sum_of_sums (cf_ring (field_of E)) (ip E (gadd (vectors E) (fst x) (fst y)) (fst z)) (((scalarForm (field_of E)) (gadd (Cx E) (snd x) (snd y))) (snd z)) (ip E (fst x) (fst z)) (ip E (fst y) (fst z)) (((scalarForm (field_of E)) (snd x)) (snd z)) (((scalarForm (field_of E)) (snd y)) (snd z)) ((((fst (fst (space_laws E))) (fst x)) (fst y)) (fst z)) ((((scalar_add_left (field_of E)) (snd x)) (snd y)) (snd z)))))) ;
+
+Schema extended_add_right (E : InnerProductSpace)
+    : (AdditiveRight (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E))) :=
+  (fn (x : (el (Extended (field_of E) (vectors E)))) => (fn (y : (el (Extended (field_of E) (vectors E)))) => (fn (z : (el (Extended (field_of E) (vectors E)))) => (sum_of_sums (cf_ring (field_of E)) (ip E (fst x) (gadd (vectors E) (fst y) (fst z))) (((scalarForm (field_of E)) (snd x)) (gadd (Cx E) (snd y) (snd z))) (ip E (fst x) (fst y)) (ip E (fst x) (fst z)) (((scalarForm (field_of E)) (snd x)) (snd y)) (((scalarForm (field_of E)) (snd x)) (snd z)) ((((fst (snd (fst (space_laws E)))) (fst x)) (fst y)) (fst z)) ((((scalar_add_right (field_of E)) (snd x)) (snd y)) (snd z)))))) ;
+
+Schema extended_scales_left (E : InnerProductSpace) (k : (ConjugationLaws (field_of E)))
+    : (ScalesLeft (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendScale (field_of E) (vectors E) (scale_of E)) (RingMul (cf_ring (field_of E))) (extendForm (field_of E) (vectors E) (form_of E))) :=
+  (fn (d : (el (Cx E))) => (fn (x : (el (Extended (field_of E) (vectors E)))) => (fn (y : (el (Extended (field_of E) (vectors E)))) => (sum_of_multiples (cf_ring (field_of E)) (ip E (smul E d (fst x)) (fst y)) (((scalarForm (field_of E)) (ctimes E d (snd x))) (snd y)) (cbar E d) (ip E (fst x) (fst y)) (((scalarForm (field_of E)) (snd x)) (snd y)) ((((fst (snd (snd (fst (space_laws E))))) d) (fst x)) (fst y)) ((((scalar_scales_left (field_of E) k) d) (snd x)) (snd y)))))) ;
+
+Schema extended_scales_right (E : InnerProductSpace)
+    : (ScalesRight (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendScale (field_of E) (vectors E) (scale_of E)) (RingMul (cf_ring (field_of E))) (extendForm (field_of E) (vectors E) (form_of E))) :=
+  (fn (d : (el (Cx E))) => (fn (x : (el (Extended (field_of E) (vectors E)))) => (fn (y : (el (Extended (field_of E) (vectors E)))) => (sum_of_multiples (cf_ring (field_of E)) (ip E (fst x) (smul E d (fst y))) (((scalarForm (field_of E)) (snd x)) (ctimes E d (snd y))) d (ip E (fst x) (fst y)) (((scalarForm (field_of E)) (snd x)) (snd y)) ((((fst (snd (snd (snd (fst (space_laws E)))))) d) (fst x)) (fst y)) ((((scalar_scales_right (field_of E)) d) (snd x)) (snd y)))))) ;
+
+Schema extended_hermitian (E : InnerProductSpace) (k : (ConjugationLaws (field_of E)))
+    : (Hermitian (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendForm (field_of E) (vectors E) (form_of E))) :=
+  (fn (x : (el (Extended (field_of E) (vectors E)))) => (fn (y : (el (Extended (field_of E) (vectors E)))) => (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (fst x) (fst y)) (((scalarForm (field_of E)) (snd x)) (snd y))) (gadd (Cx E) (cbar E (ip E (fst y) (fst x))) (((scalarForm (field_of E)) (snd x)) (snd y))) (cbar E (gadd (Cx E) (ip E (fst y) (fst x)) (((scalarForm (field_of E)) (snd y)) (snd x)))) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) h' (((scalarForm (field_of E)) (snd x)) (snd y)))) (ip E (fst x) (fst y)) (cbar E (ip E (fst y) (fst x))) (((fst (snd (snd (snd (snd (fst (space_laws E))))))) (fst x)) (fst y))) (eq_trans (el (Cx E)) (gadd (Cx E) (cbar E (ip E (fst y) (fst x))) (((scalarForm (field_of E)) (snd x)) (snd y))) (gadd (Cx E) (cbar E (ip E (fst y) (fst x))) (cbar E (((scalarForm (field_of E)) (snd y)) (snd x)))) (cbar E (gadd (Cx E) (ip E (fst y) (fst x)) (((scalarForm (field_of E)) (snd y)) (snd x)))) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (cbar E (ip E (fst y) (fst x))) h')) (((scalarForm (field_of E)) (snd x)) (snd y)) (cbar E (((scalarForm (field_of E)) (snd y)) (snd x))) (((scalar_hermitian (field_of E) k) (snd x)) (snd y))) (eq_sym (el (Cx E)) (cbar E (gadd (Cx E) (ip E (fst y) (fst x)) (((scalarForm (field_of E)) (snd y)) (snd x)))) (gadd (Cx E) (cbar E (ip E (fst y) (fst x))) (cbar E (((scalarForm (field_of E)) (snd y)) (snd x)))) (((fst (snd (snd (snd (snd (complex_laws (field_of E))))))) (ip E (fst y) (fst x))) (((scalarForm (field_of E)) (snd y)) (snd x)))))))) ;
+
+# |(x, c)|^2 = <(x, c), (x, c)>
+Schema extended_square_value (E : InnerProductSpace) (x : (el (Extended (field_of E) (vectors E))))
+    : (Id (el (Cx E)) (creal E (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gadd (Cx E) (ip E (fst x) (fst x)) (((scalarForm (field_of E)) (snd x)) (snd x)))) :=
+  (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gadd (Cx E) (creal E (nsq E (fst x))) (creal E (csq E (snd x)))) (gadd (Cx E) (ip E (fst x) (fst x)) (((scalarForm (field_of E)) (snd x)) (snd x))) (((fst (complex_laws (field_of E))) (nsq E (fst x))) (csq E (snd x))) (eq_trans (el (Cx E)) (gadd (Cx E) (creal E (nsq E (fst x))) (creal E (csq E (snd x)))) (gadd (Cx E) (ip E (fst x) (fst x)) (creal E (csq E (snd x)))) (gadd (Cx E) (ip E (fst x) (fst x)) (((scalarForm (field_of E)) (snd x)) (snd x))) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) h' (creal E (csq E (snd x))))) (creal E (nsq E (fst x))) (ip E (fst x) (fst x)) (fst ((snd (space_laws E)) (fst x)))) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (ip E (fst x) (fst x)) h')) (creal E (csq E (snd x))) (((scalarForm (field_of E)) (snd x)) (snd x)) (fst ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) (snd x)))))) ;
+
+# a + b = 0 for a, b >= 0 only if both are 0
+Schema fboth_zero (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (b0 : (fle K (rzero (ring K)) b)) (e : (Id (rel (ring K)) (radd (ring K) a b) (rzero (ring K))))
+    : (Both (Id (rel (ring K)) a (rzero (ring K))) (Id (rel (ring K)) b (rzero (ring K)))) :=
+  (both (Id (rel (ring K)) a (rzero (ring K))) (Id (rel (ring K)) b (rzero (ring K))) (fle_antisym K a (rzero (ring K)) (fle_of_sub K a (rzero (ring K))
+    (fle_eq K (rzero (ring K)) (rzero (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) b) (radd (ring K) (rzero (ring K)) (rneg (ring K) a)) (refl (rzero (ring K)))
+      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) b) (rneg (ring K) a) (radd (ring K) (rzero (ring K)) (rneg (ring K) a)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) b) (radd (ring K) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) b) (rneg (ring K) a) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) h' b)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (rmul (ring K) (rone (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rmul (ring K) (rone (ring K)) h')) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_trans (rel (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b))) (radd (ring K) (rzero (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (rzero (ring K)) h')) (rneg (ring K) (radd (ring K) a b)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (group_neg_add (additive (ring K)) a b)) (gzero_left (additive (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))))) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rmul (ring K) (rone (ring K)) (rneg (ring K) a)) (rmul (ring K) (rone (ring K)) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (rdistrib (ring K) (rone (ring K)) (rneg (ring K) a) (rneg (ring K) b)) (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (h'. k'. (radd (ring K) h' k')) (rmul (ring K) (rone (ring K)) (rneg (ring K) a)) (rneg (ring K) a) (rmul (ring K) (rone (ring K)) (rneg (ring K) b)) (rneg (ring K) b) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (rneg (ring K) a)) (rneg (ring K) (rmul (ring K) (rone (ring K)) a)) (rneg (ring K) a) (ring_mul_neg (ring K) (rone (ring K)) a) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rneg (ring K) h')) (rmul (ring K) (rone (ring K)) a) a (rone_left (ring K) a))) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (rneg (ring K) b)) (rneg (ring K) (rmul (ring K) (rone (ring K)) b)) (rneg (ring K) b) (ring_mul_neg (ring K) (rone (ring K)) b) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rneg (ring K) h')) (rmul (ring K) (rone (ring K)) b) b (rone_left (ring K) b))))))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) b) (radd (ring K) (rneg (ring K) a) (rzero (ring K))) (rneg (ring K) a) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) b) (radd (ring K) (rneg (ring K) a) (radd (ring K) (rneg (ring K) b) b)) (radd (ring K) (rneg (ring K) a) (rzero (ring K))) (gassoc (additive (ring K)) (rneg (ring K) a) (rneg (ring K) b) b) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (rneg (ring K) a) h')) (radd (ring K) (rneg (ring K) b) b) (rzero (ring K)) (gneg_left (additive (ring K)) b))) (group_zero_right (additive (ring K)) (rneg (ring K) a)))) (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) a)) (rneg (ring K) a) (gzero_left (additive (ring K)) (rneg (ring K) a))))
+      (fadd_nonneg K (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) b (fle_of_eq K (rzero (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (eq_trans (rel (ring K)) (rzero (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b)))) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (eq_sym (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b)))) (rzero (ring K)) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b)))) (rmul (ring K) (rone (ring K)) (rzero (ring K))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rmul (ring K) (rone (ring K)) h')) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b))) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b))) (radd (ring K) (radd (ring K) a b) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (radd (ring K) a b) h')) (rneg (ring K) (radd (ring K) a b)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (group_neg_add (additive (ring K)) a b)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) a (rneg (ring K) a)) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) a (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)))) (radd (ring K) a (rneg (ring K) a)) (gassoc (additive (ring K)) a b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) a h')) (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (rneg (ring K) a) (eq_trans (rel (ring K)) (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rzero (ring K))) (rneg (ring K) a) (eq_trans (rel (ring K)) (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (radd (ring K) b (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rzero (ring K))) (ring_add_left_comm (ring K) b (rneg (ring K) a) (rneg (ring K) b)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (rneg (ring K) a) h')) (radd (ring K) b (rneg (ring K) b)) (rzero (ring K)) (group_neg_right (additive (ring K)) b))) (group_zero_right (additive (ring K)) (rneg (ring K) a))))) (group_neg_right (additive (ring K)) a)))) (ring_mul_zero (ring K) (rone (ring K))))) (eq_map (rel (ring K)) (rel (ring K)) (r'. (rmul (ring K) (rone (ring K)) (radd (ring K) r' (rneg (ring K) (radd (ring K) a b))))) (radd (ring K) a b) (rzero (ring K)) e))) b0))) a0) (fle_antisym K b (rzero (ring K)) (fle_of_sub K b (rzero (ring K))
+    (fle_eq K (rzero (ring K)) (rzero (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) a) (radd (ring K) (rzero (ring K)) (rneg (ring K) b)) (refl (rzero (ring K)))
+      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) a) (rneg (ring K) b) (radd (ring K) (rzero (ring K)) (rneg (ring K) b)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) a) (radd (ring K) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) a) (rneg (ring K) b) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) h' a)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (rmul (ring K) (rone (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rmul (ring K) (rone (ring K)) h')) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_trans (rel (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b))) (radd (ring K) (rzero (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (rzero (ring K)) h')) (rneg (ring K) (radd (ring K) a b)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (group_neg_add (additive (ring K)) a b)) (gzero_left (additive (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))))) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rmul (ring K) (rone (ring K)) (rneg (ring K) a)) (rmul (ring K) (rone (ring K)) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (rdistrib (ring K) (rone (ring K)) (rneg (ring K) a) (rneg (ring K) b)) (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (h'. k'. (radd (ring K) h' k')) (rmul (ring K) (rone (ring K)) (rneg (ring K) a)) (rneg (ring K) a) (rmul (ring K) (rone (ring K)) (rneg (ring K) b)) (rneg (ring K) b) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (rneg (ring K) a)) (rneg (ring K) (rmul (ring K) (rone (ring K)) a)) (rneg (ring K) a) (ring_mul_neg (ring K) (rone (ring K)) a) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rneg (ring K) h')) (rmul (ring K) (rone (ring K)) a) a (rone_left (ring K) a))) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (rneg (ring K) b)) (rneg (ring K) (rmul (ring K) (rone (ring K)) b)) (rneg (ring K) b) (ring_mul_neg (ring K) (rone (ring K)) b) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rneg (ring K) h')) (rmul (ring K) (rone (ring K)) b) b (rone_left (ring K) b))))))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) a) (radd (ring K) (rneg (ring K) a) (radd (ring K) a (rneg (ring K) b))) (rneg (ring K) b) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) a) (radd (ring K) (rneg (ring K) a) (radd (ring K) (rneg (ring K) b) a)) (radd (ring K) (rneg (ring K) a) (radd (ring K) a (rneg (ring K) b))) (gassoc (additive (ring K)) (rneg (ring K) a) (rneg (ring K) b) a) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (rneg (ring K) a) h')) (radd (ring K) (rneg (ring K) b) a) (radd (ring K) a (rneg (ring K) b)) (gcomm (additive (ring K)) (rneg (ring K) b) a))) (ring_neg_add_cancel (ring K) a (rneg (ring K) b)))) (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) b)) (rneg (ring K) b) (gzero_left (additive (ring K)) (rneg (ring K) b))))
+      (fadd_nonneg K (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) a (fle_of_eq K (rzero (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (eq_trans (rel (ring K)) (rzero (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b)))) (rmul (ring K) (rone (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) a b)))) (eq_sym (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b)))) (rzero (ring K)) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b)))) (rmul (ring K) (rone (ring K)) (rzero (ring K))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (rmul (ring K) (rone (ring K)) h')) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b))) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) a b))) (radd (ring K) (radd (ring K) a b) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (radd (ring K) a b) h')) (rneg (ring K) (radd (ring K) a b)) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)) (group_neg_add (additive (ring K)) a b)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) a (rneg (ring K) a)) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) a (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b)))) (radd (ring K) a (rneg (ring K) a)) (gassoc (additive (ring K)) a b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) a h')) (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (rneg (ring K) a) (eq_trans (rel (ring K)) (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rzero (ring K))) (rneg (ring K) a) (eq_trans (rel (ring K)) (radd (ring K) b (radd (ring K) (rneg (ring K) a) (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (radd (ring K) b (rneg (ring K) b))) (radd (ring K) (rneg (ring K) a) (rzero (ring K))) (ring_add_left_comm (ring K) b (rneg (ring K) a) (rneg (ring K) b)) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) (rneg (ring K) a) h')) (radd (ring K) b (rneg (ring K) b)) (rzero (ring K)) (group_neg_right (additive (ring K)) b))) (group_zero_right (additive (ring K)) (rneg (ring K) a))))) (group_neg_right (additive (ring K)) a)))) (ring_mul_zero (ring K) (rone (ring K))))) (eq_map (rel (ring K)) (rel (ring K)) (r'. (rmul (ring K) (rone (ring K)) (radd (ring K) r' (rneg (ring K) (radd (ring K) a b))))) (radd (ring K) a b) (rzero (ring K)) e))) a0))) b0)) ;
+
+Schema extended_definite (E : InnerProductSpace) (k : (ConjugationLaws (field_of E)))
+    : (Definite (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E))) :=
+  (fn (x : (el (Extended (field_of E) (vectors E)))) => (fn (e : (Id (el (Cx E)) (gadd (Cx E) (ip E (fst x) (fst x)) (((scalarForm (field_of E)) (snd x)) (snd x))) (gzero (Cx E)))) => (group_pair_eq (vectors E) (Scalars (field_of E)) (fst x) (snd x) (gzero (vectors E)) (gzero (Cx E))
+    (square_definite E (fst x) (fst (fboth_zero (RealField E) (nsq E (fst x)) (csq E (snd x)) (snd ((snd (space_laws E)) (fst x))) (snd ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) (snd x))) ((((fst (snd (snd (complex_laws (field_of E))))) (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gzero (Rx E))) (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gzero (Cx E)) (creal E (gzero (Rx E))) (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gadd (Cx E) (ip E (fst x) (fst x)) (((scalarForm (field_of E)) (snd x)) (snd x))) (gzero (Cx E)) (extended_square_value E x) e) (eq_sym (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E)) (group_hom_zero (Rx E) (Cx E) (r. (creal E r)) (r. s. (((fst (complex_laws (field_of E))) r) s)) )))))))
+    (((snd (snd k)) (snd x)) (snd (fboth_zero (RealField E) (nsq E (fst x)) (csq E (snd x)) (snd ((snd (space_laws E)) (fst x))) (snd ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) (snd x))) ((((fst (snd (snd (complex_laws (field_of E))))) (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gzero (Rx E))) (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gzero (Cx E)) (creal E (gzero (Rx E))) (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (nsq E (fst x)) (csq E (snd x)))) (gadd (Cx E) (ip E (fst x) (fst x)) (((scalarForm (field_of E)) (snd x)) (snd x))) (gzero (Cx E)) (extended_square_value E x) e) (eq_sym (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E)) (group_hom_zero (Rx E) (Cx E) (r. (creal E r)) (r. s. (((fst (complex_laws (field_of E))) r) s)) )))))))))) ;
+
+Schema extended_laws (E : InnerProductSpace) (k : (ConjugationLaws (field_of E)))
+    : (SpaceLaws (field_of E) (Extended (field_of E) (vectors E)) (extendScale (field_of E) (vectors E) (scale_of E)) (extendForm (field_of E) (vectors E) (form_of E)) (extendSquare (field_of E) (vectors E) (square_of E))) :=
+  (pair (h'. (SquaredNorm (field_of E) (Extended (field_of E) (vectors E)) (extendForm (field_of E) (vectors E) (form_of E)) (extendSquare (field_of E) (vectors E) (square_of E))))
+    (pair (h'. (And (h' : (AdditiveRight (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))) * (And (h' : (ScalesLeft (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendScale (field_of E) (vectors E) (scale_of E)) (RingMul (cf_ring (field_of E))) (extendForm (field_of E) (vectors E) (form_of E)))) * (And (h' : (ScalesRight (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendScale (field_of E) (vectors E) (scale_of E)) (RingMul (cf_ring (field_of E))) (extendForm (field_of E) (vectors E) (form_of E)))) * (And (h' : (Hermitian (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))) * (Definite (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))))))) (extended_add_left E)
+    (pair (h'. (And (h' : (ScalesLeft (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendScale (field_of E) (vectors E) (scale_of E)) (RingMul (cf_ring (field_of E))) (extendForm (field_of E) (vectors E) (form_of E)))) * (And (h' : (ScalesRight (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendScale (field_of E) (vectors E) (scale_of E)) (RingMul (cf_ring (field_of E))) (extendForm (field_of E) (vectors E) (form_of E)))) * (And (h' : (Hermitian (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))) * (Definite (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E))))))) (extended_add_right E)
+    (pair (h'. (And (h' : (ScalesRight (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendScale (field_of E) (vectors E) (scale_of E)) (RingMul (cf_ring (field_of E))) (extendForm (field_of E) (vectors E) (form_of E)))) * (And (h' : (Hermitian (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))) * (Definite (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))))) (extended_scales_left E k)
+    (pair (h'. (And (h' : (Hermitian (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (cf_conj (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))) * (Definite (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E))))) (extended_scales_right E)
+    (pair (h'. (Definite (Extended (field_of E) (vectors E)) (Scalars (field_of E)) (extendForm (field_of E) (vectors E) (form_of E)))) (extended_hermitian E k)
+    (extended_definite E k))))))
+    (fn (x : (el (Extended (field_of E) (vectors E)))) => (pair (h'. (le E (gzero (Rx E)) (gadd (Rx E) (nsq E (fst x)) (csq E (snd x))))) (extended_square_value E x) (fadd_nonneg (RealField E) (nsq E (fst x)) (csq E (snd x)) (snd ((snd (space_laws E)) (fst x))) (snd ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) (snd x))))))) ;
+
+abbrevTerm ExtendedSpace (E : InnerProductSpace) (k : (ConjugationLaws (field_of E))) : InnerProductSpace :=
+  (mkInnerProductSpace (field_of E) (Extended (field_of E) (vectors E)) (extendScale (field_of E) (vectors E) (scale_of E))
+    (extendForm (field_of E) (vectors E) (form_of E)) (extendSquare (field_of E) (vectors E) (square_of E)) (extended_laws E k)) ;
+
+# ---- K^(n+1), by recursion on n ----
+abbrevTerm CoordinateGroup (Z : ComplexField) (n : Nat) : AbelianGroup := (nat_rec (j. AbelianGroup) (Scalars Z) (j. H. (Extended Z H)) n) ;
+abbrevTerm coordinateScale (Z : ComplexField) (n : Nat) : (Scaling (Scalars Z) (CoordinateGroup Z n)) :=
+  (nat_rec (j. (Scaling (Scalars Z) (CoordinateGroup Z j))) (RingMul (cf_ring Z)) (j. s. (extendScale Z (CoordinateGroup Z j) s)) n) ;
+abbrevTerm coordinateForm (Z : ComplexField) (n : Nat) : (Form (CoordinateGroup Z n) (Scalars Z)) :=
+  (nat_rec (j. (Form (CoordinateGroup Z j) (Scalars Z))) (scalarForm Z) (j. g. (extendForm Z (CoordinateGroup Z j) g)) n) ;
+abbrevTerm coordinateSquare (Z : ComplexField) (n : Nat) : (Map (CoordinateGroup Z n) (additive (ring (cf_reals Z)))) :=
+  (nat_rec (j. (Map (CoordinateGroup Z j) (additive (ring (cf_reals Z))))) (cf_square Z) (j. q. (extendSquare Z (CoordinateGroup Z j) q)) n) ;
+abbrevFm CoordinateLaws (Z : ComplexField) (n : Nat) :=
+  (SpaceLaws Z (CoordinateGroup Z n) (coordinateScale Z n) (coordinateForm Z n) (coordinateSquare Z n)) ;
+abbrevTerm spaceFrom (Z : ComplexField) (n : Nat) (l : (CoordinateLaws Z n)) : InnerProductSpace :=
+  (mkInnerProductSpace Z (CoordinateGroup Z n) (coordinateScale Z n) (coordinateForm Z n) (coordinateSquare Z n) l) ;
+
+Schema coordinate_laws (Z : ComplexField) (k : (ConjugationLaws Z)) (n : Nat)
+    : (CoordinateLaws Z n) :=
+  (nat_rec (j. (CoordinateLaws Z j)) (scalar_space_laws Z k) (j. l. (extended_laws (spaceFrom Z j l) k)) n) ;
+
+abbrevTerm CoordinateSpace (Z : ComplexField) (k : (ConjugationLaws Z)) (n : Nat) : InnerProductSpace := (spaceFrom Z n (coordinate_laws Z k n)) ;
+
+# ---- completeness ----
+abbrevTerm spaceDistance (E : InnerProductSpace) : (SquaredDistance (RealField E) (Vector E)) := (fn (x : (Vector E)) => (fn (y : (Vector E)) => (dsq E x y))) ;
+
+Schema space_distance_laws (E : InnerProductSpace)
+    : (DistanceLaws (RealField E) (Vector E) (spaceDistance E)) :=
+  (both (NotNegative (RealField E) (Vector E) (spaceDistance E)) (QuarterTriangle (RealField E) (Vector E) (spaceDistance E)) (fn (x : (Vector E)) => (fn (y : (Vector E)) => (snd ((snd (space_laws E)) (vsub E x y))))) 
+    (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (z : (Vector E)) => (fn (e : (el (Rx E))) => (fn (a : (le E (dsq E x y) (quarter E e))) => (fn (b : (le E (dsq E y z) (quarter E e))) => (near_trans E x y z e a b)))))))) ;
+
+# NestedComplete and CompleteFor say the same
+Schema complete_from_nested (E : InnerProductSpace) (c : (NestedComplete E))
+    : (CompleteFor (RealField E) (Vector E) (spaceDistance E)) :=
+  c ;
+
+Schema nested_from_complete (E : InnerProductSpace) (c : (CompleteFor (RealField E) (Vector E) (spaceDistance E)))
+    : (NestedComplete E) :=
+  c ;
+
+# |(x, c) - (y, d)|^2 = |x - y|^2 + |c - d|^2
+abbrevTerm scalarDistance (E : InnerProductSpace) : (SquaredDistance (RealField E) (el (Cx E))) := (fn (x : (el (Cx E))) => (fn (y : (el (Cx E))) => (csq E (csub E x y)))) ;
+abbrevTerm extendedDistance (E : InnerProductSpace) : (SquaredDistance (RealField E) (PairOf (vectors E) (Scalars (field_of E)))) :=
+  (fn (x : (PairOf (vectors E) (Scalars (field_of E)))) => (fn (y : (PairOf (vectors E) (Scalars (field_of E)))) => (gadd (Rx E) (dsq E (fst x) (fst y)) (((scalarDistance E) (snd x)) (snd y))))) ;
+
+Schema all_group_pairs (G : AbelianGroup) (H : AbelianGroup)
+    : (AllPairs (PairOf G H) (el G) (el H) (fn (x : (PairOf G H)) => (fst x)) (fn (x : (PairOf G H)) => (snd x))) :=
+  (fn (y : (el G)) => (fn (z : (el H)) => (exists_intro (x. (Both (Id (el G) (fst x) y) (Id (el H) (snd x) z))) (mkPair G H y z) (both (Id (el G) (fst (mkPair G H y z)) y) (Id (el H) (snd (mkPair G H y z)) z) (refl y) (refl z))))) ;
+
+Schema extended_sum (E : InnerProductSpace)
+    : (SumOfImages (RealField E) (PairOf (vectors E) (Scalars (field_of E))) (extendedDistance E) (Vector E) (spaceDistance E) (fn (x : (PairOf (vectors E) (Scalars (field_of E)))) => (fst x)) (el (Cx E)) (scalarDistance E) (fn (x : (PairOf (vectors E) (Scalars (field_of E)))) => (snd x))) :=
+  (fn (x : (PairOf (vectors E) (Scalars (field_of E)))) => (fn (y : (PairOf (vectors E) (Scalars (field_of E)))) => (refl (((extendedDistance E) x) y)))) ;
+
+Schema scalar_distance_laws (E : InnerProductSpace) (k : (ConjugationLaws (field_of E)))
+    : (DistanceLaws (RealField E) (el (Cx E)) (scalarDistance E)) :=
+  (space_distance_laws (ScalarSpace (field_of E) k)) ;
+
+# If E and K are complete, then so is E x K.
+Schema extended_pairs_complete (E : InnerProductSpace) (k : (ConjugationLaws (field_of E))) (c : (CompleteFor (RealField E) (Vector E) (spaceDistance E))) (d : (CompleteFor (RealField E) (el (Cx E)) (scalarDistance E)))
+    : (CompleteFor (RealField E) (PairOf (vectors E) (Scalars (field_of E))) (extendedDistance E)) :=
+  (product_complete (RealField E) (PairOf (vectors E) (Scalars (field_of E))) (extendedDistance E) (Vector E) (spaceDistance E) (fn (x : (PairOf (vectors E) (Scalars (field_of E)))) => (fst x)) (el (Cx E)) (scalarDistance E) (fn (x : (PairOf (vectors E) (Scalars (field_of E)))) => (snd x))
+    (extended_sum E) (space_distance_laws E) (scalar_distance_laws E k) (all_group_pairs (vectors E) (Scalars (field_of E))) c d) ;
+
+Schema extended_complete (E : InnerProductSpace) (k : (ConjugationLaws (field_of E))) (c : (NestedComplete E)) (d : (NestedComplete (ScalarSpace (field_of E) k)))
+    : (NestedComplete (ExtendedSpace E k)) :=
+  (nested_from_complete (ExtendedSpace E k) (extended_pairs_complete E k (complete_from_nested E c) (complete_from_nested (ScalarSpace (field_of E) k) d))) ;
+
+# completeness in terms of the group and the squares alone, for the recursion
+abbrevFm SquareComplete (Z : ComplexField) (H : AbelianGroup) (q : (Map H (additive (ring (cf_reals Z))))) :=
+  (CompleteFor (cf_reals Z) (el H) (fn (x : (el H)) => (fn (y : (el H)) => (q (gadd H x (gneg H y)))))) ;
+
+Schema extended_square_complete (E : InnerProductSpace) (k : (ConjugationLaws (field_of E))) (c : (SquareComplete (field_of E) (vectors E) (square_of E))) (d : (SquareComplete (field_of E) (Scalars (field_of E)) (cf_square (field_of E))))
+    : (SquareComplete (field_of E) (Extended (field_of E) (vectors E)) (extendSquare (field_of E) (vectors E) (square_of E))) :=
+  (extended_pairs_complete E k c d) ;
+
+Schema square_complete (Z : ComplexField) (k : (ConjugationLaws Z)) (d : (SquareComplete Z (Scalars Z) (cf_square Z))) (n : Nat)
+    : (SquareComplete Z (CoordinateGroup Z n) (coordinateSquare Z n)) :=
+  (nat_rec (j. (SquareComplete Z (CoordinateGroup Z j) (coordinateSquare Z j))) d (j. h. (extended_square_complete (CoordinateSpace Z k j) k h d)) n) ;
+
+# If K is complete, then so is K^(n+1).
+Schema coordinate_complete (Z : ComplexField) (k : (ConjugationLaws Z)) (d : (SquareComplete Z (Scalars Z) (cf_square Z))) (n : Nat)
+    : (NestedComplete (CoordinateSpace Z k n)) :=
+  (nested_from_complete (CoordinateSpace Z k n) (square_complete Z k d n)) ;
+
+Schema coordinate_hilbert (Z : ComplexField) (k : (ConjugationLaws Z)) (sup : (SupremumLaw (cf_reals Z))) (d : (SquareComplete Z (Scalars Z) (cf_square Z))) (n : Nat)
+    : (HilbertSpace (CoordinateSpace Z k n)) :=
+  (both (SupremumLaw (cf_reals Z)) (NestedComplete (CoordinateSpace Z k n)) sup (coordinate_complete Z k d n)) ;
+
+# ---- the real numbers ----
+
+# F itself, with conj(a) = a
+Schema real_field_laws (F : OrderedField)
+    : (ComplexFieldLaws F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => (rmul (ring F) a a))) :=
+  (pair (h'. (And (h' : (RealProducts F (ring F) (fn (a : (rel (ring F))) => a))) * (And (h' : (RealInjective F (ring F) (fn (a : (rel (ring F))) => a))) * (And (h' : (RealFixed F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a))) * (And (h' : (Additive (additive (ring F)) (additive (ring F)) (fn (a : (rel (ring F))) => a))) * (SquareModulus F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => (rmul (ring F) a a)))))))) (fn (a : (rel (ring F))) => (fn (b : (rel (ring F))) => (refl (radd (ring F) a b))))
+    (pair (h'. (And (h' : (RealInjective F (ring F) (fn (a : (rel (ring F))) => a))) * (And (h' : (RealFixed F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a))) * (And (h' : (Additive (additive (ring F)) (additive (ring F)) (fn (a : (rel (ring F))) => a))) * (SquareModulus F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => (rmul (ring F) a a))))))) (fn (a : (rel (ring F))) => (fn (b : (rel (ring F))) => (refl (rmul (ring F) a b))))
+    (pair (h'. (And (h' : (RealFixed F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a))) * (And (h' : (Additive (additive (ring F)) (additive (ring F)) (fn (a : (rel (ring F))) => a))) * (SquareModulus F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => (rmul (ring F) a a)))))) (fn (a : (rel (ring F))) => (fn (b : (rel (ring F))) => (fn (e : (Id (rel (ring F)) a b)) => e)))
+    (pair (h'. (And (h' : (Additive (additive (ring F)) (additive (ring F)) (fn (a : (rel (ring F))) => a))) * (SquareModulus F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => (rmul (ring F) a a))))) (fn (a : (rel (ring F))) => (refl a))
+    (pair (h'. (SquareModulus F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => (rmul (ring F) a a)))) (fn (a : (rel (ring F))) => (fn (b : (rel (ring F))) => (refl (radd (ring F) a b))))
+    (fn (a : (rel (ring F))) => (pair (h'. (fle F (rzero (ring F)) (rmul (ring F) a a))) (refl (rmul (ring F) a a)) (fsquare_nonneg F a)))))))) ;
+
+abbrevTerm RealNumbers (F : OrderedField) : ComplexField := (mkComplexField F (ring F) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => a) (fn (a : (rel (ring F))) => (rmul (ring F) a a)) (real_field_laws F)) ;
+
+Schema real_conjugation (F : OrderedField)
+    : (ConjugationLaws (RealNumbers F)) :=
+  (both (ConjProducts (cf_ring (RealNumbers F)) (cf_conj (RealNumbers F))) (Both (ConjTwice (RealNumbers F)) (OnlyZeroSquare (RealNumbers F))) (fn (a : (rel (ring F))) => (fn (b : (rel (ring F))) => (refl (rmul (ring F) a b)))) (both (ConjTwice (RealNumbers F)) (OnlyZeroSquare (RealNumbers F)) (fn (a : (rel (ring F))) => (refl a)) (fn (a : (rel (ring F))) => (fn (e : (Id (rel (ring F)) (rmul (ring F) a a) (rzero (ring F)))) => (fsquare_zero F a e))))) ;
+
+Schema real_square_complete (F : OrderedField) (sup : (SupremumLaw F))
+    : (SquareComplete (RealNumbers F) (Scalars (RealNumbers F)) (cf_square (RealNumbers F))) :=
+  (reals_complete F sup) ;
+
+# R^(n+1) is a Hilbert space.
+Schema real_coordinate_hilbert (F : OrderedField) (sup : (SupremumLaw F)) (n : Nat)
+    : (HilbertSpace (CoordinateSpace (RealNumbers F) (real_conjugation F) n)) :=
+  (coordinate_hilbert (RealNumbers F) (real_conjugation F) sup (real_square_complete F sup) n) ;
+
+# ---- the complex numbers ----
+
+# conj(x y) = conj(x) conj(y), conj(conj(x)) = x, and x = 0 if |x|^2 = 0
+Schema cconj_mul (F : OrderedField) (x : (ComplexPairs F)) (y : (ComplexPairs F))
+    : (Id (ComplexPairs F) (cconj F (cmul F x y)) (cmul F (cconj F x) (cconj F y))) :=
+  (cpair_eq F (radd (ring F) (rmul (ring F) (re F x) (re F y)) (rneg (ring F) (rmul (ring F) (im F x) (im F y)))) (rneg (ring F) (radd (ring F) (rmul (ring F) (re F x) (im F y)) (rmul (ring F) (im F x) (re F y)))) (radd (ring F) (rmul (ring F) (re F x) (re F y)) (rneg (ring F) (rmul (ring F) (rneg (ring F) (im F x)) (rneg (ring F) (im F y))))) (radd (ring F) (rmul (ring F) (re F x) (rneg (ring F) (im F y))) (rmul (ring F) (rneg (ring F) (im F x)) (re F y)))
+    (eq_map (rel (ring F)) (rel (ring F)) (h'. (radd (ring F) (rmul (ring F) (re F x) (re F y)) h')) (rneg (ring F) (rmul (ring F) (im F x) (im F y))) (rneg (ring F) (rmul (ring F) (rneg (ring F) (im F x)) (rneg (ring F) (im F y)))) (eq_map (rel (ring F)) (rel (ring F)) (h'. (rneg (ring F) h')) (rmul (ring F) (im F x) (im F y)) (rmul (ring F) (rneg (ring F) (im F x)) (rneg (ring F) (im F y))) (eq_sym (rel (ring F)) (rmul (ring F) (rneg (ring F) (im F x)) (rneg (ring F) (im F y))) (rmul (ring F) (im F x) (im F y)) (ring_neg_mul_neg (ring F) (im F x) (im F y)))))
+    (eq_trans (rel (ring F)) (rneg (ring F) (radd (ring F) (rmul (ring F) (re F x) (im F y)) (rmul (ring F) (im F x) (re F y)))) (radd (ring F) (rneg (ring F) (rmul (ring F) (re F x) (im F y))) (rneg (ring F) (rmul (ring F) (im F x) (re F y)))) (radd (ring F) (rmul (ring F) (re F x) (rneg (ring F) (im F y))) (rmul (ring F) (rneg (ring F) (im F x)) (re F y))) (group_neg_add (additive (ring F)) (rmul (ring F) (re F x) (im F y)) (rmul (ring F) (im F x) (re F y))) (eq_sym (rel (ring F)) (radd (ring F) (rmul (ring F) (re F x) (rneg (ring F) (im F y))) (rmul (ring F) (rneg (ring F) (im F x)) (re F y))) (radd (ring F) (rneg (ring F) (rmul (ring F) (re F x) (im F y))) (rneg (ring F) (rmul (ring F) (im F x) (re F y)))) (eq_map2 (rel (ring F)) (rel (ring F)) (rel (ring F)) (h'. k'. (radd (ring F) h' k')) (rmul (ring F) (re F x) (rneg (ring F) (im F y))) (rneg (ring F) (rmul (ring F) (re F x) (im F y))) (rmul (ring F) (rneg (ring F) (im F x)) (re F y)) (rneg (ring F) (rmul (ring F) (im F x) (re F y))) (ring_mul_neg (ring F) (re F x) (im F y)) (ring_neg_mul (ring F) (im F x) (re F y)))))) ;
+
+Schema cconj_twice (F : OrderedField) (x : (ComplexPairs F))
+    : (Id (ComplexPairs F) (cconj F (cconj F x)) x) :=
+  (cpair_eq F (re F x) (rneg (ring F) (rneg (ring F) (im F x))) (re F x) (im F x)
+    (refl (re F x))
+    (group_neg_neg (additive (ring F)) (im F x))) ;
+
+Schema csquare_zero (F : OrderedField) (x : (ComplexPairs F)) (e : (Id (rel (ring F)) (csquare F x) (rzero (ring F))))
+    : (Id (ComplexPairs F) x (cof F (rzero (ring F)))) :=
+  (cpair_eq F (re F x) (im F x) (rzero (ring F)) (rzero (ring F)) (fsquare_zero F (re F x) (fst (fboth_zero F (rmul (ring F) (re F x) (re F x)) (rmul (ring F) (im F x) (im F x)) (fsquare_nonneg F (re F x)) (fsquare_nonneg F (im F x)) e)))
+    (fsquare_zero F (im F x) (snd (fboth_zero F (rmul (ring F) (re F x) (re F x)) (rmul (ring F) (im F x) (im F x)) (fsquare_nonneg F (re F x)) (fsquare_nonneg F (im F x)) e)))) ;
+
+Schema complex_conj_products (F : OrderedField)
+    : (ConjProducts (ComplexRing F) (conjMap F)) :=
+  (fn (a : (ComplexPairs F)) => (fn (b : (ComplexPairs F)) => (cconj_mul F a b))) ;
+
+Schema complex_conj_twice (F : OrderedField)
+    : (ConjTwice (ComplexNumbers F)) :=
+  (fn (a : (ComplexPairs F)) => (cconj_twice F a)) ;
+
+Schema complex_only_zero_square (F : OrderedField)
+    : (OnlyZeroSquare (ComplexNumbers F)) :=
+  (fn (a : (ComplexPairs F)) => (fn (e : (Id (rel (ring F)) (csquare F a) (rzero (ring F)))) => (csquare_zero F a e))) ;
+
+Schema complex_conjugation (F : OrderedField)
+    : (ConjugationLaws (ComplexNumbers F)) :=
+  (both (ConjProducts (cf_ring (ComplexNumbers F)) (cf_conj (ComplexNumbers F))) (Both (ConjTwice (ComplexNumbers F)) (OnlyZeroSquare (ComplexNumbers F))) (complex_conj_products F) (both (ConjTwice (ComplexNumbers F)) (OnlyZeroSquare (ComplexNumbers F)) (complex_conj_twice F) (complex_only_zero_square F))) ;
+
+# |x - y|^2 is the sum of the squares for the real and the imaginary parts
+abbrevTerm complexDistance (F : OrderedField) : (SquaredDistance F (ComplexPairs F)) := (fn (x : (ComplexPairs F)) => (fn (y : (ComplexPairs F)) => (csquare F (cadd F x (cneg F y))))) ;
+
+Schema complex_sum (F : OrderedField)
+    : (SumOfImages F (ComplexPairs F) (complexDistance F) (rel (ring F)) (realDistance F) (fn (x : (ComplexPairs F)) => (re F x)) (rel (ring F)) (realDistance F) (fn (x : (ComplexPairs F)) => (im F x))) :=
+  (fn (x : (ComplexPairs F)) => (fn (y : (ComplexPairs F)) => (refl (((complexDistance F) x) y)))) ;
+
+Schema real_distance_laws (F : OrderedField)
+    : (DistanceLaws F (rel (ring F)) (realDistance F)) :=
+  (space_distance_laws (ScalarSpace (RealNumbers F) (real_conjugation F))) ;
+
+Schema complex_pairs (F : OrderedField)
+    : (AllPairs (ComplexPairs F) (rel (ring F)) (rel (ring F)) (fn (x : (ComplexPairs F)) => (re F x)) (fn (x : (ComplexPairs F)) => (im F x))) :=
+  (fn (y : (rel (ring F))) => (fn (z : (rel (ring F))) => (exists_intro (x. (Both (Id (rel (ring F)) (re F x) y) (Id (rel (ring F)) (im F x) z))) (cpair F y z) (both (Id (rel (ring F)) (re F (cpair F y z)) y) (Id (rel (ring F)) (im F (cpair F y z)) z) (refl y) (refl z))))) ;
+
+# The complex numbers are complete.
+Schema complex_pairs_complete (F : OrderedField) (sup : (SupremumLaw F))
+    : (CompleteFor F (ComplexPairs F) (complexDistance F)) :=
+  (product_complete F (ComplexPairs F) (complexDistance F) (rel (ring F)) (realDistance F) (fn (x : (ComplexPairs F)) => (re F x)) (rel (ring F)) (realDistance F) (fn (x : (ComplexPairs F)) => (im F x)) (complex_sum F)
+    (real_distance_laws F) (real_distance_laws F) (complex_pairs F) (reals_complete F sup) (reals_complete F sup)) ;
+
+# The same with the names of the structure ComplexNumbers F. These steps are unfolding only; as one step it is too long for the checker.
+Schema complex_group_complete (F : OrderedField) (sup : (SupremumLaw F))
+    : (CompleteFor F (el (ComplexGroup F)) (fn (x : (el (ComplexGroup F))) => (fn (y : (el (ComplexGroup F))) => ((squareMap F) (gadd (ComplexGroup F) x (gneg (ComplexGroup F) y)))))) :=
+  (complex_pairs_complete F sup) ;
+
+Schema complex_scalars_complete (F : OrderedField) (sup : (SupremumLaw F))
+    : (CompleteFor F (el (Scalars (ComplexNumbers F))) (fn (x : (el (Scalars (ComplexNumbers F)))) => (fn (y : (el (Scalars (ComplexNumbers F)))) => ((squareMap F) (gadd (Scalars (ComplexNumbers F)) x (gneg (Scalars (ComplexNumbers F)) y)))))) :=
+  (complex_group_complete F sup) ;
+
+Schema complex_square_complete (F : OrderedField) (sup : (SupremumLaw F))
+    : (SquareComplete (ComplexNumbers F) (Scalars (ComplexNumbers F)) (cf_square (ComplexNumbers F))) :=
+  (complex_scalars_complete F sup) ;
+
+# C^(n+1) is a Hilbert space.
+Schema complex_coordinate_hilbert (F : OrderedField) (sup : (SupremumLaw F)) (n : Nat)
+    : (HilbertSpace (CoordinateSpace (ComplexNumbers F) (complex_conjugation F) n)) :=
+  (coordinate_hilbert (ComplexNumbers F) (complex_conjugation F) sup (complex_square_complete F sup) n) ;

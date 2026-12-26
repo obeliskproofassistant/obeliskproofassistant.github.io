@@ -1,0 +1,129 @@
+# texts/functional_analysis/closed_subspace.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), section 7.2,
+# what follows from the projection theorem for a subspace of a Hilbert space E: the closure of a subspace U is (U^perp)^perp
+# (Corollary 7.2.11), a vector orthogonal to a dense set is 0, and the orthogonal projection onto a closed subspace M with its
+# norm (Corollary 7.2.9). complement.obt proves the algebra of this with the decomposition as a premise (Splits); here the
+# decomposition is a theorem.
+#
+# [WHY] 7.2.11 needs the part u of one vector x at a time, and no operator P. For 7.2.9 there must be a function P. The theorem
+# gives for each x exactly one u, and the rules of MKTD3 in mktd3_types.obt give no function from that, so UniqueChoice
+# (norm.obt) is a parameter of orthogonal_projection_exists and of nothing else. Excluded middle is a parameter where completeness is used.
+# - |P| = 1 is written NormOne: |P x|^2 <= |x|^2 for all x, and equality for some x that is not 0.
+# - M is not {0} is given by an element that is not 0, and M is not E by a vector that is not in M.
+# How to read the other parameters: see limits.obt.
+use "projection_theorem.obt";
+use "projection_order.obt";
+use "norm.obt";
+
+# ---- closed subspaces: (M^perp)^perp = M ----
+
+# for x in (M^perp)^perp the vector x - u is orthogonal to itself
+Schema part_of_double_perp (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (u : (Vector E)) (a : (PartIn E M x u)) (p : ((PerpOf E (PerpOf E M)) x))
+    : (Id (Vector E) x u) :=
+  (group_sub_zero (vectors E) x u (((snd (snd (snd (snd (snd (fst (space_laws E))))))) (vsub E x u)) (eq_trans (el (Cx E)) (ip E (vsub E x u) (vsub E x u)) (gadd (Cx E) (ip E x (vsub E x u)) (gneg (Cx E) (ip E u (vsub E x u)))) (gzero (Cx E)) (group_hom_sub (vectors E) (Cx E) (r. (ip E r (vsub E x u))) (r. s. ((((fst (fst (space_laws E))) r) s) (vsub E x u))) x u) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x (vsub E x u)) (gneg (Cx E) (ip E u (vsub E x u)))) (gadd (Cx E) (gzero (Cx E)) (gneg (Cx E) (ip E u (vsub E x u)))) (gzero (Cx E)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) h' (gneg (Cx E) (ip E u (vsub E x u))))) (ip E x (vsub E x u)) (gzero (Cx E)) ((p (vsub E x u)) (snd a))) (eq_trans (el (Cx E)) (gadd (Cx E) (gzero (Cx E)) (gneg (Cx E) (ip E u (vsub E x u)))) (gadd (Cx E) (gzero (Cx E)) (gneg (Cx E) (gzero (Cx E)))) (gzero (Cx E)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (gzero (Cx E)) (gneg (Cx E) h'))) (ip E u (vsub E x u)) (gzero (Cx E)) (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (vsub E x u) u (((snd a) u) (fst a)))) (eq_trans (el (Cx E)) (gadd (Cx E) (gzero (Cx E)) (gneg (Cx E) (gzero (Cx E)))) (gadd (Cx E) (gzero (Cx E)) (gzero (Cx E))) (gzero (Cx E)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (gzero (Cx E)) h')) (gneg (Cx E) (gzero (Cx E))) (gzero (Cx E)) ((ring_neg_zero (cf_ring (field_of E))))) (gzero_left (additive (cf_ring (field_of E))) (gzero (Cx E))))))))) ;
+
+Schema closed_double_perp (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (M : (Subset (vectors E))) (cl : (ClosedSet E M)) (s : (SubspaceOf E M))
+    : (SameSet (vectors E) (PerpOf E (PerpOf E M)) M) :=
+  (pair (i. (Included (vectors E) M (PerpOf E (PerpOf E M)))) (fn (x : (Vector E)) => (fn (p : ((PerpOf E (PerpOf E M)) x)) => (exists_elim (u. a. (transport (Vector E) (z. (M z)) u x (eq_sym (Vector E) x u (part_of_double_perp E M x u a p)) (fst a))) (part_exists E h em M cl s x))))
+    (perp_double (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M)) ;
+
+# ---- the closure of a subspace ----
+
+# a closed set that contains U contains the closure of U
+Schema closure_least (E : InnerProductSpace) (U : (Subset (vectors E))) (B : (Subset (vectors E))) (cl : (ClosedSet E B)) (i : (Included (vectors E) U B))
+    : (Included (vectors E) (Closure E U) B) :=
+  (fn (x : (Vector E)) => (fn (c : ((Closure E U) x)) => ((cl x) (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (y. a. (exists_intro (y'. (PointNear E B x e y')) y (both (B y) (le E (dsq E y x) e) ((i y) (fst a)) (snd a)))) ((c e) p))))))) ;
+
+# if z is near x and z' near y, then z - z' is near x - y
+Schema difference_near (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) (z : (Vector E)) (z' : (Vector E)) (e : (el (Rx E))) (a : (le E (dsq E z x) (quarter E e))) (b : (le E (dsq E z' y) (quarter E e)))
+    : (le E (dsq E (vsub E z z') (vsub E x y)) e) :=
+  (fquarter_sum (RealField E) (dsq E (vsub E z z') (vsub E x y)) (nsq E (vsub E z x)) (nsq E (vsub E y z')) e
+    (fle_eq (RealField E) (nsq E (gadd (vectors E) (vsub E z x) (vsub E y z'))) (dsq E (vsub E z z') (vsub E x y)) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E z x)) (nsq E (vsub E z x))) (gadd (Rx E) (nsq E (vsub E y z')) (nsq E (vsub E y z')))) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E z x)) (nsq E (vsub E z x))) (gadd (Rx E) (nsq E (vsub E y z')) (nsq E (vsub E y z')))) (eq_map (Vector E) (el (Rx E)) (u. (nsq E u)) (gadd (vectors E) (vsub E z x) (vsub E y z')) (vsub E (vsub E z z') (vsub E x y)) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) x)) (gadd (vectors E) y (gneg (vectors E) z'))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z')))) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) z')) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) y)))) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) x)) (gadd (vectors E) y (gneg (vectors E) z'))) (gadd (vectors E) (gadd (vectors E) (gneg (vectors E) x) z) (gadd (vectors E) y (gneg (vectors E) z'))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z')))) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) h' (gadd (vectors E) y (gneg (vectors E) z')))) (gadd (vectors E) z (gneg (vectors E) x)) (gadd (vectors E) (gneg (vectors E) x) z) (gcomm (vectors E) z (gneg (vectors E) x))) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) (gneg (vectors E) x) z) (gadd (vectors E) y (gneg (vectors E) z'))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) z (gadd (vectors E) y (gneg (vectors E) z')))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z')))) (gassoc (vectors E) (gneg (vectors E) x) z (gadd (vectors E) y (gneg (vectors E) z'))) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (gneg (vectors E) x) h')) (gadd (vectors E) z (gadd (vectors E) y (gneg (vectors E) z'))) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z'))) (group_left_comm (vectors E) z y (gneg (vectors E) z'))))) (eq_sym (el (vectors E)) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) z')) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) y)))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z')))) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) z')) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) y)))) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) z')) (gadd (vectors E) (gneg (vectors E) x) y)) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z')))) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) z')) h')) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) y))) (gadd (vectors E) (gneg (vectors E) x) y) (eq_trans (el (vectors E)) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) y))) (gadd (vectors E) (gneg (vectors E) x) (gneg (vectors E) (gneg (vectors E) y))) (gadd (vectors E) (gneg (vectors E) x) y) (group_neg_add (vectors E) x (gneg (vectors E) y)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (gneg (vectors E) x) h')) (gneg (vectors E) (gneg (vectors E) y)) y (group_neg_neg (vectors E) y)))) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) z')) (gadd (vectors E) (gneg (vectors E) x) y)) (gadd (vectors E) z (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gneg (vectors E) z')))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z')))) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) z (gneg (vectors E) z')) (gadd (vectors E) (gneg (vectors E) x) y)) (gadd (vectors E) z (gadd (vectors E) (gneg (vectors E) z') (gadd (vectors E) (gneg (vectors E) x) y))) (gadd (vectors E) z (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gneg (vectors E) z')))) (gassoc (vectors E) z (gneg (vectors E) z') (gadd (vectors E) (gneg (vectors E) x) y)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) z h')) (gadd (vectors E) (gneg (vectors E) z') (gadd (vectors E) (gneg (vectors E) x) y)) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gneg (vectors E) z'))) (eq_trans (el (vectors E)) (gadd (vectors E) (gneg (vectors E) z') (gadd (vectors E) (gneg (vectors E) x) y)) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) (gneg (vectors E) z') y)) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gneg (vectors E) z'))) (group_left_comm (vectors E) (gneg (vectors E) z') (gneg (vectors E) x) y) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (gneg (vectors E) x) h')) (gadd (vectors E) (gneg (vectors E) z') y) (gadd (vectors E) y (gneg (vectors E) z')) (gcomm (vectors E) (gneg (vectors E) z') y))))) (eq_trans (el (vectors E)) (gadd (vectors E) z (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gneg (vectors E) z')))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) z (gadd (vectors E) y (gneg (vectors E) z')))) (gadd (vectors E) (gneg (vectors E) x) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z')))) (group_left_comm (vectors E) z (gneg (vectors E) x) (gadd (vectors E) y (gneg (vectors E) z'))) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (gneg (vectors E) x) h')) (gadd (vectors E) z (gadd (vectors E) y (gneg (vectors E) z'))) (gadd (vectors E) y (gadd (vectors E) z (gneg (vectors E) z'))) (group_left_comm (vectors E) z y (gneg (vectors E) z'))))))))) (refl (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E z x)) (nsq E (vsub E z x))) (gadd (Rx E) (nsq E (vsub E y z')) (nsq E (vsub E y z'))))) (square_of_sum_le E (vsub E z x) (vsub E y z')))
+    a (near_flip E z' y (quarter E e) b)) ;
+
+Schema closure_difference (E : InnerProductSpace) (U : (Subset (vectors E))) (d : (ClosedSub (vectors E) U))
+    : (ClosedSub (vectors E) (Closure E U)) :=
+  (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (a : ((Closure E U) x)) => (fn (b : ((Closure E U) y)) => (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (z. m. (exists_elim (z'. n. (exists_intro (y'. (PointNear E U (vsub E x y) e y')) (vsub E z z') (both (U (vsub E z z')) (le E (dsq E (vsub E z z') (vsub E x y)) e) ((((d z) z') (fst m)) (fst n)) (difference_near E x y z z' e (snd m) (snd n))))) ((b (quarter E e)) (fquarter_pos (RealField E) e p)))) ((a (quarter E e)) (fquarter_pos (RealField E) e p))))))))) ;
+
+# |c y - c x|^2 = |c|^2 |y - x|^2
+Schema multiple_near (E : InnerProductSpace) (c : (el (Cx E))) (x : (Vector E)) (y : (Vector E)) (d : (el (Rx E))) (e : (el (Rx E))) (h : (le E (dsq E y x) d)) (k : (le E (rtimes E d (csq E c)) e))
+    : (le E (dsq E (smul E c y) (smul E c x)) e) :=
+  (fle_trans (RealField E) (dsq E (smul E c y) (smul E c x)) (rtimes E (csq E c) d) e
+    (fle_eq (RealField E) (rtimes E (csq E c) (dsq E y x)) (dsq E (smul E c y) (smul E c x)) (rtimes E (csq E c) d) (rtimes E (csq E c) d) (eq_trans (el (Rx E)) (rtimes E (csq E c) (dsq E y x)) (nsq E (smul E c (vsub E y x))) (dsq E (smul E c y) (smul E c x)) (eq_sym (el (Rx E)) (nsq E (smul E c (vsub E y x))) (rtimes E (csq E c) (dsq E y x)) (square_scale E c (vsub E y x))) (eq_map (Vector E) (el (Rx E)) (u. (nsq E u)) (smul E c (vsub E y x)) (vsub E (smul E c y) (smul E c x)) (scale_difference_of_vectors E c y x))) (refl (rtimes E (csq E c) d)) (fmul_le (RealField E) (dsq E y x) d (csq E c) (snd ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) c)) h))
+    (fle_eq (RealField E) (rtimes E d (csq E c)) (rtimes E (csq E c) d) e e (rmul_comm (ring (RealField E)) d (csq E c)) (refl e) k)) ;
+
+# The closure of a subspace is a subspace.
+Schema closure_subspace (E : InnerProductSpace) (U : (Subset (vectors E))) (s : (SubspaceOf E U))
+    : (SubspaceOf E (Closure E U)) :=
+  (pair (z. (And (d : (ClosedSub (vectors E) (Closure E U))) * (Forall (c : (el (Cx E))) -> (Forall (x : (Vector E)) -> (Forall (p : ((Closure E U) x)) -> ((Closure E U) (smul E c x)))))))
+    (((closure_contains E U) (gzero (vectors E))) (fst s))
+    (pair (d. (Forall (c : (el (Cx E))) -> (Forall (x : (Vector E)) -> (Forall (p : ((Closure E U) x)) -> ((Closure E U) (smul E c x))))))
+      (closure_difference E U (fst (snd s)))
+      (fn (c : (el (Cx E))) => (fn (x : (Vector E)) => (fn (a : ((Closure E U) x)) => (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (d. r. (exists_elim (y. b. (exists_intro (y'. (PointNear E U (smul E c x) e y')) (smul E c y) (both (U (smul E c y)) (le E (dsq E (smul E c y) (smul E c x)) e) ((((snd (snd s)) c) y) (fst b)) (multiple_near E c x y d e (snd b) (snd (snd r)))))) ((a d) (fst r)))) (small_factor (RealField E) (csq E c) e (snd ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) c)) p))))))))) ;
+
+# a vector orthogonal to U is orthogonal to the closure of U
+Schema perp_closure (E : InnerProductSpace) (U : (Subset (vectors E)))
+    : (Included (vectors E) (PerpOf E U) (PerpOf E (Closure E U))) :=
+  (fn (x : (Vector E)) => (fn (p : ((PerpOf E U) x)) => (fn (v : (Vector E)) => (fn (c : ((Closure E U) v)) => (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) v x
+    (((((closure_least E U (PerpOf E (Singleton (vectors E) x)) (perp_closed E (Singleton (vectors E) x)) (in_singleton_perp (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) U x p)) v) c) x) (refl x))))))) ;
+
+# Corollary 7.2.11: the closure of a subspace U is (U^perp)^perp.
+Schema closure_double_perp (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (U : (Subset (vectors E))) (s : (SubspaceOf E U))
+    : (SameSet (vectors E) (Closure E U) (PerpOf E (PerpOf E U))) :=
+  (pair (i. (Included (vectors E) (PerpOf E (PerpOf E U)) (Closure E U))) (closure_least E U (PerpOf E (PerpOf E U)) (perp_closed E (PerpOf E U)) (perp_double (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) U))
+    (fn (x : (Vector E)) => (fn (p : ((PerpOf E (PerpOf E U)) x)) => (((fst (closed_double_perp E h em (Closure E U) (closure_closed E U) (closure_subspace E U s))) x) (((perp_antitone (vectors E) (Cx E) (form_of E) (PerpOf E (Closure E U)) (PerpOf E U) (perp_antitone (vectors E) (Cx E) (form_of E) U (Closure E U) (closure_contains E U))) x) p))))) ;
+
+# If U is dense and x is orthogonal to U, then x = 0; this needs no completeness.
+Schema dense_perp_zero (E : InnerProductSpace) (U : (Subset (vectors E))) (d : (Forall (x : (Vector E)) -> ((Closure E U) x))) (x : (Vector E)) (p : ((PerpOf E U) x))
+    : (Id (Vector E) x (gzero (vectors E))) :=
+  (((snd (snd (snd (snd (snd (fst (space_laws E))))))) x) (((((perp_closure E U) x) p) x) (d x))) ;
+
+# ---- Corollary 7.2.9: the orthogonal projection onto M ----
+# P x is the part of x in M
+abbrevFm GivesParts (E : InnerProductSpace) (M : (Subset (vectors E))) (P : (Operator E)) := (Splits (vectors E) (Cx E) (form_of E) M P) ;
+abbrevFm IsLinear (E : InnerProductSpace) (P : (Operator E)) := (LinearOperator (vectors E) (Cx E) (scale_of E) P) ;
+# P is linear and an orthogonal projection (Definition 7.2.8) with range M and kernel M^perp
+abbrevFm ProjectionOnto (E : InnerProductSpace) (M : (Subset (vectors E))) (P : (Operator E)) :=
+  (Both (GivesParts E M P) (Both (IsLinear E P) (OrthogonalProjection E P))) ;
+
+Schema parts_give_projection (E : InnerProductSpace) (M : (Subset (vectors E))) (s : (SubspaceOf E M)) (P : (Operator E)) (a : (GivesParts E M P))
+    : (ProjectionOnto E M P) :=
+  (both (GivesParts E M P) (Both (IsLinear E P) (OrthogonalProjection E P)) a 
+    (both (IsLinear E P) (OrthogonalProjection E P) 
+      (pair (a. (Homogeneous (vectors E) (Cx E) (scale_of E) P)) (split_additive (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M s P a) (split_homogeneous (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (fn (c : (el (Cx E))) => (fn (x : (Vector E)) => (fn (y : (Vector E)) => (scale_sum_of_vectors E c x y)))) (form_of E) (fst (space_laws E)) M s P a)) 
+      (pair (a. (And (i : (Idempotent (vectors E) P)) * (RangeOrthogonalToKernel E P))) (split_additive (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M s P a)
+        (pair (i. (RangeOrthogonalToKernel E P)) (fn (x : (Vector E)) => (split_idempotent (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M s P a x))
+          (fn (x : (Vector E)) => (fn (w : (Vector E)) => (fn (e : (Id (Vector E) (P w) (gzero (vectors E)))) => (split_orthogonal (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M s P a x w e)))))))) ;
+
+# Corollary 7.2.9, the existence
+Schema orthogonal_projection_exists (E : InnerProductSpace) (h : (HilbertSpace E)) (em : ExcludedMiddle) (uc : (UniqueChoice (Vector E) (Vector E))) (M : (Subset (vectors E))) (cl : (ClosedSet E M)) (s : (SubspaceOf E M))
+    : (Exists (P : (Operator E)) * (ProjectionOnto E M P)) :=
+  (exists_elim (P. a. (exists_intro (P. (ProjectionOnto E M P)) P (parts_give_projection E M s P a))) 
+    ((uc (fn (x : (Vector E)) => (fn (u : (Vector E)) => (PartIn E M x u)))) (fn (x : (Vector E)) => (orthogonal_decomposition E h em M cl s x)))) ;
+
+# I - P
+abbrevTerm Rest (E : InnerProductSpace) (P : (Operator E)) : (Operator E) := (fn (x : (Vector E)) => (vsub E x (P x))) ;
+# |P| = 1: the squares do not grow, and |P x| = |x| for some x that is not 0
+abbrevFm KeepsSquare (E : InnerProductSpace) (P : (Operator E)) (x : (Vector E)) :=
+  (Both (Not (Id (Vector E) x (gzero (vectors E)))) (Id (el (Rx E)) (nsq E (P x)) (nsq E x))) ;
+abbrevFm NormOne (E : InnerProductSpace) (P : (Operator E)) :=
+  (Both (Forall (x : (Vector E)) -> (le E (nsq E (P x)) (nsq E x))) (Exists (x : (Vector E)) * (KeepsSquare E P x))) ;
+
+# I - P gives the parts in M^perp; so it is the orthogonal projection onto M^perp.
+Schema rest_gives_parts (E : InnerProductSpace) (M : (Subset (vectors E))) (P : (Operator E)) (a : (GivesParts E M P))
+    : (GivesParts E (PerpOf E M) (Rest E P)) :=
+  (fn (x : (Vector E)) => (both ((PerpOf E M) (vsub E x (P x))) ((PerpOf E (PerpOf E M)) (vsub E x (vsub E x (P x)))) (snd (a x)) 
+    (transport (Vector E) (z. ((PerpOf E (PerpOf E M)) z)) (P x) (vsub E x (vsub E x (P x))) (eq_sym (el (vectors E)) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) (P x))))) (P x) (eq_trans (el (vectors E)) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) (P x))))) (gadd (vectors E) x (gadd (vectors E) (P x) (gneg (vectors E) x))) (P x) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) x h')) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) (P x)))) (gadd (vectors E) (P x) (gneg (vectors E) x)) (eq_trans (el (vectors E)) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) (P x)))) (gneg (vectors E) (gadd (vectors E) (gneg (vectors E) (P x)) x)) (gadd (vectors E) (P x) (gneg (vectors E) x)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gneg (vectors E) h')) (gadd (vectors E) x (gneg (vectors E) (P x))) (gadd (vectors E) (gneg (vectors E) (P x)) x) (gcomm (vectors E) x (gneg (vectors E) (P x)))) (eq_trans (el (vectors E)) (gneg (vectors E) (gadd (vectors E) (gneg (vectors E) (P x)) x)) (gadd (vectors E) (gneg (vectors E) (gneg (vectors E) (P x))) (gneg (vectors E) x)) (gadd (vectors E) (P x) (gneg (vectors E) x)) (group_neg_add (vectors E) (gneg (vectors E) (P x)) x) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) h' (gneg (vectors E) x))) (gneg (vectors E) (gneg (vectors E) (P x))) (P x) (group_neg_neg (vectors E) (P x)))))) (eq_trans (el (vectors E)) (gadd (vectors E) x (gadd (vectors E) (P x) (gneg (vectors E) x))) (gadd (vectors E) (P x) (gzero (vectors E))) (P x) (eq_trans (el (vectors E)) (gadd (vectors E) x (gadd (vectors E) (P x) (gneg (vectors E) x))) (gadd (vectors E) (P x) (gadd (vectors E) x (gneg (vectors E) x))) (gadd (vectors E) (P x) (gzero (vectors E))) (group_left_comm (vectors E) x (P x) (gneg (vectors E) x)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (P x) h')) (gadd (vectors E) x (gneg (vectors E) x)) (gzero (vectors E)) (group_neg_right (vectors E) x))) (group_zero_right (vectors E) (P x))))) (((perp_double (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M) (P x)) (fst (a x)))))) ;
+
+# |P| = 1 if M has an element y that is not 0
+Schema projection_norm (E : InnerProductSpace) (M : (Subset (vectors E))) (s : (SubspaceOf E M)) (P : (Operator E)) (a : (GivesParts E M P)) (y : (Vector E)) (m : (M y)) (n : (Not (Id (Vector E) y (gzero (vectors E)))))
+    : (NormOne E P) :=
+  (both (Forall (x : (Vector E)) -> (le E (nsq E (P x)) (nsq E x))) (Exists (x : (Vector E)) * (KeepsSquare E P x)) 
+    (fn (x : (Vector E)) => (projection_contracts E P (snd (snd (parts_give_projection E M s P a))) x)) 
+    (exists_intro (x. (KeepsSquare E P x)) y (both (Not (Id (Vector E) y (gzero (vectors E)))) (Id (el (Rx E)) (nsq E (P y)) (nsq E y)) n (eq_map (Vector E) (el (Rx E)) (u. (nsq E u)) (P y) y (split_fixes (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M s P a y m))))) ;
+
+# |I - P| = 1 if some x is not in M
+Schema rest_norm (E : InnerProductSpace) (M : (Subset (vectors E))) (P : (Operator E)) (a : (GivesParts E M P)) (x : (Vector E)) (n : (Not (M x)))
+    : (NormOne E (Rest E P)) :=
+  (projection_norm E (PerpOf E M) (perp_subspace (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M) (Rest E P) (rest_gives_parts E M P a) (vsub E x (P x)) (snd (a x))
+    (fn (e : (Id (Vector E) (vsub E x (P x)) (gzero (vectors E)))) => (n (transport (Vector E) (z. (M z)) (P x) x (eq_sym (Vector E) x (P x) (group_sub_zero (vectors E) x (P x) e)) (fst (a x)))))) ;
