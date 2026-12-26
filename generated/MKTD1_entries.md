@@ -297,26 +297,20 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 
 ### 2.07 `def_at_most_one_binder` — Quantifier “unique” (Definition Schema)
 
-- **Identifier:** `def_at_most_one_binder` (entry `2.07`, kind: `Definition Schema`, status: `Postulated (Unchecked Pedestal Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)∀(v:Variable)∀(w:Variable)(((¬Fm.IFV(v,‹⦃w⦄=⦃w⦄›))∧((¬Fm.IFV(v,𝛗))∧¬Fm.IFV(w,𝛗)))⟶((!(z:Class)⟦𝛗⟧)⟷(∀(⦃v⦄:Class)∀(⦃w⦄:Class)((⟦𝛗⟧⦇⦃v⦄/z⦈∧⟦𝛗⟧⦇⦃w⦄/z⦈)⟶(⦃v⦄=⦃w⦄))))))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])∀([v@Variable]:[Variable@Type])∀([w@Variable]:[Variable@Type])(((¬Fm.IFV([v@Variable.Expression],‹[⦃[w@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]›))∧((¬Fm.IFV([v@Variable.Expression],[𝛗@Fm.Expression]))∧¬Fm.IFV([w@Variable.Expression],[𝛗@Fm.Expression])))⟶((!([z@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷(∀([⦃[v@Variable.Expression]⦄@Variable]:[Class@Type])∀([⦃[w@Variable.Expression]⦄@Variable]:[Class@Type])((⟦[𝛗@Fm.Expression]⟧⦇[⦃[v@Variable.Expression]⦄@Class.Expression]/z⦈∧⟦[𝛗@Fm.Expression]⟧⦇[⦃[w@Variable.Expression]⦄@Class.Expression]/z⦈)⟶([⦃[v@Variable.Expression]⦄@Class.Expression]=[⦃[w@Variable.Expression]⦄@Class.Expression]))))))`
-- **Proof Term:** `PPedestalDef_prf ("def_at_most_one_binder")  (1 pedestal proof node)`
-- **Axioms Used:** `(none)`
-- **Definitions Used:** `(none); unchecked postulates: def_at_most_one_binder (this entry)`
-- **Pedestal Prf Nodes:** `1`
-- **Pedestal Note:** Reflective schema (an unchecked postulate) for the at-most-one binder (!(z:Class)φ). The names v, w are metavariables with the side conditions that they are different names (¬Fm.IFV(v, ‹w = w›)) and that neither occurs free in φ (¬Fm.IFV(v, φ), ¬Fm.IFV(w, φ)); the explicit substitution φ⦇v/z⦈ avoids capture, so no FFI condition is needed.
+- **Identifier:** `def_at_most_one_binder` (entry `2.07`, kind: `Definition Schema`, status: `Definition Schema (Pedestal Rule Without Premises)`)
+- **Formula (Unicode):** `((!(x:Class)P)⟷(∀(x:Class)∀(y:Class)((P∧P⦇y/x⦈)⟶(x=y))))`
+- **Schema of Types (Unicode):** `((!([x@Variable]:[Class@Type])[P@Fm])⟷(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([P@Fm]∧[P@Fm]⦇[y@Class.Expression]/x⦈)⟶([x@Class.Expression]=[y@Class.Expression]))))`
+- **Proof Term:** `schema (pedestal rule without premises); pedestal proof node: PBinderDef_prf`
+- **Pedestal Note:** The binder definition def_at_most_one of the binder symbol AtMostOne, used through the pedestal rule BinderDef (PBinderDef_prf) for any object-level body φ. P stands for the body. The two bound variables may have any two different names.
 - **Standalone Certificate:** [proofs/def_at_most_one_binder.html](../MKTD1/definitions/def_at_most_one_binder.html)
 
 ### 2.08 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition Schema)
 
-- **Identifier:** `def_exists_unique_binder` (entry `2.08`, kind: `Definition Schema`, status: `Postulated (Unchecked Pedestal Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝛗:Fm)(𝒯,[]⊢‹(∃!(x:Class)⟦𝛗⟧)⟷((∃(x:Class)⟦𝛗⟧)∧!(x:Class)⟦𝛗⟧)›))`
-- **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(𝒯,[]⊢‹(∃!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)⟷((∃([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)∧!([x@Variable]:[Class@Type])⟦[𝛗@Fm.Expression]⟧)›))`
-- **Proof Term:** `PPedestalDef_prf ("def_exists_unique_binder")  (1 pedestal proof node)`
-- **Axioms Used:** `(none)`
-- **Definitions Used:** `(none); unchecked postulates: def_exists_unique_binder (this entry)`
-- **Pedestal Prf Nodes:** `1`
-- **Pedestal Note:** Pedestal-verified exists-unique binder definition (thm_4_05_exists_unique_binder : Thm, checked by Thm.checkPipeline and Thm.slow_check).
+- **Identifier:** `def_exists_unique_binder` (entry `2.08`, kind: `Definition Schema`, status: `Definition Schema (Pedestal Rule Without Premises)`)
+- **Formula (Unicode):** `((∃!(x:Class)P)⟷((∃(x:Class)P)∧!(x:Class)P))`
+- **Schema of Types (Unicode):** `((∃!([x@Variable]:[Class@Type])[P@Fm])⟷((∃([x@Variable]:[Class@Type])[P@Fm])∧!([x@Variable]:[Class@Type])[P@Fm]))`
+- **Proof Term:** `schema (pedestal rule without premises); pedestal proof node: PBinderDef_prf`
+- **Pedestal Note:** The binder definition def_exists_unique of the binder symbol ExistsUnique, used through the pedestal rule BinderDef (PBinderDef_prf) for any object-level body φ. P stands for the body.
 - **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
 
 ## 3. Set/Class-Theoretic Foundations (3.01-3.611) (3.01-3.611)
