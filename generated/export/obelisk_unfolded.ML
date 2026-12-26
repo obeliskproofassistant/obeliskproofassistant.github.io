@@ -1,6 +1,6 @@
 (**
  * AUTO-GENERATED FILE -- DO NOT EDIT BY HAND.
- * Source: set_theory_prover/program/site/export_certificates_and_bundles.ML (unfolding the kernel/prover modules in set_theory_prover/program/)
+ * Source: set_theory_prover/program/site/export_certificates_and_bundles.ML (unfolding the pedestal/prover modules in set_theory_prover/program/)
  * Generator: Poly/ML batch exporter (set_theory_prover/program/site/export_certificates_and_bundles.ML)
  * Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use site/export_certificates_and_bundles.ML </dev/null
  *
@@ -198,16 +198,16 @@ val nameMKTDS = "MKTDS";  (* Morse-Kelley + Tarski with schemes of axioms and th
 val nameMKTD1 = "MKTD1";  (* Morse-Kelley + Tarski + Dunaev, sequent calculus with reflection *)
 val nameMKTD2 = "MKTD2";  (* strict dependent types: every type a predicate on classes *)
 val nameMKTD3 = "MKTD3";  (* liberal dependent types: large hierarchy LargeType i, Class -> Class *)
-val nameZFCT = "ZFCT";  (* the set theory ZFC + Tarski; a theory without a kernel of its own (program/obt/zfct.obt) *)
-val nameROCQ = "ROCQ";  (* the type theory of the proof assistant Rocq; no kernel here (program/obt/rocq.obt) *)
-val nameLEAN3 = "LEAN3";  (* the type theory of the proof assistant Lean 3; no kernel here (program/obt/lean3.obt) *)
-val nameLEAN4 = "LEAN4";  (* the type theory of the proof assistant Lean 4; no kernel here (program/obt/lean4.obt) *)
-val nameHOTT = "HoTT";  (* homotopy type theory, as in the HoTT book; no kernel here (program/obt/hott.obt) *)
-val nameANTT = "AnTT";  (* the type theory of Anthropic's proof assistant AnTT; no kernel here (program/obt/antt.obt) *)
-val nameHIOBTT = "HiObTT";  (* higher observational type theory; no kernel here (program/obt/hiobtt.obt) *)
-val nameCUAGDA = "CuAgda";  (* the cubical type theory of Cubical Agda; no kernel here (program/obt/cuagda.obt) *)
-val nameISABELLE = "ISABELLE";  (* the logic of the proof assistant Isabelle, Pure with HOL; no kernel here (program/obt/isabelle.obt) *)
-val nameMETAMATH = "Metamath";  (* the language Metamath with the axioms of set.mm; no kernel here (program/obt/metamath.obt) *)
+val nameZFCT = "ZFCT";  (* the set theory ZFC + Tarski; a theory without a pedestal of its own (program/obt/zfct.obt) *)
+val nameROCQ = "ROCQ";  (* the type theory of the proof assistant Rocq; no pedestal here (program/obt/rocq.obt) *)
+val nameLEAN3 = "LEAN3";  (* the type theory of the proof assistant Lean 3; no pedestal here (program/obt/lean3.obt) *)
+val nameLEAN4 = "LEAN4";  (* the type theory of the proof assistant Lean 4; no pedestal here (program/obt/lean4.obt) *)
+val nameHOTT = "HoTT";  (* homotopy type theory, as in the HoTT book; no pedestal here (program/obt/hott.obt) *)
+val nameANTT = "AnTT";  (* the type theory of Anthropic's proof assistant AnTT; no pedestal here (program/obt/antt.obt) *)
+val nameHIOBTT = "HiObTT";  (* higher observational type theory; no pedestal here (program/obt/hiobtt.obt) *)
+val nameCUAGDA = "CuAgda";  (* the cubical type theory of Cubical Agda; no pedestal here (program/obt/cuagda.obt) *)
+val nameISABELLE = "ISABELLE";  (* the logic of the proof assistant Isabelle, Pure with HOL; no pedestal here (program/obt/isabelle.obt) *)
+val nameMETAMATH = "Metamath";  (* the language Metamath with the axioms of set.mm; no pedestal here (program/obt/metamath.obt) *)
 
 (*** END MODULE: shared/libs/system_names.ML ***)
 
@@ -541,9 +541,9 @@ fun htCompactSymTips (page : string) : string =
 
 (*** END MODULE: shared/html/htmltags.ML ***)
 
-(*** BEGIN MODULE: mktd3/kernel/dependent_syntax.ML ***)
+(*** BEGIN MODULE: mktd3/pedestal/dependent_syntax.ML ***)
 (**
-  set_theory_prover/program/mktd3/kernel/dependent_syntax.ML
+  set_theory_prover/program/mktd3/pedestal/dependent_syntax.ML
   Abstract Syntax Tree for the Obelisk Dependent Functional Language.
 
   A functional programming language with Standard ML concrete syntax,
@@ -717,7 +717,7 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/kernel/dependent_syntax.ML ***)
+(*** END MODULE: mktd3/pedestal/dependent_syntax.ML ***)
 
 (*** BEGIN MODULE: mktd3/odl/dependent_lexer.ML ***)
 (**
@@ -1267,10 +1267,10 @@ end;
 
 (*** END MODULE: mktd3/odl/dependent_parser.ML ***)
 
-(*** BEGIN MODULE: mktd3/kernel/dependent_substitution.ML ***)
+(*** BEGIN MODULE: mktd3/pedestal/dependent_substitution.ML ***)
 (**
-  set_theory_prover/program/mktd3/kernel/dependent_substitution.ML
-  Variables of MKTD3 kernel terms: free variables, fresh names, substitution, alpha-equivalence.
+  set_theory_prover/program/mktd3/pedestal/dependent_substitution.ML
+  Variables of MKTD3 pedestal terms: free variables, fresh names, substitution, alpha-equivalence.
 
   1. Capture-avoiding substitution: detects variable capture and renames the binder to a fresh name.
   2. Alpha-equivalence compares bound variables through the list of pairs of binders above them.
@@ -1543,12 +1543,12 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/kernel/dependent_substitution.ML ***)
+(*** END MODULE: mktd3/pedestal/dependent_substitution.ML ***)
 
-(*** BEGIN MODULE: mktd3/kernel/dependent_reduction.ML ***)
+(*** BEGIN MODULE: mktd3/pedestal/dependent_reduction.ML ***)
 (**
-  set_theory_prover/program/mktd3/kernel/dependent_reduction.ML
-  Computation of MKTD3 kernel terms: one step of a recursor or projection, evaluation, normalization.
+  set_theory_prover/program/mktd3/pedestal/dependent_reduction.ML
+  Computation of MKTD3 pedestal terms: one step of a recursor or projection, evaluation, normalization.
   Loaded after dependent_substitution.ML. Definitions are not unfolded here (dependent_definitions.ML).
 
   Every evaluation has a bound on its steps and stops with the exception EvalFuelExhausted (M5), so it
@@ -1900,11 +1900,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/kernel/dependent_reduction.ML ***)
+(*** END MODULE: mktd3/pedestal/dependent_reduction.ML ***)
 
-(*** BEGIN MODULE: mktd3/kernel/dependent_definitions.ML ***)
+(*** BEGIN MODULE: mktd3/pedestal/dependent_definitions.ML ***)
 (**
-  set_theory_prover/program/mktd3/kernel/dependent_definitions.ML
+  set_theory_prover/program/mktd3/pedestal/dependent_definitions.ML
   The registered definitions of MKTD3 (definitionTable), the guard on membership definitions, and unfolding.
   Loaded after dependent_reduction.ML.
 **)
@@ -2237,7 +2237,7 @@ struct
     (* [WHY] The other symbols are defined in the theory files (decision mktd3/definitions). Set, Or and DOPair stay, with the
        symbols that DOPair is built from: membershipGuardViolation and DefPairMember know them by name, and a file
        that defined Set or the pair differently could define an inconsistent class that passes the guard. *)
-    val kernelDefinitions : Definition list = [
+    val pedestalDefinitions : Definition list = [
       DefOperator ("set1", 0, set1Body),
       DefOperator ("set2", 0, set2Body),
       DefOperator ("TaggedElement", 2, taggedElementBody (v 1) (v 2)),
@@ -2265,10 +2265,10 @@ struct
 
   (* The definitions conversion unfolds: those above, then the ones added while theory files are read.
      [WHY] (#8485, decision mktd3/definitions) appendDefinition checks nothing, because the type checker is loaded after
-     this file: only DependentTypeChecker.define calls it (step 4ab6 of tools/verify_kernels.sh). A definition is never
+     this file: only DependentTypeChecker.define calls it (step 4ab6 of tools/verify_pedestals.sh). A definition is never
      changed or removed, so a conversion that held keeps holding. *)
   local
-    val table : Definition list ref = ref kernelDefinitions
+    val table : Definition list ref = ref pedestalDefinitions
   in
     fun definitionTable () : Definition list = !table
     fun appendDefinition (d: Definition) : unit = table := !table @ [d]
@@ -2403,7 +2403,7 @@ struct
   fun instantiate (body: Term) (binds: (string * Term) list) : Term =
     let
       (* [WHY] Sequential substitution rewrote earlier arguments containing a
-         later placeholder: Subset (Var "%2") B became Subset B B. Kernel terms
+         later placeholder: Subset (Var "%2") B became Subset B B. Pedestal terms
          may use any string as a variable name. Rename template parameters to
          fresh temporary variables first, then insert the untouched arguments. *)
       val used = freeVars body @ List.map #1 binds @
@@ -2527,12 +2527,12 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/kernel/dependent_definitions.ML ***)
+(*** END MODULE: mktd3/pedestal/dependent_definitions.ML ***)
 
-(*** BEGIN MODULE: mktd3/kernel/dependent_eval.ML ***)
+(*** BEGIN MODULE: mktd3/pedestal/dependent_eval.ML ***)
 (**
-  set_theory_prover/program/mktd3/kernel/dependent_eval.ML
-  Definitional equality of MKTD3 kernel terms (conv), and the structure DependentEval, through which the
+  set_theory_prover/program/mktd3/pedestal/dependent_eval.ML
+  Definitional equality of MKTD3 pedestal terms (conv), and the structure DependentEval, through which the
   type checker and the library use the evaluator: it contains the structures of
     dependent_substitution.ML, dependent_reduction.ML, dependent_definitions.ML,
   which are loaded before this file in this order.
@@ -2640,11 +2640,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/kernel/dependent_eval.ML ***)
+(*** END MODULE: mktd3/pedestal/dependent_eval.ML ***)
 
-(*** BEGIN MODULE: mktd3/kernel/dependent_typechecker.ML ***)
+(*** BEGIN MODULE: mktd3/pedestal/dependent_typechecker.ML ***)
 (**
-  set_theory_prover/program/mktd3/kernel/dependent_typechecker.ML
+  set_theory_prover/program/mktd3/pedestal/dependent_typechecker.ML
   Bidirectional Dependent Type Checker for Obelisk.
 
   FOUNDATIONAL SEMANTICS:
@@ -2681,6 +2681,8 @@ struct
   fun declarationName name =
     if projectionName name then
       raise TypeError ("Reserved projection constant: " ^ name)
+    else if Char.contains name #"%" then
+      raise TypeError ("Reserved for the parameters of definitions: " ^ name)
     else ()
 
   (* The type False: its formation, its one constructor and its eliminator. The computation rule is in
@@ -2731,12 +2733,13 @@ struct
       List.app (only "A definition" o definitionType) (definitionsOf name)
     end
 
-  (* A declaration with a body of its own cannot take the name of a definition: conversion would unfold the name to
-     the body of the definition, not to the declared one. *)
-  fun declaredNew (name, ty) =
-    (declared (name, ty);
-     if List.null (definitionsOf name) then ()
-     else raise TypeError ("The name of a definition is declared: " ^ name))
+  (* A new declaration takes a name that no definition and no entry of ctx has.
+     [WHY] Conversion would unfold the name of a definition to its body. #8563: with two entries of one name, a term
+     checked before the second one changes its meaning, because the last entry gives the type of a constant (lookupConst);
+     two elements of a type became two proofs of one proposition, and proof irrelevance proves False. *)
+  fun declaredNew ctx (name, ty) =
+    if List.null (definitionsOf name) andalso not (List.exists (fn (n, _) => n = name) ctx) then declared (name, ty)
+    else raise TypeError (name ^ ": the name is already used")
   fun projectionSignature ctx = List.app declared ctx
 
   (* Every free variable of a type in ctx and of the terms is the name of an entry of ctx.
@@ -3554,7 +3557,7 @@ struct
     case d of
       ValDecl (name, ty, expr) =>
         let
-          val _ = declaredNew (name, ty)
+          val _ = declaredNew ctx (name, ty)
           val _ = sortOf ctx ty
           val _ = check ctx expr ty
         in
@@ -3566,7 +3569,7 @@ struct
           val _ = declarationName name
           (* Construct dependent Pi type from parameters *)
           val fullTy = List.foldr (fn ((p, pty), acc) => Pi (p, pty, acc)) retTy params
-          val _ = declaredNew (name, fullTy)
+          val _ = declaredNew ctx (name, fullTy)
           val _ = sortOf ctx fullTy
           val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
           val _ = check ctx fullBody fullTy
@@ -3584,7 +3587,7 @@ struct
              ordinary term; building a raw bodyCtx would expose locals as constants. *)
           val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
           val fullTy = infer ctx fullBody
-          val _ = declaredNew (name, fullTy)
+          val _ = declaredNew ctx (name, fullTy)
           fun requireSort [] result =
                 (case eval [] result of Universe _ => () | SmallUniverse _ => () | TProp => ()
                  | _ => raise TypeError "TypeDecl body is not a type")
@@ -3596,9 +3599,16 @@ struct
           (name, fullTy) :: ctx
         end
 
+  (* ctx with one more symbol, a constant, an axiom or a proved theorem: its name is new and its type is a type. *)
+  fun assume (ctx: Context) (name, ty) : Context =
+    (declaredNew ctx (name, ty); ignore (sortOf ctx ty); ctx @ [(name, ty)])
+
   (* One definition in the context ctx: its symbol has a type; with every parameter (and the member) a class,
      or of its listed type, the body has the type of the defined side and no other free variable; and a
-     membership definition is false for a proper-class member (#8193). *)
+     membership definition is false for a proper-class member (#8193).
+     [WHY] #8563: the body is checked as a closed function of its parameters, so they are local variables. As entries of the
+     context they were constants too: Const "%1" had the type of the parameter, unfolding did not replace it, and a
+     later symbol %1 of another type made a proposition equal to Nat, which with proof irrelevance proves False. *)
   fun checkDefinition (ctx: Context) (d: Definition) : unit =
     let
       fun fail m = raise TypeError ("definition " ^ definitionName d ^ ": " ^ m)
@@ -3607,17 +3617,14 @@ struct
       val params = definitionParams d
       val listed = case d of DefMemberTyped (_, tys, _) => TClass :: tys | DefType (_, tys, _) => tys
                            | _ => List.map (fn _ => TClass) params
-      val inner = ListPair.zip (params, listed) @ ctx
+      val result = case d of DefTerm _ => ty | DefClass _ => TClass | DefOperator _ => TClass | _ => TProp
+      fun over former t = List.foldr (fn ((p, pty), acc) => former (p, pty, acc)) t (ListPair.zip (params, listed))
       val _ = if List.null (freeVars ty) then () else fail "a parameter's type depends on another parameter"
       val _ = case List.filter (fn x => not (List.exists (fn p => p = x) params)) (freeVars body) of
                 [] => ()
               | x :: _ => fail ("free variable " ^ x)
       val _ = (ignore (sortOf ctx ty);
-               case d of
-                 DefClass _ => check ctx body TClass
-               | DefTerm _ => check ctx body ty
-               | DefOperator _ => check inner body TClass
-               | _ => (case sortOf inner body of TProp => () | _ => raise TypeError "the body is not a proposition"))
+               check ctx (over Lam body) (over Pi result))
               handle TypeError m => fail m
     in
       case membershipGuardViolation d of NONE => () | SOME reason => raise TypeError reason
@@ -3672,7 +3679,7 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/kernel/dependent_typechecker.ML ***)
+(*** END MODULE: mktd3/pedestal/dependent_typechecker.ML ***)
 
 (*** BEGIN MODULE: mktd3/odl/dependent_computation.ML ***)
 (* Checked inspection of computational normal forms. This reports an observed
@@ -3705,7 +3712,7 @@ struct
       val normalizer = DependentEval.makeNormalizer tick []
       val value = normalizer term
       val ty' = normalizer ty
-      (* A second kernel check is a useful implementation guard, not a general
+      (* A second pedestal check is a useful implementation guard, not a general
          subject-reduction theorem. Verification has its own conversion budget. *)
       val _ = DependentTypeChecker.check ctx value ty
       fun numeral (NatLit n) = n >= 0
@@ -5578,7 +5585,7 @@ end;
   whose type is the mathematical statement.
 **)
 
-(* [WHY] Requires the files of mktd3/kernel/ to be
+(* [WHY] Requires the files of mktd3/pedestal/ to be
    loaded first (all loaders do).  Loading them again here created a second, incompatible
    DependentSyntax.Term, so demo statements could not be checked in the library context. *)
 
@@ -5867,7 +5874,7 @@ struct
 
   (* Every demonstration statement must be a proposition in the given base context
      (VerifiedTheorems.globalTheoremContext) extended by demoContext.  Returns the names of
-     statements that are not; checked by tools/verify_kernels.sh step 3. *)
+     statements that are not; checked by tools/verify_pedestals.sh step 3. *)
   fun illTypedStatements (base : (string * Term) list) : string list =
     let val ctx = base @ demoContext
     in List.mapPartial
@@ -6231,7 +6238,7 @@ end;
 (*** BEGIN MODULE: mktd3/library/library_base.ML ***)
 (**
   set_theory_prover/program/mktd3/library/library_base.ML
-  The SML part of the MKTD3 library: term constructors, the types of the kernel's symbols, the record type,
+  The SML part of the MKTD3 library: term constructors, the types of the pedestal's symbols, the record type,
   and the searches that build proof terms (by classEquation N, by routine N in the .mktd3 files). The
   axioms, the definitions and the records are in program/mktd3/theories/*.mktd3.
 **)
@@ -6354,7 +6361,7 @@ struct
     | NONE => raise Fail ("Unknown derived equality lemma: " ^ name)
 
   (* Typing context establishing foundational constants and axiomatic witnesses *)
-  (* [WHY] (operator, 2026-12-20) Every symbol is defined before it is used, in the kernel's
+  (* [WHY] (operator, 2026-12-20) Every symbol is defined before it is used, in the pedestal's
      definitionTable, by a definition of a .mktd3 file or by a definitional record of the library, except the symbols listed here,
      each with the reason it has no definition. The outline shows the reason beside the symbol and
      refuses a symbol that is neither defined nor listed (dependent_html_common.ML,
@@ -6390,7 +6397,7 @@ struct
   ] @
   (* the defined data constants (DefTerm, #8226) are declared with their types; their bodies are
      checked against these types at load time *)
-  List.mapPartial (fn DependentEval.DefTerm (c, ty, _) => SOME (c, ty) | _ => NONE) DependentEval.kernelDefinitions
+  List.mapPartial (fn DependentEval.DefTerm (c, ty, _) => SOME (c, ty) | _ => NONE) DependentEval.pedestalDefinitions
 
   (* Structure of a Theorem with Statement and Proof Program *)
   type TheoremRecord = {
@@ -6655,7 +6662,7 @@ end;
   theory_reader.ML.dev.md. Checked against the printer for every record by
   check_theory_roundtrip.ML (tools/mktd3_theory_export.sh --check).
 
-  [WHY] The reader is untrusted: it only builds terms, and the kernel checks them as it checks the
+  [WHY] The reader is untrusted: it only builds terms, and the pedestal checks them as it checks the
   SML records. It inverts termToString exactly, so it has no notation of its own.
   [WHY] termToString prints a variable and a constant the same way; a name bound by an enclosing
   Pi, Sigma, fn or let is read as Var, any other name as Const.
@@ -8572,7 +8579,7 @@ struct
       "use \"class_predicates.mktd3\";\n",
       "# The algebra of classes: union, intersection, complement, difference, power, big union and big\n",
       "# intersection. Equations are proved by extensionality; the searches classEquation and routine\n",
-      "# return a proof term, which the kernel checks like any other.\n",
+      "# return a proof term, which the pedestal checks like any other.\n",
       "\n",
       "section \"The algebra of classes\";\n",
       "\n",
@@ -13956,8 +13963,8 @@ struct
     ("prelude.mktd3", String.concat [
       "theory MKTD3;\n",
       "# Notations and proof abbreviations shared by the .mktd3 files of the MKTD3 library. Each one is\n",
-      "# replaced by its body before the kernel checks anything (kernel_term_reader.ML.dev.md); the types of\n",
-      "# the parameters are read for the reader of the file, and the kernel checks every expansion.\n",
+      "# replaced by its body before the pedestal checks anything (pedestal_term_reader.ML.dev.md); the types of\n",
+      "# the parameters are read for the reader of the file, and the pedestal checks every expansion.\n",
       "\n",
       "# Logic: implication and conjunction are function and pair types; Exists is impredicative.\n",
       "abbrevFm Impl (A B : Prop) := Pi (_ : A) -> B;\n",
@@ -13966,7 +13973,7 @@ struct
       "abbrevFm Exists (S : LargeType 0) (P : (Pi (_ : S) -> Prop)) :=\n",
       "  Pi (C : Prop) -> (Pi (_ : (Pi (x : S) -> (Pi (_ : (P x)) -> C))) -> C);\n",
       "\n",
-      "# A definition read in both directions: a proof of L <-> L, which the kernel accepts as a proof of\n",
+      "# A definition read in both directions: a proof of L <-> L, which the pedestal accepts as a proof of\n",
       "# L <-> R when R is L by definition.\n",
       "abbrevPrf def_iff (L : Prop) : (Iff L L) := ((fn (h : L) => h), (fn (h : L) => h));\n",
       "\n",
@@ -15965,6 +15972,23 @@ struct
       "  (isSet EmptySet)\n",
       "  := (axm_heredity EmptySet omega ((thm_emptyset_is_subclass omega), axm_omega_set));\n",
       "\n",
+      "# Equivalent propositions P and Q become equal with (isSet EmptySet) in front: the classes {z | P} and {z | Q} are equal,\n",
+      "# so EmptySet is in both or in neither, and the rule of Kappa computes that to the two conjunctions.\n",
+      "# [WHY] No rule or postulate makes P and Q themselves equal. texts/numbers/predicates.obt has this statement as a premise.\n",
+      "term theorem thm_padded_propositions_equal :\n",
+      "  (Pi (P Q : Prop) (_ : (Pi (_ : P) -> Q)) (_ : (Pi (_ : Q) -> P)) -> (Id Prop (And (isSet EmptySet) P) (And (isSet EmptySet) Q)))\n",
+      "  := (fn (P Q : Prop) (f : (Pi (_ : P) -> Q)) (g : (Pi (_ : Q) -> P)) =>\n",
+      "       (typed (Id Prop (And (isSet EmptySet) P) (And (isSet EmptySet) Q))\n",
+      "         (eq_subst (fn (C : Class) => (Id Prop (In EmptySet (Kappa (fn (z : Class) => P))) (In EmptySet C)))\n",
+      "           (Kappa (fn (z : Class) => P)) (Kappa (fn (z : Class) => Q))\n",
+      "           (axm_extensionality (Kappa (fn (z : Class) => P)) (Kappa (fn (z : Class) => Q))\n",
+      "             (fn (z : Class) =>\n",
+      "               ((fn (h : (In z (Kappa (fn (w : Class) => P)))) =>\n",
+      "                  (typed (In z (Kappa (fn (w : Class) => Q))) ((fst (typed (And (isSet z) P) h)), (f (snd (typed (And (isSet z) P) h)))))),\n",
+      "                 (fn (h : (In z (Kappa (fn (w : Class) => Q)))) =>\n",
+      "                   (typed (In z (Kappa (fn (w : Class) => P))) ((fst (typed (And (isSet z) Q) h)), (g (snd (typed (And (isSet z) Q) h)))))))))\n",
+      "           (refl (In EmptySet (Kappa (fn (z : Class) => P)))))));\n",
+      "\n",
       "definition isOrdClass (A : Class) : Prop := (And (isTransClass A) (Pi (B : Class) (_ : (In B A)) -> (isTransClass B)));\n",
       "\n",
       "term theorem def_ord :\n",
@@ -16882,9 +16906,9 @@ end;
 
 (*** END MODULE: mktd3/theories/theory_source.ML ***)
 
-(*** BEGIN MODULE: mktd3/theories/kernel_term_reader.ML ***)
+(*** BEGIN MODULE: mktd3/theories/pedestal_term_reader.ML ***)
 (**
-  set_theory_prover/program/mktd3/theories/kernel_term_reader.ML
+  set_theory_prover/program/mktd3/theories/pedestal_term_reader.ML
   PLAN 11 step 4 (#8422): the term layer of .mktd3 files of the theory MKTD3. Declarations:
       theory MKTD3;   (theory MKTD2; in a .mktd2 file: the extension names the theory)
       use "file.mktd3";
@@ -16900,7 +16924,7 @@ end;
       term theorem NAME : TERM by TACTIC DEPTH;
   TERM is the concrete syntax of DependentSyntax.Term read by TheoryReader, with its abbreviations
   and the ascription (typed T e), which is let val asT : T = e in asT end.
-  Comments: # to the end of the line, and (* ... *). Invariants: kernel_term_reader.ML.dev.md.
+  Comments: # to the end of the line, and (* ... *). Invariants: pedestal_term_reader.ML.dev.md.
 
   [WHY] Not trusted: it reads text and runs searches; every statement and proof it returns is
   checked by DependentTypeChecker before it counts (checkEntries).
@@ -16908,7 +16932,7 @@ end;
   (LibraryBase.routine, LibraryBase.classEquation).
 **)
 
-structure KernelTermReader =
+structure PedestalTermReader =
 struct
   open DependentSyntax
 
@@ -17338,19 +17362,15 @@ struct
       (* [WHY] A definition is checked and added while the file is read: the searches of 'by TACTIC' run during
          reading and may need it. The context holds the names before it, with their types. *)
       val context = ref LibraryBase.globalTheoremContext
-      fun notDefined p n =
-        if List.exists (fn d => DependentEval.definitionHead d = n) (DependentEval.definitionTable ())
-        then fail p (n ^ ": the name is already used by a definition") else ()
       (* a constant or an axiom: a new name with its type; which ones the library may have is checked in verified_theorems.ML *)
       fun declare p rest =
         let
           val (n, t) = nameAndRest p rest
           val ty = expand p (!abbrevs) (readTermTokens p n (tokens p n t))
         in
-          notDefined p n;
-          if List.exists (fn (m, _) => m = n) (!context) then fail p (n ^ ": the name is already used") else ();
-          ignore (DependentTypeChecker.sortOf (!context) ty) handle DependentTypeChecker.TypeError m => fail p (n ^ ": " ^ m);
-          context := !context @ [(n, ty)]; (n, ty)
+          context := DependentTypeChecker.assume (!context) (n, ty)
+                     handle DependentTypeChecker.TypeError m => fail p (n ^ ": " ^ m);
+          (n, ty)
         end
       fun define p form text =
         let val (n, d) = readDefinition p (!abbrevs) form text
@@ -17376,7 +17396,9 @@ struct
                          case how of
                              ProofTokens prToks => expand p (!abbrevs) (readTermTokens p (n ^ " (proof)") prToks)
                            | ByTactic (t, depth) => runTactic p n t depth st
-                     in notDefined p n; context := !context @ [(n, st)];
+                     in DependentTypeChecker.declaredNew (!context) (n, st)
+                        handle DependentTypeChecker.TypeError m => fail p m;
+                        context := !context @ [(n, st)];
                         [Theorem { name = n, statement = st, proof = pr, file = p }] end
                  | _ => fail p ("expected 'term theorem', got: term " ^ rest))
           | (w, rest) =>
@@ -17572,18 +17594,20 @@ struct
             go (DependentTypeChecker.define ctx definition
                 handle DependentTypeChecker.TypeError m => raise TermLayerError (file ^ ": " ^ m)) rest acc
         | go ctx (Constant (n, ty) :: rest) acc =
-            (ignore (DependentTypeChecker.sortOf ctx ty)
-             handle DependentTypeChecker.TypeError m => raise TermLayerError ("constant " ^ n ^ ": " ^ m);
-             go (ctx @ [(n, ty)]) rest acc)
+            go (DependentTypeChecker.assume ctx (n, ty)
+                handle DependentTypeChecker.TypeError m => raise TermLayerError ("constant " ^ n ^ ": " ^ m)) rest acc
         | go ctx (Theorem (th as { name, statement, proof, file }) :: rest) acc =
-            (ignore (DependentTypeChecker.sortOf ctx statement);
-             DependentTypeChecker.check ctx proof statement;
-             go (ctx @ [(name, statement)]) rest (th :: acc))
-            handle DependentTypeChecker.TypeError m => raise TermLayerError (file ^ ": " ^ name ^ ": " ^ m)
+            let
+              (* the theorem of an axiom has the axiom itself as its proof: the constant is already in ctx *)
+              val next = (ignore (DependentTypeChecker.sortOf ctx statement);
+                          DependentTypeChecker.check ctx proof statement;
+                          if proof = Const name then ctx else DependentTypeChecker.assume ctx (name, statement))
+                         handle DependentTypeChecker.TypeError m => raise TermLayerError (file ^ ": " ^ name ^ ": " ^ m)
+            in go next rest (th :: acc) end
     in go start entries [] end
 end;
 
-(*** END MODULE: mktd3/theories/kernel_term_reader.ML ***)
+(*** END MODULE: mktd3/theories/pedestal_term_reader.ML ***)
 
 (*** BEGIN MODULE: mktd3/library/verified_theorems.ML ***)
 (**
@@ -17594,7 +17618,7 @@ end;
   FOUNDATIONAL TRUTH SOURCE (MKTD1-system & MKTD3-system Alignment):
     - Primary Mathematical Definitions (MKTD1-theory): program/mktd1/library/foundations.ML (Georgy Dunaev, Jul 28 2026)
     - Sequent Calculus & Inference Rules (MKTD1-system): program/mktd1/main/all.ML (Georgy Dunaev, Mar 13 2026)
-    - Dependent Type Kernel (MKTD3-system): program/mktd3/kernel/
+    - Dependent Type Pedestal (MKTD3-system): program/mktd3/pedestal/
 
   INVARIANT:
     "Every theorem should have at least a mock (or a plan) of proof which your
@@ -17629,20 +17653,20 @@ struct
   open LibraryBase
 
   (* The entries of the library: sections and theorems, in the order of checking. *)
-  val libraryEntries : KernelTermReader.Entry list = KernelTermReader.readEntries TheorySource.library
-  (* the symbols of the kernel, then the symbols and axioms of the library in the order of its files *)
+  val libraryEntries : PedestalTermReader.Entry list = PedestalTermReader.readEntries TheorySource.library
+  (* the symbols of the pedestal, then the symbols and axioms of the library in the order of its files *)
   val globalTheoremContext : Context =
     LibraryBase.globalTheoremContext @
-    List.mapPartial (fn KernelTermReader.Definition { name, definition, ... } => SOME (name, DependentTypeChecker.definitionType definition)
-                      | KernelTermReader.Constant c => SOME c
+    List.mapPartial (fn PedestalTermReader.Definition { name, definition, ... } => SOME (name, DependentTypeChecker.definitionType definition)
+                      | PedestalTermReader.Constant c => SOME c
                       | _ => NONE) libraryEntries
   (* every abbreviation of the library is of the kind it is declared (decision mktd3/no-repetition) *)
-  val _ = KernelTermReader.checkAbbreviations LibraryBase.globalTheoremContext libraryEntries
+  val _ = PedestalTermReader.checkAbbreviations LibraryBase.globalTheoremContext libraryEntries
 
   (* [WHY] A record's number is its position (PLAN 11: positions are generated). *)
   val allTheorems : TheoremRecord list =
     let
-      val theorems = List.mapPartial (fn KernelTermReader.Theorem th => SOME th | _ => NONE) libraryEntries
+      val theorems = List.mapPartial (fn PedestalTermReader.Theorem th => SOME th | _ => NONE) libraryEntries
     in
       ListPair.map (fn ({ name, statement, proof, ... }, i) =>
                       { id = i, name = name, statement = statement, proofProgram = proof })
@@ -17666,7 +17690,7 @@ struct
   (* are either conservative definitions of the language (e.g. Set, Ord,     *)
   (* EmptySet, union, power) or class-theory axioms (mktdAxiomTable).                *)
   (* Keeping them in the index as a single undifferentiated "verified"     *)
-  (* count would overstate the kernel's actual derivations.                  *)
+  (* count would overstate the pedestal's actual derivations.                  *)
   (* ----------------------------------------------------------------------- *)
   datatype ProofKind = Derived | Definitional | Axiomatic
 
@@ -17736,8 +17760,8 @@ struct
 
   val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
 
-  (* [WHY] #8114: every primitive axiom rule of the MKTD1 kernel (a row of Thm.rule_principle in
-     mktd1/kernel/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD3 counterpart: an
+  (* [WHY] #8114: every primitive axiom rule of the MKTD1 pedestal (a row of Thm.rule_principle in
+     mktd1/pedestal/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD3 counterpart: an
      class-theory axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
      checked by tests/test_mktd_axiom_table.py (gate step 5e). *)
   val mktd1AxiomRules : (string * string) list = [
@@ -17990,12 +18014,12 @@ struct
   (* [WHY] A constant or axiom of a theory file is an assumption, whatever its name: it must be a row of one of the
      tables or a primitive symbol, so that no file can assume anything that the reports do not show. *)
   val _ =
-    case List.filter (fn KernelTermReader.Constant (n, _) =>
+    case List.filter (fn PedestalTermReader.Constant (n, _) =>
                              postulateClass n = NONE andalso not (List.exists (fn (m, _) => m = n) primitiveSymbols)
                        | _ => false) libraryEntries of
       [] => ()
     | bad => raise Fail ("The library declares constants that are in no table: " ^
-                         String.concatWith ", " (List.mapPartial (fn KernelTermReader.Constant (n, _) => SOME n | _ => NONE) bad))
+                         String.concatWith ", " (List.mapPartial (fn PedestalTermReader.Constant (n, _) => SOME n | _ => NONE) bad))
 
   val _ =
     case List.filter (fn (n, _, _) => not (List.exists (fn (m, _) => m = n) globalTheoremContext)) mktd3PostulateTable of
@@ -18070,7 +18094,7 @@ struct
         raise Fail ("VerifiedTheorems: ill-formed context entries: " ^
                     String.concatWith "; " (List.map (fn (n, m) => n ^ ": " ^ m) bad))
 
-  (* Mandatory load-time check of the definitions (#8096 step 2, #8193), those of the kernel and those of the library. *)
+  (* Mandatory load-time check of the definitions (#8096 step 2, #8193), those of the pedestal and those of the library. *)
   val _ = List.app (fn d => checkDefinition globalTheoremContext d handle TypeError m => raise Fail m) checkedDefinitions
 
   (* [WHY] M1 (ticket #8133): the definitions are declared constants with
@@ -18138,7 +18162,7 @@ end;
 (*** BEGIN MODULE: mktd2/mktd2_classification.ML ***)
 (**
   set_theory_prover/program/mktd2/mktd2_classification.ML
-  Which records and signature constants of the shared kernel belong to MKTD2
+  Which records and signature constants of the shared pedestal belong to MKTD2
   (docs/reference/rules/mktd2_rules.tex, GitLab #8231). Used by the strict report
   (tools/mktd2_strict_report.ML), by the page references (mktd3_symbol_references.ML: a record of
   MKTD2 has its page under MKTD2/) and by the MKTD2 outline (MKTD2_html_generator.ML).
@@ -18240,7 +18264,7 @@ struct
     | NONE => NONE
 
   fun inMKTD2 name = case membershipOf name of SOME (MKTD3Only _) => false | SOME _ => true | NONE => false
-  (* [WHY] #8233: a kernel declaration without a record (axm_pair_set) is in MKTD2
+  (* [WHY] #8233: a pedestal declaration without a record (axm_pair_set) is in MKTD2
      when its declared type is allowed there; MKTD2 then has its own page for it. *)
   fun declarationInMKTD2 name =
     case membershipOf name of
@@ -18543,7 +18567,7 @@ struct
         | (name, reason) :: _ => raise TypeError ("Peano signature " ^ name ^ ": " ^ reason)
       val _ = List.app (fn (_, statement, proof) => check verificationContext proof statement) theorems
     in
-      print "[PASS] All 11 Dedekind-Peano Arithmetic & Inductive Recursion Theorems Verified in Kernel!\n"
+      print "[PASS] All 11 Dedekind-Peano Arithmetic & Inductive Recursion Theorems Verified in Pedestal!\n"
     end
 
 end;
@@ -20341,12 +20365,12 @@ struct
     let val b = freshVar "b" (freeVarsTerm a)
     in TPi (b, ClassSort, TArrow (TIn (FVar b, a), TIn (CSucc (FVar b), a))) end
 
-  (* [WHY] #8509: the conversion of proof expressions is the one of the MKTD3 kernel, or weaker.
-     The kernel (dependent_definitions.ML and the theory files) defines some classes as terms, which
+  (* [WHY] #8509: the conversion of proof expressions is the one of the MKTD3 pedestal, or weaker.
+     The pedestal (dependent_definitions.ML and the theory files) defines some classes as terms, which
      unfoldTerm unfolds, and the others by their members, which memberFormula lists: such a class
      is no comprehension, and only a membership in it unfolds. The members of {x | phi} are
      reached by EAxCompr alone, because unfolding them does not terminate for Russell's class.
-     tests/sml_slices/slice_ar_mktd3_unfolding.ML compares each unfolding with the kernel. *)
+     tests/sml_slices/slice_ar_mktd3_unfolding.ML compares each unfolding with the pedestal. *)
   fun unfoldTerm (t: Term) : Term =
     case t of
       Const "set1" => unfoldTerm (CSingleton CEmpty)
@@ -20731,7 +20755,7 @@ struct
     )
 
   (* The postulates a proof expression may cite. Each stands for a theorem of the MKTD3 library:
-     proof_expression_to_kernel.ML gives its proof and checks it when it is loaded. *)
+     proof_expression_to_pedestal.ML gives its proof and checks it when it is loaded. *)
   val initialNBGContext : Context = [
     ("axm_extensionality", axExtensionality),
     ("pst_foundation", axFoundation),
@@ -21090,7 +21114,7 @@ struct
                                 typeToString actualTy ^ "\n  To:   " ^ typeToString targetTy)
         end
 
-    (* Kernel-Checked NBG Comprehension Axiom Schema:                          *)
+    (* Pedestal-Checked NBG Comprehension Axiom Schema:                          *)
     (*   z in { x | phi(x) } <-> (isSet(z) /\ phi[x := z])                       *)
     | EAxCompr (x, phi, z) =>
         let
@@ -28310,7 +28334,7 @@ struct
   fun checkDefinable (name: string) : unit =
     if member name builtinNames then raise ParseError ("'" ^ name ^ "' is built in and cannot be defined") else ()
 
-  (* [WHY] A .mktd3 file is of the theory MKTD3 (decision mktd3/one-theory): only the MKTD3 kernel
+  (* [WHY] A .mktd3 file is of the theory MKTD3 (decision mktd3/one-theory): only the MKTD3 pedestal
      checks its proofs, so it can claim no other theory. *)
   fun theoryLevelNamed (thName: string) : TheoryLevel =
     if thName = nameMKTD3 then StageIII_MetaQuotation
@@ -28793,7 +28817,7 @@ struct
     proofSize: int, normalizedSize: int
   }
 
-  (* [WHY] Consumers that invoke the dependent kernel need the resolved statement
+  (* [WHY] Consumers that invoke the dependent pedestal need the resolved statement
      and proof from the same parse, and the theory at this declaration, not the
      final theory directive of the file. The callback is internal to compilation;
      extractCheckedTheorems returns its results only after the whole file passes. *)
@@ -28866,7 +28890,7 @@ struct
                 "Cannot use formula definition '" ^ name ^ " = " ^ typeToString (formulaOf body) ^
                 "' as a proof term! Defining a formula only defines a TYPE; to prove it, " ^
                 "you must construct a proof term inhabiting '" ^ typeToString (formulaOf body) ^
-                "' using kernel primitives."
+                "' using pedestal primitives."
               else "Cannot use the class '" ^ name ^ "' as a proof term")
         | NONE => ()
 
@@ -29706,7 +29730,7 @@ struct
     fm: V1Fm,
     prfSource: string,
     prfExprOpt: Expr option,
-    verifiedInKernel: bool
+    verifiedInPedestal: bool
   }
 
   (* Format the 7-part anatomy of any Theorem or Axiom in MKTD1 *)
@@ -30061,7 +30085,7 @@ struct
         fm = coreFm,
         prfSource = exprToString prf,
         prfExprOpt = SOME prf,
-        verifiedInKernel = true
+        verifiedInPedestal = true
       }
     end
 
@@ -30104,7 +30128,7 @@ struct
     fm = V1FImp (V1FAnti "alpha", V1FImp (V1FAnti "beta", V1FAnti "alpha")),
     prfSource = "fn (hA : ProofsOf(Enc([|alpha|]))) => fn (hB : ProofsOf(Enc([|beta|]))) => hA",
     prfExprOpt = NONE,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   (* Axiom Schema A2 (S-Combinator / Distribution):
@@ -30125,7 +30149,7 @@ struct
          ),
     prfSource = "fn (h1 : ProofsOf(Enc(<| ([|alpha|] -> ([|beta|] -> [|gamma|])) |>))) => fn (h2 : ProofsOf(Enc(<| ([|alpha|] -> [|beta|]) |>))) => fn (hA : ProofsOf(Enc([|alpha|]))) => ((h1 hA) (h2 hA))",
     prfExprOpt = NONE,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   (* Axiom Schema A3 (Classical Contraposition / DNE):
@@ -30146,7 +30170,7 @@ struct
          ),
     prfSource = "fn (hContra : ProofsOf(Enc(<| ((~[|beta|]) -> (~[|alpha|])) |>))) => fn (hPos : ProofsOf(Enc(<| ((~[|beta|]) -> [|alpha|]) |>))) => dne(fn (hNotB : ProofsOf(Enc(<| (~[|beta|]) |>))) => ((hContra hNotB) (hPos hNotB)), [|beta|])",
     prfExprOpt = NONE,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   (* Axiom Schema A4 (Universal Instantiation):
@@ -30161,7 +30185,7 @@ struct
     fm = V1FImp (V1FForall ("x", V1TyClass, V1FAnti "phi"), V1FAnti "phi_t"),
     prfSource = "fn (hAll : ProofsOf(Enc(<| (\\forall (x:Class), [|phi|]) |>))) => tapp(hAll, [|t|])",
     prfExprOpt = NONE,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   (* Axiom Schema A5 (Vacuous Quantification):
@@ -30180,7 +30204,7 @@ struct
          ),
     prfSource = "fn (hAllImp : ProofsOf(Enc(<| (\\forall (x:Class), ([|alpha|] -> [|beta|])) |>))) => fn (hA : ProofsOf(Enc([|alpha|]))) => lam (x : Class) => (tapp(hAllImp, x) hA)",
     prfExprOpt = NONE,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   (* Axiom of Class Extensionality:
@@ -30198,7 +30222,7 @@ struct
          ),
     prfSource = "ext([|A|], [|B|])",
     prfExprOpt = NONE,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   (* Axiom Schema of Class Comprehension:
@@ -30216,7 +30240,7 @@ struct
          ),
     prfSource = "compr(x. [|phi|], [|z|])",
     prfExprOpt = NONE,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   fun buildAllCanonicalAxioms () : V1TheoremAnatomy list =
@@ -30253,7 +30277,7 @@ struct
       "(fn (hIn : ProofsOf(Enc(<| ({ x | ((x \\in x) -> \\bot) } \\in { x | ((x \\in x) -> \\bot) }) |>))) => " ^
       "(snd((fst(compr(x. ((x \\in x) -> \\bot), { x | ((x \\in x) -> \\bot) })) hIn)) hIn)))",
     prfExprOpt = SOME proofRussellClassNotSet,
-    verifiedInKernel = true
+    verifiedInPedestal = true
   }
 
   (* Constructive Dunaev Tagged Pair Injectivity Proof Term:
@@ -30893,23 +30917,23 @@ struct
     List.map (fn (n, lvl, prf) => translateExprV2ToV1Anatomy n lvl [] prf) bridgedProofPrograms
 
   (* ========================================================================= *)
-  (* 7b. OPAQUE KERNEL DEFINITIONS (PKernelDef_prf) & GROTHENDIECK UNIVERSES   *)
+  (* 7b. OPAQUE PEDESTAL DEFINITIONS (PPedestalDef_prf) & GROTHENDIECK UNIVERSES   *)
   (*     Bidirectional Bridge between MKTD1-theory and MKTD3-theory (GL-062)   *)
   (* ========================================================================= *)
 
-  datatype V1KernelDefCert =
-      PKernelDef_prf of string * string list
+  datatype V1PedestalDefCert =
+      PPedestalDef_prf of string * string list
 
-  exception KernelDefBridgeError of string
+  exception PedestalDefBridgeError of string
 
   fun hasDuplicateStrings ([] : string list) : bool = false
     | hasDuplicateStrings (x :: xs) =
         (List.exists (fn y => x = y) xs) orelse hasDuplicateStrings xs
 
-  (* Unfold an opaque MKTD1-system PKernelDef_prf(name, vars) certificate into its MKTD1-theory formula *)
-  fun unfoldPKernelDefV1 (PKernelDef_prf (name, vars) : V1KernelDefCert) : V1Fm =
+  (* Unfold an opaque MKTD1-system PPedestalDef_prf(name, vars) certificate into its MKTD1-theory formula *)
+  fun unfoldPPedestalDefV1 (PPedestalDef_prf (name, vars) : V1PedestalDefCert) : V1Fm =
     if hasDuplicateStrings vars then
-      raise KernelDefBridgeError ("Duplicate bound variables in PKernelDef_prf(" ^ name ^ ")")
+      raise PedestalDefBridgeError ("Duplicate bound variables in PPedestalDef_prf(" ^ name ^ ")")
     else
       case (name, vars) of
         ("def_universal_class", [x]) =>
@@ -31364,11 +31388,11 @@ struct
             )
           )
       | _ =>
-          raise KernelDefBridgeError ("Unknown or arity-mismatched PKernelDef_prf: " ^ name)
+          raise PedestalDefBridgeError ("Unknown or arity-mismatched PPedestalDef_prf: " ^ name)
 
-  (* Unfold an opaque PKernelDef_prf certificate directly into an MKTD3-theory Type *)
-  fun unfoldPKernelDefV2 (cert: V1KernelDefCert) : Type =
-    translateFmV1ToV2Type (unfoldPKernelDefV1 cert)
+  (* Unfold an opaque PPedestalDef_prf certificate directly into an MKTD3-theory Type *)
+  fun unfoldPPedestalDefV2 (cert: V1PedestalDefCert) : Type =
+    translateFmV1ToV2Type (unfoldPPedestalDefV1 cert)
 
   (* MKTD3-system proof expressions for Grothendieck Universe definitions *)
   fun mkDefinitionalIffProof (paramVar: string) (lhsTy: Type) (rhsTy: Type) : Expr =
@@ -31522,15 +31546,15 @@ struct
                     EPair (proofUnivIsPairful, EAxiom ("thm_universal_class_tight", TTight CUniv)))))
     in EFold (EPair (proofOmegaInUniv, EFold (closure, TClassPreuniverse CUniv)), TClassUniverse CUniv) end
 
-  (* Translate an opaque PKernelDef_prf certificate into a MKTD1 7-Part Anatomy *)
-  fun translatePKernelDefToAnatomy (cert as PKernelDef_prf (name, vars) : V1KernelDefCert) (prfOpt: Expr option) : V1TheoremAnatomy =
+  (* Translate an opaque PPedestalDef_prf certificate into a MKTD1 7-Part Anatomy *)
+  fun translatePPedestalDefToAnatomy (cert as PPedestalDef_prf (name, vars) : V1PedestalDefCert) (prfOpt: Expr option) : V1TheoremAnatomy =
     let
-      val fullFm = unfoldPKernelDefV1 cert
+      val fullFm = unfoldPPedestalDefV1 cert
       val (explicitParams, coreFm) = peelExplicitParams fullFm
       val prfStr =
         case prfOpt of
           SOME e => exprToString e
-        | NONE => "PKernelDef_prf(\"" ^ name ^ "\", [" ^ String.concatWith ", " vars ^ "])"
+        | NONE => "PPedestalDef_prf(\"" ^ name ^ "\", [" ^ String.concatWith ", " vars ^ "])"
     in
       {
         baseName = name,
@@ -31542,19 +31566,19 @@ struct
         fm = coreFm,
         prfSource = prfStr,
         prfExprOpt = prfOpt,
-        verifiedInKernel = true
+        verifiedInPedestal = true
       }
     end
 
   fun buildUniverseBridgedTheorems () : V1TheoremAnatomy list =
     [
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_transitive_class", ["A", "B"])) (SOME proofDefTransitiveClass),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_hereditary_class", ["A", "B", "X"])) (SOME proofDefHereditaryClass),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_powerful_class", ["U", "B"])) (SOME proofDefPowerfulClass),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_pairful_class", ["U", "A", "B"])) (SOME proofDefPairfulClass),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_tight_class", ["U", "B"])) (SOME proofDefTightClass),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_class_universe", ["U"])) (SOME proofDefClassUniverse),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_universe", ["U"]))
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_transitive_class", ["A", "B"])) (SOME proofDefTransitiveClass),
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_hereditary_class", ["A", "B", "X"])) (SOME proofDefHereditaryClass),
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_powerful_class", ["U", "B"])) (SOME proofDefPowerfulClass),
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_pairful_class", ["U", "A", "B"])) (SOME proofDefPairfulClass),
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_tight_class", ["U", "B"])) (SOME proofDefTightClass),
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_class_universe", ["U"])) (SOME proofDefClassUniverse),
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_universe", ["U"]))
         (SOME (mkDefinitionalIffProof "U" (TUniverse (FVar "U"))
           (TProd (TClassUniverse (FVar "U"), TSet (FVar "U"))))),
       translateExprV2ToV1Anatomy "universal_class_is_class_universe" MK_Impredicative [] proofUniversalClassIsClassUniverse
@@ -31572,7 +31596,7 @@ struct
             val fullV1 = wrapExplicitParams (#params a) (#fm a)
             val roundTripV1Ok = (v1FmToAscii backToV1 = v1FmToAscii fullV1)
           in
-            if (#verifiedInKernel a) andalso roundTripOk andalso roundTripV1Ok
+            if (#verifiedInPedestal a) andalso roundTripOk andalso roundTripV1Ok
             then acc + 1
             else acc
           end) 0 anatomies
@@ -31582,36 +31606,36 @@ struct
 
   fun buildOrdinalBridgedDefinitions () : V1TheoremAnatomy list =
     [
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_successor", ["a"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_limit_ordinal", ["A", "b"]))
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_successor", ["a"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_limit_ordinal", ["A", "b"]))
         (SOME (mkDefinitionalIffProof "A" (TLimitOrd (FVar "A"))
           (TProd (TOrd (FVar "A"), successorClosure (FVar "A"))))),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_normal_ord_func", ["F", "A", "B", "X"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_fixed_point", ["F", "A"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_veblen_fixed_point_property", ["F", "B", "A"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_add_laws", ["P", "A", "B", "X", "Y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_mul_laws", ["M", "P", "A", "B", "X", "Y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_exp_laws", ["F", "M", "A", "B", "X", "Y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_at_most_one_member", ["A", "x", "y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_unique_pair_member", ["A", "x", "y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_exists_unique_member", ["A", "x", "y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_singleton_member", ["A", "x", "y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_add_graph", ["P"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_mul_graph", ["M"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_ord_exp_graph", ["F"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_nonempty_limit_ordinal_class", ["A"]))
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_normal_ord_func", ["F", "A", "B", "X"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_fixed_point", ["F", "A"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_veblen_fixed_point_property", ["F", "B", "A"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_add_laws", ["P", "A", "B", "X", "Y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_mul_laws", ["M", "P", "A", "B", "X", "Y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_exp_laws", ["F", "M", "A", "B", "X", "Y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_at_most_one_member", ["A", "x", "y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_unique_pair_member", ["A", "x", "y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_exists_unique_member", ["A", "x", "y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_singleton_member", ["A", "x", "y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_add_graph", ["P"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_mul_graph", ["M"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_exp_graph", ["F"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_nonempty_limit_ordinal_class", ["A"]))
         (SOME (mkDefinitionalIffProof "A" (TNonemptyLimitOrd (FVar "A"))
           (TProd (TLimitOrd (FVar "A"), TArrow (TEq (FVar "A", CEmpty), TBottom))))),
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_indexed_union_closed", ["U", "D", "F"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_von_neumann_stage_laws", ["G", "a", "b"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_von_neumann_stage_graph", ["G"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_set_rank_laws", ["R", "x", "y"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_set_rank_graph", ["R"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_domain_restriction", ["F", "A", "z"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_transfinite_approximation", ["G", "g", "B", "X"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_transfinite_recursion_graph", ["G", "g"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_von_neumann_step_generator", ["f", "Y", "B"])) NONE,
-      translatePKernelDefToAnatomy (PKernelDef_prf ("def_reduced_var_subst", ["t", "x", "v", "u"])) NONE
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_indexed_union_closed", ["U", "D", "F"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_von_neumann_stage_laws", ["G", "a", "b"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_von_neumann_stage_graph", ["G"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_set_rank_laws", ["R", "x", "y"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_set_rank_graph", ["R"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_domain_restriction", ["F", "A", "z"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_transfinite_approximation", ["G", "g", "B", "X"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_transfinite_recursion_graph", ["G", "g"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_von_neumann_step_generator", ["f", "Y", "B"])) NONE,
+      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_reduced_var_subst", ["t", "x", "v", "u"])) NONE
     ]
 
   (* ProofExpressions.Expr proofs for Domain Restriction, Dependent Sigma Family Comprehension,
@@ -31696,7 +31720,7 @@ struct
             val fullV1 = wrapExplicitParams (#params a) (#fm a)
             val roundTripV1Ok = (v1FmToAscii backToV1 = v1FmToAscii fullV1)
           in
-            if (#verifiedInKernel a) andalso roundTripV1Ok
+            if (#verifiedInPedestal a) andalso roundTripV1Ok
             then acc + 1
             else acc
           end) 0 anatomies
@@ -31765,7 +31789,7 @@ struct
     (* Hypothesis H4 (Bidirectional Isomorphism of MKTD1 & MKTD3):
        Every proof term in MKTD3 translates to a 7-part Option B
        anatomy in MKTD1 whose formula + parameter signature translates back to
-       an alpha-beta-convertible Type in MKTD3 verified by the kernel. *)
+       an alpha-beta-convertible Type in MKTD3 verified by the pedestal. *)
     fun testH4_BidirectionalBridgeIsomorphism () : bool =
       let
         val anatomies = buildAllBridgedTheorems ()
@@ -31774,7 +31798,7 @@ struct
           let
             val (_, _, _, roundTripOk) = translateAnatomyV1ToV2 a
           in
-            (#verifiedInKernel a) andalso roundTripOk andalso
+            (#verifiedInPedestal a) andalso roundTripOk andalso
             hasOnlyPredicativeComprehensionsFm (#fm a) orelse (#objectTheory a = MK_ClassTheory)
           end
         ) anatomies
@@ -31795,13 +31819,13 @@ struct
         (rInSet = V1FSet rTerm)
       end
 
-    fun testH6_UniverseAndPKernelDefBridge () : bool =
+    fun testH6_UniverseAndPPedestalDefBridge () : bool =
       let
         val (_, _, univOk) = verifyUniverseBridge ()
         val (_, _, ordOk) = verifyOrdinalBridge ()
         val dupRejected =
-          (let val _ = unfoldPKernelDefV1 (PKernelDef_prf ("def_transitive_class", ["A", "A"]))
-           in false end) handle KernelDefBridgeError _ => true
+          (let val _ = unfoldPPedestalDefV1 (PPedestalDef_prf ("def_transitive_class", ["A", "A"]))
+           in false end) handle PedestalDefBridgeError _ => true
         val restrOk =
           (let val _ = typeCheckWithSortAndTheory NBG_Predicative [] [] proofDomainRestrictionCompr
            in true end) handle TypeError _ => false
@@ -31822,7 +31846,7 @@ struct
         ("H3_NBGvsMKComprehensionSeparation", testH3_NBGvsMKComprehensionSeparation ()),
         ("H4_BidirectionalBridgeIsomorphism", testH4_BidirectionalBridgeIsomorphism ()),
         ("H5_SemanticPredicateNoParadox", testH5_SemanticPredicateNoParadox ()),
-        ("H6_UniverseAndPKernelDefBridge", testH6_UniverseAndPKernelDefBridge ())
+        ("H6_UniverseAndPPedestalDefBridge", testH6_UniverseAndPPedestalDefBridge ())
       ]
 
     fun allHypothesesHold () : bool =
@@ -31847,7 +31871,7 @@ struct
             val lines = renderV1Anatomy defaultDisplayConfig a
             val linesOk = (List.length lines = 8)
           in
-            if (#verifiedInKernel a) andalso roundTripOk andalso scOk andalso linesOk
+            if (#verifiedInPedestal a) andalso roundTripOk andalso scOk andalso linesOk
             then acc + 1
             else acc
           end) 0 anatomies
@@ -32965,7 +32989,7 @@ end;
 
 signature AST_FORMATTER =
 sig
-  (* Algebraic Datatypes for Kernel / Surface AST *)
+  (* Algebraic Datatypes for Pedestal / Surface AST *)
   datatype ast_type =
       TyBase of string
     | TyArrow of ast_type * ast_type
@@ -33807,7 +33831,7 @@ structure ObeliskMonolithicMain = struct
       val (bridgePassed, bridgeTotal, bridgeOk) = VariantBridge.verifyAllBridgedTheorems ()
       val _ = if bridgeOk then () else raise Fail "VariantBridge verification failed"
     in
-      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString natCount ^ " NatProver theorems, " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " kernel theorems and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD1/MKTD3 bridged theorems.\n")
+      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString natCount ^ " NatProver theorems, " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " pedestal theorems and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD1/MKTD3 bridged theorems.\n")
     end
 end;
 
