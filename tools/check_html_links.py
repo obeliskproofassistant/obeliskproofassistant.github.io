@@ -101,7 +101,7 @@ def outline_errors(path):
     if system == "MKTD2":  # MKTD2 shares MKTD3's kernel signature and symbol pages
         index = path.parent.parent / "MKTD3/symbols/index.html"
     if system in ("MKTD2", "MKTD3") and index.is_file():
-        links = OutlineNames("kernel-symbol")
+        links = OutlineNames("pedestal-symbol")
         links.feed(index.read_text(encoding="utf-8"))
         prefix = "symbols/" if system == "MKTD3" else "../MKTD3/symbols/"
         symbols = {label: prefix + href for tag, href, label in links.entries if tag == "a"}
