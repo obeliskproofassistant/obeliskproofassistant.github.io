@@ -38,7 +38,7 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Pedestal Note:** The binder definition def_exists_unique of the binder symbol ExistsUnique, used through the pedestal rule BinderDef (PBinderDef_prf) for any object-level body φ. P stands for the body.
 - **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
 
-## 3. Set/Class-Theoretic Foundations (3.01-3.617) (3.01-3.617)
+## 3. Set/Class-Theoretic Foundations (3.01-3.654) (3.01-3.654)
 
 Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
