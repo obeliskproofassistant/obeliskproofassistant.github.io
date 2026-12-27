@@ -3,8 +3,8 @@
                    set_theory_prover/program/mktd1/pedestal/typetheory.ML,
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
-     Generator:    set_theory_prover/program/mktd1/site/MKTD1_html_generator.ML
-     Regenerate:   cd /botworkspace/set_theory_prover && bash tools/export_site.sh --only MKTD1
+     Generator:    set_theory_prover/program/mktd1/site/MKTD1A_html_generator.ML
+     Regenerate:   cd /botworkspace/set_theory_prover && bash tools/export_site.sh --only MKTD1A
 -->
 
 # Obelisk Proof Assistant — Metatheory, Explicit Substitution & Incompleteness
@@ -14,11 +14,11 @@ Directly generated from `mktd1/main/all.ML` via `mktd1/library/order_metatheory.
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD3-system Formulas-as-Types Markdown:** [MKTD3_library.md](MKTD3_library.md)
 - **MKTD3-system JSON Database:** [MKTD3_library.json](MKTD3_library.json)
-- **Plain-Text Specification:** [MKTD1_entries.txt](MKTD1_entries.txt)
+- **Plain-Text Specification:** [MKTD1A_entries.txt](MKTD1A_entries.txt)
 
 ## 2. Predicate Logic (2.01-2.08) (2.01-2.08)
 
-Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction rules, and non-empty discourse domain over Classes in MKTD1-theory.
+Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction rules, and non-empty discourse domain over Classes in MKTD1A-theory.
 
 ### 2.07 `def_at_most_one_binder` — Quantifier “unique” (Definition Schema)
 
@@ -27,7 +27,7 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Schema of Types (Unicode):** `((!([x@Variable]:[Class@Type])[P@Fm])⟷(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])(([P@Fm]∧[P@Fm]⦇[y@Class.Expression]/x⦈)⟶([x@Class.Expression]=[y@Class.Expression]))))`
 - **Proof Term:** `schema (pedestal rule without premises); pedestal proof node: PBinderDef_prf`
 - **Pedestal Note:** The binder definition def_at_most_one of the binder symbol AtMostOne, used through the pedestal rule BinderDef (PBinderDef_prf) for any object-level body φ. P stands for the body. The two bound variables may have any two different names.
-- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](../MKTD1/definitions/def_at_most_one_binder.html)
+- **Standalone Certificate:** [proofs/def_at_most_one_binder.html](../MKTD1A/definitions/def_at_most_one_binder.html)
 
 ### 2.08 `def_exists_unique_binder` — Quantifier “exists and unique” (Definition Schema)
 
@@ -36,11 +36,11 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Schema of Types (Unicode):** `((∃!([x@Variable]:[Class@Type])[P@Fm])⟷((∃([x@Variable]:[Class@Type])[P@Fm])∧!([x@Variable]:[Class@Type])[P@Fm]))`
 - **Proof Term:** `schema (pedestal rule without premises); pedestal proof node: PBinderDef_prf`
 - **Pedestal Note:** The binder definition def_exists_unique of the binder symbol ExistsUnique, used through the pedestal rule BinderDef (PBinderDef_prf) for any object-level body φ. P stands for the body.
-- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1/definitions/def_exists_unique_binder.html)
+- **Standalone Certificate:** [proofs/def_exists_unique_binder.html](../MKTD1A/definitions/def_exists_unique_binder.html)
 
 ## 3. Set/Class-Theoretic Foundations (3.01-3.817) (3.01-3.817)
 
-Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
+Impredicative Morse-Kelley (MKTD1A-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
 ### 3.144 `rul_soundness_of_full_theory` — Soundness of the theory ℱ (Inference Rule)
 
@@ -49,7 +49,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Schema of Types (Unicode):** `((ℱ,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; pedestal proof node: PCredo_prf (...)`
 - **Pedestal Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((ℱ, [] ⊢ ψ) ⟶ φ).
-- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1A/rules/rul_soundness_of_full_theory.html)
 
 ### 3.145 `stm_semantic_completeness_of_full_theory` — Semantic Completeness of the theory ℱ (Statement)
 
@@ -58,7 +58,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])(eval([𝛗@Fm.Expression])⟶(ℱ,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a pedestal rule)`
 - **Pedestal Note:** It holds because ℱ is defined as the theory of the intended model (FACTBOOK section 2); it is a statement about ℱ, not a rule of the pedestal. Negation-completeness (stm_negation_completeness_of_full_theory) mentions only ⊢ and ¬; together with soundness (rul_soundness_of_full_theory) and bivalence (⟦φ⟧ ∨ ⟦¬φ⟧) the two are equivalent.
-- **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](../MKTD1/statements/stm_semantic_completeness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/stm_semantic_completeness_of_full_theory.html](../MKTD1A/statements/stm_semantic_completeness_of_full_theory.html)
 
 ### 3.146 `stm_negation_completeness_of_full_theory` — Negation-Completeness of the theory ℱ (Statement)
 
@@ -67,7 +67,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Schema of Types (Unicode):** `(∀([𝛗@Variable]:[Fm@Type])((¬(ℱ,[]⊢‹¬⟦[𝛗@Fm.Expression]⟧›))⟶(ℱ,[]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a pedestal rule)`
 - **Pedestal Note:** ℱ decides every sentence: classically this is (ℱ, [] ⊢ φ) ∨ (ℱ, [] ⊢ ¬φ). It mentions only ⊢ and ¬; stm_semantic_completeness_of_full_theory explains how it relates to semantic completeness.
-- **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](../MKTD1/statements/stm_negation_completeness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/stm_negation_completeness_of_full_theory.html](../MKTD1A/statements/stm_negation_completeness_of_full_theory.html)
 
 ### 3.147 `stm_base_subtheory_of_full` — If a formula is derivable in 𝒯, then it is derivable in ℱ (Statement)
 
@@ -76,7 +76,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Schema of Types (Unicode):** `(∀([C@Variable]:[Ctx@Type])∀([𝛗@Variable]:[Fm@Type])((𝒯,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])⟶(ℱ,[C@Ctx.Expression]⊢[𝛗@Fm.Expression])))`
 - **Proof Term:** `(no proof term: a metatheorem that holds by the definition of F, not a pedestal rule)`
 - **Pedestal Note:** Theory extension monotonicity (𝒯 ⊆ ℱ): every theorem of the r.e. base theory 𝒯 is also a theorem of its non-r.e. theory of the intended model ℱ.
-- **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](../MKTD1/statements/stm_base_subtheory_of_full.html)
+- **Standalone Certificate:** [proofs/stm_base_subtheory_of_full.html](../MKTD1A/statements/stm_base_subtheory_of_full.html)
 
 ## 4. Metalogical Laws (4.01-4.05) (4.01-4.05)
 
@@ -93,7 +93,7 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Pedestal Prf Nodes:** `1`
 - **Side Condition:** `Fm.FFI((t:A.Expression),v,𝛗)`
 - **Pedestal Note:** Unchecked postulate (side condition: t is free for v in φ). One object-level instance is checked by the pedestal (sequent_4_01_instantiation).
-- **Standalone Certificate:** [proofs/axm_meta_instantiation.html](../MKTD1/axioms/axm_meta_instantiation.html)
+- **Standalone Certificate:** [proofs/axm_meta_instantiation.html](../MKTD1A/axioms/axm_meta_instantiation.html)
 
 ### 4.02 `axm_meta_generalisation` — Generalisation (Axiom)
 
@@ -105,7 +105,7 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_generalisation (this entry)`
 - **Pedestal Prf Nodes:** `1`
 - **Pedestal Note:** Unchecked postulate. v must not be free in C (¬Ctx.IFV(v, C)); the theory 𝒲 is assumed to have only closed axioms, so v is not free in 𝒲 either. One object-level instance is checked by the pedestal (sequent_4_02_generalisation).
-- **Standalone Certificate:** [proofs/axm_meta_generalisation.html](../MKTD1/axioms/axm_meta_generalisation.html)
+- **Standalone Certificate:** [proofs/axm_meta_generalisation.html](../MKTD1A/axioms/axm_meta_generalisation.html)
 
 ### 4.03 `axm_meta_conecessitation` — CoNecessitation (Axiom)
 
@@ -117,7 +117,7 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Definitions Used:** `(none); unchecked postulates: axm_meta_conecessitation (this entry)`
 - **Pedestal Prf Nodes:** `1`
 - **Pedestal Note:** As a rule (from ⊢ Pr(‹𝛗›) infer ⊢ 𝛗) it is admissible for every 1-consistent (Σ₁-sound) theory 𝒲. Only the internal axiom schema Pr_𝒯(‹𝛗›) ⟶ 𝛗 would make the r.e. base theory 𝒯 trivial, by Löb's theorem (thm_loeb). For ℱ it is soundness (rul_soundness_of_full_theory) instantiated at 𝛙 := ⟨ℱ, C ⊢ 𝛗⟩.
-- **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](../MKTD1/axioms/axm_meta_conecessitation.html)
+- **Standalone Certificate:** [proofs/axm_meta_conecessitation.html](../MKTD1A/axioms/axm_meta_conecessitation.html)
 
 ## 5. Incompleteness-Related Statements (5.01-5.32) (5.01-5.32)
 
@@ -133,7 +133,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Definitions Used:** `(none); unchecked postulates: thm_loeb (this entry)`
 - **Pedestal Prf Nodes:** `1`
 - **Pedestal Note:** Not derived: the pedestal accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the pedestal, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
+- **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1A/theorems/thm_loeb.html)
 
 ### 5.32 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
@@ -145,5 +145,5 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Definitions Used:** `(none); unchecked postulates: thm_second_incompleteness (this entry)`
 - **Pedestal Prf Nodes:** `1`
 - **Pedestal Note:** Not derived: the pedestal accepts this statement as an unchecked postulate of the same name, and it depends on thm_loeb. It is about the r.e. base theory 𝒯 and is stated in ℱ, as thm_loeb (#8194, 2026-12-05); it does not apply to ℱ, which is not r.e. An informal outline, not connected to the pedestal, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](../MKTD1/theorems/thm_second_incompleteness.html)
+- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](../MKTD1A/theorems/thm_second_incompleteness.html)
 

@@ -3,18 +3,18 @@
                    set_theory_prover/program/mktd1/pedestal/typetheory.ML,
                    set_theory_prover/program/mktd1/library/foundations.ML,
                    set_theory_prover/program/mktd1/library/entries.ML
-     Generator:    set_theory_prover/program/mktd1/site/MKTD1_html_generator.ML
-     Regenerate:   cd /botworkspace/set_theory_prover && bash tools/export_site.sh --only MKTD1
+     Generator:    set_theory_prover/program/mktd1/site/MKTD1A_html_generator.ML
+     Regenerate:   cd /botworkspace/set_theory_prover && bash tools/export_site.sh --only MKTD1A
 -->
 
-# Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1-system)
+# Obelisk Proof Assistant — Theorems & Inference Rules Gallery (MKTD1A-system)
 
-Agent-friendly Markdown edition of all 436 pedestal theorems and inference rules in `MKTD1-system`.
+Agent-friendly Markdown edition of all 436 pedestal theorems and inference rules in `MKTD1A-system`.
 
 - **Machine-Readable JSON Database:** [theory_db.json](theory_db.json)
 - **MKTD3-system Formulas-as-Types Markdown:** [MKTD3_library.md](MKTD3_library.md)
 - **MKTD3-system JSON Database:** [MKTD3_library.json](MKTD3_library.json)
-- **Plain-Text Specification:** [MKTD1_entries.txt](MKTD1_entries.txt)
+- **Plain-Text Specification:** [MKTD1A_entries.txt](MKTD1A_entries.txt)
 
 ## 1. Propositional Logic (1.01-1.20) (1.01-1.20)
 
@@ -27,7 +27,7 @@ Classical propositional calculus axioms (A01-A13), each one closed statement ove
 - **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧, (⟦[𝛂@Fm.Expression]⟧⟶⟦[𝛃@Fm.Expression]⟧) ─── ⟦[𝛃@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; pedestal proof node: PMP_prf (..., ...)`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
-- **Standalone Certificate:** [proofs/rul_modus_ponens.html](../MKTD1/rules/rul_modus_ponens.html)
+- **Standalone Certificate:** [proofs/rul_modus_ponens.html](../MKTD1A/rules/rul_modus_ponens.html)
 
 ### 1.18 `thm_iff_conjunction` — Biconditional as a conjunction of implications (Theorem)
 
@@ -40,7 +40,7 @@ Classical propositional calculus axioms (A01-A13), each one closed statement ove
 - **Pedestal Prf Nodes:** `62`
 - **Judgements:** `[(𝛂:Fm), (𝛃:Fm)]`
 - **Pedestal Note:** Proved from axm_prop_iff_forward, axm_prop_iff_backward and axm_prop_iff_intro (the biconditional itself is given by these three axioms, which use implication only): the biconditional (⟦𝛂⟧ ⟷ ⟦𝛃⟧) is equivalent to the conjunction of mutual implications ((⟦𝛂⟧ ⟶ ⟦𝛃⟧) ∧ (⟦𝛃⟧ ⟶ ⟦𝛂⟧)).
-- **Standalone Certificate:** [proofs/thm_iff_conjunction.html](../MKTD1/theorems/thm_iff_conjunction.html)
+- **Standalone Certificate:** [proofs/thm_iff_conjunction.html](../MKTD1A/theorems/thm_iff_conjunction.html)
 
 ### 1.19 `thm_empty_conjunction` — The conjunction of no formulas (Theorem)
 
@@ -51,7 +51,7 @@ Classical propositional calculus axioms (A01-A13), each one closed statement ove
 - **Axioms Used:** `axm_prop_verum, axm_prop_iff_intro`
 - **Definitions Used:** `(none)`
 - **Pedestal Prf Nodes:** `16`
-- **Standalone Certificate:** [proofs/thm_empty_conjunction.html](../MKTD1/theorems/thm_empty_conjunction.html)
+- **Standalone Certificate:** [proofs/thm_empty_conjunction.html](../MKTD1A/theorems/thm_empty_conjunction.html)
 
 ### 1.20 `thm_empty_disjunction` — The disjunction of no formulas (Theorem)
 
@@ -62,11 +62,11 @@ Classical propositional calculus axioms (A01-A13), each one closed statement ove
 - **Axioms Used:** `axm_prop_ex_falso, axm_prop_iff_intro`
 - **Definitions Used:** `(none)`
 - **Pedestal Prf Nodes:** `26`
-- **Standalone Certificate:** [proofs/thm_empty_disjunction.html](../MKTD1/theorems/thm_empty_disjunction.html)
+- **Standalone Certificate:** [proofs/thm_empty_disjunction.html](../MKTD1A/theorems/thm_empty_disjunction.html)
 
 ## 2. Predicate Logic (2.01-2.08) (2.01-2.08)
 
-Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction rules, and non-empty discourse domain over Classes in MKTD1-theory.
+Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction rules, and non-empty discourse domain over Classes in MKTD1A-theory.
 
 ### 2.02 `rul_forall_instantiation` — Forall Instantiation (Inference Rule)
 
@@ -77,7 +77,7 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
 - **Pedestal Note:** Pedestal rule ForaL (the sequent left rule), shown for theorems: from a derivation of 𝛗[t/x] ⟶ 𝛃 derive (∀(x:X)𝛗) ⟶ 𝛃. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Universal Instantiation ((∀(x:X)𝛗) ⟶ 𝛗[t/x], i.e., ((forall (x:X) phi) -> phi[t/x])) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗).
-- **Standalone Certificate:** [proofs/rul_forall_instantiation.html](../MKTD1/rules/rul_forall_instantiation.html)
+- **Standalone Certificate:** [proofs/rul_forall_instantiation.html](../MKTD1A/rules/rul_forall_instantiation.html)
 
 ### 2.03 `rul_exists_instantiation` — Exists Introduction (Inference Rule)
 
@@ -88,7 +88,7 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Judgements:** `[(t:X.Expression), (X:Type), (x:Variable), (𝛗:Fm)]`
 - **Side Condition:** `Fm.FFI((t:X.Expression),x,𝛗)`
 - **Pedestal Note:** Pedestal rule ExisR (the sequent right rule): from a derivation of 𝛗[t/x] derive ∃(x:X)𝛗. Until 2026-12-05 shown as the premise-free Hilbert-style schema of Existential Introduction (𝛗[t/x] ⟶ (∃(x:X)𝛗), i.e., (phi[t/x] -> (exists (x:X) phi))) with substitution side condition Fm.FFI((t:X.Expression), x, 𝛗). Dual to Universal Instantiation.
-- **Standalone Certificate:** [proofs/rul_exists_instantiation.html](../MKTD1/rules/rul_exists_instantiation.html)
+- **Standalone Certificate:** [proofs/rul_exists_instantiation.html](../MKTD1A/rules/rul_exists_instantiation.html)
 
 ### 2.04 `rul_forall_abstraction` — Forall Abstraction (Inference Rule)
 
@@ -99,7 +99,7 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,C))`
 - **Pedestal Note:** Bernays' first quantifier rule, stated for theorems (empty context C = []); the second side condition is for the pedestal rule with a context C.
-- **Standalone Certificate:** [proofs/rul_forall_abstraction.html](../MKTD1/rules/rul_forall_abstraction.html)
+- **Standalone Certificate:** [proofs/rul_forall_abstraction.html](../MKTD1A/rules/rul_forall_abstraction.html)
 
 ### 2.05 `rul_exists_abstraction` — Exists Abstraction (Inference Rule)
 
@@ -110,7 +110,7 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Judgements:** `[(X:Type), (x:Variable), (𝛂:Fm), (𝛃:Fm)]`
 - **Side Condition:** `NFV(X,x,(𝛃:Fm)) ∧ (¬Ctx.IFV(x,C))`
 - **Pedestal Note:** Bernays' second quantifier rule, stated for theorems (empty context C = []); the second side condition is for the pedestal rule with a context C.
-- **Standalone Certificate:** [proofs/rul_exists_abstraction.html](../MKTD1/rules/rul_exists_abstraction.html)
+- **Standalone Certificate:** [proofs/rul_exists_abstraction.html](../MKTD1A/rules/rul_exists_abstraction.html)
 
 ### 2.06 `rul_generalisation` — Generalisation (admissible rule) (Inference Rule)
 
@@ -120,11 +120,11 @@ Quantifier instantiation, uniqueness quantifiers, variable-binding abstraction r
 - **Proof Term:** `inference rule; pedestal proof node: PForaR_prf (...)`
 - **Judgements:** `[(x:Variable), (X:Type), (𝛂:Fm)]`
 - **Pedestal Note:** Stated for theorems (empty context, where ¬Ctx.IFV(x, []) holds trivially). It is derivable from axm_prop_verum and rul_forall_abstraction with 𝛃 := ⊤. For a non-empty context C see axm_meta_generalisation, which requires ¬Ctx.IFV(v, C).
-- **Standalone Certificate:** [proofs/rul_generalisation.html](../MKTD1/rules/rul_generalisation.html)
+- **Standalone Certificate:** [proofs/rul_generalisation.html](../MKTD1A/rules/rul_generalisation.html)
 
 ## 3. Set/Class-Theoretic Foundations (3.01-3.817) (3.01-3.817)
 
-Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
+Impredicative Morse-Kelley (MKTD1A-theory) class comprehension, sethood, ordinals, Dunaev pairs, cardinals, universes, and reflection.
 
 ### 3.04 `thm_class_comprehension` — Class comprehension (Theorem)
 
@@ -136,7 +136,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set`
 - **Pedestal Prf Nodes:** `70`
 - **Pedestal Note:** Derived from axm_comprehension_elim, axm_comprehension_intro and def_is_set (a member of a class is a set). At an arbitrary class k, thm_class_comprehension_at_class gives (k ∈ {x | 𝛗}) ⟷ ((k set) ∧ (let x = k in 𝛗)).
-- **Standalone Certificate:** [proofs/thm_class_comprehension.html](../MKTD1/theorems/thm_class_comprehension.html)
+- **Standalone Certificate:** [proofs/thm_class_comprehension.html](../MKTD1A/theorems/thm_class_comprehension.html)
 
 ### 3.05 `thm_class_comprehension_at_class` — Class comprehension at an arbitrary class (Theorem)
 
@@ -147,7 +147,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_zeta, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_backward, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_class_eq, def_is_set, def_subclass`
 - **Pedestal Prf Nodes:** `1249 (expanded: 1981)`
-- **Standalone Certificate:** [proofs/thm_class_comprehension_at_class.html](../MKTD1/theorems/thm_class_comprehension_at_class.html)
+- **Standalone Certificate:** [proofs/thm_class_comprehension_at_class.html](../MKTD1A/theorems/thm_class_comprehension_at_class.html)
 
 ### 3.09 `thm_set_in_universal_class` — Every set is a member of V (Theorem)
 
@@ -158,7 +158,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass`
 - **Pedestal Prf Nodes:** `122 (expanded: 229)`
-- **Standalone Certificate:** [proofs/thm_set_in_universal_class.html](../MKTD1/theorems/thm_set_in_universal_class.html)
+- **Standalone Certificate:** [proofs/thm_set_in_universal_class.html](../MKTD1A/theorems/thm_set_in_universal_class.html)
 
 ### 3.10 `thm_not_in_self` — No class is a member of itself (Theorem)
 
@@ -169,7 +169,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class`
 - **Pedestal Prf Nodes:** `1034 (expanded: 1690)`
-- **Standalone Certificate:** [proofs/thm_not_in_self.html](../MKTD1/theorems/thm_not_in_self.html)
+- **Standalone Certificate:** [proofs/thm_not_in_self.html](../MKTD1A/theorems/thm_not_in_self.html)
 
 ### 3.11 `thm_v_is_proper_class` — V is a proper class (Theorem)
 
@@ -180,7 +180,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_is_proper_class`
 - **Pedestal Prf Nodes:** `1073 (expanded: 1957)`
-- **Standalone Certificate:** [proofs/thm_v_is_proper_class.html](../MKTD1/theorems/thm_v_is_proper_class.html)
+- **Standalone Certificate:** [proofs/thm_v_is_proper_class.html](../MKTD1A/theorems/thm_v_is_proper_class.html)
 
 ### 3.13 `thm_empty_set_is_subclass` — Example: “The empty class is a subclass of any class” statement (Theorem)
 
@@ -191,8 +191,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_ex_falso`
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `162 (expanded: 269)`
-- **Pedestal Note:** Derived theorem in MKTD1 from def_subclass, def_empty_set, and axm_prop_ex_falso; checked in MKTD3 as thm_26_emptyset_is_subclass and thm_95_emptyset_subset_all.
-- **Standalone Certificate:** [proofs/thm_empty_set_is_subclass.html](../MKTD1/theorems/thm_empty_set_is_subclass.html)
+- **Pedestal Note:** Derived theorem in MKTD1A from def_subclass, def_empty_set, and axm_prop_ex_falso; checked in MKTD3 as thm_26_emptyset_is_subclass and thm_95_emptyset_subset_all.
+- **Standalone Certificate:** [proofs/thm_empty_set_is_subclass.html](../MKTD1A/theorems/thm_empty_set_is_subclass.html)
 
 ### 3.15 `thm_left_in_sound` — “Membership respects equality in right argument (container class)” (Theorem)
 
@@ -204,7 +204,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_eq, def_subclass`
 - **Pedestal Prf Nodes:** `108`
 - **Pedestal Note:** Derived from def_class_eq and def_subclass. Its name refers to X = Y on the left of ⟶, not to the side of ∈ on which X and Y stand.
-- **Standalone Certificate:** [proofs/thm_left_in_sound.html](../MKTD1/theorems/thm_left_in_sound.html)
+- **Standalone Certificate:** [proofs/thm_left_in_sound.html](../MKTD1A/theorems/thm_left_in_sound.html)
 
 ### 3.16 `thm_right_in_sound` — “Membership respects equality in left argument (element)” (Theorem)
 
@@ -216,7 +216,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_eq`
 - **Pedestal Prf Nodes:** `123`
 - **Pedestal Note:** Derived from axm_equal_elements, used at X, Y and at Y, X. The names thm_left_in_sound and thm_right_in_sound do not refer to the side of ∈ on which X and Y stand.
-- **Standalone Certificate:** [proofs/thm_right_in_sound.html](../MKTD1/theorems/thm_right_in_sound.html)
+- **Standalone Certificate:** [proofs/thm_right_in_sound.html](../MKTD1A/theorems/thm_right_in_sound.html)
 
 ### 3.17 `thm_extensionality` — “Extensionality” (Theorem)
 
@@ -228,7 +228,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_eq, def_subclass`
 - **Pedestal Prf Nodes:** `125`
 - **Pedestal Note:** Derived from the definition of class equality, (A = B) ⟷ ((A ⊆ B) ∧ (B ⊆ A)), and def_subclass. Its converse is thm_left_in_sound.
-- **Standalone Certificate:** [proofs/thm_extensionality.html](../MKTD1/theorems/thm_extensionality.html)
+- **Standalone Certificate:** [proofs/thm_extensionality.html](../MKTD1A/theorems/thm_extensionality.html)
 
 ### 3.18 `thm_intensionality` — “Intensionality”(admissible) (Theorem)
 
@@ -240,7 +240,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set`
 - **Pedestal Prf Nodes:** `391`
 - **Pedestal Note:** Take W := {u | u = X}. X is a set, so X ∈ W; hence Y ∈ W, that is Y = X.
-- **Standalone Certificate:** [proofs/thm_intensionality.html](../MKTD1/theorems/thm_intensionality.html)
+- **Standalone Certificate:** [proofs/thm_intensionality.html](../MKTD1A/theorems/thm_intensionality.html)
 
 ### 3.21 `thm_power_member_subclass` — A member of the power class of a is a subclass of a (Theorem)
 
@@ -251,7 +251,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_power_class, def_class_eq, def_subclass`
 - **Pedestal Prf Nodes:** `341 (expanded: 555)`
-- **Standalone Certificate:** [proofs/thm_power_member_subclass.html](../MKTD1/theorems/thm_power_member_subclass.html)
+- **Standalone Certificate:** [proofs/thm_power_member_subclass.html](../MKTD1A/theorems/thm_power_member_subclass.html)
 
 ### 3.27 `thm_ordinals_is_ordinal` — The class of all ordinals is an ordinal class (Theorem)
 
@@ -263,7 +263,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class`
 - **Pedestal Prf Nodes:** `712 (expanded: 1033)`
 - **Pedestal Note:** Pedestal proof term (thm_on_is_ordinal and thm_on_is_transitive : Thm); combined with thm_not_in_self, this directly yields the Burali-Forti properness theorem (thm_burali_forti_on_proper : Proper(ON)).
-- **Standalone Certificate:** [proofs/thm_ordinals_is_ordinal.html](../MKTD1/theorems/thm_ordinals_is_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_ordinals_is_ordinal.html](../MKTD1A/theorems/thm_ordinals_is_ordinal.html)
 
 ### 3.28 `thm_on_member_subclass` — A member of ON is a subclass of ON (Theorem)
 
@@ -274,7 +274,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim`
 - **Definitions Used:** `def_transitive_class, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class`
 - **Pedestal Prf Nodes:** `557 (expanded: 771)`
-- **Standalone Certificate:** [proofs/thm_on_member_subclass.html](../MKTD1/theorems/thm_on_member_subclass.html)
+- **Standalone Certificate:** [proofs/thm_on_member_subclass.html](../MKTD1A/theorems/thm_on_member_subclass.html)
 
 ### 3.29 `thm_burali_forti_on_proper` — ON is a proper class (Burali-Forti) (Theorem)
 
@@ -285,7 +285,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_is_proper_class`
 - **Pedestal Prf Nodes:** `1194 (expanded: 2989)`
-- **Standalone Certificate:** [proofs/thm_burali_forti_on_proper.html](../MKTD1/theorems/thm_burali_forti_on_proper.html)
+- **Standalone Certificate:** [proofs/thm_burali_forti_on_proper.html](../MKTD1A/theorems/thm_burali_forti_on_proper.html)
 
 ### 3.71 `thm_simple_conditional_true` — simple_if at true (polymorphic non-dependent conditional over Type) (Theorem)
 
@@ -296,8 +296,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `497`
-- **Pedestal Note:** The polymorphic conditional simple_if(T, b, t1, t2) on the elements of a type T: in MKTD1 a type is a class and Bool is {⊤, ⊥}, so its computation rules are those of the class conditional def_class_conditional. This is the rule for b = ⊤ (the rule for b = ⊥ is thm_simple_conditional_false), derived from rule IfDef (#8183).
-- **Standalone Certificate:** [proofs/thm_simple_conditional_true.html](../MKTD1/theorems/thm_simple_conditional_true.html)
+- **Pedestal Note:** The polymorphic conditional simple_if(T, b, t1, t2) on the elements of a type T: in MKTD1A a type is a class and Bool is {⊤, ⊥}, so its computation rules are those of the class conditional def_class_conditional. This is the rule for b = ⊤ (the rule for b = ⊥ is thm_simple_conditional_false), derived from rule IfDef (#8183).
+- **Standalone Certificate:** [proofs/thm_simple_conditional_true.html](../MKTD1A/theorems/thm_simple_conditional_true.html)
 
 ### 3.72 `thm_simple_conditional_false` — simple_if at false (polymorphic non-dependent conditional over Type) (Theorem)
 
@@ -309,7 +309,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `498`
 - **Pedestal Note:** The second computation rule of the polymorphic conditional (the first is thm_simple_conditional_true): with b = ⊥ the conditional selects its second branch; derived from rule IfDef (#8183).
-- **Standalone Certificate:** [proofs/thm_simple_conditional_false.html](../MKTD1/theorems/thm_simple_conditional_false.html)
+- **Standalone Certificate:** [proofs/thm_simple_conditional_false.html](../MKTD1A/theorems/thm_simple_conditional_false.html)
 
 ### 3.73 `thm_dependent_conditional_true` — if_dep at true (dependent conditional over (Bool → Type)) (Theorem)
 
@@ -321,7 +321,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `2234 (expanded: 2692)`
 - **Pedestal Note:** The dependent version of thm_simple_conditional_true: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type CIF b THEN X ELSE Y FI; derived from rule IfDef (#8183).
-- **Standalone Certificate:** [proofs/thm_dependent_conditional_true.html](../MKTD1/theorems/thm_dependent_conditional_true.html)
+- **Standalone Certificate:** [proofs/thm_dependent_conditional_true.html](../MKTD1A/theorems/thm_dependent_conditional_true.html)
 
 ### 3.74 `thm_dependent_conditional_false` — if_dep at false (dependent conditional over (Bool → Type)) (Theorem)
 
@@ -333,7 +333,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `2238 (expanded: 2696)`
 - **Pedestal Note:** The second branch of the dependent conditional (the first is thm_dependent_conditional_true): for b = ⊥ the selected element y lies in the selected type CIF ⊥ THEN X ELSE Y FI = Y; derived from rule IfDef (#8183).
-- **Standalone Certificate:** [proofs/thm_dependent_conditional_false.html](../MKTD1/theorems/thm_dependent_conditional_false.html)
+- **Standalone Certificate:** [proofs/thm_dependent_conditional_false.html](../MKTD1A/theorems/thm_dependent_conditional_false.html)
 
 ### 3.77 `thm_inter_of_equals_right` — The intersection of two equal classes is the second (Theorem)
 
@@ -344,7 +344,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_binary_intersection`
 - **Pedestal Prf Nodes:** `1074 (expanded: 1716)`
-- **Standalone Certificate:** [proofs/thm_inter_of_equals_right.html](../MKTD1/theorems/thm_inter_of_equals_right.html)
+- **Standalone Certificate:** [proofs/thm_inter_of_equals_right.html](../MKTD1A/theorems/thm_inter_of_equals_right.html)
 
 ### 3.78 `thm_inter_of_equals_left` — The intersection of two equal classes is the first (Theorem)
 
@@ -355,7 +355,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_binary_intersection`
 - **Pedestal Prf Nodes:** `487 (expanded: 2630)`
-- **Standalone Certificate:** [proofs/thm_inter_of_equals_left.html](../MKTD1/theorems/thm_inter_of_equals_left.html)
+- **Standalone Certificate:** [proofs/thm_inter_of_equals_left.html](../MKTD1A/theorems/thm_inter_of_equals_left.html)
 
 ### 3.96 `thm_family_evaluation` — Evaluation on the domain is the union of the fibre (Theorem)
 
@@ -367,7 +367,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_value_at_arg, def_big_domain, def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `974 (expanded: 1509)`
 - **Pedestal Note:** For every class F, x ∈ Dom(F) supplies a witness s with (x, s) ∈ F by def_big_domain. The conditional in def_value_at_arg therefore selects the union of the fibre at x.
-- **Standalone Certificate:** [proofs/thm_family_evaluation.html](../MKTD1/theorems/thm_family_evaluation.html)
+- **Standalone Certificate:** [proofs/thm_family_evaluation.html](../MKTD1A/theorems/thm_family_evaluation.html)
 
 ### 3.97 `thm_sigma_model` — “Dependent Sum (Sigma-Type)” model over a family (Theorem)
 
@@ -379,7 +379,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `2808 (expanded: 18467151)`
 - **Pedestal Note:** This is the explicit comprehension construction. The membership criterion for the named class Sigma(F) appears in thm_dependent_sum_pairs for arbitrary F. (→) x and y are sets, so (x, y) is a set and lies in the comprehension class with a := x, b := y. (←) Comprehension gives (x, y) = (a, b), and injectivity of the Dunaev pair (thm_dunaev_first_projection, thm_dunaev_second_projection) gives x = a and y = b.
-- **Standalone Certificate:** [proofs/thm_sigma_model.html](../MKTD1/theorems/thm_sigma_model.html)
+- **Standalone Certificate:** [proofs/thm_sigma_model.html](../MKTD1A/theorems/thm_sigma_model.html)
 
 ### 3.100 `thm_set_valued_domain` — The domain and the set-valued domain of a set-valued class are equal (Theorem)
 
@@ -390,7 +390,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued`
 - **Pedestal Prf Nodes:** `918 (expanded: 7213)`
-- **Standalone Certificate:** [proofs/thm_set_valued_domain.html](../MKTD1/theorems/thm_set_valued_domain.html)
+- **Standalone Certificate:** [proofs/thm_set_valued_domain.html](../MKTD1A/theorems/thm_set_valued_domain.html)
 
 ### 3.101 `thm_class_map_by_image` — Class maps in terms of the domain and the image (Theorem)
 
@@ -401,7 +401,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range`
 - **Pedestal Prf Nodes:** `12956 (expanded: 11322648)`
-- **Standalone Certificate:** [proofs/thm_class_map_by_image.html](../MKTD1/theorems/thm_class_map_by_image.html)
+- **Standalone Certificate:** [proofs/thm_class_map_by_image.html](../MKTD1A/theorems/thm_class_map_by_image.html)
 
 ### 3.103 `thm_card_less_eq_iff_injection_on_superdomain` — Equivalence of exact-domain and extended injection witnesses (Theorem)
 
@@ -412,7 +412,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `18111 (expanded: 154298211)`
-- **Standalone Certificate:** [proofs/thm_card_less_eq_iff_injection_on_superdomain.html](../MKTD1/theorems/thm_card_less_eq_iff_injection_on_superdomain.html)
+- **Standalone Certificate:** [proofs/thm_card_less_eq_iff_injection_on_superdomain.html](../MKTD1A/theorems/thm_card_less_eq_iff_injection_on_superdomain.html)
 
 ### 3.108 `thm_size_limitation` — Limitation of size (Theorem)
 
@@ -424,7 +424,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `(none)`
 - **Pedestal Prf Nodes:** `18`
 - **Pedestal Note:** Derived from axm_size_limitation_elim and axm_size_limitation_intro.
-- **Standalone Certificate:** [proofs/thm_size_limitation.html](../MKTD1/theorems/thm_size_limitation.html)
+- **Standalone Certificate:** [proofs/thm_size_limitation.html](../MKTD1A/theorems/thm_size_limitation.html)
 
 ### 3.119 `thm_universal_class_inductive` — Class of all sets is successor-inductive (Peano-inductive) (Theorem)
 
@@ -436,7 +436,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_universal_class, def_unordered_pair, def_pairful_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_singleton_set, def_binary_union, def_successor, def_inductive_class`
 - **Pedestal Prf Nodes:** `5250 (expanded: 13211)`
 - **Pedestal Note:** Pedestal proof thm_3_58_v_inductive: ∅ ∈ V (axm_omega_is_set, axm_heredity); for a ∈ V, V is pairful (PairSetAx) and closed under ⋃ (thm_union), so a ∪ {a} = ⋃{a, {a}} ∈ V; folded with def_inductive_class.
-- **Standalone Certificate:** [proofs/thm_universal_class_inductive.html](../MKTD1/theorems/thm_universal_class_inductive.html)
+- **Standalone Certificate:** [proofs/thm_universal_class_inductive.html](../MKTD1A/theorems/thm_universal_class_inductive.html)
 
 ### 3.120 `thm_omega_inductive` — Intersection of all successor-inductive (Peano-inductive) classes is a successor-inductive class itself (ω is the ⊆-least successor-inductive class) (Theorem)
 
@@ -448,7 +448,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_inductive_class, def_omega`
 - **Pedestal Prf Nodes:** `136 (expanded: 6844)`
 - **Pedestal Note:** isIndClass(ω) follows from def_omega and def_inductive_class alone: def_omega has no (x set) guard, so ∅ ∈ ω and closure under successor hold directly. Together with def_omega, ω is the ⊆-least inductive class.
-- **Standalone Certificate:** [proofs/thm_omega_inductive.html](../MKTD1/theorems/thm_omega_inductive.html)
+- **Standalone Certificate:** [proofs/thm_omega_inductive.html](../MKTD1A/theorems/thm_omega_inductive.html)
 
 ### 3.121 `thm_ordinals_inductive` — Class of all ordinal numbers is successor-inductive (Peano-inductive) (Theorem)
 
@@ -460,7 +460,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_power_class, def_binary_union, def_singleton_set, def_successor, def_inductive_class`
 - **Pedestal Prf Nodes:** `2818 (expanded: 9154)`
 - **Pedestal Note:** No union axiom is needed: for a transitive set a, a ∪ {a} ⊆ 𝒫(a), so a ∪ {a} is a set by axm_exponent and axm_heredity, and it is an ordinal.
-- **Standalone Certificate:** [proofs/thm_ordinals_inductive.html](../MKTD1/theorems/thm_ordinals_inductive.html)
+- **Standalone Certificate:** [proofs/thm_ordinals_inductive.html](../MKTD1A/theorems/thm_ordinals_inductive.html)
 
 ### 3.122 `thm_omega_transitive` — ω is transitive (Theorem)
 
@@ -472,7 +472,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set`
 - **Pedestal Prf Nodes:** `3669 (expanded: 14448)`
 - **Pedestal Note:** Pedestal proof term (thm_3_61_omega_transitive : Thm): proved by Peano induction on the inductive class { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } via def_omega.
-- **Standalone Certificate:** [proofs/thm_omega_transitive.html](../MKTD1/theorems/thm_omega_transitive.html)
+- **Standalone Certificate:** [proofs/thm_omega_transitive.html](../MKTD1A/theorems/thm_omega_transitive.html)
 
 ### 3.123 `thm_omega_ordinal` — ω is ordinal (Theorem)
 
@@ -484,7 +484,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set`
 - **Pedestal Prf Nodes:** `7361 (expanded: 28919)`
 - **Pedestal Note:** Pedestal proof term (thm_3_62_omega_ordinal : Thm): proved by Peano induction on { a : Class | (a in ω) /\ ((a c= ω) /\ (a ordinal)) } showing both isTransClass(ω) and that every element of ω is a transitive ordinal.
-- **Standalone Certificate:** [proofs/thm_omega_ordinal.html](../MKTD1/theorems/thm_omega_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_omega_ordinal.html](../MKTD1A/theorems/thm_omega_ordinal.html)
 
 ### 3.124 `thm_omega_in_ordinals` — ω is in the class of all ordinal numbers (sets) (Theorem)
 
@@ -496,7 +496,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_empty_set, def_class_eq, def_subclass, def_is_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set, def_class_of_ordinals`
 - **Pedestal Prf Nodes:** `7488 (expanded: 29153)`
 - **Pedestal Note:** Pedestal proof term (thm_3_63_omega_in_on : Thm): combines axm_omega_is_set (POmegaSetAx_prf) with isOrdClass(ω) (thm_3_62_omega_ordinal) via def_class_of_ordinals.
-- **Standalone Certificate:** [proofs/thm_omega_in_ordinals.html](../MKTD1/theorems/thm_omega_in_ordinals.html)
+- **Standalone Certificate:** [proofs/thm_omega_in_ordinals.html](../MKTD1A/theorems/thm_omega_in_ordinals.html)
 
 ### 3.126 `thm_omega_cardinal` — ω is cardinal (Theorem)
 
@@ -508,7 +508,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_cardinal, def_class_eq, def_subclass, def_is_set, def_empty_set, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_binary_union, def_singleton_set, def_class_of_ordinals, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_set2, def_set1, def_set0, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_unary_intersection, def_binary_intersection, def_cardinality, def_class_injection`
 - **Pedestal Prf Nodes:** `21 (expanded: 421133914)`
 - **Pedestal Note:** By def_is_cardinal with K := ω it suffices that |ω| = ω (def_cardinality). |ω| ⊆ ω because the identity on ω witnesses ω ≼ ω. ω ⊆ |ω| uses two inductions: every ordinal a satisfies n ∈ a or a ⊆ n for each n ∈ ω (EpsIndAx), and the finite pigeonhole principle ¬(ω ≼ n) for n ∈ ω.
-- **Standalone Certificate:** [proofs/thm_omega_cardinal.html](../MKTD1/theorems/thm_omega_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_omega_cardinal.html](../MKTD1A/theorems/thm_omega_cardinal.html)
 
 ### 3.127 `thm_set_less_than_universal_class` — Every set is strictly smaller than the universal class (Theorem)
 
@@ -519,7 +519,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective`
 - **Pedestal Prf Nodes:** `7041 (expanded: 79268637)`
-- **Standalone Certificate:** [proofs/thm_set_less_than_universal_class.html](../MKTD1/theorems/thm_set_less_than_universal_class.html)
+- **Standalone Certificate:** [proofs/thm_set_less_than_universal_class.html](../MKTD1A/theorems/thm_set_less_than_universal_class.html)
 
 ### 3.128 `thm_cardinality_of_universal_class` — The cardinality of the universal class (Theorem)
 
@@ -530,7 +530,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_cardinality, def_class_eq, def_subclass, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less, def_card_less_eq, def_universal_class, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective`
 - **Pedestal Prf Nodes:** `1857 (expanded: 79271791)`
-- **Standalone Certificate:** [proofs/thm_cardinality_of_universal_class.html](../MKTD1/theorems/thm_cardinality_of_universal_class.html)
+- **Standalone Certificate:** [proofs/thm_cardinality_of_universal_class.html](../MKTD1A/theorems/thm_cardinality_of_universal_class.html)
 
 ### 3.129 `thm_ordinals_cardinal` — ON is a cardinal class (Theorem)
 
@@ -542,7 +542,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_cardinal, def_cardinality, def_class_eq, def_subclass, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less, def_card_less_eq, def_universal_class, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective`
 - **Pedestal Prf Nodes:** `20 (expanded: 79271810)`
 - **Pedestal Note:** Witness K := V in def_is_cardinal. No ordinal a satisfies V ≼ a: such an a is a set, hence a ∈ V, and thm_set_less_than_universal_class gives a ≺ V, a contradiction. So the intersection in def_cardinality is taken over the empty class, and |V| = ON.
-- **Standalone Certificate:** [proofs/thm_ordinals_cardinal.html](../MKTD1/theorems/thm_ordinals_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_ordinals_cardinal.html](../MKTD1A/theorems/thm_ordinals_cardinal.html)
 
 ### 3.130 `thm_universal_class_not_cardinal` — Class of all sets is not a cardinal class (Theorem)
 
@@ -554,7 +554,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_cardinal, def_universal_class, def_class_eq, def_subclass, def_is_set, def_unordered_pair, def_pairful_class, def_empty_set, def_singleton_set, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_transitive_class`
 - **Pedestal Prf Nodes:** `8975 (expanded: 17227)`
 - **Pedestal Note:** Pedestal proof term (thm_3_67_v_not_cardinal : Thm): proved from first principles by constructing {{emptyset}} in V, showing {{emptyset}} is not transitive and hence not in ON, whereas |K| c= ON for every class K.
-- **Standalone Certificate:** [proofs/thm_universal_class_not_cardinal.html](../MKTD1/theorems/thm_universal_class_not_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_universal_class_not_cardinal.html](../MKTD1A/theorems/thm_universal_class_not_cardinal.html)
 
 ### 3.133 `thm_omega_not_class_preuniverse` — Omega fails pair closure (Theorem)
 
@@ -565,7 +565,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_neg_elim`
 - **Definitions Used:** `def_is_set, def_unordered_pair, def_class_eq, def_subclass, def_binary_union, def_successor, def_inductive_class, def_omega, def_singleton, def_transitive_class, def_ordinal_class, def_empty_set, def_singleton_set, def_pairful_class, def_class_preuniverse`
 - **Pedestal Prf Nodes:** `3801 (expanded: 144368)`
-- **Standalone Certificate:** [proofs/thm_omega_not_class_preuniverse.html](../MKTD1/theorems/thm_omega_not_class_preuniverse.html)
+- **Standalone Certificate:** [proofs/thm_omega_not_class_preuniverse.html](../MKTD1A/theorems/thm_omega_not_class_preuniverse.html)
 
 ### 3.134 `thm_universal_tightness_iff_proper_class_injections` — Tightness of V in terms of injections into proper classes (Theorem)
 
@@ -576,7 +576,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective`
 - **Pedestal Prf Nodes:** `482 (expanded: 79269574)`
-- **Standalone Certificate:** [proofs/thm_universal_tightness_iff_proper_class_injections.html](../MKTD1/theorems/thm_universal_tightness_iff_proper_class_injections.html)
+- **Standalone Certificate:** [proofs/thm_universal_tightness_iff_proper_class_injections.html](../MKTD1A/theorems/thm_universal_tightness_iff_proper_class_injections.html)
 
 ### 3.135 `thm_universal_tightness_implies_ordinal_injection` — Tightness of V gives an injection of all sets into the ordinals (Theorem)
 
@@ -587,7 +587,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective, def_class_of_ordinals, def_ordinal_class, def_transitive_class`
 - **Pedestal Prf Nodes:** `27 (expanded: 79272588)`
-- **Standalone Certificate:** [proofs/thm_universal_tightness_implies_ordinal_injection.html](../MKTD1/theorems/thm_universal_tightness_implies_ordinal_injection.html)
+- **Standalone Certificate:** [proofs/thm_universal_tightness_implies_ordinal_injection.html](../MKTD1A/theorems/thm_universal_tightness_implies_ordinal_injection.html)
 
 ### 3.136 `thm_tightness_implies_union` — Tightness of V gives the union axiom, without Tarski's axiom (Theorem)
 
@@ -598,7 +598,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set`
 - **Definitions Used:** `def_card_less_eq, def_tight_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective, def_kuratowski_pair`
 - **Pedestal Prf Nodes:** `52964 (expanded: 1811915628)`
-- **Standalone Certificate:** [proofs/thm_tightness_implies_union.html](../MKTD1/theorems/thm_tightness_implies_union.html)
+- **Standalone Certificate:** [proofs/thm_tightness_implies_union.html](../MKTD1A/theorems/thm_tightness_implies_union.html)
 
 ### 3.137 `thm_union_iff_tightness` — The union axiom and the tightness of V are equivalent, without Tarski's axiom (Theorem)
 
@@ -609,7 +609,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_tight_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective, def_kuratowski_pair, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_cardinality, def_unary_intersection, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `2565 (expanded: 98325783863)`
-- **Standalone Certificate:** [proofs/thm_union_iff_tightness.html](../MKTD1/theorems/thm_union_iff_tightness.html)
+- **Standalone Certificate:** [proofs/thm_union_iff_tightness.html](../MKTD1A/theorems/thm_union_iff_tightness.html)
 
 ### 3.138 `thm_epsilon_induction_iff_regularity` — Regularity is equivalent to ∈-induction (Theorem)
 
@@ -620,7 +620,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum`
 - **Definitions Used:** `def_subclass, def_is_set, def_power_class, def_class_eq, def_universal_class`
 - **Pedestal Prf Nodes:** `1995 (expanded: 2651)`
-- **Standalone Certificate:** [proofs/thm_epsilon_induction_iff_regularity.html](../MKTD1/theorems/thm_epsilon_induction_iff_regularity.html)
+- **Standalone Certificate:** [proofs/thm_epsilon_induction_iff_regularity.html](../MKTD1A/theorems/thm_epsilon_induction_iff_regularity.html)
 
 ### 3.139 `thm_regularity` — Regularity: every nonempty class has a member disjoint from it (Theorem)
 
@@ -631,7 +631,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_subclass, def_is_set, def_power_class, def_class_eq, def_universal_class`
 - **Pedestal Prf Nodes:** `14 (expanded: 2664)`
-- **Standalone Certificate:** [proofs/thm_regularity.html](../MKTD1/theorems/thm_regularity.html)
+- **Standalone Certificate:** [proofs/thm_regularity.html](../MKTD1A/theorems/thm_regularity.html)
 
 ### 3.140 `thm_universal_class_is_class_universe` — The class of all sets is a class-universe (Theorem)
 
@@ -643,7 +643,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_universe, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_preuniverse, def_transitive_class, def_hereditary_class, def_powerful_class, def_tight_class, def_card_less, def_card_less_eq, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_cardinality, def_unary_intersection, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `1396 (expanded: 96532768902)`
 - **Pedestal Note:** The proof unfolds def_class_universe into ω ∈ V (axm_omega_is_set) and (V class-preuniverse) (def_class_preuniverse), proving each closure part: V is transitive; hereditary (axm_heredity); powerful (axm_exponent); tight (thm_universal_class_is_tight: global choice enumerates V by the ordinals, thm_universe_injects_into_ordinals); pairful (pair sets, def_unordered_pair).
-- **Standalone Certificate:** [proofs/thm_universal_class_is_class_universe.html](../MKTD1/theorems/thm_universal_class_is_class_universe.html)
+- **Standalone Certificate:** [proofs/thm_universal_class_is_class_universe.html](../MKTD1A/theorems/thm_universal_class_is_class_universe.html)
 
 ### 3.143 `thm_transitive_class_induction` — General form of the transfinite ∈-induction principle on a transitive class (Theorem)
 
@@ -655,7 +655,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_transitive_class, def_binary_intersection`
 - **Pedestal Prf Nodes:** `1866 (expanded: 2950)`
 - **Pedestal Note:** Proved from axm_regularity applied to W = {x | (x ∈ K) ⟶ (x ∈ A)}. This is ∈-induction, not the successor induction of def_inductive_class.
-- **Standalone Certificate:** [proofs/thm_transitive_class_induction.html](../MKTD1/theorems/thm_transitive_class_induction.html)
+- **Standalone Certificate:** [proofs/thm_transitive_class_induction.html](../MKTD1A/theorems/thm_transitive_class_induction.html)
 
 ### 3.144 `rul_soundness_of_full_theory` — Soundness of the theory ℱ (Inference Rule)
 
@@ -664,7 +664,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Schema of Types (Unicode):** `((ℱ,[]⊢[𝛂@Fm.Expression]) ─── ⟦[𝛂@Fm.Expression]⟧)`
 - **Proof Term:** `inference rule; pedestal proof node: PCredo_prf (...)`
 - **Pedestal Note:** ⟦φ⟧ means that φ is true in the fixed intended model M. rul_soundness_of_full_theory-stm_negation_completeness_of_full_theory and axm_meta_conecessitation are reflective formulas (they mention derivability), so they never occur inside a class comprehension or a definition, which take only object-level formulas (Fm₀). For this reason the diagonal lemma cannot produce a liar sentence or a Löb fixed point ψ ⟷ ((ℱ, [] ⊢ ψ) ⟶ φ).
-- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1/rules/rul_soundness_of_full_theory.html)
+- **Standalone Certificate:** [proofs/rul_soundness_of_full_theory.html](../MKTD1A/rules/rul_soundness_of_full_theory.html)
 
 ### 3.148 `thm_dunaev_first_projection` — First projection of Dunaev's tagged ordered pair (Theorem)
 
@@ -676,7 +676,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_first_projection, def_tagged_projection`
 - **Pedestal Prf Nodes:** `74298 (expanded: 729020)`
 - **Pedestal Note:** The first component is recovered by the tag 1 = {∅}, also when A and B are proper classes. With thm_dunaev_second_projection this gives injectivity of the pair: (A, B) = (C, D) ⟶ ((A = C) ∧ (B = D)).
-- **Standalone Certificate:** [proofs/thm_dunaev_first_projection.html](../MKTD1/theorems/thm_dunaev_first_projection.html)
+- **Standalone Certificate:** [proofs/thm_dunaev_first_projection.html](../MKTD1A/theorems/thm_dunaev_first_projection.html)
 
 ### 3.149 `thm_dunaev_second_projection` — Second projection of Dunaev's tagged ordered pair (Theorem)
 
@@ -688,7 +688,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_tagged_projection`
 - **Pedestal Prf Nodes:** `88590 (expanded: 788530)`
 - **Pedestal Note:** The second component is recovered by the tag 2 = {∅, {∅}}, also when A and B are proper classes. With thm_dunaev_first_projection this gives injectivity of the pair.
-- **Standalone Certificate:** [proofs/thm_dunaev_second_projection.html](../MKTD1/theorems/thm_dunaev_second_projection.html)
+- **Standalone Certificate:** [proofs/thm_dunaev_second_projection.html](../MKTD1A/theorems/thm_dunaev_second_projection.html)
 
 ### 3.150 `thm_dunaev_opair_injective` — Dunaev pairs are injective (Theorem)
 
@@ -699,7 +699,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class`
 - **Pedestal Prf Nodes:** `249092 (expanded: 2682460)`
-- **Standalone Certificate:** [proofs/thm_dunaev_opair_injective.html](../MKTD1/theorems/thm_dunaev_opair_injective.html)
+- **Standalone Certificate:** [proofs/thm_dunaev_opair_injective.html](../MKTD1A/theorems/thm_dunaev_opair_injective.html)
 
 ### 3.153 `thm_empty_limit_ordinal` — The empty ordinal is a limit ordinal (Theorem)
 
@@ -710,7 +710,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_neg_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_empty_set, def_is_set, def_transitive_class, def_ordinal_class`
 - **Pedestal Prf Nodes:** `488 (expanded: 3045)`
-- **Standalone Certificate:** [proofs/thm_empty_limit_ordinal.html](../MKTD1/theorems/thm_empty_limit_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_empty_limit_ordinal.html](../MKTD1A/theorems/thm_empty_limit_ordinal.html)
 
 ### 3.156 `thm_identity_class_function` — The identity is a class function with domain V fixing every set (Theorem)
 
@@ -721,7 +721,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_identity_class_function, def_class_eq, def_big_domain, def_is_set, def_subclass, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_single_valued, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection`
 - **Pedestal Prf Nodes:** `19200 (expanded: 57784461)`
-- **Standalone Certificate:** [proofs/thm_identity_class_function.html](../MKTD1/theorems/thm_identity_class_function.html)
+- **Standalone Certificate:** [proofs/thm_identity_class_function.html](../MKTD1A/theorems/thm_identity_class_function.html)
 
 ### 3.162 `thm_universe_inter_on_is_ordinal` — The ordinal trace of a class-universe is an ordinal (Theorem)
 
@@ -733,7 +733,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection`
 - **Pedestal Prf Nodes:** `2347 (expanded: 3524)`
 - **Pedestal Note:** A class-universe U is transitive and ON is an ordinal, so U ∩ ON is a transitive class of ordinals, hence an ordinal. A companion lemma gives ∅ ∈ U ∩ ON, so U ∩ ON is not empty.
-- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_ordinal.html](../MKTD1/theorems/thm_universe_inter_on_is_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_ordinal.html](../MKTD1A/theorems/thm_universe_inter_on_is_ordinal.html)
 
 ### 3.163 `thm_universe_union_closed_from_indexed_union` — A transitive class closed under indexed unions is closed under unary union (Theorem)
 
@@ -745,7 +745,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_relational_image, def_transitive_class, def_indexed_union_closed, def_unary_union, def_class_function, def_family, def_has_concentrated_values, def_identity_class_function, def_big_domain, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_pure_graph, def_is_set_valued, def_single_valued, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection`
 - **Pedestal Prf Nodes:** `89 (expanded: 173363337)`
 - **Pedestal Note:** Apply indexed-union closure to the identity class-function on V. Its image of x is x.
-- **Standalone Certificate:** [proofs/thm_universe_union_closed_from_indexed_union.html](../MKTD1/theorems/thm_universe_union_closed_from_indexed_union.html)
+- **Standalone Certificate:** [proofs/thm_universe_union_closed_from_indexed_union.html](../MKTD1A/theorems/thm_universe_union_closed_from_indexed_union.html)
 
 ### 3.164 `thm_transitive_successor_sub_power` — The successor of a transitive class is contained in its power class (Theorem)
 
@@ -756,7 +756,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_disj_elim`
 - **Definitions Used:** `def_subclass, def_is_set, def_power_class, def_class_eq, def_binary_union, def_transitive_class, def_singleton_set`
 - **Pedestal Prf Nodes:** `1479 (expanded: 2335)`
-- **Standalone Certificate:** [proofs/thm_transitive_successor_sub_power.html](../MKTD1/theorems/thm_transitive_successor_sub_power.html)
+- **Standalone Certificate:** [proofs/thm_transitive_successor_sub_power.html](../MKTD1A/theorems/thm_transitive_successor_sub_power.html)
 
 ### 3.165 `thm_von_neumann_stage_zero` — The von Neumann stage at zero is empty (Theorem)
 
@@ -767,7 +767,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_neg_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_empty_set, def_transitive_class, def_ordinal_class`
 - **Pedestal Prf Nodes:** `1496 (expanded: 2727)`
-- **Standalone Certificate:** [proofs/thm_von_neumann_stage_zero.html](../MKTD1/theorems/thm_von_neumann_stage_zero.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_stage_zero.html](../MKTD1A/theorems/thm_von_neumann_stage_zero.html)
 
 ### 3.166 `thm_von_neumann_stage_successor` — The von Neumann stage at a successor is the power class of the previous stage (Theorem)
 
@@ -778,7 +778,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_disj_elim, axm_tarski_universes, axm_heredity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_binary_union, def_ordinal_class, def_transitive_class, def_singleton_set, def_class_of_ordinals, def_power_class, def_class_preuniverse, def_class_universe, def_universe, def_powerful_class`
 - **Pedestal Prf Nodes:** `18413 (expanded: 31300)`
-- **Standalone Certificate:** [proofs/thm_von_neumann_stage_successor.html](../MKTD1/theorems/thm_von_neumann_stage_successor.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_stage_successor.html](../MKTD1A/theorems/thm_von_neumann_stage_successor.html)
 
 ### 3.167 `thm_von_neumann_stage_limit` — The von Neumann stage at a limit is the union of the earlier stages (Theorem)
 
@@ -789,7 +789,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_successor, def_limit_ordinal, def_nonempty_limit_ordinal_class, def_ordinal_class, def_transitive_class, def_binary_union, def_singleton_set`
 - **Pedestal Prf Nodes:** `11738 (expanded: 55404)`
-- **Standalone Certificate:** [proofs/thm_von_neumann_stage_limit.html](../MKTD1/theorems/thm_von_neumann_stage_limit.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_stage_limit.html](../MKTD1A/theorems/thm_von_neumann_stage_limit.html)
 
 ### 3.168 `thm_universe_inter_on_is_limit_ordinal` — The ordinal trace of a class-universe is a nonempty limit ordinal (Theorem)
 
@@ -801,7 +801,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class`
 - **Pedestal Prf Nodes:** `10420 (expanded: 22781)`
 - **Pedestal Note:** The trace contains zero. For each ordinal a in the trace, thm_transitive_successor_sub_power bounds its successor by the power class of a. Power closure and heredity put this successor in U, and it is an ordinal.
-- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_limit_ordinal.html](../MKTD1/theorems/thm_universe_inter_on_is_limit_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_universe_inter_on_is_limit_ordinal.html](../MKTD1A/theorems/thm_universe_inter_on_is_limit_ordinal.html)
 
 ### 3.169 `thm_von_neumann_stage_sub_universe` — The limit stage at the ordinal trace lies inside a transitive class containing the earlier stages (Theorem)
 
@@ -813,7 +813,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_unary_union, def_von_neumann_stage_laws, def_successor, def_limit_ordinal, def_nonempty_limit_ordinal_class, def_ordinal_class, def_transitive_class, def_binary_union, def_singleton_set, def_maps_into`
 - **Pedestal Prf Nodes:** `1043 (expanded: 56889)`
 - **Pedestal Note:** The limit clause gives V(U ∩ ON) = ⋃{V(B) | B ∈ U ∩ ON}. Each V(B) is in U, and U is transitive, so V(U ∩ ON) ⊆ U.
-- **Standalone Certificate:** [proofs/thm_von_neumann_stage_sub_universe.html](../MKTD1/theorems/thm_von_neumann_stage_sub_universe.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_stage_sub_universe.html](../MKTD1A/theorems/thm_von_neumann_stage_sub_universe.html)
 
 ### 3.170 `thm_universe_sub_von_neumann_stage` — Stage and rank bounds put every member of a class in its limit stage (Theorem)
 
@@ -825,7 +825,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_subclass, def_class_eq, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_binary_intersection, def_nonempty_limit_ordinal_class, def_limit_ordinal, def_von_neumann_stage_laws, def_ordinal_class, def_transitive_class, def_maps_into`
 - **Pedestal Prf Nodes:** `2483 (expanded: 4341174)`
 - **Pedestal Note:** Every a ∈ U has its rank R(a) in U ∩ ON, so R(a) ∪ {R(a)} ∈ U ∩ ON (a limit ordinal), and a ∈ V(R(a) ∪ {R(a)}) ⊆ V(U ∩ ON). Hence U ⊆ V(U ∩ ON).
-- **Standalone Certificate:** [proofs/thm_universe_sub_von_neumann_stage.html](../MKTD1/theorems/thm_universe_sub_von_neumann_stage.html)
+- **Standalone Certificate:** [proofs/thm_universe_sub_von_neumann_stage.html](../MKTD1A/theorems/thm_universe_sub_von_neumann_stage.html)
 
 ### 3.171 `thm_universe_eq_von_neumann_stage_inter_on` — A class-universe with stage and rank bounds equals the canonical stage at its ordinal trace (Theorem)
 
@@ -837,7 +837,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_set_rank_laws, def_von_neumann_stage_laws, def_maps_into`
 - **Pedestal Prf Nodes:** `3662 (expanded: 4466539)`
 - **Pedestal Note:** Apply thm_von_neumann_stage_sub_universe and thm_universe_sub_von_neumann_stage at the nonempty limit ordinal given by thm_universe_inter_on_is_limit_ordinal. The two inclusions give equality by extensionality.
-- **Standalone Certificate:** [proofs/thm_universe_eq_von_neumann_stage_inter_on.html](../MKTD1/theorems/thm_universe_eq_von_neumann_stage_inter_on.html)
+- **Standalone Certificate:** [proofs/thm_universe_eq_von_neumann_stage_inter_on.html](../MKTD1A/theorems/thm_universe_eq_von_neumann_stage_inter_on.html)
 
 ### 3.180 `thm_transfinite_approx_coherence` — Recursion approximations agree on their common ordinal domain (Theorem)
 
@@ -849,7 +849,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_recursion_law, def_transfinite_approximation, def_class_of_ordinals, def_class_eq, def_subclass, def_is_set, def_ordinal_class, def_binary_intersection, def_transitive_class, def_universal_class, def_power_class, def_domain_restriction, def_graph_agreement`
 - **Pedestal Prf Nodes:** `28122 (expanded: 46567)`
 - **Pedestal Note:** Proved by ∈-induction (EpsIndAx) on the ordinals B ∈ Dom(g) ∩ Dom(h) at which g and h agree. Dom(g) ∩ Dom(h) is transitive, so agreement below A gives Restrict(g, A) = Restrict(h, A), and hence g(A) = G(Restrict(g, A)) = h(A).
-- **Standalone Certificate:** [proofs/thm_transfinite_approx_coherence.html](../MKTD1/theorems/thm_transfinite_approx_coherence.html)
+- **Standalone Certificate:** [proofs/thm_transfinite_approx_coherence.html](../MKTD1A/theorems/thm_transfinite_approx_coherence.html)
 
 ### 3.181 `thm_transfinite_recursion_equation` — Recursion approximations are sets and supply the global recursion equation (Theorem)
 
@@ -861,7 +861,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_recursion_law, def_transfinite_approximation, def_set_function, def_is_set, def_unary_union, def_class_eq, def_subclass, def_transfinite_recursion_graph`
 - **Pedestal Prf Nodes:** `1027 (expanded: 2463)`
 - **Pedestal Note:** Every G-approximation g is a set and a subclass of TransfiniteRec(G) = ⋃{g | TransfiniteApprox(G, g)}. If every ordinal B has an approximation h with B ∈ Dom(h) that agrees with F at B and below B, then F(A) = G(Restrict(F, A)) for every A ∈ ON.
-- **Standalone Certificate:** [proofs/thm_transfinite_recursion_equation.html](../MKTD1/theorems/thm_transfinite_recursion_equation.html)
+- **Standalone Certificate:** [proofs/thm_transfinite_recursion_equation.html](../MKTD1A/theorems/thm_transfinite_recursion_equation.html)
 
 ### 3.182 `thm_transfinite_recursion_uniqueness` — Uniqueness of the transfinite recursion class-function (Theorem)
 
@@ -873,7 +873,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_domain_restriction, def_recursion_law, def_graph_agreement`
 - **Pedestal Prf Nodes:** `20100 (expanded: 30158)`
 - **Pedestal Note:** Proved by ∈-induction (EpsIndAx) on the ordinals at which F and H agree: ON is transitive, so agreement below A gives Restrict(F, A) = Restrict(H, A), and then F(A) = H(A).
-- **Standalone Certificate:** [proofs/thm_transfinite_recursion_uniqueness.html](../MKTD1/theorems/thm_transfinite_recursion_uniqueness.html)
+- **Standalone Certificate:** [proofs/thm_transfinite_recursion_uniqueness.html](../MKTD1A/theorems/thm_transfinite_recursion_uniqueness.html)
 
 ### 3.183 `thm_von_neumann_hierarchy_by_transfinite_recursion` — Base value and unfolding of the von Neumann step generator (Theorem)
 
@@ -885,7 +885,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_von_neumann_step_generator, def_class_eq, def_subclass, def_is_set, def_unary_union, def_empty_set, def_power_class, def_family_equality_over`
 - **Pedestal Prf Nodes:** `16645 (expanded: 28308)`
 - **Pedestal Note:** (1) VonNeumannStepG(f) = ∅ when Dom(f) is empty. (2) If Dom(f) = A, f agrees with V on A, and V(A) = VonNeumannStepG(f), then V(A) = ⋃{𝒫(V(b)) | b ∈ A}. The proof unfolds def_von_neumann_step_generator and uses P = Q ⟶ 𝒫(P) = 𝒫(Q).
-- **Standalone Certificate:** [proofs/thm_von_neumann_hierarchy_by_transfinite_recursion.html](../MKTD1/theorems/thm_von_neumann_hierarchy_by_transfinite_recursion.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_hierarchy_by_transfinite_recursion.html](../MKTD1A/theorems/thm_von_neumann_hierarchy_by_transfinite_recursion.html)
 
 ### 3.184 `thm_union` — The union of a set is a set (Theorem)
 
@@ -897,7 +897,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_subclass, def_is_set, def_unary_union, def_class_eq, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `769 (expanded: 983)`
 - **Pedestal Note:** Proved from Tarski's axiom (axm_tarski_universes): a set x lies in a universe u; u is transitive, so the union of x is a subclass of u, and a subclass of a set is a set (axm_heredity). Without Tarski's axiom it follows if V is tight (thm_tightness_implies_union), but not from the other class axioms (docs/explain/papers/math/union_and_size.tex).
-- **Standalone Certificate:** [proofs/thm_union.html](../MKTD1/theorems/thm_union.html)
+- **Standalone Certificate:** [proofs/thm_union.html](../MKTD1A/theorems/thm_union.html)
 
 ### 3.185 `rul_omnis` — Omnis: ℱ records every derivation (Inference Rule)
 
@@ -906,7 +906,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Schema of Types (Unicode):** `(⟦[𝛂@Fm.Expression]⟧ ─── (ℱ,[]⊢[𝛂@Fm.Expression]))`
 - **Proof Term:** `inference rule; pedestal proof node: POmnis_prf (...)`
 - **Pedestal Note:** Pedestal rule Omnis (POmnis_prf): from a derivation of (𝒲, C ⊢ φ) in that theory, derive (ℱ, [] ⊢ Holds(𝒲, C, φ)). Shown for 𝒲 = ℱ and C = []. It is the converse of Credo (rul_soundness_of_full_theory); both are rules, not implications inside ℱ.
-- **Standalone Certificate:** [proofs/rul_omnis.html](../MKTD1/rules/rul_omnis.html)
+- **Standalone Certificate:** [proofs/rul_omnis.html](../MKTD1A/rules/rul_omnis.html)
 
 ### 3.186 `thm_projections_of_pair` — Projections of a Dunaev pair: pr1((A, B)) = A and pr2((A, B)) = B (Theorem)
 
@@ -918,7 +918,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_first_projection, def_tagged_projection, def_second_projection`
 - **Pedestal Prf Nodes:** `27 (expanded: 1517575)`
 - **Pedestal Note:** Conjoin thm_dunaev_first_projection and thm_dunaev_second_projection for the same classes A and B.
-- **Standalone Certificate:** [proofs/thm_projections_of_pair.html](../MKTD1/theorems/thm_projections_of_pair.html)
+- **Standalone Certificate:** [proofs/thm_projections_of_pair.html](../MKTD1A/theorems/thm_projections_of_pair.html)
 
 ### 3.188 `thm_dependent_sum_pairs` — Pairs in Sigma(B): introduction of the Sigma-type and its converse (Theorem)
 
@@ -930,7 +930,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dependent_sum, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `2019 (expanded: 10419413)`
 - **Pedestal Note:** Pedestal proof thm_sigma_pair. (->) x and y are sets, so (x, y) is a set and lies in Sigma(F) with a := x, b := y. (<-) Sigma(F) gives (x, y) = (a, b), and injectivity of the Dunaev pair gives x = a, y = b. Same statement as thm_sigma_model, without the family hypothesis and about the named class Sigma(F).
-- **Standalone Certificate:** [proofs/thm_dependent_sum_pairs.html](../MKTD1/theorems/thm_dependent_sum_pairs.html)
+- **Standalone Certificate:** [proofs/thm_dependent_sum_pairs.html](../MKTD1A/theorems/thm_dependent_sum_pairs.html)
 
 ### 3.189 `thm_dependent_sum_projections` — Projections out of Sigma(B): elimination and eta of the Sigma-type (Theorem)
 
@@ -942,7 +942,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dependent_sum, def_class_eq, def_subclass, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_value_at_arg, def_unary_union`
 - **Pedestal Prf Nodes:** `18821 (expanded: 10347565)`
 - **Pedestal Note:** Pedestal proof thm_sigma_proj. An element p of Sigma(F) is a pair (a, b); by thm_projections_of_pair pr1(p) = a and pr2(p) = b, so pr1(p) is in Dom(F), pr2(p) is in F(pr1(p)), and p = (pr1(p), pr2(p)). Beta of the Sigma-type is thm_projections_of_pair.
-- **Standalone Certificate:** [proofs/thm_dependent_sum_projections.html](../MKTD1/theorems/thm_dependent_sum_projections.html)
+- **Standalone Certificate:** [proofs/thm_dependent_sum_projections.html](../MKTD1A/theorems/thm_dependent_sum_projections.html)
 
 ### 3.190 `thm_evaluation_at_unique_pair` — Value f(x) when (x, y) is the only pair in f with first coordinate x (Theorem)
 
@@ -954,7 +954,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_value_at_arg, def_class_eq, def_subclass, def_is_set, def_unary_union`
 - **Pedestal Prf Nodes:** `2333 (expanded: 3831)`
 - **Pedestal Note:** Pedestal proof thm_eval_unique_pair. The condition of def_value_at_arg holds with witness y (conditional law, derived from IfDef), so f(x) is the union of { s | (x, s) in f } = {y}, which is y. y must be a set: a proper class is not a member of { s | ... }.
-- **Standalone Certificate:** [proofs/thm_evaluation_at_unique_pair.html](../MKTD1/theorems/thm_evaluation_at_unique_pair.html)
+- **Standalone Certificate:** [proofs/thm_evaluation_at_unique_pair.html](../MKTD1A/theorems/thm_evaluation_at_unique_pair.html)
 
 ### 3.194 `thm_dependent_product_application` — Application of an element of Pi(B): elimination of the Pi-type (Theorem)
 
@@ -966,7 +966,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_value_at_arg, def_unary_union, def_dependent_sum, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `3608 (expanded: 31633766)`
 - **Pedestal Note:** Pedestal proof thm_pi_app. For x in Dom(F), totality gives a pair (x, y) in f; f ⊆ Sigma(F) gives y in F(x); single-valuedness and thm_evaluation_at_unique_pair give f(x) = y.
-- **Standalone Certificate:** [proofs/thm_dependent_product_application.html](../MKTD1/theorems/thm_dependent_product_application.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_application.html](../MKTD1A/theorems/thm_dependent_product_application.html)
 
 ### 3.195 `thm_dependent_product_lambda` — Lambda abstraction into Pi(B) and beta: introduction and computation of the Pi-type (Theorem)
 
@@ -978,7 +978,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_binary_intersection, def_family_equality_over, def_value_at_arg, def_unary_union, def_dependent_sum, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `5300 (expanded: 20857558)`
 - **Pedestal Note:** Let L = t ∩ Sigma(F). TotalOn(L, Dom(F)) supplies a pair (x, y) in L at every index x. Membership in Sigma(F) gives y in F(x). Since t is single-valued and contains L, both L(x) and t(x) equal y. Thus L belongs to Pi(F) and FamEqOver(L, t, Dom(F)) holds.
-- **Standalone Certificate:** [proofs/thm_dependent_product_lambda.html](../MKTD1/theorems/thm_dependent_product_lambda.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_lambda.html](../MKTD1A/theorems/thm_dependent_product_lambda.html)
 
 ### 3.196 `thm_dependent_product_extensionality` — Extensionality of Pi(B): eta of the Pi-type (Theorem)
 
@@ -989,7 +989,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_prop_excluded_middle, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_class_eq, def_subclass, def_pure_graph, def_family, def_exists_unique, def_has_concentrated_values, def_family_equality, def_is_set, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_family_equality_over, def_binary_intersection, def_value_at_arg, def_unary_union, def_at_most_one, def_is_singleton, def_flat_values, def_is_proper_class, def_class_function, def_set_function, def_dependent_product, def_total_on, def_single_valued, def_first_projection, def_tagged_projection, def_second_projection, def_is_set_valued, def_dependent_sum, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_family_membership, def_family_membership_over`
 - **Pedestal Prf Nodes:** `221 (expanded: 862244452)`
-- **Standalone Certificate:** [proofs/thm_dependent_product_extensionality.html](../MKTD1/theorems/thm_dependent_product_extensionality.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_extensionality.html](../MKTD1A/theorems/thm_dependent_product_extensionality.html)
 
 ### 3.200 `thm_w_type_introduction` — Trees (a, f) are in WType(B): introduction of the W-type (sup) (Theorem)
 
@@ -1001,7 +1001,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_w_type, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_w_closed, def_function_space`
 - **Pedestal Prf Nodes:** `2421 (expanded: 970174)`
 - **Pedestal Note:** Pedestal proof thm_w_intro. (a, f) is a set (Dunaev pair of sets). For any WClosed class X, WType(F) ⊆ X, so f is also a set function from F(a) into X, and closure of X gives (a, f) in X. Hence WType(F) itself is WClosed.
-- **Standalone Certificate:** [proofs/thm_w_type_introduction.html](../MKTD1/theorems/thm_w_type_introduction.html)
+- **Standalone Certificate:** [proofs/thm_w_type_introduction.html](../MKTD1A/theorems/thm_w_type_introduction.html)
 
 ### 3.201 `thm_w_type_induction` — Induction over WType(B): elimination of the W-type into propositions (Theorem)
 
@@ -1013,7 +1013,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_subclass, def_is_set, def_w_type, def_class_eq`
 - **Pedestal Prf Nodes:** `379 (expanded: 593)`
 - **Pedestal Note:** Pedestal proof thm_w_induction: unfold def_w_type. A property P that holds of (a, f) whenever f maps the branches of a into P holds of every element of WType(F). The recursion rule with its computation equation is not yet formalised (it needs founded class recursion beyond ON).
-- **Standalone Certificate:** [proofs/thm_w_type_induction.html](../MKTD1/theorems/thm_w_type_induction.html)
+- **Standalone Certificate:** [proofs/thm_w_type_induction.html](../MKTD1A/theorems/thm_w_type_induction.html)
 
 ### 3.202 `thm_w_type_inversion` — Every element of WType(B) is a tree (a, f): inversion of the W-type (Theorem)
 
@@ -1025,7 +1025,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_is_set, def_subclass, def_w_type, def_class_eq, def_w_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_function_space`
 - **Pedestal Prf Nodes:** `5812 (expanded: 1948940)`
 - **Pedestal Note:** Pedestal proof thm_w_inversion. The class Q of elements of WType(F) that have the stated form is WClosed (by thm_w_type_introduction), so WType(F) ⊆ Q by thm_w_type_induction. Injectivity of the tree constructor (a, f) is injectivity of the Dunaev pair (thm_dunaev_first_projection, thm_dunaev_second_projection).
-- **Standalone Certificate:** [proofs/thm_w_type_inversion.html](../MKTD1/theorems/thm_w_type_inversion.html)
+- **Standalone Certificate:** [proofs/thm_w_type_inversion.html](../MKTD1A/theorems/thm_w_type_inversion.html)
 
 ### 3.205 `thm_w_type_recursion` — Recursion on a W-type: every algebra has a homomorphism from the W-type (Theorem)
 
@@ -1036,7 +1036,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_function_space, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_total_on, def_w_algebra_hom, def_maps_into, def_w_recursion_law`
 - **Pedestal Prf Nodes:** `133814479 (expanded: 482836776358)`
-- **Standalone Certificate:** [proofs/thm_w_type_recursion.html](../MKTD1/theorems/thm_w_type_recursion.html)
+- **Standalone Certificate:** [proofs/thm_w_type_recursion.html](../MKTD1A/theorems/thm_w_type_recursion.html)
 
 ### 3.206 `thm_w_type_recursion_unique` — Uniqueness of recursion on a W-type (Theorem)
 
@@ -1047,7 +1047,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_family_equality_over, def_is_set, def_subclass, def_w_type, def_class_eq, def_w_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_function_space, def_w_recursion_law, def_w_algebra_hom, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_total_on, def_maps_into`
 - **Pedestal Prf Nodes:** `543923 (expanded: 2254646730)`
-- **Standalone Certificate:** [proofs/thm_w_type_recursion_unique.html](../MKTD1/theorems/thm_w_type_recursion_unique.html)
+- **Standalone Certificate:** [proofs/thm_w_type_recursion_unique.html](../MKTD1A/theorems/thm_w_type_recursion_unique.html)
 
 ### 3.209 `thm_exists_via_epsilon` — Existential quantifier over sets through epsilon (Theorem)
 
@@ -1058,7 +1058,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_zeta, axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set`
 - **Pedestal Prf Nodes:** `430 (expanded: 674)`
-- **Standalone Certificate:** [proofs/thm_exists_via_epsilon.html](../MKTD1/theorems/thm_exists_via_epsilon.html)
+- **Standalone Certificate:** [proofs/thm_exists_via_epsilon.html](../MKTD1A/theorems/thm_exists_via_epsilon.html)
 
 ### 3.210 `thm_forall_via_epsilon` — Universal quantifier over sets through epsilon (Theorem)
 
@@ -1069,7 +1069,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_zeta, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_global_choice, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_is_set, def_class_eq, def_subclass`
 - **Pedestal Prf Nodes:** `801 (expanded: 1289)`
-- **Standalone Certificate:** [proofs/thm_forall_via_epsilon.html](../MKTD1/theorems/thm_forall_via_epsilon.html)
+- **Standalone Certificate:** [proofs/thm_forall_via_epsilon.html](../MKTD1A/theorems/thm_forall_via_epsilon.html)
 
 ### 3.211 `thm_exists_via_class_epsilon` — Existential quantifier over classes through the class epsilon (Theorem)
 
@@ -1080,7 +1080,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_sigma, axm_prop_iff_forward, axm_class_epsilon, axm_prop_iff_intro`
 - **Definitions Used:** `(none)`
 - **Pedestal Prf Nodes:** `38`
-- **Standalone Certificate:** [proofs/thm_exists_via_class_epsilon.html](../MKTD1/theorems/thm_exists_via_class_epsilon.html)
+- **Standalone Certificate:** [proofs/thm_exists_via_class_epsilon.html](../MKTD1A/theorems/thm_exists_via_class_epsilon.html)
 
 ### 3.212 `thm_forall_via_class_epsilon` — Universal quantifier over classes through the class epsilon (Theorem)
 
@@ -1091,7 +1091,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_sigma, axm_class_epsilon, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_iff_backward, axm_prop_iff_intro`
 - **Definitions Used:** `(none)`
 - **Pedestal Prf Nodes:** `118`
-- **Standalone Certificate:** [proofs/thm_forall_via_class_epsilon.html](../MKTD1/theorems/thm_forall_via_class_epsilon.html)
+- **Standalone Certificate:** [proofs/thm_forall_via_class_epsilon.html](../MKTD1A/theorems/thm_forall_via_class_epsilon.html)
 
 ### 3.213 `rul_in_t` — InT: transfer of a derivation from ℱ to 𝒯 (Inference Rule)
 
@@ -1101,7 +1101,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Proof Term:** `inference rule; pedestal proof node: PInT_prf (...)`
 - **Side Condition:** `The supplied proof uses neither rul_omnis nor rul_soundness_of_full_theory and cites no unchecked postulate at any step.`
 - **Pedestal Note:** The pedestal checks every branch of the supplied proof, including earlier results it uses. The transfer preserves the context and conclusion.
-- **Standalone Certificate:** [proofs/rul_in_t.html](../MKTD1/rules/rul_in_t.html)
+- **Standalone Certificate:** [proofs/rul_in_t.html](../MKTD1A/rules/rul_in_t.html)
 
 ### 3.215 `thm_unordered_set_pair` — Sethood and members of an unordered pair (Theorem)
 
@@ -1113,7 +1113,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Definitions Used:** `def_unordered_pair, def_is_set, def_class_eq, def_subclass`
 - **Pedestal Prf Nodes:** `1267 (expanded: 2183)`
 - **Pedestal Note:** PairSetAx gives sethood. The definition of the unordered pair gives its members.
-- **Standalone Certificate:** [proofs/thm_unordered_set_pair.html](../MKTD1/theorems/thm_unordered_set_pair.html)
+- **Standalone Certificate:** [proofs/thm_unordered_set_pair.html](../MKTD1A/theorems/thm_unordered_set_pair.html)
 
 ### 3.216 `thm_singleton_is_set` — The singleton of a set is a set (Theorem)
 
@@ -1124,7 +1124,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_equal_elements, axm_pair_set`
 - **Definitions Used:** `def_is_set, def_unordered_pair, def_class_eq, def_subclass, def_singleton_set`
 - **Pedestal Prf Nodes:** `2201 (expanded: 5911)`
-- **Standalone Certificate:** [proofs/thm_singleton_is_set.html](../MKTD1/theorems/thm_singleton_is_set.html)
+- **Standalone Certificate:** [proofs/thm_singleton_is_set.html](../MKTD1A/theorems/thm_singleton_is_set.html)
 
 ### 3.217 `thm_class_function_agreement` — Membership agreement of class functions (Theorem)
 
@@ -1135,7 +1135,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_pure_graph, def_family, def_class_function, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_graph_agreement`
 - **Pedestal Prf Nodes:** `85 (expanded: 50694413)`
-- **Standalone Certificate:** [proofs/thm_class_function_agreement.html](../MKTD1/theorems/thm_class_function_agreement.html)
+- **Standalone Certificate:** [proofs/thm_class_function_agreement.html](../MKTD1A/theorems/thm_class_function_agreement.html)
 
 ### 3.218 `thm_approx_coherence_on_overlap` — Coherence of ordinal approximations on their common domain (Theorem)
 
@@ -1146,7 +1146,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_family_equality_over, def_recursion_law, def_transfinite_approximation, def_class_of_ordinals, def_class_eq, def_subclass, def_is_set, def_ordinal_class, def_binary_intersection, def_transitive_class, def_universal_class, def_power_class, def_domain_restriction, def_graph_agreement, def_pure_graph, def_family, def_class_function, def_exists_unique, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function`
 - **Pedestal Prf Nodes:** `163 (expanded: 101483387)`
-- **Standalone Certificate:** [proofs/thm_approx_coherence_on_overlap.html](../MKTD1/theorems/thm_approx_coherence_on_overlap.html)
+- **Standalone Certificate:** [proofs/thm_approx_coherence_on_overlap.html](../MKTD1A/theorems/thm_approx_coherence_on_overlap.html)
 
 ### 3.219 `thm_approximation_unique` — At most one recursion approximation on a given domain (Theorem)
 
@@ -1157,7 +1157,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_prop_excluded_middle, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_at_most_one, def_class_eq, def_subclass, def_pure_graph, def_family, def_exists_unique, def_has_concentrated_values, def_family_equality, def_is_set, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_family_equality_over, def_binary_intersection, def_value_at_arg, def_unary_union, def_is_singleton, def_flat_values, def_is_proper_class, def_class_function, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_domain_restriction, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection, def_is_set_valued`
 - **Pedestal Prf Nodes:** `4193 (expanded: 132707779)`
-- **Standalone Certificate:** [proofs/thm_approximation_unique.html](../MKTD1/theorems/thm_approximation_unique.html)
+- **Standalone Certificate:** [proofs/thm_approximation_unique.html](../MKTD1A/theorems/thm_approximation_unique.html)
 
 ### 3.220 `thm_recursion_graph_unique` — At most one global recursion solution on the ordinals (Theorem)
 
@@ -1168,7 +1168,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_prop_excluded_middle, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_at_most_one, def_class_eq, def_subclass, def_pure_graph, def_family, def_exists_unique, def_has_concentrated_values, def_family_equality, def_is_set, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_family_equality_over, def_binary_intersection, def_value_at_arg, def_unary_union, def_is_singleton, def_flat_values, def_is_proper_class, def_class_function, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_domain_restriction, def_recursion_law, def_graph_agreement, def_first_projection, def_tagged_projection, def_second_projection, def_is_set_valued, def_recursion_solution`
 - **Pedestal Prf Nodes:** `297 (expanded: 132686871)`
-- **Standalone Certificate:** [proofs/thm_recursion_graph_unique.html](../MKTD1/theorems/thm_recursion_graph_unique.html)
+- **Standalone Certificate:** [proofs/thm_recursion_graph_unique.html](../MKTD1A/theorems/thm_recursion_graph_unique.html)
 
 ### 3.221 `thm_set_by_ordinal_injection_bounds` — Sethood from ordinal injection bounds (Theorem)
 
@@ -1179,7 +1179,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection`
 - **Pedestal Prf Nodes:** `572 (expanded: 33974168)`
-- **Standalone Certificate:** [proofs/thm_set_by_ordinal_injection_bounds.html](../MKTD1/theorems/thm_set_by_ordinal_injection_bounds.html)
+- **Standalone Certificate:** [proofs/thm_set_by_ordinal_injection_bounds.html](../MKTD1A/theorems/thm_set_by_ordinal_injection_bounds.html)
 
 ### 3.222 `thm_subclass_implies_card_less_eq` — Class inclusion gives a cardinal comparison (Theorem)
 
@@ -1190,7 +1190,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `17112 (expanded: 120328772)`
-- **Standalone Certificate:** [proofs/thm_subclass_implies_card_less_eq.html](../MKTD1/theorems/thm_subclass_implies_card_less_eq.html)
+- **Standalone Certificate:** [proofs/thm_subclass_implies_card_less_eq.html](../MKTD1A/theorems/thm_subclass_implies_card_less_eq.html)
 
 ### 3.223 `thm_card_less_eq_transitive` — Transitivity of cardinal comparison (Theorem)
 
@@ -1201,7 +1201,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `21617 (expanded: 335465210)`
-- **Standalone Certificate:** [proofs/thm_card_less_eq_transitive.html](../MKTD1/theorems/thm_card_less_eq_transitive.html)
+- **Standalone Certificate:** [proofs/thm_card_less_eq_transitive.html](../MKTD1A/theorems/thm_card_less_eq_transitive.html)
 
 ### 3.224 `thm_card_le_implies_cardinal_le` — Non-strict cardinal order: A <~ B implies |A| <~ |B| (Theorem)
 
@@ -1212,7 +1212,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection`
 - **Pedestal Prf Nodes:** `60 (expanded: 455799512)`
-- **Standalone Certificate:** [proofs/thm_card_le_implies_cardinal_le.html](../MKTD1/theorems/thm_card_le_implies_cardinal_le.html)
+- **Standalone Certificate:** [proofs/thm_card_le_implies_cardinal_le.html](../MKTD1A/theorems/thm_card_le_implies_cardinal_le.html)
 
 ### 3.225 `thm_set_from_injection_into_set` — Sethood from an injection into a set (Theorem)
 
@@ -1223,7 +1223,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `86 (expanded: 369439462)`
-- **Standalone Certificate:** [proofs/thm_set_from_injection_into_set.html](../MKTD1/theorems/thm_set_from_injection_into_set.html)
+- **Standalone Certificate:** [proofs/thm_set_from_injection_into_set.html](../MKTD1A/theorems/thm_set_from_injection_into_set.html)
 
 ### 3.226 `thm_proper_class_iff_cardinality_ordinals` — Proper classes have exactly the default ordinal cardinal (Theorem)
 
@@ -1234,7 +1234,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_excluded_middle, axm_regularity, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_binary_intersection, def_cardinality, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `7267 (expanded: 859221227)`
-- **Standalone Certificate:** [proofs/thm_proper_class_iff_cardinality_ordinals.html](../MKTD1/theorems/thm_proper_class_iff_cardinality_ordinals.html)
+- **Standalone Certificate:** [proofs/thm_proper_class_iff_cardinality_ordinals.html](../MKTD1A/theorems/thm_proper_class_iff_cardinality_ordinals.html)
 
 ### 3.227 `thm_set_image` — Set images under class evaluation (Theorem)
 
@@ -1245,7 +1245,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `22771 (expanded: 210924502)`
-- **Standalone Certificate:** [proofs/thm_set_image.html](../MKTD1/theorems/thm_set_image.html)
+- **Standalone Certificate:** [proofs/thm_set_image.html](../MKTD1A/theorems/thm_set_image.html)
 
 ### 3.228 `thm_set_restriction` — Restricting a class function to a set (Theorem)
 
@@ -1256,7 +1256,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_domain_restriction`
 - **Pedestal Prf Nodes:** `26243 (expanded: 237220933)`
-- **Standalone Certificate:** [proofs/thm_set_restriction.html](../MKTD1/theorems/thm_set_restriction.html)
+- **Standalone Certificate:** [proofs/thm_set_restriction.html](../MKTD1A/theorems/thm_set_restriction.html)
 
 ### 3.229 `thm_set_domain` — Domain of a set of graph entries (Theorem)
 
@@ -1267,7 +1267,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `22966 (expanded: 221547715)`
-- **Standalone Certificate:** [proofs/thm_set_domain.html](../MKTD1/theorems/thm_set_domain.html)
+- **Standalone Certificate:** [proofs/thm_set_domain.html](../MKTD1A/theorems/thm_set_domain.html)
 
 ### 3.230 `thm_dependent_type_sizes` — Sethood of dependent sums and products (Theorem)
 
@@ -1278,7 +1278,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_heredity, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_is_set, def_dependent_sum, def_class_eq, def_unary_union, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_dependent_product, def_total_on`
 - **Pedestal Prf Nodes:** `87748 (expanded: 843698126)`
-- **Standalone Certificate:** [proofs/thm_dependent_type_sizes.html](../MKTD1/theorems/thm_dependent_type_sizes.html)
+- **Standalone Certificate:** [proofs/thm_dependent_type_sizes.html](../MKTD1A/theorems/thm_dependent_type_sizes.html)
 
 ### 3.231 `thm_dependent_product_characterization` — Characterization of dependent product members as fibrewise typed set functions (Theorem)
 
@@ -1289,7 +1289,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_set_function, def_pure_graph, def_family, def_class_function, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_universal_class, def_pairful_class, def_power_class, def_second_projection, def_value_at_arg, def_unary_union, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_big_domain, def_is_set_valued, def_dependent_sum, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_family_membership, def_family_membership_over, def_binary_intersection, def_flat_values, def_is_proper_class`
 - **Pedestal Prf Nodes:** `19310 (expanded: 390143500)`
-- **Standalone Certificate:** [proofs/thm_dependent_product_characterization.html](../MKTD1/theorems/thm_dependent_product_characterization.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_characterization.html](../MKTD1A/theorems/thm_dependent_product_characterization.html)
 
 ### 3.232 `thm_dependent_product_abstraction` — Unique dependent product abstraction of a typed class function on a set domain (Theorem)
 
@@ -1300,7 +1300,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_exists_unique, def_is_set, def_dependent_product, def_total_on, def_single_valued, def_subclass, def_class_eq, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_at_most_one, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_domain_restriction, def_dependent_sum, def_family_membership_over, def_family_equality_over, def_family_equality, def_is_singleton, def_set_function, def_family_membership`
 - **Pedestal Prf Nodes:** `51531 (expanded: 3515255988)`
-- **Standalone Certificate:** [proofs/thm_dependent_product_abstraction.html](../MKTD1/theorems/thm_dependent_product_abstraction.html)
+- **Standalone Certificate:** [proofs/thm_dependent_product_abstraction.html](../MKTD1A/theorems/thm_dependent_product_abstraction.html)
 
 ### 3.233 `thm_empty_recursion_approximation` — The empty recursion approximation (Theorem)
 
@@ -1311,7 +1311,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_neg_elim, axm_prop_ex_falso, axm_equal_elements`
 - **Definitions Used:** `def_approximation_on, def_recursion_law, def_transfinite_approximation, def_set_function, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_empty_set, def_flat_values, def_pure_graph, def_is_set_valued, def_successor, def_inductive_class, def_omega, def_class_of_ordinals, def_transitive_class, def_ordinal_class`
 - **Pedestal Prf Nodes:** `5258 (expanded: 27368)`
-- **Standalone Certificate:** [proofs/thm_empty_recursion_approximation.html](../MKTD1/theorems/thm_empty_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_empty_recursion_approximation.html](../MKTD1A/theorems/thm_empty_recursion_approximation.html)
 
 ### 3.239 `thm_m_root` — The root of an M-tree has an admissible label (Theorem)
 
@@ -1322,7 +1322,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_m_type, def_class_eq, def_subclass, def_m_invariant`
 - **Pedestal Prf Nodes:** `399 (expanded: 613)`
-- **Standalone Certificate:** [proofs/thm_m_root.html](../MKTD1/theorems/thm_m_root.html)
+- **Standalone Certificate:** [proofs/thm_m_root.html](../MKTD1A/theorems/thm_m_root.html)
 
 ### 3.240 `thm_m_branch` — Every enabled branch of an M-tree is an M-tree (Theorem)
 
@@ -1333,7 +1333,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_is_set, def_m_type, def_class_eq, def_subclass, def_m_invariant`
 - **Pedestal Prf Nodes:** `885 (expanded: 1313)`
-- **Standalone Certificate:** [proofs/thm_m_branch.html](../MKTD1/theorems/thm_m_branch.html)
+- **Standalone Certificate:** [proofs/thm_m_branch.html](../MKTD1A/theorems/thm_m_branch.html)
 
 ### 3.241 `thm_successor_recursion_approximation` — Unique successor extension of a recursion approximation (Theorem)
 
@@ -1344,7 +1344,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_exponent, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_pair_set, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_exists_unique, def_recursion_law, def_transfinite_approximation, def_class_eq, def_successor, def_subclass, def_inductive_class, def_empty_set, def_is_set, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_power_class, def_binary_union, def_singleton_set, def_domain_restriction, def_pure_graph, def_family, def_class_function, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_universal_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_set1, def_set0, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_single_valued, def_flat_values, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_singleton, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_approximation_on, def_family_equality, def_family_equality_over, def_is_singleton, def_graph_agreement`
 - **Pedestal Prf Nodes:** `1890 (expanded: 628457241)`
-- **Standalone Certificate:** [proofs/thm_successor_recursion_approximation.html](../MKTD1/theorems/thm_successor_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_successor_recursion_approximation.html](../MKTD1A/theorems/thm_successor_recursion_approximation.html)
 
 ### 3.242 `thm_limit_recursion_approximation` — Unique recursion approximation on a set limit ordinal (Theorem)
 
@@ -1355,7 +1355,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_iff_intro, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_global_choice, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_approximation_on, def_recursion_law, def_transfinite_approximation, def_class_eq, def_subclass, def_is_set, def_domain_restriction, def_pure_graph, def_family, def_class_function, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_transitive_class, def_ordinal_class, def_class_of_ordinals, def_binary_intersection, def_graph_agreement, def_single_valued, def_flat_values, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_singleton, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_limit_ordinal, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `183 (expanded: 819821864)`
-- **Standalone Certificate:** [proofs/thm_limit_recursion_approximation.html](../MKTD1/theorems/thm_limit_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_limit_recursion_approximation.html](../MKTD1A/theorems/thm_limit_recursion_approximation.html)
 
 ### 3.243 `thm_ordinal_recursion_approximation` — Unique recursion approximation on every set ordinal (Theorem)
 
@@ -1366,7 +1366,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_equal_elements, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_global_choice, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_approximation_on, def_recursion_law, def_transfinite_approximation, def_domain_restriction, def_pure_graph, def_family, def_class_function, def_has_concentrated_values, def_big_domain, def_is_proper_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_graph_agreement, def_single_valued, def_flat_values, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_singleton, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `2549 (expanded: 1315572302)`
-- **Standalone Certificate:** [proofs/thm_ordinal_recursion_approximation.html](../MKTD1/theorems/thm_ordinal_recursion_approximation.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_recursion_approximation.html](../MKTD1A/theorems/thm_ordinal_recursion_approximation.html)
 
 ### 3.244 `thm_transfinite_recursion` — Existence and uniqueness of transfinite recursion on the ordinals (Theorem)
 
@@ -1377,7 +1377,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `62162 (expanded: 40713077795)`
-- **Standalone Certificate:** [proofs/thm_transfinite_recursion.html](../MKTD1/theorems/thm_transfinite_recursion.html)
+- **Standalone Certificate:** [proofs/thm_transfinite_recursion.html](../MKTD1A/theorems/thm_transfinite_recursion.html)
 
 ### 3.245 `thm_von_neumann_stage_graph_is_class_function` — The canonical stage graph is a class function on the ordinals (Theorem)
 
@@ -1388,7 +1388,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_powerful_class`
 - **Pedestal Prf Nodes:** `7 (expanded: 43312187571)`
-- **Standalone Certificate:** [proofs/thm_von_neumann_stage_graph_is_class_function.html](../MKTD1/theorems/thm_von_neumann_stage_graph_is_class_function.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_stage_graph_is_class_function.html](../MKTD1A/theorems/thm_von_neumann_stage_graph_is_class_function.html)
 
 ### 3.246 `thm_von_neumann_stage_graph_laws` — The canonical stage graph satisfies the stage laws (Theorem)
 
@@ -1399,7 +1399,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_von_neumann_stage_laws, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
 - **Pedestal Prf Nodes:** `17 (expanded: 43739634025)`
-- **Standalone Certificate:** [proofs/thm_von_neumann_stage_graph_laws.html](../MKTD1/theorems/thm_von_neumann_stage_graph_laws.html)
+- **Standalone Certificate:** [proofs/thm_von_neumann_stage_graph_laws.html](../MKTD1A/theorems/thm_von_neumann_stage_graph_laws.html)
 
 ### 3.247 `thm_every_set_in_von_neumann_stage` — Every set is included in a stage of the cumulative hierarchy (Theorem)
 
@@ -1410,7 +1410,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_class_of_ordinals, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws`
 - **Pedestal Prf Nodes:** `17 (expanded: 43734093194)`
-- **Standalone Certificate:** [proofs/thm_every_set_in_von_neumann_stage.html](../MKTD1/theorems/thm_every_set_in_von_neumann_stage.html)
+- **Standalone Certificate:** [proofs/thm_every_set_in_von_neumann_stage.html](../MKTD1A/theorems/thm_every_set_in_von_neumann_stage.html)
 
 ### 3.248 `thm_set_rank_graph_is_class_function` — The canonical rank graph is a class function on all sets (Theorem)
 
@@ -1421,7 +1421,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws`
 - **Pedestal Prf Nodes:** `7 (expanded: 828586593387)`
-- **Standalone Certificate:** [proofs/thm_set_rank_graph_is_class_function.html](../MKTD1/theorems/thm_set_rank_graph_is_class_function.html)
+- **Standalone Certificate:** [proofs/thm_set_rank_graph_is_class_function.html](../MKTD1A/theorems/thm_set_rank_graph_is_class_function.html)
 
 ### 3.249 `thm_set_rank_is_least_stage` — The rank of a set is the least ordinal whose stage includes the set (Theorem)
 
@@ -1432,7 +1432,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws`
 - **Pedestal Prf Nodes:** `7 (expanded: 828586593387)`
-- **Standalone Certificate:** [proofs/thm_set_rank_is_least_stage.html](../MKTD1/theorems/thm_set_rank_is_least_stage.html)
+- **Standalone Certificate:** [proofs/thm_set_rank_is_least_stage.html](../MKTD1A/theorems/thm_set_rank_is_least_stage.html)
 
 ### 3.250 `thm_set_rank_graph_laws` — The canonical rank graph satisfies the rank laws (Theorem)
 
@@ -1443,7 +1443,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_regularity, axm_pair_set, axm_exponent, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_von_neumann_stage_laws, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
 - **Pedestal Prf Nodes:** `17 (expanded: 1133477637729)`
-- **Standalone Certificate:** [proofs/thm_set_rank_graph_laws.html](../MKTD1/theorems/thm_set_rank_graph_laws.html)
+- **Standalone Certificate:** [proofs/thm_set_rank_graph_laws.html](../MKTD1A/theorems/thm_set_rank_graph_laws.html)
 
 ### 3.251 `thm_set_rank_emptyset` — The rank of the empty set is 0 (Theorem)
 
@@ -1454,7 +1454,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_regularity, axm_pair_set, axm_exponent, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_von_neumann_stage_laws, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
 - **Pedestal Prf Nodes:** `1152 (expanded: 1133479074927)`
-- **Standalone Certificate:** [proofs/thm_set_rank_emptyset.html](../MKTD1/theorems/thm_set_rank_emptyset.html)
+- **Standalone Certificate:** [proofs/thm_set_rank_emptyset.html](../MKTD1A/theorems/thm_set_rank_emptyset.html)
 
 ### 3.252 `thm_set_rank_singleton` — The rank of a singleton is the successor of the rank of its element (Theorem)
 
@@ -1465,7 +1465,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_regularity, axm_pair_set, axm_exponent, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_von_neumann_stage_laws, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
 - **Pedestal Prf Nodes:** `3336 (expanded: 1962068501818)`
-- **Standalone Certificate:** [proofs/thm_set_rank_singleton.html](../MKTD1/theorems/thm_set_rank_singleton.html)
+- **Standalone Certificate:** [proofs/thm_set_rank_singleton.html](../MKTD1A/theorems/thm_set_rank_singleton.html)
 
 ### 3.253 `thm_set_rank_one` — The rank of the singleton of the empty set is 1 (Theorem)
 
@@ -1476,7 +1476,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_regularity, axm_pair_set, axm_exponent, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_von_neumann_stage_laws, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
 - **Pedestal Prf Nodes:** `6748 (expanded: 3095547607366)`
-- **Standalone Certificate:** [proofs/thm_set_rank_one.html](../MKTD1/theorems/thm_set_rank_one.html)
+- **Standalone Certificate:** [proofs/thm_set_rank_one.html](../MKTD1A/theorems/thm_set_rank_one.html)
 
 ### 3.254 `thm_set_rank_two` — The rank of the singleton of the singleton of the empty set is 2 (Theorem)
 
@@ -1487,7 +1487,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_tarski_universes, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_regularity, axm_pair_set, axm_exponent, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_successor, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_rank_laws, def_class_of_ordinals, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_von_neumann_stage_laws, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph`
 - **Pedestal Prf Nodes:** `5613 (expanded: 5057616145731)`
-- **Standalone Certificate:** [proofs/thm_set_rank_two.html](../MKTD1/theorems/thm_set_rank_two.html)
+- **Standalone Certificate:** [proofs/thm_set_rank_two.html](../MKTD1A/theorems/thm_set_rank_two.html)
 
 ### 3.255 `thm_class_universe_indexed_union_closed` — Every class-universe is closed under indexed unions (Theorem)
 
@@ -1498,7 +1498,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_indexed_union_closed, def_tight_class, def_class_universe, def_class_preuniverse, def_subclass, def_is_set, def_unary_union, def_class_eq, def_transitive_class, def_card_less, def_card_less_eq, def_relational_image, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_valued_range, def_kuratowski_pair, def_pairful_class, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `87687 (expanded: 2000228832)`
-- **Standalone Certificate:** [proofs/thm_class_universe_indexed_union_closed.html](../MKTD1/theorems/thm_class_universe_indexed_union_closed.html)
+- **Standalone Certificate:** [proofs/thm_class_universe_indexed_union_closed.html](../MKTD1A/theorems/thm_class_universe_indexed_union_closed.html)
 
 ### 3.256 `thm_class_universe_eq_von_neumann_stage` — Every class-universe is the stage at its class of ordinals (Theorem)
 
@@ -1509,7 +1509,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_disj_elim, axm_equal_elements, axm_prop_ex_falso, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_verum, axm_regularity, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_ordinal_class, def_transitive_class, def_binary_intersection, def_hereditary_class, def_powerful_class, def_power_class, def_binary_union, def_singleton_set, def_successor, def_limit_ordinal, def_empty_set, def_nonempty_limit_ordinal_class, def_unary_union, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_set_rank_laws, def_von_neumann_stage_laws, def_maps_into, def_universal_class, def_relational_image, def_set2, def_set1, def_set0, def_inductive_class, def_omega, def_universe, def_pairful_class, def_indexed_union_closed, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set_rank_graph, def_tight_class, def_kuratowski_pair`
 - **Pedestal Prf Nodes:** `80 (expanded: 1179386693746)`
-- **Standalone Certificate:** [proofs/thm_class_universe_eq_von_neumann_stage.html](../MKTD1/theorems/thm_class_universe_eq_von_neumann_stage.html)
+- **Standalone Certificate:** [proofs/thm_class_universe_eq_von_neumann_stage.html](../MKTD1A/theorems/thm_class_universe_eq_von_neumann_stage.html)
 
 ### 3.257 `thm_hf_not_class_universe` — The stage at omega is not a class-universe (Theorem)
 
@@ -1520,7 +1520,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_union, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
 - **Pedestal Prf Nodes:** `51 (expanded: 43739671901)`
-- **Standalone Certificate:** [proofs/thm_hf_not_class_universe.html](../MKTD1/theorems/thm_hf_not_class_universe.html)
+- **Standalone Certificate:** [proofs/thm_hf_not_class_universe.html](../MKTD1A/theorems/thm_hf_not_class_universe.html)
 
 ### 3.258 `thm_cardinality_injects` — Every cardinality injects into its class (global choice) (Theorem)
 
@@ -1531,7 +1531,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `87634 (expanded: 42263674097)`
-- **Standalone Certificate:** [proofs/thm_cardinality_injects.html](../MKTD1/theorems/thm_cardinality_injects.html)
+- **Standalone Certificate:** [proofs/thm_cardinality_injects.html](../MKTD1A/theorems/thm_cardinality_injects.html)
 
 ### 3.259 `thm_universe_injects_into_ordinals` — The universal class injects into the ordinals (global choice) (Theorem)
 
@@ -1542,7 +1542,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `492026 (expanded: 52995132234)`
-- **Standalone Certificate:** [proofs/thm_universe_injects_into_ordinals.html](../MKTD1/theorems/thm_universe_injects_into_ordinals.html)
+- **Standalone Certificate:** [proofs/thm_universe_injects_into_ordinals.html](../MKTD1A/theorems/thm_universe_injects_into_ordinals.html)
 
 ### 3.260 `thm_card_less_order` — Cardinal order: |A| < |B| exactly when A < B (Theorem)
 
@@ -1553,7 +1553,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `151 (expanded: 98680169669)`
-- **Standalone Certificate:** [proofs/thm_card_less_order.html](../MKTD1/theorems/thm_card_less_order.html)
+- **Standalone Certificate:** [proofs/thm_card_less_order.html](../MKTD1A/theorems/thm_card_less_order.html)
 
 ### 3.261 `thm_cardinality_sub_ordinals` — Every cardinality is a class of ordinals (Theorem)
 
@@ -1564,7 +1564,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_binary_intersection, def_class_eq, def_cardinality`
 - **Pedestal Prf Nodes:** `536 (expanded: 964)`
-- **Standalone Certificate:** [proofs/thm_cardinality_sub_ordinals.html](../MKTD1/theorems/thm_cardinality_sub_ordinals.html)
+- **Standalone Certificate:** [proofs/thm_cardinality_sub_ordinals.html](../MKTD1A/theorems/thm_cardinality_sub_ordinals.html)
 
 ### 3.262 `thm_class_le_iff_cardinality_sub` — X injects into Y exactly when |X| is a subclass of |Y| (Theorem)
 
@@ -1575,7 +1575,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `191 (expanded: 98680169589)`
-- **Standalone Certificate:** [proofs/thm_class_le_iff_cardinality_sub.html](../MKTD1/theorems/thm_class_le_iff_cardinality_sub.html)
+- **Standalone Certificate:** [proofs/thm_class_le_iff_cardinality_sub.html](../MKTD1A/theorems/thm_class_le_iff_cardinality_sub.html)
 
 ### 3.263 `thm_cantor_bernstein` — Cantor-Bernstein for classes: mutual injections give equal cardinalities (Theorem)
 
@@ -1586,7 +1586,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `103 (expanded: 670941465)`
-- **Standalone Certificate:** [proofs/thm_cantor_bernstein.html](../MKTD1/theorems/thm_cantor_bernstein.html)
+- **Standalone Certificate:** [proofs/thm_cantor_bernstein.html](../MKTD1A/theorems/thm_cantor_bernstein.html)
 
 ### 3.264 `thm_cardinality_eq_iff` — |X| = |Y| exactly when X and Y inject into each other (Theorem)
 
@@ -1597,7 +1597,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `211 (expanded: 198031280851)`
-- **Standalone Certificate:** [proofs/thm_cardinality_eq_iff.html](../MKTD1/theorems/thm_cardinality_eq_iff.html)
+- **Standalone Certificate:** [proofs/thm_cardinality_eq_iff.html](../MKTD1A/theorems/thm_cardinality_eq_iff.html)
 
 ### 3.265 `thm_cardinality_idempotent` — The cardinality of |X| is |X| (Theorem)
 
@@ -1608,7 +1608,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `64 (expanded: 98224381056)`
-- **Standalone Certificate:** [proofs/thm_cardinality_idempotent.html](../MKTD1/theorems/thm_cardinality_idempotent.html)
+- **Standalone Certificate:** [proofs/thm_cardinality_idempotent.html](../MKTD1A/theorems/thm_cardinality_idempotent.html)
 
 ### 3.266 `thm_cardinal_iff_own_cardinality` — C is a cardinal exactly when |C| = C (Theorem)
 
@@ -1619,7 +1619,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_cardinal, def_subclass, def_class_eq, def_cardinality, def_is_set, def_card_less_eq, def_class_map, def_unary_intersection, def_binary_intersection, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `3061 (expanded: 98224410730)`
-- **Standalone Certificate:** [proofs/thm_cardinal_iff_own_cardinality.html](../MKTD1/theorems/thm_cardinal_iff_own_cardinality.html)
+- **Standalone Certificate:** [proofs/thm_cardinal_iff_own_cardinality.html](../MKTD1A/theorems/thm_cardinal_iff_own_cardinality.html)
 
 ### 3.267 `thm_cardinality_is_cardinal` — Every cardinality is a cardinal (Theorem)
 
@@ -1630,7 +1630,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_cardinal, def_subclass, def_class_eq, def_cardinality, def_is_set, def_card_less_eq, def_class_map, def_unary_intersection, def_binary_intersection, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `46 (expanded: 196448791830)`
-- **Standalone Certificate:** [proofs/thm_cardinality_is_cardinal.html](../MKTD1/theorems/thm_cardinality_is_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_cardinality_is_cardinal.html](../MKTD1A/theorems/thm_cardinality_is_cardinal.html)
 
 ### 3.268 `thm_set_cardinality_in_on` — The cardinality of a set is an ordinal in ON (Theorem)
 
@@ -1641,7 +1641,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_transitive_class, def_class_of_ordinals, def_ordinal_class, def_universal_class, def_power_class, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `33 (expanded: 979616648)`
-- **Standalone Certificate:** [proofs/thm_set_cardinality_in_on.html](../MKTD1/theorems/thm_set_cardinality_in_on.html)
+- **Standalone Certificate:** [proofs/thm_set_cardinality_in_on.html](../MKTD1A/theorems/thm_set_cardinality_in_on.html)
 
 ### 3.269 `thm_class_size_comparable` — Any two classes are comparable in size (global choice) (Theorem)
 
@@ -1652,7 +1652,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `135 (expanded: 202997266805)`
-- **Standalone Certificate:** [proofs/thm_class_size_comparable.html](../MKTD1/theorems/thm_class_size_comparable.html)
+- **Standalone Certificate:** [proofs/thm_class_size_comparable.html](../MKTD1A/theorems/thm_class_size_comparable.html)
 
 ### 3.270 `thm_class_less_iff_cardinality_member` — X < Y exactly when |X| is a member of |Y| (Theorem)
 
@@ -1663,7 +1663,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `1152 (expanded: 400357606918)`
-- **Standalone Certificate:** [proofs/thm_class_less_iff_cardinality_member.html](../MKTD1/theorems/thm_class_less_iff_cardinality_member.html)
+- **Standalone Certificate:** [proofs/thm_class_less_iff_cardinality_member.html](../MKTD1A/theorems/thm_class_less_iff_cardinality_member.html)
 
 ### 3.271 `thm_smaller_class_is_set` — A class smaller than some class is a set (Theorem)
 
@@ -1674,7 +1674,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `312 (expanded: 99539392089)`
-- **Standalone Certificate:** [proofs/thm_smaller_class_is_set.html](../MKTD1/theorems/thm_smaller_class_is_set.html)
+- **Standalone Certificate:** [proofs/thm_smaller_class_is_set.html](../MKTD1A/theorems/thm_smaller_class_is_set.html)
 
 ### 3.272 `thm_cardinal_induction` — Induction on cardinals (Theorem)
 
@@ -1685,7 +1685,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class`
 - **Pedestal Prf Nodes:** `2478 (expanded: 6497)`
-- **Standalone Certificate:** [proofs/thm_cardinal_induction.html](../MKTD1/theorems/thm_cardinal_induction.html)
+- **Standalone Certificate:** [proofs/thm_cardinal_induction.html](../MKTD1A/theorems/thm_cardinal_induction.html)
 
 ### 3.273 `thm_induction_on_set_size` — Induction on the size of sets (Theorem)
 
@@ -1696,7 +1696,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `2505 (expanded: 401337230056)`
-- **Standalone Certificate:** [proofs/thm_induction_on_set_size.html](../MKTD1/theorems/thm_induction_on_set_size.html)
+- **Standalone Certificate:** [proofs/thm_induction_on_set_size.html](../MKTD1A/theorems/thm_induction_on_set_size.html)
 
 ### 3.274 `thm_least_size_member` — Every nonempty class has a member of least size (Theorem)
 
@@ -1707,7 +1707,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `1695 (expanded: 103578276890)`
-- **Standalone Certificate:** [proofs/thm_least_size_member.html](../MKTD1/theorems/thm_least_size_member.html)
+- **Standalone Certificate:** [proofs/thm_least_size_member.html](../MKTD1A/theorems/thm_least_size_member.html)
 
 ### 3.275 `thm_cantor_no_injection` — Cantor: the power class of a set X does not inject into X (Theorem)
 
@@ -1718,7 +1718,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity`
 - **Definitions Used:** `def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range`
 - **Pedestal Prf Nodes:** `14466 (expanded: 418959267)`
-- **Standalone Certificate:** [proofs/thm_cantor_no_injection.html](../MKTD1/theorems/thm_cantor_no_injection.html)
+- **Standalone Certificate:** [proofs/thm_cantor_no_injection.html](../MKTD1A/theorems/thm_cantor_no_injection.html)
 
 ### 3.276 `thm_cantor` — Cantor for classes: X < P(X) exactly when X is a set (Theorem)
 
@@ -1729,7 +1729,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `85 (expanded: 99958351439)`
-- **Standalone Certificate:** [proofs/thm_cantor.html](../MKTD1/theorems/thm_cantor.html)
+- **Standalone Certificate:** [proofs/thm_cantor.html](../MKTD1A/theorems/thm_cantor.html)
 
 ### 3.277 `thm_class_injects_into_power_class` — Every class injects into its power class (Theorem)
 
@@ -1740,7 +1740,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `18966 (expanded: 120337850)`
-- **Standalone Certificate:** [proofs/thm_class_injects_into_power_class.html](../MKTD1/theorems/thm_class_injects_into_power_class.html)
+- **Standalone Certificate:** [proofs/thm_class_injects_into_power_class.html](../MKTD1A/theorems/thm_class_injects_into_power_class.html)
 
 ### 3.278 `thm_proper_classes_same_cardinality` — All proper classes have the same cardinality (Theorem)
 
@@ -1751,7 +1751,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_excluded_middle, axm_regularity, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_binary_intersection, def_cardinality, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `539 (expanded: 1718443419)`
-- **Standalone Certificate:** [proofs/thm_proper_classes_same_cardinality.html](../MKTD1/theorems/thm_proper_classes_same_cardinality.html)
+- **Standalone Certificate:** [proofs/thm_proper_classes_same_cardinality.html](../MKTD1A/theorems/thm_proper_classes_same_cardinality.html)
 
 ### 3.279 `thm_proper_power_class_same_cardinality` — A proper class has the cardinality of its power class (Theorem)
 
@@ -1762,7 +1762,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_excluded_middle, axm_regularity, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_binary_intersection, def_cardinality, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `627 (expanded: 2208220817)`
-- **Standalone Certificate:** [proofs/thm_proper_power_class_same_cardinality.html](../MKTD1/theorems/thm_proper_power_class_same_cardinality.html)
+- **Standalone Certificate:** [proofs/thm_proper_power_class_same_cardinality.html](../MKTD1A/theorems/thm_proper_power_class_same_cardinality.html)
 
 ### 3.280 `thm_no_largest_set_size` — For every set there is a strictly larger set (Theorem)
 
@@ -1773,7 +1773,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_tarski_universes, axm_heredity, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_powerful_class, def_card_less, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `56 (expanded: 99958351814)`
-- **Standalone Certificate:** [proofs/thm_no_largest_set_size.html](../MKTD1/theorems/thm_no_largest_set_size.html)
+- **Standalone Certificate:** [proofs/thm_no_largest_set_size.html](../MKTD1A/theorems/thm_no_largest_set_size.html)
 
 ### 3.281 `thm_set_cardinals_proper` — The class of the cardinals that are sets is proper (Theorem)
 
@@ -1784,7 +1784,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_tarski_universes, axm_pair_set, axm_exponent, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_proper_class, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_big_domain, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_powerful_class, def_is_cardinal`
 - **Pedestal Prf Nodes:** `829 (expanded: 254572548430)`
-- **Standalone Certificate:** [proofs/thm_set_cardinals_proper.html](../MKTD1/theorems/thm_set_cardinals_proper.html)
+- **Standalone Certificate:** [proofs/thm_set_cardinals_proper.html](../MKTD1A/theorems/thm_set_cardinals_proper.html)
 
 ### 3.282 `thm_power_class_monotone` — Power classes preserve the order of sizes (Theorem)
 
@@ -1795,7 +1795,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection`
 - **Pedestal Prf Nodes:** `46744 (expanded: 478457988)`
-- **Standalone Certificate:** [proofs/thm_power_class_monotone.html](../MKTD1/theorems/thm_power_class_monotone.html)
+- **Standalone Certificate:** [proofs/thm_power_class_monotone.html](../MKTD1A/theorems/thm_power_class_monotone.html)
 
 ### 3.283 `thm_power_class_cardinality_cong` — Power classes preserve equality of cardinalities (Theorem)
 
@@ -1806,7 +1806,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `198 (expanded: 595050758722)`
-- **Standalone Certificate:** [proofs/thm_power_class_cardinality_cong.html](../MKTD1/theorems/thm_power_class_cardinality_cong.html)
+- **Standalone Certificate:** [proofs/thm_power_class_cardinality_cong.html](../MKTD1A/theorems/thm_power_class_cardinality_cong.html)
 
 ### 3.287 `thm_successor_cardinal_ordinal` — The successor cardinal is an ordinal class (Theorem)
 
@@ -1817,7 +1817,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_ordinal_class, def_transitive_class, def_subclass, def_is_set, def_successor_cardinal, def_class_eq, def_class_of_ordinals, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `3664 (expanded: 455799770)`
-- **Standalone Certificate:** [proofs/thm_successor_cardinal_ordinal.html](../MKTD1/theorems/thm_successor_cardinal_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_successor_cardinal_ordinal.html](../MKTD1A/theorems/thm_successor_cardinal_ordinal.html)
 
 ### 3.288 `thm_successor_cardinal_set` — Hartogs: the ordinals that inject into a set form a set (Theorem)
 
@@ -1828,7 +1828,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_heredity, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_subclass, def_is_set, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class`
 - **Pedestal Prf Nodes:** `2090 (expanded: 6338923232)`
-- **Standalone Certificate:** [proofs/thm_successor_cardinal_set.html](../MKTD1/theorems/thm_successor_cardinal_set.html)
+- **Standalone Certificate:** [proofs/thm_successor_cardinal_set.html](../MKTD1A/theorems/thm_successor_cardinal_set.html)
 
 ### 3.289 `thm_successor_cardinal_in_on` — The successor cardinal of a set is an ordinal in ON (Theorem)
 
@@ -1839,7 +1839,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_set, def_class_of_ordinals, def_class_eq, def_subclass, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class`
 - **Pedestal Prf Nodes:** `177 (expanded: 6794723284)`
-- **Standalone Certificate:** [proofs/thm_successor_cardinal_in_on.html](../MKTD1/theorems/thm_successor_cardinal_in_on.html)
+- **Standalone Certificate:** [proofs/thm_successor_cardinal_in_on.html](../MKTD1A/theorems/thm_successor_cardinal_in_on.html)
 
 ### 3.290 `thm_successor_cardinal_is_cardinal` — The successor cardinal is a cardinal (Theorem)
 
@@ -1850,7 +1850,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_cardinal, def_subclass, def_class_eq, def_cardinality, def_is_set, def_card_less_eq, def_class_map, def_unary_intersection, def_binary_intersection, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_family_equality, def_family_equality_over, def_is_singleton, def_successor_cardinal, def_powerful_class`
 - **Pedestal Prf Nodes:** `3330 (expanded: 291844469562)`
-- **Standalone Certificate:** [proofs/thm_successor_cardinal_is_cardinal.html](../MKTD1/theorems/thm_successor_cardinal_is_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_successor_cardinal_is_cardinal.html](../MKTD1A/theorems/thm_successor_cardinal_is_cardinal.html)
 
 ### 3.291 `thm_successor_cardinal_of_proper_class` — The successor cardinal of a proper class is ON (Theorem)
 
@@ -1861,7 +1861,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_successor_cardinal, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_card_less, def_binary_intersection, def_cardinality, def_unary_intersection, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `1544 (expanded: 43578692078)`
-- **Standalone Certificate:** [proofs/thm_successor_cardinal_of_proper_class.html](../MKTD1/theorems/thm_successor_cardinal_of_proper_class.html)
+- **Standalone Certificate:** [proofs/thm_successor_cardinal_of_proper_class.html](../MKTD1A/theorems/thm_successor_cardinal_of_proper_class.html)
 
 ### 3.292 `thm_set_less_than_successor_cardinal` — Every set is smaller than its successor cardinal (Theorem)
 
@@ -1872,7 +1872,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_successor_cardinal, def_class_of_ordinals, def_transitive_class, def_binary_intersection, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class`
 - **Pedestal Prf Nodes:** `480 (expanded: 13589448949)`
-- **Standalone Certificate:** [proofs/thm_set_less_than_successor_cardinal.html](../MKTD1/theorems/thm_set_less_than_successor_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_set_less_than_successor_cardinal.html](../MKTD1A/theorems/thm_set_less_than_successor_cardinal.html)
 
 ### 3.293 `thm_successor_cardinal_least` — The successor cardinal of X injects into every class larger than X (Theorem)
 
@@ -1883,7 +1883,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `2716 (expanded: 48100077161)`
-- **Standalone Certificate:** [proofs/thm_successor_cardinal_least.html](../MKTD1/theorems/thm_successor_cardinal_least.html)
+- **Standalone Certificate:** [proofs/thm_successor_cardinal_least.html](../MKTD1A/theorems/thm_successor_cardinal_least.html)
 
 ### 3.294 `thm_less_iff_successor_cardinal_le` — For a set X: X < Y exactly when SuccCard(X) injects into Y (Theorem)
 
@@ -1894,7 +1894,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_successor_cardinal, def_class_of_ordinals, def_transitive_class, def_binary_intersection, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `176 (expanded: 62024991493)`
-- **Standalone Certificate:** [proofs/thm_less_iff_successor_cardinal_le.html](../MKTD1/theorems/thm_less_iff_successor_cardinal_le.html)
+- **Standalone Certificate:** [proofs/thm_less_iff_successor_cardinal_le.html](../MKTD1A/theorems/thm_less_iff_successor_cardinal_le.html)
 
 ### 3.295 `thm_less_successor_cardinal_iff` — For a set X: Y < SuccCard(X) exactly when Y injects into X (Theorem)
 
@@ -1905,7 +1905,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_successor_cardinal, def_class_of_ordinals, def_transitive_class, def_binary_intersection, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `275 (expanded: 62024991592)`
-- **Standalone Certificate:** [proofs/thm_less_successor_cardinal_iff.html](../MKTD1/theorems/thm_less_successor_cardinal_iff.html)
+- **Standalone Certificate:** [proofs/thm_less_successor_cardinal_iff.html](../MKTD1A/theorems/thm_less_successor_cardinal_iff.html)
 
 ### 3.297 `thm_pair_in_class_product` — (a, b) is in A x B exactly when a is in A and b is in B (Theorem)
 
@@ -1916,7 +1916,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_class_product, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class`
 - **Pedestal Prf Nodes:** `1604 (expanded: 6333907)`
-- **Standalone Certificate:** [proofs/thm_pair_in_class_product.html](../MKTD1/theorems/thm_pair_in_class_product.html)
+- **Standalone Certificate:** [proofs/thm_pair_in_class_product.html](../MKTD1A/theorems/thm_pair_in_class_product.html)
 
 ### 3.298 `thm_class_product_set` — The product of two sets is a set (Theorem)
 
@@ -1927,7 +1927,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_heredity, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_is_set, def_unary_union, def_class_eq, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `43178 (expanded: 443737607)`
-- **Standalone Certificate:** [proofs/thm_class_product_set.html](../MKTD1/theorems/thm_class_product_set.html)
+- **Standalone Certificate:** [proofs/thm_class_product_set.html](../MKTD1A/theorems/thm_class_product_set.html)
 
 ### 3.301 `thm_w_recursion_no_branches` — Recursion at a tree without branches (Theorem)
 
@@ -1938,7 +1938,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso`
 - **Definitions Used:** `def_w_recursion_law, def_w_algebra_hom, def_subclass, def_class_eq, def_function_space, def_is_set, def_total_on, def_set0, def_successor, def_inductive_class, def_omega, def_set1, def_set2, def_set3, def_empty_set, def_single_valued`
 - **Pedestal Prf Nodes:** `3177 (expanded: 243677)`
-- **Standalone Certificate:** [proofs/thm_w_recursion_no_branches.html](../MKTD1/theorems/thm_w_recursion_no_branches.html)
+- **Standalone Certificate:** [proofs/thm_w_recursion_no_branches.html](../MKTD1A/theorems/thm_w_recursion_no_branches.html)
 
 ### 3.302 `thm_w_recursion_one_branch` — Recursion at a tree with one branch (Theorem)
 
@@ -1949,7 +1949,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_pair_set, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_w_recursion_law, def_w_algebra_hom, def_subclass, def_class_eq, def_function_space, def_is_set, def_total_on, def_one_branch, def_unordered_pair, def_singleton_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_singleton, def_universal_class, def_pairful_class, def_single_valued, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_maps_into`
 - **Pedestal Prf Nodes:** `13906 (expanded: 198732438)`
-- **Standalone Certificate:** [proofs/thm_w_recursion_one_branch.html](../MKTD1/theorems/thm_w_recursion_one_branch.html)
+- **Standalone Certificate:** [proofs/thm_w_recursion_one_branch.html](../MKTD1A/theorems/thm_w_recursion_one_branch.html)
 
 ### 3.303 `thm_w_recursion_two_branches` — Recursion at a tree with two branches (Theorem)
 
@@ -1960,7 +1960,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_pair_set, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_w_recursion_law, def_w_algebra_hom, def_subclass, def_class_eq, def_function_space, def_is_set, def_total_on, def_two_branches, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_single_valued, def_universal_class, def_pairful_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_maps_into`
 - **Pedestal Prf Nodes:** `16212 (expanded: 933921295)`
-- **Standalone Certificate:** [proofs/thm_w_recursion_two_branches.html](../MKTD1/theorems/thm_w_recursion_two_branches.html)
+- **Standalone Certificate:** [proofs/thm_w_recursion_two_branches.html](../MKTD1A/theorems/thm_w_recursion_two_branches.html)
 
 ### 3.313 `thm_step_program` — An atomic step is a program (Theorem)
 
@@ -1971,7 +1971,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_step_program, def_class_eq, def_programs, def_subclass, def_is_set, def_w_type, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_w_closed, def_function_space, def_big_domain, def_program_signature, def_label_branches, def_set3, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_program_labels`
 - **Pedestal Prf Nodes:** `1516 (expanded: 93524357)`
-- **Standalone Certificate:** [proofs/thm_step_program.html](../MKTD1/theorems/thm_step_program.html)
+- **Standalone Certificate:** [proofs/thm_step_program.html](../MKTD1A/theorems/thm_step_program.html)
 
 ### 3.314 `thm_sequence_program` — A sequence of programs is a program (Theorem)
 
@@ -1982,7 +1982,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_sequence_program, def_class_eq, def_programs, def_subclass, def_is_set, def_w_type, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_w_closed, def_function_space, def_big_domain, def_program_signature, def_label_branches, def_set3, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_program_labels, def_two_branches`
 - **Pedestal Prf Nodes:** `1551 (expanded: 208835633)`
-- **Standalone Certificate:** [proofs/thm_sequence_program.html](../MKTD1/theorems/thm_sequence_program.html)
+- **Standalone Certificate:** [proofs/thm_sequence_program.html](../MKTD1A/theorems/thm_sequence_program.html)
 
 ### 3.315 `thm_if_program` — An if of programs is a program (Theorem)
 
@@ -1993,7 +1993,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_if_program, def_class_eq, def_programs, def_subclass, def_is_set, def_w_type, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_w_closed, def_function_space, def_big_domain, def_program_signature, def_label_branches, def_set3, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_program_labels, def_two_branches`
 - **Pedestal Prf Nodes:** `1581 (expanded: 208727107)`
-- **Standalone Certificate:** [proofs/thm_if_program.html](../MKTD1/theorems/thm_if_program.html)
+- **Standalone Certificate:** [proofs/thm_if_program.html](../MKTD1A/theorems/thm_if_program.html)
 
 ### 3.316 `thm_while_program` — A while of a program is a program (Theorem)
 
@@ -2004,7 +2004,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_while_program, def_class_eq, def_programs, def_subclass, def_is_set, def_w_type, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_w_closed, def_function_space, def_big_domain, def_program_signature, def_label_branches, def_set3, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_program_labels, def_one_branch`
 - **Pedestal Prf Nodes:** `1551 (expanded: 131996716)`
-- **Standalone Certificate:** [proofs/thm_while_program.html](../MKTD1/theorems/thm_while_program.html)
+- **Standalone Certificate:** [proofs/thm_while_program.html](../MKTD1A/theorems/thm_while_program.html)
 
 ### 3.317 `thm_if_program_injective` — The parts of an if can be read off the program (Theorem)
 
@@ -2015,7 +2015,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_dunaev_ordered_pair, def_mark, def_subclass, def_class_eq, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_if_program, def_two_branches, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3`
 - **Pedestal Prf Nodes:** `2944 (expanded: 71997258)`
-- **Standalone Certificate:** [proofs/thm_if_program_injective.html](../MKTD1/theorems/thm_if_program_injective.html)
+- **Standalone Certificate:** [proofs/thm_if_program_injective.html](../MKTD1A/theorems/thm_if_program_injective.html)
 
 ### 3.318 `thm_if_program_distinct` — An if is no atomic step, no sequence and no while (Theorem)
 
@@ -2026,7 +2026,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_step_program, def_class_eq, def_if_program, def_subclass, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_sequence_program, def_while_program, def_set3, def_inductive_class, def_omega, def_singleton`
 - **Pedestal Prf Nodes:** `8637 (expanded: 16903805)`
-- **Standalone Certificate:** [proofs/thm_if_program_distinct.html](../MKTD1/theorems/thm_if_program_distinct.html)
+- **Standalone Certificate:** [proofs/thm_if_program_distinct.html](../MKTD1A/theorems/thm_if_program_distinct.html)
 
 ### 3.328 `thm_meaning_is_relation` — The meaning of a program is a relation on states (Theorem)
 
@@ -2037,7 +2037,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle`
 - **Definitions Used:** `def_maps_into, def_w_algebra_hom, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_function_space, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_total_on, def_w_recursion_law, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_set3, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs`
 - **Pedestal Prf Nodes:** `451 (expanded: 634913689703)`
-- **Standalone Certificate:** [proofs/thm_meaning_is_relation.html](../MKTD1/theorems/thm_meaning_is_relation.html)
+- **Standalone Certificate:** [proofs/thm_meaning_is_relation.html](../MKTD1A/theorems/thm_meaning_is_relation.html)
 
 ### 3.329 `thm_meaning_of_step` — Meaning of an atomic step (Theorem)
 
@@ -2048,7 +2048,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_step_program, def_class_eq, def_subclass, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_w_recursion_law, def_w_algebra_hom, def_function_space, def_total_on, def_set0, def_successor, def_inductive_class, def_omega, def_set1, def_set2, def_set3, def_empty_set, def_single_valued, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_power_class, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_maps_into, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs`
 - **Pedestal Prf Nodes:** `5063 (expanded: 635032442677)`
-- **Standalone Certificate:** [proofs/thm_meaning_of_step.html](../MKTD1/theorems/thm_meaning_of_step.html)
+- **Standalone Certificate:** [proofs/thm_meaning_of_step.html](../MKTD1A/theorems/thm_meaning_of_step.html)
 
 ### 3.330 `thm_meaning_of_sequence` — Meaning of a sequence (Theorem)
 
@@ -2059,7 +2059,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_heredity, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_sequence_program, def_class_eq, def_subclass, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_w_recursion_law, def_w_algebra_hom, def_function_space, def_total_on, def_two_branches, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_single_valued, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_maps_into, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs`
 - **Pedestal Prf Nodes:** `6265 (expanded: 8259435147363)`
-- **Standalone Certificate:** [proofs/thm_meaning_of_sequence.html](../MKTD1/theorems/thm_meaning_of_sequence.html)
+- **Standalone Certificate:** [proofs/thm_meaning_of_sequence.html](../MKTD1A/theorems/thm_meaning_of_sequence.html)
 
 ### 3.331 `thm_meaning_of_if` — Meaning of an if (Theorem)
 
@@ -2070,7 +2070,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_heredity, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_if_program, def_class_eq, def_subclass, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_w_recursion_law, def_w_algebra_hom, def_function_space, def_total_on, def_two_branches, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_single_valued, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_maps_into, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs`
 - **Pedestal Prf Nodes:** `6527 (expanded: 8259437498518)`
-- **Standalone Certificate:** [proofs/thm_meaning_of_if.html](../MKTD1/theorems/thm_meaning_of_if.html)
+- **Standalone Certificate:** [proofs/thm_meaning_of_if.html](../MKTD1A/theorems/thm_meaning_of_if.html)
 
 ### 3.332 `thm_meaning_of_while` — Meaning of a while (Theorem)
 
@@ -2081,7 +2081,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_heredity, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_while_program, def_class_eq, def_subclass, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_w_recursion_law, def_w_algebra_hom, def_function_space, def_total_on, def_one_branch, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_singleton, def_universal_class, def_pairful_class, def_single_valued, def_first_projection, def_tagged_projection, def_second_projection, def_maps_into, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs`
 - **Pedestal Prf Nodes:** `9482 (expanded: 3178902211353)`
-- **Standalone Certificate:** [proofs/thm_meaning_of_while.html](../MKTD1/theorems/thm_meaning_of_while.html)
+- **Standalone Certificate:** [proofs/thm_meaning_of_while.html](../MKTD1A/theorems/thm_meaning_of_while.html)
 
 ### 3.333 `thm_outcomes_of_if` — The program if and the class conditional (Theorem)
 
@@ -2092,7 +2092,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_heredity, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_class_eq, def_if_program, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_w_recursion_law, def_w_algebra_hom, def_function_space, def_total_on, def_two_branches, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_single_valued, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_maps_into, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs, def_outcomes`
 - **Pedestal Prf Nodes:** `2920 (expanded: 16519007245341)`
-- **Standalone Certificate:** [proofs/thm_outcomes_of_if.html](../MKTD1/theorems/thm_outcomes_of_if.html)
+- **Standalone Certificate:** [proofs/thm_outcomes_of_if.html](../MKTD1A/theorems/thm_outcomes_of_if.html)
 
 ### 3.335 `thm_while_unfolded` — A while is an if (Theorem)
 
@@ -2103,7 +2103,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_heredity, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_while_program, def_class_eq, def_subclass, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_w_recursion_law, def_w_algebra_hom, def_function_space, def_total_on, def_one_branch, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_singleton, def_universal_class, def_pairful_class, def_single_valued, def_first_projection, def_tagged_projection, def_second_projection, def_maps_into, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs, def_identity_relation, def_skip_program, def_step_program, def_sequence_program, def_two_branches, def_if_program`
 - **Pedestal Prf Nodes:** `15431 (expanded: 41945098559589)`
-- **Standalone Certificate:** [proofs/thm_while_unfolded.html](../MKTD1/theorems/thm_while_unfolded.html)
+- **Standalone Certificate:** [proofs/thm_while_unfolded.html](../MKTD1A/theorems/thm_while_unfolded.html)
 
 ### 3.336 `thm_composition_associative` — Composition of relations is associative (Theorem)
 
@@ -2114,7 +2114,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_relation_composition, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection`
 - **Pedestal Prf Nodes:** `2556 (expanded: 164739912)`
-- **Standalone Certificate:** [proofs/thm_composition_associative.html](../MKTD1/theorems/thm_composition_associative.html)
+- **Standalone Certificate:** [proofs/thm_composition_associative.html](../MKTD1A/theorems/thm_composition_associative.html)
 
 ### 3.338 `thm_substitution_composition` — The composition of two substitutions is a substitution (Theorem)
 
@@ -2125,7 +2125,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_substitutions, def_class_eq, def_subclass, def_function_space, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_relation_composition, def_ordinal_class, def_class_of_ordinals`
 - **Pedestal Prf Nodes:** `424 (expanded: 960781123)`
-- **Standalone Certificate:** [proofs/thm_substitution_composition.html](../MKTD1/theorems/thm_substitution_composition.html)
+- **Standalone Certificate:** [proofs/thm_substitution_composition.html](../MKTD1A/theorems/thm_substitution_composition.html)
 
 ### 3.339 `thm_substitution_identity` — The identity is neutral for substitutions (Theorem)
 
@@ -2136,7 +2136,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_relation_composition, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_set3`
 - **Pedestal Prf Nodes:** `727 (expanded: 3673352131)`
-- **Standalone Certificate:** [proofs/thm_substitution_identity.html](../MKTD1/theorems/thm_substitution_identity.html)
+- **Standalone Certificate:** [proofs/thm_substitution_identity.html](../MKTD1A/theorems/thm_substitution_identity.html)
 
 ### 3.342 `thm_substitution_has_size` — A substitution of finitely many coordinates has values below some size (Theorem)
 
@@ -2147,7 +2147,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_neg_elim, axm_prop_verum, axm_prop_excluded_middle, axm_regularity, axm_omega_is_set, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_omega, def_successor, def_class_eq, def_inductive_class, def_set0, def_set1, def_set2, def_set3, def_cube_sizes, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_power_class, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_singleton, def_total_on, def_function_space, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_relation_composition, def_cut`
 - **Pedestal Prf Nodes:** `1039 (expanded: 3059176790)`
-- **Standalone Certificate:** [proofs/thm_substitution_has_size.html](../MKTD1/theorems/thm_substitution_has_size.html)
+- **Standalone Certificate:** [proofs/thm_substitution_has_size.html](../MKTD1A/theorems/thm_substitution_has_size.html)
 
 ### 3.345 `thm_open_box_stable` — An open box is closed under every further substitution (Theorem)
 
@@ -2158,7 +2158,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_open_box, def_class_eq, def_subclass, def_walls, def_substitutions, def_function_space, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_relation_composition, def_ordinal_class, def_class_of_ordinals`
 - **Pedestal Prf Nodes:** `1307 (expanded: 982142256)`
-- **Standalone Certificate:** [proofs/thm_open_box_stable.html](../MKTD1/theorems/thm_open_box_stable.html)
+- **Standalone Certificate:** [proofs/thm_open_box_stable.html](../MKTD1A/theorems/thm_open_box_stable.html)
 
 ### 3.356 `thm_cube_fills_its_walls` — A cube fills the box of its own walls (Theorem)
 
@@ -2169,7 +2169,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_box_contents, def_is_set, def_function_space, def_class_eq, def_subclass, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_ordinal_class, def_class_of_ordinals, def_cube_on_box, def_substitution_action, def_cubical_set, def_walls, def_relation_composition, def_moves_compose, def_cut, def_set3, def_cube_sizes, def_has_size, def_filler, def_has_walls`
 - **Pedestal Prf Nodes:** `5587 (expanded: 19677861820)`
-- **Standalone Certificate:** [proofs/thm_cube_fills_its_walls.html](../MKTD1/theorems/thm_cube_fills_its_walls.html)
+- **Standalone Certificate:** [proofs/thm_cube_fills_its_walls.html](../MKTD1A/theorems/thm_cube_fills_its_walls.html)
 
 ### 3.361 `thm_join_contents` — Two fillers of a box are the ends of a box with one more direction (Theorem)
 
@@ -2180,7 +2180,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_box_contents, def_is_set, def_function_space, def_class_eq, def_subclass, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_ordinal_class, def_class_of_ordinals, def_join, def_walls, def_substitution_action, def_cubical_set, def_two_fillers, def_filler, def_has_walls, def_join_law, def_relation_composition, def_moves_compose, def_cut, def_set3, def_cube_sizes, def_has_size`
 - **Pedestal Prf Nodes:** `26629 (expanded: 93786608326)`
-- **Standalone Certificate:** [proofs/thm_join_contents.html](../MKTD1/theorems/thm_join_contents.html)
+- **Standalone Certificate:** [proofs/thm_join_contents.html](../MKTD1A/theorems/thm_join_contents.html)
 
 ### 3.362 `thm_kan_coherence` — Coherence: two fillers of a box are joined by a path that is constant on the box (Theorem)
 
@@ -2191,7 +2191,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_is_set, def_cube_sizes, def_class_eq, def_subclass, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_empty_set, def_binary_union, def_singleton_set, def_set1, def_set0, def_singleton, def_set2, def_set3, def_two_fillers, def_walls, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_power_class, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_box_contents, def_function_space, def_class_product, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_class_of_ordinals, def_join, def_substitution_action, def_cubical_set, def_filler, def_has_walls, def_join_law, def_relation_composition, def_moves_compose, def_cut, def_has_size, def_path_of_cubes`
 - **Pedestal Prf Nodes:** `5563 (expanded: 101712230131)`
-- **Standalone Certificate:** [proofs/thm_kan_coherence.html](../MKTD1/theorems/thm_kan_coherence.html)
+- **Standalone Certificate:** [proofs/thm_kan_coherence.html](../MKTD1A/theorems/thm_kan_coherence.html)
 
 ### 3.370 `thm_given_cube_not_filler` — A new cube is no given cube (Theorem)
 
@@ -2202,7 +2202,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_neg_elim, axm_prop_disj_elim, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_empty_set, def_subclass, def_is_set, def_singleton_set, def_set0, def_set1, def_successor, def_binary_union, def_unordered_pair, def_set2, def_universal_class, def_pairful_class, def_power_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_given_cube, def_fill_cube`
 - **Pedestal Prf Nodes:** `937 (expanded: 2821998)`
-- **Standalone Certificate:** [proofs/thm_given_cube_not_filler.html](../MKTD1/theorems/thm_given_cube_not_filler.html)
+- **Standalone Certificate:** [proofs/thm_given_cube_not_filler.html](../MKTD1A/theorems/thm_given_cube_not_filler.html)
 
 ### 3.371 `thm_moved_filler_action` — A moved filler is moved by composition (Theorem)
 
@@ -2213,7 +2213,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_moved_filler, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_value_at_arg, def_unary_union, def_open_box, def_walls, def_substitutions, def_function_space, def_class_product, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_relation_composition, def_ordinal_class, def_class_of_ordinals, def_box_contents, def_new_cube, def_free_action, def_given_cube, def_fill_cube, def_set3`
 - **Pedestal Prf Nodes:** `6802 (expanded: 2551287866)`
-- **Standalone Certificate:** [proofs/thm_moved_filler_action.html](../MKTD1/theorems/thm_moved_filler_action.html)
+- **Standalone Certificate:** [proofs/thm_moved_filler_action.html](../MKTD1A/theorems/thm_moved_filler_action.html)
 
 ### 3.372 `thm_free_closed` — The free Kan complex is closed under fillers (Theorem)
 
@@ -2224,7 +2224,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_free_closed, def_is_set, def_free_kan, def_class_eq, def_subclass, def_given_cube, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube`
 - **Pedestal Prf Nodes:** `1105 (expanded: 18645524)`
-- **Standalone Certificate:** [proofs/thm_free_closed.html](../MKTD1/theorems/thm_free_closed.html)
+- **Standalone Certificate:** [proofs/thm_free_closed.html](../MKTD1A/theorems/thm_free_closed.html)
 
 ### 3.373 `thm_free_induction` — Induction over the free Kan complex (Theorem)
 
@@ -2235,7 +2235,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_free_kan, def_class_eq`
 - **Pedestal Prf Nodes:** `80 (expanded: 683)`
-- **Standalone Certificate:** [proofs/thm_free_induction.html](../MKTD1/theorems/thm_free_induction.html)
+- **Standalone Certificate:** [proofs/thm_free_induction.html](../MKTD1A/theorems/thm_free_induction.html)
 
 ### 3.374 `thm_free_cases` — Every cube of the free Kan complex is given or a moved filler (Theorem)
 
@@ -2246,7 +2246,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_is_set, def_subclass, def_free_kan, def_class_eq, def_free_closed, def_given_cube, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube`
 - **Pedestal Prf Nodes:** `1669 (expanded: 74593385)`
-- **Standalone Certificate:** [proofs/thm_free_cases.html](../MKTD1/theorems/thm_free_cases.html)
+- **Standalone Certificate:** [proofs/thm_free_cases.html](../MKTD1A/theorems/thm_free_cases.html)
 
 ### 3.375 `thm_free_given_action` — The action on given cubes is the old one (Theorem)
 
@@ -2257,7 +2257,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_prop_excluded_middle`
 - **Definitions Used:** `def_value_at_arg, def_class_eq, def_subclass, def_is_set, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_free_action, def_given_cube, def_relation_composition, def_moved_filler, def_open_box, def_walls, def_fill_cube, def_set3, def_substitution_action, def_cubical_set`
 - **Pedestal Prf Nodes:** `290 (expanded: 420714138)`
-- **Standalone Certificate:** [proofs/thm_free_given_action.html](../MKTD1/theorems/thm_free_given_action.html)
+- **Standalone Certificate:** [proofs/thm_free_given_action.html](../MKTD1A/theorems/thm_free_given_action.html)
 
 ### 3.376 `thm_free_cubical_set` — The free Kan complex is a cubical set (Theorem)
 
@@ -2268,7 +2268,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_cubical_set, def_substitution_action, def_is_set, def_subclass, def_free_kan, def_class_eq, def_free_closed, def_given_cube, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_free_action, def_relation_composition, def_open_box, def_walls, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_moves_compose, def_has_size, def_cut, def_cube_sizes`
 - **Pedestal Prf Nodes:** `54674 (expanded: 41966059670)`
-- **Standalone Certificate:** [proofs/thm_free_cubical_set.html](../MKTD1/theorems/thm_free_cubical_set.html)
+- **Standalone Certificate:** [proofs/thm_free_cubical_set.html](../MKTD1A/theorems/thm_free_cubical_set.html)
 
 ### 3.377 `thm_free_filler` — Every box of the free Kan complex has its added filler (Theorem)
 
@@ -2279,7 +2279,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_filler, def_has_walls, def_free_closed, def_is_set, def_free_kan, def_class_eq, def_subclass, def_given_cube, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_cut, def_cube_sizes, def_relation_composition, def_has_size, def_open_box, def_walls, def_free_action`
 - **Pedestal Prf Nodes:** `5145 (expanded: 35114093996)`
-- **Standalone Certificate:** [proofs/thm_free_filler.html](../MKTD1/theorems/thm_free_filler.html)
+- **Standalone Certificate:** [proofs/thm_free_filler.html](../MKTD1A/theorems/thm_free_filler.html)
 
 ### 3.378 `thm_free_kan_complex` — The free Kan complex is a Kan complex (Theorem)
 
@@ -2290,7 +2290,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_cubical_set, def_substitution_action, def_is_set, def_subclass, def_free_kan, def_class_eq, def_free_closed, def_given_cube, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_free_action, def_relation_composition, def_open_box, def_walls, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_moves_compose, def_has_size, def_cut, def_cube_sizes, def_filler, def_has_walls`
 - **Pedestal Prf Nodes:** `146 (expanded: 77080153842)`
-- **Standalone Certificate:** [proofs/thm_free_kan_complex.html](../MKTD1/theorems/thm_free_kan_complex.html)
+- **Standalone Certificate:** [proofs/thm_free_kan_complex.html](../MKTD1A/theorems/thm_free_kan_complex.html)
 
 ### 3.379 `thm_free_coherence` — Every filler in the free Kan complex is joined to the added one (Theorem)
 
@@ -2301,7 +2301,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_is_set, def_cube_sizes, def_class_eq, def_subclass, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_empty_set, def_binary_union, def_singleton_set, def_set1, def_set0, def_singleton, def_set2, def_set3, def_two_fillers, def_walls, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_power_class, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_box_contents, def_function_space, def_class_product, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_class_of_ordinals, def_join, def_substitution_action, def_cubical_set, def_filler, def_has_walls, def_join_law, def_relation_composition, def_moves_compose, def_cut, def_has_size, def_path_of_cubes, def_free_kan, def_free_closed, def_given_cube, def_moved_filler, def_new_cube, def_fill_cube, def_free_action, def_identity_relation, def_box_in`
 - **Pedestal Prf Nodes:** `588 (expanded: 255872538223)`
-- **Standalone Certificate:** [proofs/thm_free_coherence.html](../MKTD1/theorems/thm_free_coherence.html)
+- **Standalone Certificate:** [proofs/thm_free_coherence.html](../MKTD1A/theorems/thm_free_coherence.html)
 
 ### 3.393 `thm_image_of_box` — A cubical map sends contents of boxes to contents of boxes (Theorem)
 
@@ -2312,7 +2312,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_box_contents, def_is_set, def_function_space, def_class_eq, def_subclass, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_ordinal_class, def_class_of_ordinals, def_image_of_box, def_cubical_map, def_walls, def_relation_composition, def_cut, def_set3, def_cube_sizes`
 - **Pedestal Prf Nodes:** `81301 (expanded: 11095805517)`
-- **Standalone Certificate:** [proofs/thm_image_of_box.html](../MKTD1/theorems/thm_image_of_box.html)
+- **Standalone Certificate:** [proofs/thm_image_of_box.html](../MKTD1A/theorems/thm_image_of_box.html)
 
 ### 3.394 `thm_free_universal` — Freeness: a map to a Kan complex with chosen fillers has exactly one extension (Theorem)
 
@@ -2323,7 +2323,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_neg_elim, axm_prop_excluded_middle, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_free_extension, def_cubical_map, def_is_set, def_subclass, def_extension, def_class_eq, def_extension_closed, def_given_value, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_given_cube, def_set3, def_extension_data, def_filled_value, def_moved_filler, def_lifted_box, def_free_closed, def_free_kan, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_substitution_action, def_cubical_set, def_filler, def_has_walls, def_filler_choice, def_related_box, def_uniquely_related, def_box_in, def_relation_composition, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_substitutions, def_open_box, def_powerful_class, def_ordinal_class, def_class_of_ordinals, def_walls, def_free_action, def_moves_compose, def_cut, def_cube_sizes, def_preserves_fillers, def_has_size, def_image_of_box`
 - **Pedestal Prf Nodes:** `404 (expanded: 19804148073979)`
-- **Standalone Certificate:** [proofs/thm_free_universal.html](../MKTD1/theorems/thm_free_universal.html)
+- **Standalone Certificate:** [proofs/thm_free_universal.html](../MKTD1A/theorems/thm_free_universal.html)
 
 ### 3.397 `thm_kan_filler_choice` — A Kan complex has a choice of fillers (Theorem)
 
@@ -2334,7 +2334,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle`
 - **Definitions Used:** `def_filler_choice, def_kan_complex, def_filler, def_value_at_arg, def_class_eq, def_subclass, def_is_set, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_chosen_fillers, def_box_contents, def_chosen_filler, def_has_walls, def_has_size, def_cut, def_open_box, def_walls`
 - **Pedestal Prf Nodes:** `307025 (expanded: 455505232)`
-- **Standalone Certificate:** [proofs/thm_kan_filler_choice.html](../MKTD1/theorems/thm_kan_filler_choice.html)
+- **Standalone Certificate:** [proofs/thm_kan_filler_choice.html](../MKTD1A/theorems/thm_kan_filler_choice.html)
 
 ### 3.398 `thm_free_extends_to_kan` — Every map to a Kan complex extends to the free Kan complex (Theorem)
 
@@ -2345,7 +2345,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_neg_elim, axm_prop_excluded_middle, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_free_extension, def_cubical_map, def_is_set, def_subclass, def_extension, def_class_eq, def_extension_closed, def_given_value, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_given_cube, def_set3, def_extension_data, def_filled_value, def_moved_filler, def_lifted_box, def_free_closed, def_free_kan, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_substitution_action, def_cubical_set, def_filler, def_has_walls, def_filler_choice, def_related_box, def_uniquely_related, def_box_in, def_relation_composition, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_substitutions, def_open_box, def_powerful_class, def_ordinal_class, def_class_of_ordinals, def_walls, def_free_action, def_moves_compose, def_cut, def_cube_sizes, def_preserves_fillers, def_has_size, def_image_of_box, def_kan_complex, def_chosen_fillers, def_chosen_filler`
 - **Pedestal Prf Nodes:** `492 (expanded: 24253329819300)`
-- **Standalone Certificate:** [proofs/thm_free_extends_to_kan.html](../MKTD1/theorems/thm_free_extends_to_kan.html)
+- **Standalone Certificate:** [proofs/thm_free_extends_to_kan.html](../MKTD1A/theorems/thm_free_extends_to_kan.html)
 
 ### 3.400 `thm_point_cubical_set` — A point is a cubical set (Theorem)
 
@@ -2356,7 +2356,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_cubical_set, def_substitution_action, def_subclass, def_class_eq, def_is_set, def_singleton, def_set0, def_successor, def_inductive_class, def_omega, def_set1, def_set2, def_set3, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_value_at_arg, def_unary_union, def_empty_set, def_power_class, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_point_action, def_substitutions, def_function_space, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_moves_compose, def_relation_composition, def_has_size, def_cut, def_cube_sizes`
 - **Pedestal Prf Nodes:** `16628 (expanded: 2524270777)`
-- **Standalone Certificate:** [proofs/thm_point_cubical_set.html](../MKTD1/theorems/thm_point_cubical_set.html)
+- **Standalone Certificate:** [proofs/thm_point_cubical_set.html](../MKTD1A/theorems/thm_point_cubical_set.html)
 
 ### 3.401 `thm_free_point_has_new_cube` — The free Kan complex on a point has a cube that is not given (Theorem)
 
@@ -2367,7 +2367,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_filler, def_has_walls, def_free_closed, def_is_set, def_free_kan, def_class_eq, def_subclass, def_given_cube, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_cut, def_cube_sizes, def_relation_composition, def_has_size, def_open_box, def_walls, def_free_action, def_powerful_class, def_cube_on_box, def_substitution_action, def_cubical_set, def_moves_compose, def_identity_relation, def_point_action`
 - **Pedestal Prf Nodes:** `7555 (expanded: 104610529465)`
-- **Standalone Certificate:** [proofs/thm_free_point_has_new_cube.html](../MKTD1/theorems/thm_free_point_has_new_cube.html)
+- **Standalone Certificate:** [proofs/thm_free_point_has_new_cube.html](../MKTD1A/theorems/thm_free_point_has_new_cube.html)
 
 ### 3.406 `thm_prepend_in_substitutions` — Prepend gives a substitution (Theorem)
 
@@ -2378,7 +2378,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_substitutions, def_class_eq, def_subclass, def_function_space, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_ordinal_class, def_class_of_ordinals, def_prepend, def_set3, def_shift_map`
 - **Pedestal Prf Nodes:** `4844 (expanded: 2362633903)`
-- **Standalone Certificate:** [proofs/thm_prepend_in_substitutions.html](../MKTD1/theorems/thm_prepend_in_substitutions.html)
+- **Standalone Certificate:** [proofs/thm_prepend_in_substitutions.html](../MKTD1A/theorems/thm_prepend_in_substitutions.html)
 
 ### 3.407 `thm_prepend_eta` — A substitution is its value at the direction 2 and the rest (Theorem)
 
@@ -2389,7 +2389,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_prepend, def_set3, def_shift_map, def_relation_composition`
 - **Pedestal Prf Nodes:** `2237 (expanded: 4398704571)`
-- **Standalone Certificate:** [proofs/thm_prepend_eta.html](../MKTD1/theorems/thm_prepend_eta.html)
+- **Standalone Certificate:** [proofs/thm_prepend_eta.html](../MKTD1A/theorems/thm_prepend_eta.html)
 
 ### 3.408 `thm_shift_prepend` — The rest of Prepend(v, s) is s (Theorem)
 
@@ -2400,7 +2400,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_relation_composition, def_ordinal_class, def_class_of_ordinals, def_shift_map, def_set3, def_prepend`
 - **Pedestal Prf Nodes:** `705 (expanded: 5947413522)`
-- **Standalone Certificate:** [proofs/thm_shift_prepend.html](../MKTD1/theorems/thm_shift_prepend.html)
+- **Standalone Certificate:** [proofs/thm_shift_prepend.html](../MKTD1A/theorems/thm_shift_prepend.html)
 
 ### 3.409 `thm_prepend_then` — Composition after Prepend (Theorem)
 
@@ -2411,7 +2411,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_relation_composition, def_ordinal_class, def_class_of_ordinals, def_shift_map, def_set3, def_prepend`
 - **Pedestal Prf Nodes:** `8232 (expanded: 31863465903)`
-- **Standalone Certificate:** [proofs/thm_prepend_then.html](../MKTD1/theorems/thm_prepend_then.html)
+- **Standalone Certificate:** [proofs/thm_prepend_then.html](../MKTD1A/theorems/thm_prepend_then.html)
 
 ### 3.410 `thm_lifted_map_in_substitutions` — A lifted substitution is a substitution (Theorem)
 
@@ -2422,7 +2422,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_backward, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_lifted_map, def_class_eq, def_is_set, def_substitutions, def_subclass, def_function_space, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_ordinal_class, def_class_of_ordinals, def_prepend, def_set3, def_shift_map, def_relation_composition`
 - **Pedestal Prf Nodes:** `213 (expanded: 4108941560)`
-- **Standalone Certificate:** [proofs/thm_lifted_map_in_substitutions.html](../MKTD1/theorems/thm_lifted_map_in_substitutions.html)
+- **Standalone Certificate:** [proofs/thm_lifted_map_in_substitutions.html](../MKTD1A/theorems/thm_lifted_map_in_substitutions.html)
 
 ### 3.411 `thm_lifted_map_prepend` — A lifted substitution followed by Prepend (Theorem)
 
@@ -2433,7 +2433,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_lifted_map, def_relation_composition, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_function_space, def_value_at_arg, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_shift_map, def_set3, def_prepend`
 - **Pedestal Prf Nodes:** `8504 (expanded: 60093168458)`
-- **Standalone Certificate:** [proofs/thm_lifted_map_prepend.html](../MKTD1/theorems/thm_lifted_map_prepend.html)
+- **Standalone Certificate:** [proofs/thm_lifted_map_prepend.html](../MKTD1A/theorems/thm_lifted_map_prepend.html)
 
 ### 3.412 `thm_lifted_map_then` — Lifting preserves composition (Theorem)
 
@@ -2444,7 +2444,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_lifted_map, def_subclass, def_class_eq, def_relation_composition, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_prepend, def_function_space, def_value_at_arg, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_shift_map, def_set3`
 - **Pedestal Prf Nodes:** `3280 (expanded: 62168980184)`
-- **Standalone Certificate:** [proofs/thm_lifted_map_then.html](../MKTD1/theorems/thm_lifted_map_then.html)
+- **Standalone Certificate:** [proofs/thm_lifted_map_then.html](../MKTD1A/theorems/thm_lifted_map_then.html)
 
 ### 3.413 `thm_lifted_map_identity` — Lifting preserves the identity (Theorem)
 
@@ -2455,7 +2455,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_lifted_map, def_class_eq, def_subclass, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_relation_composition, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_set3, def_shift_map, def_prepend`
 - **Pedestal Prf Nodes:** `4405 (expanded: 22923080159)`
-- **Standalone Certificate:** [proofs/thm_lifted_map_identity.html](../MKTD1/theorems/thm_lifted_map_identity.html)
+- **Standalone Certificate:** [proofs/thm_lifted_map_identity.html](../MKTD1A/theorems/thm_lifted_map_identity.html)
 
 ### 3.414 `thm_end_then` — A point of a path, moved (Theorem)
 
@@ -2466,7 +2466,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_eq, def_at_end, def_relation_composition, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_set3, def_prepend, def_shift_map`
 - **Pedestal Prf Nodes:** `2745 (expanded: 39899912892)`
-- **Standalone Certificate:** [proofs/thm_end_then.html](../MKTD1/theorems/thm_end_then.html)
+- **Standalone Certificate:** [proofs/thm_end_then.html](../MKTD1A/theorems/thm_end_then.html)
 
 ### 3.415 `thm_lifted_map_end` — A lifted substitution, at a point of the path (Theorem)
 
@@ -2477,7 +2477,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_at_end, def_subclass, def_class_eq, def_relation_composition, def_is_set, def_lifted_map, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_function_space, def_value_at_arg, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_shift_map, def_set3, def_prepend, def_identity_relation`
 - **Pedestal Prf Nodes:** `5129 (expanded: 68129619971)`
-- **Standalone Certificate:** [proofs/thm_lifted_map_end.html](../MKTD1/theorems/thm_lifted_map_end.html)
+- **Standalone Certificate:** [proofs/thm_lifted_map_end.html](../MKTD1A/theorems/thm_lifted_map_end.html)
 
 ### 3.416 `thm_shift_cut` — The shift and the cut (Theorem)
 
@@ -2488,7 +2488,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_relation_composition, def_ordinal_class, def_class_of_ordinals, def_cut, def_set3, def_cube_sizes, def_shift_map`
 - **Pedestal Prf Nodes:** `3831 (expanded: 36127045751)`
-- **Standalone Certificate:** [proofs/thm_shift_cut.html](../MKTD1/theorems/thm_shift_cut.html)
+- **Standalone Certificate:** [proofs/thm_shift_cut.html](../MKTD1A/theorems/thm_shift_cut.html)
 
 ### 3.417 `thm_lifted_cut` — The lifted cut is the cut at the next size (Theorem)
 
@@ -2499,7 +2499,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_exponent, axm_tarski_universes, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_lifted_map, def_class_eq, def_subclass, def_is_set, def_function_space, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_value_at_arg, def_unary_union, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_total_on, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_relation_composition, def_ordinal_class, def_class_of_ordinals, def_cut, def_set3, def_cube_sizes, def_shift_map, def_prepend`
 - **Pedestal Prf Nodes:** `3495 (expanded: 77421928594)`
-- **Standalone Certificate:** [proofs/thm_lifted_cut.html](../MKTD1/theorems/thm_lifted_cut.html)
+- **Standalone Certificate:** [proofs/thm_lifted_cut.html](../MKTD1A/theorems/thm_lifted_cut.html)
 
 ### 3.430 `thm_end_of_moved_path` — The end of a moved path is the moved end (Theorem)
 
@@ -2510,7 +2510,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_backward, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_moves_compose, def_substitution_action, def_cubical_set, def_lifted_map, def_class_eq, def_is_set, def_substitutions, def_subclass, def_function_space, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_ordinal_class, def_class_of_ordinals, def_prepend, def_set3, def_shift_map, def_relation_composition, def_at_end, def_identity_relation`
 - **Pedestal Prf Nodes:** `5160 (expanded: 226279776871)`
-- **Standalone Certificate:** [proofs/thm_end_of_moved_path.html](../MKTD1/theorems/thm_end_of_moved_path.html)
+- **Standalone Certificate:** [proofs/thm_end_of_moved_path.html](../MKTD1A/theorems/thm_end_of_moved_path.html)
 
 ### 3.431 `thm_paths_cubical_set` — The paths to a point are a cubical set (Theorem)
 
@@ -2521,7 +2521,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_cubical_set, def_substitution_action, def_value_at_arg, def_class_eq, def_subclass, def_is_set, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_path_action, def_lifted_map, def_relation_composition, def_prepend, def_substitutions, def_function_space, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_ordinal_class, def_class_of_ordinals, def_set3, def_shift_map, def_paths_to, def_moves_compose, def_at_end, def_identity_relation, def_still_point, def_has_size, def_cut, def_cube_sizes`
 - **Pedestal Prf Nodes:** `17846 (expanded: 613469804019)`
-- **Standalone Certificate:** [proofs/thm_paths_cubical_set.html](../MKTD1/theorems/thm_paths_cubical_set.html)
+- **Standalone Certificate:** [proofs/thm_paths_cubical_set.html](../MKTD1A/theorems/thm_paths_cubical_set.html)
 
 ### 3.433 `thm_start_map_cubical` — The start of a path is a cubical map (Theorem)
 
@@ -2532,7 +2532,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_cubical_map, def_substitution_action, def_cubical_set, def_at_end, def_class_eq, def_is_set, def_substitutions, def_subclass, def_function_space, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_ordinal_class, def_class_of_ordinals, def_prepend, def_set3, def_shift_map, def_identity_relation, def_relation_composition, def_start_map, def_paths_to, def_path_action, def_lifted_map, def_moves_compose`
 - **Pedestal Prf Nodes:** `4333 (expanded: 355154109918)`
-- **Standalone Certificate:** [proofs/thm_start_map_cubical.html](../MKTD1/theorems/thm_start_map_cubical.html)
+- **Standalone Certificate:** [proofs/thm_start_map_cubical.html](../MKTD1A/theorems/thm_start_map_cubical.html)
 
 ### 3.438 `thm_sphere_filling` — In a Kan complex that contracts every sphere has a filler (Theorem)
 
@@ -2543,7 +2543,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_is_set, def_cube_sizes, def_class_eq, def_subclass, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_empty_set, def_binary_union, def_singleton_set, def_set1, def_set0, def_singleton, def_set2, def_set3, def_walls, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_power_class, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_class_of_ordinals, def_wall_above, def_pairful_class, def_no_wall, def_box_contents, def_function_space, def_class_product, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_tube, def_shift_map, def_relation_composition, def_tube_data, def_tube_value, def_at_end, def_prepend, def_fits_end, def_substitution_action, def_cubical_set, def_path_family, def_identity_relation, def_moves_compose, def_lifted_map, def_cut, def_has_size, def_paths_to, def_path_action, def_still_point, def_contraction, def_image_of_box, def_cubical_map, def_filler, def_has_walls, def_fills_tube`
 - **Pedestal Prf Nodes:** `21254 (expanded: 3234738055707)`
-- **Standalone Certificate:** [proofs/thm_sphere_filling.html](../MKTD1/theorems/thm_sphere_filling.html)
+- **Standalone Certificate:** [proofs/thm_sphere_filling.html](../MKTD1A/theorems/thm_sphere_filling.html)
 
 ### 3.441 `thm_path_fillers_choice` — The boxes of paths in the free Kan complex have chosen fillers (Theorem)
 
@@ -2554,7 +2554,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_filler_choice, def_filler, def_value_at_arg, def_class_eq, def_subclass, def_is_set, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_path_fillers, def_path_filler, def_cut, def_free_action, def_given_cube, def_start_map, def_image_of_box, def_open_box, def_walls, def_moved_filler, def_fill_cube, def_path_filler_from, def_lifted_wall, def_tube, def_tube_value, def_at_end, def_prepend, def_relation_composition, def_free_path_box, def_box_contents, def_has_walls, def_filler_starts_at, def_has_size, def_paths_to, def_fills_tube, def_class_of_ordinals, def_ordinal_class, def_cube_sizes, def_set3, def_wall_above, def_function_space, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_shift_map, def_tube_data, def_lifted_map, def_powerful_class, def_fits_end, def_substitution_action, def_cubical_set, def_path_family, def_identity_relation, def_moves_compose, def_path_action, def_free_kan, def_free_closed, def_new_cube, def_still_point, def_cubical_map`
 - **Pedestal Prf Nodes:** `6990 (expanded: 98334291127304)`
-- **Standalone Certificate:** [proofs/thm_path_fillers_choice.html](../MKTD1/theorems/thm_path_fillers_choice.html)
+- **Standalone Certificate:** [proofs/thm_path_fillers_choice.html](../MKTD1A/theorems/thm_path_fillers_choice.html)
 
 ### 3.445 `thm_free_contraction` — A contraction of the given cubes extends to the free Kan complex (Theorem)
 
@@ -2565,7 +2565,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_contraction, def_contracts_in_free, def_free_extension, def_cubical_map, def_subclass, def_class_eq, def_free_contraction, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_preserves_fillers, def_image_of_box, def_open_box, def_walls, def_extension, def_extension_closed, def_given_value, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_given_cube, def_set3, def_extension_data, def_filled_value, def_moved_filler, def_lifted_box, def_free_closed, def_free_kan, def_total_on, def_function_space, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_substitution_action, def_cubical_set, def_filler, def_has_walls, def_filler_choice, def_related_box, def_uniquely_related, def_box_in, def_relation_composition, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_substitutions, def_powerful_class, def_ordinal_class, def_class_of_ordinals, def_free_action, def_moves_compose, def_cut, def_cube_sizes, def_has_size, def_path_action, def_lifted_map, def_prepend, def_shift_map, def_paths_to, def_at_end, def_identity_relation, def_still_point, def_path_fillers, def_path_filler, def_start_map, def_path_filler_from, def_lifted_wall, def_tube, def_tube_value, def_free_path_box, def_filler_starts_at, def_fills_tube, def_wall_above, def_tube_data, def_fits_end, def_path_family, def_contracted_cubes`
 - **Pedestal Prf Nodes:** `41197 (expanded: 3851209050933458)`
-- **Standalone Certificate:** [proofs/thm_free_contraction.html](../MKTD1/theorems/thm_free_contraction.html)
+- **Standalone Certificate:** [proofs/thm_free_contraction.html](../MKTD1A/theorems/thm_free_contraction.html)
 
 ### 3.446 `thm_free_spheres` — Every sphere in the free Kan complex has a filler, if the given cubes contract (Theorem)
 
@@ -2576,7 +2576,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_is_set, def_cube_sizes, def_class_eq, def_subclass, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_empty_set, def_binary_union, def_singleton_set, def_set1, def_set0, def_singleton, def_set2, def_set3, def_walls, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_power_class, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_class_of_ordinals, def_wall_above, def_pairful_class, def_no_wall, def_box_contents, def_function_space, def_class_product, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_tube, def_shift_map, def_relation_composition, def_tube_data, def_tube_value, def_at_end, def_prepend, def_fits_end, def_substitution_action, def_cubical_set, def_path_family, def_identity_relation, def_moves_compose, def_lifted_map, def_cut, def_has_size, def_paths_to, def_path_action, def_still_point, def_contraction, def_image_of_box, def_cubical_map, def_filler, def_has_walls, def_fills_tube, def_free_kan, def_free_closed, def_given_cube, def_moved_filler, def_new_cube, def_fill_cube, def_free_action, def_contracts_in_free, def_free_extension, def_free_contraction, def_preserves_fillers, def_extension, def_extension_closed, def_given_value, def_extension_data, def_filled_value, def_lifted_box, def_filler_choice, def_related_box, def_uniquely_related, def_box_in, def_path_fillers, def_path_filler, def_start_map, def_path_filler_from, def_lifted_wall, def_free_path_box, def_filler_starts_at, def_contracted_cubes`
 - **Pedestal Prf Nodes:** `189 (expanded: 3854520869143193)`
-- **Standalone Certificate:** [proofs/thm_free_spheres.html](../MKTD1/theorems/thm_free_spheres.html)
+- **Standalone Certificate:** [proofs/thm_free_spheres.html](../MKTD1A/theorems/thm_free_spheres.html)
 
 ### 3.447 `thm_parallel_cubes` — Coherence: two cubes with the same surface are joined by a path that is constant on it (Theorem)
 
@@ -2587,7 +2587,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_is_set, def_cube_sizes, def_class_eq, def_subclass, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_empty_set, def_binary_union, def_singleton_set, def_set1, def_set0, def_singleton, def_set2, def_set3, def_walls, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_power_class, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_class_of_ordinals, def_wall_above, def_pairful_class, def_no_wall, def_box_contents, def_function_space, def_class_product, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_tube, def_shift_map, def_relation_composition, def_tube_data, def_tube_value, def_at_end, def_prepend, def_fits_end, def_substitution_action, def_cubical_set, def_path_family, def_identity_relation, def_moves_compose, def_lifted_map, def_cut, def_has_size, def_paths_to, def_path_action, def_still_point, def_contraction, def_image_of_box, def_cubical_map, def_filler, def_has_walls, def_fills_tube, def_two_fillers, def_join, def_join_law, def_path_of_cubes`
 - **Pedestal Prf Nodes:** `2920 (expanded: 3336426403336)`
-- **Standalone Certificate:** [proofs/thm_parallel_cubes.html](../MKTD1/theorems/thm_parallel_cubes.html)
+- **Standalone Certificate:** [proofs/thm_parallel_cubes.html](../MKTD1A/theorems/thm_parallel_cubes.html)
 
 ### 3.451 `thm_chain_cubical_set` — The chain is a cubical set (Theorem)
 
@@ -2598,7 +2598,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_cubical_set, def_substitution_action, def_is_set, def_chain, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_value_at_arg, def_unary_union, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_chain_action, def_chain_point, def_set3, def_total_on, def_function_space, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_moves_compose, def_relation_composition, def_cube_sizes, def_cut, def_at_end, def_prepend, def_shift_map, def_has_size`
 - **Pedestal Prf Nodes:** `18016 (expanded: 42182427889)`
-- **Standalone Certificate:** [proofs/thm_chain_cubical_set.html](../MKTD1/theorems/thm_chain_cubical_set.html)
+- **Standalone Certificate:** [proofs/thm_chain_cubical_set.html](../MKTD1A/theorems/thm_chain_cubical_set.html)
 
 ### 3.456 `thm_point_of_path_moved` — A point of a path, moved by a substitution (Theorem)
 
@@ -2609,7 +2609,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_backward, axm_equal_elements, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_excluded_middle, axm_global_choice`
 - **Definitions Used:** `def_moves_compose, def_substitution_action, def_cubical_set, def_at_end, def_class_eq, def_is_set, def_substitutions, def_subclass, def_function_space, def_class_product, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_ordinal_class, def_class_of_ordinals, def_prepend, def_set3, def_shift_map, def_identity_relation, def_relation_composition, def_has_size, def_cut, def_cube_sizes`
 - **Pedestal Prf Nodes:** `7558 (expanded: 171566518467)`
-- **Standalone Certificate:** [proofs/thm_point_of_path_moved.html](../MKTD1/theorems/thm_point_of_path_moved.html)
+- **Standalone Certificate:** [proofs/thm_point_of_path_moved.html](../MKTD1A/theorems/thm_point_of_path_moved.html)
 
 ### 3.458 `thm_chain_paths` — The paths from the points of the chain to 0 (Theorem)
 
@@ -2620,7 +2620,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_omega, def_successor, def_class_eq, def_inductive_class, def_set0, def_set1, def_set2, def_set3, def_chain_paths, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_path_to_base, def_still_point, def_paths_to, def_cubical_set, def_substitution_action, def_free_kan, def_free_closed, def_given_cube, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_free_action, def_relation_composition, def_open_box, def_walls, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_moves_compose, def_has_size, def_cut, def_cube_sizes, def_chain, def_chain_action, def_chain_point, def_at_end, def_prepend, def_shift_map, def_path_action, def_lifted_map, def_next_path, def_square_to_base, def_filler, def_has_walls, def_filler_starts_at, def_chain_square, def_path_filler_from, def_fills_tube, def_wall_above, def_tube_data, def_powerful_class, def_tube, def_tube_value, def_fits_end, def_path_family, def_free_path_box, def_lifted_wall, def_cube_on_box`
 - **Pedestal Prf Nodes:** `10084 (expanded: 438400183469860766)`
-- **Standalone Certificate:** [proofs/thm_chain_paths.html](../MKTD1/theorems/thm_chain_paths.html)
+- **Standalone Certificate:** [proofs/thm_chain_paths.html](../MKTD1A/theorems/thm_chain_paths.html)
 
 ### 3.460 `thm_chain_contracts` — The chain contracts in its free Kan complex (Theorem)
 
@@ -2631,7 +2631,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_contracts_in_free, def_cubical_set, def_substitution_action, def_is_set, def_subclass, def_free_kan, def_class_eq, def_free_closed, def_given_cube, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_moved_filler, def_total_on, def_function_space, def_value_at_arg, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_single_valued, def_box_contents, def_new_cube, def_fill_cube, def_free_action, def_relation_composition, def_open_box, def_walls, def_substitutions, def_class_product, def_relational_image, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_ordinal_class, def_class_of_ordinals, def_identity_relation, def_moves_compose, def_has_size, def_cut, def_cube_sizes, def_chain, def_chain_action, def_chain_point, def_at_end, def_prepend, def_shift_map, def_still_point, def_path_action, def_lifted_map, def_paths_to, def_cubical_map, def_chain_contraction, def_chain_square, def_cube_on_box, def_path_filler_from, def_lifted_wall, def_tube, def_tube_value, def_square_to_base, def_filler, def_has_walls, def_filler_starts_at, def_fills_tube, def_wall_above, def_tube_data, def_powerful_class, def_fits_end, def_path_family, def_free_path_box, def_path_to_base, def_chain_paths, def_next_path`
 - **Pedestal Prf Nodes:** `20325 (expanded: 10088503129897133937)`
-- **Standalone Certificate:** [proofs/thm_chain_contracts.html](../MKTD1/theorems/thm_chain_contracts.html)
+- **Standalone Certificate:** [proofs/thm_chain_contracts.html](../MKTD1A/theorems/thm_chain_contracts.html)
 
 ### 3.461 `thm_chain_spheres` — Every sphere of composites of paths has a filler (Theorem)
 
@@ -2642,7 +2642,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_is_set, def_cube_sizes, def_class_eq, def_subclass, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_empty_set, def_binary_union, def_singleton_set, def_set1, def_set0, def_singleton, def_set2, def_set3, def_walls, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_power_class, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_class_of_ordinals, def_wall_above, def_pairful_class, def_no_wall, def_box_contents, def_function_space, def_class_product, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_tube, def_shift_map, def_relation_composition, def_tube_data, def_tube_value, def_at_end, def_prepend, def_fits_end, def_substitution_action, def_cubical_set, def_path_family, def_identity_relation, def_moves_compose, def_lifted_map, def_cut, def_has_size, def_paths_to, def_path_action, def_still_point, def_contraction, def_image_of_box, def_cubical_map, def_filler, def_has_walls, def_fills_tube, def_free_kan, def_free_closed, def_given_cube, def_moved_filler, def_new_cube, def_fill_cube, def_free_action, def_contracts_in_free, def_free_extension, def_free_contraction, def_preserves_fillers, def_extension, def_extension_closed, def_given_value, def_extension_data, def_filled_value, def_lifted_box, def_filler_choice, def_related_box, def_uniquely_related, def_box_in, def_path_fillers, def_path_filler, def_start_map, def_path_filler_from, def_lifted_wall, def_free_path_box, def_filler_starts_at, def_contracted_cubes, def_chain, def_chain_action, def_chain_point, def_chain_contraction, def_chain_square, def_cube_on_box, def_square_to_base, def_path_to_base, def_chain_paths, def_next_path`
 - **Pedestal Prf Nodes:** `93 (expanded: 10092357692948705109)`
-- **Standalone Certificate:** [proofs/thm_chain_spheres.html](../MKTD1/theorems/thm_chain_spheres.html)
+- **Standalone Certificate:** [proofs/thm_chain_spheres.html](../MKTD1A/theorems/thm_chain_spheres.html)
 
 ### 3.462 `thm_chain_coherence` — General coherence for composites of paths (Theorem)
 
@@ -2653,7 +2653,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_kan_complex, def_is_set, def_cube_sizes, def_class_eq, def_subclass, def_successor, def_inductive_class, def_omega, def_transitive_class, def_ordinal_class, def_empty_set, def_binary_union, def_singleton_set, def_set1, def_set0, def_singleton, def_set2, def_set3, def_walls, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_unordered_pair, def_power_class, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_class_of_ordinals, def_wall_above, def_pairful_class, def_no_wall, def_box_contents, def_function_space, def_class_product, def_relational_image, def_value_at_arg, def_first_projection, def_tagged_projection, def_second_projection, def_single_valued, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_set_valued_domain, def_is_set_valued, def_class_function, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_flat_values, def_pure_graph, def_injective, def_total_on, def_substitutions, def_open_box, def_powerful_class, def_tube, def_shift_map, def_relation_composition, def_tube_data, def_tube_value, def_at_end, def_prepend, def_fits_end, def_substitution_action, def_cubical_set, def_path_family, def_identity_relation, def_moves_compose, def_lifted_map, def_cut, def_has_size, def_paths_to, def_path_action, def_still_point, def_contraction, def_image_of_box, def_cubical_map, def_filler, def_has_walls, def_fills_tube, def_two_fillers, def_join, def_join_law, def_path_of_cubes, def_free_kan, def_free_closed, def_given_cube, def_moved_filler, def_new_cube, def_fill_cube, def_free_action, def_chain, def_chain_action, def_chain_point, def_contracts_in_free, def_free_extension, def_free_contraction, def_preserves_fillers, def_extension, def_extension_closed, def_given_value, def_extension_data, def_filled_value, def_lifted_box, def_filler_choice, def_related_box, def_uniquely_related, def_box_in, def_path_fillers, def_path_filler, def_start_map, def_path_filler_from, def_lifted_wall, def_free_path_box, def_filler_starts_at, def_contracted_cubes, def_chain_contraction, def_chain_square, def_cube_on_box, def_square_to_base, def_path_to_base, def_chain_paths, def_next_path`
 - **Pedestal Prf Nodes:** `296 (expanded: 10092357920967968198)`
-- **Standalone Certificate:** [proofs/thm_chain_coherence.html](../MKTD1/theorems/thm_chain_coherence.html)
+- **Standalone Certificate:** [proofs/thm_chain_coherence.html](../MKTD1A/theorems/thm_chain_coherence.html)
 
 ### 3.463 `thm_class_product_monotone` — Products preserve the order of sizes (Theorem)
 
@@ -2664,7 +2664,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `25912 (expanded: 318933538)`
-- **Standalone Certificate:** [proofs/thm_class_product_monotone.html](../MKTD1/theorems/thm_class_product_monotone.html)
+- **Standalone Certificate:** [proofs/thm_class_product_monotone.html](../MKTD1A/theorems/thm_class_product_monotone.html)
 
 ### 3.464 `thm_class_product_cardinality_cong` — Multiplication is well defined on cardinalities (Theorem)
 
@@ -2675,7 +2675,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `348 (expanded: 793433932286)`
-- **Standalone Certificate:** [proofs/thm_class_product_cardinality_cong.html](../MKTD1/theorems/thm_class_product_cardinality_cong.html)
+- **Standalone Certificate:** [proofs/thm_class_product_cardinality_cong.html](../MKTD1A/theorems/thm_class_product_cardinality_cong.html)
 
 ### 3.465 `thm_class_product_commutative` — Multiplication of cardinalities is commutative (Theorem)
 
@@ -2686,7 +2686,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `93 (expanded: 994777553)`
-- **Standalone Certificate:** [proofs/thm_class_product_commutative.html](../MKTD1/theorems/thm_class_product_commutative.html)
+- **Standalone Certificate:** [proofs/thm_class_product_commutative.html](../MKTD1A/theorems/thm_class_product_commutative.html)
 
 ### 3.466 `thm_class_product_associative` — Multiplication of cardinalities is associative (Theorem)
 
@@ -2697,7 +2697,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `393 (expanded: 3182804727)`
-- **Standalone Certificate:** [proofs/thm_class_product_associative.html](../MKTD1/theorems/thm_class_product_associative.html)
+- **Standalone Certificate:** [proofs/thm_class_product_associative.html](../MKTD1A/theorems/thm_class_product_associative.html)
 
 ### 3.467 `thm_class_injects_into_product` — A injects into its product with a nonempty class (Theorem)
 
@@ -2708,7 +2708,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `17215 (expanded: 129345240)`
-- **Standalone Certificate:** [proofs/thm_class_injects_into_product.html](../MKTD1/theorems/thm_class_injects_into_product.html)
+- **Standalone Certificate:** [proofs/thm_class_injects_into_product.html](../MKTD1A/theorems/thm_class_injects_into_product.html)
 
 ### 3.468 `thm_class_product_singleton` — One is neutral for multiplication of cardinalities (Theorem)
 
@@ -2719,7 +2719,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `42044 (expanded: 957805992)`
-- **Standalone Certificate:** [proofs/thm_class_product_singleton.html](../MKTD1/theorems/thm_class_product_singleton.html)
+- **Standalone Certificate:** [proofs/thm_class_product_singleton.html](../MKTD1A/theorems/thm_class_product_singleton.html)
 
 ### 3.469 `thm_class_product_empty` — The product with the empty set is empty (Theorem)
 
@@ -2730,7 +2730,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_equal_elements, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_subclass, def_empty_set, def_is_set, def_class_product, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_universal_class, def_pairful_class, def_power_class, def_second_projection`
 - **Pedestal Prf Nodes:** `442 (expanded: 7298245)`
-- **Standalone Certificate:** [proofs/thm_class_product_empty.html](../MKTD1/theorems/thm_class_product_empty.html)
+- **Standalone Certificate:** [proofs/thm_class_product_empty.html](../MKTD1A/theorems/thm_class_product_empty.html)
 
 ### 3.470 `thm_class_product_proper` — The product of a proper class and a nonempty class is proper (Theorem)
 
@@ -2741,7 +2741,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_proper_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_class_map, def_big_domain, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `133 (expanded: 498784833)`
-- **Standalone Certificate:** [proofs/thm_class_product_proper.html](../MKTD1/theorems/thm_class_product_proper.html)
+- **Standalone Certificate:** [proofs/thm_class_product_proper.html](../MKTD1A/theorems/thm_class_product_proper.html)
 
 ### 3.472 `thm_class_sum_set` — The disjoint sum of two sets is a set (Theorem)
 
@@ -2752,7 +2752,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_heredity, axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_prop_verum, axm_prop_excluded_middle, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_equal_elements, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_class_sum, def_class_eq, def_is_set, def_binary_union, def_unary_union, def_unordered_pair, def_card_less, def_card_less_eq, def_universal_class, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product`
 - **Pedestal Prf Nodes:** `2331 (expanded: 1775028461)`
-- **Standalone Certificate:** [proofs/thm_class_sum_set.html](../MKTD1/theorems/thm_class_sum_set.html)
+- **Standalone Certificate:** [proofs/thm_class_sum_set.html](../MKTD1A/theorems/thm_class_sum_set.html)
 
 ### 3.473 `thm_class_sum_monotone` — Disjoint sums preserve the order of sizes (Theorem)
 
@@ -2763,7 +2763,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product`
 - **Pedestal Prf Nodes:** `58872 (expanded: 448935917)`
-- **Standalone Certificate:** [proofs/thm_class_sum_monotone.html](../MKTD1/theorems/thm_class_sum_monotone.html)
+- **Standalone Certificate:** [proofs/thm_class_sum_monotone.html](../MKTD1A/theorems/thm_class_sum_monotone.html)
 
 ### 3.474 `thm_class_sum_cardinality_cong` — Addition is well defined on cardinalities (Theorem)
 
@@ -2774,7 +2774,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `348 (expanded: 793693937044)`
-- **Standalone Certificate:** [proofs/thm_class_sum_cardinality_cong.html](../MKTD1/theorems/thm_class_sum_cardinality_cong.html)
+- **Standalone Certificate:** [proofs/thm_class_sum_cardinality_cong.html](../MKTD1A/theorems/thm_class_sum_cardinality_cong.html)
 
 ### 3.475 `thm_class_sum_commutative` — Addition of cardinalities is commutative (Theorem)
 
@@ -2785,7 +2785,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product`
 - **Pedestal Prf Nodes:** `93 (expanded: 1254782793)`
-- **Standalone Certificate:** [proofs/thm_class_sum_commutative.html](../MKTD1/theorems/thm_class_sum_commutative.html)
+- **Standalone Certificate:** [proofs/thm_class_sum_commutative.html](../MKTD1A/theorems/thm_class_sum_commutative.html)
 
 ### 3.476 `thm_class_sum_associative` — Addition of cardinalities is associative (Theorem)
 
@@ -2796,7 +2796,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `393 (expanded: 2993800980741)`
-- **Standalone Certificate:** [proofs/thm_class_sum_associative.html](../MKTD1/theorems/thm_class_sum_associative.html)
+- **Standalone Certificate:** [proofs/thm_class_sum_associative.html](../MKTD1A/theorems/thm_class_sum_associative.html)
 
 ### 3.477 `thm_class_sum_empty` — Zero is neutral for addition of cardinalities (Theorem)
 
@@ -2807,7 +2807,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product`
 - **Pedestal Prf Nodes:** `49233 (expanded: 1054145345)`
-- **Standalone Certificate:** [proofs/thm_class_sum_empty.html](../MKTD1/theorems/thm_class_sum_empty.html)
+- **Standalone Certificate:** [proofs/thm_class_sum_empty.html](../MKTD1A/theorems/thm_class_sum_empty.html)
 
 ### 3.478 `thm_exhaustion_by_rank` — Exhaustion by rank: a class ranked by ordinals injects into K if K injects into none of its initial segments (Theorem)
 
@@ -2818,7 +2818,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `101136 (expanded: 43276315767)`
-- **Standalone Certificate:** [proofs/thm_exhaustion_by_rank.html](../MKTD1/theorems/thm_exhaustion_by_rank.html)
+- **Standalone Certificate:** [proofs/thm_exhaustion_by_rank.html](../MKTD1A/theorems/thm_exhaustion_by_rank.html)
 
 ### 3.479 `thm_product_injects_into_ordinal_product` — The product of two ordinals injects into their ordinal product (Theorem)
 
@@ -2829,7 +2829,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_ordinal_product, def_ordinal_iteration_solution, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_cardinality, def_unary_intersection, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_class_product`
 - **Pedestal Prf Nodes:** `24135 (expanded: 30120641224860)`
-- **Standalone Certificate:** [proofs/thm_product_injects_into_ordinal_product.html](../MKTD1/theorems/thm_product_injects_into_ordinal_product.html)
+- **Standalone Certificate:** [proofs/thm_product_injects_into_ordinal_product.html](../MKTD1A/theorems/thm_product_injects_into_ordinal_product.html)
 
 ### 3.480 `thm_omega_closed_under_sum` — The ordinal sum of two natural numbers is a natural number (Theorem)
 
@@ -2840,7 +2840,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_omega, def_successor, def_subclass, def_class_eq, def_inductive_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `1786 (expanded: 9775868457481)`
-- **Standalone Certificate:** [proofs/thm_omega_closed_under_sum.html](../MKTD1/theorems/thm_omega_closed_under_sum.html)
+- **Standalone Certificate:** [proofs/thm_omega_closed_under_sum.html](../MKTD1A/theorems/thm_omega_closed_under_sum.html)
 
 ### 3.481 `thm_omega_closed_under_product` — The ordinal product of two natural numbers is a natural number (Theorem)
 
@@ -2851,7 +2851,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_omega, def_successor, def_subclass, def_class_eq, def_inductive_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `1807 (expanded: 39367439090204)`
-- **Standalone Certificate:** [proofs/thm_omega_closed_under_product.html](../MKTD1/theorems/thm_omega_closed_under_product.html)
+- **Standalone Certificate:** [proofs/thm_omega_closed_under_product.html](../MKTD1A/theorems/thm_omega_closed_under_product.html)
 
 ### 3.482 `thm_infinite_ordinal_square` — An infinite ordinal has as many pairs as elements (Theorem)
 
@@ -2862,7 +2862,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
 - **Pedestal Prf Nodes:** `5181 (expanded: 109857099369412)`
-- **Standalone Certificate:** [proofs/thm_infinite_ordinal_square.html](../MKTD1/theorems/thm_infinite_ordinal_square.html)
+- **Standalone Certificate:** [proofs/thm_infinite_ordinal_square.html](../MKTD1A/theorems/thm_infinite_ordinal_square.html)
 
 ### 3.483 `thm_infinite_class_square` — An infinite class has the size of its square (Theorem)
 
@@ -2873,7 +2873,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
 - **Pedestal Prf Nodes:** `2430 (expanded: 110114098848677)`
-- **Standalone Certificate:** [proofs/thm_infinite_class_square.html](../MKTD1/theorems/thm_infinite_class_square.html)
+- **Standalone Certificate:** [proofs/thm_infinite_class_square.html](../MKTD1A/theorems/thm_infinite_class_square.html)
 
 ### 3.484 `thm_infinite_class_product` — An infinite class absorbs a smaller nonempty factor (Theorem)
 
@@ -2884,7 +2884,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
 - **Pedestal Prf Nodes:** `301 (expanded: 110313705144047)`
-- **Standalone Certificate:** [proofs/thm_infinite_class_product.html](../MKTD1/theorems/thm_infinite_class_product.html)
+- **Standalone Certificate:** [proofs/thm_infinite_class_product.html](../MKTD1A/theorems/thm_infinite_class_product.html)
 
 ### 3.485 `thm_infinite_class_sum` — An infinite class absorbs a smaller summand (Theorem)
 
@@ -2895,7 +2895,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product, def_ordinal_class, def_class_of_ordinals, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal`
 - **Pedestal Prf Nodes:** `59462 (expanded: 110314411075509)`
-- **Standalone Certificate:** [proofs/thm_infinite_class_sum.html](../MKTD1/theorems/thm_infinite_class_sum.html)
+- **Standalone Certificate:** [proofs/thm_infinite_class_sum.html](../MKTD1A/theorems/thm_infinite_class_sum.html)
 
 ### 3.486 `thm_infinite_class_union` — An infinite class absorbs the union with a smaller class (Theorem)
 
@@ -2906,7 +2906,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product, def_ordinal_class, def_class_of_ordinals, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal`
 - **Pedestal Prf Nodes:** `59955 (expanded: 110314881282910)`
-- **Standalone Certificate:** [proofs/thm_infinite_class_union.html](../MKTD1/theorems/thm_infinite_class_union.html)
+- **Standalone Certificate:** [proofs/thm_infinite_class_union.html](../MKTD1A/theorems/thm_infinite_class_union.html)
 
 ### 3.487 `thm_infinite_union_bound` — A union of at most X classes, each of size at most X, has size at most X, for X infinite (Theorem)
 
@@ -2917,7 +2917,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_set_function, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
 - **Pedestal Prf Nodes:** `97330 (expanded: 110314521257865)`
-- **Standalone Certificate:** [proofs/thm_infinite_union_bound.html](../MKTD1/theorems/thm_infinite_union_bound.html)
+- **Standalone Certificate:** [proofs/thm_infinite_union_bound.html](../MKTD1A/theorems/thm_infinite_union_bound.html)
 
 ### 3.488 `thm_countable_union` — A countable union of countable sets is countable (Theorem)
 
@@ -2928,7 +2928,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_set_function, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
 - **Pedestal Prf Nodes:** `97 (expanded: 110314641586732)`
-- **Standalone Certificate:** [proofs/thm_countable_union.html](../MKTD1/theorems/thm_countable_union.html)
+- **Standalone Certificate:** [proofs/thm_countable_union.html](../MKTD1A/theorems/thm_countable_union.html)
 
 ### 3.489 `thm_successor_cardinal_regular` — The successor of an infinite cardinal is regular (Theorem)
 
@@ -2939,7 +2939,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_tarski_universes, axm_heredity, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_successor_cardinal, def_class_eq, def_subclass, def_class_of_ordinals, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_ordinal_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_product, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_powerful_class`
 - **Pedestal Prf Nodes:** `2373 (expanded: 110775830568402)`
-- **Standalone Certificate:** [proofs/thm_successor_cardinal_regular.html](../MKTD1/theorems/thm_successor_cardinal_regular.html)
+- **Standalone Certificate:** [proofs/thm_successor_cardinal_regular.html](../MKTD1A/theorems/thm_successor_cardinal_regular.html)
 
 ### 3.490 `thm_functions_agreeing_sub` — Class functions that agree on their domain: one inclusion (Theorem)
 
@@ -2950,7 +2950,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_subclass, def_pure_graph, def_family, def_class_function, def_graph_agreement, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one`
 - **Pedestal Prf Nodes:** `5953 (expanded: 54365612)`
-- **Standalone Certificate:** [proofs/thm_functions_agreeing_sub.html](../MKTD1/theorems/thm_functions_agreeing_sub.html)
+- **Standalone Certificate:** [proofs/thm_functions_agreeing_sub.html](../MKTD1A/theorems/thm_functions_agreeing_sub.html)
 
 ### 3.491 `thm_functions_extensional` — Functions from X to A with the same values are equal (Theorem)
 
@@ -2961,7 +2961,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_omega_is_set, axm_heredity, axm_pair_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_pure_graph, def_family, def_class_function, def_graph_agreement, def_exists_unique, def_has_concentrated_values, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_first_projection, def_tagged_projection, def_tagged_element, def_singleton_set, def_unordered_pair, def_dunaev_ordered_pair, def_mark, def_set2, def_successor, def_set1, def_set0, def_binary_union, def_empty_set, def_pairful_class, def_second_projection, def_unary_union, def_is_set_valued, def_at_most_one, def_set_function, def_functions_class`
 - **Pedestal Prf Nodes:** `3315 (expanded: 108736249)`
-- **Standalone Certificate:** [proofs/thm_functions_extensional.html](../MKTD1/theorems/thm_functions_extensional.html)
+- **Standalone Certificate:** [proofs/thm_functions_extensional.html](../MKTD1A/theorems/thm_functions_extensional.html)
 
 ### 3.492 `thm_power_class_injects_into_functions` — There are at least as many functions from X to A as subsets of X (Theorem)
 
@@ -2972,7 +2972,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_functions_class, def_set_function, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_maps_into`
 - **Pedestal Prf Nodes:** `348907 (expanded: 2780608593)`
-- **Standalone Certificate:** [proofs/thm_power_class_injects_into_functions.html](../MKTD1/theorems/thm_power_class_injects_into_functions.html)
+- **Standalone Certificate:** [proofs/thm_power_class_injects_into_functions.html](../MKTD1A/theorems/thm_power_class_injects_into_functions.html)
 
 ### 3.493 `thm_functions_inject_into_power_of_square` — A function into A as a subset of the square (Theorem)
 
@@ -2983,7 +2983,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_product, def_graph_agreement, def_set_function, def_functions_class, def_maps_into`
 - **Pedestal Prf Nodes:** `31716 (expanded: 873966059)`
-- **Standalone Certificate:** [proofs/thm_functions_inject_into_power_of_square.html](../MKTD1/theorems/thm_functions_inject_into_power_of_square.html)
+- **Standalone Certificate:** [proofs/thm_functions_inject_into_power_of_square.html](../MKTD1A/theorems/thm_functions_inject_into_power_of_square.html)
 
 ### 3.494 `thm_infinite_functions_cardinality` — The functions from an infinite set X to A are as many as the subsets of X (Theorem)
 
@@ -2994,7 +2994,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_card_less, def_class_product, def_graph_agreement, def_set_function, def_functions_class, def_maps_into, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum`
 - **Pedestal Prf Nodes:** `306 (expanded: 110317269569142)`
-- **Standalone Certificate:** [proofs/thm_infinite_functions_cardinality.html](../MKTD1/theorems/thm_infinite_functions_cardinality.html)
+- **Standalone Certificate:** [proofs/thm_infinite_functions_cardinality.html](../MKTD1A/theorems/thm_infinite_functions_cardinality.html)
 
 ### 3.495 `thm_koenig` — The inequality of Koenig: a sum is smaller than the product of larger factors (Theorem)
 
@@ -3005,7 +3005,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_global_choice, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_class_map, def_class_eq, def_subclass, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_dependent_sum, def_dependent_product, def_total_on, def_set_function, def_family_membership, def_family_membership_over, def_binary_intersection, def_cardinality, def_unary_intersection`
 - **Pedestal Prf Nodes:** `1215718 (expanded: 12663325821)`
-- **Standalone Certificate:** [proofs/thm_koenig.html](../MKTD1/theorems/thm_koenig.html)
+- **Standalone Certificate:** [proofs/thm_koenig.html](../MKTD1A/theorems/thm_koenig.html)
 
 ### 3.496 `thm_koenig_cofinality` — The inequality of Koenig for a class covered by smaller classes (Theorem)
 
@@ -3016,7 +3016,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less, def_card_less_eq, def_is_set, def_unary_union, def_class_eq, def_subclass, def_relational_image, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_set_valued_range, def_functions_class, def_set_function, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection, def_maps_into`
 - **Pedestal Prf Nodes:** `618494 (expanded: 4639051950)`
-- **Standalone Certificate:** [proofs/thm_koenig_cofinality.html](../MKTD1/theorems/thm_koenig_cofinality.html)
+- **Standalone Certificate:** [proofs/thm_koenig_cofinality.html](../MKTD1A/theorems/thm_koenig_cofinality.html)
 
 ### 3.497 `thm_functions_monotone_values` — The cardinal power is monotone in the base (Theorem)
 
@@ -3027,7 +3027,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_functions_class, def_set_function, def_maps_into, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_graph_agreement`
 - **Pedestal Prf Nodes:** `226490 (expanded: 2659475061)`
-- **Standalone Certificate:** [proofs/thm_functions_monotone_values.html](../MKTD1/theorems/thm_functions_monotone_values.html)
+- **Standalone Certificate:** [proofs/thm_functions_monotone_values.html](../MKTD1A/theorems/thm_functions_monotone_values.html)
 
 ### 3.498 `thm_functions_monotone_domain` — The cardinal power is monotone in the exponent (Theorem)
 
@@ -3038,7 +3038,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_functions_class, def_set_function, def_maps_into, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_graph_agreement`
 - **Pedestal Prf Nodes:** `247997 (expanded: 1937658857)`
-- **Standalone Certificate:** [proofs/thm_functions_monotone_domain.html](../MKTD1/theorems/thm_functions_monotone_domain.html)
+- **Standalone Certificate:** [proofs/thm_functions_monotone_domain.html](../MKTD1A/theorems/thm_functions_monotone_domain.html)
 
 ### 3.499 `thm_functions_size_cong` — The size of the class of functions depends only on the sizes of the two classes (Theorem)
 
@@ -3049,7 +3049,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_functions_class, def_set_function, def_maps_into, def_card_less, def_graph_agreement, def_class_of_ordinals, def_ordinal_class, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `1421 (expanded: 1000726513540)`
-- **Standalone Certificate:** [proofs/thm_functions_size_cong.html](../MKTD1/theorems/thm_functions_size_cong.html)
+- **Standalone Certificate:** [proofs/thm_functions_size_cong.html](../MKTD1A/theorems/thm_functions_size_cong.html)
 
 ### 3.500 `thm_functions_into_product` — The power of a product is the product of the powers (Theorem)
 
@@ -3060,7 +3060,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_functions_class, def_set_function, def_maps_into, def_card_less, def_graph_agreement`
 - **Pedestal Prf Nodes:** `733683 (expanded: 8341748115)`
-- **Standalone Certificate:** [proofs/thm_functions_into_product.html](../MKTD1/theorems/thm_functions_into_product.html)
+- **Standalone Certificate:** [proofs/thm_functions_into_product.html](../MKTD1A/theorems/thm_functions_into_product.html)
 
 ### 3.501 `thm_functions_on_product` — The power of a power: a function of two arguments is a function to functions (Theorem)
 
@@ -3071,7 +3071,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_functions_class, def_set_function, def_maps_into, def_class_product, def_card_less, def_graph_agreement`
 - **Pedestal Prf Nodes:** `1963914 (expanded: 22731289538)`
-- **Standalone Certificate:** [proofs/thm_functions_on_product.html](../MKTD1/theorems/thm_functions_on_product.html)
+- **Standalone Certificate:** [proofs/thm_functions_on_product.html](../MKTD1A/theorems/thm_functions_on_product.html)
 
 ### 3.502 `thm_functions_on_sum` — The power with a sum as exponent is the product of the powers (Theorem)
 
@@ -3082,7 +3082,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_functions_class, def_set_function, def_maps_into, def_class_sum, def_card_less, def_graph_agreement`
 - **Pedestal Prf Nodes:** `909050 (expanded: 27072483888)`
-- **Standalone Certificate:** [proofs/thm_functions_on_sum.html](../MKTD1/theorems/thm_functions_on_sum.html)
+- **Standalone Certificate:** [proofs/thm_functions_on_sum.html](../MKTD1A/theorems/thm_functions_on_sum.html)
 
 ### 3.503 `thm_two_valued_functions` — The functions from X to a class of two sets are as many as the subsets of X (Theorem)
 
@@ -3093,7 +3093,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_graph_agreement, def_set_function, def_functions_class, def_maps_into, def_card_less`
 - **Pedestal Prf Nodes:** `22607 (expanded: 3680623781)`
-- **Standalone Certificate:** [proofs/thm_two_valued_functions.html](../MKTD1/theorems/thm_two_valued_functions.html)
+- **Standalone Certificate:** [proofs/thm_two_valued_functions.html](../MKTD1A/theorems/thm_two_valued_functions.html)
 
 ### 3.504 `thm_cardinal_induction_by_cases` — Induction on cardinals: zero, successor, limit (Theorem)
 
@@ -3104,7 +3104,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_limit_cardinal`
 - **Pedestal Prf Nodes:** `976 (expanded: 120337608)`
-- **Standalone Certificate:** [proofs/thm_cardinal_induction_by_cases.html](../MKTD1/theorems/thm_cardinal_induction_by_cases.html)
+- **Standalone Certificate:** [proofs/thm_cardinal_induction_by_cases.html](../MKTD1A/theorems/thm_cardinal_induction_by_cases.html)
 
 ### 3.505 `thm_in_own_successor_cardinal` — An ordinal is a member of its successor cardinal (Theorem)
 
@@ -3115,7 +3115,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_is_set, def_successor_cardinal, def_class_eq, def_subclass, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective`
 - **Pedestal Prf Nodes:** `450 (expanded: 120329435)`
-- **Standalone Certificate:** [proofs/thm_in_own_successor_cardinal.html](../MKTD1/theorems/thm_in_own_successor_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_in_own_successor_cardinal.html](../MKTD1A/theorems/thm_in_own_successor_cardinal.html)
 
 ### 3.506 `thm_limit_cardinal_closed` — A limit cardinal is closed under the successor cardinal (Theorem)
 
@@ -3126,7 +3126,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class, def_limit_cardinal, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `2719 (expanded: 1238795039910)`
-- **Standalone Certificate:** [proofs/thm_limit_cardinal_closed.html](../MKTD1/theorems/thm_limit_cardinal_closed.html)
+- **Standalone Certificate:** [proofs/thm_limit_cardinal_closed.html](../MKTD1A/theorems/thm_limit_cardinal_closed.html)
 
 ### 3.507 `thm_functions_into_successor_bounded` — Functions into a successor cardinal are bounded (Theorem)
 
@@ -3137,7 +3137,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_product, def_functions_class, def_set_function, def_maps_into, def_successor_cardinal, def_ordinal_class, def_class_of_ordinals, def_card_less, def_cardinality, def_binary_intersection, def_unary_intersection, def_recursion_solution, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_powerful_class`
 - **Pedestal Prf Nodes:** `17690036 (expanded: 79842741285872425)`
-- **Standalone Certificate:** [proofs/thm_functions_into_successor_bounded.html](../MKTD1/theorems/thm_functions_into_successor_bounded.html)
+- **Standalone Certificate:** [proofs/thm_functions_into_successor_bounded.html](../MKTD1A/theorems/thm_functions_into_successor_bounded.html)
 
 ### 3.508 `thm_hausdorff_formula` — Hausdorff's formula for the power of a successor cardinal (Theorem)
 
@@ -3148,7 +3148,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_product, def_functions_class, def_maps_into, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_successor_cardinal, def_powerful_class`
 - **Pedestal Prf Nodes:** `403463 (expanded: 80064015602758682)`
-- **Standalone Certificate:** [proofs/thm_hausdorff_formula.html](../MKTD1/theorems/thm_hausdorff_formula.html)
+- **Standalone Certificate:** [proofs/thm_hausdorff_formula.html](../MKTD1A/theorems/thm_hausdorff_formula.html)
 
 ### 3.509 `thm_aleph_power` — The infinite powers of the first successor cardinals above omega (Theorem)
 
@@ -3159,7 +3159,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_omega, def_successor, def_subclass, def_class_eq, def_inductive_class, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_set1, def_set0, def_empty_set, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_unary_intersection, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_product, def_functions_class, def_maps_into, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_is_cardinal, def_class_sum, def_successor_cardinal, def_powerful_class`
 - **Pedestal Prf Nodes:** `50744 (expanded: 160571345564158916)`
-- **Standalone Certificate:** [proofs/thm_aleph_power.html](../MKTD1/theorems/thm_aleph_power.html)
+- **Standalone Certificate:** [proofs/thm_aleph_power.html](../MKTD1A/theorems/thm_aleph_power.html)
 
 ### 3.511 `thm_aleph_sequence_exists` — The sequence of the alephs exists (Theorem)
 
@@ -3170,7 +3170,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_aleph_sequence, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_successor_cardinal, def_powerful_class`
 - **Pedestal Prf Nodes:** `34850 (expanded: 776468525453)`
-- **Standalone Certificate:** [proofs/thm_aleph_sequence_exists.html](../MKTD1/theorems/thm_aleph_sequence_exists.html)
+- **Standalone Certificate:** [proofs/thm_aleph_sequence_exists.html](../MKTD1A/theorems/thm_aleph_sequence_exists.html)
 
 ### 3.512 `thm_aleph_is_cardinal` — Every aleph is a cardinal that includes omega (Theorem)
 
@@ -3181,7 +3181,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_heredity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_aleph_sequence, def_binary_union, def_unary_union, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection`
 - **Pedestal Prf Nodes:** `2457 (expanded: 1021157733914)`
-- **Standalone Certificate:** [proofs/thm_aleph_is_cardinal.html](../MKTD1/theorems/thm_aleph_is_cardinal.html)
+- **Standalone Certificate:** [proofs/thm_aleph_is_cardinal.html](../MKTD1A/theorems/thm_aleph_is_cardinal.html)
 
 ### 3.513 `thm_aleph_strictly_increasing` — The sequence of the alephs is strictly increasing (Theorem)
 
@@ -3192,7 +3192,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_aleph_sequence, def_is_set, def_successor_cardinal, def_class_eq, def_subclass, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_card_less, def_powerful_class`
 - **Pedestal Prf Nodes:** `179 (expanded: 20715494132)`
-- **Standalone Certificate:** [proofs/thm_aleph_strictly_increasing.html](../MKTD1/theorems/thm_aleph_strictly_increasing.html)
+- **Standalone Certificate:** [proofs/thm_aleph_strictly_increasing.html](../MKTD1A/theorems/thm_aleph_strictly_increasing.html)
 
 ### 3.514 `thm_infinite_cardinal_is_aleph` — Every cardinal that includes omega is an aleph (Theorem)
 
@@ -3203,7 +3203,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_excluded_middle, axm_equal_elements, axm_prop_disj_elim, axm_heredity, axm_size_limitation_intro, axm_size_limitation_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_aleph_sequence, def_binary_union, def_unary_union, def_successor_cardinal, def_cardinality, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_powerful_class, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_class_injection`
 - **Pedestal Prf Nodes:** `11087 (expanded: 1440218783410)`
-- **Standalone Certificate:** [proofs/thm_infinite_cardinal_is_aleph.html](../MKTD1/theorems/thm_infinite_cardinal_is_aleph.html)
+- **Standalone Certificate:** [proofs/thm_infinite_cardinal_is_aleph.html](../MKTD1A/theorems/thm_infinite_cardinal_is_aleph.html)
 
 ### 3.515 `thm_closed_class_is_tight` — A transitive class closed under pairs, powers and indexed unions is tight (Theorem)
 
@@ -3214,7 +3214,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_at_most_one, def_injective, def_subclass, def_class_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_powerful_class, def_indexed_union_closed, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws, def_maps_into`
 - **Pedestal Prf Nodes:** `4021 (expanded: 23974049647869)`
-- **Standalone Certificate:** [proofs/thm_closed_class_is_tight.html](../MKTD1/theorems/thm_closed_class_is_tight.html)
+- **Standalone Certificate:** [proofs/thm_closed_class_is_tight.html](../MKTD1A/theorems/thm_closed_class_is_tight.html)
 
 ### 3.516 `thm_class_universe_iff_grothendieck` — The class-universes are the Grothendieck universes that contain omega (Theorem)
 
@@ -3225,7 +3225,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_hereditary_class, def_is_set, def_power_class, def_class_eq, def_subclass, def_transitive_class, def_powerful_class, def_tight_class, def_card_less, def_card_less_eq, def_at_most_one, def_injective, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_indexed_union_closed, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws, def_maps_into, def_kuratowski_pair`
 - **Pedestal Prf Nodes:** `932 (expanded: 23976049877845)`
-- **Standalone Certificate:** [proofs/thm_class_universe_iff_grothendieck.html](../MKTD1/theorems/thm_class_universe_iff_grothendieck.html)
+- **Standalone Certificate:** [proofs/thm_class_universe_iff_grothendieck.html](../MKTD1A/theorems/thm_class_universe_iff_grothendieck.html)
 
 ### 3.517 `thm_class_universe_cardinality` — The cardinality of a universe is its class of ordinals (Theorem)
 
@@ -3236,7 +3236,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair`
 - **Pedestal Prf Nodes:** `9989 (expanded: 108440908306842)`
-- **Standalone Certificate:** [proofs/thm_class_universe_cardinality.html](../MKTD1/theorems/thm_class_universe_cardinality.html)
+- **Standalone Certificate:** [proofs/thm_class_universe_cardinality.html](../MKTD1A/theorems/thm_class_universe_cardinality.html)
 
 ### 3.518 `thm_class_universe_strong_limit` — The cardinality of a universe is a strong limit (Theorem)
 
@@ -3247,7 +3247,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_verum, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_regularity, axm_prop_excluded_middle, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_card_less, def_is_set, def_universal_class, def_class_eq, def_subclass, def_power_class, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_cardinality, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_tight_class, def_powerful_class`
 - **Pedestal Prf Nodes:** `407 (expanded: 400357607324)`
-- **Standalone Certificate:** [proofs/thm_class_universe_strong_limit.html](../MKTD1/theorems/thm_class_universe_strong_limit.html)
+- **Standalone Certificate:** [proofs/thm_class_universe_strong_limit.html](../MKTD1A/theorems/thm_class_universe_strong_limit.html)
 
 ### 3.519 `thm_class_universe_regular` — The cardinality of a universe is regular (Theorem)
 
@@ -3258,7 +3258,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair, def_identity_class_function`
 - **Pedestal Prf Nodes:** `3867 (expanded: 638236885201221)`
-- **Standalone Certificate:** [proofs/thm_class_universe_regular.html](../MKTD1/theorems/thm_class_universe_regular.html)
+- **Standalone Certificate:** [proofs/thm_class_universe_regular.html](../MKTD1A/theorems/thm_class_universe_regular.html)
 
 ### 3.520 `thm_inaccessible_above_ordinal` — Every ordinal lies below the cardinality of a universe (Theorem)
 
@@ -3269,7 +3269,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_tarski_universes, axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_class_eq, def_subclass, def_cardinality, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_of_ordinals, def_ordinal_class, def_card_less, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair`
 - **Pedestal Prf Nodes:** `788 (expanded: 108440908308057)`
-- **Standalone Certificate:** [proofs/thm_inaccessible_above_ordinal.html](../MKTD1/theorems/thm_inaccessible_above_ordinal.html)
+- **Standalone Certificate:** [proofs/thm_inaccessible_above_ordinal.html](../MKTD1A/theorems/thm_inaccessible_above_ordinal.html)
 
 ### 3.522 `thm_inaccessible_stage_is_class_universe` — The stage at a strongly inaccessible cardinal is a universe (Theorem)
 
@@ -3280,7 +3280,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_universe, def_class_preuniverse, def_hereditary_class, def_is_set, def_power_class, def_class_eq, def_subclass, def_transitive_class, def_powerful_class, def_tight_class, def_card_less, def_card_less_eq, def_at_most_one, def_injective, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_indexed_union_closed, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_cardinality, def_unary_intersection, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws, def_maps_into, def_kuratowski_pair, def_inaccessible, def_is_cardinal, def_class_product, def_class_injection, def_ordinal_product, def_ordinal_iteration_solution, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_class_sum`
 - **Pedestal Prf Nodes:** `878640 (expanded: 1515043890535364)`
-- **Standalone Certificate:** [proofs/thm_inaccessible_stage_is_class_universe.html](../MKTD1/theorems/thm_inaccessible_stage_is_class_universe.html)
+- **Standalone Certificate:** [proofs/thm_inaccessible_stage_is_class_universe.html](../MKTD1A/theorems/thm_inaccessible_stage_is_class_universe.html)
 
 ### 3.523 `thm_class_universe_cardinality_inaccessible` — The cardinality of a universe that is a set is strongly inaccessible (Theorem)
 
@@ -3291,7 +3291,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_size_limitation_intro, axm_size_limitation_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice`
 - **Definitions Used:** `def_inaccessible, def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_transitive_class, def_class_of_ordinals, def_ordinal_class, def_universal_class, def_power_class, def_unary_intersection, def_is_proper_class, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_is_cardinal, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_powerful_class, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_von_neumann_stage_laws, def_set_rank_graph, def_set_rank_laws, def_indexed_union_closed, def_maps_into, def_hereditary_class, def_tight_class, def_kuratowski_pair, def_identity_class_function`
 - **Pedestal Prf Nodes:** `1671 (expanded: 856215069850521)`
-- **Standalone Certificate:** [proofs/thm_class_universe_cardinality_inaccessible.html](../MKTD1/theorems/thm_class_universe_cardinality_inaccessible.html)
+- **Standalone Certificate:** [proofs/thm_class_universe_cardinality_inaccessible.html](../MKTD1A/theorems/thm_class_universe_cardinality_inaccessible.html)
 
 ### 3.524 `thm_omega_sub_hf` — Every numeral is hereditarily finite (Theorem)
 
@@ -3302,7 +3302,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
 - **Pedestal Prf Nodes:** `17 (expanded: 130364051015)`
-- **Standalone Certificate:** [proofs/thm_omega_sub_hf.html](../MKTD1/theorems/thm_omega_sub_hf.html)
+- **Standalone Certificate:** [proofs/thm_omega_sub_hf.html](../MKTD1A/theorems/thm_omega_sub_hf.html)
 
 ### 3.525 `thm_hf_empty_member` — The empty set is hereditarily finite (Theorem)
 
@@ -3313,7 +3313,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_excluded_middle, axm_heredity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_inductive_class, def_successor, def_subclass, def_class_eq, def_omega, def_is_set, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_von_neumann_stage_laws, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_unary_union, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
 - **Pedestal Prf Nodes:** `63 (expanded: 130364057920)`
-- **Standalone Certificate:** [proofs/thm_hf_empty_member.html](../MKTD1/theorems/thm_hf_empty_member.html)
+- **Standalone Certificate:** [proofs/thm_hf_empty_member.html](../MKTD1A/theorems/thm_hf_empty_member.html)
 
 ### 3.526 `thm_hf_succ_closed` — The hereditarily finite sets are closed under successor (Theorem)
 
@@ -3324,7 +3324,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_unary_union, def_class_eq, def_subclass, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
 - **Pedestal Prf Nodes:** `38874 (expanded: 1565224285647)`
-- **Standalone Certificate:** [proofs/thm_hf_succ_closed.html](../MKTD1/theorems/thm_hf_succ_closed.html)
+- **Standalone Certificate:** [proofs/thm_hf_succ_closed.html](../MKTD1A/theorems/thm_hf_succ_closed.html)
 
 ### 3.527 `thm_hf_pair_closed` — The hereditarily finite sets are closed under ordered pairs (Theorem)
 
@@ -3335,7 +3335,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_is_set, def_unary_union, def_class_eq, def_subclass, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph`
 - **Pedestal Prf Nodes:** `328928 (expanded: 13255976165503)`
-- **Standalone Certificate:** [proofs/thm_hf_pair_closed.html](../MKTD1/theorems/thm_hf_pair_closed.html)
+- **Standalone Certificate:** [proofs/thm_hf_pair_closed.html](../MKTD1A/theorems/thm_hf_pair_closed.html)
 
 ### 3.531 `thm_name_codes_closed` — The codes of names are closed under adding a character (Theorem)
 
@@ -3346,7 +3346,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_name_closed, def_is_set, def_name_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_one_bit_longer, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `14640 (expanded: 25142701)`
-- **Standalone Certificate:** [proofs/thm_name_codes_closed.html](../MKTD1/theorems/thm_name_codes_closed.html)
+- **Standalone Certificate:** [proofs/thm_name_codes_closed.html](../MKTD1A/theorems/thm_name_codes_closed.html)
 
 ### 3.532 `thm_name_codes_induction` — Induction on codes of names (Theorem)
 
@@ -3357,7 +3357,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_name_codes, def_class_eq`
 - **Pedestal Prf Nodes:** `375 (expanded: 589)`
-- **Standalone Certificate:** [proofs/thm_name_codes_induction.html](../MKTD1/theorems/thm_name_codes_induction.html)
+- **Standalone Certificate:** [proofs/thm_name_codes_induction.html](../MKTD1A/theorems/thm_name_codes_induction.html)
 
 ### 3.546 `thm_syntax_codes_closed` — Formation steps on codes of terms and formulas (Theorem)
 
@@ -3368,7 +3368,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `173470 (expanded: 69289119)`
-- **Standalone Certificate:** [proofs/thm_syntax_codes_closed.html](../MKTD1/theorems/thm_syntax_codes_closed.html)
+- **Standalone Certificate:** [proofs/thm_syntax_codes_closed.html](../MKTD1A/theorems/thm_syntax_codes_closed.html)
 
 ### 3.547 `thm_syntax_code_induction` — Induction on codes of terms and formulas (Theorem)
 
@@ -3379,7 +3379,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_term_codes, def_class_eq, def_formula_codes, def_argument_codes`
 - **Pedestal Prf Nodes:** `1153 (expanded: 1795)`
-- **Standalone Certificate:** [proofs/thm_syntax_code_induction.html](../MKTD1/theorems/thm_syntax_code_induction.html)
+- **Standalone Certificate:** [proofs/thm_syntax_code_induction.html](../MKTD1A/theorems/thm_syntax_code_induction.html)
 
 ### 3.548 `thm_syntax_codes_in_hf` — The codes of terms and formulas are hereditarily finite (Theorem)
 
@@ -3390,7 +3390,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_is_set, def_term_codes, def_class_eq, def_formula_codes, def_argument_codes, def_syntax_closed, def_unary_closed, def_unary_union, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_name_codes, def_name_closed, def_one_bit_longer, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_formula_binder_closed, def_variable_codes, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `137260 (expanded: 3358537606077054)`
-- **Standalone Certificate:** [proofs/thm_syntax_codes_in_hf.html](../MKTD1/theorems/thm_syntax_codes_in_hf.html)
+- **Standalone Certificate:** [proofs/thm_syntax_codes_in_hf.html](../MKTD1A/theorems/thm_syntax_codes_in_hf.html)
 
 ### 3.557 `thm_not_free_codes_closed` — Rules for a name that is not free in a code (Theorem)
 
@@ -3401,7 +3401,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_not_free_closed, def_other_name_closed, def_is_set, def_not_free_codes, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_unary_closed, def_binary_intersection, def_binary_closed, def_ternary_closed, def_atom_closed, def_not_free_formula_binder_closed, def_not_free_binder_closed, def_not_free_named_binder_closed, def_not_free_binding_closed, def_not_free_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `247265 (expanded: 84834670)`
-- **Standalone Certificate:** [proofs/thm_not_free_codes_closed.html](../MKTD1/theorems/thm_not_free_codes_closed.html)
+- **Standalone Certificate:** [proofs/thm_not_free_codes_closed.html](../MKTD1A/theorems/thm_not_free_codes_closed.html)
 
 ### 3.558 `thm_not_free_codes_induction` — Induction on codes in which a name is not free (Theorem)
 
@@ -3412,7 +3412,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_not_free_codes, def_class_eq`
 - **Pedestal Prf Nodes:** `392 (expanded: 606)`
-- **Standalone Certificate:** [proofs/thm_not_free_codes_induction.html](../MKTD1/theorems/thm_not_free_codes_induction.html)
+- **Standalone Certificate:** [proofs/thm_not_free_codes_induction.html](../MKTD1A/theorems/thm_not_free_codes_induction.html)
 
 ### 3.559 `thm_not_free_codes_are_codes` — A code in which a name is not free is a code (Theorem)
 
@@ -3423,7 +3423,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_other_name_closed, def_unary_closed, def_syntax_closed, def_term_codes, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_binary_intersection, def_not_free_formula_binder_closed, def_not_free_binder_closed, def_variable_codes, def_not_free_named_binder_closed, def_not_free_binding_closed, def_not_free_term_binder_closed`
 - **Pedestal Prf Nodes:** `40329 (expanded: 4604139492)`
-- **Standalone Certificate:** [proofs/thm_not_free_codes_are_codes.html](../MKTD1/theorems/thm_not_free_codes_are_codes.html)
+- **Standalone Certificate:** [proofs/thm_not_free_codes_are_codes.html](../MKTD1A/theorems/thm_not_free_codes_are_codes.html)
 
 ### 3.578 `thm_substitution_pairs_closed` — Rules for substitution in codes (Theorem)
 
@@ -3434,7 +3434,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_substitution_closed, def_variable_substitution, def_is_set, def_substitution_pairs, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_set9, def_connective_compatible, def_nullary_compatible, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_unary_compatible, def_tagged_related, def_related_in, def_binary_compatible, def_ternary_compatible, def_symbol_compatible, def_formula_binder_compatible, def_binder_compatible, def_scope_substitution, def_named_binder_compatible, def_binding_compatible, def_term_binder_compatible, def_list_compatible`
 - **Pedestal Prf Nodes:** `417915 (expanded: 205434729)`
-- **Standalone Certificate:** [proofs/thm_substitution_pairs_closed.html](../MKTD1/theorems/thm_substitution_pairs_closed.html)
+- **Standalone Certificate:** [proofs/thm_substitution_pairs_closed.html](../MKTD1A/theorems/thm_substitution_pairs_closed.html)
 
 ### 3.579 `thm_substitution_pairs_induction` — Induction on substitutions in codes (Theorem)
 
@@ -3445,7 +3445,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_substitution_pairs, def_class_eq`
 - **Pedestal Prf Nodes:** `409 (expanded: 623)`
-- **Standalone Certificate:** [proofs/thm_substitution_pairs_induction.html](../MKTD1/theorems/thm_substitution_pairs_induction.html)
+- **Standalone Certificate:** [proofs/thm_substitution_pairs_induction.html](../MKTD1A/theorems/thm_substitution_pairs_induction.html)
 
 ### 3.580 `thm_substitution_pairs_same_sort` — Substitution in codes keeps the sort (Theorem)
 
@@ -3456,7 +3456,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_is_set, def_subclass, def_substitution_pairs, def_class_eq, def_substitution_closed, def_variable_substitution, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_unary_closed, def_syntax_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_connective_compatible, def_nullary_compatible, def_unary_compatible, def_tagged_related, def_related_in, def_binary_compatible, def_ternary_compatible, def_symbol_compatible, def_formula_binder_compatible, def_binder_compatible, def_variable_codes, def_scope_substitution, def_named_binder_compatible, def_binding_compatible, def_term_binder_compatible, def_list_compatible`
 - **Pedestal Prf Nodes:** `48873 (expanded: 9519205958)`
-- **Standalone Certificate:** [proofs/thm_substitution_pairs_same_sort.html](../MKTD1/theorems/thm_substitution_pairs_same_sort.html)
+- **Standalone Certificate:** [proofs/thm_substitution_pairs_same_sort.html](../MKTD1A/theorems/thm_substitution_pairs_same_sort.html)
 
 ### 3.581 `thm_substitution_not_free` — Substitution for a name that is not free changes nothing (Theorem)
 
@@ -3467,7 +3467,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle, axm_prop_neg_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_not_free_codes, def_class_eq, def_not_free_closed, def_other_name_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_unary_closed, def_binary_intersection, def_binary_closed, def_ternary_closed, def_atom_closed, def_not_free_formula_binder_closed, def_not_free_binder_closed, def_not_free_named_binder_closed, def_not_free_binding_closed, def_not_free_term_binder_closed, def_list_closed, def_variable_substitution, def_substitution_closed, def_substitution_pairs, def_connective_compatible, def_nullary_compatible, def_unary_compatible, def_tagged_related, def_related_in, def_binary_compatible, def_ternary_compatible, def_symbol_compatible, def_formula_binder_compatible, def_binder_compatible, def_scope_substitution, def_named_binder_compatible, def_binding_compatible, def_term_binder_compatible, def_list_compatible`
 - **Pedestal Prf Nodes:** `101964 (expanded: 12378560929)`
-- **Standalone Certificate:** [proofs/thm_substitution_not_free.html](../MKTD1/theorems/thm_substitution_not_free.html)
+- **Standalone Certificate:** [proofs/thm_substitution_not_free.html](../MKTD1A/theorems/thm_substitution_not_free.html)
 
 ### 3.584 `thm_context_codes_closed` — The codes of contexts are closed under adding a formula (Theorem)
 
@@ -3478,7 +3478,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `1342 (expanded: 975296)`
-- **Standalone Certificate:** [proofs/thm_context_codes_closed.html](../MKTD1/theorems/thm_context_codes_closed.html)
+- **Standalone Certificate:** [proofs/thm_context_codes_closed.html](../MKTD1A/theorems/thm_context_codes_closed.html)
 
 ### 3.585 `thm_context_codes_induction` — Induction on codes of contexts (Theorem)
 
@@ -3489,7 +3489,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_context_codes, def_class_eq`
 - **Pedestal Prf Nodes:** `375 (expanded: 589)`
-- **Standalone Certificate:** [proofs/thm_context_codes_induction.html](../MKTD1/theorems/thm_context_codes_induction.html)
+- **Standalone Certificate:** [proofs/thm_context_codes_induction.html](../MKTD1A/theorems/thm_context_codes_induction.html)
 
 ### 3.587 `thm_sequent_codes_in_hf` — The codes of sequents are hereditarily finite (Theorem)
 
@@ -3500,7 +3500,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_excluded_middle, axm_heredity, axm_prop_verum, axm_regularity, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_size_limitation_intro, axm_size_limitation_elim, axm_global_choice`
 - **Definitions Used:** `def_subclass, def_is_set, def_sequent_codes, def_class_eq, def_unary_union, def_von_neumann_stage_laws, def_class_of_ordinals, def_ordinal_class, def_transitive_class, def_universal_class, def_power_class, def_binary_intersection, def_value_at_arg, def_is_proper_class, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_card_less, def_card_less_eq, def_class_map, def_big_domain, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_pure_graph, def_injective, def_powerful_class, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_family_equality, def_family_equality_over, def_is_singleton, def_von_neumann_step_generator, def_von_neumann_stage_graph, def_context_codes, def_context_closed, def_term_codes, def_formula_codes, def_argument_codes, def_syntax_closed, def_unary_closed, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_name_codes, def_name_closed, def_one_bit_longer, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_formula_binder_closed, def_variable_codes, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `880 (expanded: 6743717528544955)`
-- **Standalone Certificate:** [proofs/thm_sequent_codes_in_hf.html](../MKTD1/theorems/thm_sequent_codes_in_hf.html)
+- **Standalone Certificate:** [proofs/thm_sequent_codes_in_hf.html](../MKTD1A/theorems/thm_sequent_codes_in_hf.html)
 
 ### 3.590 `thm_context_member_pairs_closed` — Rules for a formula in a context (Theorem)
 
@@ -3511,7 +3511,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_context_member_closed, def_is_set, def_context_member_pairs, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `1703 (expanded: 3868221)`
-- **Standalone Certificate:** [proofs/thm_context_member_pairs_closed.html](../MKTD1/theorems/thm_context_member_pairs_closed.html)
+- **Standalone Certificate:** [proofs/thm_context_member_pairs_closed.html](../MKTD1A/theorems/thm_context_member_pairs_closed.html)
 
 ### 3.591 `thm_context_member_pairs_induction` — Induction on the place of a formula in a context (Theorem)
 
@@ -3522,7 +3522,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_context_member_pairs, def_class_eq`
 - **Pedestal Prf Nodes:** `375 (expanded: 589)`
-- **Standalone Certificate:** [proofs/thm_context_member_pairs_induction.html](../MKTD1/theorems/thm_context_member_pairs_induction.html)
+- **Standalone Certificate:** [proofs/thm_context_member_pairs_induction.html](../MKTD1A/theorems/thm_context_member_pairs_induction.html)
 
 ### 3.593 `thm_context_inclusion_reflexive` — A context is included in itself (Theorem)
 
@@ -3533,7 +3533,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward`
 - **Definitions Used:** `def_context_inclusion`
 - **Pedestal Prf Nodes:** `47`
-- **Standalone Certificate:** [proofs/thm_context_inclusion_reflexive.html](../MKTD1/theorems/thm_context_inclusion_reflexive.html)
+- **Standalone Certificate:** [proofs/thm_context_inclusion_reflexive.html](../MKTD1A/theorems/thm_context_inclusion_reflexive.html)
 
 ### 3.594 `thm_context_inclusion_transitive` — Inclusion of contexts is transitive (Theorem)
 
@@ -3544,7 +3544,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward`
 - **Definitions Used:** `def_context_inclusion`
 - **Pedestal Prf Nodes:** `149`
-- **Standalone Certificate:** [proofs/thm_context_inclusion_transitive.html](../MKTD1/theorems/thm_context_inclusion_transitive.html)
+- **Standalone Certificate:** [proofs/thm_context_inclusion_transitive.html](../MKTD1A/theorems/thm_context_inclusion_transitive.html)
 
 ### 3.595 `thm_context_inclusion_cons` — A context is included in the context with one more formula (Theorem)
 
@@ -3555,7 +3555,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_context_inclusion, def_context_member_closed, def_is_set, def_context_member_pairs, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe`
 - **Pedestal Prf Nodes:** `129 (expanded: 3868349)`
-- **Standalone Certificate:** [proofs/thm_context_inclusion_cons.html](../MKTD1/theorems/thm_context_inclusion_cons.html)
+- **Standalone Certificate:** [proofs/thm_context_inclusion_cons.html](../MKTD1A/theorems/thm_context_inclusion_cons.html)
 
 ### 3.597 `thm_implication_code_is_formula` — The code of an implication is the code of a formula (Theorem)
 
@@ -3566,7 +3566,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_implication_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `432 (expanded: 69289794)`
-- **Standalone Certificate:** [proofs/thm_implication_code_is_formula.html](../MKTD1/theorems/thm_implication_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_implication_code_is_formula.html](../MKTD1A/theorems/thm_implication_code_is_formula.html)
 
 ### 3.603 `thm_derivable_identity` — Identity rule on codes (Theorem)
 
@@ -3577,7 +3577,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_assumption_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_context_member_closed, def_context_member_pairs`
 - **Pedestal Prf Nodes:** `237 (expanded: 4843752)`
-- **Standalone Certificate:** [proofs/thm_derivable_identity.html](../MKTD1/theorems/thm_derivable_identity.html)
+- **Standalone Certificate:** [proofs/thm_derivable_identity.html](../MKTD1A/theorems/thm_derivable_identity.html)
 
 ### 3.604 `thm_derivable_cut` — Cut rule on codes (Theorem)
 
@@ -3588,7 +3588,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward`
 - **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_discharge_rule`
 - **Pedestal Prf Nodes:** `377`
-- **Standalone Certificate:** [proofs/thm_derivable_cut.html](../MKTD1/theorems/thm_derivable_cut.html)
+- **Standalone Certificate:** [proofs/thm_derivable_cut.html](../MKTD1A/theorems/thm_derivable_cut.html)
 
 ### 3.605 `thm_derivable_undischarge` — An implication gives its conclusion from one more assumption, on codes (Theorem)
 
@@ -3599,7 +3599,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_inclusion_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_context_inclusion, def_context_member_closed, def_context_member_pairs, def_assumption_rule`
 - **Pedestal Prf Nodes:** `596 (expanded: 79953078)`
-- **Standalone Certificate:** [proofs/thm_derivable_undischarge.html](../MKTD1/theorems/thm_derivable_undischarge.html)
+- **Standalone Certificate:** [proofs/thm_derivable_undischarge.html](../MKTD1A/theorems/thm_derivable_undischarge.html)
 
 ### 3.607 `thm_universal_code_is_formula` — The code of a universally quantified formula is the code of a formula (Theorem)
 
@@ -3610,7 +3610,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_universal_code, def_class_eq, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `457 (expanded: 70323319)`
-- **Standalone Certificate:** [proofs/thm_universal_code_is_formula.html](../MKTD1/theorems/thm_universal_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_universal_code_is_formula.html](../MKTD1A/theorems/thm_universal_code_is_formula.html)
 
 ### 3.609 `thm_existential_code_is_formula` — The code of an existentially quantified formula is the code of a formula (Theorem)
 
@@ -3621,7 +3621,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_existential_code, def_class_eq, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `463 (expanded: 70323325)`
-- **Standalone Certificate:** [proofs/thm_existential_code_is_formula.html](../MKTD1/theorems/thm_existential_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_existential_code_is_formula.html](../MKTD1A/theorems/thm_existential_code_is_formula.html)
 
 ### 3.611 `thm_not_free_in_empty_context` — No name is free in the empty context (Theorem)
 
@@ -3632,7 +3632,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_prop_neg_elim, axm_omega_is_set, axm_prop_verum, axm_regularity`
 - **Definitions Used:** `def_not_free_in_context, def_is_set, def_subclass, def_context_member_pairs, def_class_eq, def_context_member_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class`
 - **Pedestal Prf Nodes:** `71 (expanded: 18510852)`
-- **Standalone Certificate:** [proofs/thm_not_free_in_empty_context.html](../MKTD1/theorems/thm_not_free_in_empty_context.html)
+- **Standalone Certificate:** [proofs/thm_not_free_in_empty_context.html](../MKTD1A/theorems/thm_not_free_in_empty_context.html)
 
 ### 3.612 `thm_not_free_in_longer_context` — A name that is not free in a formula and in a context is not free in the context with the formula in front (Theorem)
 
@@ -3643,7 +3643,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_not_free_in_context, def_is_set, def_subclass, def_context_member_pairs, def_class_eq, def_context_member_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class`
 - **Pedestal Prf Nodes:** `406 (expanded: 32262972)`
-- **Standalone Certificate:** [proofs/thm_not_free_in_longer_context.html](../MKTD1/theorems/thm_not_free_in_longer_context.html)
+- **Standalone Certificate:** [proofs/thm_not_free_in_longer_context.html](../MKTD1A/theorems/thm_not_free_in_longer_context.html)
 
 ### 3.620 `thm_derivable_instance_left` — Rule for a universal assumption on codes (Theorem)
 
@@ -3654,7 +3654,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_equal_elements, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_detachment_rule, def_propositional_rules, def_context_closed, def_is_set, def_context_codes, def_class_eq, def_subclass, def_inductive_class, def_successor, def_omega, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_code, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_variable_codes, def_term_instance, def_inclusion_rule, def_implication_code, def_context_inclusion, def_context_member_closed, def_context_member_pairs, def_discharge_rule, def_instance_rule, def_quantifier_rules, def_assumption_rule`
 - **Pedestal Prf Nodes:** `1969 (expanded: 432546336)`
-- **Standalone Certificate:** [proofs/thm_derivable_instance_left.html](../MKTD1/theorems/thm_derivable_instance_left.html)
+- **Standalone Certificate:** [proofs/thm_derivable_instance_left.html](../MKTD1A/theorems/thm_derivable_instance_left.html)
 
 ### 3.622 `thm_negation_code_is_formula` — The code of the negation of a formula is the code of a formula (Theorem)
 
@@ -3665,7 +3665,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_negation_code, def_class_eq, def_unary_closed, def_connective_closed, def_syntax_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `398 (expanded: 69289760)`
-- **Standalone Certificate:** [proofs/thm_negation_code_is_formula.html](../MKTD1/theorems/thm_negation_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_negation_code_is_formula.html](../MKTD1A/theorems/thm_negation_code_is_formula.html)
 
 ### 3.625 `thm_conjunction_code_is_formula` — The code of a conjunction of formulas is the code of a formula (Theorem)
 
@@ -3676,7 +3676,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_conjunction_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `438 (expanded: 69289800)`
-- **Standalone Certificate:** [proofs/thm_conjunction_code_is_formula.html](../MKTD1/theorems/thm_conjunction_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_conjunction_code_is_formula.html](../MKTD1A/theorems/thm_conjunction_code_is_formula.html)
 
 ### 3.626 `thm_empty_conjunction_code_is_formula` — EmptyConjunctionCode is the code of a formula (Theorem)
 
@@ -3687,7 +3687,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_empty_conjunction_code, def_class_eq, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `325 (expanded: 69289687)`
-- **Standalone Certificate:** [proofs/thm_empty_conjunction_code_is_formula.html](../MKTD1/theorems/thm_empty_conjunction_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_empty_conjunction_code_is_formula.html](../MKTD1A/theorems/thm_empty_conjunction_code_is_formula.html)
 
 ### 3.629 `thm_disjunction_code_is_formula` — The code of a disjunction of formulas is the code of a formula (Theorem)
 
@@ -3698,7 +3698,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_disjunction_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `444 (expanded: 69289806)`
-- **Standalone Certificate:** [proofs/thm_disjunction_code_is_formula.html](../MKTD1/theorems/thm_disjunction_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_disjunction_code_is_formula.html](../MKTD1A/theorems/thm_disjunction_code_is_formula.html)
 
 ### 3.630 `thm_empty_disjunction_code_is_formula` — EmptyDisjunctionCode is the code of a formula (Theorem)
 
@@ -3709,7 +3709,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_empty_disjunction_code, def_class_eq, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `331 (expanded: 69289693)`
-- **Standalone Certificate:** [proofs/thm_empty_disjunction_code_is_formula.html](../MKTD1/theorems/thm_empty_disjunction_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_empty_disjunction_code_is_formula.html](../MKTD1A/theorems/thm_empty_disjunction_code_is_formula.html)
 
 ### 3.632 `thm_biconditional_code_is_formula` — The code of a biconditional between two formulas is the code of a formula (Theorem)
 
@@ -3720,7 +3720,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_biconditional_code, def_class_eq, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `450 (expanded: 69289812)`
-- **Standalone Certificate:** [proofs/thm_biconditional_code_is_formula.html](../MKTD1/theorems/thm_biconditional_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_biconditional_code_is_formula.html](../MKTD1A/theorems/thm_biconditional_code_is_formula.html)
 
 ### 3.634 `thm_falsity_code_is_formula` — FalsityCode is the code of a formula (Theorem)
 
@@ -3731,7 +3731,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_falsity_code, def_class_eq, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `313 (expanded: 69289675)`
-- **Standalone Certificate:** [proofs/thm_falsity_code_is_formula.html](../MKTD1/theorems/thm_falsity_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_falsity_code_is_formula.html](../MKTD1A/theorems/thm_falsity_code_is_formula.html)
 
 ### 3.636 `thm_truth_code_is_formula` — TruthCode is the code of a formula (Theorem)
 
@@ -3742,7 +3742,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_truth_code, def_class_eq, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `319 (expanded: 69289681)`
-- **Standalone Certificate:** [proofs/thm_truth_code_is_formula.html](../MKTD1/theorems/thm_truth_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_truth_code_is_formula.html](../MKTD1A/theorems/thm_truth_code_is_formula.html)
 
 ### 3.643 `thm_propositional_axiom_is_formula` — The axioms for the connectives are codes of formulas (Theorem)
 
@@ -3753,7 +3753,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_propositional_axiom, def_implication_axiom, def_class_eq, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_conjunction_axiom, def_conjunction_code, def_empty_conjunction_code, def_disjunction_axiom, def_disjunction_code, def_empty_disjunction_code, def_negation_axiom, def_negation_code, def_falsity_code, def_truth_code, def_biconditional_axiom, def_biconditional_code`
 - **Pedestal Prf Nodes:** `6756 (expanded: 3880238892)`
-- **Standalone Certificate:** [proofs/thm_propositional_axiom_is_formula.html](../MKTD1/theorems/thm_propositional_axiom_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_propositional_axiom_is_formula.html](../MKTD1A/theorems/thm_propositional_axiom_is_formula.html)
 
 ### 3.672 `thm_variable_code_is_term` — The code of a variable is the code of a term (Theorem)
 
@@ -3764,7 +3764,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_variable_code, def_class_eq, def_unary_closed, def_syntax_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `339 (expanded: 69289701)`
-- **Standalone Certificate:** [proofs/thm_variable_code_is_term.html](../MKTD1/theorems/thm_variable_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_variable_code_is_term.html](../MKTD1A/theorems/thm_variable_code_is_term.html)
 
 ### 3.674 `thm_membership_code_is_formula` — The code of a membership between two terms is the code of a formula (Theorem)
 
@@ -3775,7 +3775,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_membership_code, def_class_eq, def_binary_closed, def_atom_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `439 (expanded: 69289801)`
-- **Standalone Certificate:** [proofs/thm_membership_code_is_formula.html](../MKTD1/theorems/thm_membership_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_membership_code_is_formula.html](../MKTD1A/theorems/thm_membership_code_is_formula.html)
 
 ### 3.676 `thm_sethood_code_is_formula` — The code of the statement that a term is a set is the code of a formula (Theorem)
 
@@ -3786,7 +3786,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_sethood_code, def_class_eq, def_binary_closed, def_atom_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_sethood_name, def_bits_0110, def_bits_10, def_bit_0, def_bit_1, def_bits_01, def_bits_1001, def_one_bit_longer, def_bits_0111, def_bits_11, def_bits_0011, def_bits_00, def_bits_0101, def_bits_0100, def_name_closed, def_name_codes`
 - **Pedestal Prf Nodes:** `680 (expanded: 419007880)`
-- **Standalone Certificate:** [proofs/thm_sethood_code_is_formula.html](../MKTD1/theorems/thm_sethood_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_sethood_code_is_formula.html](../MKTD1A/theorems/thm_sethood_code_is_formula.html)
 
 ### 3.678 `thm_equality_code_is_formula` — The code of an equality between two terms is the code of a formula (Theorem)
 
@@ -3797,7 +3797,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_equality_code, def_class_eq, def_binary_closed, def_atom_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_equality_name, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0111, def_bits_11, def_bits_0001, def_name_closed, def_name_codes`
 - **Pedestal Prf Nodes:** `857 (expanded: 376691200)`
-- **Standalone Certificate:** [proofs/thm_equality_code_is_formula.html](../MKTD1/theorems/thm_equality_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_equality_code_is_formula.html](../MKTD1A/theorems/thm_equality_code_is_formula.html)
 
 ### 3.680 `thm_comprehension_code_is_term` — The code of a comprehension is the code of a term (Theorem)
 
@@ -3808,7 +3808,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_comprehension_code, def_class_eq, def_binary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `475 (expanded: 70323337)`
-- **Standalone Certificate:** [proofs/thm_comprehension_code_is_term.html](../MKTD1/theorems/thm_comprehension_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_comprehension_code_is_term.html](../MKTD1A/theorems/thm_comprehension_code_is_term.html)
 
 ### 3.682 `thm_epsilon_code_is_term` — The code of a chosen set is the code of a term (Theorem)
 
@@ -3819,7 +3819,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_epsilon_code, def_class_eq, def_binary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `481 (expanded: 70323343)`
-- **Standalone Certificate:** [proofs/thm_epsilon_code_is_term.html](../MKTD1/theorems/thm_epsilon_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_epsilon_code_is_term.html](../MKTD1A/theorems/thm_epsilon_code_is_term.html)
 
 ### 3.684 `thm_class_epsilon_code_is_term` — The code of a chosen class is the code of a term (Theorem)
 
@@ -3830,7 +3830,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_class_epsilon_code, def_class_eq, def_binary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `487 (expanded: 70323349)`
-- **Standalone Certificate:** [proofs/thm_class_epsilon_code_is_term.html](../MKTD1/theorems/thm_class_epsilon_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_class_epsilon_code_is_term.html](../MKTD1A/theorems/thm_class_epsilon_code_is_term.html)
 
 ### 3.686 `thm_formula_substitution_code_is_formula` — The code of an explicit substitution in a formula is the code of a formula (Theorem)
 
@@ -3841,7 +3841,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_formula_substitution_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `541 (expanded: 70323403)`
-- **Standalone Certificate:** [proofs/thm_formula_substitution_code_is_formula.html](../MKTD1/theorems/thm_formula_substitution_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_formula_substitution_code_is_formula.html](../MKTD1A/theorems/thm_formula_substitution_code_is_formula.html)
 
 ### 3.688 `thm_term_substitution_code_is_term` — The code of an explicit substitution in a term is the code of a term (Theorem)
 
@@ -3852,7 +3852,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_term_substitution_code, def_class_eq, def_ternary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `553 (expanded: 70323415)`
-- **Standalone Certificate:** [proofs/thm_term_substitution_code_is_term.html](../MKTD1/theorems/thm_term_substitution_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_term_substitution_code_is_term.html](../MKTD1A/theorems/thm_term_substitution_code_is_term.html)
 
 ### 3.690 `thm_formula_let_code_is_formula` — The code of a let in a formula is the code of a formula (Theorem)
 
@@ -3863,7 +3863,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_formula_let_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `553 (expanded: 70323415)`
-- **Standalone Certificate:** [proofs/thm_formula_let_code_is_formula.html](../MKTD1/theorems/thm_formula_let_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_formula_let_code_is_formula.html](../MKTD1A/theorems/thm_formula_let_code_is_formula.html)
 
 ### 3.692 `thm_term_let_code_is_term` — The code of a let in a term is the code of a term (Theorem)
 
@@ -3874,7 +3874,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_term_let_code, def_class_eq, def_ternary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_list_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `565 (expanded: 70323427)`
-- **Standalone Certificate:** [proofs/thm_term_let_code_is_term.html](../MKTD1/theorems/thm_term_let_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_term_let_code_is_term.html](../MKTD1A/theorems/thm_term_let_code_is_term.html)
 
 ### 3.694 `thm_conditional_code_is_term` — The code of a conditional term is the code of a term (Theorem)
 
@@ -3885,7 +3885,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_conditional_code, def_class_eq, def_ternary_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed`
 - **Pedestal Prf Nodes:** `471 (expanded: 69289833)`
-- **Standalone Certificate:** [proofs/thm_conditional_code_is_term.html](../MKTD1/theorems/thm_conditional_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_conditional_code_is_term.html](../MKTD1A/theorems/thm_conditional_code_is_term.html)
 
 ### 3.696 `thm_at_most_one_code_is_formula` — The code of a statement 'at most one' is the code of a formula (Theorem)
 
@@ -3896,7 +3896,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_at_most_one_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_at_most_one_name, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0001, def_one_bit_longer, def_bits_0111, def_bits_11, def_bits_1101, def_bits_0110, def_bits_10, def_bits_1111, def_bits_0011, def_bits_1110, def_bits_0101, def_name_closed, def_name_codes, def_variable_codes`
 - **Pedestal Prf Nodes:** `506 (expanded: 430267062)`
-- **Standalone Certificate:** [proofs/thm_at_most_one_code_is_formula.html](../MKTD1/theorems/thm_at_most_one_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_at_most_one_code_is_formula.html](../MKTD1A/theorems/thm_at_most_one_code_is_formula.html)
 
 ### 3.698 `thm_exists_unique_code_is_formula` — The code of a statement 'exactly one' is the code of a formula (Theorem)
 
@@ -3907,7 +3907,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_exists_unique_code, def_class_eq, def_ternary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_exists_unique_name, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0111, def_bits_11, def_bits_1000, def_bits_10, def_bits_0110, def_bits_1001, def_bits_0011, def_bits_1110, def_bits_0001, def_name_closed, def_name_codes, def_variable_codes`
 - **Pedestal Prf Nodes:** `506 (expanded: 541861413)`
-- **Standalone Certificate:** [proofs/thm_exists_unique_code_is_formula.html](../MKTD1/theorems/thm_exists_unique_code_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_exists_unique_code_is_formula.html](../MKTD1A/theorems/thm_exists_unique_code_is_formula.html)
 
 ### 3.700 `thm_description_code_is_term` — The code of a description is the code of a term (Theorem)
 
@@ -3918,7 +3918,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_description_code, def_class_eq, def_ternary_closed, def_term_binder_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_binary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_list_closed, def_description_name, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_0101, def_bits_0111, def_bits_11, def_bits_0011, def_bits_0010, def_bits_1001, def_bits_0000, def_bits_1111, def_bits_1110, def_name_closed, def_name_codes, def_variable_codes`
 - **Pedestal Prf Nodes:** `518 (expanded: 504651684)`
-- **Standalone Certificate:** [proofs/thm_description_code_is_term.html](../MKTD1/theorems/thm_description_code_is_term.html)
+- **Standalone Certificate:** [proofs/thm_description_code_is_term.html](../MKTD1A/theorems/thm_description_code_is_term.html)
 
 ### 3.713 `thm_logical_axiom_is_formula` — The axioms with a letter for a formula or a term are codes of formulas (Theorem)
 
@@ -3929,7 +3929,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_logical_axiom, def_propositional_axiom, def_implication_axiom, def_class_eq, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_is_set, def_term_codes, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_conjunction_axiom, def_conjunction_code, def_empty_conjunction_code, def_disjunction_axiom, def_disjunction_code, def_empty_disjunction_code, def_negation_axiom, def_negation_code, def_falsity_code, def_truth_code, def_biconditional_axiom, def_biconditional_code, def_comprehension_axiom, def_universal_code, def_variable_codes, def_membership_code, def_variable_code, def_comprehension_code, def_sethood_code, def_sethood_name, def_bits_0110, def_bits_10, def_bit_0, def_bit_1, def_bits_01, def_bits_1001, def_one_bit_longer, def_bits_0111, def_bits_11, def_bits_0011, def_bits_00, def_bits_0101, def_bits_0100, def_name_closed, def_name_codes, def_choice_axiom, def_existential_code, def_epsilon_code, def_formula_substitution_code, def_class_epsilon_code, def_formula_substitution_axiom, def_term_substitution_axiom, def_equality_code, def_equality_name, def_bits_0001, def_term_substitution_code, def_formula_let_axiom, def_formula_let_code, def_term_let_axiom, def_term_let_code, def_fresh_for_terms, def_conditional_axiom, def_conditional_code, def_at_most_one_axiom, def_at_most_one_code, def_at_most_one_name, def_bits_1101, def_bits_1111, def_bits_1110, def_exists_unique_axiom, def_exists_unique_code, def_exists_unique_name, def_bits_1000, def_description_axiom, def_description_code, def_description_name, def_bits_0010, def_bits_0000`
 - **Pedestal Prf Nodes:** `8041 (expanded: 15926317489)`
-- **Standalone Certificate:** [proofs/thm_logical_axiom_is_formula.html](../MKTD1/theorems/thm_logical_axiom_is_formula.html)
+- **Standalone Certificate:** [proofs/thm_logical_axiom_is_formula.html](../MKTD1A/theorems/thm_logical_axiom_is_formula.html)
 
 ### 3.718 `thm_derivable_sequents_closed` — The derivable sequents are closed under all rules (Theorem)
 
@@ -3940,7 +3940,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_derivation_rules, def_axiom_rule, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule`
 - **Pedestal Prf Nodes:** `10126 (expanded: 218648634)`
-- **Standalone Certificate:** [proofs/thm_derivable_sequents_closed.html](../MKTD1/theorems/thm_derivable_sequents_closed.html)
+- **Standalone Certificate:** [proofs/thm_derivable_sequents_closed.html](../MKTD1A/theorems/thm_derivable_sequents_closed.html)
 
 ### 3.719 `thm_derivable_sequents_induction` — Induction on derivable sequents (Theorem)
 
@@ -3951,7 +3951,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_derivable_sequents, def_class_eq`
 - **Pedestal Prf Nodes:** `392 (expanded: 606)`
-- **Standalone Certificate:** [proofs/thm_derivable_sequents_induction.html](../MKTD1/theorems/thm_derivable_sequents_induction.html)
+- **Standalone Certificate:** [proofs/thm_derivable_sequents_induction.html](../MKTD1A/theorems/thm_derivable_sequents_induction.html)
 
 ### 3.720 `thm_derivable_sequents_monotone` — More axioms derive more sequents (Theorem)
 
@@ -3962,7 +3962,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_subclass, def_is_set, def_derivable_sequents, def_class_eq, def_derivation_rules, def_axiom_rule, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule`
 - **Pedestal Prf Nodes:** `2293 (expanded: 1967840595)`
-- **Standalone Certificate:** [proofs/thm_derivable_sequents_monotone.html](../MKTD1/theorems/thm_derivable_sequents_monotone.html)
+- **Standalone Certificate:** [proofs/thm_derivable_sequents_monotone.html](../MKTD1A/theorems/thm_derivable_sequents_monotone.html)
 
 ### 3.721 `thm_provable_axiom` — An axiom is provable, on codes (Theorem)
 
@@ -3973,7 +3973,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_provable, def_axiom_rule, def_derivation_rules, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_propositional_rules, def_assumption_rule, def_inclusion_rule, def_detachment_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule, def_context_closed, def_context_codes`
 - **Pedestal Prf Nodes:** `157 (expanded: 219624085)`
-- **Standalone Certificate:** [proofs/thm_provable_axiom.html](../MKTD1/theorems/thm_provable_axiom.html)
+- **Standalone Certificate:** [proofs/thm_provable_axiom.html](../MKTD1A/theorems/thm_provable_axiom.html)
 
 ### 3.722 `thm_provable_detachment` — Provability is closed under modus ponens, on codes (Theorem)
 
@@ -3984,7 +3984,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_provable, def_detachment_rule, def_propositional_rules, def_derivation_rules, def_axiom_rule, def_is_set, def_derivable_sequents, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_assumption_rule, def_inclusion_rule, def_discharge_rule, def_implication_code, def_binary_closed, def_connective_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_quantifier_rules, def_instance_rule, def_term_instance, def_generalization_rule, def_universal_code, def_variable_codes, def_fresh_instance, def_witness_rule, def_existential_code, def_choice_of_name_rule, def_context_closed, def_context_codes`
 - **Pedestal Prf Nodes:** `300 (expanded: 219624228)`
-- **Standalone Certificate:** [proofs/thm_provable_detachment.html](../MKTD1/theorems/thm_provable_detachment.html)
+- **Standalone Certificate:** [proofs/thm_provable_detachment.html](../MKTD1A/theorems/thm_provable_detachment.html)
 
 ### 3.733 `thm_code_term_pairs_closed` — Rules for code terms (Theorem)
 
@@ -3995,7 +3995,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_code_term_closed, def_is_set, def_code_term_pairs, def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pair_code, def_bits_1111`
 - **Pedestal Prf Nodes:** `549672 (expanded: 9518559698)`
-- **Standalone Certificate:** [proofs/thm_code_term_pairs_closed.html](../MKTD1/theorems/thm_code_term_pairs_closed.html)
+- **Standalone Certificate:** [proofs/thm_code_term_pairs_closed.html](../MKTD1A/theorems/thm_code_term_pairs_closed.html)
 
 ### 3.734 `thm_code_term_pairs_induction` — Induction on code terms (Theorem)
 
@@ -4006,7 +4006,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward`
 - **Definitions Used:** `def_subclass, def_is_set, def_code_term_pairs, def_class_eq`
 - **Pedestal Prf Nodes:** `375 (expanded: 589)`
-- **Standalone Certificate:** [proofs/thm_code_term_pairs_induction.html](../MKTD1/theorems/thm_code_term_pairs_induction.html)
+- **Standalone Certificate:** [proofs/thm_code_term_pairs_induction.html](../MKTD1A/theorems/thm_code_term_pairs_induction.html)
 
 ### 3.735 `thm_code_term_is_term` — A code term is the code of a term (Theorem)
 
@@ -4017,7 +4017,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_subclass, def_code_term_pairs, def_class_eq, def_code_term_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_universal_class, def_pairful_class, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pair_code, def_bits_1111`
 - **Pedestal Prf Nodes:** `920640 (expanded: 19413264452)`
-- **Standalone Certificate:** [proofs/thm_code_term_is_term.html](../MKTD1/theorems/thm_code_term_is_term.html)
+- **Standalone Certificate:** [proofs/thm_code_term_is_term.html](../MKTD1A/theorems/thm_code_term_is_term.html)
 
 ### 3.736 `thm_code_term_not_free` — No name is free in a code term (Theorem)
 
@@ -4028,7 +4028,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_subclass, def_code_term_pairs, def_class_eq, def_code_term_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_universal_class, def_pairful_class, def_not_free_closed, def_other_name_closed, def_not_free_codes, def_binary_intersection, def_not_free_formula_binder_closed, def_not_free_binder_closed, def_not_free_named_binder_closed, def_not_free_binding_closed, def_not_free_term_binder_closed, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pair_code, def_bits_1111`
 - **Pedestal Prf Nodes:** `1297931 (expanded: 32345971693)`
-- **Standalone Certificate:** [proofs/thm_code_term_not_free.html](../MKTD1/theorems/thm_code_term_not_free.html)
+- **Standalone Certificate:** [proofs/thm_code_term_not_free.html](../MKTD1A/theorems/thm_code_term_not_free.html)
 
 ### 3.737 `thm_code_term_of_pair` — A code term of a pair is made from code terms of its parts (Theorem)
 
@@ -4039,7 +4039,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_is_set, def_subclass, def_code_term_pairs, def_class_eq, def_code_term_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_universal_class, def_pairful_class, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pair_code, def_bits_1111`
 - **Pedestal Prf Nodes:** `799084 (expanded: 276224659436)`
-- **Standalone Certificate:** [proofs/thm_code_term_of_pair.html](../MKTD1/theorems/thm_code_term_of_pair.html)
+- **Standalone Certificate:** [proofs/thm_code_term_of_pair.html](../MKTD1A/theorems/thm_code_term_of_pair.html)
 
 ### 3.738 `thm_code_term_unique` — A set has at most one code term (Theorem)
 
@@ -4050,7 +4050,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_single_valued, def_is_set, def_subclass, def_code_term_pairs, def_class_eq, def_code_term_closed, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_universal_class, def_pairful_class, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pair_code, def_bits_1111, def_big_domain`
 - **Pedestal Prf Nodes:** `759955 (expanded: 5819904234726202531)`
-- **Standalone Certificate:** [proofs/thm_code_term_unique.html](../MKTD1/theorems/thm_code_term_unique.html)
+- **Standalone Certificate:** [proofs/thm_code_term_unique.html](../MKTD1A/theorems/thm_code_term_unique.html)
 
 ### 3.739 `thm_name_codes_have_code_terms` — The code of a name has a code term (Theorem)
 
@@ -4061,7 +4061,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_subclass, def_is_set, def_name_codes, def_class_eq, def_name_closed, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_code_term_closed, def_code_term_pairs, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_pair_code, def_bits_1111`
 - **Pedestal Prf Nodes:** `45109 (expanded: 476040255283)`
-- **Standalone Certificate:** [proofs/thm_name_codes_have_code_terms.html](../MKTD1/theorems/thm_name_codes_have_code_terms.html)
+- **Standalone Certificate:** [proofs/thm_name_codes_have_code_terms.html](../MKTD1A/theorems/thm_name_codes_have_code_terms.html)
 
 ### 3.740 `thm_variable_codes_have_code_terms` — The code of a variable has a code term (Theorem)
 
@@ -4072,7 +4072,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_subclass, def_is_set, def_variable_codes, def_class_eq, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_code_term_closed, def_code_term_pairs, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_pair_code, def_bits_1111`
 - **Pedestal Prf Nodes:** `1229 (expanded: 514122700533)`
-- **Standalone Certificate:** [proofs/thm_variable_codes_have_code_terms.html](../MKTD1/theorems/thm_variable_codes_have_code_terms.html)
+- **Standalone Certificate:** [proofs/thm_variable_codes_have_code_terms.html](../MKTD1A/theorems/thm_variable_codes_have_code_terms.html)
 
 ### 3.741 `thm_syntax_codes_have_code_terms` — The codes of terms, formulas and argument lists have code terms (Theorem)
 
@@ -4083,7 +4083,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_subclass, def_is_set, def_term_codes, def_class_eq, def_formula_codes, def_argument_codes, def_syntax_closed, def_unary_closed, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_code_term_closed, def_code_term_pairs, def_empty_set_code, def_binary_closed, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_pair_code, def_bits_1111, def_variable_codes`
 - **Pedestal Prf Nodes:** `26292 (expanded: 12548369161106)`
-- **Standalone Certificate:** [proofs/thm_syntax_codes_have_code_terms.html](../MKTD1/theorems/thm_syntax_codes_have_code_terms.html)
+- **Standalone Certificate:** [proofs/thm_syntax_codes_have_code_terms.html](../MKTD1A/theorems/thm_syntax_codes_have_code_terms.html)
 
 ### 3.742 `thm_context_codes_have_code_terms` — The code of a context has a code term (Theorem)
 
@@ -4094,7 +4094,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_subclass, def_is_set, def_context_codes, def_class_eq, def_context_closed, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_code_term_closed, def_code_term_pairs, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_pair_code, def_bits_1111, def_variable_codes`
 - **Pedestal Prf Nodes:** `612 (expanded: 12586451605869)`
-- **Standalone Certificate:** [proofs/thm_context_codes_have_code_terms.html](../MKTD1/theorems/thm_context_codes_have_code_terms.html)
+- **Standalone Certificate:** [proofs/thm_context_codes_have_code_terms.html](../MKTD1A/theorems/thm_context_codes_have_code_terms.html)
 
 ### 3.743 `thm_sequent_codes_have_code_terms` — The code of a sequent has a code term (Theorem)
 
@@ -4105,7 +4105,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_prop_neg_elim, axm_regularity`
 - **Definitions Used:** `def_subclass, def_is_set, def_sequent_codes, def_class_eq, def_big_domain, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_code_term_closed, def_code_term_pairs, def_empty_set_code, def_binary_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_formula_binder_closed, def_term_binder_closed, def_list_closed, def_bits_0100, def_bits_00, def_bit_0, def_bits_01, def_bit_1, def_bits_0101, def_one_bit_longer, def_bits_0110, def_bits_10, def_bits_1101, def_bits_11, def_bits_0111, def_bits_0000, def_bits_1001, def_bits_0011, def_name_closed, def_name_codes, def_numeral_codes_1_to_6, def_numeral_code, def_bits_0001, def_bits_0010, def_numeral_codes_7_to_11, def_bits_1000, def_numeral_codes_12_to_16, def_numeral_codes_17_to_21, def_numeral_codes_22_to_26, def_pair_code, def_bits_1111, def_context_codes, def_context_closed, def_variable_codes`
 - **Pedestal Prf Nodes:** `741 (expanded: 25153861990822)`
-- **Standalone Certificate:** [proofs/thm_sequent_codes_have_code_terms.html](../MKTD1/theorems/thm_sequent_codes_have_code_terms.html)
+- **Standalone Certificate:** [proofs/thm_sequent_codes_have_code_terms.html](../MKTD1A/theorems/thm_sequent_codes_have_code_terms.html)
 
 ### 3.753 `thm_ordinal_iteration_solution` — The iteration of S from a set solves its recursion (Theorem)
 
@@ -4116,7 +4116,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration_solution, def_ordinal_iteration`
 - **Pedestal Prf Nodes:** `15731 (expanded: 43841104647)`
-- **Standalone Certificate:** [proofs/thm_ordinal_iteration_solution.html](../MKTD1/theorems/thm_ordinal_iteration_solution.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_iteration_solution.html](../MKTD1A/theorems/thm_ordinal_iteration_solution.html)
 
 ### 3.754 `thm_ordinal_iteration_in_on` — An iteration of a map on the ordinals has ordinal values (Theorem)
 
@@ -4127,7 +4127,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration`
 - **Pedestal Prf Nodes:** `25624 (expanded: 44052061805)`
-- **Standalone Certificate:** [proofs/thm_ordinal_iteration_in_on.html](../MKTD1/theorems/thm_ordinal_iteration_in_on.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_iteration_in_on.html](../MKTD1A/theorems/thm_ordinal_iteration_in_on.html)
 
 ### 3.755 `thm_ordinal_iteration_members` — The members of a value of an iteration (Theorem)
 
@@ -4138,7 +4138,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration`
 - **Pedestal Prf Nodes:** `3967 (expanded: 175786340333)`
-- **Standalone Certificate:** [proofs/thm_ordinal_iteration_members.html](../MKTD1/theorems/thm_ordinal_iteration_members.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_iteration_members.html](../MKTD1A/theorems/thm_ordinal_iteration_members.html)
 
 ### 3.756 `thm_ordinal_sum_in_on` — The sum of two ordinals is an ordinal (Theorem)
 
@@ -4149,7 +4149,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_sum, def_class_eq, def_is_set, def_subclass, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `620 (expanded: 44063931198)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_in_on.html](../MKTD1/theorems/thm_ordinal_sum_in_on.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_in_on.html](../MKTD1A/theorems/thm_ordinal_sum_in_on.html)
 
 ### 3.757 `thm_ordinal_sum_members` — The members of a + b: the members of a and a + c for c < b (Theorem)
 
@@ -4160,7 +4160,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_sum, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `19170 (expanded: 880703027566)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_members.html](../MKTD1/theorems/thm_ordinal_sum_members.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_members.html](../MKTD1A/theorems/thm_ordinal_sum_members.html)
 
 ### 3.758 `thm_ordinal_sum_zero` — a + 0 = a (Theorem)
 
@@ -4171,7 +4171,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `425 (expanded: 1761406078440)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_zero.html](../MKTD1/theorems/thm_ordinal_sum_zero.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_zero.html](../MKTD1A/theorems/thm_ordinal_sum_zero.html)
 
 ### 3.759 `thm_ordinal_zero_sum` — 0 + b = b (Theorem)
 
@@ -4182,7 +4182,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `4827 (expanded: 1761406088419)`
-- **Standalone Certificate:** [proofs/thm_ordinal_zero_sum.html](../MKTD1/theorems/thm_ordinal_zero_sum.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_zero_sum.html](../MKTD1A/theorems/thm_ordinal_zero_sum.html)
 
 ### 3.760 `thm_ordinal_sum_successor` — a + (b + 1) = (a + b) + 1 (Theorem)
 
@@ -4193,7 +4193,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `9313 (expanded: 8014462239372)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_successor.html](../MKTD1/theorems/thm_ordinal_sum_successor.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_successor.html](../MKTD1A/theorems/thm_ordinal_sum_successor.html)
 
 ### 3.761 `thm_ordinal_sum_one` — a + 1 is the successor of a (Theorem)
 
@@ -4204,7 +4204,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `2694 (expanded: 9775868351603)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_one.html](../MKTD1/theorems/thm_ordinal_sum_one.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_one.html](../MKTD1A/theorems/thm_ordinal_sum_one.html)
 
 ### 3.762 `thm_ordinal_sum_limit` — a + b is the union of a + c over c < b, for a limit b > 0 (Theorem)
 
@@ -4215,7 +4215,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_limit_ordinal`
 - **Pedestal Prf Nodes:** `5430 (expanded: 5416410020026)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_limit.html](../MKTD1/theorems/thm_ordinal_sum_limit.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_limit.html](../MKTD1A/theorems/thm_ordinal_sum_limit.html)
 
 ### 3.763 `thm_ordinal_sum_right_monotone` — If b < c, then a + b < a + c (Theorem)
 
@@ -4226,7 +4226,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_sum, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `176 (expanded: 880703027741)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_right_monotone.html](../MKTD1/theorems/thm_ordinal_sum_right_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_right_monotone.html](../MKTD1A/theorems/thm_ordinal_sum_right_monotone.html)
 
 ### 3.764 `thm_ordinal_sum_reflects_order` — If a + b < a + c, then b < c (Theorem)
 
@@ -4237,7 +4237,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `3044 (expanded: 924774051300)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_reflects_order.html](../MKTD1/theorems/thm_ordinal_sum_reflects_order.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_reflects_order.html](../MKTD1A/theorems/thm_ordinal_sum_reflects_order.html)
 
 ### 3.765 `thm_ordinal_sum_left_cancellation` — If a + b = a + c, then b = c (Theorem)
 
@@ -4248,7 +4248,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `1060 (expanded: 1761406075385)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_left_cancellation.html](../MKTD1/theorems/thm_ordinal_sum_left_cancellation.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_left_cancellation.html](../MKTD1A/theorems/thm_ordinal_sum_left_cancellation.html)
 
 ### 3.766 `thm_ordinal_sum_left_monotone` — If a <= b, then a + c <= b + c (Theorem)
 
@@ -4259,7 +4259,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `6529 (expanded: 4535706962815)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_left_monotone.html](../MKTD1/theorems/thm_ordinal_sum_left_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_left_monotone.html](../MKTD1A/theorems/thm_ordinal_sum_left_monotone.html)
 
 ### 3.767 `thm_ordinal_sum_contains_left` — a <= a + b (Theorem)
 
@@ -4270,7 +4270,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_ordinal_sum, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `108 (expanded: 880703027673)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_left.html](../MKTD1/theorems/thm_ordinal_sum_contains_left.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_left.html](../MKTD1A/theorems/thm_ordinal_sum_contains_left.html)
 
 ### 3.768 `thm_ordinal_sum_contains_right` — b <= a + b (Theorem)
 
@@ -4281,7 +4281,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `5267 (expanded: 2730236974554)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_right.html](../MKTD1/theorems/thm_ordinal_sum_contains_right.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_contains_right.html](../MKTD1A/theorems/thm_ordinal_sum_contains_right.html)
 
 ### 3.769 `thm_ordinal_sum_associative` — (a + b) + c = a + (b + c) (Theorem)
 
@@ -4292,7 +4292,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `13276 (expanded: 12682360927875)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_associative.html](../MKTD1/theorems/thm_ordinal_sum_associative.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_associative.html](../MKTD1A/theorems/thm_ordinal_sum_associative.html)
 
 ### 3.770 `thm_ordinal_sum_is_limit` — a + b is a limit if b > 0 is a limit (Theorem)
 
@@ -4303,7 +4303,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_class_of_ordinals, def_is_set, def_ordinal_sum, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `6073 (expanded: 17834387469689)`
-- **Standalone Certificate:** [proofs/thm_ordinal_sum_is_limit.html](../MKTD1/theorems/thm_ordinal_sum_is_limit.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_sum_is_limit.html](../MKTD1A/theorems/thm_ordinal_sum_is_limit.html)
 
 ### 3.771 `thm_ordinal_subtraction` — If a <= b, then a + c = b for some ordinal c (Theorem)
 
@@ -4314,7 +4314,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `717 (expanded: 3655003953509)`
-- **Standalone Certificate:** [proofs/thm_ordinal_subtraction.html](../MKTD1/theorems/thm_ordinal_subtraction.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_subtraction.html](../MKTD1A/theorems/thm_ordinal_subtraction.html)
 
 ### 3.772 `thm_ordinal_product_in_on` — The product of two ordinals is an ordinal (Theorem)
 
@@ -4325,7 +4325,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_is_set, def_subclass, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `658 (expanded: 176254295667)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_in_on.html](../MKTD1/theorems/thm_ordinal_product_in_on.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_in_on.html](../MKTD1A/theorems/thm_ordinal_product_in_on.html)
 
 ### 3.773 `thm_ordinal_product_one_step` — The members of a b: the members of a c + a for c < b (Theorem)
 
@@ -4336,7 +4336,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `2891 (expanded: 1144765128731)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_one_step.html](../MKTD1/theorems/thm_ordinal_product_one_step.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_one_step.html](../MKTD1A/theorems/thm_ordinal_product_one_step.html)
 
 ### 3.774 `thm_ordinal_product_members` — The members of a b: a c + r for c < b and r < a (Theorem)
 
@@ -4347,7 +4347,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `4329 (expanded: 4403444914896)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_members.html](../MKTD1/theorems/thm_ordinal_product_members.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_members.html](../MKTD1A/theorems/thm_ordinal_product_members.html)
 
 ### 3.775 `thm_ordinal_product_zero` — a 0 = 0 (Theorem)
 
@@ -4358,7 +4358,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `484 (expanded: 4403444926982)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_zero.html](../MKTD1/theorems/thm_ordinal_product_zero.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_zero.html](../MKTD1A/theorems/thm_ordinal_product_zero.html)
 
 ### 3.776 `thm_ordinal_zero_product` — 0 a = 0 (Theorem)
 
@@ -4369,7 +4369,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `483 (expanded: 4403444926981)`
-- **Standalone Certificate:** [proofs/thm_ordinal_zero_product.html](../MKTD1/theorems/thm_ordinal_zero_product.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_zero_product.html](../MKTD1A/theorems/thm_ordinal_zero_product.html)
 
 ### 3.777 `thm_ordinal_product_successor` — a (b + 1) = a b + a (Theorem)
 
@@ -4380,7 +4380,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `7195 (expanded: 25188125566052)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_successor.html](../MKTD1/theorems/thm_ordinal_product_successor.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_successor.html](../MKTD1A/theorems/thm_ordinal_product_successor.html)
 
 ### 3.778 `thm_ordinal_product_one` — a 1 = a (Theorem)
 
@@ -4391,7 +4391,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `3182 (expanded: 31352983667143)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_one.html](../MKTD1/theorems/thm_ordinal_product_one.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_one.html](../MKTD1A/theorems/thm_ordinal_product_one.html)
 
 ### 3.779 `thm_ordinal_one_product` — 1 b = b (Theorem)
 
@@ -4402,7 +4402,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `10972 (expanded: 12682217782920)`
-- **Standalone Certificate:** [proofs/thm_ordinal_one_product.html](../MKTD1/theorems/thm_ordinal_one_product.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_one_product.html](../MKTD1A/theorems/thm_ordinal_one_product.html)
 
 ### 3.780 `thm_ordinal_product_limit` — a b is the union of a c over c < b, for a limit b (Theorem)
 
@@ -4413,7 +4413,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_limit_ordinal`
 - **Pedestal Prf Nodes:** `4505 (expanded: 22193478908104)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_limit.html](../MKTD1/theorems/thm_ordinal_product_limit.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_limit.html](../MKTD1A/theorems/thm_ordinal_product_limit.html)
 
 ### 3.781 `thm_ordinal_product_right_monotone` — If a > 0 and b < c, then a b < a c (Theorem)
 
@@ -4424,7 +4424,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
 - **Pedestal Prf Nodes:** `382 (expanded: 6341105289626)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_right_monotone.html](../MKTD1/theorems/thm_ordinal_product_right_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_right_monotone.html](../MKTD1A/theorems/thm_ordinal_product_right_monotone.html)
 
 ### 3.782 `thm_ordinal_product_right_weakly_monotone` — If b <= c, then a b <= a c (Theorem)
 
@@ -4435,7 +4435,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `592 (expanded: 8806889830626)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_right_weakly_monotone.html](../MKTD1/theorems/thm_ordinal_product_right_weakly_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_right_weakly_monotone.html](../MKTD1A/theorems/thm_ordinal_product_right_weakly_monotone.html)
 
 ### 3.783 `thm_ordinal_product_left_monotone` — If a <= b, then a c <= b c (Theorem)
 
@@ -4446,7 +4446,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `7327 (expanded: 23074822067412)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_left_monotone.html](../MKTD1/theorems/thm_ordinal_product_left_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_left_monotone.html](../MKTD1A/theorems/thm_ordinal_product_left_monotone.html)
 
 ### 3.784 `thm_ordinal_product_left_cancellation` — If a > 0 and a b = a c, then b = c (Theorem)
 
@@ -4457,7 +4457,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
 - **Pedestal Prf Nodes:** `927 (expanded: 12682210599372)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_left_cancellation.html](../MKTD1/theorems/thm_ordinal_product_left_cancellation.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_left_cancellation.html](../MKTD1A/theorems/thm_ordinal_product_left_cancellation.html)
 
 ### 3.785 `thm_ordinal_product_contains_right` — If a > 0, then b <= a b (Theorem)
 
@@ -4468,7 +4468,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
 - **Pedestal Prf Nodes:** `6258 (expanded: 19375824493615)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_contains_right.html](../MKTD1/theorems/thm_ordinal_product_contains_right.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_contains_right.html](../MKTD1A/theorems/thm_ordinal_product_contains_right.html)
 
 ### 3.786 `thm_ordinal_product_distributive` — a (b + c) = a b + a c (Theorem)
 
@@ -4479,7 +4479,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `23064 (expanded: 63367839401203)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_distributive.html](../MKTD1/theorems/thm_ordinal_product_distributive.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_distributive.html](../MKTD1A/theorems/thm_ordinal_product_distributive.html)
 
 ### 3.787 `thm_ordinal_product_associative` — (a b) c = a (b c) (Theorem)
 
@@ -4490,7 +4490,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_product, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `27848 (expanded: 189443090037623)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_associative.html](../MKTD1/theorems/thm_ordinal_product_associative.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_associative.html](../MKTD1A/theorems/thm_ordinal_product_associative.html)
 
 ### 3.788 `thm_ordinal_product_is_limit` — a b is a limit if b is a limit (Theorem)
 
@@ -4501,7 +4501,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_verum, axm_regularity, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_class_of_ordinals, def_is_set, def_ordinal_product, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `8918 (expanded: 37518367236957)`
-- **Standalone Certificate:** [proofs/thm_ordinal_product_is_limit.html](../MKTD1/theorems/thm_ordinal_product_is_limit.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_product_is_limit.html](../MKTD1A/theorems/thm_ordinal_product_is_limit.html)
 
 ### 3.789 `thm_ordinal_division` — Division with remainder: b = a q + r with r < a (Theorem)
 
@@ -4512,7 +4512,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_product, def_class_eq, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_subclass, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `3871 (expanded: 43155093972703)`
-- **Standalone Certificate:** [proofs/thm_ordinal_division.html](../MKTD1/theorems/thm_ordinal_division.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_division.html](../MKTD1A/theorems/thm_ordinal_division.html)
 
 ### 3.790 `thm_ordinal_division_unique` — Quotient and remainder are unique (Theorem)
 
@@ -4523,7 +4523,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_sum, def_ordinal_iteration_solution, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_iteration, def_ordinal_successor_map, def_ordinal_product, def_ordinal_product_map`
 - **Pedestal Prf Nodes:** `5067 (expanded: 12858493853120)`
-- **Standalone Certificate:** [proofs/thm_ordinal_division_unique.html](../MKTD1/theorems/thm_ordinal_division_unique.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_division_unique.html](../MKTD1A/theorems/thm_ordinal_division_unique.html)
 
 ### 3.791 `thm_ordinal_power_in_on` — The power of two ordinals is an ordinal (Theorem)
 
@@ -4534,7 +4534,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_prop_verum, axm_regularity, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_power, def_subclass, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `692 (expanded: 572828934818)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_in_on.html](../MKTD1/theorems/thm_ordinal_power_in_on.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_in_on.html](../MKTD1A/theorems/thm_ordinal_power_in_on.html)
 
 ### 3.792 `thm_ordinal_power_one_step` — The members of a^b: 0 and the members of a^c a for c < b (Theorem)
 
@@ -4545,7 +4545,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_power, def_subclass, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `2959 (expanded: 3259832211853)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_one_step.html](../MKTD1/theorems/thm_ordinal_power_one_step.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_one_step.html](../MKTD1A/theorems/thm_ordinal_power_one_step.html)
 
 ### 3.793 `thm_ordinal_power_zero` — a^0 = 1 (Theorem)
 
@@ -4556,7 +4556,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `425 (expanded: 6519664447014)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_zero.html](../MKTD1/theorems/thm_ordinal_power_zero.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_zero.html](../MKTD1A/theorems/thm_ordinal_power_zero.html)
 
 ### 3.794 `thm_ordinal_power_successor` — If a > 0, then a^(b + 1) = a^b a (Theorem)
 
@@ -4567,7 +4567,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `9249 (expanded: 66807970824087)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_successor.html](../MKTD1/theorems/thm_ordinal_power_successor.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_successor.html](../MKTD1A/theorems/thm_ordinal_power_successor.html)
 
 ### 3.795 `thm_ordinal_power_one` — If a > 0, then a^1 = a (Theorem)
 
@@ -4578,7 +4578,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `3191 (expanded: 86009874978948)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_one.html](../MKTD1/theorems/thm_ordinal_power_one.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_one.html](../MKTD1A/theorems/thm_ordinal_power_one.html)
 
 ### 3.796 `thm_ordinal_one_power` — 1^b = 1 (Theorem)
 
@@ -4589,7 +4589,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `4114 (expanded: 38445477103970)`
-- **Standalone Certificate:** [proofs/thm_ordinal_one_power.html](../MKTD1/theorems/thm_ordinal_one_power.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_one_power.html](../MKTD1A/theorems/thm_ordinal_one_power.html)
 
 ### 3.797 `thm_ordinal_power_limit` — a^b is the union of a^c over c < b, for a limit b > 0 (Theorem)
 
@@ -4600,7 +4600,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_ordinal_power, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map, def_limit_ordinal`
 - **Pedestal Prf Nodes:** `4744 (expanded: 27224315625441)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_limit.html](../MKTD1/theorems/thm_ordinal_power_limit.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_limit.html](../MKTD1A/theorems/thm_ordinal_power_limit.html)
 
 ### 3.798 `thm_ordinal_power_right_weakly_monotone` — If b <= c, then a^b <= a^c (Theorem)
 
@@ -4611,7 +4611,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_ordinal_power, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `351 (expanded: 9779496635907)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_right_weakly_monotone.html](../MKTD1/theorems/thm_ordinal_power_right_weakly_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_right_weakly_monotone.html](../MKTD1A/theorems/thm_ordinal_power_right_weakly_monotone.html)
 
 ### 3.799 `thm_ordinal_power_right_monotone` — If a > 1 and b < c, then a^b < a^c (Theorem)
 
@@ -4622,7 +4622,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_ordinal_power, def_subclass, def_class_eq, def_successor, def_ordinal_iteration, def_is_set, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `1456 (expanded: 45359411297789)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_right_monotone.html](../MKTD1/theorems/thm_ordinal_power_right_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_right_monotone.html](../MKTD1A/theorems/thm_ordinal_power_right_monotone.html)
 
 ### 3.800 `thm_ordinal_power_left_monotone` — If a <= b, then a^c <= b^c (Theorem)
 
@@ -4633,7 +4633,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `5013 (expanded: 43379695350455)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_left_monotone.html](../MKTD1/theorems/thm_ordinal_power_left_monotone.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_left_monotone.html](../MKTD1A/theorems/thm_ordinal_power_left_monotone.html)
 
 ### 3.801 `thm_ordinal_power_left_cancellation` — If a > 1 and a^b = a^c, then b = c (Theorem)
 
@@ -4644,7 +4644,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `927 (expanded: 90718822615698)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_left_cancellation.html](../MKTD1/theorems/thm_ordinal_power_left_cancellation.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_left_cancellation.html](../MKTD1A/theorems/thm_ordinal_power_left_cancellation.html)
 
 ### 3.802 `thm_ordinal_power_contains_exponent` — If a > 1, then b <= a^b (Theorem)
 
@@ -4655,7 +4655,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `6258 (expanded: 137223891796406)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_contains_exponent.html](../MKTD1/theorems/thm_ordinal_power_contains_exponent.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_contains_exponent.html](../MKTD1A/theorems/thm_ordinal_power_contains_exponent.html)
 
 ### 3.803 `thm_ordinal_power_of_sum` — a^(b + c) = a^b a^c (Theorem)
 
@@ -4666,7 +4666,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `36352 (expanded: 507843591651665)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_of_sum.html](../MKTD1/theorems/thm_ordinal_power_of_sum.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_of_sum.html](../MKTD1A/theorems/thm_ordinal_power_of_sum.html)
 
 ### 3.804 `thm_ordinal_power_of_product` — a^(b c) = (a^b)^c (Theorem)
 
@@ -4677,7 +4677,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_verum, axm_prop_iff_forward, axm_regularity, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_is_set, def_subclass, def_universal_class, def_class_eq, def_power_class, def_transitive_class, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_ordinal_power, def_successor, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `26048 (expanded: 1287843224408946)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_of_product.html](../MKTD1/theorems/thm_ordinal_power_of_product.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_of_product.html](../MKTD1A/theorems/thm_ordinal_power_of_product.html)
 
 ### 3.805 `thm_ordinal_power_is_limit` — a^b is a limit if a > 1 and b > 0 is a limit (Theorem)
 
@@ -4688,7 +4688,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_equal_elements, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum, axm_regularity, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_successor, def_subclass, def_class_eq, def_limit_ordinal, def_class_of_ordinals, def_is_set, def_ordinal_power, def_ordinal_iteration, def_ordinal_iteration_solution, def_value_at_arg, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_universal_class, def_power_class, def_transitive_class, def_binary_intersection, def_ordinal_class, def_exists_unique, def_recursion_solution, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_set2, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_domain_restriction, def_graph_agreement, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_unary_intersection, def_injective, def_family_equality, def_family_equality_over, def_is_singleton, def_ordinal_iteration_step, def_ordinal_power_map, def_ordinal_product, def_ordinal_product_map, def_ordinal_sum, def_ordinal_successor_map`
 - **Pedestal Prf Nodes:** `9625 (expanded: 203860783340061)`
-- **Standalone Certificate:** [proofs/thm_ordinal_power_is_limit.html](../MKTD1/theorems/thm_ordinal_power_is_limit.html)
+- **Standalone Certificate:** [proofs/thm_ordinal_power_is_limit.html](../MKTD1A/theorems/thm_ordinal_power_is_limit.html)
 
 ### 3.806 `thm_class_injects_into_sum` — A injects into A + B (Theorem)
 
@@ -4699,7 +4699,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product`
 - **Pedestal Prf Nodes:** `17729 (expanded: 129357139)`
-- **Standalone Certificate:** [proofs/thm_class_injects_into_sum.html](../MKTD1/theorems/thm_class_injects_into_sum.html)
+- **Standalone Certificate:** [proofs/thm_class_injects_into_sum.html](../MKTD1A/theorems/thm_class_injects_into_sum.html)
 
 ### 3.807 `thm_union_injects_into_sum` — The union of two classes injects into their disjoint sum (Theorem)
 
@@ -4710,7 +4710,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_card_less_eq, def_class_map, def_class_eq, def_subclass, def_is_set, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product`
 - **Pedestal Prf Nodes:** `27739 (expanded: 143769853)`
-- **Standalone Certificate:** [proofs/thm_union_injects_into_sum.html](../MKTD1/theorems/thm_union_injects_into_sum.html)
+- **Standalone Certificate:** [proofs/thm_union_injects_into_sum.html](../MKTD1A/theorems/thm_union_injects_into_sum.html)
 
 ### 3.808 `thm_class_product_distributive` — Multiplication of cardinalities distributes over addition (Theorem)
 
@@ -4721,7 +4721,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_excluded_middle, axm_prop_verum, axm_prop_neg_elim, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_heredity, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set`
 - **Definitions Used:** `def_class_eq, def_subclass, def_cardinality, def_is_set, def_binary_intersection, def_unary_intersection, def_card_less_eq, def_class_map, def_big_domain, def_is_proper_class, def_universal_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_is_set_valued, def_class_function, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_family, def_has_concentrated_values, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_injective, def_class_sum, def_class_product`
 - **Pedestal Prf Nodes:** `122 (expanded: 1456279868)`
-- **Standalone Certificate:** [proofs/thm_class_product_distributive.html](../MKTD1/theorems/thm_class_product_distributive.html)
+- **Standalone Certificate:** [proofs/thm_class_product_distributive.html](../MKTD1A/theorems/thm_class_product_distributive.html)
 
 ### 3.809 `thm_universal_class_is_tight` — The universal class is tight (Theorem)
 
@@ -4732,7 +4732,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_heredity, axm_prop_verum, axm_prop_neg_elim, axm_prop_excluded_middle, axm_regularity, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_tight_class, def_card_less, def_card_less_eq, def_is_set, def_universal_class, def_class_eq, def_subclass, def_is_set_valued, def_class_function, def_class_map, def_big_domain, def_is_proper_class, def_power_class, def_value_at_arg, def_set_valued_domain, def_relational_image, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_set_valued_range, def_at_most_one, def_injective, def_family, def_has_concentrated_values, def_exists_unique, def_single_valued, def_flat_values, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_pure_graph, def_recursion_solution, def_set_function, def_recursion_law, def_transfinite_approximation, def_approximation_on, def_binary_intersection, def_class_of_ordinals, def_ordinal_class, def_domain_restriction, def_graph_agreement, def_cardinality, def_unary_intersection, def_family_equality, def_family_equality_over, def_is_singleton`
 - **Pedestal Prf Nodes:** `2495 (expanded: 96532766544)`
-- **Standalone Certificate:** [proofs/thm_universal_class_is_tight.html](../MKTD1/theorems/thm_universal_class_is_tight.html)
+- **Standalone Certificate:** [proofs/thm_universal_class_is_tight.html](../MKTD1A/theorems/thm_universal_class_is_tight.html)
 
 ### 3.810 `thm_m_bisimulation` — Coinduction: a bisimulation on an M-type relates only equal trees (Theorem)
 
@@ -4743,7 +4743,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_regularity, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set, def_m_type, def_pure_graph, def_m_invariant, def_m_paths, def_m_keys_enabled, def_big_domain, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_family, def_class_function, def_set_function, def_is_set_valued, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_m_tail`
 - **Pedestal Prf Nodes:** `54693 (expanded: 114352357)`
-- **Standalone Certificate:** [proofs/thm_m_bisimulation.html](../MKTD1/theorems/thm_m_bisimulation.html)
+- **Standalone Certificate:** [proofs/thm_m_bisimulation.html](../MKTD1A/theorems/thm_m_bisimulation.html)
 
 ### 3.812 `thm_m_corecursion` — Existence of corecursion into an M-type whose fibres are sets (Theorem)
 
@@ -4754,7 +4754,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_heredity, axm_pair_set, axm_equal_elements, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_prop_excluded_middle, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_class_function, def_family, def_has_concentrated_values, def_is_set, def_big_domain, def_class_eq, def_subclass, def_exists_unique, def_at_most_one, def_single_valued, def_flat_values, def_is_proper_class, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_is_set_valued, def_pure_graph, def_m_coalgebra_hom, def_m_type, def_m_invariant, def_m_paths, def_m_tail, def_set_function, def_m_keys_enabled, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_class_of_ordinals, def_ordinal_class`
 - **Pedestal Prf Nodes:** `35366419 (expanded: 93903291452)`
-- **Standalone Certificate:** [proofs/thm_m_corecursion.html](../MKTD1/theorems/thm_m_corecursion.html)
+- **Standalone Certificate:** [proofs/thm_m_corecursion.html](../MKTD1A/theorems/thm_m_corecursion.html)
 
 ### 3.813 `thm_m_corecursion_unique` — Uniqueness of corecursion into an M-type (Theorem)
 
@@ -4765,7 +4765,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_equal_elements, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_omega_is_set, axm_heredity, axm_pair_set, axm_prop_verum, axm_regularity, axm_exponent, axm_tarski_universes, axm_prop_excluded_middle`
 - **Definitions Used:** `def_family_equality_over, def_class_eq, def_subclass, def_is_set, def_m_type, def_pure_graph, def_m_invariant, def_m_paths, def_m_keys_enabled, def_big_domain, def_value_at_arg, def_unary_union, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_binary_union, def_empty_set, def_unordered_pair, def_universal_class, def_pairful_class, def_power_class, def_at_most_one, def_exists_unique, def_has_concentrated_values, def_family, def_class_function, def_set_function, def_is_set_valued, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_m_tail, def_m_coalgebra_hom`
 - **Pedestal Prf Nodes:** `80 (expanded: 332932214)`
-- **Standalone Certificate:** [proofs/thm_m_corecursion_unique.html](../MKTD1/theorems/thm_m_corecursion_unique.html)
+- **Standalone Certificate:** [proofs/thm_m_corecursion_unique.html](../MKTD1A/theorems/thm_m_corecursion_unique.html)
 
 ### 3.815 `thm_set1_singleton` — The ordinal one is the singleton of the empty set (Theorem)
 
@@ -4776,7 +4776,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_set1, def_successor, def_set0, def_singleton_set, def_is_set, def_binary_union, def_empty_set`
 - **Pedestal Prf Nodes:** `3088 (expanded: 20354)`
-- **Standalone Certificate:** [proofs/thm_set1_singleton.html](../MKTD1/theorems/thm_set1_singleton.html)
+- **Standalone Certificate:** [proofs/thm_set1_singleton.html](../MKTD1A/theorems/thm_set1_singleton.html)
 
 ### 3.816 `thm_set2_pair` — The ordinal two is the pair of zero and one (Theorem)
 
@@ -4787,7 +4787,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_set2, def_successor, def_set1, def_set0, def_singleton_set, def_is_set, def_binary_union, def_empty_set, def_unordered_pair`
 - **Pedestal Prf Nodes:** `15183 (expanded: 71551)`
-- **Standalone Certificate:** [proofs/thm_set2_pair.html](../MKTD1/theorems/thm_set2_pair.html)
+- **Standalone Certificate:** [proofs/thm_set2_pair.html](../MKTD1A/theorems/thm_set2_pair.html)
 
 ### 3.817 `thm_numeral_tags_distinct` — The three Dunaev pair tags are pairwise distinct (Theorem)
 
@@ -4798,7 +4798,7 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_comprehension_intro, axm_comprehension_elim, axm_prop_ex_falso, axm_omega_is_set, axm_heredity, axm_prop_neg_elim, axm_prop_disj_elim, axm_pair_set, axm_prop_verum, axm_equal_elements, axm_regularity`
 - **Definitions Used:** `def_class_eq, def_empty_set, def_subclass, def_is_set, def_singleton_set, def_set0, def_set1, def_successor, def_binary_union, def_unordered_pair, def_set2, def_universal_class, def_pairful_class, def_power_class`
 - **Pedestal Prf Nodes:** `37394 (expanded: 137747)`
-- **Standalone Certificate:** [proofs/thm_numeral_tags_distinct.html](../MKTD1/theorems/thm_numeral_tags_distinct.html)
+- **Standalone Certificate:** [proofs/thm_numeral_tags_distinct.html](../MKTD1A/theorems/thm_numeral_tags_distinct.html)
 
 ## 4. Metalogical Laws (4.01-4.05) (4.01-4.05)
 
@@ -4814,7 +4814,7 @@ Explicit substitution, context encoding, co-necessitation, and reflected compreh
 - **Definitions Used:** `def_reduced_var_subst, def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `2826 (expanded: 4324)`
 - **Pedestal Note:** Pedestal theorem thm_reduced_var_subst_laws, for arbitrary classes: the hit law (v = x) -> (SubstVar(t, x, v) = t), the miss law (~(v = x)) -> (SubstVar(t, x, v) = v), SubstVar(x, x, v) = v and SubstVar(a, x, x) = a.
-- **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](../MKTD1/theorems/thm_reduced_var_subst_laws.html)
+- **Standalone Certificate:** [proofs/thm_reduced_var_subst_laws.html](../MKTD1A/theorems/thm_reduced_var_subst_laws.html)
 
 ## 5. Incompleteness-Related Statements (5.01-5.32) (5.01-5.32)
 
@@ -4829,7 +4829,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `axm_enc_variable`
 - **Definitions Used:** `(none)`
 - **Pedestal Prf Nodes:** `1`
-- **Standalone Certificate:** [proofs/thm_code_of_variable_x.html](../MKTD1/theorems/thm_code_of_variable_x.html)
+- **Standalone Certificate:** [proofs/thm_code_of_variable_x.html](../MKTD1A/theorems/thm_code_of_variable_x.html)
 
 ### 5.29 `thm_code_of_no_self_member` — The code of a formula with a binder, by the code of its variable (Theorem)
 
@@ -4840,7 +4840,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_conj_right, axm_prop_conj_left, axm_prop_iff_intro, axm_prop_iff_backward, axm_enc_bot, axm_enc_forall, axm_comprehension_intro, axm_comprehension_elim, axm_enc_neg, axm_enc_in`
 - **Definitions Used:** `def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_is_set, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union`
 - **Pedestal Prf Nodes:** `1956 (expanded: 3489085)`
-- **Standalone Certificate:** [proofs/thm_code_of_no_self_member.html](../MKTD1/theorems/thm_code_of_no_self_member.html)
+- **Standalone Certificate:** [proofs/thm_code_of_no_self_member.html](../MKTD1A/theorems/thm_code_of_no_self_member.html)
 
 ### 5.30 `thm_code_of_no_self_member_is_formula_code` — The code of a formula with a binder is a member of FormulaCodes (Theorem)
 
@@ -4851,7 +4851,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Axioms Used:** `axm_prop_iff_forward, axm_prop_iff_backward, axm_prop_conj_right, axm_prop_conj_left, axm_equal_elements, axm_prop_iff_intro, axm_enc_bot, axm_enc_forall, axm_comprehension_intro, axm_comprehension_elim, axm_enc_variable, axm_enc_neg, axm_enc_in, axm_heredity, axm_prop_ex_falso, axm_prop_disj_elim, axm_pair_set, axm_exponent, axm_tarski_universes`
 - **Definitions Used:** `def_class_eq, def_subclass, def_dunaev_ordered_pair, def_mark, def_is_set, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_binary_closed, def_formula_binder_closed, def_syntax_closed, def_unary_closed, def_term_codes, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_unary_union, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set8, def_set7, def_set6, def_set5, def_set4, def_set3, def_formula_codes, def_set9, def_connective_closed, def_set25, def_set24, def_set23, def_set22, def_set21, def_set20, def_set19, def_set18, def_set17, def_set16, def_set15, def_set14, def_set13, def_set12, def_set11, def_set10, def_set26, def_ternary_closed, def_atom_closed, def_argument_codes, def_term_binder_closed, def_list_closed, def_variable_codes, def_bits_0111, def_bits_11, def_bit_1, def_bits_01, def_bit_0, def_bits_1000, def_bits_00, def_bits_10, def_one_bit_longer, def_name_closed, def_name_codes`
 - **Pedestal Prf Nodes:** `28635 (expanded: 537991638)`
-- **Standalone Certificate:** [proofs/thm_code_of_no_self_member_is_formula_code.html](../MKTD1/theorems/thm_code_of_no_self_member_is_formula_code.html)
+- **Standalone Certificate:** [proofs/thm_code_of_no_self_member_is_formula_code.html](../MKTD1A/theorems/thm_code_of_no_self_member_is_formula_code.html)
 
 ### 5.31 `thm_loeb` — Löb's theorem (Theorem)
 
@@ -4863,7 +4863,7 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Definitions Used:** `(none); unchecked postulates: thm_loeb (this entry)`
 - **Pedestal Prf Nodes:** `1`
 - **Pedestal Note:** Not derived: the pedestal accepts this statement as an unchecked postulate of the same name, and every entry that uses it shows Depends on Unchecked. Stated in ℱ (#8194): it says that Löb's theorem holds for the r.e. base theory 𝒯. It is not a derivation in 𝒯 itself: 𝒯 has no derivability conditions D1-D3 for Holds(𝒯, .), and without them the statement read in 𝒯 is false in some structure. In the model it is true because replacing every Holds(𝒯, .) by ⊤ maps 𝒯-derivations to 𝒯-derivations (docs/reference/models/mktd1_model.tex). An informal outline, not connected to the pedestal, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1/theorems/thm_loeb.html)
+- **Standalone Certificate:** [proofs/thm_loeb.html](../MKTD1A/theorems/thm_loeb.html)
 
 ### 5.32 `thm_second_incompleteness` — Gödel's second incompleteness theorem (Theorem)
 
@@ -4875,5 +4875,5 @@ Formalized Löb's theorem and Gödel's second incompleteness theorem.
 - **Definitions Used:** `(none); unchecked postulates: thm_second_incompleteness (this entry)`
 - **Pedestal Prf Nodes:** `1`
 - **Pedestal Note:** Not derived: the pedestal accepts this statement as an unchecked postulate of the same name, and it depends on thm_loeb. It is about the r.e. base theory 𝒯 and is stated in ℱ, as thm_loeb (#8194, 2026-12-05); it does not apply to ℱ, which is not r.e. An informal outline, not connected to the pedestal, is in archive/incompleteness_toy_illustration_2026-12-04.ML.
-- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](../MKTD1/theorems/thm_second_incompleteness.html)
+- **Standalone Certificate:** [proofs/thm_second_incompleteness.html](../MKTD1A/theorems/thm_second_incompleteness.html)
 
