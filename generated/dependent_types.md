@@ -43,11 +43,11 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 - **Pedestal Prf Nodes:** `1`
 - **Standalone Certificate:** [proofs/def_big_domain.html](../MKTD1/definitions/def_big_domain.html)
 
-### 3.70 `def_class_conditional` — Cif-THEN-ELSE-FI (Class conditional with NFV side condition and context turnstile) (Definition Schema)
+### 3.70 `def_class_conditional` — CIF-THEN-ELSE-FI (Class conditional with NFV side condition and context turnstile) (Definition Schema)
 
 - **Identifier:** `def_class_conditional` (entry `3.70`, kind: `Definition Schema`, status: `Postulated (Unchecked Pedestal Schema, Not Derived)`)
-- **Formula (Unicode):** `(∀(𝒲:Theory)∀(C:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))⟶(𝒲,C⊢‹⟦Cif ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
-- **Schema of Types (Unicode):** `(∀([𝒲@Variable]:[Theory@Type])∀([C@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))⟶([𝒲@Theory.Expression],[C@Ctx.Expression]⊢‹⟦Cif ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
+- **Formula (Unicode):** `(∀(𝒲:Theory)∀(C:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)((¬Fm.IFV(v,𝛙))⟶(𝒲,C⊢‹⟦CIF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))`
+- **Schema of Types (Unicode):** `(∀([𝒲@Variable]:[Theory@Type])∀([C@Variable]:[Ctx@Type])∀([v@Variable]:[Variable@Type])∀([𝛙@Variable]:[Fm@Type])∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])((¬Fm.IFV([v@Variable.Expression],[𝛙@Fm.Expression]))⟶([𝒲@Theory.Expression],[C@Ctx.Expression]⊢‹⟦CIF ⟦[𝛙@Fm.Expression]⟧ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧={[⦃[v@Variable.Expression]⦄@Class.Expression]|(⟦[𝛙@Fm.Expression]⟧∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[A@Class.Expression]))∨((¬⟦[𝛙@Fm.Expression]⟧)∧([⦃[v@Variable.Expression]⦄@Class.Expression]∈[B@Class.Expression]))}›)))`
 - **Proof Term:** `PPedestalDef_prf ("def_class_conditional")  (1 pedestal proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `(none); unchecked postulates: def_class_conditional (this entry)`
@@ -57,8 +57,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.71 `thm_simple_conditional_true` — simple_if at true (polymorphic non-dependent conditional over Type) (Theorem)
 
 - **Identifier:** `thm_simple_conditional_true` (entry `3.71`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦Cif ⊤ THEN A ELSE B FI⟧=A))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦Cif ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression]))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦CIF ⊤ THEN A ELSE B FI⟧=A))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦CIF ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (497 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
@@ -69,8 +69,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.72 `thm_simple_conditional_false` — simple_if at false (polymorphic non-dependent conditional over Type) (Theorem)
 
 - **Identifier:** `thm_simple_conditional_false` (entry `3.72`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦Cif ⊥ THEN A ELSE B FI⟧=B))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦Cif ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression]))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦CIF ⊥ THEN A ELSE B FI⟧=B))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦CIF ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (498 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
@@ -81,32 +81,32 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.73 `thm_dependent_conditional_true` — if_dep at true (dependent conditional over (Bool → Type)) (Theorem)
 
 - **Identifier:** `thm_dependent_conditional_true` (entry `3.73`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((x∈X)⟶(⟦Cif ⊤ THEN x ELSE y FI⟧∈⟦Cif ⊤ THEN X ELSE Y FI⟧)))`
-- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])⟶(⟦Cif ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦Cif ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
+- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((x∈X)⟶(⟦CIF ⊤ THEN x ELSE y FI⟧∈⟦CIF ⊤ THEN X ELSE Y FI⟧)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])⟶(⟦CIF ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦CIF ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
 - **Proof Term:** `PForaR_prf (...)  (2234 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `2234 (expanded: 2692)`
-- **Pedestal Note:** The dependent version of thm_simple_conditional_true: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type Cif b THEN X ELSE Y FI; derived from rule IfDef (#8183).
+- **Pedestal Note:** The dependent version of thm_simple_conditional_true: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type CIF b THEN X ELSE Y FI; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_dependent_conditional_true.html](../MKTD1/theorems/thm_dependent_conditional_true.html)
 
 ### 3.74 `thm_dependent_conditional_false` — if_dep at false (dependent conditional over (Bool → Type)) (Theorem)
 
 - **Identifier:** `thm_dependent_conditional_false` (entry `3.74`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((y∈Y)⟶(⟦Cif ⊥ THEN x ELSE y FI⟧∈⟦Cif ⊥ THEN X ELSE Y FI⟧)))`
-- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([y@Class.Expression]∈[Y@Class.Expression])⟶(⟦Cif ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦Cif ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
+- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((y∈Y)⟶(⟦CIF ⊥ THEN x ELSE y FI⟧∈⟦CIF ⊥ THEN X ELSE Y FI⟧)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([y@Class.Expression]∈[Y@Class.Expression])⟶(⟦CIF ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦CIF ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
 - **Proof Term:** `PForaR_prf (...)  (2238 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `2238 (expanded: 2696)`
-- **Pedestal Note:** The second branch of the dependent conditional (the first is thm_dependent_conditional_true): for b = ⊥ the selected element y lies in the selected type Cif ⊥ THEN X ELSE Y FI = Y; derived from rule IfDef (#8183).
+- **Pedestal Note:** The second branch of the dependent conditional (the first is thm_dependent_conditional_true): for b = ⊥ the selected element y lies in the selected type CIF ⊥ THEN X ELSE Y FI = Y; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_dependent_conditional_false.html](../MKTD1/theorems/thm_dependent_conditional_false.html)
 
 ### 3.75 `def_value_at_arg` — Evaluation of a [function|class-function|family] (Definition)
 
 - **Identifier:** `def_value_at_arg` (entry `3.75`, kind: `Definition`, status: `Definitional (Pedestal AST)`)
-- **Formula (Unicode):** `(∀(F:Class)∀(a:Class)(F(a)=⟦Cif (∃(s:Class)((a,s)∈F)) THEN ⋃{s|(a,s)∈F} ELSE V FI⟧))`
-- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])([F@Class.Expression]([a@Class.Expression])=⟦Cif (∃([s@Variable]:[Class@Type])(([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression])) THEN ⋃{[s@Class.Expression]|([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]} ELSE V FI⟧))`
+- **Formula (Unicode):** `(∀(F:Class)∀(a:Class)(F(a)=⟦CIF (∃(s:Class)((a,s)∈F)) THEN ⋃{s|(a,s)∈F} ELSE V FI⟧))`
+- **Schema of Types (Unicode):** `(∀([F@Variable]:[Class@Type])∀([a@Variable]:[Class@Type])([F@Class.Expression]([a@Class.Expression])=⟦CIF (∃([s@Variable]:[Class@Type])(([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression])) THEN ⋃{[s@Class.Expression]|([a@Class.Expression],[s@Class.Expression])∈[F@Class.Expression]} ELSE V FI⟧))`
 - **Proof Term:** `PPedestalDef_prf ("def_value_at_arg")  (1 pedestal proof node)`
 - **Axioms Used:** `(none)`
 - **Definitions Used:** `def_value_at_arg (this entry)`

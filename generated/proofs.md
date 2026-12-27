@@ -290,8 +290,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.71 `thm_simple_conditional_true` — simple_if at true (polymorphic non-dependent conditional over Type) (Theorem)
 
 - **Identifier:** `thm_simple_conditional_true` (entry `3.71`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦Cif ⊤ THEN A ELSE B FI⟧=A))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦Cif ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression]))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦CIF ⊤ THEN A ELSE B FI⟧=A))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦CIF ⊤ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[A@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (497 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
@@ -302,8 +302,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.72 `thm_simple_conditional_false` — simple_if at false (polymorphic non-dependent conditional over Type) (Theorem)
 
 - **Identifier:** `thm_simple_conditional_false` (entry `3.72`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦Cif ⊥ THEN A ELSE B FI⟧=B))`
-- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦Cif ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression]))`
+- **Formula (Unicode):** `(∀(A:Class)∀(B:Class)(⟦CIF ⊥ THEN A ELSE B FI⟧=B))`
+- **Schema of Types (Unicode):** `(∀([A@Variable]:[Class@Type])∀([B@Variable]:[Class@Type])(⟦CIF ⊥ THEN [A@Class.Expression] ELSE [B@Class.Expression] FI⟧=[B@Class.Expression]))`
 - **Proof Term:** `PForaR_prf (...)  (498 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
@@ -314,25 +314,25 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.73 `thm_dependent_conditional_true` — if_dep at true (dependent conditional over (Bool → Type)) (Theorem)
 
 - **Identifier:** `thm_dependent_conditional_true` (entry `3.73`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((x∈X)⟶(⟦Cif ⊤ THEN x ELSE y FI⟧∈⟦Cif ⊤ THEN X ELSE Y FI⟧)))`
-- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])⟶(⟦Cif ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦Cif ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
+- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((x∈X)⟶(⟦CIF ⊤ THEN x ELSE y FI⟧∈⟦CIF ⊤ THEN X ELSE Y FI⟧)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([x@Class.Expression]∈[X@Class.Expression])⟶(⟦CIF ⊤ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦CIF ⊤ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
 - **Proof Term:** `PForaR_prf (...)  (2234 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_prop_verum, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `2234 (expanded: 2692)`
-- **Pedestal Note:** The dependent version of thm_simple_conditional_true: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type Cif b THEN X ELSE Y FI; derived from rule IfDef (#8183).
+- **Pedestal Note:** The dependent version of thm_simple_conditional_true: the type T(b) of the result depends on the Boolean b. For the family T(⊤) = X, T(⊥) = Y the selected element lies in the selected type CIF b THEN X ELSE Y FI; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_dependent_conditional_true.html](../MKTD1/theorems/thm_dependent_conditional_true.html)
 
 ### 3.74 `thm_dependent_conditional_false` — if_dep at false (dependent conditional over (Bool → Type)) (Theorem)
 
 - **Identifier:** `thm_dependent_conditional_false` (entry `3.74`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((y∈Y)⟶(⟦Cif ⊥ THEN x ELSE y FI⟧∈⟦Cif ⊥ THEN X ELSE Y FI⟧)))`
-- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([y@Class.Expression]∈[Y@Class.Expression])⟶(⟦Cif ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦Cif ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
+- **Formula (Unicode):** `(∀(x:Class)∀(y:Class)∀(X:Class)∀(Y:Class)((y∈Y)⟶(⟦CIF ⊥ THEN x ELSE y FI⟧∈⟦CIF ⊥ THEN X ELSE Y FI⟧)))`
+- **Schema of Types (Unicode):** `(∀([x@Variable]:[Class@Type])∀([y@Variable]:[Class@Type])∀([X@Variable]:[Class@Type])∀([Y@Variable]:[Class@Type])(([y@Class.Expression]∈[Y@Class.Expression])⟶(⟦CIF ⊥ THEN [x@Class.Expression] ELSE [y@Class.Expression] FI⟧∈⟦CIF ⊥ THEN [X@Class.Expression] ELSE [Y@Class.Expression] FI⟧)))`
 - **Proof Term:** `PForaR_prf (...)  (2238 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_prop_iff_backward, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_iff_forward, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements`
 - **Definitions Used:** `def_class_eq, def_subclass, def_is_set`
 - **Pedestal Prf Nodes:** `2238 (expanded: 2696)`
-- **Pedestal Note:** The second branch of the dependent conditional (the first is thm_dependent_conditional_true): for b = ⊥ the selected element y lies in the selected type Cif ⊥ THEN X ELSE Y FI = Y; derived from rule IfDef (#8183).
+- **Pedestal Note:** The second branch of the dependent conditional (the first is thm_dependent_conditional_true): for b = ⊥ the selected element y lies in the selected type CIF ⊥ THEN X ELSE Y FI = Y; derived from rule IfDef (#8183).
 - **Standalone Certificate:** [proofs/thm_dependent_conditional_false.html](../MKTD1/theorems/thm_dependent_conditional_false.html)
 
 ### 3.77 `thm_inter_of_equals_right` — The intersection of two equal classes is the second (Theorem)
@@ -2086,8 +2086,8 @@ Impredicative Morse-Kelley (MKTD1-theory) class comprehension, sethood, ordinals
 ### 3.333 `thm_outcomes_of_if` — The program if and the class conditional (Theorem)
 
 - **Identifier:** `thm_outcomes_of_if` (entry `3.333`, kind: `Theorem`, status: `Verified`)
-- **Formula (Unicode):** `(∀(S:Class)∀(b:Class)∀(c:Class)∀(d:Class)∀(s:Class)((S set)⟶((b∈𝒫(S))⟶((c∈Programs(S))⟶((d∈Programs(S))⟶(Outcomes(Sem(S)(IfProgram(b,c,d)),s)=⟦Cif (s∈b) THEN Outcomes(Sem(S)(c),s) ELSE Outcomes(Sem(S)(d),s) FI⟧))))))`
-- **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])∀([d@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])(([S@Class.Expression] set)⟶(([b@Class.Expression]∈𝒫([S@Class.Expression]))⟶(([c@Class.Expression]∈Programs([S@Class.Expression]))⟶(([d@Class.Expression]∈Programs([S@Class.Expression]))⟶(Outcomes(Sem([S@Class.Expression])(IfProgram([b@Class.Expression],[c@Class.Expression],[d@Class.Expression])),[s@Class.Expression])=⟦Cif ([s@Class.Expression]∈[b@Class.Expression]) THEN Outcomes(Sem([S@Class.Expression])([c@Class.Expression]),[s@Class.Expression]) ELSE Outcomes(Sem([S@Class.Expression])([d@Class.Expression]),[s@Class.Expression]) FI⟧))))))`
+- **Formula (Unicode):** `(∀(S:Class)∀(b:Class)∀(c:Class)∀(d:Class)∀(s:Class)((S set)⟶((b∈𝒫(S))⟶((c∈Programs(S))⟶((d∈Programs(S))⟶(Outcomes(Sem(S)(IfProgram(b,c,d)),s)=⟦CIF (s∈b) THEN Outcomes(Sem(S)(c),s) ELSE Outcomes(Sem(S)(d),s) FI⟧))))))`
+- **Schema of Types (Unicode):** `(∀([S@Variable]:[Class@Type])∀([b@Variable]:[Class@Type])∀([c@Variable]:[Class@Type])∀([d@Variable]:[Class@Type])∀([s@Variable]:[Class@Type])(([S@Class.Expression] set)⟶(([b@Class.Expression]∈𝒫([S@Class.Expression]))⟶(([c@Class.Expression]∈Programs([S@Class.Expression]))⟶(([d@Class.Expression]∈Programs([S@Class.Expression]))⟶(Outcomes(Sem([S@Class.Expression])(IfProgram([b@Class.Expression],[c@Class.Expression],[d@Class.Expression])),[s@Class.Expression])=⟦CIF ([s@Class.Expression]∈[b@Class.Expression]) THEN Outcomes(Sem([S@Class.Expression])([c@Class.Expression]),[s@Class.Expression]) ELSE Outcomes(Sem([S@Class.Expression])([d@Class.Expression]),[s@Class.Expression]) FI⟧))))))`
 - **Proof Term:** `PForaR_prf (...)  (2920 pedestal proof nodes)`
 - **Axioms Used:** `axm_prop_iff_backward, axm_prop_iff_forward, axm_prop_excluded_middle, axm_prop_conj_right, axm_prop_conj_left, axm_comprehension_intro, axm_comprehension_elim, axm_prop_iff_intro, axm_prop_neg_elim, axm_prop_ex_falso, axm_prop_disj_elim, axm_equal_elements, axm_pair_set, axm_heredity, axm_exponent, axm_tarski_universes, axm_omega_is_set, axm_prop_verum, axm_regularity, axm_global_choice, axm_size_limitation_intro, axm_size_limitation_elim`
 - **Definitions Used:** `def_subclass, def_class_eq, def_if_program, def_value_at_arg, def_is_set, def_dunaev_ordered_pair, def_mark, def_tagged_element, def_singleton_set, def_unordered_pair, def_binary_union, def_unary_union, def_w_recursion_law, def_w_algebra_hom, def_function_space, def_total_on, def_two_branches, def_set2, def_successor, def_set1, def_set0, def_empty_set, def_power_class, def_inductive_class, def_omega, def_transitive_class, def_class_preuniverse, def_class_universe, def_universe, def_set3, def_single_valued, def_universal_class, def_pairful_class, def_first_projection, def_tagged_projection, def_singleton, def_second_projection, def_maps_into, def_class_function, def_family, def_has_concentrated_values, def_big_domain, def_exists_unique, def_at_most_one, def_flat_values, def_is_proper_class, def_is_set_valued, def_pure_graph, def_w_type, def_w_closed, def_card_less, def_card_less_eq, def_class_map, def_set_valued_domain, def_relational_image, def_set_valued_range, def_cardinality, def_binary_intersection, def_unary_intersection, def_injective, def_program_algebra, def_program_step, def_relation_composition, def_relation_choice, def_loop_relation, def_loop_closed, def_program_signature, def_label_branches, def_program_labels, def_state_relations, def_class_product, def_program_semantics, def_family_equality, def_family_equality_over, def_is_singleton, def_programs, def_outcomes`

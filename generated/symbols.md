@@ -621,29 +621,29 @@ Lightweight Markdown mirror of `generated/symbols.html` (524 registered tokens a
 - **Reference Page**: `symbols/class-if-then-else.html`
 - **Definition**: [Primitive / Structural Pedestal Symbol] Natural-Language Definition: Conditional between formulas IF-THEN-ELSE-FI &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
-### 104. `Cif` (Class conditional Cif-THEN-ELSE-FI functional symbol)
-- **ASCII**: `Cif`
+### 104. `CIF` (Class conditional CIF-THEN-ELSE-FI functional symbol)
+- **ASCII**: `CIF`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Class conditional ⟦Cif ⟦𝛙⟧ THEN A ELSE B FI⟧ = {⦃v⦄ | (⟦𝛙⟧ ∧ (⦃v⦄∈A)) ∨ ((¬⟦𝛙⟧) ∧ (⦃v⦄∈B))} where ¬(Enc(⦃v⦄) ∈ FV(𝛙:Fm)).
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Class conditional ⟦CIF ⟦𝛙⟧ THEN A ELSE B FI⟧ = {⦃v⦄ | (⟦𝛙⟧ ∧ (⦃v⦄∈A)) ∨ ((¬⟦𝛙⟧) ∧ (⦃v⦄∈B))} where ¬(Enc(⦃v⦄) ∈ FV(𝛙:Fm)).
 
-### 105. `THEN` (Class conditional Cif-THEN-ELSE-FI functional symbol)
+### 105. `THEN` (Class conditional CIF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `THEN`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Then-branch delimiter of class conditional ⟦Cif ⟦𝛙⟧ THEN A ELSE B FI⟧.
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Then-branch delimiter of class conditional ⟦CIF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
-### 106. `ELSE` (Class conditional Cif-THEN-ELSE-FI functional symbol)
+### 106. `ELSE` (Class conditional CIF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `ELSE`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Else-branch delimiter of class conditional ⟦Cif ⟦𝛙⟧ THEN A ELSE B FI⟧.
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Else-branch delimiter of class conditional ⟦CIF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
-### 107. `FI` (Class conditional Cif-THEN-ELSE-FI functional symbol)
+### 107. `FI` (Class conditional CIF-THEN-ELSE-FI functional symbol)
 - **ASCII**: `FI`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/class-if-then-else.html`
-- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Closing delimiter of class conditional ⟦Cif ⟦𝛙⟧ THEN A ELSE B FI⟧.
+- **Definition**: [Defined Operator] Formal Definition (def_class_conditional): Closing delimiter of class conditional ⟦CIF ⟦𝛙⟧ THEN A ELSE B FI⟧.
 
 ### 108. `simple_if` (Polymorphic non-dependent conditional functional symbol (simple_if))
 - **ASCII**: `simple_if`
@@ -2499,11 +2499,11 @@ Lightweight Markdown mirror of `generated/symbols.html` (524 registered tokens a
 - **Reference Page**: `symbols/von-neumann-step-g-op.html`
 - **Definition**: [Defined Operator] Formal Definition (def_von_neumann_step_generator): Von Neumann cumulative hierarchy transfinite step generator: VonNeumannStepG(f) = ⋃{Y : Class | ∃(B:Class)((B ∈ Dom(f)) ∧ (Y = 𝒫(f(B))))}.
 
-### 417. `SubstVar` (Reduced variable-substitution operator on classes SubstVar(t, x, v) = Cif v = x THEN t ELSE v FI)
+### 417. `SubstVar` (Reduced variable-substitution operator on classes SubstVar(t, x, v) = CIF v = x THEN t ELSE v FI)
 - **ASCII**: `SubstVar`
 - **Category**: Type / Predicate / Function / Variable
 - **Reference Page**: `symbols/subst-var-op.html`
-- **Definition**: [Primitive / Structural Pedestal Symbol] Natural-Language Definition: Reduced variable-substitution operator on classes SubstVar(t, x, v) = Cif v = x THEN t ELSE v FI &mdash; see linked Symbol Page for full typing rules and formal semantics.
+- **Definition**: [Primitive / Structural Pedestal Symbol] Natural-Language Definition: Reduced variable-substitution operator on classes SubstVar(t, x, v) = CIF v = x THEN t ELSE v FI &mdash; see linked Symbol Page for full typing rules and formal semantics.
 
 ### 418. `H` (Class variable H (class-function / relation))
 - **ASCII**: `H`
