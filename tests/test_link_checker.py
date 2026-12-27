@@ -94,6 +94,20 @@ class LinkCheckerTests(unittest.TestCase):
         self.outline("MKTD1A", theorem)  # the symbol row has no name link
         self.assertFalse(self.report()["ok"])
 
+    def test_places_of_a_derivation_are_those_of_its_data(self):
+        """The page of a derivation is drawn from proofs/NAME.json, so its anchors are not in the HTML."""
+        self.write("MKTD1A/MKTD1A_derivation.html", "drawn by js/derivation.js")
+        (self.root / "MKTD1A/derivation.html").symlink_to("MKTD1A_derivation.html")
+        self.write("MKTD1A/proofs/thm_x.json", '{"steps": [{}, {}], "contexts": [[]], "formulas": []}')
+
+        def reasons(address):
+            self.write("index.html", f'<a href="MKTD1A/derivation.html?name={address}">a place</a>')
+            return [e[2] for e in self.report()["errors"]]
+        for place in ("", "#conclusion", "#step-2", "#ctx-1"):
+            self.assertEqual(reasons("thm_x" + place), [])
+        self.assertEqual(reasons("thm_x#step-3"), ["missing anchor"])
+        self.assertEqual(reasons("thm_y"), ["no data of this derivation"])
+
     def test_single_double_unquoted_attributes_and_anchors(self):
         self.write("index.html", """<a href='other.html#yes'>one</a>
           <a href="other.html#old">two</a><a href=other.html#yes>three</a>

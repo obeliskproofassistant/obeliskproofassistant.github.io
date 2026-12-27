@@ -33,6 +33,8 @@ SKIP_DIRS = {".git", ".claude", "archive", "node_modules", "__pycache__"}
 SYSTEMS = ("MKTD1A", "MKTD2", "MKTD3")
 # The machine-readable report of each system, next to its outline as a theory file in generated/.
 DATABASES = {"MKTD1A": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3": "MKTD3_library.json"}
+# The system whose derivations js/derivation.js draws from data.
+DERIVATIONS = "MKTD1A"
 # The first word of an outline row, which starts its line.
 ROW_RE = re.compile(r"(Sort|Var|Metavar|Param|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
                     r"( Schema)? +(\S+)")
@@ -152,7 +154,7 @@ def outline_errors(path):
 def derivation_anchors(root, url):
     """The ids of the page that js/derivation.js draws for this link; None if there is no such derivation."""
     name = parse_qs(url.query).get("name", [""])[0]
-    data = root / "MKTD1A/proofs" / f"{name}.json"
+    data = root / DERIVATIONS / "proofs" / f"{name}.json"
     if not data.is_file():
         return None
     derivation = json.loads(data.read_text(encoding="utf-8"))
@@ -190,6 +192,7 @@ def short_name_errors(root):
 
 def run_verification(root=SITE_DIR):
     root = Path(root).resolve()
+    derivation_page = (root / DERIVATIONS / "derivation.html").resolve()
     pages = {}
 
     def parse(path):
@@ -253,7 +256,7 @@ def run_verification(root=SITE_DIR):
             # #:~:text=... is a browser directive, not an element ID. An ID can
             # precede the directive and still needs checking.
             anchor = unquote(url.fragment.split(":~:", 1)[0])
-            if target.name == "MKTD1_derivation.html":
+            if target == derivation_page:
                 places = derivation_anchors(root, url)
                 if places is None:
                     errors.append((relative, link, "no data of this derivation"))
