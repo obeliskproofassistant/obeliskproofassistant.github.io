@@ -49,7 +49,7 @@ class TestWebLinksAndAnchors(unittest.TestCase):
 
     def test_entries_html_section_and_item_anchors_exist(self):
         # [WHY] until #8086 this read generated/output.html, a byte-identical copy of mktd1_entries.html
-        entries_html = (REPO_DIR / "MKTD1" / "entries.html").read_text(encoding="utf-8")
+        entries_html = (REPO_DIR / "MKTD1A" / "entries.html").read_text(encoding="utf-8")
         self.assertIn('id="axm_prop_weakening"', entries_html)
         self.assertIn('id="axm_comprehension_intro"', entries_html)
 
@@ -60,13 +60,13 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         self.assertNotIn("nav.main-nav {\n        display: none;", ai_html)
 
     def test_class_comprehension_and_symbol_pages_and_ml_labels(self):
-        comp_page = (REPO_DIR / "MKTD1" / "symbols" / "class-comprehension.html").read_text(encoding="utf-8")
+        comp_page = (REPO_DIR / "MKTD1A" / "symbols" / "class-comprehension.html").read_text(encoding="utf-8")
         self.assertIn("CpKappa", comp_page)
         self.assertIn("Binder", comp_page)
         self.assertIn('href="../theorems/thm_class_comprehension.html"', comp_page)
-        theorem = (REPO_DIR / "MKTD1/theorems/thm_class_comprehension.html").read_text(encoding="utf-8")
+        theorem = (REPO_DIR / "MKTD1A/theorems/thm_class_comprehension.html").read_text(encoding="utf-8")
         self.assertIn('href="../axioms/axm_comprehension_intro.html"', theorem)
-        entry = (REPO_DIR / "MKTD1/axioms/axm_comprehension_intro.html").read_text(encoding="utf-8")
+        entry = (REPO_DIR / "MKTD1A/axioms/axm_comprehension_intro.html").read_text(encoding="utf-8")
         for token in ("{", "|", "}"):
             self.assertIn(
                 f'href="../symbols/class-comprehension.html" class="sym-link" title="Class comprehension',

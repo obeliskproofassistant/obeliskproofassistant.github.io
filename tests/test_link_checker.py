@@ -32,12 +32,12 @@ class LinkCheckerTests(unittest.TestCase):
             link.symlink_to(f"{system}_outline.html")
 
     def test_outline_name_must_link_to_its_own_page(self):
-        self.write("generated/MKTD1_outline.txt", "Thm thm_outline_example\n")
+        self.write("generated/MKTD1A_outline.txt", "Thm thm_outline_example\n")
         self.assertIn("missing HTML outline", [e[2] for e in self.report()["errors"]])
-        self.write("MKTD1/theorems/thm_outline_example.html", "statement")
-        self.outline("MKTD1", '<span class="ol-name">thm_outline_example</span>')
+        self.write("MKTD1A/theorems/thm_outline_example.html", "statement")
+        self.outline("MKTD1A", '<span class="ol-name">thm_outline_example</span>')
         self.assertFalse(self.report()["ok"])
-        self.outline("MKTD1", '<a class="ol-name" href="theorems/thm_outline_example.html">'
+        self.outline("MKTD1A", '<a class="ol-name" href="theorems/thm_outline_example.html">'
                               'thm_outline_example</a>')
         self.assertTrue(self.report()["ok"], self.report())
 
@@ -68,30 +68,30 @@ class LinkCheckerTests(unittest.TestCase):
         plain, links = [], []
         for kind, name, directory in rows:
             href = f"{directory}/{name}.html"
-            self.write("MKTD1/" + href, name)
+            self.write("MKTD1A/" + href, name)
             plain.append(f"{kind} {name}\n")
             links.append(f'<a class="ol-name" href="{href}">{name}</a>')
-        self.write("generated/MKTD1_outline.txt", "".join(plain))
-        self.outline("MKTD1", "".join(links))
+        self.write("generated/MKTD1A_outline.txt", "".join(plain))
+        self.outline("MKTD1A", "".join(links))
         self.assertTrue(self.report()["ok"], self.report())
 
     def test_symbol_rows_with_notation_and_comments(self):
         """Symb rows count; their Notation lines and '#' comments are not rows (2026-12-09)."""
-        self.write("generated/MKTD1_outline.txt",
+        self.write("generated/MKTD1A_outline.txt",
                    "Symb In : Class \u00d7 Class \u2192 Fm\n"
                    "  Notation In   x \u2208 y\n"
                    "  # membership: the only primitive predicate\n"
                    "Thm thm_outline_example\n")
-        self.write("MKTD1/theorems/thm_outline_example.html", "statement")
-        self.write("MKTD1/symbols/in-pred.html", "membership")
+        self.write("MKTD1A/theorems/thm_outline_example.html", "statement")
+        self.write("MKTD1A/symbols/in-pred.html", "membership")
         symbol = '<a class="ol-name" href="symbols/in-pred.html">In</a>'
         theorem = '<a class="ol-name" href="theorems/thm_outline_example.html">thm_outline_example</a>'
-        self.outline("MKTD1", symbol + "Notation In" + theorem)
+        self.outline("MKTD1A", symbol + "Notation In" + theorem)
         self.assertTrue(self.report()["ok"], self.report())
-        plain = self.root / "generated/MKTD1_outline.txt"
+        plain = self.root / "generated/MKTD1A_outline.txt"
         plain.write_text(plain.read_text().replace("Thm thm_outline_example", "Thm thm_other"))
         self.assertFalse(self.report()["ok"])
-        self.outline("MKTD1", theorem)  # the symbol row has no name link
+        self.outline("MKTD1A", theorem)  # the symbol row has no name link
         self.assertFalse(self.report()["ok"])
 
     def test_single_double_unquoted_attributes_and_anchors(self):

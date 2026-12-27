@@ -1,4 +1,4 @@
-"""js/derivation.js draws a derivation of MKTD1 from its data: the sort of a part decides its link, never its characters."""
+"""js/derivation.js draws a derivation of MKTD1A from its data: the sort of a part decides its link, never its characters."""
 import json
 from pathlib import Path
 import re

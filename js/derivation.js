@@ -1,7 +1,7 @@
-// Draws a derivation of MKTD1 from its data, MKTD1/proofs/NAME.json, written by
+// Draws a derivation of MKTD1A from its data, MKTD1A/proofs/NAME.json, written by
 // set_theory_prover/program/mktd1/site/derivations.ML. The forms of the lines are described in
 // set_theory_prover/program/shared/html/outline_format.md. Nothing is computed or checked here.
-// Used by MKTD1/derivation.html?name=NAME and by the outline, which opens a proof in place (js/formula_display.js).
+// Used by MKTD1A/derivation.html?name=NAME and by the outline, which opens a proof in place (js/formula_display.js).
 //
 // [WHY] (operator, 2026-12-27) A wrong link or colour must be impossible. So the sort of a part is never read from the
 // characters of a text: in the data a string is text and is drawn as text, a number is a position in a list of the
@@ -54,7 +54,7 @@ function stepLine(step, n, last) {
 const nameLine = (id, name, value) =>
   element('div', { class: 'name', id }, ...name, ' = ', element('code', {}, ...text(value)));
 
-// The element with the lines; its links are relative to the folder MKTD1/.
+// The element with the lines; its links are relative to the folder MKTD1A/.
 export function drawDerivation({ postulates, contexts, steps, formulas }) {
   const proof = element('div', { id: 'proof', class: 'derivation' });
   if (postulates.length) {

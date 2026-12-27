@@ -34,7 +34,7 @@ function moveTo(part, page, url, prefix) {
 }
 
 // The element with the proof that the page at address shows, the page or part of it that holds its tooltips, and the
-// address that its links are relative to. A derivation of MKTD1 is drawn from its data (js/derivation.js).
+// address that its links are relative to. A derivation of MKTD1A is drawn from its data (js/derivation.js).
 async function loadProof(address) {
   const derivation = await import(DERIVATION_SCRIPT);
   const name = derivation.derivationName(address);

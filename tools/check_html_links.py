@@ -7,12 +7,12 @@ are skipped; file: URLs and paths escaping the site root are rejected. HTML
 fragments are checked against id and legacy named anchors. PDF fragments and
 browser text-fragment directives are not HTML element IDs.
 
-The system trees MKTD1/, MKTD2/, MKTD3/ store each top page under its full name
-(MKTD1/MKTD1_outline.html) and publish it under a short name that is a symlink in the
-same directory (MKTD1/outline.html; set_theory_prover/tools/publish_pages.py). Each stored
+The system trees MKTD1A/, MKTD2/, MKTD3/ store each top page under its full name
+(MKTD1A/MKTD1A_outline.html) and publish it under a short name that is a symlink in the
+same directory (MKTD1A/outline.html; set_theory_prover/tools/publish_pages.py). Each stored
 page is scanned once; every symlink must point to a stored page next to it.
 
-MKTD1/derivation.html?name=NAME draws the data MKTD1/proofs/NAME.json (js/derivation.js), so a link to it needs that
+MKTD1A/derivation.html?name=NAME draws the data MKTD1A/proofs/NAME.json (js/derivation.js), so a link to it needs that
 file, and its anchors are the places of that derivation.
 """
 from __future__ import annotations
@@ -30,9 +30,9 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 SITE_DIR = str(Path(__file__).resolve().parent.parent)
 SKIP_DIRS = {".git", ".claude", "archive", "node_modules", "__pycache__"}
-SYSTEMS = ("MKTD1", "MKTD2", "MKTD3")
+SYSTEMS = ("MKTD1A", "MKTD2", "MKTD3")
 # The machine-readable report of each system, next to its outline as a theory file in generated/.
-DATABASES = {"MKTD1": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3": "MKTD3_library.json"}
+DATABASES = {"MKTD1A": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3": "MKTD3_library.json"}
 # The first word of an outline row, which starts its line.
 ROW_RE = re.compile(r"(Sort|Var|Metavar|Param|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
                     r"( Schema)? +(\S+)")
@@ -84,20 +84,13 @@ class OutlineNames(HTMLParser):
             self.current = None
 
 
-def outline_text(root, system):
-    """The outline as text. It has the name in the title of the page: the outline of MKTD1 is called MKTD1A."""
-    page = root / system / "outline.html"
-    title = re.search(r"<title>(\w+) outline</title>", page.read_text(encoding="utf-8")) if page.is_file() else None
-    return root / "generated" / f"{title[1] if title else system}_outline.txt"
-
-
 def outline_errors(path):
     """Compare the HTML outline MKTDn/outline.html with generated/MKTDn_outline.txt."""
     system = path.parent.name
     parser = OutlineNames()
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
-    plain = outline_text(path.parent.parent, system)
+    plain = path.parent.parent / "generated" / f"{system}_outline.txt"
     if not plain.is_file():
         return [(plain.name, "missing plain text of the outline")]
     rows = []
@@ -125,14 +118,15 @@ def outline_errors(path):
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
-        if system == "MKTD1" and kind in ("Typ", "Symb", "Sort", "Sort Schema", "Var", "Metavar", "Param"):
-            # MKTD1 symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
+        if system == "MKTD1A" and kind in ("Typ", "Symb", "Sort", "Sort Schema", "Var", "Metavar", "Param"):
+            # MKTD1A symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
             destination = href if href.startswith("symbols/") else "symbols/"
-        elif system == "MKTD1" and kind in ("Notation", "Judgement"):
+        elif system == "MKTD1A" and kind in ("Notation", "Judgement"):
             destination = f"symbols/{name}.html"
-        elif system == "MKTD1" and kind == "Rul" and not name.startswith("rul_"):
-            destination = f"proofs/rule_P{name}_prf.html"   # a constructor of the pedestal's proof type
-        elif system == "MKTD1":
+        elif system == "MKTD1A" and kind == "Rul" and not name.startswith("rul_"):
+            # a constructor of the pedestal's proof type; that of InCtx has a page name of its own
+            destination = href if href.startswith("proofs/rule_") else "proofs/rule_"
+        elif system == "MKTD1A":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
             destination = f"{section}/{name}.html"
@@ -158,7 +152,7 @@ def outline_errors(path):
 def derivation_anchors(root, url):
     """The ids of the page that js/derivation.js draws for this link; None if there is no such derivation."""
     name = parse_qs(url.query).get("name", [""])[0]
-    data = root / "MKTD1/proofs" / f"{name}.json"
+    data = root / "MKTD1A/proofs" / f"{name}.json"
     if not data.is_file():
         return None
     derivation = json.loads(data.read_text(encoding="utf-8"))
@@ -221,7 +215,7 @@ def run_verification(root=SITE_DIR):
     for system, database in DATABASES.items():
         data = root / "generated"
         outline = root / system / "outline.html"
-        if (outline_text(root, system).is_file() or (data / database).is_file()) and not outline.is_file():
+        if ((data / f"{system}_outline.txt").is_file() or (data / database).is_file()) and not outline.is_file():
             errors.append((str(outline.relative_to(root)), system, "missing HTML outline"))
         elif outline.is_file():
             errors.extend((str(outline.relative_to(root)), name, reason) for name, reason in outline_errors(outline))

@@ -40,7 +40,7 @@ drifted from them. The `.html` pages are now rendered straight from the sources 
 | `catmodels/*.tex` | sources moved to `set_theory_prover/docs/models/`; `set_theory_prover/tools/build_models.sh --publish` copies the PDFs to `catmodels/` |
 | `tests/__pycache__/*.pyc` | a compiled cache that was committed before `.gitignore` excluded it |
 | `generated/latex/` (175 files) | the plain LaTeX statement files are only the book's input; the generator writes them to `foundations/generated/latex/` alone (set_theory_prover `program/ast_linked_printer.ML`) |
-| `generated/MKTD1/symbols/{comma-delim,dot-delim,subst-slash,parentheses,square-brackets,delimiters-brackets}.html`, `generated/MKTD2/symbols/{comma-delim,dot-delim,parentheses,square-brackets,delimiters-brackets}.html` | punctuation pages (operator 2026-12-09: "ridiculous"): a comma, dot, slash, parenthesis or bracket has no meaning of its own. Formulas link the slash and brackets of `[t/x]` to the substitution page, the brackets of the MKTD2 pair `[A, B]` to the pair, and leave the other punctuation unlinked (set_theory_prover `program/symbol_pages.ML`, `symbol_systems.ML`, `symbol_ontology_registry.ML`, `mktd2_symbol_references.ML`) |
+| `generated/MKTD1A/symbols/{comma-delim,dot-delim,subst-slash,parentheses,square-brackets,delimiters-brackets}.html`, `generated/MKTD2/symbols/{comma-delim,dot-delim,parentheses,square-brackets,delimiters-brackets}.html` | punctuation pages (operator 2026-12-09: "ridiculous"): a comma, dot, slash, parenthesis or bracket has no meaning of its own. Formulas link the slash and brackets of `[t/x]` to the substitution page, the brackets of the MKTD2 pair `[A, B]` to the pair, and leave the other punctuation unlinked (set_theory_prover `program/symbol_pages.ML`, `symbol_systems.ML`, `symbol_ontology_registry.ML`, `mktd2_symbol_references.ML`) |
 
 ## 2026-12-14: Dedukti and Lambdapi export
 
@@ -63,7 +63,7 @@ revision that has them).
 |---|---|
 | `about.html#theory-at-a-glance` ("Theory at a Glance"), added in 755f71a82 (2026-11-08) | removed at the operator's request |
 | `about.html#soundness-reports` ("Checking a soundness claim"), added in cc57ed015 (2026-12-07) | removed at the operator's request |
-| `about.html`, Resources row "NBGT, BASE, MKTD1, MKTD2, MKTD3: Obelisk has five separate formal systems ..." (first added in 4e7948a17, 2026-11-02, rewritten in 7b5c1bb57 and c82369c7d) | removed at the operator's request; restore with `git show a91484a7e:about.html` |
+| `about.html`, Resources row "NBGT, BASE, MKTD1A, MKTD2, MKTD3: Obelisk has five separate formal systems ..." (first added in 4e7948a17, 2026-11-02, rewritten in 7b5c1bb57 and c82369c7d) | removed at the operator's request; restore with `git show a91484a7e:about.html` |
 | `about.html#papers` ("Papers": what the papers are; the papers index stays linked from the site menu) | removed at the operator's request, 2026-12-15 |
 
 2026-12-20: `docs/COMPILER_SEMANTICS_NON_COMPUTATIONAL.html`, whose source no longer exists (#8436), and

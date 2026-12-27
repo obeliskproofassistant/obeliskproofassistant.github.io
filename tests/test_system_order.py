@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The systems are listed in one order, and MKTD1 is the one shown first (operator, 2026-12-17)."""
+"""The systems are listed in one order, and MKTD1A is the one shown first (operator, 2026-12-17)."""
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ORDER = ["ZFCT", "NBGT", "MKTDS", "MKTD1", "MKTD2", "MKTD3", "BASE", "ROCQ", "LEAN3", "LEAN4", "HoTT", "AnTT", "HiObTT", "CuAgda", "ISABELLE",
+ORDER = ["ZFCT", "NBGT", "MKTDS", "MKTD1A", "MKTD2", "MKTD3", "BASE", "ROCQ", "LEAN3", "LEAN4", "HoTT", "AnTT", "HiObTT", "CuAgda", "ISABELLE",
          "Metamath"]
 PAGES = ["outlines", "entries", "database", "syntaxes", "rules", "models", "catmodels", "glossary", "decisions"]
 TYPE_THEORY_FILES = ("HoTT", "AnTT", "HiObTT", "CuAgda")
@@ -18,7 +18,7 @@ class TestSystemOrder(unittest.TestCase):
         for page in PAGES:
             text = (ROOT / page / "index.html").read_text(encoding="utf-8")
             main = re.sub(r"(?s)<(script|style|head)\b.*?</\1>|<!--.*?-->", "", text)
-            main = main.replace("MKTD1A outline", "MKTD1 outline")      # MKTD1B, the other version, is no further system
+            main = main.replace("MKTD1A outline", "MKTD1A outline")      # MKTD1B, the other version, is no further system
             titles = re.findall(r"(?s)<(h2|h3|button|a)\b[^>]*>(.*?)</\1>", main)
             named = [w for _, title in titles for w in re.findall(r"\w+", re.sub(r"<[^>]*>", " ", title)) if w in ORDER]
             first = list(dict.fromkeys(named))

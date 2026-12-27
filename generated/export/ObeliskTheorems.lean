@@ -8,7 +8,7 @@
 
 namespace Obelisk.Export
 
--- 1. Propositional & Quantifier Core (MKTD1-theory / MKTD3-theory)
+-- 1. Propositional & Quantifier Core (MKTD1A-theory / MKTD3-theory)
 theorem thm_01_id (A : Prop) : A → A :=
   fun h => h
 
@@ -81,7 +81,7 @@ theorem thm_20_exists_forall {α β : Type} (R : α → β → Prop) :
     (∃ x, ∀ y, R x y) → (∀ y, ∃ x, R x y) :=
   fun ⟨x, h⟩ y => ⟨x, h y⟩
 
--- 3. Morse-Kelley / NBG Set & Class Algebra Interface (MKTD1-theory / MKTD3-theory)
+-- 3. Morse-Kelley / NBG Set & Class Algebra Interface (MKTD1A-theory / MKTD3-theory)
 opaque Class : Type
 opaque Mem : Class → Class → Prop
 infix:50 " ∈ₖ " => Mem
