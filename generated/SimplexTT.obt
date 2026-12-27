@@ -386,108 +386,6 @@ abbrevTerm terminal : Ob := 0 ;
 abbrevTerm to_terminal (a : Ob) : (Hom a terminal) := (collapse (succ a)) ;
 Schema terminal_unique (a : Ob) (f : (Hom a terminal)) : (Id (Hom a terminal) f (to_terminal a)) := (collapsed (succ a) 1 f) ;
 
-# program/obt/std/presheaf.obt
-# Presheaves on any category, finite or not. The category is given by the first parameters of each theorem: its objects,
-# its arrows, and proofs of its laws.
-#
-# A presheaf has a set (El d) for every object d, a stage, and for every arrow k : e -> d a restriction (res d e k) from (El d)
-# to (El e). The representable presheaf of an object c has the arrows d -> c at the stage d, and restricts x to (comp x k).
-# An arrow f : a -> b acts from the representable of a to that of b: it takes x to (comp f x).
-# tools/theory_factory.py uses the theorems about this action: they are the rules of the theories that it writes.
-
-
-
-# ==== the representable presheaf of an object ====
-
-# restricting along the identity changes nothing
-Schema representable_ident (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (right_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a a b f (ident a)) f))
-    (c : Ob) (d : Ob) (x : (Hom d c))
-  : (Id (Hom d c) (comp d d c x (ident d)) x)
-  := (right_id d c x) ;
-
-# restricting along a composite is restricting twice
-Schema representable_comp (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (assoc(a : Ob) (b : Ob) (c : Ob) (d : Ob) (h : (Hom c d)) (g : (Hom b c)) (f : (Hom a b))
-      : (Id (Hom a d) (comp a b d (comp b c d h g) f) (comp a c d h (comp a b c g f))))
-    (c : Ob) (d : Ob) (e : Ob) (u : Ob) (x : (Hom d c)) (k : (Hom e d)) (l : (Hom u e))
-  : (Id (Hom u c) (comp u d c x (comp u e d k l)) (comp u e c (comp e d c x k) l))
-  := (sym (Hom u c) (comp u e c (comp e d c x k) l) (comp u d c x (comp u e d k l)) (assoc u e d c x k l)) ;
-
-# ==== the action of an arrow ====
-
-# it commutes with restriction: it is a map of presheaves
-Schema action_natural (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (assoc(a : Ob) (b : Ob) (c : Ob) (d : Ob) (h : (Hom c d)) (g : (Hom b c)) (f : (Hom a b))
-      : (Id (Hom a d) (comp a b d (comp b c d h g) f) (comp a c d h (comp a b c g f))))
-    (a : Ob) (b : Ob) (f : (Hom a b)) (d : Ob) (e : Ob) (k : (Hom e d)) (x : (Hom d a))
-  : (Id (Hom e b) (comp e d b (comp d a b f x) k) (comp e a b f (comp e d a x k)))
-  := (assoc e d a b f x k) ;
-
-Schema action_ident (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (left_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a b b (ident b) f) f))
-    (a : Ob) (d : Ob) (x : (Hom d a))
-  : (Id (Hom d a) (comp d a a (ident a) x) x)
-  := (left_id d a x) ;
-
-Schema action_comp (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (assoc(a : Ob) (b : Ob) (c : Ob) (d : Ob) (h : (Hom c d)) (g : (Hom b c)) (f : (Hom a b))
-      : (Id (Hom a d) (comp a b d (comp b c d h g) f) (comp a c d h (comp a b c g f))))
-    (a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) (d : Ob) (x : (Hom d a))
-  : (Id (Hom d c) (comp d b c g (comp d a b f x)) (comp d a c (comp a b c g f) x))
-  := (sym (Hom d c) (comp d a c (comp a b c g f) x) (comp d b c g (comp d a b f x)) (assoc d a b c g f x)) ;
-
-# Arrows with the same action are equal: a theory of these actions proves no equation between arrows that is not true.
-Schema action_faithful (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (right_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a a b f (ident a)) f))
-    (a : Ob) (b : Ob) (f : (Hom a b)) (g : (Hom a b))
-    (e(d : Ob) (x : (Hom d a)) : (Id (Hom d b) (comp d a b f x) (comp d a b g x)))
-  : (Id (Hom a b) f g)
-  := (trans (Hom a b) f (comp a a b f (ident a)) g (sym (Hom a b) (comp a a b f (ident a)) f (right_id a b f))
-       (trans (Hom a b) (comp a a b f (ident a)) (comp a a b g (ident a)) g (e a (ident a)) (right_id a b g))) ;
-
-# ==== the lemma of Yoneda ====
-# The maps from the representable of c to a presheaf are the elements of the presheaf at c. An element x gives the map that takes
-# an arrow f : d -> c to (res c d f x); a map t gives the element (t c (ident c)).
-
-# the map of an element is a map of presheaves
-Schema yoneda_natural (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
-    (res_comp(d : Ob) (e : Ob) (u : Ob) (k : (Hom e d)) (l : (Hom u e)) (x : (El d))
-      : (Id (El u) (res d u (comp u e d k l) x) (res e u l (res d e k x))))
-    (c : Ob) (x : (El c)) (d : Ob) (e : Ob) (k : (Hom e d)) (f : (Hom d c))
-  : (Id (El e) (res c e (comp e d c f k) x) (res d e k (res c d f x)))
-  := (res_comp c d e f k x) ;
-
-# the element of the map of x is x
-Schema yoneda_element (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
-    (res_ident(d : Ob) (x : (El d)) : (Id (El d) (res d d (ident d) x) x))
-    (c : Ob) (x : (El c))
-  : (Id (El c) (res c c (ident c) x) x)
-  := (res_ident c x) ;
-
-# every map is the map of its element
-Schema yoneda_map (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
-    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
-    (left_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a b b (ident b) f) f))
-    (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
-    (c : Ob) (t(d : Ob) (f : (Hom d c)) : (El d))
-    (natural(d : Ob) (e : Ob) (k : (Hom e d)) (f : (Hom d c)) : (Id (El e) (t e (comp e d c f k)) (res d e k (t d f))))
-    (d : Ob) (f : (Hom d c))
-  : (Id (El d) (t d f) (res c d f (t c (ident c))))
-  := (trans (El d) (t d f) (t d (comp d c c (ident c) f)) (res c d f (t c (ident c)))
-       (map_eq (Hom d c) (El d) (g. (t d g)) f (comp d c c (ident c) f) (sym (Hom d c) (comp d c c (ident c) f) f (left_id d c f)))
-       (natural c d f (ident c))) ;
-
 # The type theory of the presheaves on the category in simplexes.obt. Written by tools/theory_factory.py; do not edit.
 #
 # The laws of the category are proved in simplexes.obt. No axiom is used there, and every function there ends and has all
@@ -501,24 +399,45 @@ Schema yoneda_map (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Ho
 
 
 
+
 # ==== why the rules hold ====
 # The model: y(c) has the arrows d -> c at the stage d, and (act a b f x) is the arrow f after x. Each theorem is a rule below, read
 # in the model at a stage d; its proof uses a law of the category.
 
 Schema holds_ident (a : Ob) (d : Ob) (x : (Hom d a)) : (Id (Hom d a) (comp d a a (ident a) x) x)
-  := (action_ident Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. f. (left_id a b f)) a d x) ;
+  := (left_id d a x) ;
 Schema holds_comp (a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) (d : Ob) (x : (Hom d a))
   : (Id (Hom d c) (comp d b c g (comp d a b f x)) (comp d a c (comp a b c g f) x))
-  := (action_comp Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. c. d. h. g. f. (assoc a b c d h g f)) a b c g f d x) ;
+  := (sym (Hom d c) (comp d a c (comp a b c g f) x) (comp d b c g (comp d a b f x)) (assoc d a b c g f x)) ;
 # (act a b f _) is a map of presheaves
 Schema holds_natural (a : Ob) (b : Ob) (f : (Hom a b)) (d : Ob) (e : Ob) (k : (Hom e d)) (x : (Hom d a))
   : (Id (Hom e b) (comp e d b (comp d a b f x) k) (comp e a b f (comp e d a x k)))
-  := (action_natural Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. c. d. h. g. f. (assoc a b c d h g f)) a b f d e k x) ;
+  := (assoc e d a b f x k) ;
 # two arrows that act alike in the model are equal in the category
 Schema holds_faithful (a : Ob) (b : Ob) (f : (Hom a b)) (g : (Hom a b))
     (e(d : Ob) (x : (Hom d a)) : (Id (Hom d b) (comp d a b f x) (comp d a b g x)))
   : (Id (Hom a b) f g)
-  := (action_faithful Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. f. (right_id a b f)) a b f g (d. x. (e d x))) ;
+  := (trans (Hom a b) f (comp a a b f (ident a)) g (sym (Hom a b) (comp a a b f (ident a)) f (right_id a b f))
+       (trans (Hom a b) (comp a a b f (ident a)) (comp a a b g (ident a)) g (e a (ident a)) (right_id a b g))) ;
+
+# ==== the lemma of Yoneda ====
+# A presheaf has a set (El d) at every stage d, and restrictions (res d e k) from (El d) to (El e) along k : e -> d. An element x of
+# (El c) gives a map of presheaves from y(c), which takes f : d -> c to (res c d f x).
+
+# the maps t of y(c) commute with restriction along k
+abbrevType Natural (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
+    (c : Ob) (t(d : Ob) (f : (Hom d c)) : (El d)) (d : Ob) (e : Ob) (k : (Hom e d)) (f : (Hom d c))
+  := (Id (El e) (t e (comp e d c f k)) (res d e k (t d f))) ;
+
+# so every map of presheaves t from y(c) is the map of an element, t at the identity
+Schema yoneda (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
+    (c : Ob) (t(d : Ob) (f : (Hom d c)) : (El d))
+    (natural(d : Ob) (e : Ob) (k : (Hom e d)) (f : (Hom d c)) : (Natural El res c t d e k f))
+    (d : Ob) (f : (Hom d c))
+  : (Id (El d) (t d f) (res c d f (t c (ident c))))
+  := (trans (El d) (t d f) (t d (comp d c c (ident c) f)) (res c d f (t c (ident c)))
+       (map_eq (Hom d c) (El d) (g. (t d g)) f (comp d c c (ident c) f) (sym (Hom d c) (comp d c c (ident c) f) f (left_id d c f)))
+       (natural c d f (ident c))) ;
 # y(terminal) has one element at every stage, so an induction over it has one case
 Schema holds_point (d : Ob) (P(x : (Hom d terminal)) : type) (p : (P (to_terminal d))) (x : (Hom d terminal)) : (P x)
   := (transport (x. (P x)) (sym (Hom d terminal) x (to_terminal d) (terminal_unique d x)) p) ;
