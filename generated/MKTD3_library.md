@@ -11,7 +11,7 @@ Agent-friendly Markdown edition generated directly from `set_theory_prover/progr
 
 - **At generation time:** 843/843 Mechanically Type-Checked Records (786 Derived Theorems, 47 Conservative Definitions, 10 Irreducible MK/NBG Axioms).
 - **Machine-Readable JSON Database:** [MKTD3_library.json](MKTD3_library.json)
-- **MKTD1: all entries (Markdown):** [MKTD1_entries.md](MKTD1_entries.md)
+- **MKTD1A: all entries (Markdown):** [MKTD1A_entries.md](MKTD1A_entries.md)
 
 ### NBG-001 `thm_a01` (Derived)
 
