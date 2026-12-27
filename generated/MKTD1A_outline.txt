@@ -16,126 +16,129 @@
 
 # = Rules of the pedestal
 
-# In a rule the premises stand before the double arrow and the conclusion after it. C and D are lists of assumptions.
+# Before the double arrow stand the statements that the premises prove, after it the statement that the rule proves. The premises are proofs.
+# C and D are contexts, that is, lists of formulas. A, B and R are names of formulas. C ++ D is C concatenated with D, and D minus A is D without the occurrences of A.
+# Double square brackets around a letter insert the expression that the letter names into the quotation around them.
+# stmt(E, p) is the statement that the proof p proves when Slot(i) proves the statement E(i). Outside the body of an alias the list E is empty.
 # The axioms of the pedestal are in the section Axioms.
 # Every formula, term and context given to a rule must satisfy restriction R (docs/reference/models/mktd1_model.tex).
 
 # == Structural rules
 
 Rul Weakening
-  (𝒲, C ⊢ B) ⇒ (𝒲, A, C ⊢ B)
-  # Prepend a formula to the assumption list of an existing proof.
+  (𝒲, C ⊢ B) ⇒ (𝒲, [A] ++ C ⊢ B)
+  # The new context is [A] concatenated with C.
 Rul Weak
-  (𝒲, C ⊢ B) ⇒ (𝒲, D, C ⊢ B)
-  # Reuse the proof with a list of extra assumptions before its original context.
+  (𝒲, C ⊢ B) ⇒ (𝒲, D ++ C ⊢ B)
+  # The new context is D concatenated with C.
 Rul InCtx
-  (𝒲, C ⊢ B) ⇒ (𝒲, C, D ⊢ B)
-  # Reuse the proof after appending assumptions in order.
+  (𝒲, C ⊢ B) ⇒ (𝒲, C ++ D ⊢ B)
+  # The new context is C concatenated with D.
 Rul Ident
-  𝒲, A ⊢ A
-  # Start a proof by taking its sole assumption as its conclusion. For example, 𝒲, (P ∧ Q) ⊢ (P ∧ Q) needs no earlier step.
+  (𝒲, [A] ⊢ A)
+  # The rule has no premise. The only formula of the context is the conclusion.
 Rul Cut
-  (𝒲, C ⊢ A) and (𝒲, D ⊢ B) ⇒ (𝒲, C, (D minus A) ⊢ B)
-  # Use the first proof to discharge A wherever it occurs in the second context. The pedestal requires at least one match and removes all matching occurrences.
+  (𝒲, C ⊢ A) and (𝒲, D ⊢ B) ⇒ (𝒲, C ++ (D minus A) ⊢ B)
+  # The formula A, which the first premise proves, must occur in the context D of the second premise. The new context is C concatenated with the list D without the occurrences of A.
 
 # == Connectives
 
-Rul MP
-  (𝒲, C ⊢ A) and (𝒲, C ⊢ (A → B)) ⇒ (𝒲, C ⊢ B)
-  # Apply a proved implication to a proof of its antecedent in the same theory and context. The two contexts must have the same formulas; their order and repetitions do not matter. The conclusion keeps the first context.
-Rul ImplL
-  (𝒲, C ⊢ A) and (𝒲, B, C ⊢ R) ⇒ (𝒲, (A → B), C ⊢ R)
-  # Use an implication as an assumption. Prove its antecedent, then use its consequent to obtain the desired conclusion. The contexts are compared as in MP; the conclusion keeps the second.
-Rul ImplR
-  (𝒲, A, C ⊢ B) ⇒ (𝒲, C ⊢ (A → B))
-  # Discharge the first assumption, A. For example, applying this rule to 𝒲, P ⊢ P gives 𝒲, [] ⊢ (P → P).
 Rul ConjL
-  (𝒲, Aₖ, C ⊢ R) ⇒ (𝒲, ⋀[A₁, …, Aₙ], C ⊢ R)
-  # Replace the first assumption by a conjunction of a list that has it as a member. The rule takes the members before and after it.
+  (𝒲, [Aₖ] ++ C ⊢ R) ⇒ (𝒲, [‹⋀[⟦A₁⟧, …, ⟦Aₙ⟧]›] ++ C ⊢ R)
+  # The first formula Aₖ of the context is replaced by the conjunction of a list of formulas in which Aₖ has the number k, counted from 1. The formulas before it and after it are arguments of the rule.
 Rul ConjR
-  (𝒲, C ⊢ A₁), …, (𝒲, C ⊢ Aₙ) ⇒ (𝒲, C ⊢ ⋀[A₁, …, Aₙ])
-  # Combine the proofs of all members, with the same theory and assumptions. The contexts are compared as in MP; the conclusion keeps the first. Without premises the rule proves ⋀[] in ℱ from no assumptions.
+  (𝒲, C ⊢ A₁), …, (𝒲, C ⊢ Aₙ) ⇒ (𝒲, C ⊢ ‹⋀[⟦A₁⟧, …, ⟦Aₙ⟧]›)
+  # The rule has one premise for each formula of the list. The premises have the same theory, and their contexts are compared as in MP. The statement that the rule proves has the context of the first premise. Without premises the rule proves (ℱ, [] ⊢ ‹⋀[]›).
 Rul DisjR
-  (𝒲, C ⊢ Aₖ) ⇒ (𝒲, C ⊢ ⋁[A₁, …, Aₙ])
-  # A proof of one member suffices for the disjunction of the list. The rule takes the members before and after it.
+  (𝒲, C ⊢ Aₖ) ⇒ (𝒲, C ⊢ ‹⋁[⟦A₁⟧, …, ⟦Aₙ⟧]›)
+  # The premise proves the formula Aₖ, which has the number k, counted from 1, in the list. The formulas before it and after it are arguments of the rule.
 Rul DisjL
-  (𝒲, A₁, C ⊢ R), …, (𝒲, Aₙ, C ⊢ R) ⇒ (𝒲, ⋁[A₁, …, Aₙ], C ⊢ R)
-  # Prove the same conclusion in every case, with the remaining assumptions shared. The contexts are compared as in MP; the conclusion keeps the first. Without premises the rule proves ⊥ in ℱ from ⋁[].
+  (𝒲, [A₁] ++ C ⊢ R), …, (𝒲, [Aₙ] ++ C ⊢ R) ⇒ (𝒲, [‹⋁[⟦A₁⟧, …, ⟦Aₙ⟧]›] ++ C ⊢ R)
+  # The rule has one premise for each formula of the list. The premises have the same theory and the same formula R. The rests of their contexts are compared as in MP; the rest of the first context is kept. Without premises the rule proves (ℱ, [‹⋁[]›] ⊢ ‹⊥›).
+Rul MP
+  (𝒲, C ⊢ A) and (𝒲, C ⊢ ‹⟦A⟧ → ⟦B⟧›) ⇒ (𝒲, C ⊢ B)
+  # The two premises have the same theory. Their contexts must contain the same formulas; order and repetitions do not matter. The statement that the rule proves has the context of the first premise.
+Rul ImplL
+  (𝒲, C ⊢ A) and (𝒲, [B] ++ C ⊢ R) ⇒ (𝒲, [‹⟦A⟧ → ⟦B⟧›] ++ C ⊢ R)
+  # The first formula B of the second context is replaced by the implication from A to B. The context of the first premise is compared with the rest of the second context as in MP; the rest of the second context is kept.
+Rul ImplR
+  (𝒲, [A] ++ C ⊢ B) ⇒ (𝒲, C ⊢ ‹⟦A⟧ → ⟦B⟧›)
+  # The first formula A of the context is removed from the context and becomes the antecedent of the implication.
 Rul NegL
-  (𝒲, C ⊢ A) ⇒ (𝒲, ¬A, C ⊢ B)
-  # Add the negation of the proved formula as an assumption. The contradiction allows any chosen conclusion B.
+  (𝒲, C ⊢ A) ⇒ (𝒲, [‹¬⟦A⟧›] ++ C ⊢ B)
+  # The new context is [‹¬⟦A⟧›] concatenated with C. The formula B is an argument of the rule and may be any formula.
 Rul NegR
-  (𝒲, A, C ⊢ ⊥) ⇒ (𝒲, C ⊢ ¬A)
-  # Discharge an assumption after deriving falsity from it.
+  (𝒲, [A] ++ C ⊢ ‹⊥›) ⇒ (𝒲, C ⊢ ‹¬⟦A⟧›)
+  # The premise proves falsity. The first formula A of the context is removed from the context, and its negation is proved.
 
 # == Quantifiers
 
 Rul ForaL
-  (𝒲, C, A[t/x], D ⊢ B) ⇒ (𝒲, C, (∀x A), D ⊢ B)
-  # Replace the first matching instance by the universal assumption at the same position. The sort of the bound variable is the sort of t, and t must be free for x in A. If the only reflective parts of A are antiquoted variables, the same must hold of a class term t, and no variable antiquoted in t may have a reserved eigenvariable name. For a variable over formulas, class terms or contexts, t is a variable, a quotation of an object-level expression (a quoted formula may antiquote variables) or a literal context of variables and such quotations without antiquotations, and no reserved eigenvariable name is free in it. For a variable over theories, t is 𝒯, ℱ or a variable.
+  (𝒲, C ++ [A[t/x]] ++ D ⊢ B) ⇒ (𝒲, C ++ [‹∀(⦃x⦄:⟦X⟧) ⟦A⟧›] ++ D ⊢ B)
+  # The first occurrence of the formula A[t/x] in the context is replaced by the universal formula. X is the sort of t, and t must be free for x in A. If the only reflective parts of A are antiquoted variables, the same must hold of a class term t, and no variable antiquoted in t may have a reserved eigenvariable name. For a variable over formulas, class terms or contexts, t is a variable, a quotation of an object-level expression (a quoted formula may antiquote variables) or a literal context of variables and such quotations without antiquotations, and no reserved eigenvariable name is free in it. For a variable over theories, t is 𝒯, ℱ or a variable.
 Rul ExisR
-  (𝒲, C ⊢ A[t/x]) ⇒ (𝒲, C ⊢ (∃x A))
-  # The term t supplies the witness. The sort of the bound variable is the sort of t, and t must be free for x in A. The conditions on t are those of ForaL.
+  (𝒲, C ⊢ A[t/x]) ⇒ (𝒲, C ⊢ ‹∃(⦃x⦄:⟦X⟧) ⟦A⟧›)
+  # X is the sort of t, and t must be free for x in A. The other conditions on t are those of ForaL.
 Rul ForaR
-  (𝒲, C ⊢ A[y/x]) ⇒ (𝒲, C ⊢ (∀x A))
-  # Generalize from an eigenvariable y of the bound sort. It must be free for x in A and must not be free in the theory, in the context or in the quantified conclusion.
+  (𝒲, C ⊢ A[y/x]) ⇒ (𝒲, C ⊢ ‹∀(⦃x⦄:⟦X⟧) ⟦A⟧›)
+  # y is a variable of the sort X, called the eigenvariable. It must be free for x in A, and it must not occur free in the theory 𝒲, in a formula of the context C or in the universal formula.
 Rul ExisL
-  (𝒲, C, A[y/x], D ⊢ B) ⇒ (𝒲, C, (∃x A), D ⊢ B)
-  # Replace the first matching instance. The eigenvariable y has the bound sort and must be free for x in A. It must not be free in the theory, in the conclusion, in the quantified formula or in the other assumptions.
+  (𝒲, C ++ [A[y/x]] ++ D ⊢ B) ⇒ (𝒲, C ++ [‹∃(⦃x⦄:⟦X⟧) ⟦A⟧›] ++ D ⊢ B)
+  # The first occurrence of the formula A[y/x] in the context is replaced by the existential formula. The eigenvariable y has the sort X and must be free for x in A. It must not occur free in the theory 𝒲, in B, in the existential formula or in a formula of C or D.
 
 # == Theories and derivability
 
 Rul Omnis
-  S ⇒ (ℱ, [] ⊢ Holds(S))
-  # Take a proof of a statement S and form a theorem of the full theory asserting its derivability. The pedestal refuses an S with a free variable over names or types, with a part whose free variables it cannot see, or with one name used at two sorts.
+  S ⇒ (ℱ, [] ⊢ ‹Holds(⟦S⟧)›)
+  # S is a statement, and ‹Holds(⟦S⟧)› is the formula which says that S is derivable. The pedestal refuses an S with a free variable over names or types, with a part whose free variables it cannot see, or with one name used at two sorts.
 Rul Credo
-  (ℱ, [] ⊢ Holds(S)) ⇒ S
-  # Use an empty-context proof in the full theory to recover the statement inside Holds. If the theory of S is not ℱ, S must pass the check of Omnis and have no free variable over formulas, class terms, contexts or theories.
+  (ℱ, [] ⊢ ‹Holds(⟦S⟧)›) ⇒ S
+  # The premise is a proof in the theory ℱ, from the empty context, that the statement S is derivable. The rule makes a proof of S. If the theory of S is not ℱ, S must pass the check of Omnis and have no free variable over formulas, class terms, contexts or theories.
 Rul InT
   (ℱ, C ⊢ A) ⇒ (𝒯, C ⊢ A)
-  # Replay a derivation in the effective base theory when it uses neither Omnis nor Credo, no axiom about Enc and no unchecked postulate.
+  # The premise must be a proof that contains neither Omnis nor Credo, no axiom about Enc and no unchecked postulate. This is a condition on the proof, not on the statement that it proves.
 
 # == Definitions, explicit substitution and let
 
 Rul PedestalDef
-  Look up the defining statement by name and instantiate its parameters.
-  # The name printed after the constructor selects the definition. Its assumption status depends on the named entry.
+  stmt(E, PedestalDef(n, v)) = the statement that the definition with the name n has for the variables v
+  # The definition with the name n is registered in the pedestal. The list v of variables gives the names of the variables in the statement. Whether the definition is checked or is an unchecked postulate is recorded with the definition.
 Rul BinderDef
-  Instantiate the named binder schema at its variable, body and auxiliary variables.
-  # Use the defining statement of a registered binding operator with the variables chosen for this occurrence.
+  stmt(E, BinderDef(n, x, φ, v)) = the defining statement of the binder with the name n, for the bound variable x, the body φ and the auxiliary variables v
+  # The binder with the name n is registered in the pedestal. The statement says what the binder means when it binds the variable x in the formula φ. The list v gives the names of the other bound variables in the statement.
 Rul IfDef
-  (if φ then A else B) = {z | (φ ∧ (z ∈ A)) ∨ (¬φ ∧ (z ∈ B))}
-  # Expand the conditional into class comprehension using a fresh bound variable z. The formula, A and B are object-level, and z is free in none of them.
+  (ℱ, [] ⊢ ‹(Cif ⟦φ⟧ THEN ⟦A⟧ ELSE ⟦B⟧ FI) = {⦃z⦄ | (⟦φ⟧ ∧ (⦃z⦄ ∈ ⟦A⟧)) ∨ (¬⟦φ⟧ ∧ (⦃z⦄ ∈ ⟦B⟧))}›)
+  # The formula φ and the class terms A and B are object-level, and the variable z occurs free in none of them.
 Rul SigmaAx
-  φ(|t/x|) ↔ φ[t/x]
-  # Relate an explicit substitution to the formula obtained by capture-free substitution. The formula and t are object-level, and t is free for x in the formula.
+  (ℱ, [] ⊢ ‹⟦φ⟧(|⟦t⟧/⦃x⦄|) ↔ ⟦φ[t/x]⟧›)
+  # The left side contains the explicit substitution as a part of the formula. The right side is the result φ[t/x] of the substitution, which the pedestal computes. The formula φ and the class term t are object-level, and t is free for x in φ.
 Rul SigmaClassAx
-  A(|t/x|) = A[t/x]
-  # Relate an explicit substitution to the class term obtained by capture-free substitution. Both class terms are object-level, and t is free for x in A.
+  (ℱ, [] ⊢ ‹⟦A⟧(|⟦t⟧/⦃x⦄|) = ⟦A[t/x]⟧›)
+  # The left side contains the explicit substitution as a part of the class term. The right side is the result A[t/x] of the substitution, which the pedestal computes. The class terms A and t are object-level, and t is free for x in A.
 Rul ZetaAx
-  ∀(𝛗:Fm) ∀t ((let x = t in ⟦𝛗⟧) ↔ (∃x ((x = t) ∧ ⟦𝛗⟧)))
-  # Express a local binding as a quantified formula. The arguments are the bound names x and t. An instance whose value contains x free is refused.
+  (ℱ, [] ⊢ ‹∀(𝛗:Fm) ∀⦃t⦄ ((let ⦃x⦄ = ⦃t⦄ in ⟦𝛗⟧) ↔ (∃⦃x⦄ ((⦃x⦄ = ⦃t⦄) ∧ ⟦𝛗⟧)))›)
+  # The arguments of the axiom are the variables x and t. They must differ from each other and from the variable 𝛗. The rule ForaL refuses to put for t a class term in which x occurs free.
 Rul ZetaClassAx
-  (let x = t in A) = {z | ∃x ((x = t) ∧ (z ∈ A))}
-  # Express a local binding by class comprehension using a fresh variable z and a let-variable absent from t. A and t are object-level.
+  (ℱ, [] ⊢ ‹(let ⦃x⦄ = ⟦t⟧ in ⟦A⟧) = {⦃z⦄ | ∃⦃x⦄ ((⦃x⦄ = ⟦t⟧) ∧ (⦃z⦄ ∈ ⟦A⟧))}›)
+  # The class terms A and t are object-level. The variable x does not occur free in t. The variable z differs from x and occurs free neither in A nor in t.
 
 # == Syntactic judgements
 
 Rul ReflDec
-  (ℱ, [] ⊢ p) or (ℱ, [] ⊢ ¬p), for p one of IFV(v, ‹e›), CtxIFV(v, [‹φ₁›, …, ‹φₙ›]), FFI(‹t›, x, ‹e›).
-  # The pedestal computes whether a variable occurs free, or whether a class term is free for a variable, on literal object-level codes and concludes the judgement or its negation. An argument that is not literal is refused.
+  (ℱ, [] ⊢ p) or (ℱ, [] ⊢ ‹¬⟦p⟧›), where p is ‹IFV(v, e)›, ‹CtxIFV(v, [φ₁, …, φₙ])› or ‹FFI(t, x, e)›
+  # The formula p says that the variable v occurs free in e, that v occurs free in one of φ₁, …, φₙ, or that the class term t is free for the variable x in e. The pedestal computes whether this is so. If it is so, the rule proves p; otherwise it proves the negation of p. The arguments must be literal: v and x are written names, and e, t and φ₁, …, φₙ are written as quotations of object-level expressions. The pedestal refuses other arguments.
 
 # == Citations and proof aliases
 
 Rul Thm
-  Look up the statement checked under the name.
-  # The name printed after the constructor selects a theorem the pedestal checked earlier (Thm.name_theorem). The citation concludes exactly its statement, and its axioms, definitions and assumptions are those of the named proof.
+  stmt(E, Thm(n)) = the statement that the pedestal has stored under the name n
+  # The pedestal stores a statement under a name only together with a proof of it that it has checked (Thm.name_theorem). The axioms, definitions and assumptions that Thm(n) uses are those of that proof.
 Rul Alias
-  The body with slot i given the conclusion of premise i.
-  # The name selects a derived rule (Thm.alias), a proof abbreviation defined once by an SML function. The body is that rule's proof with its premises left as slots; the pedestal checks it at every use, and derivation pages show the use as one step that cites its premises and links to the page of the alias.
+  stmt(E, Alias(n, [p₀, …, pₖ₋₁], b)) = stmt(F, b), where F is the list [stmt(E, p₀), …, stmt(E, pₖ₋₁)]
+  # The proofs p₀, …, pₖ₋₁ are the premises, and the proof b is the body. The alias proves the statement that b proves when Slot(i) proves the statement of the premise pᵢ, for each i from 0 to k − 1. The name n is the name of the SML function that made the body (Thm.alias); it does not influence the statement. The pedestal computes the statement of the body at every use. A derivation page shows the use as one step with its premises and a link to the page of the alias.
 Rul Slot
-  Stands for premise i of the nearest enclosing alias.
-  # Occurs only in the body of a proof alias; the pedestal rejects a slot anywhere else. It concludes the conclusion of premise i of that alias.
+  stmt(E, Slot(i)) = E(i)
+  # E(i) is the statement with the number i in the list E; the numbers start at 0. In the body of an alias, E is the list of the statements that the premises of this alias prove. Outside the body of an alias E is empty, and the pedestal refuses the slot.
 
 # = Types
 
@@ -383,15 +386,19 @@ Def def_set26
   (set26=Succ(set25))
 Def def_tagged_element
   (∀(a:Class)∀(n:Class)(TaggedElement(a,n)={{{{a}}},n}))
+  # usage discouraged: model-specific; use instead: thm_dunaev_first_projection, thm_dunaev_second_projection, thm_dunaev_opair_injective, lem_dunaev_pair_in_powers, lem_dunaev_pair_not_empty, lem_dunaev_pair_no_empty_member
 Def def_mark
   (∀(A:Class)∀(n:Class)(mark(A,n)=({{set0,n}}∪{x|∃(a∈A)(x=TaggedElement(a,n))})))
+  # usage discouraged: model-specific; use instead: thm_dunaev_first_projection, thm_dunaev_second_projection, thm_dunaev_opair_injective, lem_dunaev_pair_in_powers, lem_dunaev_pair_not_empty, lem_dunaev_pair_no_empty_member
 
 # == Ordered pairs
 
 Def def_kuratowski_pair
   (∀(a:Class)∀(b:Class)(opairK(a,b)={{a,a},{a,b}}))
+  # usage discouraged: model-specific; use instead: thm_dunaev_opair_injective
 Def def_dunaev_ordered_pair
   (∀(A:Class)∀(B:Class)((A,B)=(mark(A,set1)∪mark(B,set2))))
+  # usage discouraged: model-specific; use instead: thm_dunaev_first_projection, thm_dunaev_second_projection, thm_dunaev_opair_injective, lem_dunaev_pair_in_powers, lem_dunaev_pair_not_empty, lem_dunaev_pair_no_empty_member
 Def def_tagged_projection
   (∀(s:Class)∀(L:Class)(pr(s)(L)={x|TaggedElement(x,s)∈L}))
 Lem lem_tagged_projection_membership   # checked library proof
@@ -772,6 +779,8 @@ Def def_related_in
   (∀(R:Class)∀(A:Class)∀(p:Class)∀(q:Class)(RelatedIn(R,A,p,q)⟷((p∈A)∧((q∈A)∧((p,q)∈R)))))
 Def def_tagged_related
   (∀(R:Class)∀(k:Class)∀(c:Class)∀(d:Class)(TaggedRelated(R,k,c,d)⟷(((k,c),(k,d))∈R)))
+Def def_nullary_compatible
+  (∀(k:Class)∀(R:Class)(NullaryCompatible(k,R)⟷(((k,∅),(k,∅))∈R)))
 Def def_unary_compatible
   (∀(k:Class)∀(A:Class)∀(R:Class)(UnaryCompatible(k,A,R)⟷(∀(p:Class)∀(q:Class)(RelatedIn(R,A,p,q)⟶TaggedRelated(R,k,p,q)))))
 Def def_binary_compatible
@@ -779,7 +788,7 @@ Def def_binary_compatible
 Def def_ternary_compatible
   (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)(TernaryCompatible(k,A,B,C,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)∀(w:Class)((RelatedIn(R,A,p,u)∧(RelatedIn(R,B,q,v)∧RelatedIn(R,C,r,w)))⟶TaggedRelated(R,k,(p,(q,r)),(u,(v,w)))))))
 Def def_connective_compatible
-  (∀(R:Class)(isConnectiveCompatible(R)⟷((((set0,∅),(set0,∅))∈R)∧((((set1,∅),(set1,∅))∈R)∧((((set25,∅),(set25,∅))∈R)∧((((set26,∅),(set26,∅))∈R)∧(UnaryCompatible(set2,FormulaCodes,R)∧(BinaryCompatible(set3,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set4,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set5,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set6,FormulaCodes,FormulaCodes,R)∧TernaryCompatible(set20,FormulaCodes,FormulaCodes,FormulaCodes,R))))))))))))
+  (∀(R:Class)(isConnectiveCompatible(R)⟷(NullaryCompatible(set0,R)∧(NullaryCompatible(set1,R)∧(NullaryCompatible(set25,R)∧(NullaryCompatible(set26,R)∧(UnaryCompatible(set2,FormulaCodes,R)∧(BinaryCompatible(set3,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set4,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set5,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set6,FormulaCodes,FormulaCodes,R)∧TernaryCompatible(set20,FormulaCodes,FormulaCodes,FormulaCodes,R))))))))))))
 Def def_variable_substitution
   (∀(k:Class)∀(x:Class)∀(s:Class)∀(S:Class)∀(R:Class)(VariableSubstitution(k,x,s,S,R)⟷((((x∈NameCodes)∧(s∈S))⟶(((k,x),s)∈R))∧∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(((k,p),(k,p))∈R)))))
 Def def_symbol_compatible
@@ -1000,6 +1009,28 @@ Lem lem_derivable_sequents_membership   # checked library proof
   (∀(D:Class)∀(z:Class)((z∈DerivableSequents(D))⟷((z set)∧∀(R:Class)(DerivationRules(D,R)⟶(z∈R)))))
 Def def_provable
   (∀(D:Class)∀(p:Class)(Provable(D,p)⟷((∅,p)∈DerivableSequents(D))))
+Def def_empty_set_code
+  (EmptySetCode=(set15,(Bits0100(Bits0101(Bits0110(Bits1101(Bits0111(Bits0000(Bits0111(Bits0100(Bits0111(Bits1001(Bits0101(Bits0011(Bits0110(Bits0101(Bits0111(Bits0100(∅)))))))))))))))),∅)))
+Def def_numeral_code
+  (∀(n:Class)(NumeralCode(n)=(set15,(Bits0111(Bits0011(Bits0110(Bits0101(Bits0111(Bits0100(n)))))),∅))))
+Def def_pair_code
+  (∀(s:Class)∀(t:Class)(PairCode(s,t)=(set15,(Bits0100(Bits0100(Bits0100(Bits1111(Bits0101(Bits0000(Bits0110(Bits0001(Bits0110(Bits1001(Bits0111(Bits0010(∅)))))))))))),(s,(t,∅))))))
+Def def_numeral_codes_1_to_6
+  (∀(R:Class)(hasNumeralCodes1To6(R)⟷(((set1,NumeralCode(Bits0011(Bits0001(∅))))∈R)∧(((set2,NumeralCode(Bits0011(Bits0010(∅))))∈R)∧(((set3,NumeralCode(Bits0011(Bits0011(∅))))∈R)∧(((set4,NumeralCode(Bits0011(Bits0100(∅))))∈R)∧(((set5,NumeralCode(Bits0011(Bits0101(∅))))∈R)∧((set6,NumeralCode(Bits0011(Bits0110(∅))))∈R))))))))
+Def def_numeral_codes_7_to_11
+  (∀(R:Class)(hasNumeralCodes7To11(R)⟷(((set7,NumeralCode(Bits0011(Bits0111(∅))))∈R)∧(((set8,NumeralCode(Bits0011(Bits1000(∅))))∈R)∧(((set9,NumeralCode(Bits0011(Bits1001(∅))))∈R)∧(((set10,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0000(∅))))))∈R)∧((set11,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0001(∅))))))∈R)))))))
+Def def_numeral_codes_12_to_16
+  (∀(R:Class)(hasNumeralCodes12To16(R)⟷(((set12,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0010(∅))))))∈R)∧(((set13,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0011(∅))))))∈R)∧(((set14,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0100(∅))))))∈R)∧(((set15,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0101(∅))))))∈R)∧((set16,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0110(∅))))))∈R)))))))
+Def def_numeral_codes_17_to_21
+  (∀(R:Class)(hasNumeralCodes17To21(R)⟷(((set17,NumeralCode(Bits0011(Bits0001(Bits0011(Bits0111(∅))))))∈R)∧(((set18,NumeralCode(Bits0011(Bits0001(Bits0011(Bits1000(∅))))))∈R)∧(((set19,NumeralCode(Bits0011(Bits0001(Bits0011(Bits1001(∅))))))∈R)∧(((set20,NumeralCode(Bits0011(Bits0010(Bits0011(Bits0000(∅))))))∈R)∧((set21,NumeralCode(Bits0011(Bits0010(Bits0011(Bits0001(∅))))))∈R)))))))
+Def def_numeral_codes_22_to_26
+  (∀(R:Class)(hasNumeralCodes22To26(R)⟷(((set22,NumeralCode(Bits0011(Bits0010(Bits0011(Bits0010(∅))))))∈R)∧(((set23,NumeralCode(Bits0011(Bits0010(Bits0011(Bits0011(∅))))))∈R)∧(((set24,NumeralCode(Bits0011(Bits0010(Bits0011(Bits0100(∅))))))∈R)∧(((set25,NumeralCode(Bits0011(Bits0010(Bits0011(Bits0101(∅))))))∈R)∧((set26,NumeralCode(Bits0011(Bits0010(Bits0011(Bits0110(∅))))))∈R)))))))
+Def def_code_term_closed
+  (∀(R:Class)(isCodeTermClosed(R)⟷(((∅,EmptySetCode)∈R)∧(hasNumeralCodes1To6(R)∧(hasNumeralCodes7To11(R)∧(hasNumeralCodes12To16(R)∧(hasNumeralCodes17To21(R)∧(hasNumeralCodes22To26(R)∧∀(a:Class)∀(b:Class)∀(s:Class)∀(t:Class)((((a,s)∈R)∧((b,t)∈R))⟶(((a,b),PairCode(s,t))∈R))))))))))
+Def def_code_term_pairs
+  (CodeTermPairs={z|∀(R:Class)(isCodeTermClosed(R)⟶(z∈R))})
+Lem lem_code_term_pairs_membership   # checked library proof
+  (∀(z:Class)((z∈CodeTermPairs)⟷((z set)∧∀(R:Class)(isCodeTermClosed(R)⟶(z∈R)))))
 
 # == Metatheory
 
@@ -1287,6 +1318,8 @@ Thm thm_numeral_tags_distinct   # pedestal proof   # Nat__thm_numeral_tags_disti
   ((¬(set0=set1))∧((¬(set0=set2))∧¬(set1=set2)))
 Thm thm_universal_class_inductive   # pedestal proof   # Nat__thm_universal_class_inductive
   isIndClass(V)
+Lem lem_dunaev_pair_in_powers   # checked library proof   # Nat__lem_dunaev_pair_in_powers
+  (∀(d:Class)∀(e:Class)∀(k:Class)(((d⊆k)∧(e⊆k))⟶((d,e)⊆𝒫(𝒫(𝒫(𝒫(k)))))))
 Lem lem_dunaev_pair_set   # checked library proof   # Nat__lem_dunaev_pair_set
   (∀(d:Class)∀(e:Class)(((d set)∧(e set))⟶((d,e) set)))
 Thm thm_omega_transitive   # pedestal proof   # Nat__thm_omega_transitive
@@ -1303,7 +1336,7 @@ Thm thm_family_evaluation   # pedestal proof
 Thm thm_evaluation_at_unique_pair   # pedestal proof
   (∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)⟶(z=y))))⟶(f(x)=y)))
 Lem lem_class_function_sub   # checked library proof
-  (∀(dg3425:Class)∀(dg3426:Class)∀(dg3427:Class)((dg3425 class-function)⟶((dg3426 class-function)⟶((Dom(dg3425)=dg3427)⟶((∀(dg3424∈dg3427)(dg3425(dg3424)=dg3426(dg3424)))⟶(dg3425⊆dg3426))))))
+  (∀(dg3430:Class)∀(dg3431:Class)∀(dg3432:Class)((dg3430 class-function)⟶((dg3431 class-function)⟶((Dom(dg3430)=dg3432)⟶((∀(dg3429∈dg3432)(dg3430(dg3429)=dg3431(dg3429)))⟶(dg3430⊆dg3431))))))
 Thm thm_class_function_agreement   # pedestal proof
   (∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶GraphAgree(G,H))))
 Thm thm_set_by_ordinal_injection_bounds   # pedestal proof
@@ -1642,8 +1675,6 @@ Lem lem_on_omega_compare   # checked library proof   # Cardinals__lem_on_omega_c
   (∀(a∈ON)(∀(n∈ω)((n∈a)∨(a⊆n))))
 Lem lem_omega_pigeonhole   # checked library proof   # Cardinals__lem_omega_pigeonhole
   (∀(n∈ω)(¬(ω≼n)))
-Lem lem_dunaev_pair_in_powers   # checked library proof   # Cardinals__lem_dunaev_pair_in_powers
-  (∀(d:Class)∀(e:Class)∀(k:Class)(((d⊆k)∧(e⊆k))⟶((d,e)⊆𝒫(𝒫(𝒫(𝒫(k)))))))
 Lem lem_omega_lesseq_self   # checked library proof   # Cardinals__lem_omega_lesseq_self
   (ω≼ω)
 Lem lem_omega_card_eq   # checked library proof   # Cardinals__lem_omega_card_eq
@@ -1983,6 +2014,28 @@ Thm thm_provable_axiom   # pedestal proof
   (∀(D:Class)∀(p:Class)(((p∈FormulaCodes)∧(LogicalAxiom(p)∨(p∈D)))⟶Provable(D,p)))
 Thm thm_provable_detachment   # pedestal proof
   (∀(D:Class)∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(Provable(D,ImplicationCode(p,q))∧Provable(D,p))))⟶Provable(D,q)))
+Thm thm_code_term_pairs_closed   # pedestal proof
+  isCodeTermClosed(CodeTermPairs)
+Thm thm_code_term_pairs_induction   # pedestal proof
+  (∀(R:Class)(isCodeTermClosed(R)⟶(CodeTermPairs⊆R)))
+Thm thm_code_term_is_term   # pedestal proof
+  (∀(c:Class)∀(t:Class)(((c,t)∈CodeTermPairs)⟶(t∈TermCodes)))
+Thm thm_code_term_not_free   # pedestal proof
+  (∀(x:Class)∀(c:Class)∀(t:Class)(((c,t)∈CodeTermPairs)⟶(t∈NotFreeCodes(x))))
+Thm thm_code_term_of_pair   # pedestal proof
+  (∀(a:Class)∀(b:Class)∀(t:Class)((((a,b),t)∈CodeTermPairs)⟶∃(s:Class)∃(u:Class)((t=PairCode(s,u))∧(((a,s)∈CodeTermPairs)∧((b,u)∈CodeTermPairs)))))
+Thm thm_code_term_unique   # pedestal proof
+  isSingleValued(CodeTermPairs)
+Thm thm_name_codes_have_code_terms   # pedestal proof
+  (NameCodes⊆Dom(CodeTermPairs))
+Thm thm_variable_codes_have_code_terms   # pedestal proof
+  (VariableCodes⊆Dom(CodeTermPairs))
+Thm thm_syntax_codes_have_code_terms   # pedestal proof
+  (((TermCodes⊆Dom(CodeTermPairs))∧(FormulaCodes⊆Dom(CodeTermPairs)))∧(ArgumentCodes⊆Dom(CodeTermPairs)))
+Thm thm_context_codes_have_code_terms   # pedestal proof
+  (ContextCodes⊆Dom(CodeTermPairs))
+Thm thm_sequent_codes_have_code_terms   # pedestal proof
+  (SequentCodes⊆Dom(CodeTermPairs))
 
 # = Metatheory
 
@@ -1990,14 +2043,19 @@ Thm thm_reduced_var_subst_laws   # pedestal proof
   ((∀(t:Class)∀(x:Class)∀(v:Class)(((v=x)⟶(SubstVar(t,x,v)=t))∧((¬(v=x))⟶(SubstVar(t,x,v)=v))))∧((∀(x:Class)∀(v:Class)(SubstVar(x,x,v)=v))∧∀(a:Class)∀(x:Class)(SubstVar(a,x,x)=a)))
 Stm stm_semantic_completeness_of_full_theory
   (∀(𝛗:Fm)(eval(𝛗)⟶(ℱ,[]⊢𝛗)))
+  # usage discouraged: unchecked
 Stm stm_negation_completeness_of_full_theory
   (∀(𝛗:Fm)((¬(ℱ,[]⊢‹¬⟦𝛗⟧›))⟶(ℱ,[]⊢𝛗)))
+  # usage discouraged: unchecked
 Stm stm_base_subtheory_of_full
   (∀(C:Ctx)∀(𝛗:Fm)((𝒯,C⊢𝛗)⟶(ℱ,C⊢𝛗)))
+  # usage discouraged: unchecked
 Thm thm_loeb   # Postulated (Unchecked Pedestal Schema, Not Derived)
   (∀(𝛗:Fm)(ℱ,[]⊢‹(𝒯,[]⊢‹(𝒯,[]⊢𝛗)⟶⟦𝛗⟧›)⟶(𝒯,[]⊢𝛗)›))
+  # usage discouraged: unchecked
 Thm thm_second_incompleteness   # Postulated (Unchecked Pedestal Schema, Not Derived)
   (ℱ,[]⊢‹(¬(𝒯,[]⊢‹⊥›))⟶¬(𝒯,[]⊢‹¬(𝒯,[]⊢‹⊥›)›)›)
+  # usage discouraged: unchecked
 
 # = Not yet sorted
 
@@ -2014,6 +2072,7 @@ Lem lem_injective_from_values   # checked library proof
   (∀(F:Class)((∀(dg78:Class)∀(dg79:Class)((((dg78∈Dom(F))∧(dg79∈Dom(F)))∧(F(dg78)=F(dg79)))⟶(dg78=dg79)))⟶(F injective)))
 Lem lem_dunaev_ordered_pair_expanded   # checked library proof
   (∀(A:Class)∀(B:Class)((A,B)=(({{∅,{∅}}}∪{x|∃(a∈A)(x={{{{a}}},{∅}})})∪({{∅,{∅,{∅}}}}∪{x|∃(a∈B)(x={{{{a}}},{∅,{∅}}})}))))
+  # usage discouraged: model-specific; use instead: thm_dunaev_first_projection, thm_dunaev_second_projection, thm_dunaev_opair_injective, lem_dunaev_pair_in_powers, lem_dunaev_pair_not_empty, lem_dunaev_pair_no_empty_member
 Lem lem_limit_ordinal_expanded   # checked library proof
   (∀(A:Class)(isLimitOrd(A)⟷(isOrdClass(A)∧∀(B∈A)((B∪{B})∈A))))
 Lem lem_von_neumann_stage_laws_expanded_1   # checked library proof
@@ -2048,6 +2107,8 @@ Lem lem_nonempty_ordinal_subclass_contains_intersection   # checked library proo
   (∀(S:Class)((S⊆ON)⟶((∃(z:Class)(z∈S))⟶(⋂S∈S))))
 Lem lem_dunaev_pair_not_empty   # checked library proof
   (∀(d:Class)∀(e:Class)¬((d,e)=∅))
+Lem lem_dunaev_pair_no_empty_member   # checked library proof
+  (∀(d:Class)∀(e:Class)¬(∅∈(d,e)))
 Lem lem_tagged_projection_set   # checked library proof
   (∀(s:Class)∀(L:Class)((L set)⟶(pr(s)(L) set)))
 Lem lem_dunaev_pair_set_iff   # checked library proof
@@ -2079,9 +2140,9 @@ Lem lem_single_valued_graph_value   # checked library proof
 Lem lem_class_function_from_graph   # checked library proof
   (∀(F:Class)(isPureGraph(F)⟶(isSingleValued(F)⟶(F class-function))))
 Lem lem_card_less_eq_from_injection   # checked library proof
-  (∀(dg1963:Class)∀(dg1964:Class)∀(dg1965:Class)((dg1963 class-function)⟶((Dom(dg1963)=dg1964)⟶((dg1963[dg1964]⊆dg1965)⟶((dg1963 injective)⟶(dg1964≼dg1965))))))
+  (∀(dg1968:Class)∀(dg1969:Class)∀(dg1970:Class)((dg1968 class-function)⟶((Dom(dg1968)=dg1969)⟶((dg1968[dg1969]⊆dg1970)⟶((dg1968 injective)⟶(dg1969≼dg1970))))))
 Lem lem_class_function_member_pair   # checked library proof
-  (∀(F:Class)((F class-function)⟶∀(dg2039∈F)(dg2039=(pr1(dg2039),F(pr1(dg2039))))))
+  (∀(F:Class)((F class-function)⟶∀(dg2044∈F)(dg2044=(pr1(dg2044),F(pr1(dg2044))))))
 Lem lem_injection_implies_cardinality_inclusion   # checked library proof
   (∀(X:Class)∀(D:Class)((X≼D)⟶(|X|⊆|D|)))
 Lem lem_strict_cardinal_comparison_implies_class_comparison   # checked library proof
@@ -2209,7 +2270,7 @@ Lem lem_class_sum_associate   # checked library proof
 Lem lem_least_rank_member   # checked library proof
   (∀(W:Class)∀(R:Class)((∀(x∈W)(R(x)∈ON))⟶((∃(x:Class)(x∈W))⟶∃(x∈W)(∀(y∈W)(R(x)⊆R(y))))))
 Lem lem_infinite_cardinal_square   # checked library proof
-  (∀(a∈ON)((ω⊆a)⟶(isCard(a)⟶((∀(dg15758∈a)((ω⊆dg15758)⟶(ClassProduct(dg15758,dg15758)≼dg15758)))⟶(ClassProduct(a,a)≼a)))))
+  (∀(a∈ON)((ω⊆a)⟶(isCard(a)⟶((∀(dg15763∈a)((ω⊆dg15763)⟶(ClassProduct(dg15763,dg15763)≼dg15763)))⟶(ClassProduct(a,a)≼a)))))
 Lem lem_aleph_in_on   # checked library proof
   (∀(F:Class)(isAlephSequence(F)⟶∀(b∈ON)(F(b)∈ON)))
 Lem lem_closed_class_contains_small_subclasses   # checked library proof
@@ -2280,6 +2341,42 @@ Lem lem_description_name_is_name   # checked library proof
   (DescriptionName∈NameCodes)
 Lem lem_dunaev_pair_equal   # checked library proof
   (∀(a:Class)∀(b:Class)∀(c:Class)∀(d:Class)((a=c)⟶((b=d)⟶((a,b)=(c,d)))))
+Lem lem_empty_set_code_is_term   # checked library proof
+  (EmptySetCode∈TermCodes)
+Lem lem_numeral_code_is_term   # checked library proof
+  (∀(n∈NameCodes)(NumeralCode(n)∈TermCodes))
+Lem lem_pair_code_is_term   # checked library proof
+  (∀(s:Class)∀(t:Class)(((s∈TermCodes)∧(t∈TermCodes))⟶(PairCode(s,t)∈TermCodes)))
+Lem lem_empty_set_code_not_free   # checked library proof
+  (∀(x:Class)(EmptySetCode∈NotFreeCodes(x)))
+Lem lem_numeral_code_not_free   # checked library proof
+  (∀(x:Class)∀(n∈NameCodes)(NumeralCode(n)∈NotFreeCodes(x)))
+Lem lem_pair_code_not_free   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(t:Class)(((s∈TermCodes)∧((t∈TermCodes)∧((s∈NotFreeCodes(x))∧(t∈NotFreeCodes(x)))))⟶(PairCode(s,t)∈NotFreeCodes(x))))
+Lem lem_single_valued_one_more   # checked library proof
+  (∀(F:Class)∀(k:Class)∀(p:Class)((k set)⟶(((Dom(F)⊆k)∧isSingleValued(F))⟶((Dom((F∪{(k,p)}))⊆Succ(k))∧isSingleValued((F∪{(k,p)}))))))
+Lem lem_code_term_unique_or_pair   # checked library proof
+  (∀(c:Class)∀(s:Class)∀(t:Class)((((c,s)∈CodeTermPairs)∧((c,t)∈CodeTermPairs))⟶((∃(a:Class)∃(b:Class)(c=(a,b)))∨(s=t))))
+Lem lem_pair_has_code_term   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a∈Dom(CodeTermPairs))∧(b∈Dom(CodeTermPairs)))⟶((a,b)∈Dom(CodeTermPairs))))
+Lem lem_derivable_by_axiom   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧(LogicalAxiom(p)∨(p∈D))))⟶((g,p)∈DerivableSequents(D))))
+Lem lem_derivable_by_assumption   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((p,g)∈ContextMemberPairs)))⟶((g,p)∈DerivableSequents(D))))
+Lem lem_derivable_by_inclusion   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(h:Class)∀(p:Class)(((g∈ContextCodes)∧((h∈ContextCodes)∧((p∈FormulaCodes)∧(ContextInclusion(g,h)∧((g,p)∈DerivableSequents(D))))))⟶((h,p)∈DerivableSequents(D))))
+Lem lem_derivable_by_detachment   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(((g,ImplicationCode(p,q))∈DerivableSequents(D))∧((g,p)∈DerivableSequents(D))))))⟶((g,q)∈DerivableSequents(D))))
+Lem lem_derivable_by_discharge   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(((p,g),q)∈DerivableSequents(D)))))⟶((g,ImplicationCode(p,q))∈DerivableSequents(D))))
+Lem lem_derivable_by_instance   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(TermInstance(x,s,p,q)∧((g,UniversalCode(x,p))∈DerivableSequents(D))))⟶((g,q)∈DerivableSequents(D))))
+Lem lem_derivable_by_generalization   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(FreshInstance(x,y,p,q)∧(NotFreeInContext(y,g)∧((g,q)∈DerivableSequents(D)))))⟶((g,UniversalCode(x,p))∈DerivableSequents(D))))
+Lem lem_derivable_by_witness   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(TermInstance(x,s,p,q)∧((g,q)∈DerivableSequents(D))))⟶((g,ExistentialCode(x,p))∈DerivableSequents(D))))
+Lem lem_derivable_by_choice_of_name   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)∀(r:Class)(((g∈ContextCodes)∧((r∈FormulaCodes)∧(FreshInstance(x,y,p,q)∧(NotFreeInContext(y,g)∧((r∈NotFreeCodes(y))∧(((g,ExistentialCode(x,p))∈DerivableSequents(D))∧(((q,g),r)∈DerivableSequents(D))))))))⟶((g,r)∈DerivableSequents(D))))
 Lem lem_numerals_in_omega   # checked library proof
   ((set0∈ω)∧(set1∈ω)∧(set2∈ω)∧(set3∈ω))
 Lem lem_set3_distinct   # checked library proof
@@ -2451,6 +2548,10 @@ Lem lem_bits_10_congruence   # checked library proof
   (∀(n:Class)∀(P:Class)((n=P)⟶(Bits10(n)=Bits10(P))))
 Lem lem_bits_11_congruence   # checked library proof
   (∀(n:Class)∀(P:Class)((n=P)⟶(Bits11(n)=Bits11(P))))
+Lem lem_successor_congruence   # checked library proof
+  (∀(a:Class)∀(P:Class)((a=P)⟶(Succ(a)=Succ(P))))
+Lem lem_pair_code_congruence   # checked library proof
+  (∀(s:Class)∀(t:Class)∀(P:Class)∀(Q:Class)((s=P)⟶((t=Q)⟶(PairCode(s,t)=PairCode(P,Q)))))
 Lem lem_label_branches_congruence   # checked library proof
   (∀(l:Class)∀(P:Class)((l=P)⟶(LabelBranches(l)=LabelBranches(P))))
 Lem lem_relation_choice_congruence   # checked library proof
