@@ -11,6 +11,9 @@ The system trees MKTD1/, MKTD2/, MKTD3/ store each top page under its full name
 (MKTD1/MKTD1_outline.html) and publish it under a short name that is a symlink in the
 same directory (MKTD1/outline.html; set_theory_prover/tools/publish_pages.py). Each stored
 page is scanned once; every symlink must point to a stored page next to it.
+
+MKTD1/derivation.html?name=NAME draws the data MKTD1/proofs/NAME.json (js/derivation.js), so a link to it needs that
+file, and its anchors are the places of that derivation.
 """
 from __future__ import annotations
 
@@ -18,11 +21,12 @@ import argparse
 from collections import Counter
 from functools import cache
 from html.parser import HTMLParser
+import json
 import os
 from pathlib import Path
 import re
 import sys
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 SITE_DIR = str(Path(__file__).resolve().parent.parent)
 SKIP_DIRS = {".git", ".claude", "archive", "node_modules", "__pycache__"}
@@ -127,8 +131,7 @@ def outline_errors(path):
         elif system == "MKTD1" and kind in ("Notation", "Judgement"):
             destination = f"symbols/{name}.html"
         elif system == "MKTD1" and kind == "Rul" and not name.startswith("rul_"):
-            # a constructor of the kernel's proof type; that of InCtx has a page name of its own
-            destination = href if href.startswith("proofs/rule_") else "proofs/rule_"
+            destination = f"proofs/rule_P{name}_prf.html"   # a constructor of the pedestal's proof type
         elif system == "MKTD1":
             section = {"thm": "theorems", "lem": "theorems", "axm": "axioms", "def": "definitions",
                        "stm": "statements", "rul": "rules"}[name.partition("_")[0]]
@@ -150,6 +153,18 @@ def outline_errors(path):
         if tag != "a" or label != name or href != destination:
             errors.append((name, f"expected a name link to {destination}"))
     return errors
+
+
+def derivation_anchors(root, url):
+    """The ids of the page that js/derivation.js draws for this link; None if there is no such derivation."""
+    name = parse_qs(url.query).get("name", [""])[0]
+    data = root / "MKTD1/proofs" / f"{name}.json"
+    if not data.is_file():
+        return None
+    derivation = json.loads(data.read_text(encoding="utf-8"))
+    return ({"conclusion"} | {f"step-{n}" for n in range(1, len(derivation["steps"]) + 1)} |
+            {f"ctx-{n}" for n in range(1, len(derivation["contexts"]) + 1)} |
+            {f"f{n}" for n in range(1, len(derivation["formulas"]) + 1)})
 
 
 def iter_html_files(root):
@@ -244,6 +259,15 @@ def run_verification(root=SITE_DIR):
             # #:~:text=... is a browser directive, not an element ID. An ID can
             # precede the directive and still needs checking.
             anchor = unquote(url.fragment.split(":~:", 1)[0])
+            if target.name == "MKTD1_derivation.html":
+                places = derivation_anchors(root, url)
+                if places is None:
+                    errors.append((relative, link, "no data of this derivation"))
+                elif anchor:
+                    checked_anchors += 1
+                    if anchor not in places:
+                        errors.append((relative, link, "missing anchor"))
+                continue
             if anchor and target.suffix.lower() in (".html", ".htm"):
                 checked_anchors += 1
                 if anchor not in parse(target).anchors:

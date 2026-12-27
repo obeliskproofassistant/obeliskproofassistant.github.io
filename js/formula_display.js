@@ -14,6 +14,8 @@ if (window.self !== window.top && window.name === 'portal-outline') {
 // element #proof in place; "Proof." folds it again. Without this script, with a modifier key, from a
 // local file and for a very long proof, (...) is an ordinary link to that page.
 const LONG_PROOF = 500000;  // characters of the page
+const LONG_PROOF_TEXT = 200000;  // characters of a derivation, which has no tags in its data
+const DERIVATION_SCRIPT = new URL('derivation.js', document.currentScript.src).href;
 
 // Prepare a part of the fetched page at url for this page: links keep their targets, ids get a prefix.
 function moveTo(part, page, url, prefix) {
@@ -31,16 +33,30 @@ function moveTo(part, page, url, prefix) {
   for (const element of part.querySelectorAll('[id]')) element.id = prefix + element.id;
 }
 
-async function unfoldProof(link) {
-  const response = await fetch(link.href);
+// The element with the proof that the page at address shows, the page or part of it that holds its tooltips, and the
+// address that its links are relative to. A derivation of MKTD1 is drawn from its data (js/derivation.js).
+async function loadProof(address) {
+  const derivation = await import(DERIVATION_SCRIPT);
+  const name = derivation.derivationName(address);
+  if (name) {
+    const proof = await derivation.fetchDerivation(name, address);
+    if (proof.textContent.length > LONG_PROOF_TEXT) throw new Error('long proof');
+    return [proof, proof, address];
+  }
+  const response = await fetch(address);
   if (!response.ok) throw new Error(response.statusText);
   const text = await response.text();
   if (text.length > LONG_PROOF) throw new Error('long proof');
   const page = new DOMParser().parseFromString(text, 'text/html');
   const proof = page.getElementById('proof');
   if (!proof) throw new Error('no proof on the page');
+  return [proof, page, response.url];
+}
+
+async function unfoldProof(link) {
+  const [proof, page, url] = await loadProof(link.href);
   const row = link.closest('.ol-proof');
-  moveTo(proof, page, response.url, row.parentElement.id + '--');
+  moveTo(proof, page, url, row.parentElement.id + '--');
   proof.removeAttribute('id');
   const body = document.createElement('div');
   body.className = 'ol-proof-body';
