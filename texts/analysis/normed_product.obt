@@ -31,9 +31,16 @@ Schema sum_zero_left (G : AbelianGroup) (H : AbelianGroup) (p : (SumPairs G H)) 
 Schema sum_neg_left (G : AbelianGroup) (H : AbelianGroup) (p : (SumPairs G H)) : (Id (SumPairs G H) (sumAdd G H (sumNeg G H p) p) (sumZero G H)) :=
   (sum_pair_eq G H (sumAdd G H (sumNeg G H p) p) (sumZero G H) (gneg_left G (fst p)) (gneg_left H (snd p))) ;
 
+Schema sum_group_laws (G : AbelianGroup) (H : AbelianGroup)
+    : (GroupLaws (SumPairs G H) (p. q. (sumAdd G H p q)) (sumZero G H) (p. (sumNeg G H p))) :=
+  (group_laws_intro (SumPairs G H) (p. q. (sumAdd G H p q)) (sumZero G H) (p. (sumNeg G H p))
+    (fn (p : (SumPairs G H)) => (fn (q : (SumPairs G H)) => (sum_comm G H p q)))
+    (fn (p : (SumPairs G H)) => (fn (q : (SumPairs G H)) => (fn (r : (SumPairs G H)) => (sum_assoc G H p q r))))
+    (fn (p : (SumPairs G H)) => (sum_zero_left G H p))
+    (fn (p : (SumPairs G H)) => (sum_neg_left G H p))) ;
+
 abbrevTerm sumGroup (G : AbelianGroup) (H : AbelianGroup) : AbelianGroup :=
-  (mkAbelianGroup (SumPairs G H) (p. q. (sumAdd G H p q)) (sumZero G H) (p. (sumNeg G H p))
-    (p. q. (sum_comm G H p q)) (p. q. r. (sum_assoc G H p q r)) (p. (sum_zero_left G H p)) (p. (sum_neg_left G H p))) ;
+  (mkAbelianGroup (SumPairs G H) (p. q. (sumAdd G H p q)) (sumZero G H) (p. (sumNeg G H p)) (sum_group_laws G H)) ;
 
 # ---- the product of two normed spaces ----
 
@@ -96,8 +103,15 @@ abbrevTerm normedProduct (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSp
 
 Schema one_point_eq (x : OnePoint) (y : OnePoint) : (Id OnePoint x y) :=
   (eq_trans OnePoint x (nil False) y (eq_sym OnePoint (nil False) x (one_point x)) (one_point y)) ;
-abbrevTerm zeroGroup (o : OnePoint) : AbelianGroup :=
-  (mkAbelianGroup OnePoint (x. y. o) o (x. o) (x. y. (refl o)) (x. y. z. (refl o)) (x. (one_point_eq o x)) (x. (refl o))) ;
+Schema zero_group_laws (o : OnePoint)
+    : (GroupLaws OnePoint (x. y. o) o (x. o)) :=
+  (group_laws_intro OnePoint (x. y. o) o (x. o)
+    (fn (x : OnePoint) => (fn (y : OnePoint) => (refl o)))
+    (fn (x : OnePoint) => (fn (y : OnePoint) => (fn (z : OnePoint) => (refl o))))
+    (fn (x : OnePoint) => (one_point_eq o x))
+    (fn (x : OnePoint) => (refl o))) ;
+
+abbrevTerm zeroGroup (o : OnePoint) : AbelianGroup := (mkAbelianGroup OnePoint (x. y. o) o (x. o) (zero_group_laws o)) ;
 
 Schema zero_norm_laws (K : OrderedField) (o : OnePoint) : (NormLaws K (zeroGroup o) (c. x. o) (x. (rzero (ring K)))) :=
   (norm_laws_intro K (zeroGroup o) (c. x. o) (x. (rzero (ring K)))

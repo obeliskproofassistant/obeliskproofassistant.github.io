@@ -1,9 +1,34 @@
 # texts/common/classical.obt
-# Excluded middle as a proposition. The rules of MKTD3 in mktd3_types.obt do not give it, so a theorem that needs it has it as a
-# parameter (em : ExcludedMiddle). In the library of MKTD3 it is a theorem, thm_excluded_middle (products_and_maps.mktd3).
+# Principles beyond the core, as propositions. The rules of MKTD3 in mktd3_types.obt give none of them, so a theorem that needs one
+# has it as a parameter: the first one, or the first after the parameters it depends on.
+# - (em : ExcludedMiddle): in the library of MKTD3 it is a theorem, thm_excluded_middle (products_and_maps.mktd3);
+# - (irr : ProofIrrelevance): a postulate of that library, pst_proof_irrelevance;
+# - FunctionExtensionality: a postulate of that library, pst_funext;
+# - (uc : (UniqueChoice A B)) and (cc : (CountableChoice A)), for types A and B.
 use "logic.obt";
 
+# every proposition is true or false
 abbrevFm ExcludedMiddle := (Forall (P : prop) -> (Or P (Not P))) ;
+
+# two proofs of a proposition are equal
+abbrevFm ProofIrrelevance := (Forall (P : prop) -> (Forall (p : P) -> (Forall (q : P) -> (Id P p q)))) ;
+
+# functions with equal values are equal
+abbrevFm FunctionExtensionality :=
+  (Forall (A : (LargeType 0)) -> (Forall (B : (Pi (x : A) -> (LargeType 0))) ->
+    (Forall (f : (Pi (x : A) -> (B x))) -> (Forall (g : (Pi (x : A) -> (B x))) ->
+      (Forall (h : (Forall (x : A) -> (Id (B x) (f x) (g x)))) -> (Id (Pi (x : A) -> (B x)) f g)))))) ;
+
+# if for every x : A there is exactly one y : B with R x y, then a function gives this y
+abbrevFm UniqueChoice (A : type) (B : type) :=
+  (Forall (R : (Pi (x : A) -> (Pi (y : B) -> prop))) ->
+    (Forall (h : (Forall (x : A) -> (Exists (y : B) * (Both ((R x) y) (Forall (z : B) -> (Forall (k : ((R x) z)) -> (Id B z y))))))) ->
+      (Exists (f : (Pi (x : A) -> B)) * (Forall (x : A) -> ((R x) (f x)))))) ;
+
+# if for every n there is an x with R n x, then a function gives such an x for every n
+abbrevFm CountableChoice (A : type) :=
+  (Forall (R : (Pi (n : Nat) -> (Pi (x : A) -> prop))) -> (Forall (h : (Forall (n : Nat) -> (Exists (x : A) * ((R n) x)))) ->
+    (Exists (u : (Pi (n : Nat) -> A)) * (Forall (n : Nat) -> ((R n) (u n)))))) ;
 
 # what cannot be false is true
 Schema by_contradiction (em : ExcludedMiddle) (P : prop) (h(n : (Not P)) : False) : P :=

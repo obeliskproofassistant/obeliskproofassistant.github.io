@@ -1,0 +1,192 @@
+# texts/functional_analysis/operator_norm.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), section 3.2: the operator norm of
+# a bounded operator T : E -> F between two normed spaces (Definition 3.2.1), Lemma 3.2.3, and from Theorem 3.2.6 the laws of the norm and (a).
+#
+# [WHY] The norm of T is a relation, (IsOperatorNorm K E F T n): n is the infimum of the numbers c > 0 with |T x| <= c |x| for all x. An infimum exists
+# if K is complete (operator_norm_exists); the other theorems hold for every ordered field K and every n that is one. So completeness is no premise of them.
+# How this differs from the notes: the scalars are an ordered field, so complex spaces are not covered. Of the three suprema of Lemma 3.2.3 only the one
+# over |x| <= 1 is treated (operator_norm_supremum): the two others are over empty sets if E has no point but 0. Not treated: Theorem 3.2.6 (b).
+use "../analysis/normed_product.obt";
+use "../common/ordered_field_estimates.obt";
+
+# ---- the definition ----
+
+# c > 0 and |T x| <= c |x| for all x
+abbrevFm PositiveBound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (c : (rel (ring K))) := (Both (flt K (rzero (ring K)) c) (BoundedBy K E F T c)) ;
+# b <= c for all these c
+abbrevFm BelowBounds (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (b : (rel (ring K))) := (Forall (c : (rel (ring K))) -> (Forall (h : (PositiveBound K E F T c)) -> (fle K b c))) ;
+# n is the greatest such b
+abbrevFm IsOperatorNorm (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (n : (rel (ring K))) := (Both (BelowBounds K E F T n) (Forall (b : (rel (ring K))) -> (Forall (h : (BelowBounds K E F T b)) -> (fle K b n)))) ;
+
+Schema operator_norm_unique (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (n : (rel (ring K))) (m : (rel (ring K))) (h : (IsOperatorNorm K E F T n)) (k : (IsOperatorNorm K E F T m)) : (Id (rel (ring K)) n m) :=
+  (fle_antisym K n m (((snd k) n) (fst h)) (((snd h) m) (fst k))) ;
+
+# 0 is below the bounds
+Schema zero_below_bounds (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) : (BelowBounds K E F T (rzero (ring K))) := (fn (c : (rel (ring K))) => (fn (h : (PositiveBound K E F T c)) => (fst (fst h)))) ;
+Schema operator_norm_nonneg (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (n : (rel (ring K))) (h : (IsOperatorNorm K E F T n)) : (fle K (rzero (ring K)) n) := (((snd h) (rzero (ring K))) (zero_below_bounds K E F T)) ;
+
+# A bounded operator has a norm if K has suprema: that of the numbers below the bounds.
+Schema operator_norm_exists (C : CompleteOrderedField) (E : (NormedSpace (field C))) (F : (NormedSpace (field C))) (T : (Fun (field C) E F)) (b : (Bounded (field C) E F T))
+    : (Exists (n : (rel (ring (field C)))) * (IsOperatorNorm (field C) E F T n)) :=
+  (exists_elim (s. i.
+    (exists_intro (n. (IsOperatorNorm (field C) E F T n)) s
+      (both (BelowBounds (field C) E F T s) (Forall (b : (rel (ring (field C)))) -> (Forall (h : (BelowBounds (field C) E F T b)) -> (fle (field C) b s)))
+        (fn (c : (rel (ring (field C)))) => (fn (h : (PositiveBound (field C) E F T c)) => (((snd i) c) (fn (b : (rel (ring (field C)))) => (fn (k : (BelowBounds (field C) E F T b)) => ((k c) h))))))
+        (fst i))))
+    ((((completeness C) (fn (b : (rel (ring (field C)))) => (BelowBounds (field C) E F T b)))
+      (exists_intro (b. (BelowBounds (field C) E F T b)) (rzero (ring (field C))) (zero_below_bounds (field C) E F T)))
+      (exists_elim (c. j. (exists_intro (c. (UpperBound (field C) (b. (BelowBounds (field C) E F T b)) c)) c
+        (fn (b : (rel (ring (field C)))) => (fn (k : (BelowBounds (field C) E F T b)) => ((k c) j))))) b))) ;
+
+# ---- Lemma 3.2.3: |T x| <= n |x| ----
+
+# T x = 0 for |x| = 0
+Schema operator_at_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (x : (el (vecs E))) (e : (Id (rel (ring K)) (norm E x) (rzero (ring K)))) : (Id (rel (ring K)) (norm F (T x)) (rzero (ring K))) :=
+  (eq_trans (rel (ring K)) (norm F (T x)) (norm F (gzero (vecs F))) (rzero (ring K))
+    (norm_eq K F (T x) (gzero (vecs F)) (eq_trans (el (vecs F)) (T x) (T (gzero (vecs E))) (gzero (vecs F)) (eq_map (el (vecs E)) (el (vecs F)) (y. (T y)) x (gzero (vecs E)) (norm_definite K E x e)) (linear_zero K E F T l)))
+    (norm_zero K F)) ;
+
+Schema operator_norm_bound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (n : (rel (ring K))) (h : (IsOperatorNorm K E F T n)) : (BoundedBy K E F T n) :=
+  (fn (x : (el (vecs E))) => (or_elim (Id (rel (ring K)) (norm E x) (rzero (ring K))) (flt K (rzero (ring K)) (norm E x)) (fle K (norm F (T x)) (rmul (ring K) n (norm E x)))
+    (e. (fle_eq K (rzero (ring K)) (norm F (T x)) (rmul (ring K) n (norm E x)) (rmul (ring K) n (norm E x)) (eq_sym (rel (ring K)) (norm F (T x)) (rzero (ring K)) (operator_at_zero K E F T l x e)) (refl (rmul (ring K) n (norm E x)))
+      (fmul_nonneg K n (norm E x) (operator_norm_nonneg K E F T n h) (norm_nonneg K E x))))
+    (p. (fle_eq K (rmul (ring K) (fquot K (norm F (T x)) (norm E x)) (norm E x)) (norm F (T x)) (rmul (ring K) n (norm E x)) (rmul (ring K) n (norm E x)) (fquot_mul K (norm F (T x)) (norm E x) p) (refl (rmul (ring K) n (norm E x)))
+      (fmul_le_right K (fquot K (norm F (T x)) (norm E x)) n (norm E x) (norm_nonneg K E x)
+        (((snd h) (fquot K (norm F (T x)) (norm E x))) (fn (c : (rel (ring K))) => (fn (k : (PositiveBound K E F T c)) => (fquot_le K (norm F (T x)) (norm E x) c p ((snd k) x))))))))
+    (fzero_or_pos K (norm E x) (norm_nonneg K E x)))) ;
+
+# ---- the norm is the least number c >= 0 with |T x| <= c |x| ----
+
+Schema below_positive_numbers (K : OrderedField) (b : (rel (ring K))) (h : (Forall (c : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) c)) -> (fle K b c)))) : (fle K b (rzero (ring K))) :=
+  (or_elim (fle K b (rzero (ring K))) (flt K (rzero (ring K)) b) (fle K b (rzero (ring K))) (k. k)
+    (p. (false_elim (fle K b (rzero (ring K))) (flt_not_le K (fmid K (rzero (ring K)) b) b (fmid_below K (rzero (ring K)) b p) ((h (fmid K (rzero (ring K)) b)) (fmid_above K (rzero (ring K)) b p)))))
+    (fle_or_lt K b (rzero (ring K)))) ;
+
+Schema larger_bound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (c : (rel (ring K))) (d : (rel (ring K))) (k : (fle K c d)) (h : (BoundedBy K E F T c)) : (BoundedBy K E F T d) :=
+  (fn (x : (el (vecs E))) => (fle_trans K (norm F (T x)) (rmul (ring K) c (norm E x)) (rmul (ring K) d (norm E x)) (h x) (fmul_le_right K c d (norm E x) (norm_nonneg K E x) k))) ;
+
+# a number below the bounds c > 0 is below a bound c >= 0
+Schema below_bound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (b : (rel (ring K))) (h : (BelowBounds K E F T b)) (c : (rel (ring K))) (p : (fle K (rzero (ring K)) c)) (k : (BoundedBy K E F T c)) : (fle K b c) :=
+  (or_elim (Id (rel (ring K)) c (rzero (ring K))) (flt K (rzero (ring K)) c) (fle K b c)
+    (e. (fle_eq K b b (rzero (ring K)) c (refl b) (eq_sym (rel (ring K)) c (rzero (ring K)) e) (below_positive_numbers K b (fn (d : (rel (ring K))) => (fn (q : (flt K (rzero (ring K)) d)) =>
+      ((h d) (both (flt K (rzero (ring K)) d) (BoundedBy K E F T d) q (larger_bound K E F T c d (fle_eq K (rzero (ring K)) c d d (eq_sym (rel (ring K)) c (rzero (ring K)) e) (refl d) (fst q)) k))))))))
+    (q. ((h c) (both (flt K (rzero (ring K)) c) (BoundedBy K E F T c) q k)))
+    (fzero_or_pos K c p)) ;
+
+Schema operator_norm_least (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (n : (rel (ring K))) (h : (IsOperatorNorm K E F T n)) (c : (rel (ring K))) (p : (fle K (rzero (ring K)) c)) (k : (BoundedBy K E F T c)) : (fle K n c) := (below_bound K E F T n (fst h) c p k) ;
+
+Schema operator_norm_intro (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (n : (rel (ring K))) (p : (fle K (rzero (ring K)) n)) (k : (BoundedBy K E F T n)) (h : (BelowBounds K E F T n)) : (IsOperatorNorm K E F T n) :=
+  (both (BelowBounds K E F T n) (Forall (b : (rel (ring K))) -> (Forall (h : (BelowBounds K E F T b)) -> (fle K b n))) h
+    (fn (b : (rel (ring K))) => (fn (j : (BelowBounds K E F T b)) => (below_bound K E F T b j n p k)))) ;
+
+# ---- Lemma 3.2.3: the norm is the supremum of the |T x| for |x| <= 1 ----
+
+abbrevFm InUnitImage (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (r : (rel (ring K))) := (Exists (x : (el (vecs E))) * (Both (fle K (norm E x) (rone (ring K))) (Id (rel (ring K)) r (norm F (T x))))) ;
+Schema in_unit_image (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (x : (el (vecs E))) (h : (fle K (norm E x) (rone (ring K)))) : (InUnitImage K E F T (norm F (T x))) :=
+  (exists_intro (x'. (Both (fle K (norm E x') (rone (ring K))) (Id (rel (ring K)) (norm F (T x)) (norm F (T x'))))) x (both (fle K (norm E x) (rone (ring K))) (Id (rel (ring K)) (norm F (T x)) (norm F (T x))) h (refl (norm F (T x))))) ;
+
+# |c x| = c |x| for c >= 0
+Schema norm_scaled_nonneg (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (x : (el (vecs E))) (p : (fle K (rzero (ring K)) c)) : (Id (rel (ring K)) (norm E (scaled E c x)) (rmul (ring K) c (norm E x))) :=
+  (eq_trans (rel (ring K)) (norm E (scaled E c x)) (rmul (ring K) (fabs K c) (norm E x)) (rmul (ring K) c (norm E x)) (norm_scaled K E c x) (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm E x))) (fabs K c) c (fabs_of_nonneg K c p))) ;
+
+# |T(x/|x|)| = |T x|/|x|
+Schema operator_on_unit (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (x : (el (vecs E))) (p : (flt K (rzero (ring K)) (norm E x))) : (Id (rel (ring K)) (norm F (T (scaled E (finv K (norm E x)) x))) (rmul (ring K) (finv K (norm E x)) (norm F (T x)))) :=
+  (eq_trans (rel (ring K)) (norm F (T (scaled E (finv K (norm E x)) x))) (norm F (scaled F (finv K (norm E x)) (T x))) (rmul (ring K) (finv K (norm E x)) (norm F (T x)))
+    (norm_eq K F (T (scaled E (finv K (norm E x)) x)) (scaled F (finv K (norm E x)) (T x)) (((snd l) (finv K (norm E x))) x)) (norm_scaled_nonneg K F (finv K (norm E x)) (T x) (fst (finv_pos K (norm E x) p)))) ;
+
+Schema unit_bound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (b : (rel (ring K))) (h : (UpperBound K (r. (InUnitImage K E F T r)) b)) : (BoundedBy K E F T b) :=
+  (fn (x : (el (vecs E))) => (or_elim (Id (rel (ring K)) (norm E x) (rzero (ring K))) (flt K (rzero (ring K)) (norm E x)) (fle K (norm F (T x)) (rmul (ring K) b (norm E x)))
+    (e. (fle_eq K (rzero (ring K)) (norm F (T x)) (rzero (ring K)) (rmul (ring K) b (norm E x)) (eq_sym (rel (ring K)) (norm F (T x)) (rzero (ring K)) (operator_at_zero K E F T l x e))
+      (eq_trans (rel (ring K)) (rzero (ring K)) (rmul (ring K) b (rzero (ring K))) (rmul (ring K) b (norm E x)) (eq_sym (rel (ring K)) (rmul (ring K) b (rzero (ring K))) (rzero (ring K)) (ring_mul_zero (ring K) b)) (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) b t)) (rzero (ring K)) (norm E x) (eq_sym (rel (ring K)) (norm E x) (rzero (ring K)) e))) (fle_refl K (rzero (ring K)))))
+    (p. (fle_eq K (rmul (ring K) (fquot K (norm F (T x)) (norm E x)) (norm E x)) (norm F (T x)) (rmul (ring K) b (norm E x)) (rmul (ring K) b (norm E x)) (fquot_mul K (norm F (T x)) (norm E x) p) (refl (rmul (ring K) b (norm E x)))
+      (fmul_le_right K (fquot K (norm F (T x)) (norm E x)) b (norm E x) (norm_nonneg K E x)
+        (fle_eq K (norm F (T (scaled E (finv K (norm E x)) x))) (fquot K (norm F (T x)) (norm E x)) b b
+          (eq_trans (rel (ring K)) (norm F (T (scaled E (finv K (norm E x)) x))) (rmul (ring K) (finv K (norm E x)) (norm F (T x))) (fquot K (norm F (T x)) (norm E x)) (operator_on_unit K E F T l x p) (rmul_comm (ring K) (finv K (norm E x)) (norm F (T x)))) (refl b)
+          ((h (norm F (T (scaled E (finv K (norm E x)) x)))) (in_unit_image K E F T (scaled E (finv K (norm E x)) x)
+            (fle_of_eq K (norm E (scaled E (finv K (norm E x)) x)) (rone (ring K)) (eq_trans (rel (ring K)) (norm E (scaled E (finv K (norm E x)) x)) (rmul (ring K) (finv K (norm E x)) (norm E x)) (rone (ring K)) (norm_scaled_nonneg K E (finv K (norm E x)) x (fst (finv_pos K (norm E x) p))) (finv_left K (norm E x) (fpos_ne_zero K (norm E x) p))))))))))
+    (fzero_or_pos K (norm E x) (norm_nonneg K E x)))) ;
+
+Schema operator_norm_supremum (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (n : (rel (ring K))) (h : (IsOperatorNorm K E F T n)) : (IsSupremum K (r. (InUnitImage K E F T r)) n) :=
+  (both (UpperBound K (r. (InUnitImage K E F T r)) n) (Forall (b : (rel (ring K))) -> (Forall (k : (UpperBound K (r. (InUnitImage K E F T r)) b)) -> (fle K n b)))
+    (fn (r : (rel (ring K))) => (fn (i : (InUnitImage K E F T r)) => (exists_elim (x. j.
+      (fle_eq K (norm F (T x)) r (rmul (ring K) n (rone (ring K))) n (eq_sym (rel (ring K)) r (norm F (T x)) (snd j)) (ring_one_right (ring K) n)
+        (fle_trans K (norm F (T x)) (rmul (ring K) n (norm E x)) (rmul (ring K) n (rone (ring K))) ((operator_norm_bound K E F T l n h) x) (fmul_le K (norm E x) (rone (ring K)) n (operator_norm_nonneg K E F T n h) (fst j))))) i)))
+    (fn (b : (rel (ring K))) => (fn (k : (UpperBound K (r. (InUnitImage K E F T r)) b)) => (operator_norm_least K E F T n h b
+      (fle_trans K (rzero (ring K)) (norm F (T (gzero (vecs E)))) b (norm_nonneg K F (T (gzero (vecs E))))
+        ((k (norm F (T (gzero (vecs E))))) (in_unit_image K E F T (gzero (vecs E)) (fle_eq K (rzero (ring K)) (norm E (gzero (vecs E))) (rone (ring K)) (rone (ring K)) (eq_sym (rel (ring K)) (norm E (gzero (vecs E))) (rzero (ring K)) (norm_zero K E)) (refl (rone (ring K))) (fst (fzero_lt_one K))))))
+      (unit_bound K E F T l b k))))) ;
+
+# ---- Theorem 3.2.6: the laws of a norm ----
+
+# |T| = 0 only for T = 0
+Schema operator_norm_definite (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (h : (IsOperatorNorm K E F T (rzero (ring K)))) (x : (el (vecs E))) : (Id (el (vecs F)) (T x) (gzero (vecs F))) :=
+  (norm_definite K F (T x) (fle_antisym K (norm F (T x)) (rzero (ring K))
+    (fle_eq K (norm F (T x)) (norm F (T x)) (rmul (ring K) (rzero (ring K)) (norm E x)) (rzero (ring K)) (refl (norm F (T x))) (ring_zero_mul (ring K) (norm E x)) ((operator_norm_bound K E F T l (rzero (ring K)) h) x)) (norm_nonneg K F (T x)))) ;
+
+# T + S and a T
+abbrevTerm operatorSum (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (S : (Fun K E F)) : (Fun K E F) := (fn (x : (el (vecs E))) => (gadd (vecs F) (T x) (S x))) ;
+abbrevTerm operatorMultiple (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (a : (rel (ring K))) (T : (Fun K E F)) : (Fun K E F) := (fn (x : (el (vecs E))) => (scaled F a (T x))) ;
+
+Schema sum_bound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (S : (Fun K E F)) (n : (rel (ring K))) (m : (rel (ring K))) (h : (BoundedBy K E F T n)) (k : (BoundedBy K E F S m)) : (BoundedBy K E F (operatorSum K E F T S) (radd (ring K) n m)) :=
+  (fn (x : (el (vecs E))) => (fle_trans K (norm F (gadd (vecs F) (T x) (S x))) (radd (ring K) (norm F (T x)) (norm F (S x))) (rmul (ring K) (radd (ring K) n m) (norm E x)) (norm_triangle K F (T x) (S x))
+    (fle_eq K (radd (ring K) (norm F (T x)) (norm F (S x))) (radd (ring K) (norm F (T x)) (norm F (S x))) (radd (ring K) (rmul (ring K) n (norm E x)) (rmul (ring K) m (norm E x))) (rmul (ring K) (radd (ring K) n m) (norm E x)) (refl (radd (ring K) (norm F (T x)) (norm F (S x))))
+      (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) n m) (norm E x)) (radd (ring K) (rmul (ring K) n (norm E x)) (rmul (ring K) m (norm E x))) (ring_distrib_right (ring K) n m (norm E x)))
+      (fle_add_both K (norm F (T x)) (rmul (ring K) n (norm E x)) (norm F (S x)) (rmul (ring K) m (norm E x)) (h x) (k x))))) ;
+
+# |T + S| <= |T| + |S|
+Schema operator_norm_triangle (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (S : (Fun K E F)) (lT : (IsLinear K E F T)) (lS : (IsLinear K E F S)) (n : (rel (ring K))) (m : (rel (ring K))) (s : (rel (ring K)))
+    (h : (IsOperatorNorm K E F T n)) (k : (IsOperatorNorm K E F S m)) (j : (IsOperatorNorm K E F (operatorSum K E F T S) s)) : (fle K s (radd (ring K) n m)) :=
+  (operator_norm_least K E F (operatorSum K E F T S) s j (radd (ring K) n m) (fadd_nonneg K n m (operator_norm_nonneg K E F T n h) (operator_norm_nonneg K E F S m k))
+    (sum_bound K E F T S n m (operator_norm_bound K E F T lT n h) (operator_norm_bound K E F S lS m k))) ;
+
+# |a T x| = |a| |T x|
+Schema multiple_bound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (a : (rel (ring K))) (T : (Fun K E F)) (n : (rel (ring K))) (h : (BoundedBy K E F T n)) : (BoundedBy K E F (operatorMultiple K E F a T) (rmul (ring K) (fabs K a) n)) :=
+  (fn (x : (el (vecs E))) => (fle_eq K (rmul (ring K) (fabs K a) (norm F (T x))) (norm F (scaled F a (T x))) (rmul (ring K) (fabs K a) (rmul (ring K) n (norm E x))) (rmul (ring K) (rmul (ring K) (fabs K a) n) (norm E x))
+    (eq_sym (rel (ring K)) (norm F (scaled F a (T x))) (rmul (ring K) (fabs K a) (norm F (T x))) (norm_scaled K F a (T x))) (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) (fabs K a) n) (norm E x)) (rmul (ring K) (fabs K a) (rmul (ring K) n (norm E x))) (rmul_assoc (ring K) (fabs K a) n (norm E x)))
+    (fmul_le K (norm F (T x)) (rmul (ring K) n (norm E x)) (fabs K a) (fabs_nonneg K a) (h x)))) ;
+
+# a bound c of a T gives the bound c/|a| of T, for a /= 0
+Schema bound_of_multiple (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (a : (rel (ring K))) (T : (Fun K E F)) (c : (rel (ring K))) (p : (flt K (rzero (ring K)) (fabs K a))) (h : (BoundedBy K E F (operatorMultiple K E F a T) c)) : (BoundedBy K E F T (fquot K c (fabs K a))) :=
+  (fn (x : (el (vecs E))) => (fle_eq K (fquot K (rmul (ring K) (fabs K a) (norm F (T x))) (fabs K a)) (norm F (T x)) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) c (norm E x))) (rmul (ring K) (fquot K c (fabs K a)) (norm E x))
+    (eq_trans (rel (ring K)) (fquot K (rmul (ring K) (fabs K a) (norm F (T x))) (fabs K a)) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) (fabs K a) (norm F (T x)))) (norm F (T x))
+      (rmul_comm (ring K) (rmul (ring K) (fabs K a) (norm F (T x))) (finv K (fabs K a)))
+      (eq_trans (rel (ring K)) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) (fabs K a) (norm F (T x)))) (rmul (ring K) (rmul (ring K) (finv K (fabs K a)) (fabs K a)) (norm F (T x))) (norm F (T x))
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K (fabs K a)) (fabs K a)) (norm F (T x))) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) (fabs K a) (norm F (T x)))) (rmul_assoc (ring K) (finv K (fabs K a)) (fabs K a) (norm F (T x))))
+      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K (fabs K a)) (fabs K a)) (norm F (T x))) (rmul (ring K) (rone (ring K)) (norm F (T x))) (norm F (T x))
+      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm F (T x)))) (rmul (ring K) (finv K (fabs K a)) (fabs K a)) (rone (ring K)) (finv_left K (fabs K a) (fpos_ne_zero K (fabs K a) p)))
+      (rone_left (ring K) (norm F (T x))))))
+    (eq_trans (rel (ring K)) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) c (norm E x))) (rmul (ring K) (rmul (ring K) (finv K (fabs K a)) c) (norm E x)) (rmul (ring K) (fquot K c (fabs K a)) (norm E x))
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K (fabs K a)) c) (norm E x)) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) c (norm E x))) (rmul_assoc (ring K) (finv K (fabs K a)) c (norm E x)))
+      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm E x))) (rmul (ring K) (finv K (fabs K a)) c) (fquot K c (fabs K a)) (rmul_comm (ring K) (finv K (fabs K a)) c)))
+    (fle_eq K (rmul (ring K) (finv K (fabs K a)) (norm F (scaled F a (T x)))) (fquot K (rmul (ring K) (fabs K a) (norm F (T x))) (fabs K a)) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) c (norm E x))) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) c (norm E x)))
+      (eq_trans (rel (ring K)) (rmul (ring K) (finv K (fabs K a)) (norm F (scaled F a (T x)))) (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) (fabs K a) (norm F (T x)))) (fquot K (rmul (ring K) (fabs K a) (norm F (T x))) (fabs K a))
+      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) (finv K (fabs K a)) t)) (norm F (scaled F a (T x))) (rmul (ring K) (fabs K a) (norm F (T x))) (norm_scaled K F a (T x)))
+      (rmul_comm (ring K) (finv K (fabs K a)) (rmul (ring K) (fabs K a) (norm F (T x)))))
+      (refl (rmul (ring K) (finv K (fabs K a)) (rmul (ring K) c (norm E x))))
+      (fmul_le K (norm F (scaled F a (T x))) (rmul (ring K) c (norm E x)) (finv K (fabs K a)) (fst (finv_pos K (fabs K a) p)) (h x))))) ;
+
+# |a T| = |a| |T|
+Schema operator_norm_multiple (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (a : (rel (ring K))) (T : (Fun K E F)) (l : (IsLinear K E F T)) (n : (rel (ring K))) (h : (IsOperatorNorm K E F T n)) : (IsOperatorNorm K E F (operatorMultiple K E F a T) (rmul (ring K) (fabs K a) n)) :=
+  (operator_norm_intro K E F (operatorMultiple K E F a T) (rmul (ring K) (fabs K a) n) (fmul_nonneg K (fabs K a) n (fabs_nonneg K a) (operator_norm_nonneg K E F T n h))
+    (multiple_bound K E F a T n (operator_norm_bound K E F T l n h))
+    (fn (c : (rel (ring K))) => (fn (k : (PositiveBound K E F (operatorMultiple K E F a T) c)) => (or_elim (Id (rel (ring K)) (fabs K a) (rzero (ring K))) (flt K (rzero (ring K)) (fabs K a)) (fle K (rmul (ring K) (fabs K a) n) c)
+      (e. (fle_eq K (rzero (ring K)) (rmul (ring K) (fabs K a) n) c c (eq_trans (rel (ring K)) (rzero (ring K)) (rmul (ring K) (rzero (ring K)) n) (rmul (ring K) (fabs K a) n) (eq_sym (rel (ring K)) (rmul (ring K) (rzero (ring K)) n) (rzero (ring K)) (ring_zero_mul (ring K) n)) (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t n)) (rzero (ring K)) (fabs K a) (eq_sym (rel (ring K)) (fabs K a) (rzero (ring K)) e))) (refl c) (fst (fst k))))
+      (p. (fle_eq K (rmul (ring K) n (fabs K a)) (rmul (ring K) (fabs K a) n) (rmul (ring K) (fquot K c (fabs K a)) (fabs K a)) c (rmul_comm (ring K) n (fabs K a)) (fquot_mul K c (fabs K a) p)
+        (fmul_le_right K n (fquot K c (fabs K a)) (fabs K a) (fabs_nonneg K a)
+          (operator_norm_least K E F T n h (fquot K c (fabs K a)) (fquot_nonneg K c (fabs K a) p (fst (fst k))) (bound_of_multiple K E F a T c p (snd k))))))
+      (fzero_or_pos K (fabs K a) (fabs_nonneg K a)))))) ;
+
+# ---- Theorem 3.2.6 (a): |S T| <= |S| |T| ----
+
+abbrevTerm operatorProduct (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (S : (Fun K F G)) (T : (Fun K E F)) : (Fun K E G) := (fn (x : (el (vecs E))) => (S (T x))) ;
+Schema product_bound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (S : (Fun K F G)) (T : (Fun K E F)) (m : (rel (ring K))) (n : (rel (ring K))) (p : (fle K (rzero (ring K)) m)) (h : (BoundedBy K F G S m)) (k : (BoundedBy K E F T n))
+    : (BoundedBy K E G (operatorProduct K E F G S T) (rmul (ring K) m n)) :=
+  (fn (x : (el (vecs E))) => (fle_trans K (norm G (S (T x))) (rmul (ring K) m (norm F (T x))) (rmul (ring K) (rmul (ring K) m n) (norm E x)) (h (T x))
+    (fle_eq K (rmul (ring K) m (norm F (T x))) (rmul (ring K) m (norm F (T x))) (rmul (ring K) m (rmul (ring K) n (norm E x))) (rmul (ring K) (rmul (ring K) m n) (norm E x)) (refl (rmul (ring K) m (norm F (T x)))) (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) m n) (norm E x)) (rmul (ring K) m (rmul (ring K) n (norm E x))) (rmul_assoc (ring K) m n (norm E x)))
+      (fmul_le K (norm F (T x)) (rmul (ring K) n (norm E x)) m p (k x))))) ;
+
+abbrevFm IsProductNorm (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (S : (Fun K F G)) (T : (Fun K E F)) (q : (rel (ring K))) := (IsOperatorNorm K E G (operatorProduct K E F G S T) q) ;
+Schema operator_norm_product (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (S : (Fun K F G)) (T : (Fun K E F)) (lS : (IsLinear K F G S)) (lT : (IsLinear K E F T)) (m : (rel (ring K))) (n : (rel (ring K))) (q : (rel (ring K)))
+    (h : (IsOperatorNorm K F G S m)) (k : (IsOperatorNorm K E F T n)) (j : (IsProductNorm K E F G S T q)) : (fle K q (rmul (ring K) m n)) :=
+  (operator_norm_least K E G (operatorProduct K E F G S T) q j (rmul (ring K) m n) (fmul_nonneg K m n (operator_norm_nonneg K F G S m h) (operator_norm_nonneg K E F T n k))
+    (product_bound K E F G S T m n (operator_norm_nonneg K F G S m h) (operator_norm_bound K F G S lS m h) (operator_norm_bound K E F T lT n k))) ;

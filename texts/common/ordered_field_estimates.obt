@@ -1,5 +1,5 @@
 # texts/common/ordered_field_estimates.obt
-# Strict inequalities, midpoints and quotients in an ordered field, for proofs that estimate.
+# Inequalities, differences, midpoints, products and quotients in an ordered field, for proofs that estimate.
 use "complete_ordered_field.obt";
 
 abbrevTerm fquot (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) x (finv K y)) ;
@@ -106,3 +106,104 @@ Schema fquot_lt_one (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K)))
       (rmul_comm (ring K) (finv K y) x)
       (finv_left K y (fpos_ne_zero K y h))
       (fmul_lt_left K x y (finv K y) (finv_pos K y h) k)) ;
+
+# ---- sums and differences ----
+
+# 0 < d gives x - d < x and x < x + d
+Schema fbelow (K : OrderedField) (x : (rel (ring K))) (d : (rel (ring K))) (h : (flt K (rzero (ring K)) d)) : (flt K (rsub (ring K) x d) x) :=
+  (flt_eq K (radd (ring K) (rzero (ring K)) (rsub (ring K) x d)) (rsub (ring K) x d) (radd (ring K) d (rsub (ring K) x d)) x (gzero_left (additive (ring K)) (rsub (ring K) x d)) (group_add_sub (additive (ring K)) d x)
+    (flt_add K (rzero (ring K)) d (rsub (ring K) x d) h)) ;
+
+Schema fabove (K : OrderedField) (x : (rel (ring K))) (d : (rel (ring K))) (h : (flt K (rzero (ring K)) d)) : (flt K x (radd (ring K) x d)) :=
+  (flt_eq K (radd (ring K) (rzero (ring K)) x) x (radd (ring K) d x) (radd (ring K) x d) (gzero_left (additive (ring K)) x) (gcomm (additive (ring K)) d x) (flt_add K (rzero (ring K)) d x h)) ;
+
+# a < x and b < x give a c < x that is at least a and b; and the same above x
+abbrevFm LargerBelow (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (x : (rel (ring K))) := (Exists (c : (rel (ring K))) * (Both (flt K c x) (Both (fle K a c) (fle K b c)))) ;
+
+abbrevFm SmallerAbove (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (x : (rel (ring K))) := (Exists (c : (rel (ring K))) * (Both (flt K x c) (Both (fle K c a) (fle K c b)))) ;
+
+Schema larger_below (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (x : (rel (ring K))) (h : (flt K a x)) (k : (flt K b x)) : (LargerBelow K a b x) :=
+  (or_elim (fle K a b) (fle K b a) (LargerBelow K a b x)
+    (l. (exists_intro (c. (Both (flt K c x) (Both (fle K a c) (fle K b c)))) b (both (flt K b x) (Both (fle K a b) (fle K b b)) k (both (fle K a b) (fle K b b) l (fle_refl K b)))))
+    (l. (exists_intro (c. (Both (flt K c x) (Both (fle K a c) (fle K b c)))) a (both (flt K a x) (Both (fle K a a) (fle K b a)) h (both (fle K a a) (fle K b a) (fle_refl K a) l))))
+    (fle_total K a b)) ;
+
+Schema smaller_above (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (x : (rel (ring K))) (h : (flt K x a)) (k : (flt K x b)) : (SmallerAbove K a b x) :=
+  (or_elim (fle K a b) (fle K b a) (SmallerAbove K a b x)
+    (l. (exists_intro (c. (Both (flt K x c) (Both (fle K c a) (fle K c b)))) a (both (flt K x a) (Both (fle K a a) (fle K a b)) h (both (fle K a a) (fle K a b) (fle_refl K a) l))))
+    (l. (exists_intro (c. (Both (flt K x c) (Both (fle K c a) (fle K c b)))) b (both (flt K x b) (Both (fle K b a) (fle K b b)) k (both (fle K b a) (fle K b b) l (fle_refl K b)))))
+    (fle_total K a b)) ;
+
+# half of a positive number is positive
+Schema fhalf_of_pos (K : OrderedField) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (flt K (rzero (ring K)) (rmul (ring K) (fhalf K) e)) := (fmul_pos K (fhalf K) e (fhalf_pos K) h) ;
+
+Schema fabs_lt (K : OrderedField) (u : (rel (ring K))) (e : (rel (ring K))) (h : (flt K u e)) (k : (flt K (rneg (ring K) u) e)) : (flt K (fabs K u) e) :=
+  (or_elim (fle K (rzero (ring K)) u) (fle K u (rzero (ring K))) (flt K (fabs K u) e)
+    (l. (flt_eq K u (fabs K u) e e (eq_sym (rel (ring K)) (fabs K u) u (fabs_of_nonneg K u l)) (refl e) h))
+    (l. (flt_eq K (rneg (ring K) u) (fabs K u) e e (eq_sym (rel (ring K)) (fabs K u) (rneg (ring K) u) (fabs_of_nonpos K u l)) (refl e) k))
+    (fle_total K (rzero (ring K)) u)) ;
+
+# x - y < e gives x - e < y; y - x < e gives y < x + e; and conversely
+Schema flt_sub_swap (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rsub (ring K) x y) e)) : (flt K (rsub (ring K) x e) y) :=
+  (flt_eq K (radd (ring K) (rsub (ring K) x y) (rsub (ring K) y e)) (rsub (ring K) x e) (radd (ring K) e (rsub (ring K) y e)) y (group_sub_split (additive (ring K)) x y e) (group_add_sub (additive (ring K)) e y)
+    (flt_add K (rsub (ring K) x y) e (rsub (ring K) y e) h)) ;
+
+Schema flt_add_of_sub (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rsub (ring K) y x) e)) : (flt K y (radd (ring K) x e)) :=
+  (flt_eq K (radd (ring K) (rsub (ring K) y x) x) y (radd (ring K) e x) (radd (ring K) x e) (ring_sub_add (ring K) y x) (gcomm (additive (ring K)) e x) (flt_add K (rsub (ring K) y x) e x h)) ;
+
+Schema flt_sub_of_add (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (e : (rel (ring K))) (h : (flt K y (radd (ring K) x e))) : (flt K (rsub (ring K) y x) e) :=
+  (flt_eq K (rsub (ring K) y x) (rsub (ring K) y x) (rsub (ring K) (radd (ring K) x e) x) e (refl (rsub (ring K) y x))
+    (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) x e) x) (radd (ring K) x (rsub (ring K) e x)) e (gassoc (additive (ring K)) x e (rneg (ring K) x)) (group_add_sub (additive (ring K)) x e))
+    (flt_add K y (radd (ring K) x e) (rneg (ring K) x) h)) ;
+
+Schema fle_sub_swap (K : OrderedField) (x : (rel (ring K))) (a : (rel (ring K))) (e : (rel (ring K))) (h : (fle K e (rsub (ring K) x a))) : (fle K a (rsub (ring K) x e)) :=
+  (fle_eq K (radd (ring K) e (rsub (ring K) a e)) a (radd (ring K) (rsub (ring K) x a) (rsub (ring K) a e)) (rsub (ring K) x e) (group_add_sub (additive (ring K)) e a) (group_sub_split (additive (ring K)) x a e)
+    (fle_add K e (rsub (ring K) x a) (rsub (ring K) a e) h)) ;
+
+Schema fle_add_of_sub (K : OrderedField) (x : (rel (ring K))) (b : (rel (ring K))) (e : (rel (ring K))) (h : (fle K e (rsub (ring K) b x))) : (fle K (radd (ring K) x e) b) :=
+  (fle_eq K (radd (ring K) e x) (radd (ring K) x e) (radd (ring K) (rsub (ring K) b x) x) b (gcomm (additive (ring K)) e x) (ring_sub_add (ring K) b x) (fle_add K e (rsub (ring K) b x) x h)) ;
+
+Schema flt_add_both (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K))) (h : (flt K a b)) (k : (flt K c d)) : (flt K (radd (ring K) a c) (radd (ring K) b d)) :=
+  (fle_lt_trans K (radd (ring K) a c) (radd (ring K) b c) (radd (ring K) b d) (fst (flt_add K a b c h))
+    (flt_eq K (radd (ring K) c b) (radd (ring K) b c) (radd (ring K) d b) (radd (ring K) b d) (gcomm (additive (ring K)) c b) (gcomm (additive (ring K)) d b) (flt_add K c d b k))) ;
+
+# ---- products and quotients ----
+
+# x < e/c gives c x < e
+Schema fmul_lt_of_quotient (K : OrderedField) (c : (rel (ring K))) (x : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) c)) (k : (flt K x (rmul (ring K) (finv K c) e))) : (flt K (rmul (ring K) c x) e) :=
+  (flt_eq K (rmul (ring K) c x) (rmul (ring K) c x) (rmul (ring K) c (rmul (ring K) (finv K c) e)) e (refl (rmul (ring K) c x))
+    (eq_trans (rel (ring K)) (rmul (ring K) c (rmul (ring K) (finv K c) e)) (rmul (ring K) (rmul (ring K) c (finv K c)) e) e
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) c (finv K c)) e) (rmul (ring K) c (rmul (ring K) (finv K c) e)) (rmul_assoc (ring K) c (finv K c) e))
+      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) c (finv K c)) e) (rmul (ring K) (rone (ring K)) e) e
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u e)) (rmul (ring K) c (finv K c)) (rone (ring K)) (finv_right K c (fpos_ne_zero K c h)))
+      (rone_left (ring K) e)))
+    (fmul_lt_left K x (rmul (ring K) (finv K c) e) c h k)) ;
+
+Schema fquotient_pos (K : OrderedField) (c : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) c)) (k : (flt K (rzero (ring K)) e)) : (flt K (rzero (ring K)) (rmul (ring K) (finv K c) e)) :=
+  (fmul_pos K (finv K c) e (finv_pos K c h) k) ;
+
+# u v - x y = u (v - y) + y (u - x)
+Schema product_difference (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (u : (rel (ring K))) (v : (rel (ring K)))
+    : (Id (rel (ring K)) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) x y)) (radd (ring K) (rmul (ring K) u (rsub (ring K) v y)) (rmul (ring K) y (rsub (ring K) u x)))) :=
+  (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) x y)) (radd (ring K) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) u y)) (rsub (ring K) (rmul (ring K) u y) (rmul (ring K) x y))) (radd (ring K) (rmul (ring K) u (rsub (ring K) v y)) (rmul (ring K) y (rsub (ring K) u x)))
+      (eq_sym (rel (ring K)) (radd (ring K) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) u y)) (rsub (ring K) (rmul (ring K) u y) (rmul (ring K) x y))) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) x y)) (group_sub_split (additive (ring K)) (rmul (ring K) u v) (rmul (ring K) u y) (rmul (ring K) x y)))
+      (group_add_eq (additive (ring K)) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) u y)) (rmul (ring K) u (rsub (ring K) v y)) (rsub (ring K) (rmul (ring K) u y) (rmul (ring K) x y)) (rmul (ring K) y (rsub (ring K) u x))
+        (eq_sym (rel (ring K)) (rmul (ring K) u (rsub (ring K) v y)) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) u y)) (ring_mul_sub (ring K) u v y))
+        (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) u y) (rmul (ring K) x y)) (rsub (ring K) (rmul (ring K) y u) (rmul (ring K) y x)) (rmul (ring K) y (rsub (ring K) u x))
+          (group_add_eq (additive (ring K)) (rmul (ring K) u y) (rmul (ring K) y u) (rneg (ring K) (rmul (ring K) x y)) (rneg (ring K) (rmul (ring K) y x)) (rmul_comm (ring K) u y)
+            (group_neg_eq (additive (ring K)) (rmul (ring K) x y) (rmul (ring K) y x) (rmul_comm (ring K) x y)))
+          (eq_sym (rel (ring K)) (rmul (ring K) y (rsub (ring K) u x)) (rsub (ring K) (rmul (ring K) y u) (rmul (ring K) y x)) (ring_mul_sub (ring K) y u x))))) ;
+
+# ---- elements that are not 0 ----
+
+abbrevFm Nonzero (K : OrderedField) (r : (rel (ring K))) := (Not (Id (rel (ring K)) r (rzero (ring K)))) ;
+
+Schema fabs_pos (K : OrderedField) (a : (rel (ring K))) (n : (Nonzero K a)) : (flt K (rzero (ring K)) (fabs K a)) :=
+  (fpos_of_nonneg K (fabs K a) (fabs_nonneg K a) (fn (e : (Id (rel (ring K)) (fabs K a) (rzero (ring K)))) => (n (fabs_definite K a e)))) ;
+
+Schema fneg_ne_zero (K : OrderedField) (d : (rel (ring K))) (n : (Nonzero K d)) : (Nonzero K (rneg (ring K) d)) :=
+  (fn (e : (Id (rel (ring K)) (rneg (ring K) d) (rzero (ring K)))) => (n (eq_trans (rel (ring K)) d (rneg (ring K) (rneg (ring K) d)) (rzero (ring K))
+      (eq_sym (rel (ring K)) (rneg (ring K) (rneg (ring K) d)) d (group_neg_neg (additive (ring K)) d))
+      (eq_trans (rel (ring K)) (rneg (ring K) (rneg (ring K) d)) (rneg (ring K) (rzero (ring K))) (rzero (ring K))
+      (group_neg_eq (additive (ring K)) (rneg (ring K) d) (rzero (ring K)) e)
+      (ring_neg_zero (ring K)))))) ;

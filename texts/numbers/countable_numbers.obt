@@ -1,0 +1,58 @@
+# texts/numbers/countable_numbers.obt
+# The integers and the rational numbers are countable, and so are the lists of natural numbers.
+# [WHY] A rational number is an integer and a list of natural numbers (rational_codes.obt). The lists of length k are numbered by recursion on
+# k: the number of a list with the head a and the rest t is one of the pair of a and the number of t. Then k and this number belong to one list.
+use "rational_codes.obt";
+use "../topology/countable_basis.obt";
+
+Schema countable_subset (X : (LargeType 0)) (S : (Sets X)) (S' : (Sets X)) (k : (Within X S S')) (c : (Countable X S')) : (Countable X S) :=
+  (exists_elim (e. num. (countable X S e (n. x. y. h. h'. (((((((fst num) n) x) y) h) h'))) (x. s. (((snd num) x) ((k x) s))))) c) ;
+
+Thm countable_naturals : (Countable Nat (wholeSet Nat)) := (countable_injection Nat (wholeSet Nat) (n. n) (x. y. e. e)) ;
+
+# a set whose elements are all among the values f(i, n) for natural numbers i and n
+abbrevFm IsValueAt (X : (LargeType 0)) (f(i : Nat) (n : Nat) : X) (x : X) := (Exists (i : Nat) * (Exists (n : Nat) * (Id X (f i n) x))) ;
+Schema value_at (X : (LargeType 0)) (f(i : Nat) (n : Nat) : X) (x : X) (i : Nat) (n : Nat) (e : (Id X (f i n) x)) : (IsValueAt X f x) :=
+  (exists_intro (i. (Exists (n : Nat) * (Id X (f i n) x))) i (exists_intro (n. (Id X (f i n) x)) n e)) ;
+Schema countable_by_values (X : (LargeType 0)) (f(i : Nat) (n : Nat) : X) (all(x : X) : (IsValueAt X f x)) : (Countable X (wholeSet X)) :=
+  (countable_two_numbers X (wholeSet X) (fn (i : Nat) => (fn (n : Nat) => (fn (x : X) => (Id X (f i n) x))))
+    (i. n. x. y. h. k. (eq_trans X x (f i n) y (eq_sym X (f i n) x h) k))
+    (x. s. (all x))) ;
+
+# ---- the integers ----
+
+# n for i = 0, and -(n + 1) for i > 0
+abbrevTerm integerAt (i : Nat) (n : Nat) : Int := (nat_rec (k. Int) (intNat n) (k. z. (intMinus n)) i) ;
+Thm countable_integers : (Countable Int (wholeSet Int)) :=
+  (countable_by_values Int (i. n. (integerAt i n))
+    (z. (sum_rec (z. (IsValueAt Int (i. n. (integerAt i n)) z))
+      (n. (value_at Int (i. n. (integerAt i n)) (intNat n) 0 n (refl (intNat n))))
+      (n. (value_at Int (i. n. (integerAt i n)) (intMinus n) 1 n (refl (intMinus n)))) z))) ;
+
+# ---- the lists ----
+
+# the list of length k with the number n
+abbrevTerm listsOfLength (k : Nat) : (Pi (n : Nat) -> (List Nat)) :=
+  (nat_rec (k. (Pi (n : Nat) -> (List Nat))) (fn (n : Nat) => (nil Nat)) (k. s. (fn (n : Nat) => (cons Nat (fst (walk n)) (s (snd (walk n)))))) k) ;
+abbrevTerm listAt (k : Nat) (n : Nat) : (List Nat) := ((listsOfLength k) n) ;
+
+Schema list_at_cons (a : Nat) (t : (List Nat)) (h : (IsValueAt (List Nat) (k. n. (listAt k n)) t)) : (IsValueAt (List Nat) (k. n. (listAt k n)) (cons Nat a t)) :=
+  (exists_elim (k. i. (exists_elim (n. e. (exists_elim (m. r.
+    (value_at (List Nat) (k. n. (listAt k n)) (cons Nat a t) (succ k) m
+      (eq_trans (List Nat) (listAt (succ k) m) (cons Nat a (listAt k n)) (cons Nat a t)
+        (eq_map NatPair (List Nat) (p. (cons Nat (fst p) (listAt k (snd p)))) (walk m) (natPair a n) r)
+        (eq_map (List Nat) (List Nat) (u. (cons Nat a u)) (listAt k n) t e))))
+    (reached_pair a n))) i)) h) ;
+
+Thm countable_lists : (Countable (List Nat) (wholeSet (List Nat))) :=
+  (countable_by_values (List Nat) (k. n. (listAt k n))
+    (t. (list_rec (t. (IsValueAt (List Nat) (k. n. (listAt k n)) t))
+      (value_at (List Nat) (k. n. (listAt k n)) (nil Nat) 0 0 (refl (nil Nat)))
+      (a. t. h. (list_at_cons a t h)) t))) ;
+
+# ---- the rational numbers ----
+
+Thm countable_rationals : (Countable Rat (wholeSet Rat)) :=
+  (countable_subset Rat (wholeSet Rat) (values2 (rel intRing) (List Nat) Rat (c. t. (rat c t)) (wholeSet Int) (wholeSet (List Nat)))
+    (fn (q : Rat) => (fn (s : (Id Rat q q)) => (value2 (rel intRing) (List Nat) Rat (c. t. (rat c t)) (wholeSet Int) (wholeSet (List Nat)) (fst q) (snd q) (refl (fst q)) (refl (snd q)))))
+    (countable_values2 (rel intRing) (List Nat) Rat (c. t. (rat c t)) (wholeSet Int) (wholeSet (List Nat)) countable_integers countable_lists)) ;

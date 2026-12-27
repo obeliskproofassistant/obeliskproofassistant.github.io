@@ -3145,6 +3145,9 @@ abbrevTerm xNotBound : String := " on the left side is not its bound names" ;
 abbrevTerm xUnderBinder : String := "a pattern under a binder" ;
 abbrevTerm xNotSymbol : String := "a computation rule whose left side is not a symbol" ;
 abbrevTerm xDefTwice : String := " is defined twice" ;
+abbrevTerm xRuleFor : String := "the left side of a rule for " ;
+abbrevTerm xLooksFor : String := " looks for " ;
+abbrevTerm xComputed : String := ", which is computed to its definition" ;
 abbrevTerm xF : String := "f" ;
 abbrevTerm xRulesHead : String := "Const f (m : Nat) (n : Nat) |- (f m n) : A ; Computation " ;
 abbrevTerm xRulesEnd : String := " End ;" ;
@@ -4263,25 +4266,52 @@ Const firstBad (ss : (List Step)) |- (firstBad ss) : (Option String) ;
          =COMP= (some String w) : (Option String) ;
 End ;
 
-Const rulesBad (rs : (List Rule)) |- (rulesBad rs) : (Option String) ;
+# the names that are defined by a body
+Const bodiesOf (ds : (List (Prod String Def))) (d : Tree) |- (bodiesOf ds d) : Tree ;
   Computation
-    (rulesBad (nil Rule))
-         =COMP= (none String) : (Option String) ;
-    (ps : (List Premise)) (t : Tm) (o : (Option Tm)) (ty : Tm) (rs : (List Rule))
-      |- (rulesBad (cons Rule (rule ps t o ty) rs))
-         =COMP= (ite (Option String) (isSomeTm o) (orElse (firstBad (leftSteps (argsOf t))) (rulesBad rs)) (some String xNotSymbol)) : (Option String) ;
+    (d : Tree)
+      |- (bodiesOf (nil (Prod String Def)) d)
+         =COMP= d : Tree ;
+    (n : String) (rs : (List Rule)) (ds : (List (Prod String Def))) (d : Tree)
+      |- (bodiesOf (cons (Prod String Def) (pair String Def n (rulesDef rs)) ds) d)
+         =COMP= (bodiesOf ds d) : Tree ;
+    (n : String) (ps : (List Premise)) (t : Tm) (ds : (List (Prod String Def))) (d : Tree)
+      |- (bodiesOf (cons (Prod String Def) (pair String Def n (bodyDef ps t)) ds) d)
+         =COMP= (bodiesOf ds (insert d n (nil Use))) : Tree ;
 End ;
 
-Const defsBad (ds : (List (Prod String Def))) |- (defsBad ds) : (Option String) ;
+# the first of the symbols of a left side of n that is defined by a body: d holds these names
+Const looksFor (d : Tree) (n : String) (xs : (List String)) |- (looksFor d n xs) : (Option String) ;
   Computation
-    (defsBad (nil (Prod String Def)))
+    (d : Tree) (n : String)
+      |- (looksFor d n (nil String))
          =COMP= (none String) : (Option String) ;
-    (n : String) (rs : (List Rule)) (ds : (List (Prod String Def)))
-      |- (defsBad (cons (Prod String Def) (pair String Def n (rulesDef rs)) ds))
-         =COMP= (orElse (rulesBad rs) (defsBad ds)) : (Option String) ;
-    (n : String) (ps : (List Premise)) (t : Tm) (ds : (List (Prod String Def)))
-      |- (defsBad (cons (Prod String Def) (pair String Def n (bodyDef ps t)) ds))
-         =COMP= (defsBad ds) : (Option String) ;
+    (d : Tree) (n : String) (x : String) (xs : (List String))
+      |- (looksFor d n (cons String x xs))
+         =COMP= (ite (Option String) (isDefined d x) (some String (cat xRuleFor (cat n (cat xLooksFor (cat x xComputed))))) (looksFor d n xs)) : (Option String) ;
+End ;
+
+Const rulesBad (d : Tree) (n : String) (rs : (List Rule)) |- (rulesBad d n rs) : (Option String) ;
+  Computation
+    (d : Tree) (n : String)
+      |- (rulesBad d n (nil Rule))
+         =COMP= (none String) : (Option String) ;
+    (d : Tree) (n : String) (ps : (List Premise)) (t : Tm) (o : (Option Tm)) (ty : Tm) (rs : (List Rule))
+      |- (rulesBad d n (cons Rule (rule ps t o ty) rs))
+         =COMP= (ite (Option String) (isSomeTm o) (orElse (firstBad (leftSteps (argsOf t))) (orElse (looksFor d n (innerSymbols t)) (rulesBad d n rs))) (some String xNotSymbol)) : (Option String) ;
+End ;
+
+Const defsBad (d : Tree) (ds : (List (Prod String Def))) |- (defsBad d ds) : (Option String) ;
+  Computation
+    (d : Tree)
+      |- (defsBad d (nil (Prod String Def)))
+         =COMP= (none String) : (Option String) ;
+    (d : Tree) (n : String) (rs : (List Rule)) (ds : (List (Prod String Def)))
+      |- (defsBad d (cons (Prod String Def) (pair String Def n (rulesDef rs)) ds))
+         =COMP= (orElse (rulesBad d n rs) (defsBad d ds)) : (Option String) ;
+    (d : Tree) (n : String) (ps : (List Premise)) (t : Tm) (ds : (List (Prod String Def)))
+      |- (defsBad d (cons (Prod String Def) (pair String Def n (bodyDef ps t)) ds))
+         =COMP= (defsBad d ds) : (Option String) ;
 End ;
 
 # the symbols whose rules are those of a pattern, with its name
@@ -4404,7 +4434,7 @@ Const program (n : String) (rd : (Result (List (Prod String Def)))) (vs : (List 
          =COMP= (err String w) : (Result String) ;
     (n : String) (ds : (List (Prod String Def))) (vs : (List (Prod String Tm)))
       |- (program n (ok (List (Prod String Def)) ds) vs)
-         =COMP= (programOr n ds vs (defsBad ds)) : (Result String) ;
+         =COMP= (programOr n ds vs (defsBad (bodiesOf ds tip) ds)) : (Result String) ;
     (n : String) (ds : (List (Prod String Def))) (vs : (List (Prod String Tm))) (w : String)
       |- (programOr n ds vs (some String w))
          =COMP= (err String w) : (Result String) ;

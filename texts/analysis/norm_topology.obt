@@ -1,0 +1,206 @@
+# texts/analysis/norm_topology.obt
+# The topology of a normed space E over an ordered field K, and that the norm of K^n, the sum of the |x_i|, gives the product topology of
+# K^n: the map that keeps the coordinates is a homeomorphism from (normSpace K (normedPower K n)) to (coordinateSpace K n).
+#
+# A set W is open if around each of its points there is a ball |y - x| < e that is a subset of W.
+# [WHY] The points of the two spaces are pairs of pairs built by the same recursion on n, but for a variable n the type checker does not see that the
+# two types are equal. So the statement has a map between them, defined by this recursion, that changes nothing: toCoordinates and its inverse.
+use "normed_product.obt";
+
+# ---- balls ----
+
+abbrevTerm normBall (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (e : (rel (ring K))) : (Sets (el (vecs E))) := (fn (y : (el (vecs E))) => (flt K (norm E (nsub K E y x)) e)) ;
+abbrevFm HasNormBall (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (x : (el (vecs E))) := (Exists (e : (rel (ring K))) * (Both (flt K (rzero (ring K)) e) (Within (el (vecs E)) (normBall K E x e) W))) ;
+abbrevTerm normOpens (K : OrderedField) (E : (NormedSpace K)) : (Sets (Sets (el (vecs E)))) := (fn (W : (Sets (el (vecs E)))) => (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (HasNormBall K E W x)))) ;
+
+Schema has_norm_ball (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (x : (el (vecs E))) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) (h : (Within (el (vecs E)) (normBall K E x e) W)) : (HasNormBall K E W x) :=
+  (exists_intro (e. (Both (flt K (rzero (ring K)) e) (Within (el (vecs E)) (normBall K E x e) W))) e (both (flt K (rzero (ring K)) e) (Within (el (vecs E)) (normBall K E x e) W) p h)) ;
+
+# a ball around x in W is one in each larger set
+Schema norm_ball_within (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs E)))) (x : (el (vecs E))) (k : (Within (el (vecs E)) W W')) (h : (HasNormBall K E W x)) : (HasNormBall K E W' x) :=
+  (exists_elim (e. i. (has_norm_ball K E W' x e (fst i) (fn (y : (el (vecs E))) => (fn (b : ((normBall K E x e) y)) => ((k y) (((snd i) y) b)))))) h) ;
+
+# ---- the topology ----
+
+Schema norm_whole (K : OrderedField) (E : (NormedSpace K)) : (WholeLaw (el (vecs E)) (normOpens K E)) :=
+  (fn (W : (Sets (el (vecs E)))) => (fn (h : (Forall (x : (el (vecs E))) -> (W x))) => (fn (x : (el (vecs E))) => (fn (w : (W x)) =>
+    (has_norm_ball K E W x (rone (ring K)) (fzero_lt_one K) (fn (y : (el (vecs E))) => (fn (b : ((normBall K E x (rone (ring K))) y)) => (h y)))))))) ;
+
+Schema norm_meet (K : OrderedField) (E : (NormedSpace K)) : (MeetLaw (el (vecs E)) (normOpens K E)) :=
+  (fn (W : (Sets (el (vecs E)))) => (fn (W' : (Sets (el (vecs E)))) => (fn (h : ((normOpens K E) W)) => (fn (h' : ((normOpens K E) W')) => (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) W W') x)) =>
+    (exists_elim (e. i. (exists_elim (e'. j. (exists_elim (d. m.
+      (has_norm_ball K E (meet (el (vecs E)) W W') x d (fst m) (fn (y : (el (vecs E))) => (fn (b : ((normBall K E x d) y)) =>
+        (both (W y) (W' y) (((snd i) y) (flt_le_trans K (norm E (nsub K E y x)) d e b (fst (snd m)))) (((snd j) y) (flt_le_trans K (norm E (nsub K E y x)) d e' b (snd (snd m)))))))))
+      (smaller_above K e e' (rzero (ring K)) (fst i) (fst j)))) ((h' x) (snd w)))) ((h x) (fst w))))))))) ;
+
+Schema norm_local (K : OrderedField) (E : (NormedSpace K)) : (LocalLaw (el (vecs E)) (normOpens K E)) :=
+  (fn (W : (Sets (el (vecs E)))) => (fn (h : (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (Inside (el (vecs E)) (normOpens K E) W x)))) => (fn (x : (el (vecs E))) => (fn (w : (W x)) =>
+    (exists_elim (V. v. (norm_ball_within K E V W x (snd (snd v)) (((fst v) x) (fst (snd v))))) ((h x) w)))))) ;
+
+Schema norm_topology (K : OrderedField) (E : (NormedSpace K)) : (IsTopology (el (vecs E)) (normOpens K E)) :=
+  (both (WholeLaw (el (vecs E)) (normOpens K E)) (Both (MeetLaw (el (vecs E)) (normOpens K E)) (LocalLaw (el (vecs E)) (normOpens K E))) (norm_whole K E)
+    (both (MeetLaw (el (vecs E)) (normOpens K E)) (LocalLaw (el (vecs E)) (normOpens K E)) (norm_meet K E) (norm_local K E))) ;
+
+abbrevTerm normSpace (K : OrderedField) (E : (NormedSpace K)) : TopSpace := (mkTopSpace (el (vecs E)) (normOpens K E) (norm_topology K E)) ;
+
+# |x - x| = 0
+Schema norm_ball_center (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : ((normBall K E x e) x) :=
+  (flt_eq K (rzero (ring K)) (norm E (nsub K E x x)) e e (eq_sym (rel (ring K)) (norm E (nsub K E x x)) (rzero (ring K)) (eq_trans (rel (ring K)) (norm E (nsub K E x x)) (norm E (gzero (vecs E))) (rzero (ring K))
+    (norm_eq K E (nsub K E x x) (gzero (vecs E)) (group_neg_right (vecs E) x)) (norm_zero K E))) (refl e) p) ;
+
+# For |y - x| < e, the ball around y with the radius e - |y - x| is a subset of the ball around x.
+Schema norm_ball_open (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (e : (rel (ring K))) : (Open (normSpace K E) (normBall K E x e)) :=
+  (fn (y : (el (vecs E))) => (fn (b : ((normBall K E x e) y)) =>
+    (has_norm_ball K E (normBall K E x e) y (rsub (ring K) e (norm E (nsub K E y x))) (fsub_pos K (norm E (nsub K E y x)) e b) (fn (z : (el (vecs E))) => (fn (c : ((normBall K E y (rsub (ring K) e (norm E (nsub K E y x)))) z)) =>
+      (fle_lt_trans K (norm E (nsub K E z x)) (radd (ring K) (norm E (nsub K E z y)) (norm E (nsub K E y x))) e
+        (fle_eq K (norm E (gadd (vecs E) (nsub K E z y) (nsub K E y x))) (norm E (nsub K E z x)) (radd (ring K) (norm E (nsub K E z y)) (norm E (nsub K E y x))) (radd (ring K) (norm E (nsub K E z y)) (norm E (nsub K E y x)))
+          (norm_eq K E (gadd (vecs E) (nsub K E z y) (nsub K E y x)) (nsub K E z x) (group_sub_split (vecs E) z y x)) (refl (radd (ring K) (norm E (nsub K E z y)) (norm E (nsub K E y x))))
+          (norm_triangle K E (nsub K E z y) (nsub K E y x)))
+        (flt_eq K (radd (ring K) (norm E (nsub K E z y)) (norm E (nsub K E y x))) (radd (ring K) (norm E (nsub K E z y)) (norm E (nsub K E y x))) (radd (ring K) (rsub (ring K) e (norm E (nsub K E y x))) (norm E (nsub K E y x))) e
+          (refl (radd (ring K) (norm E (nsub K E z y)) (norm E (nsub K E y x)))) (ring_sub_add (ring K) e (norm E (nsub K E y x)))
+          (flt_add K (norm E (nsub K E z y)) (rsub (ring K) e (norm E (nsub K E y x))) (norm E (nsub K E y x)) c)))))))) ;
+
+# ---- E x K ----
+
+# the distance of two pairs, |q - p| = |x' - x| + |t' - t| for p = (x, t) and q = (x', t')
+abbrevTerm pairDistance (K : OrderedField) (E : (NormedSpace K)) (p : (PairOf K E (fieldNormed K))) (q : (PairOf K E (fieldNormed K))) : (rel (ring K)) := (radd (ring K) (norm E (nsub K E (fst q) (fst p))) (distance K (snd p) (snd q))) ;
+Schema first_nearer (K : OrderedField) (E : (NormedSpace K)) (p : (PairOf K E (fieldNormed K))) (q : (PairOf K E (fieldNormed K))) : (fle K (norm E (nsub K E (fst q) (fst p))) (pairDistance K E p q)) :=
+  (fle_add_nonneg K (norm E (nsub K E (fst q) (fst p))) (distance K (snd p) (snd q)) (fabs_nonneg K (rsub (ring K) (snd q) (snd p)))) ;
+Schema second_nearer (K : OrderedField) (E : (NormedSpace K)) (p : (PairOf K E (fieldNormed K))) (q : (PairOf K E (fieldNormed K))) : (fle K (distance K (snd p) (snd q)) (pairDistance K E p q)) :=
+  (fle_eq K (distance K (snd p) (snd q)) (distance K (snd p) (snd q)) (radd (ring K) (distance K (snd p) (snd q)) (norm E (nsub K E (fst q) (fst p)))) (pairDistance K E p q)
+    (refl (distance K (snd p) (snd q))) (gcomm (additive (ring K)) (distance K (snd p) (snd q)) (norm E (nsub K E (fst q) (fst p))))
+    (fle_add_nonneg K (distance K (snd p) (snd q)) (norm E (nsub K E (fst q) (fst p))) (norm_nonneg K E (nsub K E (fst q) (fst p))))) ;
+
+# the product E x K with its norm
+abbrevTerm timesField (K : OrderedField) (E : (NormedSpace K)) : TopSpace := (normSpace K (normedProduct K E (fieldNormed K))) ;
+
+# [WHY] The type checker gives up when it compares the two sides at once, so the vector q - p is computed first, as an equation.
+Schema difference_of_pairs (K : OrderedField) (E : (NormedSpace K)) (p : (PairOf K E (fieldNormed K))) (q : (PairOf K E (fieldNormed K))) : (Id (PairOf K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p) (vpair K E (fieldNormed K) (nsub K E (fst q) (fst p)) (rsub (ring K) (snd q) (snd p)))) := (refl (nsub K (normedProduct K E (fieldNormed K)) q p)) ;
+Schema pair_norm_values (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (t : (rel (ring K))) : (Id (rel (ring K)) (norm (normedProduct K E (fieldNormed K)) (vpair K E (fieldNormed K) x t)) (radd (ring K) (norm E x) (fabs K t))) := (refl (radd (ring K) (norm E x) (fabs K t))) ;
+Schema pair_distance_is (K : OrderedField) (E : (NormedSpace K)) (p : (PairOf K E (fieldNormed K))) (q : (PairOf K E (fieldNormed K))) : (Id (rel (ring K)) (norm (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p)) (pairDistance K E p q)) :=
+  (eq_trans (rel (ring K)) (norm (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p)) (norm (normedProduct K E (fieldNormed K)) (vpair K E (fieldNormed K) (nsub K E (fst q) (fst p)) (rsub (ring K) (snd q) (snd p)))) (pairDistance K E p q)
+    (norm_eq K (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p) (vpair K E (fieldNormed K) (nsub K E (fst q) (fst p)) (rsub (ring K) (snd q) (snd p))) (difference_of_pairs K E p q))
+    (pair_norm_values K E (nsub K E (fst q) (fst p)) (rsub (ring K) (snd q) (snd p)))) ;
+
+# the balls of E x K, by the distance of pairs
+Schema pair_ball (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (PairOf K E (fieldNormed K)))) (p : (PairOf K E (fieldNormed K))) (e : (rel (ring K))) (i : (flt K (rzero (ring K)) e)) (h(q : (PairOf K E (fieldNormed K))) (b : (flt K (pairDistance K E p q) e)) : (W q)) : (HasNormBall K (normedProduct K E (fieldNormed K)) W p) :=
+  (has_norm_ball K (normedProduct K E (fieldNormed K)) W p e i (fn (q : (PairOf K E (fieldNormed K))) => (fn (b : ((normBall K (normedProduct K E (fieldNormed K)) p e) q)) =>
+    (h q (flt_eq K (norm (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p)) (pairDistance K E p q) e e (pair_distance_is K E p q) (refl e) b))))) ;
+Schema near_in_pair_ball (K : OrderedField) (E : (NormedSpace K)) (p : (PairOf K E (fieldNormed K))) (e : (rel (ring K))) (q : (PairOf K E (fieldNormed K))) (b : (flt K (pairDistance K E p q) e)) : ((normBall K (normedProduct K E (fieldNormed K)) p e) q) :=
+  (flt_eq K (pairDistance K E p q) (norm (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p)) e e (eq_sym (rel (ring K)) (norm (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p)) (pairDistance K E p q) (pair_distance_is K E p q)) (refl e) b) ;
+
+Schema first_norm_continuous (K : OrderedField) (E : (NormedSpace K)) : (Continuous (timesField K E) (normSpace K E) (fn (p : (PairOf K E (fieldNormed K))) => (fst p))) :=
+  (fn (W : (Sets (el (vecs E)))) => (fn (o : (Open (normSpace K E) W)) => (fn (p : (PairOf K E (fieldNormed K))) => (fn (w : (W (fst p))) => (exists_elim (e. i.
+    (pair_ball K E (fn (q : (PairOf K E (fieldNormed K))) => (W (fst q))) p e (fst i) (q. b.
+      (((snd i) (fst q)) (fle_lt_trans K (norm E (nsub K E (fst q) (fst p))) (pairDistance K E p q) e (first_nearer K E p q) b)))))
+    ((o (fst p)) w)))))) ;
+
+Schema second_norm_continuous (K : OrderedField) (E : (NormedSpace K)) : (Continuous (timesField K E) (orderSpace K) (fn (p : (PairOf K E (fieldNormed K))) => (snd p))) :=
+  (fn (W : (Sets (rel (ring K)))) => (fn (o : (Open (orderSpace K) W)) => (fn (p : (PairOf K E (fieldNormed K))) => (fn (w : (W (snd p))) => (exists_elim (e. i.
+    (pair_ball K E (fn (q : (PairOf K E (fieldNormed K))) => (W (snd q))) p e (fst i) (q. b.
+      (((snd i) (snd q)) (fle_lt_trans K (distance K (snd p) (snd q)) (pairDistance K E p q) e (second_nearer K E p q) b)))))
+    (open_has_ball K W o (snd p) w)))))) ;
+
+# ---- from T to T x K ----
+
+# f and g on the first component
+abbrevTerm intoPairs (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (f : (Map (normSpace K E) T)) : (Map (timesField K E) (product T (orderSpace K))) := (fn (p : (PairOf K E (fieldNormed K))) => (pairOf T (orderSpace K) (f (fst p)) (snd p))) ;
+abbrevTerm fromPairs (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) : (Map (product T (orderSpace K)) (timesField K E)) := (fn (q : (Pairs T (orderSpace K))) => (vpair K E (fieldNormed K) (g (fst q)) (snd q))) ;
+
+Schema into_pairs_continuous (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (f : (Map (normSpace K E) T)) (c : (Continuous (normSpace K E) T f)) : (Continuous (timesField K E) (product T (orderSpace K)) (intoPairs K E T f)) :=
+  (continuous_pairing (timesField K E) T (orderSpace K) (fn (p : (PairOf K E (fieldNormed K))) => (f (fst p))) (fn (p : (PairOf K E (fieldNormed K))) => (snd p))
+    (continuous_compose (timesField K E) (normSpace K E) T f (fn (p : (PairOf K E (fieldNormed K))) => (fst p)) c (first_norm_continuous K E)) (second_norm_continuous K E)) ;
+
+# the points (y, t) with |g(y) - g(x)| < e/2 and |t - s| < e/2 for a point (x, s)
+abbrevTerm halfBox (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (q : (Pairs T (orderSpace K))) (e : (rel (ring K))) : (Sets (Pairs T (orderSpace K))) :=
+  (box T (orderSpace K) (preimage T (normSpace K E) g (normBall K E (g (fst q)) (rmul (ring K) (fhalf K) e))) (ball K (snd q) (rmul (ring K) (fhalf K) e))) ;
+Schema half_box_near (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (q : (Pairs T (orderSpace K))) (e : (rel (ring K))) (r : (Pairs T (orderSpace K))) (b : ((halfBox K E T g q e) r))
+    : (flt K (pairDistance K E ((fromPairs K E T g) q) ((fromPairs K E T g) r)) e) :=
+  (flt_eq K (pairDistance K E ((fromPairs K E T g) q) ((fromPairs K E T g) r)) (pairDistance K E ((fromPairs K E T g) q) ((fromPairs K E T g) r)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e
+    (refl (pairDistance K E ((fromPairs K E T g) q) ((fromPairs K E T g) r))) (fhalf_sum K e)
+    (flt_add_both K (norm E (nsub K E (g (fst r)) (g (fst q)))) (rmul (ring K) (fhalf K) e) (distance K (snd q) (snd r)) (rmul (ring K) (fhalf K) e) (fst b) (snd b))) ;
+
+Schema half_box_open (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (c : (Continuous T (normSpace K E) g)) (q : (Pairs T (orderSpace K))) (e : (rel (ring K))) : (Open (product T (orderSpace K)) (halfBox K E T g q e)) :=
+  (box_open T (orderSpace K) (preimage T (normSpace K E) g (normBall K E (g (fst q)) (rmul (ring K) (fhalf K) e))) (ball K (snd q) (rmul (ring K) (fhalf K) e))
+    ((c (normBall K E (g (fst q)) (rmul (ring K) (fhalf K) e))) (norm_ball_open K E (g (fst q)) (rmul (ring K) (fhalf K) e))) (ball_open K (snd q) (rmul (ring K) (fhalf K) e))) ;
+Schema half_box_center (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (q : (Pairs T (orderSpace K))) (e : (rel (ring K))) (i : (flt K (rzero (ring K)) e)) : ((halfBox K E T g q e) q) :=
+  (both ((normBall K E (g (fst q)) (rmul (ring K) (fhalf K) e)) (g (fst q))) ((ball K (snd q) (rmul (ring K) (fhalf K) e)) (snd q))
+    (norm_ball_center K E (g (fst q)) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e i)) (ball_center K (snd q) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e i))) ;
+Schema half_box_in_ball (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (q : (Pairs T (orderSpace K))) (e : (rel (ring K))) (r : (Pairs T (orderSpace K))) (b : ((halfBox K E T g q e) r))
+    : ((normBall K (normedProduct K E (fieldNormed K)) ((fromPairs K E T g) q) e) ((fromPairs K E T g) r)) :=
+  (near_in_pair_ball K E ((fromPairs K E T g) q) e ((fromPairs K E T g) r) (half_box_near K E T g q e r b)) ;
+
+# the points that fromPairs sends into W
+abbrevTerm pairsInto (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (W : (Sets (PairOf K E (fieldNormed K)))) : (Sets (Pairs T (orderSpace K))) := (fn (r : (Pairs T (orderSpace K))) => (W ((fromPairs K E T g) r))) ;
+Schema half_box_within (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (q : (Pairs T (orderSpace K))) (e : (rel (ring K))) (W : (Sets (PairOf K E (fieldNormed K)))) (k : (Within (PairOf K E (fieldNormed K)) (normBall K (normedProduct K E (fieldNormed K)) ((fromPairs K E T g) q) e) W))
+    : (Within (Pairs T (orderSpace K)) (halfBox K E T g q e) (pairsInto K E T g W)) :=
+  (fn (r : (Pairs T (orderSpace K))) => (fn (b : ((halfBox K E T g q e) r)) => ((k ((fromPairs K E T g) r)) (half_box_in_ball K E T g q e r b)))) ;
+
+Schema from_pairs_continuous (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (g : (Map T (normSpace K E))) (c : (Continuous T (normSpace K E) g)) : (Continuous (product T (orderSpace K)) (timesField K E) (fromPairs K E T g)) :=
+  (fn (W : (Sets (PairOf K E (fieldNormed K)))) => (fn (o : (Open (timesField K E) W)) => (open_local (product T (orderSpace K)) (pairsInto K E T g W) (q. w. (exists_elim (e. i.
+    (inside (Pairs T (orderSpace K)) (productOpens T (orderSpace K)) (pairsInto K E T g W) q (halfBox K E T g q e)
+      (half_box_open K E T g c q e) (half_box_center K E T g q e (fst i)) (half_box_within K E T g q e W (snd i))))
+    ((o ((fromPairs K E T g) q)) w)))))) ;
+
+Schema pairs_homeomorphism (K : OrderedField) (E : (NormedSpace K)) (T : TopSpace) (f : (Map (normSpace K E) T)) (g : (Map T (normSpace K E))) (h : (Homeomorphism (normSpace K E) T f g))
+    : (Homeomorphism (timesField K E) (product T (orderSpace K)) (intoPairs K E T f) (fromPairs K E T g)) :=
+  (both (Both (Continuous (timesField K E) (product T (orderSpace K)) (intoPairs K E T f)) (Continuous (product T (orderSpace K)) (timesField K E) (fromPairs K E T g)))
+      (Both (Undoes (timesField K E) (product T (orderSpace K)) (intoPairs K E T f) (fromPairs K E T g)) (Undoes (product T (orderSpace K)) (timesField K E) (fromPairs K E T g) (intoPairs K E T f)))
+    (both (Continuous (timesField K E) (product T (orderSpace K)) (intoPairs K E T f)) (Continuous (product T (orderSpace K)) (timesField K E) (fromPairs K E T g))
+      (into_pairs_continuous K E T f (fst (fst h))) (from_pairs_continuous K E T g (snd (fst h))))
+    (both (Undoes (timesField K E) (product T (orderSpace K)) (intoPairs K E T f) (fromPairs K E T g)) (Undoes (product T (orderSpace K)) (timesField K E) (fromPairs K E T g) (intoPairs K E T f))
+      (fn (p : (PairOf K E (fieldNormed K))) => (sum_pair_eq (vecs E) (additive (ring K)) (vpair K E (fieldNormed K) (g (f (fst p))) (snd p)) p ((fst (snd h)) (fst p)) (refl (snd p))))
+      (fn (q : (Pairs T (orderSpace K))) => (pair_eq T (orderSpace K) (pairOf T (orderSpace K) (f (g (fst q))) (snd q)) q ((snd (snd h)) (fst q)) (refl (snd q)))))) ;
+
+# ---- K^n ----
+
+# the space with one point: every set is open for the norm too
+Schema zero_norm_discrete (K : OrderedField) : (Discrete (normSpace K (zeroNormed K))) :=
+  (fn (W : (Sets OnePoint)) => (fn (x : OnePoint) => (fn (w : (W x)) => (has_norm_ball K (zeroNormed K) W x (rone (ring K)) (fzero_lt_one K)
+    (fn (y : OnePoint) => (fn (b : ((normBall K (zeroNormed K) x (rone (ring K))) y)) => (transport OnePoint (z. (W z)) x y (one_point_eq x y) w))))))) ;
+
+# the maps that keep the coordinates
+abbrevTerm toCoordinates (K : OrderedField) (n : Nat) : (Map (normSpace K (normedPower K n)) (coordinateSpace K n)) :=
+  (nat_rec (k. (Map (normSpace K (normedPower K k)) (coordinateSpace K k))) (fn (x : OnePoint) => x) (k. f. (intoPairs K (normedPower K k) (coordinateSpace K k) f)) n) ;
+abbrevTerm fromCoordinates (K : OrderedField) (n : Nat) : (Map (coordinateSpace K n) (normSpace K (normedPower K n))) :=
+  (nat_rec (k. (Map (coordinateSpace K k) (normSpace K (normedPower K k)))) (fn (x : OnePoint) => x) (k. g. (fromPairs K (normedPower K k) (coordinateSpace K k) g)) n) ;
+
+Schema zero_homeomorphism (K : OrderedField) : (Homeomorphism (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)) :=
+  (both (Both (Continuous (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x)) (Continuous (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x)))
+      (Both (Undoes (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)) (Undoes (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)))
+    (both (Continuous (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x)) (Continuous (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x))
+      (continuous_discrete (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (zero_norm_discrete K))
+      (continuous_discrete (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x) (discrete_space OnePoint)))
+    (both (Undoes (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)) (Undoes (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x))
+      (fn (x : OnePoint) => (refl x)) (fn (x : OnePoint) => (refl x)))) ;
+
+# toCoordinates is a homeomorphism, with the inverse fromCoordinates
+abbrevFm NormGivesTopology (K : OrderedField) (n : Nat) := (Homeomorphism (normSpace K (normedPower K n)) (coordinateSpace K n) (toCoordinates K n) (fromCoordinates K n)) ;
+
+# the two maps for k + 1, by their values
+# [WHY] The type checker gives up on the compositions of the two maps; it computes one map at a time.
+Schema to_coordinates_succ (K : OrderedField) (k : Nat) (p : (PairOf K (normedPower K k) (fieldNormed K))) : (Id (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) p) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) := (refl ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) ;
+Schema from_coordinates_succ (K : OrderedField) (k : Nat) (q : (Pairs (coordinateSpace K k) (orderSpace K))) : (Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) q) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) := (refl ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) ;
+Schema from_to_succ (K : OrderedField) (k : Nat) (p : (PairOf K (normedPower K k) (fieldNormed K))) (h : (Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) p)) : (Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) ((toCoordinates K (succ k)) p)) p) :=
+  (eq_trans (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) ((toCoordinates K (succ k)) p)) ((fromCoordinates K (succ k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) p
+    (eq_map (Pairs (coordinateSpace K k) (orderSpace K)) (PairOf K (normedPower K k) (fieldNormed K)) (q. ((fromCoordinates K (succ k)) q)) ((toCoordinates K (succ k)) p) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p) (to_coordinates_succ K k p))
+    (eq_trans (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) p (from_coordinates_succ K k ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) h)) ;
+Schema to_from_succ (K : OrderedField) (k : Nat) (q : (Pairs (coordinateSpace K k) (orderSpace K))) (h : (Id (Pairs (coordinateSpace K k) (orderSpace K)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) q)) : (Id (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) ((fromCoordinates K (succ k)) q)) q) :=
+  (eq_trans (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) ((fromCoordinates K (succ k)) q)) ((toCoordinates K (succ k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) q
+    (eq_map (PairOf K (normedPower K k) (fieldNormed K)) (Pairs (coordinateSpace K k) (orderSpace K)) (p. ((toCoordinates K (succ k)) p)) ((fromCoordinates K (succ k)) q) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q) (from_coordinates_succ K k q))
+    (eq_trans (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) q (to_coordinates_succ K k ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) h)) ;
+
+Schema to_coordinates_continuous (K : OrderedField) (k : Nat) (c : (Continuous (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)))) : (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))) := c ;
+Schema from_coordinates_continuous (K : OrderedField) (k : Nat) (c : (Continuous (product (coordinateSpace K k) (orderSpace K)) (timesField K (normedPower K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) : (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k))) := c ;
+Schema from_undoes_to (K : OrderedField) (k : Nat) (h : (Undoes (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) : (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k)) (fromCoordinates K (succ k))) := (fn (p : (PairOf K (normedPower K k) (fieldNormed K))) => (from_to_succ K k p (h p))) ;
+Schema to_undoes_from (K : OrderedField) (k : Nat) (h : (Undoes (product (coordinateSpace K k) (orderSpace K)) (timesField K (normedPower K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)))) : (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)) (toCoordinates K (succ k))) := (fn (q : (Pairs (coordinateSpace K k) (orderSpace K))) => (to_from_succ K k q (h q))) ;
+
+Schema norm_topology_succ (K : OrderedField) (k : Nat) (h : (Homeomorphism (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) : (NormGivesTopology K (succ k)) :=
+  (both (Both (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))) (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)))) (Both (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k)) (fromCoordinates K (succ k))) (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)) (toCoordinates K (succ k))))
+    (both (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))) (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k))) (to_coordinates_continuous K k (fst (fst h))) (from_coordinates_continuous K k (snd (fst h))))
+    (both (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k)) (fromCoordinates K (succ k))) (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)) (toCoordinates K (succ k))) (from_undoes_to K k (fst (snd h))) (to_undoes_from K k (snd (snd h))))) ;
+
+# The norm |x_1| + ... + |x_n| gives the topology of K^n.
+Schema sum_norm_topology (K : OrderedField) (n : Nat) : (NormGivesTopology K n) :=
+  (nat_rec (k. (NormGivesTopology K k)) (zero_homeomorphism K)
+    (k. h. (norm_topology_succ K k (pairs_homeomorphism K (normedPower K k) (coordinateSpace K k) (toCoordinates K k) (fromCoordinates K k) h))) n) ;

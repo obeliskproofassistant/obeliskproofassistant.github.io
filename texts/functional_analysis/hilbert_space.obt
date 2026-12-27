@@ -8,7 +8,7 @@
 # empty, become smaller with e, and have a diameter as small as one likes, some point is in the closure of every A(e). This is
 # Cantor's theorem on nested sets, and a form of "every Cauchy filter converges". How the two are related is proved:
 # - complete_for_sequences: NestedComplete gives SequentiallyComplete, without any choice;
-# - complete_for_families: SequentiallyComplete gives NestedComplete if CountableChoice and excluded middle are assumed.
+# - complete_for_families: SequentiallyComplete gives NestedComplete if CountableChoice and excluded middle (classical.obt) are assumed.
 #   Excluded middle gives the Archimedean property, that is, numbers 1/(n + 1) below every d > 0.
 # So with countable choice a Hilbert space of the notes is one of this file (hilbert_from_sequences). The real numbers of the
 # space are a complete ordered field: that is the part SupremumLaw of HilbertSpace. Examples: R^(n+1) and
@@ -48,9 +48,9 @@ Schema freciprocal_small (K : OrderedField) (d : (rel (ring K))) (p : (Positive 
       (fle_trans K (finv K d) (fnat K N) (fnat K (succ (nadd N k))) (fst h) (fnat_le_sum K N (succ k))))) ;
 
 # in a complete ordered field there is such an N, by the Archimedean property
-Schema freciprocals_vanish (K : OrderedField) (complete : (SupremumLaw K)) (em : ExcludedMiddle) (d : (rel (ring K))) (p : (Positive K d))
+Schema freciprocals_vanish (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (d : (rel (ring K))) (p : (Positive K d))
     : (Exists (N : Nat) * (Forall (k : Nat) -> (fle K (freciprocal K (nadd N k)) d))) :=
-  (exists_elim (N. h. (exists_intro (N. (Forall (k : Nat) -> (fle K (freciprocal K (nadd N k)) d))) N (fn (k : Nat) => (freciprocal_small K d p N h k)))) (archimedean (mkCompleteOrderedField K complete) em (finv K d))) ;
+  (exists_elim (N. h. (exists_intro (N. (Forall (k : Nat) -> (fle K (freciprocal K (nadd N k)) d))) N (fn (k : Nat) => (freciprocal_small K d p N h k)))) (archimedean em (mkCompleteOrderedField K complete) (finv K d))) ;
 
 # ---- completeness ----
 # a set for each number e
@@ -104,33 +104,29 @@ Schema complete_for_sequences (E : InnerProductSpace) (h : (NestedComplete E))
     ((h (TailValues E u)) (tail_values_cauchy E u c))))) ;
 
 # ---- limits of sequences give nested sets, with countable choice ----
-# if for every n there is an x with R n x, then a function gives such an x for every n
-abbrevFm CountableChoice (A : type) :=
-  (Forall (R : (Pi (n : Nat) -> (Pi (x : A) -> prop))) -> (Forall (h : (Forall (n : Nat) -> (Exists (x : A) * ((R n) x)))) ->
-    (Exists (u : (Pi (n : Nat) -> A)) * (Forall (n : Nat) -> ((R n) (u n)))))) ;
 # u n is an element of A(1/(n + 1))
 abbrevFm Selects (E : InnerProductSpace) (A : (Family E)) (u : (Sequence E)) :=
   (Forall (n : Nat) -> ((A (freciprocal (RealField E) n)) (u n))) ;
 
-Schema selected_cauchy (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (em : ExcludedMiddle) (A : (Family E)) (c : (CauchyFamily E A)) (u : (Sequence E)) (s : (Selects E A u))
+Schema selected_cauchy (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (A : (Family E)) (c : (CauchyFamily E A)) (u : (Sequence E)) (s : (Selects E A u))
     : (IsCauchy E u) :=
   (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (d. a. (exists_elim (N. b. (exists_intro (N. (TailSmall E u e N)) N (fn (k : Nat) => (fn (l : Nat) => (((((snd a) (u (nadd N k))) (u (nadd N l))) 
       ((((((fst (snd c)) (freciprocal (RealField E) (nadd N k))) d) (b k)) (u (nadd N k))) (s (nadd N k)))) 
-      ((((((fst (snd c)) (freciprocal (RealField E) (nadd N l))) d) (b l)) (u (nadd N l))) (s (nadd N l)))))))) (freciprocals_vanish (RealField E) sup em d (fst a)))) (((snd (snd c)) e) p)))) ;
+      ((((((fst (snd c)) (freciprocal (RealField E) (nadd N l))) d) (b l)) (u (nadd N l))) (s (nadd N l)))))))) (freciprocals_vanish em (RealField E) sup d (fst a)))) (((snd (snd c)) e) p)))) ;
 
-Schema limit_is_common (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (em : ExcludedMiddle) (A : (Family E)) (n : (Nested E A)) (u : (Sequence E)) (s : (Selects E A u)) (x : (Vector E)) (h : (Converges E u x))
+Schema limit_is_common (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (A : (Family E)) (n : (Nested E A)) (u : (Sequence E)) (s : (Selects E A u)) (x : (Vector E)) (h : (Converges E u x))
     : (CommonPoint E A x) :=
   (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (fn (d : (el (Rx E))) => (fn (q : (pos E d)) => (exists_elim (N. b. (exists_elim (M. a. (exists_intro (y. (PointNear E (A e) x d y)) (u (nadd N M)) (both ((A e) (u (nadd N M))) (le E (dsq E (u (nadd N M)) x) d) 
       (((((n (freciprocal (RealField E) (nadd N M))) e) (b M)) (u (nadd N M))) (s (nadd N M))) 
-      (transport Nat (m. (le E (dsq E (u m) x) d)) (nadd M N) (nadd N M) (nadd_comm M N) (a N))))) ((h d) q))) (freciprocals_vanish (RealField E) sup em e p)))))) ;
+      (transport Nat (m. (le E (dsq E (u m) x) d)) (nadd M N) (nadd N M) (nadd_comm M N) (a N))))) ((h d) q))) (freciprocals_vanish em (RealField E) sup e p)))))) ;
 
 # A space in which every Cauchy sequence has a limit is complete.
-Schema complete_for_families (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (em : ExcludedMiddle) (cc : (CountableChoice (Vector E))) (h : (SequentiallyComplete E))
+Schema complete_for_families (em : ExcludedMiddle) (E : InnerProductSpace) (cc : (CountableChoice (Vector E))) (sup : (SupremumLaw (RealField E))) (h : (SequentiallyComplete E))
     : (NestedComplete E) :=
-  (fn (A : (Family E)) => (fn (c : (CauchyFamily E A)) => (exists_elim (u. s. (exists_elim (x. l. (exists_intro (x. (CommonPoint E A x)) x (limit_is_common E sup em A (fst (snd c)) u s x l))) ((h u) (selected_cauchy E sup em A c u s)))) 
+  (fn (A : (Family E)) => (fn (c : (CauchyFamily E A)) => (exists_elim (u. s. (exists_elim (x. l. (exists_intro (x. (CommonPoint E A x)) x (limit_is_common em E sup A (fst (snd c)) u s x l))) ((h u) (selected_cauchy em E sup A c u s)))) 
     ((cc (fn (n : Nat) => (A (freciprocal (RealField E) n)))) (fn (n : Nat) => (((fst c) (freciprocal (RealField E) n)) (freciprocal_pos (RealField E) n))))))) ;
 
 # So a Hilbert space of the notes is one of this file.
-Schema hilbert_from_sequences (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (em : ExcludedMiddle) (cc : (CountableChoice (Vector E))) (h : (SequentiallyComplete E))
+Schema hilbert_from_sequences (em : ExcludedMiddle) (E : InnerProductSpace) (cc : (CountableChoice (Vector E))) (sup : (SupremumLaw (RealField E))) (h : (SequentiallyComplete E))
     : (HilbertSpace E) :=
-  (both (SupremumLaw (RealField E)) (NestedComplete E) sup (complete_for_families E sup em cc h)) ;
+  (both (SupremumLaw (RealField E)) (NestedComplete E) sup (complete_for_families em E cc sup h)) ;

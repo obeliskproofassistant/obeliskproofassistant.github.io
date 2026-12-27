@@ -1,21 +1,14 @@
 # texts/common/abelian_group_model.obt
 # The review of the Type block AbelianGroup (abelian_group.obt): its rules hold for records. Here the symbols of the block
-# are defined, a group as a nested Sigma type and the operations and laws as its projections, so that the
-# typing rules of the block are checked declarations, and its computation rules are the schemas named ..._mk.
+# are defined, a group as a nested Sigma type, and its operations and laws as projections. So the typing rules of the block
+# are checked declarations, and its computation and uniqueness rules are the schemas named ..._mk and group_eta. Both files
+# take the laws from abelian_group_laws.obt.
 # No other file uses this one: both declare the same names.
-#
-# NOT checked here, as the type checker gives up at its limit of steps: the computation rule of gneg_left and the uniqueness
-# rule. The first is the second projection of a pair, as the three laws before it are first projections; the second
-# says that a nested pair is the pair of its projections, the uniqueness rules of Sigma and And.
-use "equality.obt";
+use "abelian_group_laws.obt";
 
 # the parts of the record from one field on, the last first
-abbrevFm GroupLaws (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) (neg : (Pi (x : R) -> R)) :=
-  (And (comm : (Forall (x : R) -> (Forall (y : R) -> (Id R ((add x) y) ((add y) x))))) *
-  (And (assoc : (Forall (x : R) -> (Forall (y : R) -> (Forall (z : R) -> (Id R ((add ((add x) y)) z) ((add x) ((add y) z))))))) *
-  (And (zero_left : (Forall (x : R) -> (Id R ((add zero) x) x))) *
-    (Forall (x : R) -> (Id R ((add (neg x)) x) zero))))) ;
-abbrevTerm GroupFromNeg (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) : (LargeType 0) := (Sigma (neg : (Pi (x : R) -> R)) * (GroupLaws R add zero neg)) ;
+abbrevTerm GroupFromNeg (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) : (LargeType 0) :=
+  (Sigma (neg : (Pi (x : R) -> R)) * (GroupLaws R (x. y. ((add x) y)) zero (x. (neg x)))) ;
 abbrevTerm GroupFromZero (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) : (LargeType 0) := (Sigma (zero : R) * (GroupFromNeg R add zero)) ;
 abbrevTerm GroupFromAdd (R : (LargeType 0)) : (LargeType 0) := (Sigma (add : (Pi (x : R) -> (Pi (y : R) -> R))) * (GroupFromZero R add)) ;
 
@@ -26,89 +19,63 @@ abbrevTerm AbelianGroup : (LargeType 1) := (Sigma (R : (LargeType 0)) * (GroupFr
 abbrevTerm el (G : AbelianGroup) : (LargeType 0) := (fst G) ;
 abbrevTerm fromAdd (G : AbelianGroup) : (GroupFromAdd (el G)) := (snd G) ;
 abbrevTerm addOf (G : AbelianGroup) : (Pi (x : (el G)) -> (Pi (y : (el G)) -> (el G))) := (fst (fromAdd G)) ;
+abbrevTerm gadd (G : AbelianGroup) (x : (el G)) (y : (el G)) : (el G) := (((addOf G) x) y) ;
 abbrevTerm fromZero (G : AbelianGroup) : (GroupFromZero (el G) (addOf G)) := (snd (fromAdd G)) ;
 abbrevTerm gzero (G : AbelianGroup) : (el G) := (fst (fromZero G)) ;
 abbrevTerm fromNeg (G : AbelianGroup) : (GroupFromNeg (el G) (addOf G) (gzero G)) := (snd (fromZero G)) ;
 abbrevTerm negOf (G : AbelianGroup) : (Pi (x : (el G)) -> (el G)) := (fst (fromNeg G)) ;
-abbrevTerm gadd (G : AbelianGroup) (x : (el G)) (y : (el G)) : (el G) := (((addOf G) x) y) ;
 abbrevTerm gneg (G : AbelianGroup) (x : (el G)) : (el G) := ((negOf G) x) ;
-abbrevPrf gcomm (G : AbelianGroup) (x : (el G)) (y : (el G)) : (Id (el G) (gadd G x y) (gadd G y x)) := (((fst (snd (fromNeg G))) x) y) ;
-abbrevPrf gassoc (G : AbelianGroup) (x : (el G)) (y : (el G)) (z : (el G)) : (Id (el G) (gadd G (gadd G x y) z) (gadd G x (gadd G y z))) := ((((fst (snd (snd (fromNeg G)))) x) y) z) ;
-abbrevPrf gzero_left (G : AbelianGroup) (x : (el G)) : (Id (el G) (gadd G (gzero G) x) x) := ((fst (snd (snd (snd (fromNeg G))))) x) ;
-abbrevPrf gneg_left (G : AbelianGroup) (x : (el G)) : (Id (el G) (gadd G (gneg G x) x) (gzero G)) := ((snd (snd (snd (snd (fromNeg G))))) x) ;
+abbrevPrf group_laws (G : AbelianGroup) : (GroupLaws (el G) (x. y. (gadd G x y)) (gzero G) (x. (gneg G x))) := (snd (fromNeg G)) ;
 
-# the constructor, from the last field to the first
-abbrevTerm mkFromNeg (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero))
-    : (GroupFromNeg R (fn (x : R) => (fn (y : R) => (add x y))) zero) :=
-  (pair (n. (GroupLaws R (fn (x : R) => (fn (y : R) => (add x y))) zero n)) (fn (x : R) => (neg x)) (pair (c. (And (a : (Forall (x : R) -> (Forall (y : R) -> (Forall (z : R) -> (Id R (((fn (x : R) => (fn (y : R) => (add x y))) (((fn (x : R) => (fn (y : R) => (add x y))) x) y)) z) (((fn (x : R) => (fn (y : R) => (add x y))) x) (((fn (x : R) => (fn (y : R) => (add x y))) y) z))))))) * (And (l : (Forall (x : R) -> (Id R (((fn (x : R) => (fn (y : R) => (add x y))) zero) x) x))) * (Forall (x : R) -> (Id R (((fn (x : R) => (fn (y : R) => (add x y))) ((fn (x : R) => (neg x)) x)) x) zero))))) (fn (x : R) => (fn (y : R) => (comm x y)))
-      (pair (a. (And (l : (Forall (x : R) -> (Id R (((fn (x : R) => (fn (y : R) => (add x y))) zero) x) x))) * (Forall (x : R) -> (Id R (((fn (x : R) => (fn (y : R) => (add x y))) ((fn (x : R) => (neg x)) x)) x) zero)))) (fn (x : R) => (fn (y : R) => (fn (z : R) => (assoc x y z))))
-      (pair (l. (Forall (x : R) -> (Id R (((fn (x : R) => (fn (y : R) => (add x y))) ((fn (x : R) => (neg x)) x)) x) zero))) (fn (x : R) => (zero_left x)) (fn (x : R) => (neg_left x)))))) ;
-abbrevTerm mkFromZero (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero))
-    : (GroupFromZero R (fn (x : R) => (fn (y : R) => (add x y)))) :=
-  (pair (z. (GroupFromNeg R (fn (x : R) => (fn (y : R) => (add x y))) z)) zero (mkFromNeg R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x)))) ;
-abbrevTerm mkFromAdd (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero))
-    : (GroupFromAdd R) :=
-  (pair (a. (GroupFromZero R a)) (fn (x : R) => (fn (y : R) => (add x y))) (mkFromZero R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x)))) ;
-abbrevTerm mkAbelianGroup (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero))
-    : AbelianGroup :=
-  (pair (R. (GroupFromAdd R)) R (mkFromAdd R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x)))) ;
+# the constructor
+abbrevTerm mkAbelianGroup (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg)) : AbelianGroup :=
+  (pair (R. (GroupFromAdd R)) R
+    (pair (a. (GroupFromZero R a)) (fn (x : R) => (fn (y : R) => (add x y)))
+      (pair (z. (GroupFromNeg R (fn (x : R) => (fn (y : R) => (add x y))) z)) zero
+        (pair (n. (GroupLaws R add zero (x. (n x)))) (fn (x : R) => (neg x)) laws)))) ;
 
 # the computation rules
-Schema el_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero))
-    : (Id (LargeType 0) (el (mkAbelianGroup R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x)))) R) := (refl R) ;
-Schema gadd_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero)) (x : R) (y : R)
-    : (Id R (gadd (mkAbelianGroup R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x))) x y) (add x y)) := (refl (add x y)) ;
-Schema gzero_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero))
-    : (Id R (gzero (mkAbelianGroup R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x)))) zero) := (refl zero) ;
-Schema gneg_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero)) (x : R)
-    : (Id R (gneg (mkAbelianGroup R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x))) x) (neg x)) := (refl (neg x)) ;
-Schema gcomm_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero)) (x : R) (y : R)
-    : (Id (Id R (add x y) (add y x)) (((fst (snd (fromNeg (mkAbelianGroup R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x)))))) x) y) (comm x y)) := (refl (comm x y)) ;
-Schema gassoc_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero)) (x : R) (y : R) (z : R)
-    : (Id (Id R (add (add x y) z) (add x (add y z))) ((((fst (snd (snd (fromNeg (mkAbelianGroup R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x))))))) x) y) z) (assoc x y z)) := (refl (assoc x y z)) ;
-Schema gzero_left_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R)
-    (comm(x : R) (y : R) : (Id R (add x y) (add y x)))
-    (assoc(x : R) (y : R) (z : R) : (Id R (add (add x y) z) (add x (add y z))))
-    (zero_left(x : R) : (Id R (add zero x) x))
-    (neg_left(x : R) : (Id R (add (neg x) x) zero)) (x : R)
-    : (Id (Id R (add zero x) x) ((fst (snd (snd (snd (fromNeg (mkAbelianGroup R (x. y. (add x y)) zero (x. (neg x)) (x. y. (comm x y)) (x. y. z. (assoc x y z)) (x. (zero_left x)) (x. (neg_left x)))))))) x) (zero_left x)) := (refl (zero_left x)) ;
+Schema el_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg))
+    : (Id (LargeType 0) (el (mkAbelianGroup R add zero neg laws)) R) := (refl R) ;
+Schema gadd_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg)) (x : R) (y : R)
+    : (Id R (gadd (mkAbelianGroup R add zero neg laws) x y) (add x y)) := (refl (add x y)) ;
+Schema gzero_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg))
+    : (Id R (gzero (mkAbelianGroup R add zero neg laws)) zero) := (refl zero) ;
+Schema gneg_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg)) (x : R)
+    : (Id R (gneg (mkAbelianGroup R add zero neg laws) x) (neg x)) := (refl (neg x)) ;
+# (snd (fromNeg G)) is the proof (group_laws G): the name of a proof is not unfolded. The type of the rest of the record is
+# written with R, add and zero, as the type checker does not find it.
+abbrevTerm fromNegOfMk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg))
+    : (GroupFromNeg R (fn (x : R) => (fn (y : R) => (add x y))) zero) := (fromNeg (mkAbelianGroup R add zero neg laws)) ;
+Schema group_laws_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg))
+    : (Id (GroupLaws R add zero neg) (snd (fromNegOfMk R add zero neg laws)) laws) := (refl laws) ;
+
+# the uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record
+abbrevTerm negThenLaws (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) (r : (GroupFromNeg R add zero)) : (GroupFromNeg R add zero) :=
+  (pair (neg. (GroupLaws R (x. y. ((add x) y)) zero (x. (neg x)))) (fst r) (snd r)) ;
+Schema from_neg_eta (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) (r : (GroupFromNeg R add zero))
+    : (Id (GroupFromNeg R add zero) (negThenLaws R add zero r) r) := (refl r) ;
+abbrevTerm zeroThenNeg (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (r : (GroupFromZero R add)) (t : (GroupFromNeg R add (fst r))) : (GroupFromZero R add) :=
+  (pair (z. (GroupFromNeg R add z)) (fst r) t) ;
+Schema from_zero_eta (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (r : (GroupFromZero R add))
+    : (Id (GroupFromZero R add) (zeroThenNeg R add r (negThenLaws R add (fst r) (snd r))) r) :=
+  (eq_trans (GroupFromZero R add) (zeroThenNeg R add r (negThenLaws R add (fst r) (snd r))) (zeroThenNeg R add r (snd r)) r
+    (eq_map (GroupFromNeg R add (fst r)) (GroupFromZero R add) (t. (zeroThenNeg R add r t))
+      (negThenLaws R add (fst r) (snd r)) (snd r) (from_neg_eta R add (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm addThenZero (R : (LargeType 0)) (r : (GroupFromAdd R)) (t : (GroupFromZero R (fst r))) : (GroupFromAdd R) :=
+  (pair (a. (GroupFromZero R a)) (fst r) t) ;
+abbrevTerm rebuilt (R : (LargeType 0)) (r : (GroupFromAdd R)) : (GroupFromAdd R) :=
+  (addThenZero R r (zeroThenNeg R (fst r) (snd r) (negThenLaws R (fst r) (fst (snd r)) (snd (snd r))))) ;
+Schema from_add_eta (R : (LargeType 0)) (r : (GroupFromAdd R))
+    : (Id (GroupFromAdd R) (rebuilt R r) r) :=
+  (eq_trans (GroupFromAdd R) (rebuilt R r) (addThenZero R r (snd r)) r
+    (eq_map (GroupFromZero R (fst r)) (GroupFromAdd R) (t. (addThenZero R r t))
+      (zeroThenNeg R (fst r) (snd r) (negThenLaws R (fst r) (fst (snd r)) (snd (snd r)))) (snd r) (from_zero_eta R (fst r) (snd r)))
+    (refl r)) ;
+abbrevTerm carrierThenAdd (G : AbelianGroup) (t : (GroupFromAdd (el G))) : AbelianGroup := (pair (R. (GroupFromAdd R)) (el G) t) ;
+Schema group_eta (G : AbelianGroup)
+    : (Id AbelianGroup (mkAbelianGroup (el G) (x. y. (gadd G x y)) (gzero G) (x. (gneg G x)) (snd (fromNeg G))) G) :=
+  (eq_trans AbelianGroup (mkAbelianGroup (el G) (x. y. (gadd G x y)) (gzero G) (x. (gneg G x)) (snd (fromNeg G))) (carrierThenAdd G (fromAdd G)) G
+    (eq_map (GroupFromAdd (el G)) AbelianGroup (t. (carrierThenAdd G t)) (rebuilt (el G) (fromAdd G)) (fromAdd G) (from_add_eta (el G) (fromAdd G)))
+    (refl G)) ;
