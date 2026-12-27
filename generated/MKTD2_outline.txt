@@ -585,6 +585,15 @@ Symb LeftWS : Π(w_A:LargeType_0), Π(w_t:TreeWS(w_A)), TreeWS(w_A)
 Symb RightWS : Π(w_A:LargeType_0), Π(w_t:TreeWS(w_A)), TreeWS(w_A)
   Notation RightWS call "RightWS"   # RightWS(x, y)
   Def RightWS := (λ(w_A:LargeType_0). (λ(w_t:TreeWS(w_A)). wrec(Sum(w_A, Unit), TreeArityS(w_A), (λ(w_m:TreeWS(w_A)). TreeWS(w_A)), (λ(w_x:Sum(w_A, Unit)). (λ(w_s:Π(w_y:TreeArityS(w_A, w_x)), TreeWS(w_A)). (λ(w_k:Π(w_y:TreeArityS(w_A, w_x)), TreeWS(w_A)). (sum_rec(w_A, Unit, (λ(w_x2:Sum(w_A, Unit)). Π(w_s2:Π(w_y:TreeArityS(w_A, w_x2)), TreeWS(w_A)), TreeWS(w_A)), (λ(w_a:w_A). (λ(w_s3:Π(w_y:TreeArityS(w_A, inl(w_A, Unit, w_a))), TreeWS(w_A)). w_t)), (λ(w_r:Unit). (λ(w_s4:Π(w_y:TreeArityS(w_A, inr(w_A, Unit, w_r))), TreeWS(w_A)). (w_s4 inr(Unit, Unit, Tt)))), w_x) w_s)))), w_t)))
+Symb ConjList : (List(Prop) → Prop)
+  Notation ConjList call "ConjList"   # ConjList(x)
+  Def ConjList(l) := list_rec(Prop, (λ(_:List(Prop)). Prop), 𝟙, (λ(P:Prop). (λ(_:List(Prop)). (λ(rest:Prop). (P × rest)))), l)
+Symb DisjList : (List(Prop) → Prop)
+  Notation DisjList call "DisjList"   # DisjList(x)
+  Def DisjList(l) := list_rec(Prop, (λ(_:List(Prop)). Prop), 𝟘, (λ(P:Prop). (λ(_:List(Prop)). (λ(rest:Prop). (P ∨ rest)))), l)
+Symb InPropList : (Prop → (List(Prop) → Prop))
+  Notation InPropList call "InPropList"   # InPropList(x, y)
+  Def InPropList(P, l) := list_rec(Prop, (λ(_:List(Prop)). Prop), 𝟘, (λ(Q:Prop). (λ(_:List(Prop)). (λ(rest:Prop). ((Q = P) ∨ rest)))), l)
 Symb isProper : (Class → Prop)
   Notation isProper call "isProper"   # isProper(x)
   Def isProper(A) := (isSet(A) → 𝟘)
@@ -874,6 +883,35 @@ Thm Schema thm_forall_inst
 Thm Schema thm_exists_intro
   Π(B:(Class → Prop)), Π(c:Class), ((B c) → ∃(x:Class)((B x)))
 
+# = Conjunction and disjunction of a list of propositions
+
+Thm thm_conj_list_empty
+  ConjList(nil(Prop))
+Thm thm_conj_list_cons
+  Π(P:Prop), Π(l:List(Prop)), (ConjList(cons(Prop, P, l)) ↔ (P × ConjList(l)))
+Thm thm_disj_list_empty
+  (DisjList(nil(Prop)) → 𝟘)
+Thm thm_disj_list_cons
+  Π(P:Prop), Π(l:List(Prop)), (DisjList(cons(Prop, P, l)) ↔ (P ∨ DisjList(l)))
+Thm thm_conj_list_one
+  Π(P:Prop), (ConjList(cons(Prop, P, nil(Prop))) ↔ P)
+Thm thm_disj_list_one
+  Π(P:Prop), (DisjList(cons(Prop, P, nil(Prop))) ↔ P)
+Thm thm_conj_list_member
+  Π(P:Prop), Π(l:List(Prop)), (ConjList(l) → (InPropList(P, l) → P))
+Thm thm_conj_list_intro
+  Π(l:List(Prop)), ((Π(P:Prop), (InPropList(P, l) → P)) → ConjList(l))
+Thm thm_disj_list_intro
+  Π(P:Prop), Π(l:List(Prop)), (InPropList(P, l) → (P → DisjList(l)))
+Thm thm_disj_list_elim
+  Π(C:Prop), Π(l:List(Prop)), (DisjList(l) → ((Π(P:Prop), (InPropList(P, l) → (P → C))) → C))
+Thm thm_conj_list_append
+  Π(l:List(Prop)), Π(m:List(Prop)), (ConjList(append_props(l, m)) ↔ (ConjList(l) × ConjList(m)))
+  where append_props(l, m) := list_rec(Prop, (λ(_:List(Prop)). List(Prop)), m, (λ(P:Prop). (λ(_:List(Prop)). (λ(rest:List(Prop)). cons(Prop, P, rest)))), l)
+Thm thm_disj_list_append
+  Π(l:List(Prop)), Π(m:List(Prop)), (DisjList(append_props(l, m)) ↔ (DisjList(l) ∨ DisjList(m)))
+  where append_props(l, m) := list_rec(Prop, (λ(_:List(Prop)). List(Prop)), m, (λ(P:Prop). (λ(_:List(Prop)). (λ(rest:List(Prop)). cons(Prop, P, rest)))), l)
+
 # = The definitions and axioms of class theory
 
 Def def_is_set
@@ -912,6 +950,15 @@ Def def_on
   Π(x:Class), ((x ∈ ON) ↔ (isSet(x) × isOrdClass(x)))
 Def def_inductive
   Π(X:Class), (isIndClass(X) ↔ ((∅ ∈ X) × (∀(y∈X)((Succ(y) ∈ X)))))
+Thm Schema thm_exists_set_by_choice
+  Π(P:(Class → Prop)), ((∃(x:Class)((isSet(x) × (P x)))) ↔ (isSet(chosen_set(P)) × (P chosen_set(P))))
+  where chosen_set(P) := choice(Kappa(P))
+Thm Schema thm_chosen_set_satisfies
+  Π(P:(Class → Prop)), Π(x:Class), (isSet(x) → ((P x) → (P chosen_set(P))))
+  where chosen_set(P) := choice(Kappa(P))
+Thm Schema thm_forall_sets_by_choice
+  Π(P:(Class → Prop)), ((Π(x:Class), (isSet(x) → (P x))) ↔ (isSet(counterexample(P)) → (P counterexample(P))))
+  where counterexample(P) := choice(Kappa((λ(x:Class). ((P x) → 𝟘))))
 Thm thm_subset_refl
   Π(X:Class), ∀(z∈X)((z ∈ X))
 Thm thm_subset_trans
@@ -950,6 +997,8 @@ Def def_omega
 
 # = Omega, the ordinals ON, cardinals and universes
 
+Thm thm_equal_to_one_class
+  Π(c:Class), AtMostOne((λ(x:Class). (x = c)))
 Thm thm_cantor_diagonal_subset
   Π(A:Class), Π(f:Class), (cantor_diagonal(A, f) ⊆ A)
   where cantor_diagonal(A, f) := Kappa((λ(v:Class). in_diagonal(A, f, v)))
@@ -1000,8 +1049,6 @@ Thm thm_on_ind
   ((∅ ∈ ON) × (∀(a∈ON)((Succ(a) ∈ ON))))
 Def def_is_card
   Π(C:Class), (isCard(C) ↔ (∃(K:Class)((Cardinality(K) = C))))
-Thm thm_on_card
-  isCard(ON)
 Thm thm_cardinality_not_v
   Π(K:Class), ((Cardinality(K) = V) → 𝟘)
 Thm thm_v_not_card
@@ -1021,6 +1068,8 @@ Def def_singleton
   Π(a:Class), Π(z:Class), ((z ∈ {a}) ↔ (isSet(a) × (z = a)))
 Def def_upair
   Π(a:Class), Π(b:Class), Π(z:Class), ((z ∈ {a, b}) ↔ (isSet(z) × ((z = a) ∨ (z = b))))
+Thm thm_upair_member_cases
+  Π(a:Class), Π(b:Class), ∀(z∈{a, b})(((z = a) ∨ (z = b)))
 
 # = Membership, inclusion, singletons, unordered pairs, unions and intersections
 
@@ -1101,6 +1150,10 @@ Thm thm_class_lists_dunaev_step
 
 Thm thm_binary_union_set
   Π(A:Class), Π(B:Class), (isSet(A) → (isSet(B) → isSet((A ∪ B))))
+Thm thm_one_set
+  isSet(set1)
+Thm thm_two_set
+  isSet(set2)
 Thm thm_mark_set
   Π(A:Class), Π(n:Class), (isSet(A) → (isSet(n) → isSet(mark(A, n))))
 Thm thm_dunaev_pair_set
@@ -1732,6 +1785,8 @@ Thm thm_cardinality_of_universal_class
   (Cardinality(V) = ON)
 Thm thm_ordinals_is_cardinal
   isCard(ON)
+Thm thm_on_card
+  isCard(ON)
 Thm thm_cardinality_is_ordinal
   Π(K:Class), isOrdClass(Cardinality(K))
 Thm thm_cardinality_monotone
@@ -1805,8 +1860,6 @@ Thm Schema thm_universe_covered_subclass_is_member
 
 # == Kuratowski pairs
 
-Thm thm_upair_member_cases
-  Π(a:Class), Π(b:Class), ∀(z∈{a, b})(((z = a) ∨ (z = b)))
 Thm thm_upair_self_member
   Π(a:Class), ∀(z∈{a, a})((z = a))
 Thm thm_kuratowski_pair_first
@@ -1841,8 +1894,9 @@ Thm thm_unreached_value_exists
 Thm thm_diagonal_value_unreached
   Π(U:Class), Π(g:Class), Π(y:Class), (isClassPreuniverse(U) → (isInjective(g) → ((y ∈ U) → unreached(U, g, y, diagonal_value(U, g, y)))))
   where unreached(U, g, y, v) := ((v ∈ U) × (reached_from(U, g, y, v) → 𝟘))
-  where diagonal_value(U, g, y) := choice(Kappa((λ(v:Class). unreached(U, g, y, v))))
+  where diagonal_value(U, g, y) := chosen_set((λ(v:Class). unreached(U, g, y, v)))
   where reached_from(U, g, y, v) := ∃(w∈y)(reached(U, g, y, w, v))
+  where chosen_set(P) := choice(Kappa(P))
   where reached(U, g, y, w, v) := ∃(h:Class)((kuratowski_function(U, h) × ((DOPair(h, w) ∈ g) × ((v ∈ U) × (kpair(y, v) ∈ h)))))
   where kuratowski_function(U, h) := Π(y:Class), Π(v:Class), Π(w:Class), ((y ∈ U) → ((v ∈ U) → ((w ∈ U) → ((kpair(y, v) ∈ h) → ((kpair(y, w) ∈ h) → (v = w))))))
   where kpair(a, b) := {{a, a}, {a, b}}
@@ -1853,7 +1907,8 @@ Thm thm_diagonal_graph_in_universe
   Π(U:Class), Π(g:Class), Π(x:Class), (isClassPreuniverse(U) → (isInjective(g) → ((x ∈ U) → (diagonal_graph(U, g, x) ∈ U))))
   where diagonal_graph(U, g, x) := Kappa((λ(p:Class). ∃(y∈x)((p = kpair(y, diagonal_value(U, g, y))))))
   where kpair(a, b) := {{a, a}, {a, b}}
-  where diagonal_value(U, g, y) := choice(Kappa((λ(v:Class). unreached(U, g, y, v))))
+  where diagonal_value(U, g, y) := chosen_set((λ(v:Class). unreached(U, g, y, v)))
+  where chosen_set(P) := choice(Kappa(P))
   where unreached(U, g, y, v) := ((v ∈ U) × (reached_from(U, g, y, v) → 𝟘))
   where reached_from(U, g, y, v) := ∃(w∈y)(reached(U, g, y, w, v))
   where reached(U, g, y, w, v) := ∃(h:Class)((kuratowski_function(U, h) × ((DOPair(h, w) ∈ g) × ((v ∈ U) × (kpair(y, v) ∈ h)))))
@@ -1862,7 +1917,8 @@ Thm thm_diagonal_graph_value
   Π(U:Class), Π(g:Class), Π(x:Class), Π(y:Class), Π(v:Class), (isClassPreuniverse(U) → (isInjective(g) → ((x ∈ U) → ((y ∈ U) → ((v ∈ U) → ((kpair(y, v) ∈ diagonal_graph(U, g, x)) → (v = diagonal_value(U, g, y))))))))
   where kpair(a, b) := {{a, a}, {a, b}}
   where diagonal_graph(U, g, x) := Kappa((λ(p:Class). ∃(y∈x)((p = kpair(y, diagonal_value(U, g, y))))))
-  where diagonal_value(U, g, y) := choice(Kappa((λ(v:Class). unreached(U, g, y, v))))
+  where diagonal_value(U, g, y) := chosen_set((λ(v:Class). unreached(U, g, y, v)))
+  where chosen_set(P) := choice(Kappa(P))
   where unreached(U, g, y, v) := ((v ∈ U) × (reached_from(U, g, y, v) → 𝟘))
   where reached_from(U, g, y, v) := ∃(w∈y)(reached(U, g, y, w, v))
   where reached(U, g, y, w, v) := ∃(h:Class)((kuratowski_function(U, h) × ((DOPair(h, w) ∈ g) × ((v ∈ U) × (kpair(y, v) ∈ h)))))
@@ -1872,7 +1928,8 @@ Thm thm_diagonal_graph_function
   where kuratowski_function(U, h) := Π(y:Class), Π(v:Class), Π(w:Class), ((y ∈ U) → ((v ∈ U) → ((w ∈ U) → ((kpair(y, v) ∈ h) → ((kpair(y, w) ∈ h) → (v = w))))))
   where diagonal_graph(U, g, x) := Kappa((λ(p:Class). ∃(y∈x)((p = kpair(y, diagonal_value(U, g, y))))))
   where kpair(a, b) := {{a, a}, {a, b}}
-  where diagonal_value(U, g, y) := choice(Kappa((λ(v:Class). unreached(U, g, y, v))))
+  where diagonal_value(U, g, y) := chosen_set((λ(v:Class). unreached(U, g, y, v)))
+  where chosen_set(P) := choice(Kappa(P))
   where unreached(U, g, y, v) := ((v ∈ U) × (reached_from(U, g, y, v) → 𝟘))
   where reached_from(U, g, y, v) := ∃(w∈y)(reached(U, g, y, w, v))
   where reached(U, g, y, w, v) := ∃(h:Class)((kuratowski_function(U, h) × ((DOPair(h, w) ∈ g) × ((v ∈ U) × (kpair(y, v) ∈ h)))))
@@ -2454,8 +2511,6 @@ Thm thm_excluded_middle
 Thm thm_union_card_less_eq
   Π(A:Class), Π(B:Class), Π(C:Class), Π(D:Class), Π(E:Class), ((A ≼ C) → ((B ≼ D) → (disjoint(C, D) → ((C ⊆ E) → ((D ⊆ E) → ((A ∪ B) ≼ E))))))
   where disjoint(A, B) := Π(x:Class), ((x ∈ A) → ((x ∈ B) → 𝟘))
-Thm thm_one_set
-  isSet(set1)
 Thm thm_copies_disjoint
   Π(A:Class), Π(B:Class), disjoint(left_copy(A), right_copy(B))
   where disjoint(A, B) := Π(x:Class), ((x ∈ A) → ((x ∈ B) → 𝟘))
@@ -2545,8 +2600,9 @@ Thm thm_maps_monotone
 Thm thm_source_chosen
   Π(i:Class), Π(A:Class), Π(d:Class), Π(a:Class), ((a ∈ A) → is_source(i, A, d, source(i, A, d)))
   where is_source(i, A, d, x) := ((x ∈ A) × (has_source(i, A, d) → (d = ValOf(i, x))))
-  where source(i, A, d) := choice(Kappa((λ(x:Class). is_source(i, A, d, x))))
+  where source(i, A, d) := chosen_set((λ(x:Class). is_source(i, A, d, x)))
   where has_source(i, A, d) := ∃(x∈A)((d = ValOf(i, x)))
+  where chosen_set(P) := choice(Kappa(P))
 Thm thm_maps_exponent_monotone
   Π(A:Class), Π(D:Class), Π(B:Class), Π(a:Class), (isSet(D) → (isSet(B) → ((a ∈ A) → ((A ≼ D) → (Maps(A, B) ≼ Maps(D, B))))))
 Thm thm_card_less_eq_empty
@@ -2577,19 +2633,23 @@ Thm thm_maps_from_disjoint_union
 Thm thm_side_chosen
   Π(p:Class), Π(t:Class), Π(w:Class), (isSet(w) → (is_side(p, t, w) → is_side(p, t, side(p, t))))
   where is_side(p, t, w) := (((t = ∅) × (w = pr1(p))) ∨ ((t = set1) × (w = pr2(p))))
-  where side(p, t) := choice(Kappa((λ(w:Class). is_side(p, t, w))))
+  where side(p, t) := chosen_set((λ(w:Class). is_side(p, t, w)))
+  where chosen_set(P) := choice(Kappa(P))
 Thm thm_side_left
   Π(p:Class), (isSet(pr1(p)) → (side(p, ∅) = pr1(p)))
-  where side(p, t) := choice(Kappa((λ(w:Class). is_side(p, t, w))))
+  where side(p, t) := chosen_set((λ(w:Class). is_side(p, t, w)))
+  where chosen_set(P) := choice(Kappa(P))
   where is_side(p, t, w) := (((t = ∅) × (w = pr1(p))) ∨ ((t = set1) × (w = pr2(p))))
 Thm thm_side_right
   Π(p:Class), (isSet(pr2(p)) → (side(p, set1) = pr2(p)))
-  where side(p, t) := choice(Kappa((λ(w:Class). is_side(p, t, w))))
+  where side(p, t) := chosen_set((λ(w:Class). is_side(p, t, w)))
+  where chosen_set(P) := choice(Kappa(P))
   where is_side(p, t, w) := (((t = ∅) × (w = pr1(p))) ∨ ((t = set1) × (w = pr2(p))))
 Thm thm_joined_value
   Π(p:Class), Π(t:Class), Π(x:Class), Π(f:Class), ((side(p, t) = f) → (joined(p, DOPair(t, x)) = ValOf(f, x)))
-  where side(p, t) := choice(Kappa((λ(w:Class). is_side(p, t, w))))
+  where side(p, t) := chosen_set((λ(w:Class). is_side(p, t, w)))
   where joined(p, q) := ValOf(side(p, pr1(q)), pr2(q))
+  where chosen_set(P) := choice(Kappa(P))
   where is_side(p, t, w) := (((t = ∅) × (w = pr1(p))) ∨ ((t = set1) × (w = pr2(p))))
 Thm thm_times_of_maps_from
   Π(A:Class), Π(B:Class), Π(C:Class), (isSet(A) → (isSet(B) → (isSet(C) → (Times(Maps(A, C), Maps(B, C)) ≼ Maps(DisjointUnion(A, B), C)))))
@@ -2615,8 +2675,6 @@ Thm thm_truth_value_in_two
   where truth_value(B, x) := Kappa((λ(z:Class). ((z ∈ set1) × (x ∈ B))))
 Thm thm_members_of_two_equal
   Π(u:Class), Π(v:Class), ((u ∈ set2) → ((v ∈ set2) → (((∅ ∈ u) ↔ (∅ ∈ v)) → (u = v))))
-Thm thm_two_set
-  isSet(set2)
 Thm thm_power_card_less_eq_maps
   Π(A:Class), (isSet(A) → (𝒫(A) ≼ Maps(A, set2)))
 Thm thm_maps_card_less_eq_power
@@ -2951,51 +3009,57 @@ Thm thm_universe_subset_by_ordinals
 Thm thm_level_of_set
   Π(x:Class), (isSet(x) → in_universe_at(x, level(x)))
   where in_universe_at(x, k) := ((k ∈ ON) × (∃(U:Class)((universe_at(k, U) × (x ∈ U)))))
-  where level(x) := choice(Kappa((λ(k:Class). in_universe_at(x, k))))
+  where level(x) := chosen_set((λ(k:Class). in_universe_at(x, k)))
   where universe_at(k, U) := (isUniverse(U) × ((U ∩ ON) = k))
+  where chosen_set(P) := choice(Kappa(P))
 Thm thm_level_universe
   Π(x:Class), (isSet(x) → (universe_at(level(x), level_universe(level(x))) × (x ∈ level_universe(level(x)))))
   where universe_at(k, U) := (isUniverse(U) × ((U ∩ ON) = k))
-  where level(x) := choice(Kappa((λ(k:Class). in_universe_at(x, k))))
-  where level_universe(k) := choice(Kappa((λ(U:Class). universe_at(k, U))))
+  where level(x) := chosen_set((λ(k:Class). in_universe_at(x, k)))
+  where level_universe(k) := chosen_set((λ(U:Class). universe_at(k, U)))
+  where chosen_set(P) := choice(Kappa(P))
   where in_universe_at(x, k) := ((k ∈ ON) × (∃(U:Class)((universe_at(k, U) × (x ∈ U)))))
 Thm thm_placing
   Π(x:Class), (isSet(x) → places_universe(level(x), placing(level(x))))
   where places_universe(k, f) := ((f : level_universe(k) → k) × isInjective(f))
-  where level(x) := choice(Kappa((λ(k:Class). in_universe_at(x, k))))
-  where placing(k) := choice(Kappa((λ(f:Class). places_universe(k, f))))
-  where level_universe(k) := choice(Kappa((λ(U:Class). universe_at(k, U))))
+  where level(x) := chosen_set((λ(k:Class). in_universe_at(x, k)))
+  where placing(k) := chosen_set((λ(f:Class). places_universe(k, f)))
+  where level_universe(k) := chosen_set((λ(U:Class). universe_at(k, U)))
+  where chosen_set(P) := choice(Kappa(P))
   where in_universe_at(x, k) := ((k ∈ ON) × (∃(U:Class)((universe_at(k, U) × (x ∈ U)))))
   where universe_at(k, U) := (isUniverse(U) × ((U ∩ ON) = k))
 Thm thm_place_in_level
   Π(x:Class), (isSet(x) → ((place_in_level(x) ∈ level(x)) × (DOPair(x, place_in_level(x)) ∈ placing(level(x)))))
   where place_in_level(x) := ValOf(placing(level(x)), x)
-  where level(x) := choice(Kappa((λ(k:Class). in_universe_at(x, k))))
-  where placing(k) := choice(Kappa((λ(f:Class). places_universe(k, f))))
+  where level(x) := chosen_set((λ(k:Class). in_universe_at(x, k)))
+  where placing(k) := chosen_set((λ(f:Class). places_universe(k, f)))
+  where chosen_set(P) := choice(Kappa(P))
   where in_universe_at(x, k) := ((k ∈ ON) × (∃(U:Class)((universe_at(k, U) × (x ∈ U)))))
   where places_universe(k, f) := ((f : level_universe(k) → k) × isInjective(f))
   where universe_at(k, U) := (isUniverse(U) × ((U ∩ ON) = k))
-  where level_universe(k) := choice(Kappa((λ(U:Class). universe_at(k, U))))
+  where level_universe(k) := chosen_set((λ(U:Class). universe_at(k, U)))
 Thm thm_position_is_ordinal_pair
   Π(x:Class), (isSet(x) → ordinal_pair(position(x)))
   where ordinal_pair(p) := ((pr1(p) ∈ ON) × (pr2(p) ∈ ON))
   where position(x) := DOPair(level(x), place_in_level(x))
-  where level(x) := choice(Kappa((λ(k:Class). in_universe_at(x, k))))
+  where level(x) := chosen_set((λ(k:Class). in_universe_at(x, k)))
   where place_in_level(x) := ValOf(placing(level(x)), x)
+  where chosen_set(P) := choice(Kappa(P))
   where in_universe_at(x, k) := ((k ∈ ON) × (∃(U:Class)((universe_at(k, U) × (x ∈ U)))))
-  where placing(k) := choice(Kappa((λ(f:Class). places_universe(k, f))))
+  where placing(k) := chosen_set((λ(f:Class). places_universe(k, f)))
   where universe_at(k, U) := (isUniverse(U) × ((U ∩ ON) = k))
   where places_universe(k, f) := ((f : level_universe(k) → k) × isInjective(f))
-  where level_universe(k) := choice(Kappa((λ(U:Class). universe_at(k, U))))
+  where level_universe(k) := chosen_set((λ(U:Class). universe_at(k, U)))
 Thm thm_position_injective
   Π(x:Class), Π(y:Class), (isSet(x) → (isSet(y) → ((level(x) = level(y)) → ((place_in_level(x) = place_in_level(y)) → (x = y)))))
-  where level(x) := choice(Kappa((λ(k:Class). in_universe_at(x, k))))
+  where level(x) := chosen_set((λ(k:Class). in_universe_at(x, k)))
   where place_in_level(x) := ValOf(placing(level(x)), x)
+  where chosen_set(P) := choice(Kappa(P))
   where in_universe_at(x, k) := ((k ∈ ON) × (∃(U:Class)((universe_at(k, U) × (x ∈ U)))))
-  where placing(k) := choice(Kappa((λ(f:Class). places_universe(k, f))))
+  where placing(k) := chosen_set((λ(f:Class). places_universe(k, f)))
   where universe_at(k, U) := (isUniverse(U) × ((U ∩ ON) = k))
   where places_universe(k, f) := ((f : level_universe(k) → k) × isInjective(f))
-  where level_universe(k) := choice(Kappa((λ(U:Class). universe_at(k, U))))
+  where level_universe(k) := chosen_set((λ(U:Class). universe_at(k, U)))
 Thm thm_pair_place_is_ordinal
   Π(p:Class), (ordinal_pair(p) → (pair_place(p) ∈ ON))
   where ordinal_pair(p) := ((pr1(p) ∈ ON) × (pr2(p) ∈ ON))
