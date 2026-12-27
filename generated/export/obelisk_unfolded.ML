@@ -35,6 +35,7 @@ val g_latin_small_a_with_acute                   = "\195\161"; (* U+00E1 LATIN S
 val g_latin_small_o_with_diaeresis               = "\195\182"; (* U+00F6 LATIN SMALL LETTER O WITH DIAERESIS *)
 val g_latin_small_open_e                         = "\201\155"; (* U+025B LATIN SMALL LETTER OPEN E *)
 val g_greek_cap_gamma                            = "\206\147"; (* U+0393 GREEK CAPITAL LETTER GAMMA *)
+val g_greek_cap_delta                            = "\206\148"; (* U+0394 GREEK CAPITAL LETTER DELTA *)
 val g_greek_cap_lamda                            = "\206\155"; (* U+039B GREEK CAPITAL LETTER LAMDA *)
 val g_greek_cap_pi                               = "\206\160"; (* U+03A0 GREEK CAPITAL LETTER PI *)
 val g_greek_cap_sigma                            = "\206\163"; (* U+03A3 GREEK CAPITAL LETTER SIGMA *)
@@ -186,7 +187,7 @@ val c_esc                                        = #"\027";
 
 (*** BEGIN MODULE: shared/libs/system_names.ML ***)
 (* shared/libs/system_names.ML: the names of the proof assistants and of the theories
-   ZFCT, ROCQ, LEAN3, LEAN4, HoTT, SHoTT, AnTT, HiObTT, CuAgda, ISABELLE and Metamath, written once.
+   ZFCT, ROCQ, LEAN3, LEAN4, HoTT, DIHoTT, AnTT, HiObTT, CuAgda, SimplexTT, ISABELLE and Metamath, written once.
 
    [WHY] (by #8229) The dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1A)
@@ -206,10 +207,11 @@ val nameROCQ = "ROCQ";  (* the type theory of the proof assistant Rocq; no pedes
 val nameLEAN3 = "LEAN3";  (* the type theory of the proof assistant Lean 3; no pedestal here (program/obt/lean3.obt) *)
 val nameLEAN4 = "LEAN4";  (* the type theory of the proof assistant Lean 4; no pedestal here (program/obt/lean4.obt) *)
 val nameHOTT = "HoTT";  (* homotopy type theory, as in the HoTT book; no pedestal here (program/obt/hott.obt) *)
-val nameSHOTT = "SHoTT";  (* simplicial homotopy type theory, HoTT with a directed interval; no pedestal here (program/obt/shott.obt) *)
+val nameDIHOTT = "DIHoTT";  (* simplicial homotopy type theory, HoTT with a directed interval, hence DI; no pedestal here (program/obt/dihott.obt) *)
 val nameANTT = "AnTT";  (* the type theory of Anthropic's proof assistant AnTT; no pedestal here (program/obt/antt.obt) *)
 val nameHIOBTT = "HiObTT";  (* higher observational type theory; no pedestal here (program/obt/hiobtt.obt) *)
 val nameCUAGDA = "CuAgda";  (* the cubical type theory of Cubical Agda; no pedestal here (program/obt/cuagda.obt) *)
+val nameSIMPLEXTT = "SimplexTT";  (* the type theory of the simplexes, from the theory factory; no pedestal here (program/obt/simplextt.obt) *)
 val nameISABELLE = "ISABELLE";  (* the logic of the proof assistant Isabelle, Pure with HOL; no pedestal here (program/obt/isabelle.obt) *)
 val nameMETAMATH = "Metamath";  (* the language Metamath with the axioms of set.mm; no pedestal here (program/obt/metamath.obt) *)
 
@@ -374,6 +376,7 @@ val htPreOpen = htOpen "pre";
 fun htPreOpenA attrs = htOpenA "pre" attrs;
 val htPreClose = htClose "pre";
 
+fun htNoscript body = htElem "noscript" body;
 fun htScript body = htElem "script" body;
 fun htScriptA attrs body = htElemA "script" attrs body;
 val htScriptOpen = htOpen "script";
