@@ -120,7 +120,8 @@ class TestLatexRendering(unittest.TestCase):
             # MathJax config sample); only inline <code> math is a bug.
             code_with_mathjax = [
                 c for c in code_blocks
-                if (r"\(" in c or r"\[" in c) and 'class="language-' not in c
+                # [WHY] a formula and its closing sign: `/\[A, B]` is the ASCII form of a conjunction, not LaTeX
+                if (re.search(r"\\\(.*?\\\)", c, re.S) or re.search(r"\\\[.*?\\\]", c, re.S)) and 'class="language-' not in c
             ]
             self.assertEqual(
                 code_with_mathjax,
