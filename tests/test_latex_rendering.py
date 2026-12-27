@@ -18,8 +18,8 @@ STRAY_TEX_CMD_RE = re.compile(
 
 
 def read_entry_pages():
-    """MKTD1/entries.html (the index of names) and the page of every entry (#8217)."""
-    mktd1 = os.path.join(SITE_DIR, "MKTD1")
+    """MKTD1A/entries.html (the index of names) and the page of every entry (#8217)."""
+    mktd1 = os.path.join(SITE_DIR, "MKTD1A")
     pages = [os.path.join(mktd1, "entries.html")]
     for kind in ("axioms", "definitions", "rules", "statements", "theorems"):
         pages += sorted(glob.glob(os.path.join(mktd1, kind, "*.html")))
@@ -35,7 +35,7 @@ class TestLatexRendering(unittest.TestCase):
         """Operator 2026-12-24: the pages of the systems show Unicode and ASCII only."""
         with open(DB_PATH, "r", encoding="utf-8") as f:
             self.assertNotIn("latex", f.read().lower())
-        for system in ("MKTD1", "MKTD2", "MKTD3"):
+        for system in ("MKTD1A", "MKTD2", "MKTD3"):
             for path in glob.glob(os.path.join(SITE_DIR, system, "**", "*.html"), recursive=True):
                 with open(path, "r", encoding="utf-8") as f:
                     text = f.read()
@@ -129,24 +129,24 @@ class TestLatexRendering(unittest.TestCase):
             )
 
     def test_entries_html_has_zero_leaked_ansi_escape_codes(self):
-        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of MKTD1/entries.html
+        # [WHY] until #8086 this read generated/output.html, a byte-identical copy of MKTD1A/entries.html
         txt = read_entry_pages()
         self.assertNotIn("\x1b[", txt)
         leaked = re.findall(r"\[(?:0|1)?;\d+m", txt)
         self.assertEqual(
             leaked,
             [],
-            f"MKTD1/entries.html contains leaked ANSI CSI color codes: {leaked[:10]}",
+            f"MKTD1A/entries.html contains leaked ANSI CSI color codes: {leaked[:10]}",
         )
 
     def test_four_theory_hierarchy_mu_interpretation_and_deprecated_banners(self):
         mtxt = read_entry_pages()
         # The typed interpretation notation mu_A is defined on the symbol pages; pedestal entry notes
-        # in MKTD1/entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
-        with open(os.path.join(SITE_DIR, "MKTD1/symbols", "index.html"), "r", encoding="utf-8") as f:
+        # in MKTD1A/entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
+        with open(os.path.join(SITE_DIR, "MKTD1A/symbols", "index.html"), "r", encoding="utf-8") as f:
             self.assertIn("μ_", f.read())
         for name in ("thm_loeb", "thm_second_incompleteness"):
-            with open(os.path.join(SITE_DIR, "MKTD1", "theorems", name + ".html"),
+            with open(os.path.join(SITE_DIR, "MKTD1A", "theorems", name + ".html"),
                       encoding="utf-8") as page:
                 self.assertIn("Postulated (Unchecked Pedestal Schema, Not Derived)", page.read())
         self.assertIn("axm_meta_conecessitation", mtxt)
@@ -158,7 +158,7 @@ class TestLatexRendering(unittest.TestCase):
             with open(dep_path, "r", encoding="utf-8") as f:
                 dtxt = f.read()
             self.assertIn("(deprecated)", dtxt, f"{dep_rel} missing (deprecated) marker")
-            self.assertIn('href="MKTD1/entries.html"', dtxt, f"{dep_rel} missing link to the current entries page")
+            self.assertIn('href="MKTD1A/entries.html"', dtxt, f"{dep_rel} missing link to the current entries page")
 
 
 if __name__ == "__main__":

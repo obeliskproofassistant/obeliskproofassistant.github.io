@@ -12,10 +12,6 @@ HOME = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
 OUTLINES = (Path(__file__).resolve().parents[1] / "outlines/index.html").as_uri()
 
 
-# the outline of MKTD1 is called MKTD1A; the page keeps the name of the system
-NAME = {"MKTD1": "MKTD1A"}
-
-
 def outline_frame(frame):
     """The document of the shown outline (the hidden outlines have the same frame name)."""
     return frame.locator("body").element_handle().owner_frame()
@@ -25,7 +21,7 @@ def outline_frame(frame):
 class TestPortalOutlines(unittest.TestCase):
     def test_outline_switch_and_full_page_entries(self):
         with sync_playwright() as pw, pw.chromium.launch() as browser:
-            for width, theory in ((1280, "MKTD1"), (390, "MKTD3")):
+            for width, theory in ((1280, "MKTD1A"), (390, "MKTD3")):
                 with self.subTest(width=width, theory=theory), browser.new_page(
                     viewport={"width": width, "height": 800}
                 ) as page:
@@ -49,8 +45,8 @@ class TestPortalOutlines(unittest.TestCase):
                     self.assertEqual(link_outlines.inner_text().strip(), "Outlines")
                     viewer = page.frame_locator("#outlines-pane")
                     frame = viewer.frame_locator("#portal-outline")
-                    for selected in ("MKTD1", "MKTD1B", "MKTD2", "MKTD3", "MKTD1", theory):
-                        button = viewer.get_by_role("button", name=NAME.get(selected, selected) + " outline", exact=True)
+                    for selected in ("MKTD1A", "MKTD1B", "MKTD2", "MKTD3", "MKTD1A", theory):
+                        button = viewer.get_by_role("button", name=selected + " outline", exact=True)
                         button.click()
                         frame.locator(f'body[data-theory="{selected}"]').wait_for()
                         self.assertEqual(button.get_attribute("aria-pressed"), "true")
@@ -75,10 +71,10 @@ class TestPortalOutlines(unittest.TestCase):
                         # [WHY] #8493: a theory offers a theory file (obt) and an outline without
                         # proofs (txt) only where the generators write them.
                         generated = Path(__file__).resolve().parents[1] / "generated"
-                        formats = ({"ZFCT": ["zfct"], "NBGT": ["nbgt"], "MKTD1": ["mktd1"],
+                        formats = ({"ZFCT": ["zfct"], "NBGT": ["nbgt"], "MKTD1A": ["mktd1"],
                                     "MKTD2": ["mktd2"], "MKTD3": ["mktd3"]}.get(selected, [])
                                    + (["obt"] if (generated / (selected + ".obt")).is_file() else [])
-                                   + (["txt"] if (generated / (NAME.get(selected, selected) + "_outline.txt")).is_file() else [])
+                                   + (["txt"] if (generated / (selected + "_outline.txt")).is_file() else [])
                                    + ["html", "pdf"])
                         self.assertEqual(downloads.all_inner_texts(), formats)
                         if "obt" in formats:
@@ -91,7 +87,7 @@ class TestPortalOutlines(unittest.TestCase):
                     frame.locator('body[data-theory="MKTD3"]').wait_for()
                     self.assertEqual(viewer.get_by_role("button", name="MKTD3 outline").get_attribute("aria-pressed"), "true")
                     self.assertTrue(page.url.endswith("#outline-mktd3"))
-                    viewer.get_by_role("button", name=NAME.get(theory, theory) + " outline", exact=True).click()
+                    viewer.get_by_role("button", name=theory + " outline", exact=True).click()
                     frame.locator(f'body[data-theory="{theory}"]').wait_for()
                     self.assertEqual(frame.locator('a[href^="#"]').first.get_attribute("target"), "_self")
                     link = frame.locator('a.ol-name[href^="theorems/"]').first
@@ -100,7 +96,7 @@ class TestPortalOutlines(unittest.TestCase):
                     destination = urljoin(outline_frame(frame).url, link.get_attribute("href"))
                     with browser.new_page(java_script_enabled=False) as standalone:
                         standalone.goto(outline_frame(frame).url)
-                        self.assertTrue(standalone.get_by_role("heading", name=NAME.get(theory, theory) + " outline").is_visible())
+                        self.assertTrue(standalone.get_by_role("heading", name=theory + " outline").is_visible())
                         generated = Path(__file__).resolve().parents[1] / "generated"
                         text_format = "obt" if (generated / (theory + ".obt")).is_file() else "txt"
                         self.assertTrue(standalone.get_by_role("link", name=text_format, exact=True).is_visible())
@@ -110,7 +106,7 @@ class TestPortalOutlines(unittest.TestCase):
                     page.go_back()
                     back = page.frame_locator("#outlines-pane")
                     back.frame_locator("#portal-outline").locator(f'body[data-theory="{theory}"]').wait_for()
-                    self.assertEqual(back.get_by_role("button", name=NAME.get(theory, theory) + " outline").get_attribute("aria-pressed"), "true")
+                    self.assertEqual(back.get_by_role("button", name=theory + " outline").get_attribute("aria-pressed"), "true")
 
     def test_outlines_page_standalone(self):
         with sync_playwright() as pw, pw.chromium.launch() as browser, browser.new_page() as page:
@@ -118,7 +114,7 @@ class TestPortalOutlines(unittest.TestCase):
             page.goto(OUTLINES)
             self.assertTrue(page.get_by_role("link", name="Obelisk home").is_visible())
             frame = page.frame_locator("#portal-outline")
-            frame.locator('body[data-theory="MKTD1"]').wait_for()
+            frame.locator('body[data-theory="MKTD1A"]').wait_for()
             page.get_by_role("button", name="MKTD3 outline", exact=True).click()
             frame.locator('body[data-theory="MKTD3"]').wait_for()
             self.assertTrue(page.url.endswith("#outline-mktd3"))
@@ -139,12 +135,11 @@ class TestPortalOutlines(unittest.TestCase):
                     systems = [b.inner_text().split()[0] for b in viewer.locator("button[data-outline]").all()
                                if b.get_attribute("data-theory") != "math"]
                     self.assertIn("MKTD1A", systems)
-                    theory_of = {name: system for system, name in NAME.items()}
 
                     def show(system):
                         viewer.get_by_role("button", name=system + " outline", exact=True).click()
                         frame = viewer.frame_locator("#portal-outline")
-                        frame.locator(f'body[data-theory="{theory_of.get(system, system)}"]').wait_for()
+                        frame.locator(f'body[data-theory="{system}"]').wait_for()
                         return outline_frame(frame)
 
                     state = "() => [window.scrollY, [...document.querySelectorAll('details')].findIndex((d) => !d.open)]"

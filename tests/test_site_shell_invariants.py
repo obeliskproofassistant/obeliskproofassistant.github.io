@@ -4,7 +4,7 @@ test_site_shell_invariants.py -- Automated Site-Shell Invariant Verification Sui
 
 Systematically verifies Mode 1 (Cosmetic / Organisational Site-Shell) invariants
 across non-generated site-shell files in obeliskproofassistant.github.io:
-  1. Zero informal first_order / 1st-Order terminology in site-shell HTML, and strict MKTD1 / MKTD3 taxonomy.
+  1. Zero informal first_order / 1st-Order terminology in site-shell HTML, and strict MKTD1A / MKTD3 taxonomy.
   2. Zero emojis across site-shell HTML/JS/CSS/tests, and zero directional arrows in <a>, <button>, <title>, <h1>..<h4>.
   3. Presence of .nojekyll and zero hardcoded private RFC1918 container IPs.
   4. Zero CSS/JS formula-token swapping hacks (e.g. mode-membership / mode-typing).
@@ -20,7 +20,7 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 
 # [WHY] #8493: outlines/*.html are the outline pages written into one file
 # (set_theory_prover tools/outline_standalone.py); an arrow in them is a formula's symbol.
-GENERATED_DIRS = {"generated", "MKTD1", "MKTD2", "MKTD3", "outlines"}
+GENERATED_DIRS = {"generated", "MKTD1A", "MKTD2", "MKTD3", "outlines"}
 GENERATED_SHARED_PAGES = {REPO_DIR / name / f"{part}.html" for name in ("glossary", "decisions")
                           for part in ("math", "nbgt", "base", "mktd1", "mktd2", "mktd3")}
 
@@ -46,7 +46,7 @@ DIRECTIONAL_ARROW_PATTERN = re.compile(
 
 # [WHY] "first-order logic" is standard terminology and allowed. What is banned is using
 # "first-order" / "1st-order" as the NAME of an Obelisk system or variant; the systems are
-# called MKTD1 and MKTD3 (set_theory_prover/FACTBOOK.md section 1).
+# called MKTD1A and MKTD3 (set_theory_prover/FACTBOOK.md section 1).
 INFORMAL_FIRST_ORDER_PATTERN = re.compile(
     r"(?:first_order|1st[_ -]?order"
     r"|first[- ]order (?:proof assistant|prover|pedestal|variant|system|nbg set theory))",
@@ -189,9 +189,9 @@ class TestSiteShellInvariants(unittest.TestCase):
         # [WHY] Only -framework, -theory and -system are names (set_theory_prover/docs/decisions.txt,
         # entry "names"); "-prover" is merely a synonym of "-system" and is not required.
         required_terms = (
-            "MKTD1-framework",
-            "MKTD1-system",
-            "MKTD1-theory",
+            "MKTD1A-framework",
+            "MKTD1A-system",
+            "MKTD1A-theory",
             "MKTD3-framework",
             "MKTD3-system",
             "MKTD3-theory",
@@ -200,7 +200,7 @@ class TestSiteShellInvariants(unittest.TestCase):
         for term in required_terms:
             self.assertIn(term, definitions)
         guide = (REPO_DIR / "reading-a-proof/index.html").read_text(encoding="utf-8")
-        self.assertIn("MKTD1 · Sequent derivations", guide)
+        self.assertIn("MKTD1A · Sequent derivations", guide)
         self.assertIn("MKTD3 · Terms and their types", guide)
 
     def test_retired_publications_are_absent(self) -> None:
@@ -232,7 +232,7 @@ class TestSiteShellInvariants(unittest.TestCase):
             str(path.relative_to(REPO_DIR)) for path in publications
             if unnumbered.search(path.read_bytes())
         ]
-        self.assertEqual(offenders, [], "Use MKTD1 or MKTD3 in public text")
+        self.assertEqual(offenders, [], "Use MKTD1A or MKTD3 in public text")
 
     def test_zero_emojis_in_site_shell_and_tests(self) -> None:
         offenders = []
@@ -285,7 +285,7 @@ class TestSiteShellInvariants(unittest.TestCase):
                 if len(inner_text) > 70 and not names_its_target:
                     offenders.append(f"{rel}:{line} link text too verbose ({len(inner_text)} chars): {inner_text[:90]}")
                 if re.search(r"\bvariant\s+[12]\b", inner_text, re.IGNORECASE):
-                    offenders.append(f"{rel}:{line} link text uses Variant 1/2 instead of MKTD1/MKTD3: {inner_text}")
+                    offenders.append(f"{rel}:{line} link text uses Variant 1/2 instead of MKTD1A/MKTD3: {inner_text}")
         self.assertEqual(offenders, [], f"Non-laconic link labels detected: {offenders}")
 
     def test_zero_hardcoded_private_container_ips(self) -> None:
