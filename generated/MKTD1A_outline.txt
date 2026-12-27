@@ -49,24 +49,18 @@ Rul ImplL
 Rul ImplR
   (𝒲, A, C ⊢ B) ⇒ (𝒲, C ⊢ (A → B))
   # Discharge the first assumption, A. For example, applying this rule to 𝒲, P ⊢ P gives 𝒲, [] ⊢ (P → P).
-Rul And1L
-  (𝒲, A, C ⊢ R) ⇒ (𝒲, (A ∧ B), C ⊢ R)
-  # Replace the first assumption by a conjunction whose first conjunct supplies it.
-Rul And2L
-  (𝒲, B, C ⊢ R) ⇒ (𝒲, (A ∧ B), C ⊢ R)
-  # Replace the first assumption by a conjunction whose second conjunct supplies it.
-Rul AndR
-  (𝒲, C ⊢ A) and (𝒲, C ⊢ B) ⇒ (𝒲, C ⊢ (A ∧ B))
-  # Combine two proofs with the same theory and assumptions. The contexts are compared as in MP; the conclusion keeps the first.
-Rul Or1R
-  (𝒲, C ⊢ A) ⇒ (𝒲, C ⊢ (A ∨ B))
-  # A proof of the first disjunct suffices for the disjunction.
-Rul Or2R
-  (𝒲, C ⊢ B) ⇒ (𝒲, C ⊢ (A ∨ B))
-  # A proof of the second disjunct suffices for the disjunction.
-Rul OrL
-  (𝒲, A, C ⊢ R) and (𝒲, B, C ⊢ R) ⇒ (𝒲, (A ∨ B), C ⊢ R)
-  # Prove the same conclusion in both cases, with the remaining assumptions shared. The contexts are compared as in MP; the conclusion keeps the first.
+Rul ConjL
+  (𝒲, Aₖ, C ⊢ R) ⇒ (𝒲, ⋀[A₁, …, Aₙ], C ⊢ R)
+  # Replace the first assumption by a conjunction of a list that has it as a member. The rule takes the members before and after it.
+Rul ConjR
+  (𝒲, C ⊢ A₁), …, (𝒲, C ⊢ Aₙ) ⇒ (𝒲, C ⊢ ⋀[A₁, …, Aₙ])
+  # Combine the proofs of all members, with the same theory and assumptions. The contexts are compared as in MP; the conclusion keeps the first. Without premises the rule proves ⋀[] in ℱ from no assumptions.
+Rul DisjR
+  (𝒲, C ⊢ Aₖ) ⇒ (𝒲, C ⊢ ⋁[A₁, …, Aₙ])
+  # A proof of one member suffices for the disjunction of the list. The rule takes the members before and after it.
+Rul DisjL
+  (𝒲, A₁, C ⊢ R), …, (𝒲, Aₙ, C ⊢ R) ⇒ (𝒲, ⋁[A₁, …, Aₙ], C ⊢ R)
+  # Prove the same conclusion in every case, with the remaining assumptions shared. The contexts are compared as in MP; the conclusion keeps the first. Without premises the rule proves ⊥ in ℱ from ⋁[].
 Rul NegL
   (𝒲, C ⊢ A) ⇒ (𝒲, ¬A, C ⊢ B)
   # Add the negation of the proved formula as an assumption. The contradiction allows any chosen conclusion B.
@@ -212,10 +206,10 @@ Symb impl-conn : Fm × Fm → Fm
 Symb iff-conn : Fm × Fm → Fm
   Notation iff-conn   infix "⟷"
   # Logical Bi-Implication Connective
-Symb and-conn : Fm × Fm → Fm
+Symb and-conn : List(Fm) → Fm
   Notation and-conn   infix "∧"
   # Logical Conjunction Connective
-Symb or-conn : Fm × Fm → Fm
+Symb or-conn : List(Fm) → Fm
   Notation or-conn   infix "∨"
   # Logical Disjunction Connective
 Symb neg-conn : Fm → Fm
@@ -383,6 +377,10 @@ Def def_set23
   (set23=Succ(set22))
 Def def_set24
   (set24=Succ(set23))
+Def def_set25
+  (set25=Succ(set24))
+Def def_set26
+  (set26=Succ(set25))
 Def def_tagged_element
   (∀(a:Class)∀(n:Class)(TaggedElement(a,n)={{{{a}}},n}))
 Def def_mark
@@ -709,9 +707,9 @@ Def def_skip_program
 # == Codes of syntax
 
 Def def_one_bit_longer
-  (∀(N:Class)(OneBitLonger(N)={z|∃(b:Class)∃(n:Class)(((b∈set2)∧(n∈N))∧(z=opairK(b,n)))}))
+  (∀(N:Class)(OneBitLonger(N)={z|∃(b:Class)∃(n:Class)(((b∈set2)∧(n∈N))∧(z=(b,n)))}))
 Lem lem_one_bit_longer_membership   # checked library proof
-  (∀(N:Class)∀(z:Class)((z∈OneBitLonger(N))⟷((z set)∧∃(b:Class)∃(n:Class)(((b∈set2)∧(n∈N))∧(z=opairK(b,n))))))
+  (∀(N:Class)∀(z:Class)((z∈OneBitLonger(N))⟷((z set)∧∃(b:Class)∃(n:Class)(((b∈set2)∧(n∈N))∧(z=(b,n))))))
 Def def_name_closed
   (∀(N:Class)(isNameClosed(N)⟷((∅∈N)∧(OneBitLonger(OneBitLonger(OneBitLonger(OneBitLonger(OneBitLonger(OneBitLonger(OneBitLonger(OneBitLonger(N))))))))⊆N))))
 Def def_name_codes
@@ -719,21 +717,21 @@ Def def_name_codes
 Lem lem_name_codes_membership   # checked library proof
   (∀(n:Class)((n∈NameCodes)⟷((n set)∧∀(N:Class)(isNameClosed(N)⟶(n∈N)))))
 Def def_variable_codes
-  (VariableCodes={x|∃(n∈NameCodes)(x=opairK(set8,n))})
+  (VariableCodes={x|∃(n∈NameCodes)(x=(set8,n))})
 Lem lem_variable_codes_membership   # checked library proof
-  (∀(x:Class)((x∈VariableCodes)⟷((x set)∧∃(n∈NameCodes)(x=opairK(set8,n)))))
+  (∀(x:Class)((x∈VariableCodes)⟷((x set)∧∃(n∈NameCodes)(x=(set8,n)))))
 Def def_unary_closed
-  (∀(k:Class)∀(A:Class)∀(R:Class)(UnaryClosed(k,A,R)⟷(∀(p∈A)(opairK(k,p)∈R))))
+  (∀(k:Class)∀(A:Class)∀(R:Class)(UnaryClosed(k,A,R)⟷(∀(p∈A)((k,p)∈R))))
 Def def_binary_closed
-  (∀(k:Class)∀(A:Class)∀(B:Class)∀(R:Class)(BinaryClosed(k,A,B,R)⟷(∀(p:Class)∀(q:Class)(((p∈A)∧(q∈B))⟶(opairK(k,opairK(p,q))∈R)))))
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(R:Class)(BinaryClosed(k,A,B,R)⟷(∀(p:Class)∀(q:Class)(((p∈A)∧(q∈B))⟶((k,(p,q))∈R)))))
 Def def_ternary_closed
-  (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)(TernaryClosed(k,A,B,C,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈A)∧((q∈B)∧(r∈C)))⟶(opairK(k,opairK(p,opairK(q,r)))∈R)))))
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)(TernaryClosed(k,A,B,C,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈A)∧((q∈B)∧(r∈C)))⟶((k,(p,(q,r)))∈R)))))
 Def def_connective_closed
-  (∀(F:Class)∀(R:Class)(ConnectiveClosed(F,R)⟷((opairK(set0,∅)∈R)∧((opairK(set1,∅)∈R)∧(UnaryClosed(set2,F,R)∧(BinaryClosed(set3,F,F,R)∧(BinaryClosed(set4,F,F,R)∧(BinaryClosed(set5,F,F,R)∧(BinaryClosed(set6,F,F,R)∧TernaryClosed(set20,F,F,F,R))))))))))
+  (∀(F:Class)∀(R:Class)(ConnectiveClosed(F,R)⟷(((set0,∅)∈R)∧(((set1,∅)∈R)∧(((set25,∅)∈R)∧(((set26,∅)∈R)∧(UnaryClosed(set2,F,R)∧(BinaryClosed(set3,F,F,R)∧(BinaryClosed(set4,F,F,R)∧(BinaryClosed(set5,F,F,R)∧(BinaryClosed(set6,F,F,R)∧TernaryClosed(set20,F,F,F,R))))))))))))
 Def def_atom_closed
   (∀(T:Class)∀(L:Class)∀(R:Class)(AtomClosed(T,L,R)⟷(BinaryClosed(set7,T,T,R)∧BinaryClosed(set16,NameCodes,L,R))))
 Def def_list_closed
-  (∀(T:Class)∀(L:Class)∀(R:Class)(ListClosed(T,L,R)⟷((∅∈R)∧∀(p:Class)∀(q:Class)(((p∈T)∧(q∈L))⟶(opairK(p,q)∈R)))))
+  (∀(T:Class)∀(L:Class)∀(R:Class)(ListClosed(T,L,R)⟷((∅∈R)∧∀(p:Class)∀(q:Class)(((p∈T)∧(q∈L))⟶((p,q)∈R)))))
 Def def_formula_binder_closed
   (∀(T:Class)∀(F:Class)(FormulaBinderClosed(T,F)⟷(BinaryClosed(set10,VariableCodes,F,F)∧(BinaryClosed(set11,VariableCodes,F,F)∧(TernaryClosed(set18,NameCodes,VariableCodes,F,F)∧(TernaryClosed(set22,VariableCodes,T,F,F)∧(TernaryClosed(set22,VariableCodes,F,F,F)∧(TernaryClosed(set24,VariableCodes,T,F,F)∧TernaryClosed(set24,VariableCodes,F,F,F)))))))))
 Def def_term_binder_closed
@@ -753,13 +751,13 @@ Def def_argument_codes
 Lem lem_argument_codes_membership   # checked library proof
   (∀(x:Class)((x∈ArgumentCodes)⟷((x set)∧∀(T:Class)∀(F:Class)∀(L:Class)(SyntaxClosed(T,F,L)⟶(x∈L)))))
 Def def_other_name_closed
-  (∀(k:Class)∀(x:Class)∀(R:Class)(OtherNameClosed(k,x,R)⟷(∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(opairK(k,p)∈R)))))
+  (∀(k:Class)∀(x:Class)∀(R:Class)(OtherNameClosed(k,x,R)⟷(∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶((k,p)∈R)))))
 Def def_not_free_binder_closed
-  (∀(k:Class)∀(x:Class)∀(R:Class)(NotFreeBinderClosed(k,x,R)⟷(∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((p=x)∨(q∈R))))⟶(opairK(k,opairK(opairK(set8,p),q))∈R)))))
+  (∀(k:Class)∀(x:Class)∀(R:Class)(NotFreeBinderClosed(k,x,R)⟷(∀(p:Class)∀(q:Class)(((p∈NameCodes)∧((q∈FormulaCodes)∧((p=x)∨(q∈R))))⟶((k,((set8,p),q))∈R)))))
 Def def_not_free_named_binder_closed
-  (∀(k:Class)∀(x:Class)∀(R:Class)(NotFreeNamedBinderClosed(k,x,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈NameCodes)∧((r∈FormulaCodes)∧((q=x)∨(r∈R)))))⟶(opairK(k,opairK(p,opairK(opairK(set8,q),r)))∈R)))))
+  (∀(k:Class)∀(x:Class)∀(R:Class)(NotFreeNamedBinderClosed(k,x,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈NameCodes)∧((r∈FormulaCodes)∧((q=x)∨(r∈R)))))⟶((k,(p,((set8,q),r)))∈R)))))
 Def def_not_free_binding_closed
-  (∀(k:Class)∀(x:Class)∀(V:Class)∀(S:Class)∀(R:Class)(NotFreeBindingClosed(k,x,V,S,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈V)∧((r∈S)∧((p=x)∨(r∈R)))))⟶(opairK(k,opairK(opairK(set8,p),opairK(q,r)))∈R)))))
+  (∀(k:Class)∀(x:Class)∀(V:Class)∀(S:Class)∀(R:Class)(NotFreeBindingClosed(k,x,V,S,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧((q∈V)∧((r∈S)∧((p=x)∨(r∈R)))))⟶((k,((set8,p),(q,r)))∈R)))))
 Def def_not_free_formula_binder_closed
   (∀(x:Class)∀(R:Class)(NotFreeFormulaBinderClosed(x,R)⟷(NotFreeBinderClosed(set10,x,R)∧(NotFreeBinderClosed(set11,x,R)∧(NotFreeNamedBinderClosed(set18,x,R)∧(NotFreeBindingClosed(set22,x,(TermCodes∩R),FormulaCodes,R)∧(NotFreeBindingClosed(set22,x,(FormulaCodes∩R),FormulaCodes,R)∧(NotFreeBindingClosed(set24,x,(TermCodes∩R),FormulaCodes,R)∧NotFreeBindingClosed(set24,x,(FormulaCodes∩R),FormulaCodes,R)))))))))
 Def def_not_free_term_binder_closed
@@ -771,31 +769,31 @@ Def def_not_free_codes
 Lem lem_not_free_codes_membership   # checked library proof
   (∀(x:Class)∀(z:Class)((z∈NotFreeCodes(x))⟷((z set)∧∀(R:Class)(NotFreeClosed(x,R)⟶(z∈R)))))
 Def def_related_in
-  (∀(R:Class)∀(A:Class)∀(p:Class)∀(q:Class)(RelatedIn(R,A,p,q)⟷((p∈A)∧((q∈A)∧(opairK(p,q)∈R)))))
+  (∀(R:Class)∀(A:Class)∀(p:Class)∀(q:Class)(RelatedIn(R,A,p,q)⟷((p∈A)∧((q∈A)∧((p,q)∈R)))))
 Def def_tagged_related
-  (∀(R:Class)∀(k:Class)∀(c:Class)∀(d:Class)(TaggedRelated(R,k,c,d)⟷(opairK(opairK(k,c),opairK(k,d))∈R)))
+  (∀(R:Class)∀(k:Class)∀(c:Class)∀(d:Class)(TaggedRelated(R,k,c,d)⟷(((k,c),(k,d))∈R)))
 Def def_unary_compatible
   (∀(k:Class)∀(A:Class)∀(R:Class)(UnaryCompatible(k,A,R)⟷(∀(p:Class)∀(q:Class)(RelatedIn(R,A,p,q)⟶TaggedRelated(R,k,p,q)))))
 Def def_binary_compatible
-  (∀(k:Class)∀(A:Class)∀(B:Class)∀(R:Class)(BinaryCompatible(k,A,B,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)((RelatedIn(R,A,p,r)∧RelatedIn(R,B,q,u))⟶TaggedRelated(R,k,opairK(p,q),opairK(r,u))))))
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(R:Class)(BinaryCompatible(k,A,B,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)((RelatedIn(R,A,p,r)∧RelatedIn(R,B,q,u))⟶TaggedRelated(R,k,(p,q),(r,u))))))
 Def def_ternary_compatible
-  (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)(TernaryCompatible(k,A,B,C,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)∀(w:Class)((RelatedIn(R,A,p,u)∧(RelatedIn(R,B,q,v)∧RelatedIn(R,C,r,w)))⟶TaggedRelated(R,k,opairK(p,opairK(q,r)),opairK(u,opairK(v,w)))))))
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)(TernaryCompatible(k,A,B,C,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)∀(w:Class)((RelatedIn(R,A,p,u)∧(RelatedIn(R,B,q,v)∧RelatedIn(R,C,r,w)))⟶TaggedRelated(R,k,(p,(q,r)),(u,(v,w)))))))
 Def def_connective_compatible
-  (∀(R:Class)(isConnectiveCompatible(R)⟷((opairK(opairK(set0,∅),opairK(set0,∅))∈R)∧((opairK(opairK(set1,∅),opairK(set1,∅))∈R)∧(UnaryCompatible(set2,FormulaCodes,R)∧(BinaryCompatible(set3,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set4,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set5,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set6,FormulaCodes,FormulaCodes,R)∧TernaryCompatible(set20,FormulaCodes,FormulaCodes,FormulaCodes,R))))))))))
+  (∀(R:Class)(isConnectiveCompatible(R)⟷((((set0,∅),(set0,∅))∈R)∧((((set1,∅),(set1,∅))∈R)∧((((set25,∅),(set25,∅))∈R)∧((((set26,∅),(set26,∅))∈R)∧(UnaryCompatible(set2,FormulaCodes,R)∧(BinaryCompatible(set3,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set4,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set5,FormulaCodes,FormulaCodes,R)∧(BinaryCompatible(set6,FormulaCodes,FormulaCodes,R)∧TernaryCompatible(set20,FormulaCodes,FormulaCodes,FormulaCodes,R))))))))))))
 Def def_variable_substitution
-  (∀(k:Class)∀(x:Class)∀(s:Class)∀(S:Class)∀(R:Class)(VariableSubstitution(k,x,s,S,R)⟷((((x∈NameCodes)∧(s∈S))⟶(opairK(opairK(k,x),s)∈R))∧∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(opairK(opairK(k,p),opairK(k,p))∈R)))))
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(S:Class)∀(R:Class)(VariableSubstitution(k,x,s,S,R)⟷((((x∈NameCodes)∧(s∈S))⟶(((k,x),s)∈R))∧∀(p:Class)(((p∈NameCodes)∧¬(p=x))⟶(((k,p),(k,p))∈R)))))
 Def def_symbol_compatible
-  (∀(k:Class)∀(R:Class)(SymbolCompatible(k,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧RelatedIn(R,ArgumentCodes,q,r))⟶TaggedRelated(R,k,opairK(p,q),opairK(p,r))))))
+  (∀(k:Class)∀(R:Class)(SymbolCompatible(k,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(((p∈NameCodes)∧RelatedIn(R,ArgumentCodes,q,r))⟶TaggedRelated(R,k,(p,q),(p,r))))))
 Def def_list_compatible
-  (∀(R:Class)(isListCompatible(R)⟷((opairK(∅,∅)∈R)∧∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)((RelatedIn(R,TermCodes,p,r)∧RelatedIn(R,ArgumentCodes,q,u))⟶(opairK(opairK(p,q),opairK(r,u))∈R)))))
+  (∀(R:Class)(isListCompatible(R)⟷(((∅,∅)∈R)∧∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)((RelatedIn(R,TermCodes,p,r)∧RelatedIn(R,ArgumentCodes,q,u))⟶(((p,q),(r,u))∈R)))))
 Def def_scope_substitution
-  (∀(x:Class)∀(s:Class)∀(y:Class)∀(A:Class)∀(p:Class)∀(q:Class)∀(R:Class)(ScopeSubstitution(x,s,y,A,p,q,R)⟷((y∈NameCodes)∧((p∈A)∧((q∈A)∧(((y=x)∧(q=p))∨((¬(y=x))∧((opairK(p,q)∈R)∧((p∈NotFreeCodes(x))∨(s∈NotFreeCodes(y)))))))))))
+  (∀(x:Class)∀(s:Class)∀(y:Class)∀(A:Class)∀(p:Class)∀(q:Class)∀(R:Class)(ScopeSubstitution(x,s,y,A,p,q,R)⟷((y∈NameCodes)∧((p∈A)∧((q∈A)∧(((y=x)∧(q=p))∨((¬(y=x))∧(((p,q)∈R)∧((p∈NotFreeCodes(x))∨(s∈NotFreeCodes(y)))))))))))
 Def def_binder_compatible
-  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)(BinderCompatible(k,x,s,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(ScopeSubstitution(x,s,p,FormulaCodes,q,r,R)⟶TaggedRelated(R,k,opairK(opairK(set8,p),q),opairK(opairK(set8,p),r))))))
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)(BinderCompatible(k,x,s,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)(ScopeSubstitution(x,s,p,FormulaCodes,q,r,R)⟶TaggedRelated(R,k,((set8,p),q),((set8,p),r))))))
 Def def_named_binder_compatible
-  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)(NamedBinderCompatible(k,x,s,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈NameCodes)∧ScopeSubstitution(x,s,q,FormulaCodes,r,u,R))⟶TaggedRelated(R,k,opairK(p,opairK(opairK(set8,q),r)),opairK(p,opairK(opairK(set8,q),u)))))))
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)(NamedBinderCompatible(k,x,s,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)(((p∈NameCodes)∧ScopeSubstitution(x,s,q,FormulaCodes,r,u,R))⟶TaggedRelated(R,k,(p,((set8,q),r)),(p,((set8,q),u)))))))
 Def def_binding_compatible
-  (∀(k:Class)∀(x:Class)∀(s:Class)∀(V:Class)∀(S:Class)∀(R:Class)(BindingCompatible(k,x,s,V,S,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)((RelatedIn(R,V,q,u)∧ScopeSubstitution(x,s,p,S,r,v,R))⟶TaggedRelated(R,k,opairK(opairK(set8,p),opairK(q,r)),opairK(opairK(set8,p),opairK(u,v)))))))
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(V:Class)∀(S:Class)∀(R:Class)(BindingCompatible(k,x,s,V,S,R)⟷(∀(p:Class)∀(q:Class)∀(r:Class)∀(u:Class)∀(v:Class)((RelatedIn(R,V,q,u)∧ScopeSubstitution(x,s,p,S,r,v,R))⟶TaggedRelated(R,k,((set8,p),(q,r)),((set8,p),(u,v)))))))
 Def def_formula_binder_compatible
   (∀(x:Class)∀(s:Class)∀(R:Class)(FormulaBinderCompatible(x,s,R)⟷(BinderCompatible(set10,x,s,R)∧(BinderCompatible(set11,x,s,R)∧(NamedBinderCompatible(set18,x,s,R)∧(BindingCompatible(set22,x,s,TermCodes,FormulaCodes,R)∧(BindingCompatible(set22,x,s,FormulaCodes,FormulaCodes,R)∧(BindingCompatible(set24,x,s,TermCodes,FormulaCodes,R)∧BindingCompatible(set24,x,s,FormulaCodes,FormulaCodes,R)))))))))
 Def def_term_binder_compatible
@@ -807,111 +805,127 @@ Def def_substitution_pairs
 Lem lem_substitution_pairs_membership   # checked library proof
   (∀(x:Class)∀(s:Class)∀(z:Class)((z∈SubstitutionPairs(x,s))⟷((z set)∧∀(R:Class)(SubstitutionClosed(x,s,R)⟶(z∈R)))))
 Def def_context_closed
-  (∀(R:Class)(isContextClosed(R)⟷((∅∈R)∧∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈R))⟶(opairK(p,q)∈R)))))
+  (∀(R:Class)(isContextClosed(R)⟷((∅∈R)∧∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈R))⟶((p,q)∈R)))))
 Def def_context_codes
   (ContextCodes={z|∀(R:Class)(isContextClosed(R)⟶(z∈R))})
 Lem lem_context_codes_membership   # checked library proof
   (∀(z:Class)((z∈ContextCodes)⟷((z set)∧∀(R:Class)(isContextClosed(R)⟶(z∈R)))))
 Def def_sequent_codes
-  (SequentCodes={z|∃(p:Class)∃(q:Class)(((p∈ContextCodes)∧(q∈FormulaCodes))∧(z=opairK(p,q)))})
+  (SequentCodes={z|∃(p:Class)∃(q:Class)(((p∈ContextCodes)∧(q∈FormulaCodes))∧(z=(p,q)))})
 Lem lem_sequent_codes_membership   # checked library proof
-  (∀(z:Class)((z∈SequentCodes)⟷((z set)∧∃(p:Class)∃(q:Class)(((p∈ContextCodes)∧(q∈FormulaCodes))∧(z=opairK(p,q))))))
+  (∀(z:Class)((z∈SequentCodes)⟷((z set)∧∃(p:Class)∃(q:Class)(((p∈ContextCodes)∧(q∈FormulaCodes))∧(z=(p,q))))))
 Def def_context_member_closed
-  (∀(R:Class)(ContextMemberClosed(R)⟷((∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈ContextCodes))⟶(opairK(p,opairK(p,q))∈R)))∧∀(p:Class)∀(q:Class)∀(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈ContextCodes)∧(opairK(p,r)∈R))))⟶(opairK(p,opairK(q,r))∈R)))))
+  (∀(R:Class)(ContextMemberClosed(R)⟷((∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈ContextCodes))⟶((p,(p,q))∈R)))∧∀(p:Class)∀(q:Class)∀(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧((r∈ContextCodes)∧((p,r)∈R))))⟶((p,(q,r))∈R)))))
 Def def_context_member_pairs
   (ContextMemberPairs={z|∀(R:Class)(ContextMemberClosed(R)⟶(z∈R))})
 Lem lem_context_member_pairs_membership   # checked library proof
   (∀(z:Class)((z∈ContextMemberPairs)⟷((z set)∧∀(R:Class)(ContextMemberClosed(R)⟶(z∈R)))))
 Def def_context_inclusion
-  (∀(g:Class)∀(h:Class)(ContextInclusion(g,h)⟷(∀(p:Class)(((p∈FormulaCodes)∧(opairK(p,g)∈ContextMemberPairs))⟶(opairK(p,h)∈ContextMemberPairs)))))
+  (∀(g:Class)∀(h:Class)(ContextInclusion(g,h)⟷(∀(p:Class)(((p∈FormulaCodes)∧((p,g)∈ContextMemberPairs))⟶((p,h)∈ContextMemberPairs)))))
 Def def_implication_code
-  (∀(p:Class)∀(q:Class)(ImplicationCode(p,q)=opairK(set3,opairK(p,q))))
+  (∀(p:Class)∀(q:Class)(ImplicationCode(p,q)=(set3,(p,q))))
 Def def_assumption_rule
-  (∀(R:Class)(AssumptionRule(R)⟷(∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧(opairK(p,g)∈ContextMemberPairs)))⟶(opairK(g,p)∈R)))))
+  (∀(R:Class)(AssumptionRule(R)⟷(∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((p,g)∈ContextMemberPairs)))⟶((g,p)∈R)))))
 Def def_inclusion_rule
-  (∀(R:Class)(InclusionRule(R)⟷(∀(g:Class)∀(h:Class)∀(p:Class)(((g∈ContextCodes)∧((h∈ContextCodes)∧((p∈FormulaCodes)∧(ContextInclusion(g,h)∧(opairK(g,p)∈R)))))⟶(opairK(h,p)∈R)))))
+  (∀(R:Class)(InclusionRule(R)⟷(∀(g:Class)∀(h:Class)∀(p:Class)(((g∈ContextCodes)∧((h∈ContextCodes)∧((p∈FormulaCodes)∧(ContextInclusion(g,h)∧((g,p)∈R)))))⟶((h,p)∈R)))))
 Def def_detachment_rule
-  (∀(R:Class)(DetachmentRule(R)⟷(∀(g:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧((opairK(g,ImplicationCode(p,q))∈R)∧(opairK(g,p)∈R)))))⟶(opairK(g,q)∈R)))))
+  (∀(R:Class)(DetachmentRule(R)⟷(∀(g:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(((g,ImplicationCode(p,q))∈R)∧((g,p)∈R)))))⟶((g,q)∈R)))))
 Def def_discharge_rule
-  (∀(R:Class)(DischargeRule(R)⟷(∀(g:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(opairK(opairK(p,g),q)∈R))))⟶(opairK(g,ImplicationCode(p,q))∈R)))))
+  (∀(R:Class)(DischargeRule(R)⟷(∀(g:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(((p,g),q)∈R))))⟶((g,ImplicationCode(p,q))∈R)))))
 Def def_propositional_rules
   (∀(R:Class)(PropositionalRules(R)⟷(AssumptionRule(R)∧(InclusionRule(R)∧(DetachmentRule(R)∧DischargeRule(R))))))
 Def def_universal_code
-  (∀(x:Class)∀(p:Class)(UniversalCode(x,p)=opairK(set10,opairK(opairK(set8,x),p))))
+  (∀(x:Class)∀(p:Class)(UniversalCode(x,p)=(set10,((set8,x),p))))
 Def def_existential_code
-  (∀(x:Class)∀(p:Class)(ExistentialCode(x,p)=opairK(set11,opairK(opairK(set8,x),p))))
+  (∀(x:Class)∀(p:Class)(ExistentialCode(x,p)=(set11,((set8,x),p))))
 Def def_not_free_in_context
-  (∀(y:Class)∀(g:Class)(NotFreeInContext(y,g)⟷(∀(p:Class)((opairK(p,g)∈ContextMemberPairs)⟶(p∈NotFreeCodes(y))))))
+  (∀(y:Class)∀(g:Class)(NotFreeInContext(y,g)⟷(∀(p:Class)(((p,g)∈ContextMemberPairs)⟶(p∈NotFreeCodes(y))))))
 Def def_term_instance
-  (∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(TermInstance(x,s,p,q)⟷((x∈NameCodes)∧((s∈TermCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(opairK(p,q)∈SubstitutionPairs(x,s))))))))
+  (∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(TermInstance(x,s,p,q)⟷((x∈NameCodes)∧((s∈TermCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧((p,q)∈SubstitutionPairs(x,s))))))))
 Def def_fresh_instance
-  (∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)(FreshInstance(x,y,p,q)⟷((y∈NameCodes)∧(TermInstance(x,opairK(set8,y),p,q)∧(UniversalCode(x,p)∈NotFreeCodes(y))))))
+  (∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)(FreshInstance(x,y,p,q)⟷((y∈NameCodes)∧(TermInstance(x,(set8,y),p,q)∧(UniversalCode(x,p)∈NotFreeCodes(y))))))
 Def def_instance_rule
-  (∀(R:Class)(InstanceRule(R)⟷(∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(TermInstance(x,s,p,q)∧(opairK(g,UniversalCode(x,p))∈R)))⟶(opairK(g,q)∈R)))))
+  (∀(R:Class)(InstanceRule(R)⟷(∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(TermInstance(x,s,p,q)∧((g,UniversalCode(x,p))∈R)))⟶((g,q)∈R)))))
 Def def_generalization_rule
-  (∀(R:Class)(GeneralizationRule(R)⟷(∀(g:Class)∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(FreshInstance(x,y,p,q)∧(NotFreeInContext(y,g)∧(opairK(g,q)∈R))))⟶(opairK(g,UniversalCode(x,p))∈R)))))
+  (∀(R:Class)(GeneralizationRule(R)⟷(∀(g:Class)∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(FreshInstance(x,y,p,q)∧(NotFreeInContext(y,g)∧((g,q)∈R))))⟶((g,UniversalCode(x,p))∈R)))))
 Def def_witness_rule
-  (∀(R:Class)(WitnessRule(R)⟷(∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(TermInstance(x,s,p,q)∧(opairK(g,q)∈R)))⟶(opairK(g,ExistentialCode(x,p))∈R)))))
+  (∀(R:Class)(WitnessRule(R)⟷(∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)(((g∈ContextCodes)∧(TermInstance(x,s,p,q)∧((g,q)∈R)))⟶((g,ExistentialCode(x,p))∈R)))))
 Def def_choice_of_name_rule
-  (∀(R:Class)(ChoiceOfNameRule(R)⟷(∀(g:Class)∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)∀(r:Class)(((g∈ContextCodes)∧((r∈FormulaCodes)∧(FreshInstance(x,y,p,q)∧(NotFreeInContext(y,g)∧((r∈NotFreeCodes(y))∧((opairK(g,ExistentialCode(x,p))∈R)∧(opairK(opairK(q,g),r)∈R)))))))⟶(opairK(g,r)∈R)))))
+  (∀(R:Class)(ChoiceOfNameRule(R)⟷(∀(g:Class)∀(x:Class)∀(y:Class)∀(p:Class)∀(q:Class)∀(r:Class)(((g∈ContextCodes)∧((r∈FormulaCodes)∧(FreshInstance(x,y,p,q)∧(NotFreeInContext(y,g)∧((r∈NotFreeCodes(y))∧(((g,ExistentialCode(x,p))∈R)∧(((q,g),r)∈R)))))))⟶((g,r)∈R)))))
 Def def_quantifier_rules
   (∀(R:Class)(QuantifierRules(R)⟷(InstanceRule(R)∧(GeneralizationRule(R)∧(WitnessRule(R)∧ChoiceOfNameRule(R))))))
 Def def_negation_code
-  (∀(p:Class)(NegationCode(p)=opairK(set2,p)))
+  (∀(p:Class)(NegationCode(p)=(set2,p)))
 Def def_conjunction_code
-  (∀(p:Class)∀(q:Class)(ConjunctionCode(p,q)=opairK(set4,opairK(p,q))))
+  (∀(p:Class)∀(q:Class)(ConjunctionCode(p,q)=(set4,(p,q))))
+Def def_empty_conjunction_code
+  (EmptyConjunctionCode=(set25,∅))
 Def def_disjunction_code
-  (∀(p:Class)∀(q:Class)(DisjunctionCode(p,q)=opairK(set5,opairK(p,q))))
+  (∀(p:Class)∀(q:Class)(DisjunctionCode(p,q)=(set5,(p,q))))
+Def def_empty_disjunction_code
+  (EmptyDisjunctionCode=(set26,∅))
 Def def_biconditional_code
-  (∀(p:Class)∀(q:Class)(BiconditionalCode(p,q)=opairK(set6,opairK(p,q))))
+  (∀(p:Class)∀(q:Class)(BiconditionalCode(p,q)=(set6,(p,q))))
 Def def_falsity_code
-  (FalsityCode=opairK(set0,∅))
+  (FalsityCode=(set0,∅))
 Def def_truth_code
-  (TruthCode=opairK(set1,∅))
+  (TruthCode=(set1,∅))
 Def def_implication_axiom
   (∀(z:Class)(ImplicationAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(p,ImplicationCode(q,p)))∨(z=ImplicationCode(ImplicationCode(p,ImplicationCode(q,r)),ImplicationCode(ImplicationCode(p,q),ImplicationCode(p,r)))))))))
 Def def_conjunction_axiom
-  (∀(z:Class)(ConjunctionAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(ConjunctionCode(p,q),p))∨((z=ImplicationCode(ConjunctionCode(p,q),q))∨(z=ImplicationCode(p,ImplicationCode(q,ConjunctionCode(p,q))))))))))
+  (∀(z:Class)(ConjunctionAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(ConjunctionCode(p,q),p))∨((z=ImplicationCode(ConjunctionCode(p,q),q))∨((z=ImplicationCode(p,ImplicationCode(q,ConjunctionCode(p,q))))∨(z=EmptyConjunctionCode))))))))
 Def def_disjunction_axiom
-  (∀(z:Class)(DisjunctionAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(p,DisjunctionCode(p,q)))∨((z=ImplicationCode(q,DisjunctionCode(p,q)))∨(z=ImplicationCode(ImplicationCode(p,r),ImplicationCode(ImplicationCode(q,r),ImplicationCode(DisjunctionCode(p,q),r))))))))))
+  (∀(z:Class)(DisjunctionAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(p,DisjunctionCode(p,q)))∨((z=ImplicationCode(q,DisjunctionCode(p,q)))∨((z=ImplicationCode(ImplicationCode(p,r),ImplicationCode(ImplicationCode(q,r),ImplicationCode(DisjunctionCode(p,q),r))))∨(z=ImplicationCode(EmptyDisjunctionCode,p)))))))))
 Def def_negation_axiom
-  (∀(z:Class)(NegationAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(NegationCode(p),ImplicationCode(p,FalsityCode)))∨((z=ImplicationCode(ImplicationCode(p,q),ImplicationCode(ImplicationCode(p,NegationCode(q)),NegationCode(p))))∨((z=ImplicationCode(FalsityCode,p))∨((z=DisjunctionCode(p,NegationCode(p)))∨(z=TruthCode)))))))))
+  (∀(z:Class)(NegationAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(NegationCode(p),ImplicationCode(p,FalsityCode)))∨((z=ImplicationCode(ImplicationCode(p,q),ImplicationCode(ImplicationCode(p,NegationCode(q)),NegationCode(p))))∨((z=ImplicationCode(FalsityCode,p))∨((z=DisjunctionCode(p,DisjunctionCode(NegationCode(p),EmptyDisjunctionCode)))∨(z=TruthCode)))))))))
 Def def_biconditional_axiom
   (∀(z:Class)(BiconditionalAxiom(z)⟷(∃(p:Class)∃(q:Class)∃(r:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(r∈FormulaCodes)))∧((z=ImplicationCode(BiconditionalCode(p,q),ImplicationCode(p,q)))∨((z=ImplicationCode(BiconditionalCode(p,q),ImplicationCode(q,p)))∨(z=ImplicationCode(ImplicationCode(p,q),ImplicationCode(ImplicationCode(q,p),BiconditionalCode(p,q))))))))))
 Def def_propositional_axiom
   (∀(z:Class)(PropositionalAxiom(z)⟷(ImplicationAxiom(z)∨(ConjunctionAxiom(z)∨(DisjunctionAxiom(z)∨(NegationAxiom(z)∨BiconditionalAxiom(z)))))))
+Def def_bit_0
+  (∀(n:Class)(Bit0(n)=(set0,n)))
+Def def_bit_1
+  (∀(n:Class)(Bit1(n)=(set1,n)))
+Def def_bits_00
+  (∀(n:Class)(Bits00(n)=Bit0(Bit0(n))))
+Def def_bits_01
+  (∀(n:Class)(Bits01(n)=Bit0(Bit1(n))))
+Def def_bits_10
+  (∀(n:Class)(Bits10(n)=Bit1(Bit0(n))))
+Def def_bits_11
+  (∀(n:Class)(Bits11(n)=Bit1(Bit1(n))))
 Def def_bits_0000
-  (∀(n:Class)(Bits0000(n)=opairK(set0,opairK(set0,opairK(set0,opairK(set0,n))))))
+  (∀(n:Class)(Bits0000(n)=Bits00(Bits00(n))))
 Def def_bits_0001
-  (∀(n:Class)(Bits0001(n)=opairK(set0,opairK(set0,opairK(set0,opairK(set1,n))))))
+  (∀(n:Class)(Bits0001(n)=Bits00(Bits01(n))))
 Def def_bits_0010
-  (∀(n:Class)(Bits0010(n)=opairK(set0,opairK(set0,opairK(set1,opairK(set0,n))))))
+  (∀(n:Class)(Bits0010(n)=Bits00(Bits10(n))))
 Def def_bits_0011
-  (∀(n:Class)(Bits0011(n)=opairK(set0,opairK(set0,opairK(set1,opairK(set1,n))))))
+  (∀(n:Class)(Bits0011(n)=Bits00(Bits11(n))))
 Def def_bits_0100
-  (∀(n:Class)(Bits0100(n)=opairK(set0,opairK(set1,opairK(set0,opairK(set0,n))))))
+  (∀(n:Class)(Bits0100(n)=Bits01(Bits00(n))))
 Def def_bits_0101
-  (∀(n:Class)(Bits0101(n)=opairK(set0,opairK(set1,opairK(set0,opairK(set1,n))))))
+  (∀(n:Class)(Bits0101(n)=Bits01(Bits01(n))))
 Def def_bits_0110
-  (∀(n:Class)(Bits0110(n)=opairK(set0,opairK(set1,opairK(set1,opairK(set0,n))))))
+  (∀(n:Class)(Bits0110(n)=Bits01(Bits10(n))))
 Def def_bits_0111
-  (∀(n:Class)(Bits0111(n)=opairK(set0,opairK(set1,opairK(set1,opairK(set1,n))))))
+  (∀(n:Class)(Bits0111(n)=Bits01(Bits11(n))))
 Def def_bits_1000
-  (∀(n:Class)(Bits1000(n)=opairK(set1,opairK(set0,opairK(set0,opairK(set0,n))))))
+  (∀(n:Class)(Bits1000(n)=Bits10(Bits00(n))))
 Def def_bits_1001
-  (∀(n:Class)(Bits1001(n)=opairK(set1,opairK(set0,opairK(set0,opairK(set1,n))))))
+  (∀(n:Class)(Bits1001(n)=Bits10(Bits01(n))))
 Def def_bits_1010
-  (∀(n:Class)(Bits1010(n)=opairK(set1,opairK(set0,opairK(set1,opairK(set0,n))))))
+  (∀(n:Class)(Bits1010(n)=Bits10(Bits10(n))))
 Def def_bits_1011
-  (∀(n:Class)(Bits1011(n)=opairK(set1,opairK(set0,opairK(set1,opairK(set1,n))))))
+  (∀(n:Class)(Bits1011(n)=Bits10(Bits11(n))))
 Def def_bits_1100
-  (∀(n:Class)(Bits1100(n)=opairK(set1,opairK(set1,opairK(set0,opairK(set0,n))))))
+  (∀(n:Class)(Bits1100(n)=Bits11(Bits00(n))))
 Def def_bits_1101
-  (∀(n:Class)(Bits1101(n)=opairK(set1,opairK(set1,opairK(set0,opairK(set1,n))))))
+  (∀(n:Class)(Bits1101(n)=Bits11(Bits01(n))))
 Def def_bits_1110
-  (∀(n:Class)(Bits1110(n)=opairK(set1,opairK(set1,opairK(set1,opairK(set0,n))))))
+  (∀(n:Class)(Bits1110(n)=Bits11(Bits10(n))))
 Def def_bits_1111
-  (∀(n:Class)(Bits1111(n)=opairK(set1,opairK(set1,opairK(set1,opairK(set1,n))))))
+  (∀(n:Class)(Bits1111(n)=Bits11(Bits11(n))))
 Def def_sethood_name
   (SethoodName=Bits0110(Bits1001(Bits0111(Bits0011(Bits0101(Bits0011(Bits0110(Bits0101(Bits0111(Bits0100(∅)))))))))))
 Def def_equality_name
@@ -923,61 +937,61 @@ Def def_exists_unique_name
 Def def_description_name
   (DescriptionName=Bits0100(Bits0100(Bits0110(Bits0101(Bits0111(Bits0011(Bits0110(Bits0011(Bits0111(Bits0010(Bits0110(Bits1001(Bits0111(Bits0000(Bits0111(Bits0100(Bits0110(Bits1001(Bits0110(Bits1111(Bits0110(Bits1110(∅)))))))))))))))))))))))
 Def def_variable_code
-  (∀(x:Class)(VariableCode(x)=opairK(set8,x)))
+  (∀(x:Class)(VariableCode(x)=(set8,x)))
 Def def_membership_code
-  (∀(s:Class)∀(t:Class)(MembershipCode(s,t)=opairK(set7,opairK(s,t))))
+  (∀(s:Class)∀(t:Class)(MembershipCode(s,t)=(set7,(s,t))))
 Def def_sethood_code
-  (∀(s:Class)(SethoodCode(s)=opairK(set16,opairK(SethoodName,opairK(s,∅)))))
+  (∀(s:Class)(SethoodCode(s)=(set16,(SethoodName,(s,∅)))))
 Def def_equality_code
-  (∀(s:Class)∀(t:Class)(EqualityCode(s,t)=opairK(set16,opairK(EqualityName,opairK(s,opairK(t,∅))))))
+  (∀(s:Class)∀(t:Class)(EqualityCode(s,t)=(set16,(EqualityName,(s,(t,∅))))))
 Def def_comprehension_code
-  (∀(x:Class)∀(p:Class)(ComprehensionCode(x,p)=opairK(set12,opairK(opairK(set8,x),p))))
+  (∀(x:Class)∀(p:Class)(ComprehensionCode(x,p)=(set12,((set8,x),p))))
 Def def_epsilon_code
-  (∀(x:Class)∀(p:Class)(EpsilonCode(x,p)=opairK(set13,opairK(opairK(set8,x),p))))
+  (∀(x:Class)∀(p:Class)(EpsilonCode(x,p)=(set13,((set8,x),p))))
 Def def_class_epsilon_code
-  (∀(x:Class)∀(p:Class)(ClassEpsilonCode(x,p)=opairK(set14,opairK(opairK(set8,x),p))))
+  (∀(x:Class)∀(p:Class)(ClassEpsilonCode(x,p)=(set14,((set8,x),p))))
 Def def_formula_substitution_code
-  (∀(x:Class)∀(s:Class)∀(p:Class)(FormulaSubstitutionCode(x,s,p)=opairK(set22,opairK(opairK(set8,x),opairK(s,p)))))
+  (∀(x:Class)∀(s:Class)∀(p:Class)(FormulaSubstitutionCode(x,s,p)=(set22,((set8,x),(s,p)))))
 Def def_term_substitution_code
-  (∀(x:Class)∀(s:Class)∀(t:Class)(TermSubstitutionCode(x,s,t)=opairK(set21,opairK(opairK(set8,x),opairK(s,t)))))
+  (∀(x:Class)∀(s:Class)∀(t:Class)(TermSubstitutionCode(x,s,t)=(set21,((set8,x),(s,t)))))
 Def def_formula_let_code
-  (∀(x:Class)∀(s:Class)∀(p:Class)(FormulaLetCode(x,s,p)=opairK(set24,opairK(opairK(set8,x),opairK(s,p)))))
+  (∀(x:Class)∀(s:Class)∀(p:Class)(FormulaLetCode(x,s,p)=(set24,((set8,x),(s,p)))))
 Def def_term_let_code
-  (∀(x:Class)∀(s:Class)∀(t:Class)(TermLetCode(x,s,t)=opairK(set23,opairK(opairK(set8,x),opairK(s,t)))))
+  (∀(x:Class)∀(s:Class)∀(t:Class)(TermLetCode(x,s,t)=(set23,((set8,x),(s,t)))))
 Def def_conditional_code
-  (∀(p:Class)∀(s:Class)∀(t:Class)(ConditionalCode(p,s,t)=opairK(set19,opairK(p,opairK(s,t)))))
+  (∀(p:Class)∀(s:Class)∀(t:Class)(ConditionalCode(p,s,t)=(set19,(p,(s,t)))))
 Def def_at_most_one_code
-  (∀(x:Class)∀(p:Class)(AtMostOneCode(x,p)=opairK(set18,opairK(AtMostOneName,opairK(opairK(set8,x),p)))))
+  (∀(x:Class)∀(p:Class)(AtMostOneCode(x,p)=(set18,(AtMostOneName,((set8,x),p)))))
 Def def_exists_unique_code
-  (∀(x:Class)∀(p:Class)(ExistsUniqueCode(x,p)=opairK(set18,opairK(ExistsUniqueName,opairK(opairK(set8,x),p)))))
+  (∀(x:Class)∀(p:Class)(ExistsUniqueCode(x,p)=(set18,(ExistsUniqueName,((set8,x),p)))))
 Def def_description_code
-  (∀(x:Class)∀(p:Class)(DescriptionCode(x,p)=opairK(set17,opairK(DescriptionName,opairK(opairK(set8,x),p)))))
+  (∀(x:Class)∀(p:Class)(DescriptionCode(x,p)=(set17,(DescriptionName,((set8,x),p)))))
 Def def_fresh_for_terms
   (∀(y:Class)∀(s:Class)∀(t:Class)(FreshForTerms(y,s,t)⟷((y∈NameCodes)∧((s∈TermCodes)∧((t∈TermCodes)∧((s∈NotFreeCodes(y))∧(t∈NotFreeCodes(y))))))))
 Def def_comprehension_axiom
   (∀(z:Class)(ComprehensionAxiom(z)⟷(∃(x:Class)∃(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))∧((z=UniversalCode(x,ImplicationCode(MembershipCode(VariableCode(x),ComprehensionCode(x,p)),p)))∨(z=UniversalCode(x,ImplicationCode(SethoodCode(VariableCode(x)),ImplicationCode(p,MembershipCode(VariableCode(x),ComprehensionCode(x,p)))))))))))
 Def def_choice_axiom
-  (∀(z:Class)(ChoiceAxiom(z)⟷(∃(x:Class)∃(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))∧((z=ImplicationCode(ExistentialCode(x,ConjunctionCode(SethoodCode(VariableCode(x)),p)),MembershipCode(EpsilonCode(x,p),ComprehensionCode(x,p))))∨(z=ImplicationCode(ExistentialCode(x,p),FormulaSubstitutionCode(x,ClassEpsilonCode(x,p),p))))))))
+  (∀(z:Class)(ChoiceAxiom(z)⟷(∃(x:Class)∃(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))∧((z=ImplicationCode(ExistentialCode(x,ConjunctionCode(SethoodCode(VariableCode(x)),ConjunctionCode(p,EmptyConjunctionCode))),MembershipCode(EpsilonCode(x,p),ComprehensionCode(x,p))))∨(z=ImplicationCode(ExistentialCode(x,p),FormulaSubstitutionCode(x,ClassEpsilonCode(x,p),p))))))))
 Def def_formula_substitution_axiom
-  (∀(z:Class)(FormulaSubstitutionAxiom(z)⟷(∃(x:Class)∃(s:Class)∃(p:Class)∃(q:Class)(((x∈NameCodes)∧((s∈TermCodes)∧((p∈FormulaCodes)∧(q∈FormulaCodes))))∧((opairK(p,q)∈SubstitutionPairs(x,s))∧(z=BiconditionalCode(FormulaSubstitutionCode(x,s,p),q)))))))
+  (∀(z:Class)(FormulaSubstitutionAxiom(z)⟷(∃(x:Class)∃(s:Class)∃(p:Class)∃(q:Class)(((x∈NameCodes)∧((s∈TermCodes)∧((p∈FormulaCodes)∧(q∈FormulaCodes))))∧(((p,q)∈SubstitutionPairs(x,s))∧(z=BiconditionalCode(FormulaSubstitutionCode(x,s,p),q)))))))
 Def def_term_substitution_axiom
-  (∀(z:Class)(TermSubstitutionAxiom(z)⟷(∃(x:Class)∃(s:Class)∃(t:Class)∃(u:Class)(((x∈NameCodes)∧((s∈TermCodes)∧((t∈TermCodes)∧(u∈TermCodes))))∧((opairK(t,u)∈SubstitutionPairs(x,s))∧(z=EqualityCode(TermSubstitutionCode(x,s,t),u)))))))
+  (∀(z:Class)(TermSubstitutionAxiom(z)⟷(∃(x:Class)∃(s:Class)∃(t:Class)∃(u:Class)(((x∈NameCodes)∧((s∈TermCodes)∧((t∈TermCodes)∧(u∈TermCodes))))∧(((t,u)∈SubstitutionPairs(x,s))∧(z=EqualityCode(TermSubstitutionCode(x,s,t),u)))))))
 Def def_formula_let_axiom
-  (∀(z:Class)(FormulaLetAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(p:Class)(((x∈NameCodes)∧((y∈NameCodes)∧(p∈FormulaCodes)))∧((¬(x=y))∧(z=UniversalCode(y,BiconditionalCode(FormulaLetCode(x,VariableCode(y),p),ExistentialCode(x,ConjunctionCode(EqualityCode(VariableCode(x),VariableCode(y)),p))))))))))
+  (∀(z:Class)(FormulaLetAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(p:Class)(((x∈NameCodes)∧((y∈NameCodes)∧(p∈FormulaCodes)))∧((¬(x=y))∧(z=UniversalCode(y,BiconditionalCode(FormulaLetCode(x,VariableCode(y),p),ExistentialCode(x,ConjunctionCode(EqualityCode(VariableCode(x),VariableCode(y)),ConjunctionCode(p,EmptyConjunctionCode)))))))))))
 Def def_term_let_axiom
-  (∀(z:Class)(TermLetAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(s:Class)∃(t:Class)(((x∈NameCodes)∧FreshForTerms(y,s,t))∧((¬(x=y))∧((s∈NotFreeCodes(x))∧(z=EqualityCode(TermLetCode(x,s,t),ComprehensionCode(y,ExistentialCode(x,ConjunctionCode(EqualityCode(VariableCode(x),s),MembershipCode(VariableCode(y),t))))))))))))
+  (∀(z:Class)(TermLetAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(s:Class)∃(t:Class)(((x∈NameCodes)∧FreshForTerms(y,s,t))∧((¬(x=y))∧((s∈NotFreeCodes(x))∧(z=EqualityCode(TermLetCode(x,s,t),ComprehensionCode(y,ExistentialCode(x,ConjunctionCode(EqualityCode(VariableCode(x),s),ConjunctionCode(MembershipCode(VariableCode(y),t),EmptyConjunctionCode))))))))))))
 Def def_conditional_axiom
-  (∀(z:Class)(ConditionalAxiom(z)⟷(∃(y:Class)∃(p:Class)∃(s:Class)∃(t:Class)(((p∈FormulaCodes)∧FreshForTerms(y,s,t))∧((p∈NotFreeCodes(y))∧(z=EqualityCode(ConditionalCode(p,s,t),ComprehensionCode(y,DisjunctionCode(ConjunctionCode(p,MembershipCode(VariableCode(y),s)),ConjunctionCode(NegationCode(p),MembershipCode(VariableCode(y),t)))))))))))
+  (∀(z:Class)(ConditionalAxiom(z)⟷(∃(y:Class)∃(p:Class)∃(s:Class)∃(t:Class)(((p∈FormulaCodes)∧FreshForTerms(y,s,t))∧((p∈NotFreeCodes(y))∧(z=EqualityCode(ConditionalCode(p,s,t),ComprehensionCode(y,DisjunctionCode(ConjunctionCode(p,ConjunctionCode(MembershipCode(VariableCode(y),s),EmptyConjunctionCode)),DisjunctionCode(ConjunctionCode(NegationCode(p),ConjunctionCode(MembershipCode(VariableCode(y),t),EmptyConjunctionCode)),EmptyDisjunctionCode))))))))))
 Def def_at_most_one_axiom
-  (∀(z:Class)(AtMostOneAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(p:Class)∃(q:Class)(((x∈NameCodes)∧((y∈NameCodes)∧((p∈FormulaCodes)∧(q∈FormulaCodes))))∧((¬(x=y))∧(FreshInstance(x,y,p,q)∧(z=BiconditionalCode(AtMostOneCode(x,p),UniversalCode(x,UniversalCode(y,ImplicationCode(ConjunctionCode(p,q),EqualityCode(VariableCode(x),VariableCode(y)))))))))))))
+  (∀(z:Class)(AtMostOneAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(p:Class)∃(q:Class)(((x∈NameCodes)∧((y∈NameCodes)∧((p∈FormulaCodes)∧(q∈FormulaCodes))))∧((¬(x=y))∧(FreshInstance(x,y,p,q)∧(z=BiconditionalCode(AtMostOneCode(x,p),UniversalCode(x,UniversalCode(y,ImplicationCode(ConjunctionCode(p,ConjunctionCode(q,EmptyConjunctionCode)),EqualityCode(VariableCode(x),VariableCode(y)))))))))))))
 Def def_exists_unique_axiom
-  (∀(z:Class)(ExistsUniqueAxiom(z)⟷(∃(x:Class)∃(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))∧(z=BiconditionalCode(ExistsUniqueCode(x,p),ConjunctionCode(ExistentialCode(x,p),AtMostOneCode(x,p))))))))
+  (∀(z:Class)(ExistsUniqueAxiom(z)⟷(∃(x:Class)∃(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))∧(z=BiconditionalCode(ExistsUniqueCode(x,p),ConjunctionCode(ExistentialCode(x,p),ConjunctionCode(AtMostOneCode(x,p),EmptyConjunctionCode))))))))
 Def def_description_axiom
-  (∀(z:Class)(DescriptionAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(p:Class)(((x∈NameCodes)∧((y∈NameCodes)∧(p∈FormulaCodes)))∧((¬(x=y))∧((p∈NotFreeCodes(y))∧(z=EqualityCode(DescriptionCode(x,p),ComprehensionCode(y,ConjunctionCode(ExistsUniqueCode(x,p),ExistentialCode(x,ConjunctionCode(p,MembershipCode(VariableCode(y),VariableCode(x))))))))))))))
+  (∀(z:Class)(DescriptionAxiom(z)⟷(∃(x:Class)∃(y:Class)∃(p:Class)(((x∈NameCodes)∧((y∈NameCodes)∧(p∈FormulaCodes)))∧((¬(x=y))∧((p∈NotFreeCodes(y))∧(z=EqualityCode(DescriptionCode(x,p),ComprehensionCode(y,ConjunctionCode(ExistsUniqueCode(x,p),ConjunctionCode(ExistentialCode(x,ConjunctionCode(p,ConjunctionCode(MembershipCode(VariableCode(y),VariableCode(x)),EmptyConjunctionCode))),EmptyConjunctionCode)))))))))))
 Def def_logical_axiom
   (∀(z:Class)(LogicalAxiom(z)⟷(PropositionalAxiom(z)∨(ComprehensionAxiom(z)∨(ChoiceAxiom(z)∨(FormulaSubstitutionAxiom(z)∨(TermSubstitutionAxiom(z)∨(FormulaLetAxiom(z)∨(TermLetAxiom(z)∨(ConditionalAxiom(z)∨(AtMostOneAxiom(z)∨(ExistsUniqueAxiom(z)∨DescriptionAxiom(z)))))))))))))
 Def def_axiom_rule
-  (∀(D:Class)∀(R:Class)(AxiomRule(D,R)⟷(∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧(LogicalAxiom(p)∨(p∈D))))⟶(opairK(g,p)∈R)))))
+  (∀(D:Class)∀(R:Class)(AxiomRule(D,R)⟷(∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧(LogicalAxiom(p)∨(p∈D))))⟶((g,p)∈R)))))
 Def def_derivation_rules
   (∀(D:Class)∀(R:Class)(DerivationRules(D,R)⟷(AxiomRule(D,R)∧(PropositionalRules(R)∧QuantifierRules(R)))))
 Def def_derivable_sequents
@@ -985,7 +999,7 @@ Def def_derivable_sequents
 Lem lem_derivable_sequents_membership   # checked library proof
   (∀(D:Class)∀(z:Class)((z∈DerivableSequents(D))⟷((z set)∧∀(R:Class)(DerivationRules(D,R)⟶(z∈R)))))
 Def def_provable
-  (∀(D:Class)∀(p:Class)(Provable(D,p)⟷(opairK(∅,p)∈DerivableSequents(D))))
+  (∀(D:Class)∀(p:Class)(Provable(D,p)⟷((∅,p)∈DerivableSequents(D))))
 
 # == Metatheory
 
@@ -1096,59 +1110,63 @@ Axm axm_meta_conecessitation
 # == Coding of syntax by classes
 
 Axm axm_enc_bot
-  (Enc(‹⊥›)=opairK(set0,∅))
+  (Enc(‹⊥›)=(set0,∅))
 Axm axm_enc_top
-  (Enc(‹⊤›)=opairK(set1,∅))
+  (Enc(‹⊤›)=(set1,∅))
 Axm axm_enc_neg
-  (∀(𝛂:Fm)(Enc(‹¬⟦𝛂⟧›)=opairK(set2,Enc(𝛂))))
+  (∀(𝛂:Fm)(Enc(‹¬⟦𝛂⟧›)=(set2,Enc(𝛂))))
 Axm axm_enc_impl
-  (∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧⟶⟦𝛃⟧›)=opairK(set3,opairK(Enc(𝛂),Enc(𝛃)))))
+  (∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧⟶⟦𝛃⟧›)=(set3,(Enc(𝛂),Enc(𝛃)))))
 Axm axm_enc_and
-  (∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧∧⟦𝛃⟧›)=opairK(set4,opairK(Enc(𝛂),Enc(𝛃)))))
+  (∀(𝛂1:Fm)∀(𝛂2:Fm)(Enc(‹⟦𝛂1⟧∧⟦𝛂2⟧›)=(set4,(Enc(𝛂1),Enc(‹⋀[⟦𝛂2⟧]›)))))
+Axm axm_enc_and_empty
+  (Enc(‹⋀[]›)=(set25,∅))
 Axm axm_enc_or
-  (∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧∨⟦𝛃⟧›)=opairK(set5,opairK(Enc(𝛂),Enc(𝛃)))))
+  (∀(𝛂1:Fm)∀(𝛂2:Fm)(Enc(‹⟦𝛂1⟧∨⟦𝛂2⟧›)=(set5,(Enc(𝛂1),Enc(‹⋁[⟦𝛂2⟧]›)))))
+Axm axm_enc_or_empty
+  (Enc(‹⋁[]›)=(set26,∅))
 Axm axm_enc_iff
-  (∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧⟷⟦𝛃⟧›)=opairK(set6,opairK(Enc(𝛂),Enc(𝛃)))))
+  (∀(𝛂:Fm)∀(𝛃:Fm)(Enc(‹⟦𝛂⟧⟷⟦𝛃⟧›)=(set6,(Enc(𝛂),Enc(𝛃)))))
 Axm axm_enc_in
-  (∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧∈⟦𝛃⟧›)=opairK(set7,opairK(Enc(𝛂),Enc(𝛃)))))
+  (∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧∈⟦𝛃⟧›)=(set7,(Enc(𝛂),Enc(𝛃)))))
 Axm axm_enc_variable
-  (Enc(‹x›)=opairK(set8,Bits0111(Bits1000(∅))))
+  (Enc(‹x›)=(set8,Bits0111(Bits1000(∅))))
 Axm axm_enc_formula_variable
-  (Enc(‹x›)=opairK(set9,Bits0111(Bits1000(∅))))
+  (Enc(‹x›)=(set9,Bits0111(Bits1000(∅))))
 Axm axm_enc_forall
-  (∀(𝛂:Fm)(Enc(‹∀(x:Class)⟦𝛂⟧›)=opairK(set10,opairK(Enc(‹x›),Enc(𝛂)))))
+  (∀(𝛂:Fm)(Enc(‹∀(x:Class)⟦𝛂⟧›)=(set10,(Enc(‹x›),Enc(𝛂)))))
 Axm axm_enc_exists
-  (∀(𝛂:Fm)(Enc(‹∃(x:Class)⟦𝛂⟧›)=opairK(set11,opairK(Enc(‹x›),Enc(𝛂)))))
+  (∀(𝛂:Fm)(Enc(‹∃(x:Class)⟦𝛂⟧›)=(set11,(Enc(‹x›),Enc(𝛂)))))
 Axm axm_enc_comprehension
-  (∀(𝛂:Fm)(Enc(‹{x|⟦𝛂⟧}›)=opairK(set12,opairK(Enc(‹x›),Enc(𝛂)))))
+  (∀(𝛂:Fm)(Enc(‹{x|⟦𝛂⟧}›)=(set12,(Enc(‹x›),Enc(𝛂)))))
 Axm axm_enc_set_epsilon
-  (∀(𝛂:Fm)(Enc(‹εx.⟦𝛂⟧›)=opairK(set13,opairK(Enc(‹x›),Enc(𝛂)))))
+  (∀(𝛂:Fm)(Enc(‹εx.⟦𝛂⟧›)=(set13,(Enc(‹x›),Enc(𝛂)))))
 Axm axm_enc_class_epsilon
-  (∀(𝛂:Fm)(Enc(‹ϵx.⟦𝛂⟧›)=opairK(set14,opairK(Enc(‹x›),Enc(𝛂)))))
+  (∀(𝛂:Fm)(Enc(‹ϵx.⟦𝛂⟧›)=(set14,(Enc(‹x›),Enc(𝛂)))))
 Axm axm_enc_operator
-  (∀(𝛂1:Class.Expression)(Enc(‹𝒫(⟦𝛂1⟧)›)=opairK(set15,opairK(Bits0101(Bits0000(Bits0110(Bits1111(Bits0111(Bits0111(Bits0110(Bits0101(Bits0111(Bits0010(∅)))))))))),opairK(Enc(𝛂1),∅)))))
+  (∀(𝛂1:Class.Expression)(Enc(‹𝒫(⟦𝛂1⟧)›)=(set15,(Bits0101(Bits0000(Bits0110(Bits1111(Bits0111(Bits0111(Bits0110(Bits0101(Bits0111(Bits0010(∅)))))))))),(Enc(𝛂1),∅)))))
 Axm axm_enc_predicate
-  (∀(𝛂1:Class.Expression)∀(𝛂2:Class.Expression)(Enc(‹⟦𝛂1⟧⊆⟦𝛂2⟧›)=opairK(set16,opairK(Bits0101(Bits0011(Bits0111(Bits0101(Bits0110(Bits0010(Bits0110(Bits0011(Bits0110(Bits1100(Bits0110(Bits0001(Bits0111(Bits0011(Bits0111(Bits0011(∅)))))))))))))))),opairK(Enc(𝛂1),opairK(Enc(𝛂2),∅))))))
+  (∀(𝛂1:Class.Expression)∀(𝛂2:Class.Expression)(Enc(‹⟦𝛂1⟧⊆⟦𝛂2⟧›)=(set16,(Bits0101(Bits0011(Bits0111(Bits0101(Bits0110(Bits0010(Bits0110(Bits0011(Bits0110(Bits1100(Bits0110(Bits0001(Bits0111(Bits0011(Bits0111(Bits0011(∅)))))))))))))))),(Enc(𝛂1),(Enc(𝛂2),∅))))))
 Axm axm_enc_class_binder
-  (∀(𝛂:Fm)(Enc(‹ιx.⟦𝛂⟧›)=opairK(set17,opairK(Bits0100(Bits0100(Bits0110(Bits0101(Bits0111(Bits0011(Bits0110(Bits0011(Bits0111(Bits0010(Bits0110(Bits1001(Bits0111(Bits0000(Bits0111(Bits0100(Bits0110(Bits1001(Bits0110(Bits1111(Bits0110(Bits1110(∅)))))))))))))))))))))),opairK(Enc(‹x›),Enc(𝛂))))))
+  (∀(𝛂:Fm)(Enc(‹ιx.⟦𝛂⟧›)=(set17,(Bits0100(Bits0100(Bits0110(Bits0101(Bits0111(Bits0011(Bits0110(Bits0011(Bits0111(Bits0010(Bits0110(Bits1001(Bits0111(Bits0000(Bits0111(Bits0100(Bits0110(Bits1001(Bits0110(Bits1111(Bits0110(Bits1110(∅)))))))))))))))))))))),(Enc(‹x›),Enc(𝛂))))))
 Axm axm_enc_formula_binder
-  (∀(𝛂:Fm)(Enc(‹∃!(x:Class)⟦𝛂⟧›)=opairK(set18,opairK(Bits0100(Bits0101(Bits0111(Bits1000(Bits0110(Bits1001(Bits0111(Bits0011(Bits0111(Bits0100(Bits0111(Bits0011(Bits0101(Bits0101(Bits0110(Bits1110(Bits0110(Bits1001(Bits0111(Bits0001(Bits0111(Bits0101(Bits0110(Bits0101(∅)))))))))))))))))))))))),opairK(Enc(‹x›),Enc(𝛂))))))
+  (∀(𝛂:Fm)(Enc(‹∃!(x:Class)⟦𝛂⟧›)=(set18,(Bits0100(Bits0101(Bits0111(Bits1000(Bits0110(Bits1001(Bits0111(Bits0011(Bits0111(Bits0100(Bits0111(Bits0011(Bits0101(Bits0101(Bits0110(Bits1110(Bits0110(Bits1001(Bits0111(Bits0001(Bits0111(Bits0101(Bits0110(Bits0101(∅)))))))))))))))))))))))),(Enc(‹x›),Enc(𝛂))))))
 Axm axm_enc_class_conditional
-  (∀(𝛂:Fm)∀(𝛃:Class.Expression)∀(𝛄:Class.Expression)(Enc(‹⟦Cif ⟦𝛂⟧ THEN ⟦𝛃⟧ ELSE ⟦𝛄⟧ FI⟧›)=opairK(set19,opairK(Enc(𝛂),opairK(Enc(𝛃),Enc(𝛄))))))
+  (∀(𝛂:Fm)∀(𝛃:Class.Expression)∀(𝛄:Class.Expression)(Enc(‹⟦Cif ⟦𝛂⟧ THEN ⟦𝛃⟧ ELSE ⟦𝛄⟧ FI⟧›)=(set19,(Enc(𝛂),(Enc(𝛃),Enc(𝛄))))))
 Axm axm_enc_formula_conditional
-  (∀(𝛂:Fm)∀(𝛃:Fm)∀(𝛄:Fm)(Enc(‹⟦IF ⟦𝛂⟧ THEN ⟦𝛃⟧ ELSE ⟦𝛄⟧ FI⟧›)=opairK(set20,opairK(Enc(𝛂),opairK(Enc(𝛃),Enc(𝛄))))))
+  (∀(𝛂:Fm)∀(𝛃:Fm)∀(𝛄:Fm)(Enc(‹⟦IF ⟦𝛂⟧ THEN ⟦𝛃⟧ ELSE ⟦𝛄⟧ FI⟧›)=(set20,(Enc(𝛂),(Enc(𝛃),Enc(𝛄))))))
 Axm axm_enc_class_substitution
-  (∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧⦇⟦𝛃⟧/x⦈›)=opairK(set21,opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))
+  (∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧⦇⟦𝛃⟧/x⦈›)=(set21,(Enc(‹x›),(Enc(𝛃),Enc(𝛂))))))
 Axm axm_enc_formula_substitution
-  (∀(𝛂:Fm)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧⦇⟦𝛃⟧/x⦈›)=opairK(set22,opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))
+  (∀(𝛂:Fm)∀(𝛃:Class.Expression)(Enc(‹⟦𝛂⟧⦇⟦𝛃⟧/x⦈›)=(set22,(Enc(‹x›),(Enc(𝛃),Enc(𝛂))))))
 Axm axm_enc_class_let
-  (∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹(let x = ⟦𝛃⟧ in ⟦𝛂⟧)›)=opairK(set23,opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))
+  (∀(𝛂:Class.Expression)∀(𝛃:Class.Expression)(Enc(‹(let x = ⟦𝛃⟧ in ⟦𝛂⟧)›)=(set23,(Enc(‹x›),(Enc(𝛃),Enc(𝛂))))))
 Axm axm_enc_formula_let
-  (∀(𝛂:Fm)∀(𝛃:Class.Expression)(Enc(‹(let x = ⟦𝛃⟧ in ⟦𝛂⟧)›)=opairK(set24,opairK(Enc(‹x›),opairK(Enc(𝛃),Enc(𝛂))))))
+  (∀(𝛂:Fm)∀(𝛃:Class.Expression)(Enc(‹(let x = ⟦𝛃⟧ in ⟦𝛂⟧)›)=(set24,(Enc(‹x›),(Enc(𝛃),Enc(𝛂))))))
 Thm thm_code_of_variable_x   # pedestal proof
-  (Enc(‹x›)=opairK(set8,Bits0111(Bits1000(∅))))
+  (Enc(‹x›)=(set8,Bits0111(Bits1000(∅))))
 Thm thm_code_of_no_self_member   # pedestal proof
-  (Enc(‹∀(x:Class)¬(x∈x)›)=opairK(set10,opairK(Enc(‹x›),opairK(set2,opairK(set7,opairK(Enc(‹x›),Enc(‹x›)))))))
+  (Enc(‹∀(x:Class)¬(x∈x)›)=(set10,(Enc(‹x›),(set2,(set7,(Enc(‹x›),Enc(‹x›)))))))
 
 # = Rules as entries
 
@@ -1180,6 +1198,10 @@ Rul rul_soundness_of_full_theory
 
 Thm thm_iff_conjunction   # pedestal proof
   ((⟦𝛂⟧⟷⟦𝛃⟧)⟷((⟦𝛂⟧⟶⟦𝛃⟧)∧(⟦𝛃⟧⟶⟦𝛂⟧)))
+Thm thm_empty_conjunction   # pedestal proof
+  (⋀[]⟷⊤)
+Thm thm_empty_disjunction   # pedestal proof
+  (⋁[]⟷⊥)
 
 # = Classes and sets
 
@@ -1202,10 +1224,10 @@ Thm thm_transitive_class_induction   # pedestal proof
 
 # == Operations on classes
 
-Thm thm_inter_of_equals_left   # pedestal proof
-  (∀(A:Class)∀(B:Class)((A=B)⟶((A∩B)=A)))
 Thm thm_inter_of_equals_right   # pedestal proof
   (∀(A:Class)∀(B:Class)((A=B)⟶((A∩B)=B)))
+Thm thm_inter_of_equals_left   # pedestal proof
+  (∀(A:Class)∀(B:Class)((A=B)⟶((A∩B)=A)))
 Thm thm_unordered_set_pair   # pedestal proof
   (∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶(({a,b} set)∧∀(z:Class)((z∈{a,b})⟷((z=a)∨(z=b))))))
 Thm thm_singleton_is_set   # pedestal proof
@@ -1281,7 +1303,7 @@ Thm thm_family_evaluation   # pedestal proof
 Thm thm_evaluation_at_unique_pair   # pedestal proof
   (∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)⟶(z=y))))⟶(f(x)=y)))
 Lem lem_class_function_sub   # checked library proof
-  (∀(dg3520:Class)∀(dg3521:Class)∀(dg3522:Class)((dg3520 class-function)⟶((dg3521 class-function)⟶((Dom(dg3520)=dg3522)⟶((∀(dg3519∈dg3522)(dg3520(dg3519)=dg3521(dg3519)))⟶(dg3520⊆dg3521))))))
+  (∀(dg3425:Class)∀(dg3426:Class)∀(dg3427:Class)((dg3425 class-function)⟶((dg3426 class-function)⟶((Dom(dg3425)=dg3427)⟶((∀(dg3424∈dg3427)(dg3425(dg3424)=dg3426(dg3424)))⟶(dg3425⊆dg3426))))))
 Thm thm_class_function_agreement   # pedestal proof
   (∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶GraphAgree(G,H))))
 Thm thm_set_by_ordinal_injection_bounds   # pedestal proof
@@ -1436,7 +1458,7 @@ Thm thm_ordinal_power_is_limit   # pedestal proof   # OrdinalArithmetic__thm_ord
 # = Dependent types
 
 Thm thm_sigma_model   # pedestal proof
-  (∀(F:Class)∀(x:Class)∀(y:Class)((F family)⟶(((x∈Dom(F))∧(y∈F(x)))⟷((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧((a∈Dom(F))∧(b∈F(a))))}))))
+  (∀(F:Class)∀(x:Class)∀(y:Class)((F family)⟶(((x∈Dom(F))∧(y∈F(x)))⟷((x,y)∈{s|∃(a:Class)∃(b:Class)((s=(a,b))∧(a∈Dom(F))∧(b∈F(a)))}))))
 Thm thm_dependent_sum_pairs   # pedestal proof
   (∀(F:Class)∀(x:Class)∀(y:Class)(((x∈Dom(F))∧(y∈F(x)))⟷((x,y)∈Sigma(F))))
 Thm thm_dependent_sum_projections   # pedestal proof
@@ -1620,8 +1642,8 @@ Lem lem_on_omega_compare   # checked library proof   # Cardinals__lem_on_omega_c
   (∀(a∈ON)(∀(n∈ω)((n∈a)∨(a⊆n))))
 Lem lem_omega_pigeonhole   # checked library proof   # Cardinals__lem_omega_pigeonhole
   (∀(n∈ω)(¬(ω≼n)))
-Lem lem_dunaev_pair_diag_set   # checked library proof   # Cardinals__lem_dunaev_pair_diag_set
-  (∀(k:Class)((k set)⟶((k,k) set)))
+Lem lem_dunaev_pair_in_powers   # checked library proof   # Cardinals__lem_dunaev_pair_in_powers
+  (∀(d:Class)∀(e:Class)∀(k:Class)(((d⊆k)∧(e⊆k))⟶((d,e)⊆𝒫(𝒫(𝒫(𝒫(k)))))))
 Lem lem_omega_lesseq_self   # checked library proof   # Cardinals__lem_omega_lesseq_self
   (ω≼ω)
 Lem lem_omega_card_eq   # checked library proof   # Cardinals__lem_omega_card_eq
@@ -1718,9 +1740,9 @@ Thm thm_if_program   # pedestal proof   # Programs__thm_if_program
 Thm thm_while_program   # pedestal proof   # Programs__thm_while_program
   (∀(S:Class)∀(b:Class)∀(c:Class)((b∈𝒫(S))⟶((c∈Programs(S))⟶(WhileProgram(b,c)∈Programs(S)))))
 Thm thm_if_program_injective   # pedestal proof   # Programs__thm_if_program_injective
-  (∀(b:Class)∀(c:Class)∀(d:Class)∀(p:Class)∀(q:Class)∀(r:Class)((c set)⟶((d set)⟶((IfProgram(b,c,d)=IfProgram(p,q,r))⟶((b=p)∧((c=q)∧(d=r)))))))
+  (∀(b:Class)∀(c:Class)∀(d:Class)∀(p:Class)∀(q:Class)∀(r:Class)((c set)⟶((d set)⟶((IfProgram(b,c,d)=IfProgram(p,q,r))⟶((b=p)∧(c=q)∧(d=r))))))
 Thm thm_if_program_distinct   # pedestal proof   # Programs__thm_if_program_distinct
-  (∀(r:Class)∀(b:Class)∀(c:Class)∀(d:Class)∀(p:Class)∀(q:Class)((¬(StepProgram(r)=IfProgram(b,p,q)))∧((¬(SequenceProgram(c,d)=IfProgram(b,p,q)))∧¬(WhileProgram(b,c)=IfProgram(b,p,q)))))
+  (∀(r:Class)∀(b:Class)∀(c:Class)∀(d:Class)∀(p:Class)∀(q:Class)((¬(StepProgram(r)=IfProgram(b,p,q)))∧(¬(SequenceProgram(c,d)=IfProgram(b,p,q)))∧¬(WhileProgram(b,c)=IfProgram(b,p,q))))
 Thm thm_meaning_is_relation   # pedestal proof   # Programs__thm_meaning_is_relation
   (∀(S:Class)∀(c:Class)((S set)⟶((c∈Programs(S))⟶(Sem(S)(c)∈StateRelations(S)))))
 Thm thm_meaning_of_step   # pedestal proof   # Programs__thm_meaning_of_step
@@ -1747,7 +1769,7 @@ Thm thm_von_neumann_stage_successor   # pedestal proof   # Universes__thm_von_ne
 Thm thm_von_neumann_stage_limit   # pedestal proof   # Universes__thm_von_neumann_stage_limit
   (∀(V:Class)(isVStageSequence(V)⟶∀(A:Class)((isNonemptyLimitOrd(A)∧∀(B∈A)(V(B) set))⟶(V(A)=⋃{Y|∃(B∈A)(Y=V(B))}))))
 Thm thm_identity_class_function   # pedestal proof   # Universes__thm_identity_class_function
-  ((IdentityClassFunction class-function)∧((Dom(IdentityClassFunction)=V)∧∀(a∈V)(IdentityClassFunction(a)=a)))
+  ((IdentityClassFunction class-function)∧(Dom(IdentityClassFunction)=V)∧∀(a∈V)(IdentityClassFunction(a)=a))
 Thm thm_omega_not_class_preuniverse   # pedestal proof   # Universes__thm_omega_not_class_preuniverse
   (¬(ω class-preuniverse))
 Thm thm_universal_tightness_iff_proper_class_injections   # pedestal proof   # Universes__thm_universal_tightness_iff_proper_class_injections
@@ -1824,8 +1846,8 @@ Thm thm_hf_empty_member   # pedestal proof   # Universes__thm_hf_empty_member
   (∅∈VStageGraph(ω))
 Thm thm_hf_succ_closed   # pedestal proof   # Universes__thm_hf_succ_closed
   (∀(a∈VStageGraph(ω))(Succ(a)∈VStageGraph(ω)))
-Thm thm_hf_kuratowski_pair_closed   # pedestal proof   # Universes__thm_hf_kuratowski_pair_closed
-  (∀(a:Class)∀(b:Class)(((a∈VStageGraph(ω))∧(b∈VStageGraph(ω)))⟶(opairK(a,b)∈VStageGraph(ω))))
+Thm thm_hf_pair_closed   # pedestal proof   # Universes__thm_hf_pair_closed
+  (∀(a:Class)∀(b:Class)(((a∈VStageGraph(ω))∧(b∈VStageGraph(ω)))⟶((a,b)∈VStageGraph(ω))))
 Thm thm_closed_class_is_tight   # pedestal proof   # Universes__thm_closed_class_is_tight
   (∀(U:Class)((isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶isTight(U)))
 Thm thm_class_universe_iff_grothendieck   # pedestal proof   # Universes__thm_class_universe_iff_grothendieck
@@ -1868,9 +1890,9 @@ Thm thm_substitution_pairs_closed   # pedestal proof
 Thm thm_substitution_pairs_induction   # pedestal proof
   (∀(x:Class)∀(s:Class)∀(R:Class)(SubstitutionClosed(x,s,R)⟶(SubstitutionPairs(x,s)⊆R)))
 Thm thm_substitution_pairs_same_sort   # pedestal proof
-  (∀(x:Class)∀(s:Class)∀(z∈SubstitutionPairs(x,s))(∃(c:Class)∃(d:Class)((z=opairK(c,d))∧(((c∈TermCodes)∧(d∈TermCodes))∨(((c∈FormulaCodes)∧(d∈FormulaCodes))∨((c∈ArgumentCodes)∧(d∈ArgumentCodes)))))))
+  (∀(x:Class)∀(s:Class)∀(z∈SubstitutionPairs(x,s))(∃(c:Class)∃(d:Class)((z=(c,d))∧(((c∈TermCodes)∧(d∈TermCodes))∨(((c∈FormulaCodes)∧(d∈FormulaCodes))∨((c∈ArgumentCodes)∧(d∈ArgumentCodes)))))))
 Thm thm_substitution_not_free   # pedestal proof
-  (∀(x:Class)∀(s:Class)∀(c∈NotFreeCodes(x))(opairK(c,c)∈SubstitutionPairs(x,s)))
+  (∀(x:Class)∀(s:Class)∀(c∈NotFreeCodes(x))((c,c)∈SubstitutionPairs(x,s)))
 Thm thm_context_codes_closed   # pedestal proof
   isContextClosed(ContextCodes)
 Thm thm_context_codes_induction   # pedestal proof
@@ -1886,27 +1908,31 @@ Thm thm_context_inclusion_reflexive   # pedestal proof
 Thm thm_context_inclusion_transitive   # pedestal proof
   (∀(g:Class)∀(h:Class)∀(k:Class)((ContextInclusion(g,h)∧ContextInclusion(h,k))⟶ContextInclusion(g,k)))
 Thm thm_context_inclusion_cons   # pedestal proof
-  (∀(q:Class)∀(g:Class)(((q∈FormulaCodes)∧(g∈ContextCodes))⟶ContextInclusion(g,opairK(q,g))))
+  (∀(q:Class)∀(g:Class)(((q∈FormulaCodes)∧(g∈ContextCodes))⟶ContextInclusion(g,(q,g))))
 Thm thm_implication_code_is_formula   # pedestal proof
   (∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(ImplicationCode(p,q)∈FormulaCodes)))
 Thm thm_derivable_identity   # pedestal proof
-  (∀(R:Class)∀(g:Class)∀(p:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧(p∈FormulaCodes)))⟶(opairK(opairK(p,g),p)∈R)))
+  (∀(R:Class)∀(g:Class)∀(p:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧(p∈FormulaCodes)))⟶(((p,g),p)∈R)))
 Thm thm_derivable_cut   # pedestal proof
-  (∀(R:Class)∀(g:Class)∀(p:Class)∀(q:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧((opairK(g,p)∈R)∧(opairK(opairK(p,g),q)∈R))))))⟶(opairK(g,q)∈R)))
+  (∀(R:Class)∀(g:Class)∀(p:Class)∀(q:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(((g,p)∈R)∧(((p,g),q)∈R))))))⟶((g,q)∈R)))
 Thm thm_derivable_undischarge   # pedestal proof
-  (∀(R:Class)∀(g:Class)∀(p:Class)∀(q:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧(opairK(g,ImplicationCode(p,q))∈R)))))⟶(opairK(opairK(p,g),q)∈R)))
+  (∀(R:Class)∀(g:Class)∀(p:Class)∀(q:Class)((PropositionalRules(R)∧((g∈ContextCodes)∧((p∈FormulaCodes)∧((q∈FormulaCodes)∧((g,ImplicationCode(p,q))∈R)))))⟶(((p,g),q)∈R)))
 Thm thm_universal_code_is_formula   # pedestal proof
   (∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(UniversalCode(x,p)∈FormulaCodes)))
 Thm thm_existential_code_is_formula   # pedestal proof
   (∀(x:Class)∀(p:Class)(((x∈NameCodes)∧(p∈FormulaCodes))⟶(ExistentialCode(x,p)∈FormulaCodes)))
 Thm thm_derivable_instance_left   # pedestal proof
-  (∀(R:Class)∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)∀(r:Class)((PropositionalRules(R)∧(QuantifierRules(R)∧((g∈ContextCodes)∧((r∈FormulaCodes)∧(TermInstance(x,s,p,q)∧(opairK(opairK(q,g),r)∈R))))))⟶(opairK(opairK(UniversalCode(x,p),g),r)∈R)))
+  (∀(R:Class)∀(g:Class)∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)∀(r:Class)((PropositionalRules(R)∧(QuantifierRules(R)∧((g∈ContextCodes)∧((r∈FormulaCodes)∧(TermInstance(x,s,p,q)∧(((q,g),r)∈R))))))⟶(((UniversalCode(x,p),g),r)∈R)))
 Thm thm_negation_code_is_formula   # pedestal proof
   (∀(p∈FormulaCodes)(NegationCode(p)∈FormulaCodes))
 Thm thm_conjunction_code_is_formula   # pedestal proof
   (∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(ConjunctionCode(p,q)∈FormulaCodes)))
+Thm thm_empty_conjunction_code_is_formula   # pedestal proof
+  (EmptyConjunctionCode∈FormulaCodes)
 Thm thm_disjunction_code_is_formula   # pedestal proof
   (∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(DisjunctionCode(p,q)∈FormulaCodes)))
+Thm thm_empty_disjunction_code_is_formula   # pedestal proof
+  (EmptyDisjunctionCode∈FormulaCodes)
 Thm thm_biconditional_code_is_formula   # pedestal proof
   (∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(BiconditionalCode(p,q)∈FormulaCodes)))
 Thm thm_falsity_code_is_formula   # pedestal proof
@@ -2020,6 +2046,8 @@ Lem lem_nonempty_ordinal_subclass_has_least_element   # checked library proof
   (∀(S:Class)((S⊆ON)⟶((∃(z:Class)(z∈S))⟶∃(m∈S)(∀(y∈S)((m=y)∨(m∈y))))))
 Lem lem_nonempty_ordinal_subclass_contains_intersection   # checked library proof
   (∀(S:Class)((S⊆ON)⟶((∃(z:Class)(z∈S))⟶(⋂S∈S))))
+Lem lem_dunaev_pair_not_empty   # checked library proof
+  (∀(d:Class)∀(e:Class)¬((d,e)=∅))
 Lem lem_tagged_projection_set   # checked library proof
   (∀(s:Class)∀(L:Class)((L set)⟶(pr(s)(L) set)))
 Lem lem_dunaev_pair_set_iff   # checked library proof
@@ -2051,9 +2079,9 @@ Lem lem_single_valued_graph_value   # checked library proof
 Lem lem_class_function_from_graph   # checked library proof
   (∀(F:Class)(isPureGraph(F)⟶(isSingleValued(F)⟶(F class-function))))
 Lem lem_card_less_eq_from_injection   # checked library proof
-  (∀(dg2058:Class)∀(dg2059:Class)∀(dg2060:Class)((dg2058 class-function)⟶((Dom(dg2058)=dg2059)⟶((dg2058[dg2059]⊆dg2060)⟶((dg2058 injective)⟶(dg2059≼dg2060))))))
+  (∀(dg1963:Class)∀(dg1964:Class)∀(dg1965:Class)((dg1963 class-function)⟶((Dom(dg1963)=dg1964)⟶((dg1963[dg1964]⊆dg1965)⟶((dg1963 injective)⟶(dg1964≼dg1965))))))
 Lem lem_class_function_member_pair   # checked library proof
-  (∀(F:Class)((F class-function)⟶∀(dg2134∈F)(dg2134=(pr1(dg2134),F(pr1(dg2134))))))
+  (∀(F:Class)((F class-function)⟶∀(dg2039∈F)(dg2039=(pr1(dg2039),F(pr1(dg2039))))))
 Lem lem_injection_implies_cardinality_inclusion   # checked library proof
   (∀(X:Class)∀(D:Class)((X≼D)⟶(|X|⊆|D|)))
 Lem lem_strict_cardinal_comparison_implies_class_comparison   # checked library proof
@@ -2181,7 +2209,7 @@ Lem lem_class_sum_associate   # checked library proof
 Lem lem_least_rank_member   # checked library proof
   (∀(W:Class)∀(R:Class)((∀(x∈W)(R(x)∈ON))⟶((∃(x:Class)(x∈W))⟶∃(x∈W)(∀(y∈W)(R(x)⊆R(y))))))
 Lem lem_infinite_cardinal_square   # checked library proof
-  (∀(a∈ON)((ω⊆a)⟶(isCard(a)⟶((∀(dg15857∈a)((ω⊆dg15857)⟶(ClassProduct(dg15857,dg15857)≼dg15857)))⟶(ClassProduct(a,a)≼a)))))
+  (∀(a∈ON)((ω⊆a)⟶(isCard(a)⟶((∀(dg15758∈a)((ω⊆dg15758)⟶(ClassProduct(dg15758,dg15758)≼dg15758)))⟶(ClassProduct(a,a)≼a)))))
 Lem lem_aleph_in_on   # checked library proof
   (∀(F:Class)(isAlephSequence(F)⟶∀(b∈ON)(F(b)∈ON)))
 Lem lem_closed_class_contains_small_subclasses   # checked library proof
@@ -2196,22 +2224,50 @@ Lem lem_member_of_successor   # checked library proof
   (∀(a:Class)((a set)⟶(a∈Succ(a))))
 Lem lem_member_in_successor   # checked library proof
   (∀(b:Class)∀(a:Class)((b∈a)⟶(b∈Succ(a))))
-Lem lem_kuratowski_pair_set   # checked library proof
-  (∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶(opairK(a,b) set)))
-Lem lem_kuratowski_pair_not_empty   # checked library proof
-  (∀(a:Class)∀(b:Class)((a set)⟶¬(opairK(a,b)=∅)))
 Lem lem_member_not_equal   # checked library proof
   (∀(a:Class)∀(b:Class)((a∈b)⟶¬(a=b)))
 Lem lem_one_bit_longer_member   # checked library proof
-  (∀(N:Class)∀(b:Class)∀(n:Class)(((b∈set2)∧(n∈N))⟶(opairK(b,n)∈OneBitLonger(N))))
+  (∀(N:Class)∀(b:Class)∀(n:Class)(((b∈set2)∧(n∈N))⟶((b,n)∈OneBitLonger(N))))
 Lem lem_name_codes_in_hf   # checked library proof
   (NameCodes⊆VStageGraph(ω))
 Lem lem_variable_code   # checked library proof
-  (∀(n∈NameCodes)(opairK(set8,n)∈VariableCodes))
+  (∀(n∈NameCodes)((set8,n)∈VariableCodes))
 Lem lem_variable_codes_in_hf   # checked library proof
   (VariableCodes⊆VStageGraph(ω))
 Lem lem_sequent_code   # checked library proof
-  (∀(g:Class)∀(c:Class)(((g∈ContextCodes)∧(c∈FormulaCodes))⟶(opairK(g,c)∈SequentCodes)))
+  (∀(g:Class)∀(c:Class)(((g∈ContextCodes)∧(c∈FormulaCodes))⟶((g,c)∈SequentCodes)))
+Lem lem_bits_0000   # checked library proof
+  (∀(n:Class)(Bits0000(n)=(set0,(set0,(set0,(set0,n))))))
+Lem lem_bits_0001   # checked library proof
+  (∀(n:Class)(Bits0001(n)=(set0,(set0,(set0,(set1,n))))))
+Lem lem_bits_0010   # checked library proof
+  (∀(n:Class)(Bits0010(n)=(set0,(set0,(set1,(set0,n))))))
+Lem lem_bits_0011   # checked library proof
+  (∀(n:Class)(Bits0011(n)=(set0,(set0,(set1,(set1,n))))))
+Lem lem_bits_0100   # checked library proof
+  (∀(n:Class)(Bits0100(n)=(set0,(set1,(set0,(set0,n))))))
+Lem lem_bits_0101   # checked library proof
+  (∀(n:Class)(Bits0101(n)=(set0,(set1,(set0,(set1,n))))))
+Lem lem_bits_0110   # checked library proof
+  (∀(n:Class)(Bits0110(n)=(set0,(set1,(set1,(set0,n))))))
+Lem lem_bits_0111   # checked library proof
+  (∀(n:Class)(Bits0111(n)=(set0,(set1,(set1,(set1,n))))))
+Lem lem_bits_1000   # checked library proof
+  (∀(n:Class)(Bits1000(n)=(set1,(set0,(set0,(set0,n))))))
+Lem lem_bits_1001   # checked library proof
+  (∀(n:Class)(Bits1001(n)=(set1,(set0,(set0,(set1,n))))))
+Lem lem_bits_1010   # checked library proof
+  (∀(n:Class)(Bits1010(n)=(set1,(set0,(set1,(set0,n))))))
+Lem lem_bits_1011   # checked library proof
+  (∀(n:Class)(Bits1011(n)=(set1,(set0,(set1,(set1,n))))))
+Lem lem_bits_1100   # checked library proof
+  (∀(n:Class)(Bits1100(n)=(set1,(set1,(set0,(set0,n))))))
+Lem lem_bits_1101   # checked library proof
+  (∀(n:Class)(Bits1101(n)=(set1,(set1,(set0,(set1,n))))))
+Lem lem_bits_1110   # checked library proof
+  (∀(n:Class)(Bits1110(n)=(set1,(set1,(set1,(set0,n))))))
+Lem lem_bits_1111   # checked library proof
+  (∀(n:Class)(Bits1111(n)=(set1,(set1,(set1,(set1,n))))))
 Lem lem_sethood_name_is_name   # checked library proof
   (SethoodName∈NameCodes)
 Lem lem_equality_name_is_name   # checked library proof
@@ -2222,28 +2278,28 @@ Lem lem_exists_unique_name_is_name   # checked library proof
   (ExistsUniqueName∈NameCodes)
 Lem lem_description_name_is_name   # checked library proof
   (DescriptionName∈NameCodes)
-Lem lem_kuratowski_pair_equal   # checked library proof
-  (∀(a:Class)∀(b:Class)∀(c:Class)∀(d:Class)((a=c)⟶((b=d)⟶(opairK(a,b)=opairK(c,d)))))
+Lem lem_dunaev_pair_equal   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(c:Class)∀(d:Class)((a=c)⟶((b=d)⟶((a,b)=(c,d)))))
 Lem lem_numerals_in_omega   # checked library proof
-  ((set0∈ω)∧((set1∈ω)∧((set2∈ω)∧(set3∈ω))))
+  ((set0∈ω)∧(set1∈ω)∧(set2∈ω)∧(set3∈ω))
 Lem lem_set3_distinct   # checked library proof
-  ((¬(set3=set0))∧((¬(set3=set1))∧¬(set3=set2)))
+  ((¬(set3=set0))∧(¬(set3=set1))∧¬(set3=set2))
 Lem lem_function_space_value   # checked library proof
   (∀(A:Class)∀(X:Class)∀(f:Class)∀(x:Class)((f∈Arrow(A,X))⟶((x∈A)⟶(f(x)∈X))))
 Lem lem_no_branches   # checked library proof
   (∀(X:Class)(∅∈Arrow(set0,X)))
 Lem lem_one_branch_pairs   # checked library proof
-  (∀(c:Class)((c set)⟶((OneBranch(c) set)∧(((set0,c)∈OneBranch(c))∧∀(x:Class)∀(y:Class)(((x,y)∈OneBranch(c))⟶((x=set0)∧(y=c)))))))
+  (∀(c:Class)((c set)⟶((OneBranch(c) set)∧((set0,c)∈OneBranch(c))∧∀(x:Class)∀(y:Class)(((x,y)∈OneBranch(c))⟶((x=set0)∧(y=c))))))
 Lem lem_one_branch   # checked library proof
   (∀(X:Class)∀(c∈X)((OneBranch(c)∈Arrow(set1,X))∧(OneBranch(c)(set0)=c)))
 Lem lem_two_branches_pairs   # checked library proof
-  (∀(c:Class)∀(d:Class)((c set)⟶((d set)⟶((TwoBranches(c,d) set)∧(((set0,c)∈TwoBranches(c,d))∧((set1,d)∈TwoBranches(c,d)))))))
+  (∀(c:Class)∀(d:Class)((c set)⟶((d set)⟶((TwoBranches(c,d) set)∧((set0,c)∈TwoBranches(c,d))∧((set1,d)∈TwoBranches(c,d))))))
 Lem lem_two_branches_cases   # checked library proof
   (∀(c:Class)∀(d:Class)∀(x:Class)∀(y:Class)(((x,y)∈TwoBranches(c,d))⟶(((x=set0)∧(y=c))∨((x=set1)∧(y=d)))))
 Lem lem_two_branches_values   # checked library proof
   (∀(c:Class)∀(d:Class)((∀(y:Class)(((set0,y)∈TwoBranches(c,d))⟶(y=c)))∧∀(y:Class)(((set1,y)∈TwoBranches(c,d))⟶(y=d))))
 Lem lem_two_branches   # checked library proof
-  (∀(X:Class)∀(c:Class)∀(d:Class)((c∈X)⟶((d∈X)⟶((TwoBranches(c,d)∈Arrow(set2,X))∧((TwoBranches(c,d)(set0)=c)∧(TwoBranches(c,d)(set1)=d))))))
+  (∀(X:Class)∀(c:Class)∀(d:Class)((c∈X)⟶((d∈X)⟶((TwoBranches(c,d)∈Arrow(set2,X))∧(TwoBranches(c,d)(set0)=c)∧(TwoBranches(c,d)(set1)=d)))))
 Lem lem_two_branches_injective   # checked library proof
   (∀(c:Class)∀(d:Class)∀(p:Class)∀(q:Class)((c set)⟶((d set)⟶((TwoBranches(c,d)=TwoBranches(p,q))⟶((c=p)∧(d=q))))))
 Lem lem_w_recursion_at   # checked library proof
@@ -2251,7 +2307,7 @@ Lem lem_w_recursion_at   # checked library proof
 Lem lem_w_hom_value   # checked library proof
   (∀(F:Class)∀(X:Class)∀(a:Class)∀(H:Class)∀(w:Class)(WAlgHom(F,X,a,H)⟶((w∈WType(F))⟶(H(w)∈X))))
 Lem lem_label_branches_values   # checked library proof
-  (∀(x:Class)((LabelBranches((set0,x))=set0)∧((LabelBranches((set1,x))=set2)∧((LabelBranches((set2,x))=set2)∧(LabelBranches((set3,x))=set1)))))
+  (∀(x:Class)((LabelBranches((set0,x))=set0)∧(LabelBranches((set1,x))=set2)∧(LabelBranches((set2,x))=set2)∧(LabelBranches((set3,x))=set1)))
 Lem lem_program_label_cases   # checked library proof
   (∀(S:Class)∀(P:Class)((∀(r∈StateRelations(S))((set0,r)∈P))⟶(((set1,set0)∈P)⟶((∀(b∈𝒫(S))((set2,b)∈P))⟶((∀(b∈𝒫(S))((set3,b)∈P))⟶(ProgramLabels(S)⊆P))))))
 Lem lem_step_label   # checked library proof
@@ -2383,8 +2439,18 @@ Lem lem_functions_class_congruence   # checked library proof
   (∀(X:Class)∀(A:Class)∀(P:Class)∀(Q:Class)((X=P)⟶((A=Q)⟶(Functions(X,A)=Functions(P,Q)))))
 Lem lem_class_product_congruence   # checked library proof
   (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶(ClassProduct(A,B)=ClassProduct(P,Q)))))
-Lem lem_kuratowski_pair_congruence   # checked library proof
-  (∀(a:Class)∀(b:Class)∀(P:Class)∀(Q:Class)((a=P)⟶((b=Q)⟶(opairK(a,b)=opairK(P,Q)))))
+Lem lem_bit_0_congruence   # checked library proof
+  (∀(n:Class)∀(P:Class)((n=P)⟶(Bit0(n)=Bit0(P))))
+Lem lem_bits_00_congruence   # checked library proof
+  (∀(n:Class)∀(P:Class)((n=P)⟶(Bits00(n)=Bits00(P))))
+Lem lem_bit_1_congruence   # checked library proof
+  (∀(n:Class)∀(P:Class)((n=P)⟶(Bit1(n)=Bit1(P))))
+Lem lem_bits_01_congruence   # checked library proof
+  (∀(n:Class)∀(P:Class)((n=P)⟶(Bits01(n)=Bits01(P))))
+Lem lem_bits_10_congruence   # checked library proof
+  (∀(n:Class)∀(P:Class)((n=P)⟶(Bits10(n)=Bits10(P))))
+Lem lem_bits_11_congruence   # checked library proof
+  (∀(n:Class)∀(P:Class)((n=P)⟶(Bits11(n)=Bits11(P))))
 Lem lem_label_branches_congruence   # checked library proof
   (∀(l:Class)∀(P:Class)((l=P)⟶(LabelBranches(l)=LabelBranches(P))))
 Lem lem_relation_choice_congruence   # checked library proof
