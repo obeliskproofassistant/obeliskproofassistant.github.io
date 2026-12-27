@@ -361,6 +361,15 @@ Axm pst_peirce :
 abbrevFm True
   := (Forall (P : prop) -> (Forall (_ : P) -> P)) ;
 
+abbrevFm ConjList (A : (List prop))
+  := (list_rec (_. prop) True (a. t. h. (And (_ : a) * h)) A) ;
+
+abbrevFm DisjList (A : (List prop))
+  := (list_rec (_. prop) False (a. t. h. (Or a h)) A) ;
+
+abbrevFm InPropList (A : prop) (B : (List prop))
+  := (list_rec (_. prop) False (a. t. h. (Or (Id prop a A) h)) B) ;
+
 Type In
   Formation
     (A : Class) (B : Class)
@@ -531,6 +540,10 @@ End ;
 Axm axm_union_set :
   (Forall (x : Class) -> (Forall (_ : (isSet x)) -> (isSet (Union x)))) ;
 
+abbrevFm AtMostOne (A : (Pi (_ : Class) -> prop))
+  := (Forall (x : Class) ->
+       (Forall (u : Class) -> (Forall (_ : (A x)) -> (Forall (_ : (A u)) -> (Id Class x u))))) ;
+
 abbrevFm ClassMap (A : Class) (B : Class) (C : Class)
   := (And (_ : (isFunc A)) *
        (And (_ : (Forall (p : Class) ->
@@ -541,10 +554,6 @@ abbrevFm ClassMap (A : Class) (B : Class) (C : Class)
          (Forall (x : Class) ->
            (Forall (_ : (In x B)) ->
              (Exists (y : Class) * (And (_ : (In y C)) * (In (DOPair x y) A))))))) ;
-
-abbrevFm AtMostOne (A : (Pi (_ : Class) -> prop))
-  := (Forall (x : Class) ->
-       (Forall (u : Class) -> (Forall (_ : (A x)) -> (Forall (_ : (A u)) -> (Id Class x u))))) ;
 
 abbrevFm isInjective (A : Class)
   := (Forall (y : Class) -> (AtMostOne (fn (x : Class) => (In (DOPair x y) A)))) ;
@@ -1367,6 +1376,198 @@ Thm thm_exists_intro :
   := (fn (B : (Pi (_ : Class) -> prop)) =>
        (fn (c : Class) => (fn (witness : (B c)) => (exists_intro (x. (B x)) c witness)))) ;
 
+abbrevTerm append_props
+    (l : (List prop))
+    (m : (List prop)) :
+  (List prop)
+  := (list_rec (_. (List prop)) m (a. t. h. (cons prop a h)) l) ;
+
+Thm thm_conj_list_empty :
+  (ConjList (nil prop))
+  := thm_true ;
+
+Thm thm_conj_list_cons :
+  (Forall (P : prop) ->
+    (Forall (l : (List prop)) -> (Iff (ConjList (cons prop P l)) (And (_ : P) * (ConjList l)))))
+  := (fn (P : prop) => (fn (l : (List prop)) => (def_iff (ConjList (cons prop P l))))) ;
+
+Thm thm_disj_list_empty :
+  (Forall (_ : (DisjList (nil prop))) -> False)
+  := (fn (h : (DisjList (nil prop))) => h) ;
+
+Thm thm_disj_list_cons :
+  (Forall (P : prop) ->
+    (Forall (l : (List prop)) -> (Iff (DisjList (cons prop P l)) (Or P (DisjList l)))))
+  := (fn (P : prop) => (fn (l : (List prop)) => (def_iff (DisjList (cons prop P l))))) ;
+
+Thm thm_conj_list_one :
+  (Forall (P : prop) -> (Iff (ConjList (cons prop P (nil prop))) P))
+  := (fn (P : prop) =>
+       (pair (_. (Forall (_ : P) -> (And (_ : P) * True)))
+         (fn (h : (And (_ : P) * True)) => (fst h))
+         (fn (p : P) => (pair (_. True) p thm_true)))) ;
+
+Thm thm_disj_list_one :
+  (Forall (P : prop) -> (Iff (DisjList (cons prop P (nil prop))) P))
+  := (fn (P : prop) =>
+       (pair (_. (Forall (_ : P) -> (Or P False)))
+         (fn (h : (Or P False)) =>
+           (or_elim P False h P (fn (p : P) => p) (fn (f : False) => (false_elim P f))))
+         (fn (p : P) => (or_inl P False p)))) ;
+
+Thm thm_conj_list_member :
+  (Forall (P : prop) ->
+    (Forall (l : (List prop)) ->
+      (Forall (_ : (ConjList l)) -> (Forall (_ : (InPropList P l)) -> P))))
+  := (fn (P : prop) =>
+       (fn (l : (List prop)) =>
+         (list_rec
+           (w. (Forall (_ : (ConjList w)) -> (Forall (_ : (InPropList P w)) -> P)))
+           (fn (_ : True) => (fn (h : False) => (false_elim P h)))
+           (a. t. h.
+             (fn (c : (And (_ : a) * (ConjList t))) =>
+               (fn (h1 : (Or (Id prop a P) (InPropList P t))) =>
+                 (or_elim (Id prop a P) (InPropList P t) h1 P
+                   (fn (e : (Id prop a P)) => (transport prop (z. z) a P e (fst c)))
+                   (fn (r : (InPropList P t)) => (h (snd c) r))))))
+           l))) ;
+
+Thm thm_conj_list_intro :
+  (Forall (l : (List prop)) ->
+    (Forall (_ : (Forall (P : prop) -> (Forall (_ : (InPropList P l)) -> P))) -> (ConjList l)))
+  := (fn (l : (List prop)) =>
+       (list_rec
+         (w.
+           (Forall (_ : (Forall (P : prop) -> (Forall (_ : (InPropList P w)) -> P))) ->
+             (ConjList w)))
+         (fn (_ : (Forall (P : prop) -> (Forall (_ : (InPropList P (nil prop))) -> P))) => thm_true)
+         (a. t. h.
+           (fn (h1 : (Forall (P : prop) -> (Forall (_ : (InPropList P (cons prop a t))) -> P))) =>
+             (pair (_. (ConjList t)) (h1 a (or_inl (Id prop a a) (InPropList a t) (refl a)))
+               (h
+                 (fn (P : prop) =>
+                   (fn (r : (InPropList P t)) => (h1 P (or_inr (Id prop a P) (InPropList P t) r))))))))
+         l)) ;
+
+Thm thm_disj_list_intro :
+  (Forall (P : prop) ->
+    (Forall (l : (List prop)) ->
+      (Forall (_ : (InPropList P l)) -> (Forall (_ : P) -> (DisjList l)))))
+  := (fn (P : prop) =>
+       (fn (l : (List prop)) =>
+         (list_rec
+           (w. (Forall (_ : (InPropList P w)) -> (Forall (_ : P) -> (DisjList w))))
+           (fn (h : False) => (fn (_ : P) => h))
+           (a. t. h.
+             (fn (h1 : (Or (Id prop a P) (InPropList P t))) =>
+               (fn (p : P) =>
+                 (or_elim (Id prop a P) (InPropList P t) h1 (Or a (DisjList t))
+                   (fn (e : (Id prop a P)) =>
+                     ((transport prop (z. (Forall (_ : z) -> (Or a (DisjList t)))) a P e
+                        (fn (q : a) => (or_inl a (DisjList t) q)))
+                       p))
+                   (fn (r : (InPropList P t)) => (or_inr a (DisjList t) (h r p)))))))
+           l))) ;
+
+Thm thm_disj_list_elim :
+  (Forall (C : prop) ->
+    (Forall (l : (List prop)) ->
+      (Forall (_ : (DisjList l)) ->
+        (Forall (_ : (Forall (P : prop) -> (Forall (_ : (InPropList P l)) -> (Forall (_ : P) -> C)))) ->
+          C))))
+  := (fn (C : prop) =>
+       (fn (l : (List prop)) =>
+         (list_rec
+           (w.
+             (Forall (_ : (DisjList w)) ->
+               (Forall (_ : (Forall (P : prop) ->
+                              (Forall (_ : (InPropList P w)) -> (Forall (_ : P) -> C)))) ->
+                 C)))
+           (fn (h : False) =>
+             (fn (_ : (Forall (P : prop) ->
+                        (Forall (_ : (InPropList P (nil prop))) -> (Forall (_ : P) -> C)))) =>
+               (false_elim C h)))
+           (a. t. h.
+             (fn (h1 : (Or a (DisjList t))) =>
+               (fn (c : (Forall (P : prop) ->
+                          (Forall (_ : (InPropList P (cons prop a t))) -> (Forall (_ : P) -> C)))) =>
+                 (or_elim a (DisjList t) h1 C (c a (or_inl (Id prop a a) (InPropList a t) (refl a)))
+                   (fn (d : (DisjList t)) =>
+                     (h d
+                       (fn (P : prop) =>
+                         (fn (r : (InPropList P t)) =>
+                           (c P (or_inr (Id prop a P) (InPropList P t) r))))))))))
+           l))) ;
+
+Thm thm_conj_list_append :
+  (Forall (l : (List prop)) ->
+    (Forall (m : (List prop)) ->
+      (Iff (ConjList (append_props l m)) (And (_ : (ConjList l)) * (ConjList m)))))
+  := (fn (l : (List prop)) =>
+       (fn (m : (List prop)) =>
+         (list_rec
+           (w. (Iff (ConjList (append_props w m)) (And (_ : (ConjList w)) * (ConjList m))))
+           (pair
+             (_. (Forall (_ : (And (_ : True) * (ConjList m))) -> (ConjList m)))
+             (fn (h : (ConjList m)) => (pair (_. (ConjList m)) thm_true h))
+             (fn (h : (And (_ : True) * (ConjList m))) => (snd h)))
+           (a. t. h.
+             (pair
+               (_.
+                 (Forall (_ : (And (_ : (And (_ : a) * (ConjList t))) * (ConjList m))) ->
+                   (And (_ : a) *
+                     (ConjList (list_rec (_. (List prop)) m (a1. t1. h1. (cons prop a1 h1)) t)))))
+               (fn (h1 : (And (_ : a) * (ConjList (append_props t m)))) =>
+                 (pair (_. (ConjList m)) (pair (_. (ConjList t)) (fst h1) (fst ((fst h) (snd h1))))
+                   (snd ((fst h) (snd h1)))))
+               (fn (h1 : (And (_ : (And (_ : a) * (ConjList t))) * (ConjList m))) =>
+                 (pair
+                   (_. (ConjList (list_rec (_. (List prop)) m (a1. t1. h2. (cons prop a1 h2)) t)))
+                   (fst (fst h1))
+                   ((snd h) (pair (_. (ConjList m)) (snd (fst h1)) (snd h1)))))))
+           l))) ;
+
+Thm thm_disj_list_append :
+  (Forall (l : (List prop)) ->
+    (Forall (m : (List prop)) -> (Iff (DisjList (append_props l m)) (Or (DisjList l) (DisjList m)))))
+  := (fn (l : (List prop)) =>
+       (fn (m : (List prop)) =>
+         (list_rec
+           (w. (Iff (DisjList (append_props w m)) (Or (DisjList w) (DisjList m))))
+           (pair (_. (Forall (_ : (Or False (DisjList m))) -> (DisjList m)))
+             (fn (h : (DisjList m)) => (or_inr False (DisjList m) h))
+             (fn (h : (Or False (DisjList m))) =>
+               (or_elim False (DisjList m) h (DisjList m)
+                 (fn (f : False) => (false_elim (DisjList m) f))
+                 (fn (d : (DisjList m)) => d))))
+           (a. t. h.
+             (pair
+               (_.
+                 (Forall (_ : (Or (Or a (DisjList t)) (DisjList m))) ->
+                   (Or a (DisjList (list_rec (_. (List prop)) m (a1. t1. h1. (cons prop a1 h1)) t)))))
+               (fn (h1 : (Or a (DisjList (append_props t m)))) =>
+                 (or_elim a (DisjList (append_props t m)) h1 (Or (Or a (DisjList t)) (DisjList m))
+                   (fn (q : a) =>
+                     (or_inl (Or a (DisjList t)) (DisjList m) (or_inl a (DisjList t) q)))
+                   (fn (r : (DisjList (append_props t m))) =>
+                     (or_elim (DisjList t) (DisjList m) ((fst h) r)
+                       (Or (Or a (DisjList t)) (DisjList m))
+                       (fn (d : (DisjList t)) =>
+                         (or_inl (Or a (DisjList t)) (DisjList m) (or_inr a (DisjList t) d)))
+                       (fn (d : (DisjList m)) => (or_inr (Or a (DisjList t)) (DisjList m) d))))))
+               (fn (h1 : (Or (Or a (DisjList t)) (DisjList m))) =>
+                 (or_elim (Or a (DisjList t)) (DisjList m) h1 (Or a (DisjList (append_props t m)))
+                   (fn (g : (Or a (DisjList t))) =>
+                     (or_elim a (DisjList t) g (Or a (DisjList (append_props t m)))
+                       (fn (q : a) => (or_inl a (DisjList (append_props t m)) q))
+                       (fn (d : (DisjList t)) =>
+                         (or_inr a (DisjList (append_props t m))
+                           ((snd h) (or_inl (DisjList t) (DisjList m) d))))))
+                   (fn (d : (DisjList m)) =>
+                     (or_inr a (DisjList (append_props t m))
+                       ((snd h) (or_inr (DisjList t) (DisjList m) d))))))))
+           l))) ;
+
 Thm def_is_set :
   (Forall (X : Class) -> (Iff (isSet X) (Exists (Y : Class) * (In X Y))))
   := (fn (X : Class) => (def_iff (isSet X))) ;
@@ -1515,6 +1716,71 @@ Thm def_inductive :
       (And (_ : (In EmptySet X)) *
         (Forall (y : Class) -> (Forall (_ : (In y X)) -> (In (Succ y) X))))))
   := (fn (X : Class) => (def_iff (isIndClass X))) ;
+
+abbrevTerm chosen_set
+    (P : (Pi (_ : Class) -> prop)) :
+  Class
+  := (choice (Kappa P)) ;
+
+abbrevTerm counterexample
+    (P : (Pi (_ : Class) -> prop)) :
+  Class
+  := (choice (Kappa (fn (x : Class) => (Forall (_ : (P x)) -> False)))) ;
+
+Thm thm_exists_set_by_choice :
+  (Forall (P : (Pi (_ : Class) -> prop)) ->
+    (Iff (Exists (x : Class) * (And (_ : (isSet x)) * (P x)))
+      (And (_ : (isSet (chosen_set P))) * (P (chosen_set P)))))
+  := (fn (P : (Pi (_ : Class) -> prop)) =>
+       (pair
+         (_.
+           (Forall (_ : (And (_ : (isSet (choice (Kappa P)))) * (P (choice (Kappa P))))) ->
+             (Exists (x : Class) * (And (_ : (isSet x)) * (P x)))))
+         (fn (h : (Exists (x : Class) * (And (_ : (isSet x)) * (P x)))) =>
+           (axm_global_choice (Kappa P) h))
+         (fn (h : (And (_ : (isSet (chosen_set P))) * (P (chosen_set P)))) =>
+           (exists_intro (x. (And (_ : (isSet x)) * (P x))) (chosen_set P) h)))) ;
+
+Thm thm_chosen_set_satisfies :
+  (Forall (P : (Pi (_ : Class) -> prop)) ->
+    (Forall (x : Class) -> (Forall (_ : (isSet x)) -> (Forall (_ : (P x)) -> (P (chosen_set P))))))
+  := (fn (P : (Pi (_ : Class) -> prop)) =>
+       (fn (x : Class) =>
+         (fn (sx : (isSet x)) =>
+           (fn (px : (P x)) =>
+             (snd
+               ((fst (thm_exists_set_by_choice P))
+                 (exists_intro (x1. (And (_ : (isSet x1)) * (P x1))) x (pair (_. (P x)) sx px)))))))) ;
+
+Thm thm_forall_sets_by_choice :
+  (Forall (P : (Pi (_ : Class) -> prop)) ->
+    (Iff (Forall (x : Class) -> (Forall (_ : (isSet x)) -> (P x)))
+      (Forall (_ : (isSet (counterexample P))) -> (P (counterexample P)))))
+  := (fn (P : (Pi (_ : Class) -> prop)) =>
+       (pair
+         (_.
+           (Forall (_ : (Forall (_ : (isSet
+                                       (choice
+                                         (Kappa (fn (x : Class) => (Forall (_ : (P x)) -> False)))))) ->
+                          (P (choice (Kappa (fn (x : Class) => (Forall (_ : (P x)) -> False))))))) ->
+             (Forall (x : Class) -> (Forall (_ : (isSet x)) -> (P x)))))
+         (fn (h : (Forall (x : Class) -> (Forall (_ : (isSet x)) -> (P x)))) =>
+           (h (counterexample P)))
+         (fn (h : (Forall (_ : (isSet (counterexample P))) -> (P (counterexample P)))) =>
+           (fn (x : Class) =>
+             (fn (sx : (isSet x)) =>
+               (pst_dneg_elim (P x)
+                 (fn (n : (Forall (_ : (P x)) -> False)) =>
+                   ((fn (c : (And (_ : (isSet (counterexample P))) *
+                               (Forall (_ : (P (counterexample P))) -> False))) =>
+                      ((snd c) (h (fst c))))
+                     ((fst
+                        (thm_exists_set_by_choice
+                          (fn (x1 : Class) => (Forall (_ : (P x1)) -> False))))
+                       (exists_intro
+                         (x1. (And (_ : (isSet x1)) * (Forall (_ : (P x1)) -> False)))
+                         x
+                         (pair (_. (Forall (_ : (P x)) -> False)) sx n))))))))))) ;
 
 Thm thm_subset_refl :
   (Forall (X : Class) -> (Forall (z : Class) -> (Forall (_ : (In z X)) -> (In z X))))
@@ -1703,6 +1969,14 @@ Thm def_omega :
   (Forall (x : Class) ->
     (Iff (In x omega) (Forall (Q : Class) -> (Forall (_ : (isIndClass Q)) -> (In x Q)))))
   := (fn (x : Class) => (def_iff (In x omega))) ;
+
+Thm thm_equal_to_one_class :
+  (Forall (c : Class) -> (AtMostOne (fn (x : Class) => (Id Class x c))))
+  := (fn (c : Class) =>
+       (fn (x : Class) =>
+         (fn (u : Class) =>
+           (fn (p : (Id Class x c)) =>
+             (fn (q : (Id Class u c)) => (eq_trans x c u p (eq_sym u c q))))))) ;
 
 abbrevFm card_bound
     (K : Class)
@@ -1953,49 +2227,6 @@ Thm def_is_card :
   (Forall (C : Class) -> (Iff (isCard C) (Exists (K : Class) * (Id Class (Cardinality K) C))))
   := (fn (C : Class) => (def_iff (isCard C))) ;
 
-Thm thm_on_card :
-  (isCard ON)
-  := ((snd (def_is_card ON))
-       (exists_intro (x. (Id Class (Cardinality x) ON)) V
-         (axm_extensionality (Cardinality V) ON
-           (fn (z : Class) =>
-             (pair
-               (_.
-                 (Forall (_ : (In z ON)) ->
-                   (And (_ : (In z ON)) *
-                     (In z
-                       (Inter (Kappa (fn (a : Class) => (And (_ : (In a ON)) * (CardLessEq V a)))))))))
-               (fn (h : (In z (Cardinality V))) => (fst h))
-               (fn (h : (In z ON)) =>
-                 (pair (_. (In z (Inter (card_bounds V)))) h
-                   (pair
-                     (_. (Forall (a : Class) -> (Forall (_ : (In a (card_bounds V))) -> (In z a))))
-                     (thm_member_is_set z ON h)
-                     (fn (a : Class) =>
-                       (fn (ha : (In a (card_bounds V))) =>
-                         (false_elim (In z a)
-                           ((fn (v : (Forall (a1 : Class) ->
-                                       (Forall (_ : (In a1 (card_bounds V))) -> False))) =>
-                              v)
-                             (fn (a1 : Class) =>
-                               (fn (ha1 : (In a1 (card_bounds V))) =>
-                                 (exists_elim
-                                   (f. graph.
-                                     (exists_elim
-                                       (z1. output.
-                                         (thm_cantor_diagonal_not_value a1 f z1 (fst output)
-                                           (snd output)
-                                           ((snd graph) z1)))
-                                       ((snd (snd (fst graph))) (cantor_diagonal a1 f)
-                                         (pair (_. True)
-                                           (axm_heredity (cantor_diagonal a1 f) a1
-                                             (pair (_. (isSet a1)) (thm_cantor_diagonal_subset a1 f)
-                                               (fst ha1)))
-                                           thm_true))))
-                                   (snd (snd ha1)))))
-                             a
-                             ha)))))))))))) ;
-
 abbrevTerm one_pair :
   Class
   := (UPair EmptySet EmptySet) ;
@@ -2114,6 +2345,15 @@ Thm def_upair :
       (Forall (z : Class) ->
         (Iff (In z (UPair a b)) (And (_ : (isSet z)) * (Or (Id Class z a) (Id Class z b)))))))
   := (fn (a : Class) => (fn (b : Class) => (fn (z : Class) => (def_iff (In z (UPair a b)))))) ;
+
+Thm thm_upair_member_cases :
+  (Forall (a : Class) ->
+    (Forall (b : Class) ->
+      (Forall (z : Class) ->
+        (Forall (_ : (In z (UPair a b))) -> (Or (Id Class z a) (Id Class z b))))))
+  := (fn (a : Class) =>
+       (fn (b : Class) =>
+         (fn (z : Class) => (fn (h : (In z (UPair a b))) => (snd ((fst (def_upair a b z)) h)))))) ;
 
 Thm thm_russell_class_not_set :
   (Forall (_ : (Exists (R : Class) *
@@ -2549,42 +2789,25 @@ abbrevTerm dp_in
   (Pi (_ : Class) -> prop)
   := (fn (w : Class) => (In y w)) ;
 
-abbrevPrf dp_set_sng
-    (a : Class)
-    (h : (isSet a)) :
-  (isSet (Singleton a))
-  := (axm_heredity (Singleton a) (UPair a a)
-       (pair (_. (isSet (UPair a a))) (thm_singleton_subset_upair_left a a)
-         (axm_pair_set a a (pair (_. (isSet a)) h h)))) ;
-
 abbrevPrf dp_set_ss
     (z : Class)
     (hz : (isSet z)) :
   (isSet (Singleton (Singleton z)))
-  := (dp_set_sng (Singleton z) (dp_set_sng z hz)) ;
+  := (thm_singleton_is_set (Singleton z) (thm_singleton_is_set z hz)) ;
 
 abbrevPrf dp_set_sss
     (z : Class)
     (hz : (isSet z)) :
   (isSet (dp_sss z))
-  := (dp_set_sng (Singleton (Singleton z)) (dp_set_ss z hz)) ;
+  := (thm_singleton_is_set (Singleton (Singleton z)) (dp_set_ss z hz)) ;
 
-abbrevPrf dp_set_tag1 :
-  (isSet dp_tag1)
-  := (dp_set_sng EmptySet thm_emptyset_is_set) ;
+Thm thm_one_set :
+  (isSet set1)
+  := (thm_singleton_is_set EmptySet thm_emptyset_is_set) ;
 
-abbrevPrf dp_set_tag2 :
-  (isSet dp_tag2)
-  := (axm_pair_set EmptySet dp_tag1
-       (pair (_. (isSet (Singleton EmptySet))) thm_emptyset_is_set dp_set_tag1)) ;
-
-abbrevPrf dp_cases
-    (p : Class)
-    (q : Class)
-    (w : Class)
-    (h : (In w (UPair p q))) :
-  (Or (Id Class w p) (Id Class w q))
-  := (snd ((fst (def_upair p q w)) h)) ;
+Thm thm_two_set :
+  (isSet set2)
+  := (axm_pair_set EmptySet set1 (pair (_. (isSet set1)) thm_emptyset_is_set thm_one_set)) ;
 
 abbrevPrf dp_not_empty
     (y : Class)
@@ -2611,7 +2834,7 @@ abbrevPrf dp_sss_inj
     (e : (Id Class (dp_sss z) (dp_sss a))) :
   (Id Class z a)
   := (dp_sng_inj z a hz
-       (dp_sng_inj (Singleton z) (Singleton a) (dp_set_sng z hz)
+       (dp_sng_inj (Singleton z) (Singleton a) (thm_singleton_is_set z hz)
          (dp_sng_inj (Singleton (Singleton z)) (Singleton (Singleton a)) (dp_set_ss z hz) e))) ;
 
 abbrevPrf dp_f1
@@ -2629,7 +2852,7 @@ abbrevPrf dp_f2
     (e : (Id Class (dp_sss z) dp_tag1)) :
   False
   := (dp_not_empty (Singleton z) (Singleton (Singleton z))
-       (thm_singleton_self_in (Singleton z) (dp_set_sng z hz))
+       (thm_singleton_self_in (Singleton z) (thm_singleton_is_set z hz))
        (thm_singleton_elem_eq EmptySet (Singleton (Singleton z))
          (transport Class (z1. ((dp_in (Singleton (Singleton z))) z1)) (dp_sss z) dp_tag1 e
            (thm_singleton_self_in (Singleton (Singleton z)) (dp_set_ss z hz))))) ;
@@ -2645,7 +2868,7 @@ abbrevPrf dp_f4
   := (dp_f3
        (thm_singleton_elem_eq EmptySet dp_tag1
          (transport Class (z. ((dp_in dp_tag1) z)) dp_tag2 dp_tag1 (eq_sym dp_tag1 dp_tag2 e)
-           (thm_upair_right_in EmptySet dp_tag1 dp_set_tag1)))) ;
+           (thm_upair_right_in EmptySet dp_tag1 thm_one_set)))) ;
 
 abbrevPrf dp_empty_not_in_sss
     (a : Class)
@@ -2653,7 +2876,7 @@ abbrevPrf dp_empty_not_in_sss
     (h0 : (In EmptySet (dp_sss a))) :
   False
   := (dp_not_empty (Singleton a) (Singleton (Singleton a))
-       (thm_singleton_self_in (Singleton a) (dp_set_sng a ha))
+       (thm_singleton_self_in (Singleton a) (thm_singleton_is_set a ha))
        (eq_sym EmptySet (Singleton (Singleton a))
          (thm_singleton_elem_eq (Singleton (Singleton a)) EmptySet h0))) ;
 
@@ -2686,7 +2909,7 @@ abbrevPrf dp_f7
            (thm_singleton_elem_eq (Singleton (Singleton z)) dp_tag1
              (transport Class (z1. ((dp_in dp_tag1) z1)) dp_tag2 (dp_sss z)
                (eq_sym (dp_sss z) dp_tag2 e)
-               (thm_upair_right_in EmptySet dp_tag1 dp_set_tag1)))))) ;
+               (thm_upair_right_in EmptySet dp_tag1 thm_one_set)))))) ;
 
 abbrevPrf dp_f8
     (e : (Id Class dp_tag2 EmptySet)) :
@@ -2727,7 +2950,7 @@ abbrevPrf ms_lift
     (K : Class)
     (ht : (In t K)) :
   (In (Singleton t) (Power K))
-  := (pair (_. (Subclass (Singleton t) K)) (dp_set_sng t (thm_member_is_set t K ht))
+  := (pair (_. (Subclass (Singleton t) K)) (thm_singleton_is_set t (thm_member_is_set t K ht))
        ((snd (def_subclass (Singleton t) K))
          (fn (y : Class) =>
            (fn (hy : (In y (Singleton t))) =>
@@ -2759,7 +2982,7 @@ abbrevPrf ms_below
   := ((snd (def_subclass (UPair t n) B))
        (fn (y : Class) =>
          (fn (hy : (In y (UPair t n))) =>
-           (or_elim (Id Class y t) (Id Class y n) (dp_cases t n y hy) (In y B)
+           (or_elim (Id Class y t) (Id Class y n) (thm_upair_member_cases t n y hy) (In y B)
              (fn (e : (Id Class y t)) => (ms_member_from_eq t B y e tInB))
              (fn (e : (Id Class y n)) => (ms_member_from_eq n B y e nInB)))))) ;
 
@@ -2814,7 +3037,7 @@ Thm thm_mark_set :
                  (axm_exponent (ms_base A n)
                    (thm_binary_union_set (ms_p3 A) (Singleton n)
                      (axm_exponent (Power (Power A)) (axm_exponent (Power A) (axm_exponent A hA)))
-                     (dp_set_sng n hn))))))))) ;
+                     (thm_singleton_is_set n hn))))))))) ;
 
 Thm thm_dunaev_pair_set :
   (Forall (A : Class) ->
@@ -2823,8 +3046,8 @@ Thm thm_dunaev_pair_set :
        (fn (B : Class) =>
          (fn (h : (And (_ : (isSet A)) * (isSet B))) =>
            (thm_binary_union_set (Mark A dp_tag1) (Mark B dp_tag2)
-             (thm_mark_set A dp_tag1 (fst h) dp_set_tag1)
-             (thm_mark_set B dp_tag2 (snd h) dp_set_tag2))))) ;
+             (thm_mark_set A dp_tag1 (fst h) thm_one_set)
+             (thm_mark_set B dp_tag2 (snd h) thm_two_set))))) ;
 
 abbrevPrf dp_own_component
     (z : Class)
@@ -2839,7 +3062,7 @@ abbrevPrf dp_own_component
        (In z C)
        (fn (h : (dp_header (TaggedElement z own) own)) =>
          (or_elim (Id Class (dp_sss z) EmptySet) (Id Class (dp_sss z) own)
-           (dp_cases EmptySet own (dp_sss z)
+           (thm_upair_member_cases EmptySet own (dp_sss z)
              (transport Class (z1. ((dp_in (dp_sss z)) z1)) (TaggedElement z own)
                (UPair EmptySet own)
                (snd h)
@@ -2851,7 +3074,7 @@ abbrevPrf dp_own_component
          (exists_elim
            (a. ha.
              (or_elim (Id Class (dp_sss z) (dp_sss a)) (Id Class (dp_sss z) own)
-               (dp_cases (dp_sss a) own (dp_sss z)
+               (thm_upair_member_cases (dp_sss a) own (dp_sss z)
                  (transport Class (z1. ((dp_in (dp_sss z)) z1)) (TaggedElement z own)
                    (TaggedElement a own)
                    (snd ha)
@@ -2881,7 +3104,7 @@ abbrevPrf dp_other_component
        (In z C)
        (fn (h : (dp_header (TaggedElement z own) other)) =>
          (or_elim (Id Class own EmptySet) (Id Class own other)
-           (dp_cases EmptySet other own
+           (thm_upair_member_cases EmptySet other own
              (transport Class (z1. ((dp_in own) z1)) (TaggedElement z own) (UPair EmptySet other)
                (snd h)
                (thm_upair_right_in (dp_sss z) own own_set)))
@@ -2892,7 +3115,7 @@ abbrevPrf dp_other_component
          (exists_elim
            (a. ha.
              (or_elim (Id Class own (dp_sss a)) (Id Class own other)
-               (dp_cases (dp_sss a) other own
+               (thm_upair_member_cases (dp_sss a) other own
                  (transport Class (z1. ((dp_in own) z1)) (TaggedElement z own)
                    (TaggedElement a other)
                    (snd ha)
@@ -2948,7 +3171,7 @@ abbrevPrf dp_component_set
                ((fn (setA : (isSet a)) =>
                   (ms_up a (Singleton a) (Union (Union (Union p))) (thm_singleton_self_in a setA)
                     (ms_up (Singleton a) (Singleton (Singleton a)) (Union (Union p))
-                      (thm_singleton_self_in (Singleton a) (dp_set_sng a setA))
+                      (thm_singleton_self_in (Singleton a) (thm_singleton_is_set a setA))
                       (ms_up (Singleton (Singleton a)) (dp_sss a) (Union p)
                         (thm_singleton_self_in (Singleton (Singleton a)) (dp_set_ss a setA))
                         (ms_up (dp_sss a) (TaggedElement a s) p
@@ -2965,11 +3188,11 @@ Thm thm_dunaev_pair_components_set :
        (fn (B : Class) =>
          (fn (setP : (isSet (DOPair A B))) =>
            (pair (_. (isSet B))
-             (dp_component_set (DOPair A B) dp_tag1 A setP dp_set_tag1
+             (dp_component_set (DOPair A B) dp_tag1 A setP thm_one_set
                (fn (m : Class) =>
                  (fn (h : (dp_mark m A dp_tag1)) =>
                    (or_inl (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h))))
-             (dp_component_set (DOPair A B) dp_tag2 B setP dp_set_tag2
+             (dp_component_set (DOPair A B) dp_tag2 B setP thm_two_set
                (fn (m : Class) =>
                  (fn (h : (dp_mark m B dp_tag2)) =>
                    (or_inr (dp_mark m A dp_tag1) (dp_mark m B dp_tag2) h)))))))) ;
@@ -3061,7 +3284,7 @@ Thm thm_dunaev_pr1_derived :
   (Forall (A : Class) -> (Forall (B : Class) -> (Id Class (DunaevPr1 (DOPair A B)) A)))
   := (fn (A : Class) =>
        (fn (B : Class) =>
-         (dp_projection A B dp_tag1 dp_tag2 A B dp_set_tag1
+         (dp_projection A B dp_tag1 dp_tag2 A B thm_one_set
            (fn (z : Class) =>
              (fn (hz : (isSet z)) => (fn (e : (Id Class (dp_sss z) dp_tag1)) => (dp_f2 z hz e))))
            (fn (e : (Id Class dp_tag1 EmptySet)) => (dp_f3 e))
@@ -3077,7 +3300,7 @@ Thm thm_dunaev_pr2_derived :
   (Forall (A : Class) -> (Forall (B : Class) -> (Id Class (DunaevPr2 (DOPair A B)) B)))
   := (fn (A : Class) =>
        (fn (B : Class) =>
-         (dp_projection A B dp_tag2 dp_tag1 B A dp_set_tag2
+         (dp_projection A B dp_tag2 dp_tag1 B A thm_two_set
            (fn (z : Class) =>
              (fn (hz : (isSet z)) => (fn (e : (Id Class (dp_sss z) dp_tag2)) => (dp_f7 z hz e))))
            (fn (e : (Id Class dp_tag2 EmptySet)) => (dp_f8 e))
@@ -4768,8 +4991,7 @@ Thm thm_pigraph_empty_domain :
                            (thm_pigraph_total F EmptySet x1 section hx1)))
                        x
                        hx)))
-                 (fn (hx : (In x EmptySet)) =>
-                   (false_elim (In x (Dom F)) (thm_empty_no_elements x hx)))))))
+                 (fn (hx : (In x EmptySet)) => (thm_emptyset_is_subclass (Dom F) x hx))))))
          (fn (empty : (Id Class (Dom F) EmptySet)) =>
            (pair
              (_.
@@ -5067,7 +5289,7 @@ Thm thm_pigraph_ext :
                      (thm_pigraph_subset_of_equal_family F g f hg hf
                        (thm_family_equality_symmetric f g hH)))))))))) ;
 
-abbrevPrf unit_eta_proof :
+Thm thm_unit_eta :
   (Forall (u : Unit) -> (Id Unit Tt u))
   := (fn (u : Unit) =>
        (sum_rec (w. (Id Unit Tt w))
@@ -5079,10 +5301,6 @@ abbrevPrf unit_eta_proof :
              (refl Tt)))
          (b. (false_elim (Id Unit Tt (inr True False b)) b))
          u)) ;
-
-Thm thm_unit_eta :
-  (Forall (u : Unit) -> (Id Unit Tt u))
-  := unit_eta_proof ;
 
 Thm thm_natw_zero_not_succ :
   (Forall (n : NatW) -> (Forall (_ : (Id NatW (SuccW n) ZeroW)) -> False))
@@ -5125,7 +5343,7 @@ Thm thm_natw_induction :
                               (z. (Id NatW ZeroW (sup (x. (NatArity x)) (inl Unit Unit z) s1)))
                               Tt
                               a1
-                              (unit_eta_proof a1)
+                              (thm_unit_eta a1)
                               (transport (Pi (_ : Empty) -> NatW)
                                 (z. (Id NatW ZeroW (sup (x. (NatArity x)) (inl Unit Unit Tt) z)))
                                 (fn (w_e : Empty) => (EmptyElim NatW w_e))
@@ -5153,7 +5371,7 @@ Thm thm_natw_induction :
                                   (sup (x. (NatArity x)) (inr Unit Unit z) s1)))
                               Tt
                               b
-                              (unit_eta_proof b)
+                              (thm_unit_eta b)
                               (transport (Pi (_ : Unit) -> NatW)
                                 (z.
                                   (Id NatW (SuccW (s1 Tt))
@@ -5164,7 +5382,7 @@ Thm thm_natw_induction :
                                   s1
                                   (fn (w_y : Unit) =>
                                     (transport Unit (z. (Id NatW (s1 Tt) (s1 z))) Tt w_y
-                                      (unit_eta_proof w_y)
+                                      (thm_unit_eta w_y)
                                       (refl (s1 Tt)))))
                                 (refl (SuccW (s1 Tt)))))
                             (ps (s1 Tt) (k Tt))))))
@@ -5252,7 +5470,7 @@ Thm thm_listw_induction :
                                     (sup (x. (ListArity A x)) (inl Unit A z) s1)))
                                 Tt
                                 a1
-                                (unit_eta_proof a1)
+                                (thm_unit_eta a1)
                                 (transport (Pi (_ : Empty) -> (ListW A))
                                   (z.
                                     (Id (ListW A) (NilW A)
@@ -5288,7 +5506,7 @@ Thm thm_listw_induction :
                                   s1
                                   (fn (w_y : Unit) =>
                                     (transport Unit (z. (Id (ListW A) (s1 Tt) (s1 z))) Tt w_y
-                                      (unit_eta_proof w_y)
+                                      (thm_unit_eta w_y)
                                       (refl (s1 Tt)))))
                                 (refl (ConsW A b (s1 Tt))))
                               (pc b (s1 Tt) (k Tt))))))
@@ -5421,7 +5639,7 @@ Thm thm_treew_induction :
                                     (sup (x. (TreeArity A x)) (inr A Unit z) s1)))
                                 Tt
                                 b
-                                (unit_eta_proof b)
+                                (thm_unit_eta b)
                                 (transport (Pi (_ : Bool) -> (TreeW A))
                                   (z.
                                     (Id (TreeW A)
@@ -5455,7 +5673,7 @@ Thm thm_treew_induction :
                                                 (s1 (inl Unit Unit z))))
                                             Tt
                                             a1
-                                            (unit_eta_proof a1)
+                                            (thm_unit_eta a1)
                                             (refl (s1 (inl Unit Unit Tt)))))
                                         (b1.
                                           (transport Unit
@@ -5464,7 +5682,7 @@ Thm thm_treew_induction :
                                                 (s1 (inr Unit Unit z))))
                                             Tt
                                             b1
-                                            (unit_eta_proof b1)
+                                            (thm_unit_eta b1)
                                             (refl (s1 (inr Unit Unit Tt)))))
                                         w_b)))
                                   (refl (BranchW A (s1 (inl Unit Unit Tt)) (s1 (inr Unit Unit Tt))))))
@@ -5625,7 +5843,7 @@ Thm thm_natws_induction :
                               (z. (Id NatWS ZeroWS (sup (x. (NatArityS x)) (inl Unit Unit z) s1)))
                               Tt
                               a1
-                              (unit_eta_proof a1)
+                              (thm_unit_eta a1)
                               (transport (Pi (_ : Empty) -> NatWS)
                                 (z. (Id NatWS ZeroWS (sup (x. (NatArityS x)) (inl Unit Unit Tt) z)))
                                 (fn (w_e : Empty) => (EmptyElim NatWS w_e))
@@ -5654,7 +5872,7 @@ Thm thm_natws_induction :
                                   (sup (x. (NatArityS x)) (inr Unit Unit z) s1)))
                               Tt
                               b
-                              (unit_eta_proof b)
+                              (thm_unit_eta b)
                               (transport (Pi (_ : Unit) -> NatWS)
                                 (z.
                                   (Id NatWS (SuccWS (s1 Tt))
@@ -5666,7 +5884,7 @@ Thm thm_natws_induction :
                                   s1
                                   (fn (w_y : Unit) =>
                                     (transport Unit (z. (Id NatWS (s1 Tt) (s1 z))) Tt w_y
-                                      (unit_eta_proof w_y)
+                                      (thm_unit_eta w_y)
                                       (refl (s1 Tt)))))
                                 (refl (SuccWS (s1 Tt)))))
                             (ps (s1 Tt) (k Tt))))))
@@ -5706,7 +5924,7 @@ Thm thm_listws_induction :
                                     (sup (x. (ListArityS A x)) (inl Unit A z) s1)))
                                 Tt
                                 a1
-                                (unit_eta_proof a1)
+                                (thm_unit_eta a1)
                                 (transport (Pi (_ : Empty) -> (ListWS A))
                                   (z.
                                     (Id (ListWS A) (NilWS A)
@@ -5742,7 +5960,7 @@ Thm thm_listws_induction :
                                   s1
                                   (fn (w_y : Unit) =>
                                     (transport Unit (z. (Id (ListWS A) (s1 Tt) (s1 z))) Tt w_y
-                                      (unit_eta_proof w_y)
+                                      (thm_unit_eta w_y)
                                       (refl (s1 Tt)))))
                                 (refl (ConsWS A b (s1 Tt))))
                               (pc b (s1 Tt) (k Tt))))))
@@ -5810,7 +6028,7 @@ Thm thm_treews_induction :
                                     (sup (x. (TreeArityS A x)) (inr A Unit z) s1)))
                                 Tt
                                 b
-                                (unit_eta_proof b)
+                                (thm_unit_eta b)
                                 (transport (Pi (_ : Bool) -> (TreeWS A))
                                   (z.
                                     (Id (TreeWS A)
@@ -5845,7 +6063,7 @@ Thm thm_treews_induction :
                                                 (s1 (inl Unit Unit z))))
                                             Tt
                                             a1
-                                            (unit_eta_proof a1)
+                                            (thm_unit_eta a1)
                                             (refl (s1 (inl Unit Unit Tt)))))
                                         (b1.
                                           (transport Unit
@@ -5854,7 +6072,7 @@ Thm thm_treews_induction :
                                                 (s1 (inr Unit Unit z))))
                                             Tt
                                             b1
-                                            (unit_eta_proof b1)
+                                            (thm_unit_eta b1)
                                             (refl (s1 (inr Unit Unit Tt)))))
                                         w_b)))
                                   (refl (BranchWS A (s1 (inl Unit Unit Tt)) (s1 (inr Unit Unit Tt))))))
@@ -6041,7 +6259,7 @@ Thm thm_omega_not_class_preuniverse :
            (thm_singleton_self_in EmptySet thm_emptyset_is_set))
          (eq_sym EmptySet (Succ EmptySet)
            (or_elim (Id Class EmptySet (Succ EmptySet)) (Id Class EmptySet (Succ EmptySet))
-             (dp_cases (Succ EmptySet) (Succ EmptySet) EmptySet
+             (thm_upair_member_cases (Succ EmptySet) (Succ EmptySet) EmptySet
                (ms_restrict (Succ EmptySet) (UPair (Succ EmptySet) (Succ EmptySet)) EmptySet
                  (thm_trans_member_subset (UPair (Succ EmptySet) (Succ EmptySet)) (Succ EmptySet)
                    ((snd ((fst (def_ord omega)) thm_ord_omega))
@@ -7901,10 +8119,9 @@ Thm thm_successor_member_cases :
   := (fn (x : Class) =>
        (fn (a : Class) =>
          (fn (h : (In x (Succ a))) =>
-           (or_elim (In x a) (And (_ : (isSet a)) * (Id Class x a)) h (Or (In x a) (Id Class x a))
+           (successor_cases a x h (Or (In x a) (Id Class x a))
              (fn (l : (In x a)) => (or_inl (In x a) (Id Class x a) l))
-             (fn (r : (And (_ : (isSet a)) * (Id Class x a))) =>
-               (or_inr (In x a) (Id Class x a) (snd r))))))) ;
+             (fn (r : (Id Class x a)) => (or_inr (In x a) (Id Class x a) r)))))) ;
 
 Thm thm_member_in_successor :
   (Forall (x : Class) -> (Forall (a : Class) -> (Forall (_ : (In x a)) -> (In x (Succ a)))))
@@ -8659,6 +8876,10 @@ Thm thm_cardinality_of_universal_class :
 Thm thm_ordinals_is_cardinal :
   (isCard ON)
   := (exists_intro (K. (Id Class (Cardinality K) ON)) ON thm_cardinality_of_ordinals) ;
+
+Thm thm_on_card :
+  (isCard ON)
+  := thm_ordinals_is_cardinal ;
 
 Thm thm_cardinality_is_ordinal :
   (Forall (K : Class) -> (isOrdClass (Cardinality K)))
@@ -9437,15 +9658,13 @@ Thm thm_choice_in_fiber :
            (fn (c : (covers A x R)) =>
              (fn (z : Class) =>
                (fn (hz : (In z A)) =>
-                 (snd
-                   (axm_global_choice (fiber x R z)
-                     (exists_elim
-                       (y. hy.
-                         (exists_intro (x1. (In x1 (fiber x R z))) y
-                           (pair (_. (And (_ : (In y x)) * (R y z)))
-                             (thm_member_is_set y x (fst hy))
-                             hy)))
-                       (c z hz)))))))))) ;
+                 (exists_elim
+                   (y. hy.
+                     (thm_chosen_set_satisfies (fn (y1 : Class) => (And (_ : (In y1 x)) * (R y1 z)))
+                       y
+                       (thm_member_is_set y x (fst hy))
+                       hy))
+                   (c z hz)))))))) ;
 
 Thm thm_covered_class_card_less_eq :
   (Forall (A : Class) ->
@@ -9557,15 +9776,6 @@ abbrevTerm kpair
     (b : Class) :
   Class
   := (UPair (UPair a a) (UPair a b)) ;
-
-Thm thm_upair_member_cases :
-  (Forall (a : Class) ->
-    (Forall (b : Class) ->
-      (Forall (z : Class) ->
-        (Forall (_ : (In z (UPair a b))) -> (Or (Id Class z a) (Id Class z b))))))
-  := (fn (a : Class) =>
-       (fn (b : Class) =>
-         (fn (z : Class) => (fn (h : (In z (UPair a b))) => (snd ((fst (def_upair a b z)) h)))))) ;
 
 Thm thm_upair_self_member :
   (Forall (a : Class) ->
@@ -9845,7 +10055,7 @@ abbrevTerm diagonal_value
     (g : Class)
     (y : Class) :
   Class
-  := (choice (Kappa (fn (v : Class) => (unreached U g y v)))) ;
+  := (chosen_set (fn (v : Class) => (unreached U g y v))) ;
 
 abbrevTerm diagonal_graph
     (U : Class)
@@ -9869,15 +10079,12 @@ Thm thm_diagonal_value_unreached :
            (fn (pre : (isClassPreuniverse U)) =>
              (fn (inj : (isInjective g)) =>
                (fn (hy : (In y U)) =>
-                 (snd
-                   (axm_global_choice (Kappa (fn (v : Class) => (unreached U g y v)))
-                     (exists_elim
-                       (v. hv.
-                         (exists_intro
-                           (x. (In x (Kappa (fn (v1 : Class) => (unreached U g y v1)))))
-                           v
-                           (pair (_. (unreached U g y v)) (thm_member_is_set v U (fst hv)) hv)))
-                       (thm_unreached_value_exists U g y pre inj hy)))))))))) ;
+                 (exists_elim
+                   (v. hv.
+                     (thm_chosen_set_satisfies (fn (v1 : Class) => (unreached U g y v1)) v
+                       (thm_member_is_set v U (fst hv))
+                       hv))
+                   (thm_unreached_value_exists U g y pre inj hy)))))))) ;
 
 Thm thm_universe_kuratowski_pair :
   (Forall (U : Class) ->
@@ -9926,13 +10133,7 @@ Thm thm_diagonal_graph_in_universe :
                          (snd hp))))
                    hx
                    (fn (p : Class) => (fn (hp : (In p (diagonal_graph U g x))) => (snd hp)))
-                   (fn (y : Class) =>
-                     (fn (p : Class) =>
-                       (fn (q : Class) =>
-                         (fn (ep : (Id Class p (kpair y (diagonal_value U g y)))) =>
-                           (fn (eq : (Id Class q (kpair y (diagonal_value U g y)))) =>
-                             (eq_trans p (kpair y (diagonal_value U g y)) q ep
-                               (eq_sym q (kpair y (diagonal_value U g y)) eq)))))))))))))) ;
+                   (fn (y : Class) => (thm_equal_to_one_class (kpair y (diagonal_value U g y))))))))))) ;
 
 Thm thm_diagonal_graph_value :
   (Forall (U : Class) ->
@@ -10208,13 +10409,7 @@ Thm thm_universe_mark_closed :
                                           (Exists (x : Class) *
                                             (And (_ : (In x a)) * (Id Class z1 (TaggedElement x n)))))))) =>
                             (snd hz)))
-                        (fn (x : Class) =>
-                          (fn (z : Class) =>
-                            (fn (u : Class) =>
-                              (fn (p : (Id Class z (TaggedElement x n))) =>
-                                (fn (q : (Id Class u (TaggedElement x n))) =>
-                                  (eq_trans z (TaggedElement x n) u p
-                                    (eq_sym u (TaggedElement x n) q))))))))))
+                        (fn (x : Class) => (thm_equal_to_one_class (TaggedElement x n))))))
                    (fn (x : Class) =>
                      (fn (hx : (In x a)) =>
                        (thm_class_preuniverse_pair_closed U pre
@@ -12536,8 +12731,7 @@ Thm thm_ordinal_sum_zero_left :
                      (or_elim (In x EmptySet) (sum_tail EmptySet b x)
                        ((fst (thm_ordinal_sum_member EmptySet b (fst thm_on_ind) hb x)) h)
                        (In x b)
-                       (fn (l : (In x EmptySet)) =>
-                         (false_elim (In x b) (thm_empty_no_elements x l)))
+                       (fn (l : (In x EmptySet)) => (thm_emptyset_is_subclass b x l))
                        (fn (t : (sum_tail EmptySet b x)) =>
                          (exists_elim
                            (c. hc.
@@ -14944,12 +15138,7 @@ Thm thm_order_type :
                          (exists_intro (x1. (And (_ : (In x1 I)) * (Id Class z (collapse I x1)))) y
                            (pair (_. (Id Class z (collapse I y))) (fst hy) (snd (snd hy)))))
                        ((fst (thm_collapse_member I x z ox)) hz))))
-                 (fn (y : Class) =>
-                   (fn (z : Class) =>
-                     (fn (u : Class) =>
-                       (fn (p : (Id Class z (collapse I y))) =>
-                         (fn (q : (Id Class u (collapse I y))) =>
-                           (eq_trans z (collapse I y) u p (eq_sym u (collapse I y) q))))))))))))) ;
+                 (fn (y : Class) => (thm_equal_to_one_class (collapse I y))))))))) ;
 
 abbrevTerm value_image
     (f : Class)
@@ -15009,12 +15198,7 @@ Thm thm_value_image_same_size :
                  (thm_covered_class_card_less_eq (value_image f K) K
                    (fn (x : Class) => (fn (z : Class) => (Id Class z (ValOf f x))))
                    (fn (z : Class) => (fn (hz : (In z (value_image f K))) => (snd hz)))
-                   (fn (x : Class) =>
-                     (fn (z : Class) =>
-                       (fn (u : Class) =>
-                         (fn (p : (Id Class z (ValOf f x))) =>
-                           (fn (q : (Id Class u (ValOf f x))) =>
-                             (eq_trans z (ValOf f x) u p (eq_sym u (ValOf f x) q)))))))))))))) ;
+                   (fn (x : Class) => (thm_equal_to_one_class (ValOf f x)))))))))) ;
 
 Thm thm_cardinality_card_less_eq_set :
   (Forall (K : Class) -> (Forall (_ : (isSet K)) -> (CardLessEq (Cardinality K) K)))
@@ -15693,10 +15877,6 @@ abbrevTerm right_copy
   Class
   := (Times (Singleton set1) B) ;
 
-Thm thm_one_set :
-  (isSet set1)
-  := (fst thm_one_is_ordinal) ;
-
 Thm thm_copies_disjoint :
   (Forall (A : Class) -> (Forall (B : Class) -> (disjoint (left_copy A) (right_copy B))))
   := (fn (A : Class) =>
@@ -15983,7 +16163,7 @@ Thm thm_disjoint_union_set :
            (fn (hb : (isSet B)) =>
              (thm_binary_union_set (left_copy A) (right_copy B)
                (thm_times_set set1 A thm_one_set ha)
-               (thm_times_set (Singleton set1) B (dp_set_sng set1 thm_one_set) hb)))))) ;
+               (thm_times_set (Singleton set1) B (thm_singleton_is_set set1 thm_one_set) hb)))))) ;
 
 abbrevFm op_pair
     (A : Class)
@@ -16383,7 +16563,7 @@ abbrevTerm source
     (A : Class)
     (d : Class) :
   Class
-  := (choice (Kappa (fn (x : Class) => (is_source i A d x)))) ;
+  := (chosen_set (fn (x : Class) => (is_source i A d x))) ;
 
 Thm thm_source_chosen :
   (Forall (i : Class) ->
@@ -16397,49 +16577,37 @@ Thm thm_source_chosen :
              (fn (ha : (In a A)) =>
                ((fn (found : (Forall (x : Class) ->
                                (Forall (_ : (is_source i A d x)) ->
-                                 (Exists (x1 : Class) *
-                                   (In x1 (Kappa (fn (x2 : Class) => (is_source i A d x2)))))))) =>
-                  (snd
-                    (axm_global_choice (Kappa (fn (x : Class) => (is_source i A d x)))
-                      (or_elim (has_source i A d) (Forall (_ : (has_source i A d)) -> False)
-                        (thm_excluded_middle (has_source i A d))
-                        (Exists (x : Class) *
-                          (In x (Kappa (fn (x1 : Class) => (is_source i A d x1)))))
-                        (fn (l : (has_source i A d)) =>
-                          (exists_elim
-                            (x. hx.
-                              (found x
-                                (pair
-                                  (_.
-                                    (Forall (_ : (Exists (x1 : Class) *
-                                                   (And (_ : (In x1 A)) * (Id Class d (ValOf i x1))))) ->
-                                      (Id Class d (ValOf i x))))
-                                  (fst hx)
-                                  (fn (_ : (has_source i A d)) => (snd hx)))))
-                            l))
-                        (fn (r : (Forall (_ : (has_source i A d)) -> False)) =>
-                          (found a
+                                 (is_source i A d (source i A d))))) =>
+                  (or_elim (has_source i A d) (Forall (_ : (has_source i A d)) -> False)
+                    (thm_excluded_middle (has_source i A d))
+                    (is_source i A d (source i A d))
+                    (fn (l : (has_source i A d)) =>
+                      (exists_elim
+                        (x. hx.
+                          (found x
                             (pair
                               (_.
                                 (Forall (_ : (Exists (x1 : Class) *
                                                (And (_ : (In x1 A)) * (Id Class d (ValOf i x1))))) ->
-                                  (Id Class d (ValOf i a))))
-                              ha
-                              (fn (l : (has_source i A d)) =>
-                                (false_elim (Id Class d (ValOf i a)) (r l))))))))))
+                                  (Id Class d (ValOf i x))))
+                              (fst hx)
+                              (fn (_ : (has_source i A d)) => (snd hx)))))
+                        l))
+                    (fn (r : (Forall (_ : (has_source i A d)) -> False)) =>
+                      (found a
+                        (pair
+                          (_.
+                            (Forall (_ : (Exists (x1 : Class) *
+                                           (And (_ : (In x1 A)) * (Id Class d (ValOf i x1))))) ->
+                              (Id Class d (ValOf i a))))
+                          ha
+                          (fn (l : (has_source i A d)) =>
+                            (false_elim (Id Class d (ValOf i a)) (r l))))))))
                  (fn (x : Class) =>
                    (fn (hx : (is_source i A d x)) =>
-                     (exists_intro
-                       (x1. (In x1 (Kappa (fn (x2 : Class) => (is_source i A d x2)))))
-                       x
-                       (pair
-                         (_.
-                           (And (_ : (In x A)) *
-                             (Forall (_ : (Exists (x1 : Class) *
-                                            (And (_ : (In x1 A)) * (Id Class d (ValOf i x1))))) ->
-                               (Id Class d (ValOf i x)))))
-                         (thm_member_is_set x A (fst hx))
-                         hx)))))))))) ;
+                     (thm_chosen_set_satisfies (fn (x1 : Class) => (is_source i A d x1)) x
+                       (thm_member_is_set x A (fst hx))
+                       hx))))))))) ;
 
 Thm thm_maps_exponent_monotone :
   (Forall (A : Class) ->
@@ -17096,7 +17264,7 @@ abbrevTerm side
     (p : Class)
     (t : Class) :
   Class
-  := (choice (Kappa (fn (w : Class) => (is_side p t w)))) ;
+  := (chosen_set (fn (w : Class) => (is_side p t w))) ;
 
 Thm thm_side_chosen :
   (Forall (p : Class) ->
@@ -17108,16 +17276,7 @@ Thm thm_side_chosen :
          (fn (w : Class) =>
            (fn (sw : (isSet w)) =>
              (fn (h : (is_side p t w)) =>
-               (snd
-                 (axm_global_choice (Kappa (fn (w1 : Class) => (is_side p t w1)))
-                   (exists_intro (x. (In x (Kappa (fn (w1 : Class) => (is_side p t w1))))) w
-                     (pair
-                       (_.
-                         (Or
-                           (And (_ : (Id Class t EmptySet)) * (Id Class w (DunaevPr1 p)))
-                           (And (_ : (Id Class t set1)) * (Id Class w (DunaevPr2 p)))))
-                       sw
-                       h))))))))) ;
+               (thm_chosen_set_satisfies (fn (w1 : Class) => (is_side p t w1)) w sw h)))))) ;
 
 Thm thm_side_left :
   (Forall (p : Class) ->
@@ -17438,8 +17597,7 @@ Thm thm_maps_from_empty :
        (fn (sa : (isSet A)) =>
          (thm_one_member_card (Maps EmptySet A) (map_of EmptySet (fn (x : Class) => x))
            (thm_operation_in_maps EmptySet A (fn (x : Class) => x) thm_emptyset_is_set sa
-             (fn (x : Class) =>
-               (fn (hx : (In x EmptySet)) => (false_elim (In x A) (thm_empty_no_elements x hx)))))
+             (fn (x : Class) => (fn (hx : (In x EmptySet)) => (thm_emptyset_is_subclass A x hx))))
            (fn (f : Class) =>
              (fn (g : Class) =>
                (fn (hf : (In f (Maps EmptySet A))) =>
@@ -17553,10 +17711,6 @@ Thm thm_members_of_two_equal :
                              ((fst e) (in_equal EmptySet set1 u thm_zero_in_one (eq_sym u set1 u1)))
                              v0))))
                      (fn (v1 : (Id Class v set1)) => (eq_trans u set1 v u1 (eq_sym v set1 v1))))))))))) ;
-
-Thm thm_two_set :
-  (isSet set2)
-  := (axm_pair_set EmptySet set1 (pair (_. (isSet set1)) thm_emptyset_is_set thm_one_set)) ;
 
 Thm thm_power_card_less_eq_maps :
   (Forall (A : Class) -> (Forall (_ : (isSet A)) -> (CardLessEq (Power A) (Maps A set2))))
@@ -18365,12 +18519,7 @@ Thm thm_shifted_card :
                (thm_covered_class_card_less_eq (shifted a b) b
                  (fn (c : Class) => (fn (x : Class) => (Id Class x (OrdSum a c))))
                  (fn (x : Class) => (fn (hx : (In x (shifted a b))) => (snd hx)))
-                 (fn (c : Class) =>
-                   (fn (x : Class) =>
-                     (fn (y : Class) =>
-                       (fn (p : (Id Class x (OrdSum a c))) =>
-                         (fn (q : (Id Class y (OrdSum a c))) =>
-                           (eq_trans x (OrdSum a c) y p (eq_sym y (OrdSum a c) q))))))))))))) ;
+                 (fn (c : Class) => (thm_equal_to_one_class (OrdSum a c))))))))) ;
 
 Thm thm_shifted_subset :
   (Forall (a : Class) ->
@@ -18643,12 +18792,7 @@ Thm thm_cardinality_of_ordinal_product :
                              hc))
                          ((fst (thm_ordinal_product_member a b ha hb x)) hx))))
                    (fn (p : Class) =>
-                     (fn (x : Class) =>
-                       (fn (y : Class) =>
-                         (fn (h : (Id Class x (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)))) =>
-                           (fn (k : (Id Class y (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)))) =>
-                             (eq_trans x (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)) y h
-                               (eq_sym y (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)) k))))))))
+                     (thm_equal_to_one_class (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)))))
                  (thm_card_less_eq_by_operation (Times a b) (OrdProduct a b)
                    (fn (p : Class) => (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)))
                    (fn (p : Class) =>
@@ -18937,12 +19081,7 @@ Thm thm_block_start_card :
                          (thm_successor_least c b (snd hb) (fst hd))))
                      hc))
                  (thm_block_start_member z b hb hz))))
-           (fn (q : Class) =>
-             (fn (z : Class) =>
-               (fn (u : Class) =>
-                 (fn (h : (Id Class z (place_of q))) =>
-                   (fn (k : (Id Class u (place_of q))) =>
-                     (eq_trans z (place_of q) u h (eq_sym u (place_of q) k)))))))))) ;
+           (fn (q : Class) => (thm_equal_to_one_class (place_of q)))))) ;
 
 Thm thm_block_start_finite :
   (Forall (n : Class) -> (Forall (_ : (In n omega)) -> (In (block_start n) omega)))
@@ -20203,18 +20342,6 @@ Thm thm_cardinal_recursion_unique :
                                  (refl (G (Restrict F k))))
                                (eq_sym (ValOf H k) (G (Restrict H k)) ((snd sH) k hk))))))))))))))) ;
 
-abbrevPrf universe_is_preuniverse
-    (U : Class)
-    (h : (isUniverse U)) :
-  (isClassPreuniverse U)
-  := (snd (fst h)) ;
-
-abbrevPrf universe_is_set
-    (U : Class)
-    (h : (isUniverse U)) :
-  (isSet U)
-  := (snd h) ;
-
 Thm thm_universe_subset_by_ordinals :
   (Forall (U : Class) ->
     (Forall (W1 : Class) ->
@@ -20277,52 +20404,41 @@ abbrevFm in_universe_at
 abbrevTerm level
     (x : Class) :
   Class
-  := (choice (Kappa (fn (k : Class) => (in_universe_at x k)))) ;
+  := (chosen_set (fn (k : Class) => (in_universe_at x k))) ;
 
 abbrevTerm level_universe
     (k : Class) :
   Class
-  := (choice (Kappa (fn (U : Class) => (universe_at k U)))) ;
+  := (chosen_set (fn (U : Class) => (universe_at k U))) ;
 
 Thm thm_level_of_set :
   (Forall (x : Class) -> (Forall (_ : (isSet x)) -> (in_universe_at x (level x))))
   := (fn (x : Class) =>
        (fn (sx : (isSet x)) =>
-         (snd
-           (axm_global_choice (Kappa (fn (k : Class) => (in_universe_at x k)))
-             (exists_elim
-               (U. hU.
-                 ((fn (sk : (isSet (BinInter U ON))) =>
+         (exists_elim
+           (U. hU.
+             ((fn (sk : (isSet (BinInter U ON))) =>
+                (thm_chosen_set_satisfies (fn (k : Class) => (in_universe_at x k)) (BinInter U ON)
+                  sk
+                  (pair
+                    (_.
+                      (Exists (U1 : Class) *
+                        (And (_ : (And (_ : (isUniverse U1)) *
+                                    (Id Class (BinInter U1 ON) (BinInter U ON)))) *
+                          (In x U1))))
+                    (pair (_. (isOrdClass (BinInter U ON))) sk
+                      (thm_universe_inter_on_is_ordinal U
+                        (thm_preuniverse_trans U (thm_universe_preuniverse U (fst hU)))))
                     (exists_intro
-                      (k. (In k (Kappa (fn (k1 : Class) => (in_universe_at x k1)))))
-                      (BinInter U ON)
-                      (pair
-                        (_.
-                          (And (_ : (In (BinInter U ON) ON)) *
-                            (Exists (W1 : Class) *
-                              (And (_ : (And (_ : (isUniverse W1)) *
-                                          (Id Class (BinInter W1 ON) (BinInter U ON)))) *
-                                (In x W1)))))
-                        sk
-                        (pair
-                          (_.
-                            (Exists (W1 : Class) *
-                              (And (_ : (And (_ : (isUniverse W1)) *
-                                          (Id Class (BinInter W1 ON) (BinInter U ON)))) *
-                                (In x W1))))
-                          (pair (_. (isOrdClass (BinInter U ON))) sk
-                            (thm_universe_inter_on_is_ordinal U
-                              (thm_preuniverse_trans U (universe_is_preuniverse U (fst hU)))))
-                          (exists_intro
-                            (W1. (And (_ : (universe_at (BinInter U ON) W1)) * (In x W1)))
-                            U
-                            (pair (_. (In x U))
-                              (pair (_. (Id Class (BinInter U ON) (BinInter U ON))) (fst hU)
-                                (refl (BinInter U ON)))
-                              (snd hU)))))))
-                   (axm_heredity (BinInter U ON) U
-                     (pair (_. (isSet U)) (thm_inter_subset_left U ON) (universe_is_set U (fst hU))))))
-               (axm_tarski_universes x sx)))))) ;
+                      (W1. (And (_ : (universe_at (BinInter U ON) W1)) * (In x W1)))
+                      U
+                      (pair (_. (In x U))
+                        (pair (_. (Id Class (BinInter U ON) (BinInter U ON))) (fst hU)
+                          (refl (BinInter U ON)))
+                        (snd hU))))))
+               (axm_heredity (BinInter U ON) U
+                 (pair (_. (isSet U)) (thm_inter_subset_left U ON) (thm_universe_set U (fst hU))))))
+           (axm_tarski_universes x sx)))) ;
 
 Thm thm_level_universe :
   (Forall (x : Class) ->
@@ -20353,8 +20469,8 @@ Thm thm_level_universe :
                   hW
                   (thm_subset_member U (level_universe (level x))
                     (thm_universe_subset_by_ordinals U (level_universe (level x))
-                      (universe_is_preuniverse U (fst (fst hU)))
-                      (universe_is_preuniverse (level_universe (level x)) (fst hW))
+                      (thm_universe_preuniverse U (fst (fst hU)))
+                      (thm_universe_preuniverse (level_universe (level x)) (fst hW))
                       (fn (z : Class) =>
                         (fn (hz : (In z (BinInter U ON))) =>
                           (in_equal z (level x) (BinInter (level_universe (level x)) ON)
@@ -20362,25 +20478,9 @@ Thm thm_level_universe :
                             (eq_sym (BinInter (level_universe (level x)) ON) (level x) (snd hW))))))
                     x
                     (snd hU))))
-               (snd
-                 (axm_global_choice (Kappa (fn (W1 : Class) => (universe_at (level x) W1)))
-                   (exists_intro
-                     (W1. (In W1 (Kappa (fn (W2 : Class) => (universe_at (level x) W2)))))
-                     U
-                     (pair
-                       (_.
-                         (And (_ : (isUniverse U)) *
-                           (Id Class (BinInter U ON)
-                             (choice
-                               (Kappa
-                                 (fn (k : Class) =>
-                                   (And (_ : (In k ON)) *
-                                     (Exists (U1 : Class) *
-                                       (And (_ : (And (_ : (isUniverse U1)) *
-                                                   (Id Class (BinInter U1 ON) k))) *
-                                         (In x U1))))))))))
-                       (universe_is_set U (fst (fst hU)))
-                       (fst hU)))))))
+               (thm_chosen_set_satisfies (fn (W1 : Class) => (universe_at (level x) W1)) U
+                 (thm_universe_set U (fst (fst hU)))
+                 (fst hU))))
            (snd (thm_level_of_set x sx))))) ;
 
 abbrevFm places_universe
@@ -20391,7 +20491,7 @@ abbrevFm places_universe
 abbrevTerm placing
     (k : Class) :
   Class
-  := (choice (Kappa (fn (f : Class) => (places_universe k f)))) ;
+  := (chosen_set (fn (f : Class) => (places_universe k f))) ;
 
 Thm thm_placing :
   (Forall (x : Class) ->
@@ -20399,49 +20499,20 @@ Thm thm_placing :
   := (fn (x : Class) =>
        (fn (sx : (isSet x)) =>
          ((fn (hW : (universe_at (level x) (level_universe (level x)))) =>
-            (snd
-              (axm_global_choice (Kappa (fn (f : Class) => (places_universe (level x) f)))
-                (exists_elim
-                  (f. hf.
-                    (exists_intro
-                      (x1. (In x1 (Kappa (fn (f1 : Class) => (places_universe (level x) f1)))))
-                      f
-                      (pair
-                        (_.
-                          (And (_ : (ClassMap f
-                                      (choice
-                                        (Kappa
-                                          (fn (U : Class) =>
-                                            (And (_ : (isUniverse U)) *
-                                              (Id Class (BinInter U ON)
-                                                (choice
-                                                  (Kappa
-                                                    (fn (k : Class) =>
-                                                      (And (_ : (In k ON)) *
-                                                        (Exists (U1 : Class) *
-                                                          (And (_ : (And (_ : (isUniverse U1)) *
-                                                                      (Id Class (BinInter U1 ON) k))) *
-                                                            (In x U1))))))))))))
-                                      (choice
-                                        (Kappa
-                                          (fn (k : Class) =>
-                                            (And (_ : (In k ON)) *
-                                              (Exists (U : Class) *
-                                                (And (_ : (And (_ : (isUniverse U)) *
-                                                            (Id Class (BinInter U ON) k))) *
-                                                  (In x U))))))))) *
-                            (isInjective f)))
-                        (thm_map_between_sets_is_set f (level_universe (level x)) (level x)
-                          (universe_is_set (level_universe (level x)) (fst hW))
-                          (fst (fst (thm_level_of_set x sx)))
-                          (fst hf))
-                        hf)))
-                  (transport Class (z. (CardLessEq (level_universe (level x)) z))
-                    (BinInter (level_universe (level x)) ON)
-                    (level x)
-                    (snd hW)
-                    (thm_universe_card_less_eq_its_ordinals (level_universe (level x))
-                      (universe_is_preuniverse (level_universe (level x)) (fst hW))))))))
+            (exists_elim
+              (f. hf.
+                (thm_chosen_set_satisfies (fn (f1 : Class) => (places_universe (level x) f1)) f
+                  (thm_map_between_sets_is_set f (level_universe (level x)) (level x)
+                    (thm_universe_set (level_universe (level x)) (fst hW))
+                    (fst (fst (thm_level_of_set x sx)))
+                    (fst hf))
+                  hf))
+              (transport Class (z. (CardLessEq (level_universe (level x)) z))
+                (BinInter (level_universe (level x)) ON)
+                (level x)
+                (snd hW)
+                (thm_universe_card_less_eq_its_ordinals (level_universe (level x))
+                  (thm_universe_preuniverse (level_universe (level x)) (fst hW))))))
            (fst (thm_level_universe x sx))))) ;
 
 abbrevTerm place_in_level
@@ -20702,12 +20773,7 @@ Thm thm_ordinals_inject_into_proper_class_of_ordinals :
                  (thm_covered_class_card_less_eq (collapsed I) I
                    (fn (y : Class) => (fn (z : Class) => (Id Class z (collapse I y))))
                    (fn (z : Class) => (fn (hz : (In z (collapsed I))) => (snd hz)))
-                   (fn (y : Class) =>
-                     (fn (z : Class) =>
-                       (fn (u : Class) =>
-                         (fn (p1 : (Id Class z (collapse I y))) =>
-                           (fn (q : (Id Class u (collapse I y))) =>
-                             (eq_trans z (collapse I y) u p1 (eq_sym u (collapse I y) q)))))))))))))) ;
+                   (fn (y : Class) => (thm_equal_to_one_class (collapse I y)))))))))) ;
 
 Thm thm_universal_class_injects_into_proper_class :
   (Forall (X : Class) -> (Forall (_ : (isProper X)) -> (CardLessEq V X)))
