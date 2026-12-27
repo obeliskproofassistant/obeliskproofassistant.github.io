@@ -34,7 +34,7 @@ function moveTo(part, page, url, prefix) {
   const tips = page.querySelectorAll('.sym-tips span');
   for (const anchor of part.querySelectorAll('a[href]')) {
     const href = anchor.getAttribute('href');
-    if (anchor.dataset.tip) anchor.title = tips[anchor.dataset.tip]?.textContent ?? '';
+    if (anchor.dataset.tip) anchor.title = tips[anchor.dataset.tip]?.title ?? '';
     if (href.startsWith('#') && part.querySelector('#' + CSS.escape(href.slice(1)))) {
       anchor.setAttribute('href', '#' + prefix + href.slice(1));
       anchor.target = '_self';
