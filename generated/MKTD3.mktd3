@@ -5680,15 +5680,16 @@ subsection "An iteration of an iteration";
 # laws of ordinal arithmetic follow from this theorem and thm_iteration_of_sum without an induction of their own.
 # With h x = OrdIter B R x: if h A = D and h (S d x) = T d (h x), then h carries the iteration of S from A to
 # the iteration of T from D.
+abbrevFm carries_iteration (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) :=
+  (And (Id Class (OrdIter B R A) D)
+    (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x)))));
 term theorem thm_iteration_transfer :
   (Pi (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (_ : (iterable ON B R)) (_ : (iterable ON A S)) (_ : (iterable ON D T))
-      (_ : (Id Class (OrdIter B R A) D))
-      (_ : (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x)))))
+      (_ : (carries_iteration B A D R S T))
       (c : Class) (_ : (In c ON)) ->
     (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))
   := (fn (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (HR : (iterable ON B R)) (HS : (iterable ON A S)) (HT : (iterable ON D T))
-         (start : (Id Class (OrdIter B R A) D))
-         (step : (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x))))) =>
+         (carried : (carries_iteration B A D R S T)) =>
        (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))
          (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter B R (OrdIter A S d)) (OrdIter D T d)))) =>
            ((fn (oa : (In A ON)) (ov : (In (OrdIter A S c) ON))
@@ -5716,14 +5717,14 @@ term theorem thm_iteration_transfer :
                                                (thm_iteration_below_subset ON B R (S d (OrdIter A S d)) e HR (next d (fst hd)) (snd hd)) (snd he))
                                              (value d (fst hd)))))))))))))
                         (fn (l : (In x (OrdIter B R A))) =>
-                          (ms_restrict D (OrdIter D T c) x (thm_iteration_start_subset ON D T c HT hc) (in_equal x (OrdIter B R A) D l start))))),
+                          (ms_restrict D (OrdIter D T c) x (thm_iteration_start_subset ON D T c HT hc) (in_equal x (OrdIter B R A) D l (fst carried)))))),
                     (fn (h : (In x (OrdIter D T c))) =>
                       (or_elim (In x D) (Exists Class (fn (d : Class) => (below_iterated D T c x d)))
                         ((fst (thm_iteration_member ON D T c HT hc x)) h) (In x (OrdIter B R (OrdIter A S c)))
                         (fn (l : (In x D)) =>
                           (ms_restrict (OrdIter B R A) (OrdIter B R (OrdIter A S c)) x
                             (thm_iteration_monotone ON B R (OrdIter A S c) A HR ov oa (thm_iteration_start_subset ON A S c HS hc))
-                            (in_equal x D (OrdIter B R A) l (eq_sym (OrdIter B R A) D start))))
+                            (in_equal x D (OrdIter B R A) l (eq_sym (OrdIter B R A) D (fst carried)))))
                         (fn (r : (Exists Class (fn (d : Class) => (below_iterated D T c x d)))) =>
                           (r (In x (OrdIter B R (OrdIter A S c)))
                             (fn (d : Class) (hd : (below_iterated D T c x d)) =>
@@ -5735,7 +5736,7 @@ term theorem thm_iteration_transfer :
              (fn (d : Class) (hd : (In d c)) => ((snd (snd HS)) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd))))
              (fn (d : Class) (hd : (In d c)) =>
                (transport Class (fn (w : Class) => (Id Class (OrdIter B R (S d (OrdIter A S d))) (T d w))) (OrdIter B R (OrdIter A S d)) (OrdIter D T d) (ih d hd)
-                 (step d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd)))))))));
+                 ((snd carried) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd)))))))));
 
 # ---- ordinal_arithmetic.mktd3 ----
 # [WHY] The sum, the product and the power are iterations (OrdIter), so the associative, distributive and exponent
@@ -6195,9 +6196,9 @@ term theorem thm_ordinal_product_distributive :
             (eq_sym (OrdSum (OrdProduct a b) (OrdProduct a c)) (OrdIter (OrdProduct a b) (product_step a) c)
               (thm_iteration_transfer (OrdProduct a b) EmptySet (OrdProduct a b) sum_step (product_step a) (product_step a)
                 (thm_sum_iterable (OrdProduct a b) op) (thm_product_iterable a ha) (thm_ordinals_closed_under_unions, (op, (snd (snd (thm_product_iterable a ha)))))
-                (thm_ordinal_sum_zero (OrdProduct a b) op)
+                ((thm_ordinal_sum_zero (OrdProduct a b) op),
                 (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>
-                  (eq_sym (OrdSum (OrdSum (OrdProduct a b) x) a) (OrdSum (OrdProduct a b) (OrdSum x a)) (thm_ordinal_sum_associative (OrdProduct a b) x a op hx ha)))
+                  (eq_sym (OrdSum (OrdSum (OrdProduct a b) x) a) (OrdSum (OrdProduct a b) (OrdSum x a)) (thm_ordinal_sum_associative (OrdProduct a b) x a op hx ha))))
                 c hc))))
          (thm_ordinal_product_is_ordinal a b ha hb)));
 
@@ -6208,8 +6209,8 @@ term theorem thm_ordinal_product_associative :
        (eq_sym (OrdProduct a (OrdProduct b c)) (OrdProduct (OrdProduct a b) c)
          (thm_iteration_transfer EmptySet EmptySet EmptySet (product_step a) (product_step b) (product_step (OrdProduct a b))
            (thm_product_iterable a ha) (thm_product_iterable b hb) (thm_product_iterable (OrdProduct a b) (thm_ordinal_product_is_ordinal a b ha hb))
-           (thm_ordinal_product_zero a ha)
-           (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) => (thm_ordinal_product_distributive a x b ha hx hb))
+           ((thm_ordinal_product_zero a ha),
+           (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) => (thm_ordinal_product_distributive a x b ha hx hb)))
            c hc)));
 
 term theorem thm_ordinal_product_right_subset :
@@ -6428,9 +6429,9 @@ term theorem thm_ordinal_power_of_sum :
             (eq_sym (OrdProduct (OrdPower a b) (OrdPower a c)) (OrdIter (OrdPower a b) (power_step a) c)
               (thm_iteration_transfer EmptySet set1 (OrdPower a b) (product_step (OrdPower a b)) (power_step a) (power_step a)
                 (thm_product_iterable (OrdPower a b) op) (thm_power_iterable a ha) (thm_ordinals_closed_under_unions, (op, (snd (snd (thm_power_iterable a ha)))))
-                (thm_ordinal_product_one (OrdPower a b) op)
+                ((thm_ordinal_product_one (OrdPower a b) op),
                 (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>
-                  (eq_sym (OrdProduct (OrdProduct (OrdPower a b) x) a) (OrdProduct (OrdPower a b) (OrdProduct x a)) (thm_ordinal_product_associative (OrdPower a b) x a op hx ha)))
+                  (eq_sym (OrdProduct (OrdProduct (OrdPower a b) x) a) (OrdProduct (OrdPower a b) (OrdProduct x a)) (thm_ordinal_product_associative (OrdPower a b) x a op hx ha))))
                 c hc))))
          (thm_ordinal_power_is_ordinal a b ha hb)));
 
@@ -6440,8 +6441,8 @@ term theorem thm_ordinal_power_of_product :
   := (fn (a b c : Class) (ha : (In a ON)) (hb : (In b ON)) (hc : (In c ON)) =>
        (thm_iteration_transfer set1 EmptySet set1 (power_step a) (product_step b) (power_step (OrdPower a b))
          (thm_power_iterable a ha) (thm_product_iterable b hb) (thm_power_iterable (OrdPower a b) (thm_ordinal_power_is_ordinal a b ha hb))
-         (thm_ordinal_power_zero a ha)
-         (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) => (thm_ordinal_power_of_sum a x b ha hx hb))
+         ((thm_ordinal_power_zero a ha),
+         (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) => (thm_ordinal_power_of_sum a x b ha hx hb)))
          c hc));
 
 # ---- normal_functions.mktd3 ----
