@@ -186,7 +186,7 @@ val c_esc                                        = #"\027";
 
 (*** BEGIN MODULE: shared/libs/system_names.ML ***)
 (* shared/libs/system_names.ML: the names of the proof assistants and of the theories
-   ZFCT, ROCQ, LEAN3, LEAN4, HoTT, AnTT, HiObTT, CuAgda, ISABELLE and Metamath, written once.
+   ZFCT, ROCQ, LEAN3, LEAN4, HoTT, SHoTT, AnTT, HiObTT, CuAgda, ISABELLE and Metamath, written once.
 
    [WHY] (by #8229) The dependent-type system called MKTD2 until then became
    MKTD3, and a new strict MKTD2 (every type a predicate on classes, modelled inside MKTD1A)
@@ -206,6 +206,7 @@ val nameROCQ = "ROCQ";  (* the type theory of the proof assistant Rocq; no pedes
 val nameLEAN3 = "LEAN3";  (* the type theory of the proof assistant Lean 3; no pedestal here (program/obt/lean3.obt) *)
 val nameLEAN4 = "LEAN4";  (* the type theory of the proof assistant Lean 4; no pedestal here (program/obt/lean4.obt) *)
 val nameHOTT = "HoTT";  (* homotopy type theory, as in the HoTT book; no pedestal here (program/obt/hott.obt) *)
+val nameSHOTT = "SHoTT";  (* simplicial homotopy type theory, HoTT with a directed interval; no pedestal here (program/obt/shott.obt) *)
 val nameANTT = "AnTT";  (* the type theory of Anthropic's proof assistant AnTT; no pedestal here (program/obt/antt.obt) *)
 val nameHIOBTT = "HiObTT";  (* higher observational type theory; no pedestal here (program/obt/hiobtt.obt) *)
 val nameCUAGDA = "CuAgda";  (* the cubical type theory of Cubical Agda; no pedestal here (program/obt/cuagda.obt) *)
