@@ -514,15 +514,33 @@ Const Composable (i : Level) (A : (U i)) |- (Composable A) : (U i) ;
       |- (Composable A) =COMP= (Sigma (f : (Pi (t : I) -> A)) * (Sigma (g : (Pi (t : I) -> A)) * (Id A (f i1) (g i0)))) : (U i) ;
 End ;
 
-# the lower and the right side of a triangle in A
+# the lower side of a triangle in A, its right side, and the path between them at the corner where they meet
+Const lower_side (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A)) |- (lower_side A w) : (Pi (t : I) -> A) ;
+  Computation
+    (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A))
+      |- (lower_side A w) =COMP= (fn (t : I) => (w (point t i0 (leq_first t)))) : (Pi (t : I) -> A) ;
+End ;
+
+Const right_side (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A)) |- (right_side A w) : (Pi (t : I) -> A) ;
+  Computation
+    (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A))
+      |- (right_side A w) =COMP= (fn (t : I) => (w (point i1 t (leq_last t)))) : (Pi (t : I) -> A) ;
+End ;
+
+Const corner (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A)) |- (corner A w) : (Id A ((lower_side A w) i1) ((right_side A w) i0)) ;
+  Computation
+    (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A))
+      |- (corner A w) =COMP= (ind_Id (p. q. r. (Id A (w (point i1 i0 p)) (w (point i1 i0 q)))) (p. (refl (w (point i1 i0 p))))
+           (((leq_isProp i0 i1) (leq_first i1)) (leq_last i0))) : (Id A ((lower_side A w) i1) ((right_side A w) i0)) ;
+End ;
+
+# the two sides together
 Const two_sides (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A)) |- (two_sides A w) : (Composable A) ;
   Computation
     (i : Level) (A : (U i)) (w : (Pi (z : Triangle) -> A))
       |- (two_sides A w) =COMP=
-         (pair (f. (Sigma (g : (Pi (t : I) -> A)) * (Id A (f i1) (g i0)))) (fn (s : I) => (w (point s i0 (leq_first s))))
-           (pair (g. (Id A (w (point i1 i0 (leq_first i1))) (g i0))) (fn (t : I) => (w (point i1 t (leq_last t))))
-             (ind_Id (p. q. r. (Id A (w (point i1 i0 p)) (w (point i1 i0 q)))) (p. (refl (w (point i1 i0 p))))
-               (((leq_isProp i0 i1) (leq_first i1)) (leq_last i0))))) : (Composable A) ;
+         (pair (f. (Sigma (g : (Pi (t : I) -> A)) * (Id A (f i1) (g i0)))) (lower_side A w)
+           (pair (g. (Id A ((lower_side A w) i1) (g i0))) (right_side A w) (corner A w))) : (Composable A) ;
 End ;
 
 # A is a Segal type: two composable arrows are the two sides of exactly one triangle
