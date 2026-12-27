@@ -1,0 +1,606 @@
+# SimplexTT is a directed type theory with a type for the simplex of every dimension. Its types are read as simplicial sets.
+# Name: the type theory of the simplexes. The theory factory, a program of this project, wrote the rules from the category of simplexes.
+# Good for: arrows and triangles in any type, without axioms, so that closed terms compute. It has no univalence, and arrows need not compose.
+# The laws of the category are proved in the file, and the theorems holds_... say that the rules of the simplexes hold in the model.
+# The construction, types as presheaves on a category: M. Hofmann, Syntax and semantics of dependent types (1997).
+
+# program/obt/std/functions.obt
+# Functions: (Pi (x : A) -> (B x)) is the type of the functions that give each x in A an element of (B x).
+
+Type Pi (A : type) (B(x : A) : type)
+  Formation
+    (Pi (x : A) -> (B x)) : type ;
+  Introduction
+    (b(x : A) : (B x))
+      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
+  Elimination
+    (f : (Pi (x : A) -> (B x))) (a : A)
+      |- (f a) : (B a) ;
+  Computation
+    (b(x : A) : (B x)) (a : A)
+      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
+  Uniqueness
+    (f : (Pi (x : A) -> (B x)))
+      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
+End ;
+
+# program/obt/std/bool.obt
+# Truth values.
+
+Type Bool
+  Formation
+    Bool : type ;
+  Introduction
+    true : Bool ;
+    false : Bool ;
+  Elimination
+    (P(b : Bool) : type) (x : (P true)) (y : (P false)) (b : Bool)
+      |- (bool_rec P x y b) : (P b) ;
+  Computation
+    (P(b : Bool) : type) (x : (P true)) (y : (P false))
+      |- (bool_rec P x y true) =COMP= x : (P true) ;
+    (P(b : Bool) : type) (x : (P true)) (y : (P false))
+      |- (bool_rec P x y false) =COMP= y : (P false) ;
+  Uniqueness
+    # No rule: that an element of Bool is equal to the one rebuilt from its parts is provable with the Elimination
+    # rule. It is a theorem, and the system does not compute with it.
+End ;
+
+Const notb (a : Bool) |- (notb a) : Bool ;
+  Computation
+    (notb true) =COMP= false : Bool ;
+    (notb false) =COMP= true : Bool ;
+End ;
+
+# the second argument is computed only if it is needed
+Const andb (a : Bool) (b : Bool) |- (andb a b) : Bool ;
+  Computation
+    (b : Bool) |- (andb true b) =COMP= b : Bool ;
+    (b : Bool) |- (andb false b) =COMP= false : Bool ;
+End ;
+
+Const orb (a : Bool) (b : Bool) |- (orb a b) : Bool ;
+  Computation
+    (b : Bool) |- (orb true b) =COMP= true : Bool ;
+    (b : Bool) |- (orb false b) =COMP= b : Bool ;
+End ;
+
+# if c then a else b; only the branch that is chosen is computed
+Const ite (A : type) (c : Bool) (a : A) (b : A) |- (ite A c a b) : A ;
+  Computation
+    (A : type) (a : A) (b : A) |- (ite A true a b) =COMP= a : A ;
+    (A : type) (a : A) (b : A) |- (ite A false a b) =COMP= b : A ;
+End ;
+
+# program/obt/std/identity.obt
+# Equality in every type.
+
+Type Id (A : type)
+  Formation
+    (x : A) (y : A) |- (Id A x y) : type ;
+  Introduction
+    (x : A) |- (refl x) : (Id A x x) ;
+  Elimination
+    (P(y : A) : type) (x : A) (y : A) (e : (Id A x y)) (p : (P x))
+      |- (transport P e p) : (P y) ;
+  Computation
+    (P(y : A) : type) (x : A) (p : (P x))
+      |- (transport P (refl x) p) =COMP= p : (P x) ;
+  Uniqueness
+    (x : A) (y : A) (e : (Id A x y))
+      |- (transport (z. (Id A x z)) e (refl x)) =COMP= e : (Id A x y) ;
+End ;
+
+Schema sym (A : type) (x : A) (y : A) (e : (Id A x y)) : (Id A y x) :=
+  (transport (z. (Id A z x)) e (refl x)) ;
+
+Schema trans (A : type) (x : A) (y : A) (z : A) (e : (Id A x y)) (f : (Id A y z)) : (Id A x z) :=
+  (transport (w. (Id A x w)) f e) ;
+
+# a function gives equal values for equal arguments
+Schema map_eq (A : type) (B : type) (f(x : A) : B) (x : A) (y : A) (e : (Id A x y)) : (Id B (f x) (f y)) :=
+  (transport (z. (Id B (f x) (f z))) e (refl (f x))) ;
+
+# program/obt/std/nat.obt
+# Natural numbers.
+# [WHY] plus, times, minus, eqNat and lt have the rules that program/obt/obt_extract.ML recognizes, so a program
+# computes them on unbounded integers. tests/test_obt_extract.py checks this.
+
+
+
+Type Nat
+  Formation
+    Nat : type ;
+  Introduction
+    0 : Nat ;
+    (n : Nat) |- (succ n) : Nat ;
+  Elimination
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n))) (n : Nat)
+      |- (nat_rec P z s n) : (P n) ;
+  Computation
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n)))
+      |- (nat_rec P z s 0) =COMP= z : (P 0) ;
+    (P(n : Nat) : type) (z : (P 0)) (s(n : Nat) (h : (P n)) : (P (succ n))) (n : Nat)
+      |- (nat_rec P z s (succ n))
+         =COMP= (s n (nat_rec P z s n)) : (P (succ n)) ;
+  Uniqueness
+    (n : Nat) |- (nat_rec (k. Nat) 0 (k. h. (succ h)) n) =COMP= n : Nat ;
+End ;
+
+Const plus (m : Nat) (n : Nat) |- (plus m n) : Nat ;
+  Computation
+    (n : Nat) |- (plus 0 n) =COMP= n : Nat ;
+    (m : Nat) (n : Nat) |- (plus (succ m) n) =COMP= (succ (plus m n)) : Nat ;
+End ;
+
+Const times (m : Nat) (n : Nat) |- (times m n) : Nat ;
+  Computation
+    (n : Nat) |- (times 0 n) =COMP= 0 : Nat ;
+    (m : Nat) (n : Nat) |- (times (succ m) n) =COMP= (plus n (times m n)) : Nat ;
+End ;
+
+# m - n, and 0 if n > m
+Const minus (m : Nat) (n : Nat) |- (minus m n) : Nat ;
+  Computation
+    (m : Nat) |- (minus m 0) =COMP= m : Nat ;
+    (k : Nat) |- (minus 0 (succ k)) =COMP= 0 : Nat ;
+    (m : Nat) (k : Nat) |- (minus (succ m) (succ k)) =COMP= (minus m k) : Nat ;
+End ;
+
+Const eqNat (m : Nat) (n : Nat) |- (eqNat m n) : Bool ;
+  Computation
+    (eqNat 0 0) =COMP= true : Bool ;
+    (n : Nat) |- (eqNat 0 (succ n)) =COMP= false : Bool ;
+    (m : Nat) |- (eqNat (succ m) 0) =COMP= false : Bool ;
+    (m : Nat) (n : Nat) |- (eqNat (succ m) (succ n)) =COMP= (eqNat m n) : Bool ;
+End ;
+
+# m < n
+Const lt (m : Nat) (n : Nat) |- (lt m n) : Bool ;
+  Computation
+    (n : Nat) |- (lt 0 (succ n)) =COMP= true : Bool ;
+    (lt 0 0) =COMP= false : Bool ;
+    (m : Nat) |- (lt (succ m) 0) =COMP= false : Bool ;
+    (m : Nat) (n : Nat) |- (lt (succ m) (succ n)) =COMP= (lt m n) : Bool ;
+End ;
+
+# ---- theorems, by induction ----
+
+Schema plus_zero (n : Nat) : (Id Nat (plus n 0) n) :=
+  (nat_rec (m. (Id Nat (plus m 0) m)) (refl 0)
+    (m. h. (map_eq Nat Nat (k. (succ k)) (plus m 0) m h)) n) ;
+
+Schema plus_succ (m : Nat) (n : Nat) : (Id Nat (plus m (succ n)) (succ (plus m n))) :=
+  (nat_rec (k. (Id Nat (plus k (succ n)) (succ (plus k n)))) (refl (succ n))
+    (k. h. (map_eq Nat Nat (j. (succ j)) (plus k (succ n)) (succ (plus k n)) h)) m) ;
+
+Schema plus_assoc (l : Nat) (m : Nat) (n : Nat) : (Id Nat (plus (plus l m) n) (plus l (plus m n))) :=
+  (nat_rec (k. (Id Nat (plus (plus k m) n) (plus k (plus m n)))) (refl (plus m n))
+    (k. h. (map_eq Nat Nat (j. (succ j)) (plus (plus k m) n) (plus k (plus m n)) h)) l) ;
+
+Schema plus_comm (m : Nat) (n : Nat) : (Id Nat (plus m n) (plus n m)) :=
+  (nat_rec (k. (Id Nat (plus k n) (plus n k))) (sym Nat (plus n 0) n (plus_zero n))
+    (k. h. (trans Nat (succ (plus k n)) (succ (plus n k)) (plus n (succ k))
+      (map_eq Nat Nat (j. (succ j)) (plus k n) (plus n k) h)
+      (sym Nat (plus n (succ k)) (succ (plus n k)) (plus_succ n k)))) m) ;
+
+# program/obt/std/unit.obt
+# The type with one element and the type without elements.
+
+Type Unit
+  Formation
+    Unit : type ;
+  Introduction
+    star : Unit ;
+  Elimination
+    (P(x : Unit) : type) (p : (P star)) (x : Unit)
+      |- (unit_rec P p x) : (P x) ;
+  Computation
+    (P(x : Unit) : type) (p : (P star))
+      |- (unit_rec P p star) =COMP= p : (P star) ;
+  Uniqueness
+    # No rule: that an element of Unit is equal to the one rebuilt from its parts is provable with the Elimination
+    # rule. It is a theorem, and the system does not compute with it.
+End ;
+
+Type Empty
+  Formation
+    Empty : type ;
+  Introduction
+    # No rule: Empty is to have no elements, and from one everything would follow.
+  Elimination
+    (P(v : Empty) : type) (v : Empty) |- (absurd P v) : (P v) ;
+  Computation
+    # No rule: a Computation rule says what the Elimination rule gives on an introduced element, and there is no
+    # Introduction rule.
+  Uniqueness
+    # No rule: from an element of Empty everything follows, also that it is equal to any other.
+End ;
+
+# program/obt/categories/simplexes.obt
+# The category of all simplexes. The object n is the simplex with the corners 0, ..., n, and an arrow m -> n is a monotone map
+# between the corners. An input of tools/theory_factory.py.
+#
+# (Mono a b) has the monotone maps from a elements to b elements, each written in one way, from the smallest elements on:
+#   done      the map from no elements to no elements
+#   (skip f)  the smallest element of the target is no value; f is the map to the others
+#   (hit f)   the smallest element goes to the smallest element; f is the map of the others, to the same target
+# So maps are data that compute, and two maps are equal if they are written in the same way.
+
+
+
+
+Type Mono
+  Formation (a : Nat) (b : Nat) |- (Mono a b) : type ;
+  Introduction
+    done : (Mono 0 0) ;
+    (a : Nat) (b : Nat) (f : (Mono a b)) |- (skip f) : (Mono a (succ b)) ;
+    (a : Nat) (b : Nat) (f : (Mono a (succ b))) |- (hit f) : (Mono (succ a) (succ b)) ;
+  Elimination
+    (P(a : Nat) (b : Nat) (f : (Mono a b)) : type) (d : (P 0 0 done))
+    (s(a : Nat) (b : Nat) (f : (Mono a b)) (i : (P a b f)) : (P a (succ b) (skip f)))
+    (h(a : Nat) (b : Nat) (f : (Mono a (succ b))) (i : (P a (succ b) f)) : (P (succ a) (succ b) (hit f)))
+    (a : Nat) (b : Nat) (f : (Mono a b))
+      |- (mono_rec P d s h f) : (P a b f) ;
+  Computation
+    # No rule: the recursor is used only in proofs, which are checked and never computed.
+  Uniqueness
+    # No rule: the recursor is used only in proofs, and none of them needs an equation between an element and the
+    # one rebuilt from its parts.
+End ;
+
+Const id_map (n : Nat) |- (id_map n) : (Mono n n) ;
+  Computation
+    (id_map 0) =COMP= done : (Mono 0 0) ;
+    (n : Nat) |- (id_map (succ n)) =COMP= (hit (skip (id_map n))) : (Mono (succ n) (succ n)) ;
+End ;
+
+# first f, then g
+Const then (a : Nat) (b : Nat) (c : Nat) (f : (Mono a b)) (g : (Mono b c)) |- (then f g) : (Mono a c) ;
+  Computation
+    (then done done) =COMP= done : (Mono 0 0) ;
+    (a : Nat) (b : Nat) (c : Nat) (f : (Mono a b)) (g : (Mono b c)) |- (then f (skip g)) =COMP= (skip (then f g)) : (Mono a (succ c)) ;
+    (a : Nat) (b : Nat) (c : Nat) (f : (Mono a b)) (g : (Mono b (succ c))) |- (then (skip f) (hit g)) =COMP= (then f g) : (Mono a (succ c)) ;
+    (a : Nat) (b : Nat) (c : Nat) (f : (Mono a (succ b))) (g : (Mono b (succ c)))
+      |- (then (hit f) (hit g)) =COMP= (hit (then f (hit g))) : (Mono (succ a) (succ c)) ;
+End ;
+
+# ==== the laws ====
+
+Schema then_id (a : Nat) (b : Nat) (f : (Mono a b)) : (Id (Mono a b) (then f (id_map b)) f)
+  := (mono_rec (a. b. f. (Id (Mono a b) (then f (id_map b)) f)) (refl done)
+       (a. b. f. i. (map_eq (Mono a b) (Mono a (succ b)) (g. (skip g)) (then f (id_map b)) f i))
+       (a. b. f. i. (map_eq (Mono a (succ b)) (Mono (succ a) (succ b)) (g. (hit g)) (then f (id_map (succ b))) f i))
+       f) ;
+
+Schema id_then (a : Nat) (b : Nat) (f : (Mono a b)) : (Id (Mono a b) (then (id_map a) f) f)
+  := (mono_rec (a. b. f. (Id (Mono a b) (then (id_map a) f) f)) (refl done)
+       (a. b. f. i. (map_eq (Mono a b) (Mono a (succ b)) (g. (skip g)) (then (id_map a) f) f i))
+       (a. b. f. i. (map_eq (Mono a (succ b)) (Mono (succ a) (succ b)) (g. (hit g)) (then (id_map a) f) f i))
+       f) ;
+
+# a statement about maps to a target with an element, as a statement about all maps
+Type Inhabited (P(a : Nat) (b : Nat) (f : (Mono a (succ b))) : type)
+  Formation (a : Nat) (b : Nat) (f : (Mono a b)) |- (Inhabited P a b f) : type ;
+  Introduction
+    # No rule of its own: (Inhabited P a b f) stands for what the Computation rules give, and is introduced as that
+    # is.
+  Elimination
+    # No rule of its own: (Inhabited P a b f) stands for what the Computation rules give, and is used as that is.
+  Computation
+    (a : Nat) (f : (Mono a 0)) |- (Inhabited P a 0 f) =COMP= Unit : type ;
+    (a : Nat) (b : Nat) (f : (Mono a (succ b))) |- (Inhabited P a (succ b) f) =COMP= (P a b f) : type ;
+  Uniqueness
+    # No rule of its own: (Inhabited P a b f) stands for what the Computation rules give, and what is unique there
+    # is unique here.
+End ;
+
+# a map to a target with an element is a skip or a hit
+Schema cases (P(a : Nat) (b : Nat) (f : (Mono a (succ b))) : type)
+    (s(a : Nat) (b : Nat) (f : (Mono a b)) : (P a b (skip f)))
+    (h(a : Nat) (b : Nat) (f : (Mono a (succ b))) (i : (P a b f)) : (P (succ a) b (hit f)))
+    (a : Nat) (b : Nat) (f : (Mono a (succ b)))
+  : (P a b f)
+  := (mono_rec (a. b. f. (Inhabited (a. b. f. (P a b f)) a b f)) star (a. b. f. i. (s a b f)) (a. b. f. i. (h a b f i)) f) ;
+
+Schema then_assoc (c : Nat) (d : Nat) (h : (Mono c d))
+  : (Pi (b : Nat) -> (Pi (g : (Mono b c)) -> (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a d) (then (then f g) h) (then f (then g h)))))))
+  := (mono_rec (c. d. h. (Pi (b : Nat) -> (Pi (g : (Mono b c)) -> (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a d) (then (then f g) h) (then f (then g h))))))))
+       (fn (b : Nat) => (fn (g : (Mono b 0)) => (fn (a : Nat) => (fn (f : (Mono a b)) =>
+         (trans (Mono a 0) (then (then f g) done) (then f g) (then f (then g done)) (then_id a 0 (then f g))
+           (map_eq (Mono b 0) (Mono a 0) (k. (then f k)) g (then g done) (sym (Mono b 0) (then g done) g (then_id b 0 g))))))))
+       (c. d. h. i. (fn (b : Nat) => (fn (g : (Mono b c)) => (fn (a : Nat) => (fn (f : (Mono a b)) =>
+         (map_eq (Mono a d) (Mono a (succ d)) (k. (skip k)) (then (then f g) h) (then f (then g h)) ((((i b) g) a) f)))))))
+       (c. d. h. i. (fn (b : Nat) => (fn (g : (Mono b (succ c))) =>
+         (((cases (b. c. g. (Pi (h : (Mono c (succ d))) ->
+                   (Pi (i : (Pi (b : Nat) -> (Pi (g : (Mono b c)) -> (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a (succ d)) (then (then f g) h) (then f (then g h)))))))) ->
+                     (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a (succ d)) (then (then f g) (hit h)) (then f (then g (hit h)))))))))
+            (b. c. g. (fn (h : (Mono c (succ d))) =>
+              (fn (i : (Pi (b : Nat) -> (Pi (g : (Mono b c)) -> (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a (succ d)) (then (then f g) h) (then f (then g h)))))))) => ((i b) g))))
+            (b. c. g. j. (fn (h : (Mono c (succ d))) =>
+              (fn (i : (Pi (b : Nat) -> (Pi (g : (Mono b c)) -> (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a (succ d)) (then (then f g) h) (then f (then g h)))))))) =>
+                (fn (a : Nat) => (fn (f : (Mono a (succ b))) =>
+                  (((cases (a. b. f. (Pi (g : (Mono b (succ c))) ->
+                            (Pi (j : (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a (succ d)) (then (then f g) (hit h)) (then f (then g (hit h))))))) ->
+                              (Id (Mono a (succ d)) (then (then f (hit g)) (hit h)) (then f (then (hit g) (hit h)))))))
+                     (a. b. f. (fn (g : (Mono b (succ c))) =>
+                       (fn (j : (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a (succ d)) (then (then f g) (hit h)) (then f (then g (hit h))))))) => ((j a) f))))
+                     (a. b. f. k. (fn (g : (Mono b (succ c))) =>
+                       (fn (j : (Pi (a : Nat) -> (Pi (f : (Mono a b)) -> (Id (Mono a (succ d)) (then (then f g) (hit h)) (then f (then g (hit h))))))) =>
+                         (map_eq (Mono a (succ d)) (Mono (succ a) (succ d)) (k. (hit k)) (then (then f (hit g)) (hit h)) (then f (then (hit g) (hit h))) ((k g) j)))))
+                     a b f) g) ((j h) i)))))))
+            b c g) h) i))))
+       h) ;
+
+# ==== the category ====
+
+abbrevType Ob := Nat ;
+abbrevType Hom (m : Nat) (n : Nat) := (Mono (succ m) (succ n)) ;
+abbrevTerm ident (n : Ob) : (Hom n n) := (id_map (succ n)) ;
+abbrevTerm comp (a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c) := (then f g) ;
+
+Schema left_id (a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a b b (ident b) f) f) := (then_id (succ a) (succ b) f) ;
+Schema right_id (a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a a b f (ident a)) f) := (id_then (succ a) (succ b) f) ;
+Schema assoc (a : Ob) (b : Ob) (c : Ob) (d : Ob) (h : (Hom c d)) (g : (Hom b c)) (f : (Hom a b))
+  : (Id (Hom a d) (comp a b d (comp b c d h g) f) (comp a c d h (comp a b c g f)))
+  := (sym (Hom a d) (comp a c d h (comp a b c g f)) (comp a b d (comp b c d h g) f)
+       (((((then_assoc (succ c) (succ d) h) (succ b)) g) (succ a)) f)) ;
+
+# ==== the point is terminal ====
+
+# the only map to one element
+Const collapse (a : Nat) |- (collapse a) : (Mono a 1) ;
+  Computation
+    (collapse 0) =COMP= (skip done) : (Mono 0 1) ;
+    (a : Nat) |- (collapse (succ a)) =COMP= (hit (collapse a)) : (Mono (succ a) 1) ;
+End ;
+
+# maps to one element are equal to it, and so are the maps to no element after skip; nothing is said of other maps
+Type Collapsed
+  Formation (a : Nat) (b : Nat) (f : (Mono a b)) |- (Collapsed a b f) : type ;
+  Introduction
+    # No rule of its own: (Collapsed a b f) stands for what the Computation rules give, and is introduced as that
+    # is.
+  Elimination
+    # No rule of its own: (Collapsed a b f) stands for what the Computation rules give, and is used as that is.
+  Computation
+    (a : Nat) (f : (Mono a 0)) |- (Collapsed a 0 f) =COMP= (Id (Mono a 1) (skip f) (collapse a)) : type ;
+    (a : Nat) (f : (Mono a 1)) |- (Collapsed a 1 f) =COMP= (Id (Mono a 1) f (collapse a)) : type ;
+    (a : Nat) (b : Nat) (f : (Mono a (succ (succ b)))) |- (Collapsed a (succ (succ b)) f) =COMP= Unit : type ;
+  Uniqueness
+    # No rule of its own: (Collapsed a b f) stands for what the Computation rules give, and what is unique there is
+    # unique here.
+End ;
+
+Schema collapsed (a : Nat) (b : Nat) (f : (Mono a b)) : (Collapsed a b f)
+  := (mono_rec (a. b. f. (Collapsed a b f)) (refl (skip done))
+       (a. b. f. i. (((nat_rec (b. (Pi (f : (Mono a b)) -> (Pi (i : (Collapsed a b f)) -> (Collapsed a (succ b) (skip f)))))
+         (fn (f : (Mono a 0)) => (fn (i : (Collapsed a 0 f)) => i))
+         (b. k. (fn (f : (Mono a (succ b))) => (fn (i : (Collapsed a (succ b) f)) => star))) b) f) i))
+       (a. b. f. i. (((nat_rec (b. (Pi (f : (Mono a (succ b))) -> (Pi (i : (Collapsed a (succ b) f)) -> (Collapsed (succ a) (succ b) (hit f)))))
+         (fn (f : (Mono a 1)) => (fn (i : (Collapsed a 1 f)) => (map_eq (Mono a 1) (Mono (succ a) 1) (g. (hit g)) f (collapse a) i)))
+         (b. k. (fn (f : (Mono a (succ (succ b)))) => (fn (i : (Collapsed a (succ (succ b)) f)) => star))) b) f) i))
+       f) ;
+
+abbrevTerm terminal : Ob := 0 ;
+abbrevTerm to_terminal (a : Ob) : (Hom a terminal) := (collapse (succ a)) ;
+Schema terminal_unique (a : Ob) (f : (Hom a terminal)) : (Id (Hom a terminal) f (to_terminal a)) := (collapsed (succ a) 1 f) ;
+
+# program/obt/std/presheaf.obt
+# Presheaves on any category, finite or not. The category is given by the first parameters of each theorem: its objects,
+# its arrows, and proofs of its laws.
+#
+# A presheaf has a set (El d) for every object d, a stage, and for every arrow k : e -> d a restriction (res d e k) from (El d)
+# to (El e). The representable presheaf of an object c has the arrows d -> c at the stage d, and restricts x to (comp x k).
+# An arrow f : a -> b acts from the representable of a to that of b: it takes x to (comp f x).
+# tools/theory_factory.py uses the theorems about this action: they are the rules of the theories that it writes.
+
+
+
+# ==== the representable presheaf of an object ====
+
+# restricting along the identity changes nothing
+Schema representable_ident (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (right_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a a b f (ident a)) f))
+    (c : Ob) (d : Ob) (x : (Hom d c))
+  : (Id (Hom d c) (comp d d c x (ident d)) x)
+  := (right_id d c x) ;
+
+# restricting along a composite is restricting twice
+Schema representable_comp (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (assoc(a : Ob) (b : Ob) (c : Ob) (d : Ob) (h : (Hom c d)) (g : (Hom b c)) (f : (Hom a b))
+      : (Id (Hom a d) (comp a b d (comp b c d h g) f) (comp a c d h (comp a b c g f))))
+    (c : Ob) (d : Ob) (e : Ob) (u : Ob) (x : (Hom d c)) (k : (Hom e d)) (l : (Hom u e))
+  : (Id (Hom u c) (comp u d c x (comp u e d k l)) (comp u e c (comp e d c x k) l))
+  := (sym (Hom u c) (comp u e c (comp e d c x k) l) (comp u d c x (comp u e d k l)) (assoc u e d c x k l)) ;
+
+# ==== the action of an arrow ====
+
+# it commutes with restriction: it is a map of presheaves
+Schema action_natural (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (assoc(a : Ob) (b : Ob) (c : Ob) (d : Ob) (h : (Hom c d)) (g : (Hom b c)) (f : (Hom a b))
+      : (Id (Hom a d) (comp a b d (comp b c d h g) f) (comp a c d h (comp a b c g f))))
+    (a : Ob) (b : Ob) (f : (Hom a b)) (d : Ob) (e : Ob) (k : (Hom e d)) (x : (Hom d a))
+  : (Id (Hom e b) (comp e d b (comp d a b f x) k) (comp e a b f (comp e d a x k)))
+  := (assoc e d a b f x k) ;
+
+Schema action_ident (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (left_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a b b (ident b) f) f))
+    (a : Ob) (d : Ob) (x : (Hom d a))
+  : (Id (Hom d a) (comp d a a (ident a) x) x)
+  := (left_id d a x) ;
+
+Schema action_comp (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (assoc(a : Ob) (b : Ob) (c : Ob) (d : Ob) (h : (Hom c d)) (g : (Hom b c)) (f : (Hom a b))
+      : (Id (Hom a d) (comp a b d (comp b c d h g) f) (comp a c d h (comp a b c g f))))
+    (a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) (d : Ob) (x : (Hom d a))
+  : (Id (Hom d c) (comp d b c g (comp d a b f x)) (comp d a c (comp a b c g f) x))
+  := (sym (Hom d c) (comp d a c (comp a b c g f) x) (comp d b c g (comp d a b f x)) (assoc d a b c g f x)) ;
+
+# Arrows with the same action are equal: a theory of these actions proves no equation between arrows that is not true.
+Schema action_faithful (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (right_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a a b f (ident a)) f))
+    (a : Ob) (b : Ob) (f : (Hom a b)) (g : (Hom a b))
+    (e(d : Ob) (x : (Hom d a)) : (Id (Hom d b) (comp d a b f x) (comp d a b g x)))
+  : (Id (Hom a b) f g)
+  := (trans (Hom a b) f (comp a a b f (ident a)) g (sym (Hom a b) (comp a a b f (ident a)) f (right_id a b f))
+       (trans (Hom a b) (comp a a b f (ident a)) (comp a a b g (ident a)) g (e a (ident a)) (right_id a b g))) ;
+
+# ==== the lemma of Yoneda ====
+# The maps from the representable of c to a presheaf are the elements of the presheaf at c. An element x gives the map that takes
+# an arrow f : d -> c to (res c d f x); a map t gives the element (t c (ident c)).
+
+# the map of an element is a map of presheaves
+Schema yoneda_natural (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
+    (res_comp(d : Ob) (e : Ob) (u : Ob) (k : (Hom e d)) (l : (Hom u e)) (x : (El d))
+      : (Id (El u) (res d u (comp u e d k l) x) (res e u l (res d e k x))))
+    (c : Ob) (x : (El c)) (d : Ob) (e : Ob) (k : (Hom e d)) (f : (Hom d c))
+  : (Id (El e) (res c e (comp e d c f k) x) (res d e k (res c d f x)))
+  := (res_comp c d e f k x) ;
+
+# the element of the map of x is x
+Schema yoneda_element (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
+    (res_ident(d : Ob) (x : (El d)) : (Id (El d) (res d d (ident d) x) x))
+    (c : Ob) (x : (El c))
+  : (Id (El c) (res c c (ident c) x) x)
+  := (res_ident c x) ;
+
+# every map is the map of its element
+Schema yoneda_map (Ob : type) (Hom(a : Ob) (b : Ob) : type) (ident(a : Ob) : (Hom a a))
+    (comp(a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) : (Hom a c))
+    (left_id(a : Ob) (b : Ob) (f : (Hom a b)) : (Id (Hom a b) (comp a b b (ident b) f) f))
+    (El(d : Ob) : type) (res(d : Ob) (e : Ob) (k : (Hom e d)) (x : (El d)) : (El e))
+    (c : Ob) (t(d : Ob) (f : (Hom d c)) : (El d))
+    (natural(d : Ob) (e : Ob) (k : (Hom e d)) (f : (Hom d c)) : (Id (El e) (t e (comp e d c f k)) (res d e k (t d f))))
+    (d : Ob) (f : (Hom d c))
+  : (Id (El d) (t d f) (res c d f (t c (ident c))))
+  := (trans (El d) (t d f) (t d (comp d c c (ident c) f)) (res c d f (t c (ident c)))
+       (map_eq (Hom d c) (El d) (g. (t d g)) f (comp d c c (ident c) f) (sym (Hom d c) (comp d c c (ident c) f) f (left_id d c f)))
+       (natural c d f (ident c))) ;
+
+# The type theory of the presheaves on the category in simplexes.obt. Written by tools/theory_factory.py; do not edit.
+#
+# The laws of the category are proved in simplexes.obt. No axiom is used there, and every function there ends and has all
+#   its cases. What is assumed there are the rules of the types Mono, Inhabited, Collapsed and of the library std/.
+# In the presheaf model of these y and act the computation rules below hold, by the theorems holds_ident and holds_comp,
+#   and point_rec by holds_point. That functions, pairs, equality, numbers and lists hold in every category of presheaves
+#   is on paper (docs/explain/THEORY_FACTORY.md).
+# The type checker compares terms by the two rules of act. It may not see that two terms are equal when this needs a law
+#   of the category that does not hold by computing; then the law is applied as a theorem.
+
+
+
+
+# ==== why the rules hold ====
+# The model: y(c) has the arrows d -> c at the stage d, and (act a b f x) is the arrow f after x. Each theorem is a rule below, read
+# in the model at a stage d; its proof uses a law of the category.
+
+Schema holds_ident (a : Ob) (d : Ob) (x : (Hom d a)) : (Id (Hom d a) (comp d a a (ident a) x) x)
+  := (action_ident Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. f. (left_id a b f)) a d x) ;
+Schema holds_comp (a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) (d : Ob) (x : (Hom d a))
+  : (Id (Hom d c) (comp d b c g (comp d a b f x)) (comp d a c (comp a b c g f) x))
+  := (action_comp Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. c. d. h. g. f. (assoc a b c d h g f)) a b c g f d x) ;
+# (act a b f _) is a map of presheaves
+Schema holds_natural (a : Ob) (b : Ob) (f : (Hom a b)) (d : Ob) (e : Ob) (k : (Hom e d)) (x : (Hom d a))
+  : (Id (Hom e b) (comp e d b (comp d a b f x) k) (comp e a b f (comp e d a x k)))
+  := (action_natural Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. c. d. h. g. f. (assoc a b c d h g f)) a b f d e k x) ;
+# two arrows that act alike in the model are equal in the category
+Schema holds_faithful (a : Ob) (b : Ob) (f : (Hom a b)) (g : (Hom a b))
+    (e(d : Ob) (x : (Hom d a)) : (Id (Hom d b) (comp d a b f x) (comp d a b g x)))
+  : (Id (Hom a b) f g)
+  := (action_faithful Ob (a. b. (Hom a b)) (a. (ident a)) (a. b. c. g. f. (comp a b c g f)) (a. b. f. (right_id a b f)) a b f g (d. x. (e d x))) ;
+# y(terminal) has one element at every stage, so an induction over it has one case
+Schema holds_point (d : Ob) (P(x : (Hom d terminal)) : type) (p : (P (to_terminal d))) (x : (Hom d terminal)) : (P x)
+  := (transport (x. (P x)) (sym (Hom d terminal) x (to_terminal d) (terminal_unique d x)) p) ;
+
+# ==== the theory ====
+
+Type y
+  Formation
+    (c : Ob) |- (y c) : type ;
+  Introduction
+    # No rule: which elements there are depends on the presheaf. Arrows make elements from elements.
+  Elimination
+    # No rule: the type may have elements that no arrow makes, so there is no proof by cases.
+  Computation
+    # No rule: a Computation rule says what an Elimination rule gives, and there is none.
+  Uniqueness
+    # No rule: without an Elimination rule an element has no parts to be put together again from.
+End ;
+
+Const act (a : Ob) (b : Ob) (f : (Hom a b)) (x : (y a)) |- (act a b f x) : (y b) ;
+  Computation
+    (a : Ob) (x : (y a)) |- (act a a (ident a) x) =COMP= x : (y a) ;
+    (a : Ob) (b : Ob) (c : Ob) (g : (Hom b c)) (f : (Hom a b)) (x : (y a))
+      |- (act b c g (act a b f x)) =COMP= (act a c (comp a b c g f) x) : (y c) ;
+End ;
+
+# The first rule looks for the word ident. For an arrow that only computes to an identity: (act_ident a f (refl f) x).
+Schema act_ident (a : Ob) (f : (Hom a a)) (e : (Id (Hom a a) f (ident a))) (x : (y a)) : (Id (y a) (act a a f x) x)
+  := (map_eq (Hom a a) (y a) (g. (act a a g x)) f (ident a) e) ;
+
+# ==== the terminal object ====
+
+Const point point : (y terminal) ; End ;
+
+Const point_rec (P(x : (y terminal)) : type) (p : (P point)) (x : (y terminal)) |- (point_rec P p x) : (P x) ;
+  Computation
+    (P(x : (y terminal)) : type) (p : (P point)) |- (point_rec P p point) =COMP= p : (P point) ;
+End ;
+
+Schema point_only (x : (y terminal)) : (Id (y terminal) x point) := (point_rec (x. (Id (y terminal) x point)) (refl point) x) ;
+
+# program/obt/simplextt.obt
+# SimplexTT: the type theory of the simplexes of every dimension, a directed type theory.
+# Check:  ./obelisk compile program/obt/simplextt.obt     Show:  ./obelisk view program/obt/simplextt.obt
+#
+# The rules are in categories/simplexes_theory.obt, which tools/theory_factory.py wrote from the category of simplexes. This file
+# has what they say about arrows and triangles in any type A. The type (y n) is the simplex with the corners 0, ..., n. A function
+# from (y 1) to A is an arrow of A, from (y 2) a triangle. There is no axiom.
+
+
+# ==== corners and edges ====
+
+# the interval (y 1) and its two ends
+abbrevTerm start : (y 1) := (act 0 1 (hit (skip (skip done))) point) ;
+abbrevTerm finish : (y 1) := (act 0 1 (skip (hit (skip done))) point) ;
+
+# the edges of a triangle: 01, 12 and 02
+abbrevTerm e01 : (Hom 1 2) := (hit (skip (hit (skip (skip done))))) ;
+abbrevTerm e12 : (Hom 1 2) := (skip (hit (skip (hit (skip done))))) ;
+abbrevTerm e02 : (Hom 1 2) := (hit (skip (skip (hit (skip done))))) ;
+abbrevTerm edge (A : type) (e : (Hom 1 2)) (k : (Pi (u : (y 2)) -> A)) : (Pi (t : (y 1)) -> A) := (fn (t : (y 1)) => (k (act 1 2 e t))) ;
+
+# the edges of every triangle meet in its corners, by computing
+Schema meet_at_0 (A : type) (k : (Pi (u : (y 2)) -> A)) : (Id A ((edge A e01 k) start) ((edge A e02 k) start)) := (refl ((edge A e01 k) start)) ;
+Schema meet_at_1 (A : type) (k : (Pi (u : (y 2)) -> A)) : (Id A ((edge A e01 k) finish) ((edge A e12 k) start)) := (refl ((edge A e01 k) finish)) ;
+Schema meet_at_2 (A : type) (k : (Pi (u : (y 2)) -> A)) : (Id A ((edge A e12 k) finish) ((edge A e02 k) finish)) := (refl ((edge A e12 k) finish)) ;
+
+# ==== in every dimension ====
+
+# The face without the corner 0, then the map that takes the corners 0 and 1 together, is the identity.
+abbrevTerm first_face (n : Nat) : (Hom n (succ n)) := (skip (id_map (succ n))) ;
+abbrevTerm first_fold (n : Nat) : (Hom (succ n) n) := (hit (id_map (succ n))) ;
+
+Schema fold_face (n : Nat) (x : (y n)) : (Id (y n) (act (succ n) n (first_fold n) (act n (succ n) (first_face n) x)) x)
+  := (act_ident n (comp n (succ n) n (first_fold n) (first_face n)) (then_id (succ n) (succ n) (id_map (succ n))) x) ;
+
+# Every simplex of A is a face of one a dimension higher, in which the corners 0 and 1 are the same.
+abbrevTerm thick (A : type) (n : Nat) (k : (Pi (u : (y n)) -> A)) : (Pi (u : (y (succ n))) -> A) := (fn (u : (y (succ n))) => (k (act (succ n) n (first_fold n) u))) ;
+Schema face_of_thick (A : type) (n : Nat) (k : (Pi (u : (y n)) -> A)) (x : (y n))
+  : (Id A ((thick A n k) (act n (succ n) (first_face n) x)) (k x))
+  := (map_eq (y n) A (u. (k u)) (act (succ n) n (first_fold n) (act n (succ n) (first_face n) x)) x (fold_face n x)) ;
+
+# a function on the point is constant
+Schema constant (A : type) (k : (Pi (x : (y terminal)) -> A)) (x : (y terminal)) : (Id A (k x) (k point))
+  := (map_eq (y terminal) A (x. (k x)) x point (point_only x)) ;
