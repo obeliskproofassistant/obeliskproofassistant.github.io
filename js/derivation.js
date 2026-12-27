@@ -19,7 +19,7 @@ const separated = (parts, separator) => parts.flatMap((part, i) => i ? [separato
 
 // The places of a page: the id of a place and the links to it come from the same function.
 const place = { context: n => `ctx-${n}`, step: n => `step-${n}`, formula: n => `f${n}`, conclusion: () => 'conclusion' };
-const contextName = n => ['C', element('sub', {}, String(n))];
+const contextName = n => ['Γ', element('sub', {}, String(n))];
 const formulaName = n => `§${n}`;
 
 export const pageAddress = name => `derivation.html?name=${encodeURIComponent(name)}`;

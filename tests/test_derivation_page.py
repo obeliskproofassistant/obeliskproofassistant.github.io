@@ -34,8 +34,8 @@ class DerivationPage(unittest.TestCase):
                       {"alias": "Cut", "premises": [1, "thm_x"], "sequent": ["T", "[]", ["f(", 1, ")"]]},
                       {"rule": "PPedestalDef_prf", "definition": "def_x", "sequent": ["T", "[]", "B"]}],
             "formulas": ["B"]}])[0]
-        for part in ('id="ctx-1">C<sub>1</sub> = <code>[A]</code>',
-                     '<a href="proofs/rule_PIdent_prf.html">Ident</a> : <code>(T,<a href="#ctx-1">C<sub>1</sub></a>⊢A)</code>',
+        for part in ('id="ctx-1">Γ<sub>1</sub> = <code>[A]</code>',
+                     '<a href="proofs/rule_PIdent_prf.html">Ident</a> : <code>(T,<a href="#ctx-1">Γ<sub>1</sub></a>⊢A)</code>',
                      '<a href="proofs/alias_Cut.html">Cut</a> (<a href="#step-1">1</a>, '
                      '<a href="derivation.html?name=thm_x#conclusion">thm_x</a>)',
                      '<code>(T,[]⊢f(<a href="#f1">§1</a>))</code>',
@@ -46,7 +46,7 @@ class DerivationPage(unittest.TestCase):
 
     def test_text_is_never_a_link(self):
         """A text that looks like a name, a number, a link or a tag is shown character by character."""
-        for text in ("C1", "§1", "1", "thm_x", "<a href='#step-1'>1</a>", "&lt;", "T,C1⊢§1"):
+        for text in ("Γ1", "C1", "§1", "1", "thm_x", "<a href='#step-1'>1</a>", "&lt;", "T,Γ1⊢§1"):
             with self.subTest(text=text):
                 html = draw([{"postulates": [], "contexts": [], "formulas": [], "steps": [
                     {"rule": "PIdent_prf", "sequent": [text, text, [text]]}]}])[0]
