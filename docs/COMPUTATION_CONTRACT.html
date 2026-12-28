@@ -10,14 +10,12 @@ a { color: #1756a9; } pre { padding: 1rem; background: #f2f5f8; overflow: auto; 
 table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #ccd3de; padding: .5rem; text-align: left; }
 blockquote { border-left: 3px solid #aebdd2; padding-left: 1rem; margin-left: 0; } nav { margin-bottom: 2rem; }
 </style>
-<script>window.MathJax = {tex: {inlineMath: [['$', '$'], ['\\(', '\\)']]}};</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <link rel="stylesheet" href="../css/site.css">
 </head><body><nav><a href="../index.html">Home</a> · <a href="BOOTSTRAP.html">Bootstrap</a> ·
 Source: <code>docs/reference/bootstrap/COMPUTATION_CONTRACT.md</code> · <a href="BUILD.json">Documentation build</a></nav>
 <h1 id="mktd3-computation-implemented-contract-and-mathematical-limits">MKTD3 computation: implemented contract and mathematical limits</h1>
 <p>The executable core consists of variables, lambda/application, Pi/Sigma, pairs
-and projections, let, universes, primitive Nat, List, Sum and Tree, identity/reflexivity,
+and projections, let, universes, primitive Nat, List, Sum and Tree, W-types, identity/reflexivity,
 Prop-only equality transport, and their structural recursors. The stage-zero
 ODL loader expands checked nonrecursive definitions with checked ascriptions.
 It accepts no postulate declarations. Primitive Class/Set carriers are not
@@ -30,7 +28,7 @@ algorithms for enumerating their inhabitants or deciding membership.</p>
   binders, proof constructors, neutral eliminators and type annotations. It
   uses normal-order head reduction followed by recursive normalization and
   function eta contraction. It handles beta, let, pair projections, NatRec,
-  ListRec, SumRec, TreeRec and reflexivity transport. Each phase shares its caller's budget.</li>
+  ListRec, SumRec, TreeRec, WRec (on <code>sup</code>) and reflexivity transport. Each phase shares its caller's budget.</li>
 <li>Mathematical <code>definitionTable</code> constants are not automatically expanded by
   computational normalization. <code>convFuel</code> compares computational normal forms,
   checks common subterms, and exposes registered definitions as needed, with
@@ -38,9 +36,11 @@ algorithms for enumerating their inhabitants or deciding membership.</p>
   exposure makes membership rules visible after an argument such as V unfolds.
   Structural <code>unfoldDefs</code> is also bounded. Conversion remains a bounded
   decision procedure: an exhausted search is distinct from inequality.</li>
-<li>Function eta is included. Sigma eta and arbitrary extensional equality are
-  not newly assumed. Successor literals remain symbolic at the host integer
-  boundary; they do not overflow into negative numbers.</li>
+<li>Function eta is included in normalization and conversion. Sigma eta (uniqueness of
+  pairs) is part of conversion only: <code>convFuel</code> accepts <code>p = (fst p, snd p)</code> for a neutral
+  <code>p</code>, and <code>normalizeFuel</code> does not contract such a pair. Arbitrary extensional equality
+  is not assumed. Numerals have no largest value (<code>IntInf.int</code>), so a
+  successor of a literal is a literal.</li>
 <li><code>EvalFuelExhausted</code> is an explicit failure, never an accepted proof, a returned
   partial normal form, or a claim that two terms are unequal. The budget counts
   visits/reductions, not wall-clock time or memory. A valid program may need a
@@ -60,7 +60,7 @@ of well-typed divergent programs or proofs of strong normalization.</p>
 <h2 id="why-unrestricted-unfolding-has-no-normalization-guarantee">Why unrestricted unfolding has no normalization guarantee</h2>
 <p>Let <code>K = Kappa (fn (x : Class) =&gt; In x x)</code> and <code>R = In K K</code>.
 The registered comprehension rule, followed by beta reduction, gives</p>
-<pre><code>R  --&gt;  Sigma (_ : Set K). R
+<pre><code>R  --&gt;  Sigma (_ : isSet K). R
 </code></pre>
 <p>Conjunction is represented by that Sigma. Its right component again contains
 R, so unrestricted reduction under every constructor can repeat forever. Every
@@ -184,7 +184,7 @@ bash tools/run_odl.sh --emit-nats examples/bootstrap/instruction_compiler.odl by
 OBELISK_ODL_FUEL=2000000 ./obelisk inspect examples/bootstrap/propositional_checker.odl accepted
 </code></pre>
 <p>Inspection fuel covers normalization of the entry and its type. Module checking
-and the final type check use the kernel's own bounded conversion; the environment
+and the final type check use the pedestal's own bounded conversion; the environment
 variable is not a switch to bypass checking. <code>--emit-nats</code> accepts only a fully
 computed List Nat of representable nonnegative literals and emits a JSON array.</p>
 </body></html>

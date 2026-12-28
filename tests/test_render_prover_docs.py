@@ -48,7 +48,7 @@ class ProverDocRendering(unittest.TestCase):
             git("init", "-q")
             git("config", "user.name", "Test")
             git("config", "user.email", "test@example.invalid")
-            git("add", "docs", "formal")
+            git("add", "docs")
             git("commit", "-qm", "Documentation")
             def build():
                 subprocess.run([sys.executable, str(TOOL), "--prover", str(root), "--output", str(output)],

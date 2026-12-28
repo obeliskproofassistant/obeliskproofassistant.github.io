@@ -10,6 +10,7 @@ import hashlib
 import html
 import json
 from pathlib import Path
+import re
 import subprocess
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit, urlunsplit
@@ -24,7 +25,6 @@ PAGE_SOURCES = tuple(map(Path, (
     "docs/explain/QUOTATION_AND_ANTIQUOTATION_IN_OBELISK.md",
     "docs/reference/bootstrap/BOOTSTRAP.md", "docs/reference/bootstrap/BOOTSTRAP_CORRECTNESS.md",
     "docs/reference/bootstrap/COMPUTATION_CONTRACT.md", "docs/want/SELF_HOSTING_PLAN.md",
-    "formal/ORDINAL_THEOREMS_PROOFS.md",
 )))
 
 
@@ -73,6 +73,17 @@ class ProverDocs(Extension):
         md.treeprocessors.register(SourceLinks(md, self.source, self.root, self.pages), "prover_links", 1)
 
 
+MATHJAX = r"""<script>window.MathJax = {tex: {inlineMath: [['$', '$'], ['\\(', '\\)']]}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+"""
+
+
+def has_math(body):
+    """Whether MathJax would find a formula. [WHY] It is a large script from another server; most of these pages have none."""
+    shown = re.sub(r"<(pre|code)\b.*?</\1>", "", body, flags=re.DOTALL)
+    return bool(re.search(r"\$|\\\(|\\\[|\\begin\{", shown))
+
+
 def render(source, root, pages, text):
     title = next((line[2:] for line in text.splitlines() if line.startswith("# ")), source.stem)
     body = markdown.markdown(text, extensions=["fenced_code", "tables", "toc",
@@ -89,9 +100,7 @@ a {{ color: #1756a9; }} pre {{ padding: 1rem; background: #f2f5f8; overflow: aut
 table {{ border-collapse: collapse; width: 100%; }} th, td {{ border: 1px solid #ccd3de; padding: .5rem; text-align: left; }}
 blockquote {{ border-left: 3px solid #aebdd2; padding-left: 1rem; margin-left: 0; }} nav {{ margin-bottom: 2rem; }}
 </style>
-<script>window.MathJax = {{tex: {{inlineMath: [['$', '$'], ['\\\\(', '\\\\)']]}}}};</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-<link rel="stylesheet" href="../css/site.css">
+{MATHJAX if has_math(body) else ""}<link rel="stylesheet" href="../css/site.css">
 </head><body><nav><a href="../index.html">Home</a> · <a href="BOOTSTRAP.html">Bootstrap</a> ·
 Source: <code>{source.relative_to(root).as_posix()}</code> · <a href="BUILD.json">Documentation build</a></nav>
 {body}
