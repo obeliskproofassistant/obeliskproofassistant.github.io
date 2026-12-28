@@ -22,6 +22,39 @@ function linkAscii(slot, page) {
 }
 for (const slot of document.querySelectorAll('[data-signs]')) linkAscii(slot, document);
 
+// Pages of single entries and symbols: a button for each kind of row that css/formula_display.css hides. A button stands on
+// the page only when the page has such rows. The browser keeps the choice for the other pages.
+function rowSwitch(label, name, rows) {
+  if (!document.querySelector(rows)) return [];
+  const key = 'opa_' + name.replace('-', '_');
+  const button = document.createElement('button');
+  button.type = 'button';
+  const show = on => {
+    document.documentElement.classList.toggle(name, on);
+    button.textContent = `${label}: ${on ? 'on' : 'off'}`;
+    button.setAttribute('aria-pressed', on);
+  };
+  let kept = null;
+  try { kept = localStorage.getItem(key); } catch { /* the browser forbids storage: the choice holds for this page */ }
+  show(kept === 'on');
+  button.addEventListener('click', () => {
+    const on = !document.documentElement.classList.contains(name);
+    show(on);
+    try { localStorage.setItem(key, on ? 'on' : 'off'); } catch { /* as above */ }
+  });
+  return [button];
+}
+const switches = [
+  ...rowSwitch('Show ASCII', 'show-ascii', '.entries-section .formula-ansii'),
+  ...rowSwitch('Show sorts', 'show-sorts', '.entries-section .metalevel-badge[title*="sort of each written symbol"]'),
+];
+if (switches.length) {
+  const bar = document.createElement('div');
+  bar.className = 'row-switches';
+  bar.append(...switches);
+  document.querySelector('.entries-section').before(bar);
+}
+
 // Outlines: a click on (...) in "Proof. (...) QED." loads the page with the proof and shows its
 // element #proof in place; "Proof." folds it again. Without this script, with a modifier key, from a
 // local file and for a very long proof, (...) is an ordinary link to that page.
