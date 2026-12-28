@@ -30,6 +30,7 @@ globalThis.self = globalThis.top = globalThis;
 Object.assign(document, {
   currentScript: { src: 'https://site/js/formula_display.js' },
   addEventListener() {},
+  querySelector: () => null,  // no page of an entry: the script adds no buttons
   querySelectorAll: selector => page.querySelectorAll(selector),
   getElementById: id => page.querySelectorAll('[id]').find(element => element.id === id) ?? null,
 });

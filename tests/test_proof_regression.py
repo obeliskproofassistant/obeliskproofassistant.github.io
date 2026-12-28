@@ -443,9 +443,11 @@ class TestProofRegression(unittest.TestCase):
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
-    def test_example_b_sml_pedestal_ast_and_schema_of_types(self):
-        """Example B: SML Pedestal AST contains only the Prf_p constructor name (e.g. PA1_prf); Schema of Types holds the typed formula in both notations, on the entry's own page."""
-        self.assertNotIn('<th class="field-name">Schema of Types', self.gen_entries_html)
+    def test_example_b_sml_pedestal_ast_and_formula_with_sorts(self):
+        """Example B: SML Pedestal AST contains only the Prf_p constructor name (e.g. PA1_prf); the row with sorts holds the typed formula in both notations, on the entry's own page."""
+        # the badge by which css/formula_display.css finds the rows with sorts
+        sorts_badge = 'title="Metalevel 1: the formula with the sort of each written symbol"'
+        self.assertNotIn(sorts_badge, self.gen_entries_html)
         # Standalone personal page DOES show Proof Term with full functional symbol and arguments
         a01_page = os.path.join(SITE_DIR, "MKTD1A", "axioms", "axm_prop_weakening.html")
         with open(a01_page, "r", encoding="utf-8") as f:
@@ -453,8 +455,7 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('<th class="field-name">Proof Term</th>', a01_content)
         # [WHY] the row prints the pedestal proof value (types/entry_proofs.ML), not a typed-in string
         self.assertIn('PA1_prf', a01_content)
-        self.assertIn('<th class="field-name">Schema of Types (Unicode)</th>', a01_content)
-        self.assertIn('<th class="field-name">Schema of Types (ASCII)</th>', a01_content)
+        self.assertEqual(a01_content.count(sorts_badge), 2)   # Unicode and ASCII
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertTrue(by_name["axm_prop_weakening"]["prf_constructor"].startswith("PA1_prf"))
         self.assertEqual(
