@@ -6,9 +6,9 @@ Invariants (`reading-a-proof/index.html.dev.md`, `PROJECT.dev.md`, `FACTBOOK.md`
   - `reading-a-proof/index.html` links to the SML-generated indexes and JSON reports
     (`MKTD1A/entries.html`, `MKTD3/library.html`, `generated/theory_db.json`,
     `generated/MKTD3_library.json`) and contains zero hardcoded stale theorem/entry counts;
-  - `reading-a-proof/index.html` accurately distinguishes MKTD1A (`program/newchecker/`) and MKTD3
-    (`program/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
-    the separate `.mktd3` surface checker (`NBGCompiler.typeCheck`, `program/nbg_compiler.ML`).
+  - `reading-a-proof/index.html` accurately distinguishes MKTD1A (`program/mktd1/pedestal/`) and MKTD3
+    (`program/mktd3/pedestal/dependent_typechecker.ML`, classical via `pst_dneg_elim` and `pst_peirce`) from
+    the separate `.mktd3` surface checker (`ProofExpressions.typeCheck`, `program/mktd3/surface/proof_expressions.ML`).
 """
 
 import os
@@ -67,7 +67,7 @@ class TestAIPortal(unittest.TestCase):
     def test_ai_portal_reports_trusted_pedestals_and_architectural_boundaries(self):
         content = self.contents[CANONICAL_PAGE]
         for identifier in ("program/mktd1/pedestal/", "dependent_typechecker.ML", "dependent_eval.ML",
-                           "verified_theorems.ML", "NBGCompiler.typeCheck"):
+                           "verified_theorems.ML", "ProofExpressions.typeCheck", "program/mktds/mktds_pedestal.ML"):
             self.assertIn(identifier, content)
 
     def test_dev_md_exists_and_documents_invariants(self):

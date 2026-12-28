@@ -44,7 +44,7 @@ class TestWebLinksAndAnchors(unittest.TestCase):
         index_html = (REPO_DIR / "index.html").read_text(encoding="utf-8")
         ai_html = (REPO_DIR / "reading-a-proof/index.html").read_text(encoding="utf-8")
         self.assertIn("reading-a-proof/index.html", index_html, "index.html missing link to reading-a-proof/index.html")
-        self.assertIn("NBGCompiler.typeCheck", ai_html, "reading-a-proof/index.html missing NBGCompiler.typeCheck")
+        self.assertIn("ProofExpressions.typeCheck", ai_html, "reading-a-proof/index.html missing ProofExpressions.typeCheck")
         self.assertIn("False_RussellIsSet", ai_html, "reading-a-proof/index.html missing False_RussellIsSet example")
 
     def test_entries_html_section_and_item_anchors_exist(self):
