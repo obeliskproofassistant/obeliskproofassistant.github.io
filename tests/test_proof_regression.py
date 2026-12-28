@@ -24,6 +24,12 @@ def _workspace():
 WORKSPACE = _workspace()
 
 
+def section_names(section):
+    """The names of the entries of a section of theory_db.json."""
+    # [WHY] A section lists names; until the next export of MKTD1A the published file has whole entries there.
+    return [e if isinstance(e, str) else e["name"] for e in section["entries"]]
+
+
 def entry_number(name):
     """The MKTD1A number of an entry, from the order files of set_theory_prover (a sibling clone).
 
@@ -173,14 +179,15 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(self.gen_db["entry_count"], expected_total)
         for sec in self.gen_db["sections"]:
             sid = sec["id"]
-            actual_names = [e["name"] for e in sec["entries"]]
+            actual_names = section_names(sec)
             self.assertEqual(actual_names, sec_orders[sid], f"Section {sid} order does not match order_{sid.replace('-', '')}.txt")
 
     def test_stated_numbering_ranges_match_actual_entries(self):
         """The range printed for each section of MKTD1A/entries.html must match its first and last entries."""
+        by_name = {e["name"]: e for e in self.gen_db["entries"]}
         for sec in self.gen_db["sections"]:
             sid = sec["id"]
-            entries = sec["entries"]
+            entries = [by_name[name] for name in section_names(sec)]
             self.assertGreater(len(entries), 0, f"Section {sid} is empty")
             first_num = entries[0]["num"]
             last_num = entries[-1]["num"]
