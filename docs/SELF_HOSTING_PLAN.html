@@ -10,8 +10,6 @@ a { color: #1756a9; } pre { padding: 1rem; background: #f2f5f8; overflow: auto; 
 table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #ccd3de; padding: .5rem; text-align: left; }
 blockquote { border-left: 3px solid #aebdd2; padding-left: 1rem; margin-left: 0; } nav { margin-bottom: 2rem; }
 </style>
-<script>window.MathJax = {tex: {inlineMath: [['$', '$'], ['\\(', '\\)']]}};</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <link rel="stylesheet" href="../css/site.css">
 </head><body><nav><a href="../index.html">Home</a> · <a href="BOOTSTRAP.html">Bootstrap</a> ·
 Source: <code>docs/want/SELF_HOSTING_PLAN.md</code> · <a href="BUILD.json">Documentation build</a></nav>
@@ -23,20 +21,28 @@ programs are theory files (.obt). Tickets: GitLab project 3, label <code>self-ho
 <li>A theory file of programs: the types they use and functions defined by computation rules
    (<code>examples/obt/programs.obt</code>). Done: <code>program/obt/obt_extract.ML</code> writes a checked file as
    an SML program (<code>obt_extract.ML.dev.md</code>).</li>
-<li>The data of the checker in a theory file: names as lists of numbers, terms, rules, blocks.
-   Done: <code>program/obt/obt_checker.obt</code> with <code>occurs</code>, <code>same</code> and <code>subst</code>
-   (<code>obt_checker.obt.dev.md</code>).</li>
-<li>The checker of theory files written in a theory file, in the order of
-   <code>program/obt/obt_checker.ML</code>. Done: <code>program/obt/obt_checker.obt</code> (<code>obt_checker.obt.dev.md</code>).</li>
+<li>The data of the type checker in a theory file: names as strings, terms, rules, blocks.
+   Done: <code>program/obt/obt_type_checker.obt</code> with <code>occurs</code>, <code>same</code> and <code>subst</code>
+   (<code>obt_type_checker.obt.dev.md</code>).</li>
+<li>The type checker of theory files written in a theory file, in the order of
+   <code>program/obt/obt_type_checker.ML</code>. Done: <code>program/obt/obt_type_checker.obt</code> (<code>obt_type_checker.obt.dev.md</code>).</li>
 <li>Stage 1: the extracted program checks theory files and gives the same verdicts as
-   <code>obt_checker.ML</code> on every <code>.obt</code> file of the repository. Stage 2: it checks its own file.
-   Done: <code>tests/test_obt_checker_verdicts.py</code>. Fixpoint: the program extracted by the stage-1
+   <code>obt_type_checker.ML</code> on every <code>.obt</code> file of the repository. Stage 2: it checks its own file.
+   Done: <code>tests/test_obt_type_checker_verdicts.py</code>. Fixpoint: the program extracted by the stage-1
    program from its own file is the same text. Done: the extractor is in the same theory file
    (<code>extract</code>), and <code>tests/test_obt_fixpoint.py</code> compares the texts. The runtime
    (<code>obt_runtime.ML</code>) and the SML compiler stay outside.</li>
-<li>A typed translation (numbers as integers, datatypes instead of one universal value), learned
-   from the ODL compiler (<code>program/mktd3/compiler/compiler.dev.md</code>), and CakeML as the target.</li>
+<li>Experiment: a partly typed translation, with datatypes instead of one universal value where a type of SML
+   exists. It stays lazy, since nothing guarantees that a term has a normal form, and it erases only the types that no
+   rule looks at (#8455). Written: <code>program/experiments/obt_extract_typed.ML</code>, beside <code>obt_extract.ML</code>, which stays the extractor.
+   What it showed (figures and how they were measured: #8455):</li>
+<li>Every value and every verdict that was compared is the same.</li>
+<li>The types make a program faster if its functions have rules of their own, and not if they use an eliminator such as
+     <code>list_rec</code>, whose result is a family of types and has no SML type.</li>
+<li>It stays an experiment (operator, 2026-12-23): clarity counts more here than speed. To become the extractor it would have
+     to be written in <code>program/obt/obt_type_checker.obt</code> too, or the fixpoint of step 4 is lost.</li>
 </ol>
+<p>Separate: CakeML as the target (#8523), a termination checker as an external tool (#8524).</p>
 <h2 id="the-route-through-odl-proposal-of-2026-12-03">The route through ODL (proposal of 2026-12-03)</h2>
 <p>The intended first target is the <strong>MKTD1A proof checker implemented in MKTD3's
 executable dependent language (ODL)</strong>. This is a hosted checker. Implementing
@@ -52,7 +58,7 @@ to run the first hosted checker. An interpreter is the clearest initial runtime.
 <li>MKTD3 has syntax, inference/checking, evaluation and an ODL parser in SML.
   Its .mktd3 mathematical front end is a separate elaboration route. ODL is the
   intended implementation language; .mktd3 index declarations are not already
-  an executable implementation of the kernel.</li>
+  an executable implementation of the pedestal.</li>
 <li>The 2026-12-03 computation change makes literal NatRec work, exposes nat_rec
   in ODL, rejects malformed lexical input, and checks/runs the natural-number
   example. Primitive Nat is not yet identified with set-theoretic omega.</li>
@@ -64,21 +70,21 @@ to run the first hosted checker. An interpreter is the clearest initial runtime.
 </li>
 <li>
 <p>Computational normalization beneath binders and fixed List, Sum and Tree types are now
-  implemented. General inductive declarations and semantic/model obligations remain. A kernel gate tests implementation behavior; it does not
+  implemented. General inductive declarations and semantic/model obligations remain. A pedestal gate tests implementation behavior; it does not
   prove these obligations or consistency of the whole system.</p>
 </li>
 </ul>
 <h2 id="stage-1-a-dependable-executable-mktd3-core">Stage 1: a dependable executable MKTD3 core</h2>
 <p>Keep Pi, Sigma, universes, Id, Nat, lambda/application, let and structural
 recursion. Do not start with native code generation, optimization, general
-recursion, reflection, filesystem effects or concurrency inside the kernel.</p>
+recursion, reflection, filesystem effects or concurrency inside the pedestal.</p>
 <ol>
 <li>Implemented: equality transport into Prop, with the reflexivity
    computation rule, before considering unrestricted J. Audit substitution,
    binder freshness, all AST traversals, parser/printer and export behavior.
    Derive class equality symmetry/transitivity/substitution and remove their
    postulates only after all users check against the derived terms. State the
-   allowed elimination universe explicitly; do not smuggle large elimination
+   allowed elimination universe explicitly; do not add large elimination silently
    out of impredicative Prop.</li>
 <li>Specify conversion precisely, then implement a small full normalizer
    (normalization by evaluation is a candidate, not an assumed requirement).
@@ -88,7 +94,7 @@ recursion, reflection, filesystem effects or concurrency inside the kernel.</p>
 <li>Add finite algebraic data: Bool, Option/Result, lists, and AST constructors
    with structural recursion. Prefer an explicit checked inductive interface
    with strict positivity and universe rules; initially a fixed small signature
-   is easier to audit. Avoid encoding the whole kernel as opaque natural numbers
+   is easier to audit. Avoid encoding the whole pedestal as opaque natural numbers
    merely to claim self-hosting. Strong data belongs in Type, not encoded Prop
    existentials from which witnesses cannot be extracted.</li>
 <li>Add sequential, nonrecursive transparent definitions/modules. Separate the
@@ -102,7 +108,7 @@ recursion, reflection, filesystem effects or concurrency inside the kernel.</p>
    is not an adequate front-end correctness result.</li>
 </ol>
 <p>Acceptance: real ODL programs exercise data traversal and dependent recursion;
-positive and hostile examples pass the gate; operational rules and model text
+accepted and refused examples pass the gate; operational rules and model text
 agree. The SML evaluator remains the stage-zero runtime. It provides AST values,
 allocation and execution/resource accounting. File input/output stays in a thin
 untrusted driver that supplies complete inputs and displays structured results.</p>
@@ -133,7 +139,7 @@ product carriers (#8296).</p>
 <p>Acceptance: the exact subset selected for hosting has a documented semantic
 contract and explicit assumptions. Full reflective MKTD1A is blocked on its
 corresponding semantic obligations, even if a propositional pilot is ready.</p>
-<h2 id="stage-3-a-small-mktd1-checker-in-odl">Stage 3: a small MKTD1A checker in ODL</h2>
+<h2 id="stage-3-a-small-mktd1a-checker-in-odl">Stage 3: a small MKTD1A checker in ODL</h2>
 <p>The implicational pilot is implemented using fixed finite data. K and S map to
 MKTD1A A1 and A2; MP uses the same minor/major order. A 60-case differential suite
 checks accepted conclusions and rejected proof trees. The proof-producing ODL
@@ -166,9 +172,9 @@ full MKTD1A compatibility while a constructor is missing or treated as an axiom.
 <p>Port syntax operations, type formation, conversion and checking after the hosted
 MKTD1A pilot gives experience with the language. Run the ODL checker under the SML
 interpreter and compare judgments, errors and resource outcomes. Keep SML as an
-independent reference. Include malformed contexts, capture attacks, universe
+independent reference. Include malformed contexts, variable capture, universe
 boundaries and definition cycles, not only the mathematical library.</p>
-<p>Trust still includes the SML runtime executing the checker. Merely storing an
+<p>Trust still includes the SML runtime executing the type checker. Merely storing an
 ODL checker as a string and dispatching to an SML checker is not self-hosting.
 The ODL implementation must actually traverse and check the proof/type data.</p>
 <h2 id="stage-5-optional-compiler-bootstrap">Stage 5: optional compiler bootstrap</h2>
@@ -183,7 +189,7 @@ its implementation assumptions. Preserve an interpretable reference path.
 Performance, proof erasure and aggressive optimization are deferred until there
 is a compelling clarity or deployment need and a semantic justification.</p>
 <h2 id="next-implementation-decision">Next implementation decision</h2>
-<p>The implemented pilots are documented in <span title="docs/want/BOOTSTRAP.md">BOOTSTRAP.md</span>: the
+<p>The implemented pilots are documented in <a href="BOOTSTRAP.html">BOOTSTRAP.md</a>: the
 stage-zero runner, full computational normalization and inspection, fixed lists,
 sums and trees, an instruction-list arithmetic mktd3/compiler/VM (including a finite-tree
 variant with a checked general stack invariant), and finite-data ODL
@@ -191,9 +197,9 @@ checkers for K/S/MP proofs. The JSON proof boundary uses the proof-producing
 checker. Its successful result carries a universally quantified validity proof;
 caller-supplied success flags or arbitrary axiom constructors are not accepted.
 The older Church/prefix checker remains an explicitly labeled prototype.</p>
-<p><span title="docs/want/COMPUTATION_CONTRACT.md">COMPUTATION_CONTRACT.md</span> separates computational
+<p><a href="COMPUTATION_CONTRACT.html">COMPUTATION_CONTRACT.md</a> separates computational
 normalization from nonterminating mathematical definition exposure.
-<span title="docs/want/BOOTSTRAP_CORRECTNESS.md">BOOTSTRAP_CORRECTNESS.md</span> distinguishes the checked
+<a href="BOOTSTRAP_CORRECTNESS.html">BOOTSTRAP_CORRECTNESS.md</a> distinguishes the checked
 soundness contract of the certified fragment and the finite-tree compiler's
 checked stack invariant from mathematical arguments for the older prototypes. Next: prove the pure core's metatheory and the
 implementation correspondences, provide general readable inductive declarations,
