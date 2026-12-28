@@ -93,6 +93,9 @@ def outline_errors(path):
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
     plain = path.parent.parent / "generated" / f"{system}_outline.txt"
+    # the outline of a system with a theory file is that file; it has no outline as text (MKTD3 since 2026-12-28)
+    if not plain.is_file() and (plain.parent / f"{system}.obt").is_file():
+        return []
     if not plain.is_file():
         return [(plain.name, "missing plain text of the outline")]
     rows = []

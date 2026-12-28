@@ -52,9 +52,10 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertEqual(button.get_attribute("aria-pressed"), "true")
                         self.assertEqual(viewer.locator(".outline-switch [aria-pressed=true]").count(), 1)
                         if selected == "MKTD3":
-                            colors = [frame.locator(f'a.sym-link:is([data-symbol-page$="{token}"], [href$="{token}"])').first.evaluate(
+                            # the signs lead to the rows of the outline
+                            colors = [frame.locator(f'a.sym-link[href$="#{token}"]').first.evaluate(
                                 "(el) => getComputedStyle(el).color")
-                                for token in ("pi-binder.html", "prop-sort.html", "in-pred.html")]
+                                for token in ("Pi", "prop", "In")]
                             self.assertEqual(len(set(colors)), len(colors))
                         if selected == theory:
                             local_link = frame.locator('a.sym-link[data-symbol-page][href^="#"]').first
