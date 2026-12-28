@@ -122,6 +122,34 @@ class TestPortalOutlines(unittest.TestCase):
             frame.locator('body[data-theory="MKTD3"]').wait_for()
             self.assertEqual(page.get_by_role("button", name="MKTD3 outline").get_attribute("aria-pressed"), "true")
 
+    def test_the_buttons_can_be_hidden(self):
+        """Operator 2026-12-28: one button hides the header; every page load shows it."""
+        with sync_playwright() as pw, pw.chromium.launch() as browser:
+            for start in (OUTLINES, HOME):
+                with self.subTest(start=start), browser.new_page(viewport={"width": 360, "height": 640}) as page:
+                    page.route("https://**", lambda route: route.abort())
+                    page.goto(start)
+                    if start == HOME:
+                        page.locator("#stcm-banner .stcm-reject-all").click()
+                    viewer = page if start == OUTLINES else page.frame_locator("#outlines-pane")
+                    buttons = viewer.locator("#outline-buttons")
+                    outline = viewer.locator("#portal-outline")
+                    viewer.get_by_role("button", name="ZFCT outline", exact=True).click()
+                    self.assertEqual(viewer.locator("#outline-current").inner_text(), "ZFCT outline")
+                    self.assertTrue(buttons.is_visible())
+                    shown = outline.bounding_box()["height"]
+                    viewer.get_by_role("button", name="Hide buttons", exact=True).click()
+                    self.assertTrue(buttons.is_hidden())
+                    self.assertGreater(outline.bounding_box()["height"], max(shown, 0.85 * 640))
+                    toggle = viewer.get_by_role("button", name="Show buttons", exact=True)
+                    self.assertEqual(toggle.get_attribute("aria-expanded"), "false")
+                    toggle.click()
+                    self.assertEqual(outline.bounding_box()["height"], shown)
+                    viewer.get_by_role("button", name="Hide buttons", exact=True).click()
+                    page.reload()
+                    viewer.get_by_role("button", name="Hide buttons", exact=True).wait_for()
+                    self.assertTrue(buttons.is_visible())
+
     def test_every_outline_keeps_its_position(self):
         """Operator 2026-12-14: switching between the systems does not forget the vertical position."""
         with sync_playwright() as pw, pw.chromium.launch() as browser:
