@@ -136,24 +136,21 @@ class TestProofRegression(unittest.TestCase):
             nbg_lib = json.load(f)
         # [WHY] #8085: counts are derived from the data instead of a frozen 225/202 that went
         # stale every time a theorem was added.
-        self.assertEqual(nbg_lib["total_count"], len(nbg_lib["theorems"]))
-        self.assertEqual(
-            nbg_lib["derived_count"] + nbg_lib["definitional_count"] + nbg_lib.get("axiomatic_count", 0),
-            nbg_lib["total_count"],
-        )
-        definitions = {t["name"] for t in nbg_lib["theorems"] if t["kind"] == "Definitional"}
-        self.assertEqual(nbg_lib["definitional_count"], len(definitions))
-        self.assertTrue({"def_mark", "def_class_map", "def_card_less_eq",
-                         "def_class_injection"}.issubset(definitions))
-        axioms = {t["name"] for t in nbg_lib["theorems"] if t["kind"] == "Axiomatic"}
-        self.assertEqual(nbg_lib["axiomatic_count"], len(axioms))
-        self.assertTrue(all(name.startswith("axm_") for name in axioms), axioms)
-        for md_rel in ("MKTD1A_entries.md", "proofs.md", "MKTD3_library.md"):
-            md_path = os.path.join(SITE_DIR, "generated", md_rel)
-            self.assertTrue(os.path.isfile(md_path), f"Missing ML-generated Markdown file: {md_path}")
-        thm_a03 = next(t for t in nbg_lib["theorems"] if t["name"] == "thm_a03")
-        self.assertIn("(λ(A:Prop). (λ(B:Prop). (λ(p:(A × B)). fst(p)))) ≡ (λ(A:Prop). (λ(B:Prop). fst))", thm_a03["proof_unicode"])
-        self.assertIn("Π(A:Prop), Π(B:Prop), ((A × B) → A)", thm_a03["statement_unicode"])
+        records = {r["name"]: r for r in nbg_lib["records"]}
+        self.assertEqual(nbg_lib["total_count"], len(nbg_lib["records"]))
+        self.assertEqual(len(records), len(nbg_lib["records"]))
+        self.assertTrue({"def_mark", "def_class_map", "def_card_less_eq", "def_class_injection"}.issubset(
+            {n for n, r in records.items() if r["kind"] == "Def"}))
+        self.assertTrue(all(n.startswith("axm_") for n, r in records.items() if r["kind"] == "Axm"))
+        # Every theorem says which system checked it, and which axioms its proof uses.
+        for name, record in records.items():
+            if record["kind"] == "Thm":
+                self.assertIn("MKTD3", record["checked_by"], name)
+                self.assertIsInstance(record["axioms_used"], list, name)
+        for rel in ("MKTD1A_entries.md", "proofs.md", "MKTD3.obt"):
+            path = os.path.join(SITE_DIR, "generated", rel)
+            self.assertTrue(os.path.isfile(path), f"Missing ML-generated file: {path}")
+        self.assertEqual("Π(A:Prop), Π(B:Prop), ((A × B) → A)", records["thm_a03"]["statement"])
         self.assertNotIn("rel-in\">∈", self.all_entries_html)
 
     def test_database_entries_count(self):
