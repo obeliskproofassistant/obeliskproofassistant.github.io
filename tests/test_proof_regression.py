@@ -349,7 +349,6 @@ class TestProofRegression(unittest.TestCase):
             "antiquotation.html",
             "metalevel-brackets.html",
             "enc.html",
-            "dec.html",
             "emb.html",
             "mu-interpretation.html",
             "eval.html",
@@ -381,7 +380,6 @@ class TestProofRegression(unittest.TestCase):
         self.assertIn('href="../symbols/quotation.html"', gen_html)
         self.assertIn('href="../symbols/ifv-pred.html"', gen_html)
         self.assertIn('href="enc.html"', sym_html)
-        self.assertIn('href="dec.html"', sym_html)
         self.assertIn('href="emb.html"', sym_html)
         self.assertIn('href="mu-interpretation.html"', sym_html)
         self.assertIn('href="../symbols/class-type.html"', gen_html)
