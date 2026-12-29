@@ -18,16 +18,19 @@ const link = (href, ...children) => element('a', { href }, ...children);
 const separated = (parts, separator) => parts.flatMap((part, i) => i ? [separator, part] : [part]);
 
 // The places of a page: the id of a place and the links to it come from the same function.
-const place = { context: n => `ctx-${n}`, step: n => `step-${n}`, formula: n => `f${n}`, conclusion: () => 'conclusion' };
-const contextName = n => ['Γ', element('sub', {}, String(n))];
-const formulaName = n => `§${n}`;
+const place = { context: n => `ctx-${n}`, step: n => `step-${n}`, formula: n => `f${n}`, term: n => `t${n}`,
+  conclusion: () => 'conclusion' };
+// How a name of each sort is shown.
+const shownName = { context: n => ['Γ', element('sub', {}, String(n))], formula: n => [`§${n}`], term: n => [`¶${n}`] };
 
 export const pageAddress = name => `derivation.html?name=${encodeURIComponent(name)}`;
 export const dataAddress = (name, page) => new URL(`proofs/${encodeURIComponent(name)}.json`, page);
 export const derivationName = address => new URL(address).searchParams.get('name');
 
-const text = t => typeof t === 'string' ? [document.createTextNode(t)] : t.map(piece =>
-  typeof piece === 'number' ? link('#' + place.formula(piece), formulaName(piece)) : document.createTextNode(piece));
+// A text is a string or a list of strings and numbers. The number k is the k-th name of the file, and -k is the same name
+// where its text would need brackets; the page shows both by the name.
+const text = (t, names) => typeof t === 'string' ? [document.createTextNode(t)] : t.map(piece =>
+  typeof piece === 'number' ? names[Math.abs(piece) - 1].link() : document.createTextNode(piece));
 
 function rule(step) {
   if ('alias' in step) return [link(`proofs/alias_${step.alias}.html`, step.alias)];
@@ -40,30 +43,58 @@ const premise = p => typeof p === 'number'
   ? link('#' + place.step(p), String(p))
   : link(pageAddress(p) + '#' + place.conclusion(), p);
 
-const context = c => typeof c === 'number' ? [link('#' + place.context(c), ...contextName(c))] : text(c);
-
-function stepLine(step, n, last) {
+function stepLine(step, n, last, names) {
   const number = element('span', { class: 'step-number' }, `${n} `);
   if (last) number.id = place.conclusion();
   const premises = step.premises ? [' (', ...separated(step.premises.map(premise), ', '), ')'] : [];
-  const [theory, assumptions, formula] = step.sequent;
+  const [theory, context, formula] = step.sequent.map(t => text(t, names));
   return element('div', { class: 'step', id: place.step(n) }, number, ...rule(step), ...premises, ' : ',
-    element('code', {}, '(', ...text(theory), ',', ...context(assumptions), '⊢', ...text(formula), ')'));
+    element('code', {}, '(', ...theory, ',', ...context, '⊢', ...formula, ')'));
 }
 
-const nameLine = (id, name, value) =>
-  element('div', { class: 'name', id }, ...name, ' = ', element('code', {}, ...text(value)));
+const sortOf = line => ['context', 'formula', 'term'].find(sort => sort in line);
+
+// The names among the lines, each with its sort and its number among the names of that sort.
+function namesOf(lines) {
+  const count = { context: 0, formula: 0, term: 0 };
+  return lines.filter(sortOf).map(line => {
+    const sort = sortOf(line), n = ++count[sort], id = place[sort](n);
+    return { id, shown: () => shownName[sort](n), link: () => link('#' + id, ...shownName[sort](n)) };
+  });
+}
+
+// The form of the data before 28 December 2026: the names in the lists contexts and formulas, each counted on its own. The
+// published files have it until the next site run; then this function goes, and the same case in tools/check_html_links.py.
+function linesOfOldForm({ contexts, steps, formulas }) {
+  const moved = t => typeof t === 'string' ? t : t.map(piece => typeof piece === 'number' ? contexts.length + piece : piece);
+  return [...contexts.map(c => ({ context: moved(c) })),
+    ...steps.map(step => {
+      const [theory, context, formula] = step.sequent;
+      return { ...step, sequent: [moved(theory), typeof context === 'number' ? [context] : moved(context), moved(formula)] };
+    }),
+    ...formulas.map(f => ({ formula: moved(f) }))];
+}
 
 // The element with the lines; its links are relative to the folder MKTD1A/.
-export function drawDerivation({ postulates, contexts, steps, formulas }) {
+export function drawDerivation(data) {
+  const lines = data.lines ?? linesOfOldForm(data);
   const proof = element('div', { id: 'proof', class: 'derivation' });
-  if (postulates.length) {
+  if (data.postulates.length) {
     proof.append(element('div', {},
-      element('span', { class: 'ol-comment' }, '# unchecked postulates: ' + postulates.join(', '))));
+      element('span', { class: 'ol-comment' }, '# unchecked postulates: ' + data.postulates.join(', '))));
   }
-  contexts.forEach((c, i) => proof.append(nameLine(place.context(i + 1), contextName(i + 1), c)));
-  steps.forEach((s, i) => proof.append(stepLine(s, i + 1, i + 1 === steps.length)));
-  formulas.forEach((f, i) => proof.append(nameLine(place.formula(i + 1), [formulaName(i + 1)], f)));
+  const names = namesOf(lines), steps = lines.length - names.length;
+  let name = 0, step = 0;
+  for (const line of lines) {
+    const sort = sortOf(line);
+    if (sort) {
+      const { id, shown } = names[name++];
+      proof.append(element('div', { class: 'name', id }, ...shown(), ' = ', element('code', {}, ...text(line[sort], names))));
+    } else {
+      step++;
+      proof.append(stepLine(line, step, step === steps, names));
+    }
+  }
   return proof;
 }
 
