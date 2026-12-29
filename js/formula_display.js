@@ -16,7 +16,8 @@ if (window.self !== window.top && window.name === 'portal-outline') {
 }
 
 // The ASCII form of a formula stands on the page as text. The elements of its Unicode form carry their ASCII forms, so a copy
-// of that form with these texts is the ASCII form with its links (set_theory_prover/program/mktd3/site/formula_signs.ML).
+// of that form with these texts is the ASCII form with its links (in set_theory_prover/program:
+// mktd3/site/formula_signs.ML, mktd1/site/mktd1_tree_printer.ML).
 function linkAscii(slot, page) {
   const copy = page.getElementById(slot.dataset.signs).cloneNode(true);
   for (const element of copy.querySelectorAll('[data-ascii]')) element.textContent = element.dataset.ascii;
