@@ -1,0 +1,34 @@
+# texts/analysis/smooth_curve.obt
+# The integral curves of a smooth vector field are smooth.
+#
+#   X is an integral curve of the field F on ]a, b[ (integral_curve.obt), F is smooth on the open set W, and V is an open set of times in ]a, b[.
+#   Then X is smooth on V.
+# The proof is by induction: if X is C^k, then X' = F(X) is C^k, so X is C^(k+1).
+use "integral_curve.obt";
+use "flow_smooth.obt";
+
+# t |-> (r |-> r F(X(t))), the derivatives of X
+abbrevTerm curveField (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (X : (Path K E)) : (MapField K (fieldNormed K) (fieldNormed K) E) := (fn (u : (rel (ring K))) => (multiples K E (F (X u)))) ;
+abbrevFm TimesBetween (K : OrderedField) (V : (Sets (rel (ring K)))) (a : (rel (ring K))) (b : (rel (ring K))) := (Forall (u : (rel (ring K))) -> (Forall (v : (V u)) -> (Both (flt K a u) (flt K u b)))) ;
+Schema curve_inside (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K E W F X a b)) (V : (Sets (rel (ring K)))) (s : (TimesBetween K V a b)) (u : (rel (ring K))) (v : (V u)) : (W (X u)) := (fst (((h u) (fst ((s u) v))) (snd ((s u) v)))) ;
+Schema curve_field (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K E W F X a b)) (V : (Sets (rel (ring K)))) (s : (TimesBetween K V a b)) : (IsDerivativeField K (fieldNormed K) E V X (curveField K E F X)) :=
+  (fn (u : (rel (ring K))) => (fn (v : (V u)) => (both (IsDerivative K (fieldNormed K) E X u (multiples K E (F (X u)))) (Bounded K (fieldNormed K) E (multiples K E (F (X u))))
+    (snd (((h u) (fst ((s u) v))) (snd ((s u) v)))) (bounded_on_field K E (multiples K E (F (X u))) (multiples_linear K E (F (X u))))))) ;
+Schema curve_class_next (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K E W F X a b)) (V : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) V)) (s : (TimesBetween K V a b)) (k : Nat) (f : (IsC K E E W k F)) (r : (IsC K (fieldNormed K) E V k X)) : (IsC K (fieldNormed K) E V (succ k) X) :=
+  (class_next K (fieldNormed K) E V k X (curveField K E F X) (curve_field K E W F X a b h V s)
+    (fn (v : (rel (ring K))) => (multiple_class K (fieldNormed K) E V k v (mapAfter K (fieldNormed K) E E F X)
+      (class_compose K (fieldNormed K) E E V W ((((hE (fieldNormed K)) E) V) o) k F X (fn (u : (rel (ring K))) => (fn (w : (V u)) => (curve_inside K E W F X a b h V s u w))) f r)))) ;
+Schema curve_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (f : (IsSmooth K E E W F)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K E W F X a b)) (V : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) V)) (s : (TimesBetween K V a b)) : (IsSmooth K (fieldNormed K) E V X) :=
+  (fn (k : Nat) => (nat_rec (j. (IsC K (fieldNormed K) E V j X)) (derivative_field_continuous K (fieldNormed K) E V X (curveField K E F X) (curve_field K E W F X a b h V s))
+    (j. r. (curve_class_next K E hE W F X a b h V o s j (f j) r)) k)) ;
+Schema curve_slope_one (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (X : (Path K E)) (u : (rel (ring K))) : (Id (el (vecs E)) (((curveField K E F X) u) (rone (ring K))) (F (X u))) := (one_scaled K E (F (X u))) ;
+
+# the ball with radius b around 0 is ]-b, b[
+Schema from_zero_time (K : OrderedField) (u : (rel (ring K))) : (Id (rel (ring K)) (rsub (ring K) u (rzero (ring K))) u) := (eq_trans (rel (ring K)) (radd (ring K) u (rneg (ring K) (rzero (ring K)))) (radd (ring K) u (rzero (ring K))) u (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) u hole)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (ring_neg_zero (ring K))) (group_zero_right (additive (ring K)) u)) ;
+Schema zero_ball_time (K : OrderedField) (b : (rel (ring K))) (u : (rel (ring K))) (h : (flt K (fabs K u) b)) : (Both (flt K (rneg (ring K) b) u) (flt K u b)) :=
+  (both (flt K (rneg (ring K) b) u) (flt K u b)
+    (transport (rel (ring K)) (z. (flt K (rneg (ring K) b) z)) (rneg (ring K) (rneg (ring K) u)) u (group_neg_neg (additive (ring K)) u) (flt_neg K (rneg (ring K) u) b (fle_lt_trans K (rneg (ring K) u) (fabs K u) b (fneg_le_abs K u) h)))
+    (fle_lt_trans K u (fabs K u) b (fle_abs K u) h)) ;
+Schema zero_ball_times (K : OrderedField) (b : (rel (ring K))) : (TimesBetween K (normBall K (fieldNormed K) (rzero (ring K)) b) (rneg (ring K) b) b) :=
+  (fn (u : (rel (ring K))) => (fn (v : ((normBall K (fieldNormed K) (rzero (ring K)) b) u)) => (zero_ball_time K b u (transport (rel (ring K)) (z. (flt K (fabs K z) b)) (rsub (ring K) u (rzero (ring K))) u (from_zero_time K u) v)))) ;
+Schema zero_ball_center (K : OrderedField) (b : (rel (ring K))) (b0 : (flt K (rzero (ring K)) b)) : ((normBall K (fieldNormed K) (rzero (ring K)) b) (rzero (ring K))) := (norm_ball_center K (fieldNormed K) (rzero (ring K)) b b0) ;

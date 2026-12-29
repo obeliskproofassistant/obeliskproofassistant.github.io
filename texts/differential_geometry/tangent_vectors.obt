@@ -1,0 +1,91 @@
+# texts/differential_geometry/tangent_vectors.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023), chapter 1: tangent vectors of a manifold.
+#
+# How to read the names:
+#   A, c, m         the smooth atlas c(a) of M, and a point m of M
+#   ChartAt         the charts around m: an element p is an index (fst p) with a proof (snd p) that m lies in the domain of that chart
+#   IsChange p q L  L is the derivative at m of the change from the chart p to the chart q
+#   IsTangent v     v gives a vector v(p) of E for each chart p around m, and L(v(p)) = v(q) for each such change
+# Proved: a tangent vector is determined by its value in one chart (tangent_determined), and each vector of K^n is the value of one
+# (tangent_through), so for each chart p, v |-> v(p) is a bijection from the tangent vectors at m to K^n; sums and multiples are tangent vectors.
+#
+# [WHY] A tangent vector is often a class of curves through m. The rules have no quotient types, so here it is given by its coordinates in all charts, with
+# the rule for a change of charts, which is a usual definition too. velocity.obt proves that these are the velocities of the curves through m.
+# Compared with the notes: they take the classes of curves (Definition 1.3.1, T_p M in Definition 1.3.4). Here the coordinates come first, and the curves
+# are a theorem in velocity.obt. tangent_determined and tangent_through are Lemma 1.3.5: dx|p is a bijection from T_p M to R^n.
+# Sums and multiples are formed in each chart, as in Definition 1.3.6; that they are tangent vectors again (tangent_sum, tangent_multiple) is Lemma 1.3.7.
+# Here x is a chart of the given smooth atlas, in the notes any chart of the maximal one.
+# irr (two proofs of a proposition are equal) and uc (unique choice) are explained in texts/common/classical.obt. uc is needed
+# to form the vector v(q) from "there is exactly one".
+use "derivative_in_charts.obt";
+
+# ---- the charts around m, and their changes ----
+
+abbrevType ChartAt (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) := (Sigma (a : A) * ((domainOf (c a)) m)) ;
+abbrevTerm pointIn (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (p : (ChartAt K M E A c m)) : (Part M (domainOf (c (fst p)))) := (part M (domainOf (c (fst p))) m (snd p)) ;
+abbrevFm IsChange (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (p : (ChartAt K M E A c m)) (q : (ChartAt K M E A c m)) (L : (Fun K E E)) := (HasDerivativeAt K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L) ;
+
+Schema change_exists (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (h : (SmoothChartAtlas K M E A c)) (p : (ChartAt K M E A c m)) (q : (ChartAt K M E A c m)) : (Exists (L : (Fun K E E)) * (IsChange K M E A c m p q L)) :=
+  (derivative_at_exists K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) ((((snd (snd h)) (fst p)) (fst q)) (pointIn K M E A c m p) (snd q))) ;
+Schema change_unique (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (oV : (OpenCodomains K M E A c)) (p : (ChartAt K M E A c m)) (q : (ChartAt K M E A c m)) (L : (Fun K E E)) (L' : (Fun K E E)) (l : (IsChange K M E A c m p q L)) (l' : (IsChange K M E A c m p q L')) (v : (el (vecs E))) : (Id (el (vecs E)) (L v) (L' v)) :=
+  (derivative_at_unique irr K M E (c (fst p)) (oV (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L L' l l' v) ;
+Schema change_identity (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (p : (ChartAt K M E A c m)) : (IsChange K M E A c m p p (identityMap K E)) := (derivative_at_identity K M E (c (fst p)) (pointIn K M E A c m p)) ;
+Schema change_after (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (m : M) (p : (ChartAt K M (normedPower K n) A c m)) (q : (ChartAt K M (normedPower K n) A c m)) (r : (ChartAt K M (normedPower K n) A c m)) (L : (Fun K (normedPower K n) (normedPower K n))) (L' : (Fun K (normedPower K n) (normedPower K n))) (l : (IsChange K M (normedPower K n) A c m p q L)) (l' : (IsChange K M (normedPower K n) A c m q r L')) : (IsChange K M (normedPower K n) A c m p r (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) L' L)) :=
+  (derivative_at_after irr K M (normedPower K n) (c (fst p)) M n (c (fst q)) M (normedPower K n) (c (fst r)) (x. x) (x. x) (pointIn K M (normedPower K n) A c m p) (snd q) L L' l l') ;
+# the change back undoes the change
+Schema change_back (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (m : M) (oV : (OpenCodomains K M (normedPower K n) A c)) (p : (ChartAt K M (normedPower K n) A c m)) (q : (ChartAt K M (normedPower K n) A c m)) (L : (Fun K (normedPower K n) (normedPower K n))) (L' : (Fun K (normedPower K n) (normedPower K n))) (l : (IsChange K M (normedPower K n) A c m p q L)) (l' : (IsChange K M (normedPower K n) A c m q p L')) (v : (el (vecs (normedPower K n)))) : (Id (el (vecs (normedPower K n))) (L' (L v)) v) :=
+  (change_unique irr K M (normedPower K n) A c m oV p p (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) L' L) (identityMap K (normedPower K n)) (change_after irr K M n A c m p q p L L' l l') (change_identity K M (normedPower K n) A c m p) v) ;
+
+# ---- tangent vectors ----
+
+abbrevType TangentFamily (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) := (Pi (p : (ChartAt K M E A c m)) -> (el (vecs E))) ;
+abbrevFm IsTangent (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (v : (TangentFamily K M E A c m)) := (Forall (p : (ChartAt K M E A c m)) -> (Forall (q : (ChartAt K M E A c m)) -> (Forall (L : (Fun K E E)) -> (Forall (l : (IsChange K M E A c m p q L)) -> (Id (el (vecs E)) (L (v p)) (v q)))))) ;
+
+# Two tangent vectors with the same value in one chart have the same values in all.
+Schema tangent_determined (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (h : (SmoothChartAtlas K M E A c)) (v : (TangentFamily K M E A c m)) (w : (TangentFamily K M E A c m)) (hv : (IsTangent K M E A c m v)) (hw : (IsTangent K M E A c m w)) (p : (ChartAt K M E A c m)) (e : (Id (el (vecs E)) (v p) (w p))) (q : (ChartAt K M E A c m)) : (Id (el (vecs E)) (v q) (w q)) :=
+  (exists_elim (L. l. (eq_trans (el (vecs E)) (v q) (L (v p)) (w q) (eq_sym (el (vecs E)) (L (v p)) (v q) ((((hv p) q) L) l))
+    (eq_trans (el (vecs E)) (L (v p)) (L (w p)) (w q) (eq_map (el (vecs E)) (el (vecs E)) (z. (L z)) (v p) (w p) e) ((((hw p) q) L) l)))) (change_exists K M E A c m h p q)) ;
+
+# the vector u of the chart p, carried to the chart q, is y
+abbrevFm CarriedBy (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (p : (ChartAt K M E A c m)) (u : (el (vecs E))) (q : (ChartAt K M E A c m)) (y : (el (vecs E))) (L : (Fun K E E)) := (Both (IsChange K M E A c m p q L) (Id (el (vecs E)) (L u) y)) ;
+abbrevFm IsCarried (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (p : (ChartAt K M E A c m)) (u : (el (vecs E))) (q : (ChartAt K M E A c m)) (y : (el (vecs E))) := (Exists (L : (Fun K E E)) * (CarriedBy K M E A c m p u q y L)) ;
+Schema is_carried (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (p : (ChartAt K M E A c m)) (u : (el (vecs E))) (q : (ChartAt K M E A c m)) (y : (el (vecs E))) (L : (Fun K E E)) (l : (IsChange K M E A c m p q L)) (e : (Id (el (vecs E)) (L u) y)) : (IsCarried K M E A c m p u q y) :=
+  (exists_intro (L. (CarriedBy K M E A c m p u q y L)) L (both (IsChange K M E A c m p q L) (Id (el (vecs E)) (L u) y) l e)) ;
+Schema carried_value (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (oV : (OpenCodomains K M E A c)) (p : (ChartAt K M E A c m)) (u : (el (vecs E))) (q : (ChartAt K M E A c m)) (y : (el (vecs E))) (i : (IsCarried K M E A c m p u q y)) (L : (Fun K E E)) (l : (IsChange K M E A c m p q L)) : (Id (el (vecs E)) (L u) y) :=
+  (exists_elim (L'. j. (eq_trans (el (vecs E)) (L u) (L' u) y (change_unique irr K M E A c m oV p q L L' l (fst j) u) (snd j))) i) ;
+Schema carried_once (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (h : (SmoothChartAtlas K M E A c)) (p : (ChartAt K M E A c m)) (u : (el (vecs E))) (q : (ChartAt K M E A c m)) : (Exists (y : (el (vecs E))) * (Both (IsCarried K M E A c m p u q y) (Forall (z : (el (vecs E))) -> (Forall (k : (IsCarried K M E A c m p u q z)) -> (Id (el (vecs E)) z y))))) :=
+  (exists_elim (L. l. (exists_intro (y. (Both (IsCarried K M E A c m p u q y) (Forall (z : (el (vecs E))) -> (Forall (k : (IsCarried K M E A c m p u q z)) -> (Id (el (vecs E)) z y))))) (L u)
+    (both (IsCarried K M E A c m p u q (L u)) (Forall (z : (el (vecs E))) -> (Forall (k : (IsCarried K M E A c m p u q z)) -> (Id (el (vecs E)) z (L u)))) (is_carried K M E A c m p u q (L u) L l (refl (L u)))
+      (fn (z : (el (vecs E))) => (fn (k : (IsCarried K M E A c m p u q z)) => (eq_sym (el (vecs E)) (L u) z (carried_value irr K M E A c m (fst h) p u q z k L l))))))) (change_exists K M E A c m h p q)) ;
+
+# Each vector u of K^n is the value of a tangent vector in the chart p.
+abbrevFm TangentWith (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (p : (ChartAt K M E A c m)) (u : (el (vecs E))) (v : (TangentFamily K M E A c m)) := (Both (IsTangent K M E A c m v) (Id (el (vecs E)) (v p) u)) ;
+Schema tangent_through (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (m : M) (h : (SmoothChartAtlas K M (normedPower K n) A c)) (uc : (UniqueChoice (ChartAt K M (normedPower K n) A c m) (el (vecs (normedPower K n))))) (p : (ChartAt K M (normedPower K n) A c m)) (u : (el (vecs (normedPower K n)))) : (Exists (v : (TangentFamily K M (normedPower K n) A c m)) * (TangentWith K M (normedPower K n) A c m p u v)) :=
+  (exists_elim (v. i. (exists_intro (v. (TangentWith K M (normedPower K n) A c m p u v)) v (both (IsTangent K M (normedPower K n) A c m v) (Id (el (vecs (normedPower K n))) (v p) u)
+    (fn (q : (ChartAt K M (normedPower K n) A c m)) => (fn (r : (ChartAt K M (normedPower K n) A c m)) => (fn (L' : (Fun K (normedPower K n) (normedPower K n))) => (fn (l' : (IsChange K M (normedPower K n) A c m q r L')) => (exists_elim (L. j.
+      (eq_trans (el (vecs (normedPower K n))) (L' (v q)) (L' (L u)) (v r) (eq_map (el (vecs (normedPower K n))) (el (vecs (normedPower K n))) (z. (L' z)) (v q) (L u) (eq_sym (el (vecs (normedPower K n))) (L u) (v q) (snd j)))
+        (carried_value irr K M (normedPower K n) A c m (fst h) p u r (v r) (i r) (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) L' L) (change_after irr K M n A c m p q r L L' (fst j) l')))) (i q))))))
+    (eq_sym (el (vecs (normedPower K n))) u (v p) (carried_value irr K M (normedPower K n) A c m (fst h) p u p (v p) (i p) (identityMap K (normedPower K n)) (change_identity K M (normedPower K n) A c m p))))))
+    ((uc (fn (q : (ChartAt K M (normedPower K n) A c m)) => (fn (y : (el (vecs (normedPower K n)))) => (IsCarried K M (normedPower K n) A c m p u q y)))) (fn (q : (ChartAt K M (normedPower K n) A c m)) => (carried_once irr K M (normedPower K n) A c m h p u q)))) ;
+
+# ---- the vector space of the tangent vectors at m ----
+
+abbrevTerm familySum (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (v : (TangentFamily K M E A c m)) (w : (TangentFamily K M E A c m)) : (TangentFamily K M E A c m) := (fn (p : (ChartAt K M E A c m)) => (gadd (vecs E) (v p) (w p))) ;
+abbrevTerm familyMultiple (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (t : (rel (ring K))) (v : (TangentFamily K M E A c m)) : (TangentFamily K M E A c m) := (fn (p : (ChartAt K M E A c m)) => (scaled E t (v p))) ;
+abbrevTerm familyZero (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) : (TangentFamily K M E A c m) := (fn (p : (ChartAt K M E A c m)) => (gzero (vecs E))) ;
+# a derivative is linear
+Schema derivative_at_linear (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (L : (Fun K E F)) (l : (HasDerivativeAt K M E c N F d phi s L)) : (IsLinear K E F L) :=
+  (exists_elim (W. i. (exists_elim (h. j. (fst (fst (snd j)))) i)) l) ;
+Schema tangent_sum (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (v : (TangentFamily K M E A c m)) (w : (TangentFamily K M E A c m)) (hv : (IsTangent K M E A c m v)) (hw : (IsTangent K M E A c m w)) : (IsTangent K M E A c m (familySum K M E A c m v w)) :=
+  (fn (p : (ChartAt K M E A c m)) => (fn (q : (ChartAt K M E A c m)) => (fn (L : (Fun K E E)) => (fn (l : (IsChange K M E A c m p q L)) =>
+    (eq_trans (el (vecs E)) (L (gadd (vecs E) (v p) (w p))) (gadd (vecs E) (L (v p)) (L (w p))) (gadd (vecs E) (v q) (w q))
+      (((fst (derivative_at_linear K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L l)) (v p)) (w p))
+      (group_add_eq (vecs E) (L (v p)) (v q) (L (w p)) (w q) ((((hv p) q) L) l) ((((hw p) q) L) l))))))) ;
+Schema tangent_multiple (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) (t : (rel (ring K))) (v : (TangentFamily K M E A c m)) (hv : (IsTangent K M E A c m v)) : (IsTangent K M E A c m (familyMultiple K M E A c m t v)) :=
+  (fn (p : (ChartAt K M E A c m)) => (fn (q : (ChartAt K M E A c m)) => (fn (L : (Fun K E E)) => (fn (l : (IsChange K M E A c m p q L)) =>
+    (eq_trans (el (vecs E)) (L (scaled E t (v p))) (scaled E t (L (v p))) (scaled E t (v q))
+      (((snd (derivative_at_linear K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L l)) t) (v p))
+      (eq_map (el (vecs E)) (el (vecs E)) (z. (scaled E t z)) (L (v p)) (v q) ((((hv p) q) L) l))))))) ;
+Schema tangent_zero (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (m : M) : (IsTangent K M E A c m (familyZero K M E A c m)) :=
+  (fn (p : (ChartAt K M E A c m)) => (fn (q : (ChartAt K M E A c m)) => (fn (L : (Fun K E E)) => (fn (l : (IsChange K M E A c m p q L)) =>
+    (linear_zero K E E L (derivative_at_linear K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L l)))))) ;

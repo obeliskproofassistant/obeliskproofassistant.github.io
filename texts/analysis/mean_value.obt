@@ -1,0 +1,160 @@
+# texts/analysis/mean_value.obt
+# The mean value inequality for maps between normed spaces over a complete ordered field.
+#
+#   (interval_chain)   a transitive relation R that holds between each point of [a, b] and the points near it, holds between a and b
+#   (mean_value)       if |f(z) - f(y) - M(z - y)| <= C |z - y| for z near y, for each point y of the segment from x to x',
+#                      then |f(x') - f(x) - M(x' - x)| <= C |x' - x|. Here M is linear; with M = 0 it is the usual inequality.
+# Premises: em, excluded middle, and complete, the law of the supremum.
+#
+# [WHY] The estimate is stated with a linear map M, because its use is the comparison of f with its derivative at one point (from_partials.obt).
+# [WHY] The proof uses no derivative and no maximum: the set of the t with R(a, t) has a supremum s, and the points near s show that s = b.
+use "map_pair.obt";
+use "../common/ordered_field_estimates.obt";
+use "../common/complete_ordered_field.obt";
+
+# ---- distances on a line ----
+# t <= s and s - d < t give |t - s| < d
+Schema fnear_below (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) (d : (rel (ring K))) (p : (flt K (rzero (ring K)) d)) (h : (fle K t s)) (k : (flt K (rsub (ring K) s d) t)) : (flt K (fabs K (rsub (ring K) t s)) d) :=
+  (fabs_lt K (rsub (ring K) t s) d (fle_lt_trans K (rsub (ring K) t s) (rzero (ring K)) d (fle_eq K (rsub (ring K) t s) (rsub (ring K) t s) (rsub (ring K) s s) (rzero (ring K)) (refl (rsub (ring K) t s)) (group_neg_right (additive (ring K)) s) (fle_add K t s (rneg (ring K) s) h)) p)
+    (flt_eq K (rsub (ring K) s t) (rneg (ring K) (rsub (ring K) t s)) d d (eq_sym (rel (ring K)) (rneg (ring K) (rsub (ring K) t s)) (rsub (ring K) s t) (group_neg_sub (additive (ring K)) t s)) (refl d)
+      (flt_sub_of_add K t s d (flt_eq K (radd (ring K) (rsub (ring K) s d) d) s (radd (ring K) t d) (radd (ring K) t d) (ring_sub_add (ring K) s d) (refl (radd (ring K) t d)) (flt_add K (rsub (ring K) s d) t d k))))) ;
+# s <= t and t < s + d give |t - s| < d
+Schema fnear_above (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) (d : (rel (ring K))) (p : (flt K (rzero (ring K)) d)) (h : (fle K s t)) (k : (flt K t (radd (ring K) s d))) : (flt K (fabs K (rsub (ring K) t s)) d) :=
+  (fabs_lt K (rsub (ring K) t s) d (flt_sub_of_add K s t d k)
+    (fle_lt_trans K (rneg (ring K) (rsub (ring K) t s)) (rzero (ring K)) d (fneg_nonpos K (rsub (ring K) t s) (fsub_nonneg K s t h)) p)) ;
+
+# ---- real induction ----
+
+# R(s, t) for s <= t, and R(t, s) for t <= s, if |t - s| < d
+abbrevFm NearRelated (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (s : (rel (ring K))) (t : (rel (ring K))) := (Both (Forall (l : (fle K s t)) -> (R s t)) (Forall (l : (fle K t s)) -> (R t s))) ;
+abbrevFm RelatedWithin (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (s : (rel (ring K))) (d : (rel (ring K))) := (Forall (t : (rel (ring K))) -> (Forall (h : (flt K (fabs K (rsub (ring K) t s)) d)) -> (NearRelated K R s t))) ;
+abbrevFm LocallyRelated (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (s : (rel (ring K))) := (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (RelatedWithin K R s d))) ;
+abbrevFm TransitiveRelation (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) := (Forall (r : (rel (ring K))) -> (Forall (s : (rel (ring K))) -> (Forall (t : (rel (ring K))) -> (Forall (h : (R r s)) -> (Forall (k : (R s t)) -> (R r t)))))) ;
+abbrevFm AlongInterval (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (a : (rel (ring K))) (b : (rel (ring K))) := (Forall (s : (rel (ring K))) -> (Forall (h : (fle K a s)) -> (Forall (k : (fle K s b)) -> (LocallyRelated K R s)))) ;
+# the t in [a, b] with R(a, t)
+abbrevFm Reached (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (a : (rel (ring K))) (b : (rel (ring K))) (t : (rel (ring K))) := (Both (Both (fle K a t) (fle K t b)) (R a t)) ;
+
+Schema related_itself (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (s : (rel (ring K))) (h : (LocallyRelated K R s)) : (R s s) :=
+  (exists_elim (d. i. ((fst (((snd i) s) (fnear_above K s s d (fst i) (fle_refl K s) (fabove K s d (fst i))))) (fle_refl K s))) h) ;
+# a set with the supremum s has an element above s - d
+Schema near_supremum (em : ExcludedMiddle) (K : OrderedField) (S(x : (rel (ring K))) : prop) (s : (rel (ring K))) (d : (rel (ring K))) (h : (IsSupremum K S s)) (p : (flt K (rzero (ring K)) d)) : (Exists (t : (rel (ring K))) * (Both (S t) (flt K (rsub (ring K) s d) t))) :=
+  (by_contradiction em (Exists (t : (rel (ring K))) * (Both (S t) (flt K (rsub (ring K) s d) t))) (n. ((below_supremum K S s (rsub (ring K) s d) h (fbelow K s d p)) (fn (t : (rel (ring K))) => (fn (i : (S t)) =>
+    (fle_of_not_lt K t (rsub (ring K) s d) (fn (l : (flt K (rsub (ring K) s d) t)) => (n (exists_intro (t. (Both (S t) (flt K (rsub (ring K) s d) t))) t (both (S t) (flt K (rsub (ring K) s d) t) i l)))))))))) ;
+Schema supremum_reached (em : ExcludedMiddle) (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (a : (rel (ring K))) (b : (rel (ring K))) (trans : (TransitiveRelation K R)) (s : (rel (ring K))) (h : (IsSupremum K (t. (Reached K R a b t)) s)) (l : (LocallyRelated K R s)) : (R a s) :=
+  (exists_elim (d. i. (exists_elim (t. j.
+    (((((trans a) t) s) (snd (fst j))) ((snd (((snd i) t) (fnear_below K s t d (fst i) (((fst h) t) (fst j)) (snd j)))) (((fst h) t) (fst j)))))
+    (near_supremum em K (t. (Reached K R a b t)) s d h (fst i)))) l) ;
+# s < b is impossible: a point m with s < m <= b and m < s + d is reached
+Schema supremum_not_below (K : OrderedField) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (a : (rel (ring K))) (b : (rel (ring K))) (trans : (TransitiveRelation K R)) (s : (rel (ring K))) (h : (IsSupremum K (t. (Reached K R a b t)) s)) (r : (R a s)) (q : (fle K a s)) (l : (LocallyRelated K R s)) (n : (flt K s b)) : False :=
+  (exists_elim (d. i. (exists_elim (m. j.
+    (flt_not_le K s m (fst j) (((fst h) m) (both (Both (fle K a m) (fle K m b)) (R a m) (both (fle K a m) (fle K m b) (fle_trans K a s m q (fst (fst j))) (fst (snd j)))
+      (((((trans a) s) m) r) ((fst (((snd i) m) (fnear_above K s m d (fst i) (fst (fst j)) (fle_lt_trans K m (fmid K s (radd (ring K) s d)) (radd (ring K) s d) (snd (snd j)) (fmid_below K s (radd (ring K) s d) (fabove K s d (fst i))))))) (fst (fst j))))))))
+    (smaller_above K b (fmid K s (radd (ring K) s d)) s n (fmid_above K s (radd (ring K) s d) (fabove K s d (fst i)))))) l) ;
+
+Schema interval_chain (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (R(s : (rel (ring K))) (t : (rel (ring K))) : prop) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (fle K a b)) (trans : (TransitiveRelation K R)) (near : (AlongInterval K R a b)) : (R a b) :=
+  (exists_elim (s. h. (or_elim (fle K b s) (flt K s b) (R a b) (n. (transport (rel (ring K)) (z. (R a z)) s b (fle_antisym K s b (((snd h) b) (fn (t : (rel (ring K))) => (fn (i : (Reached K R a b t)) => (snd (fst i))))) n) (supremum_reached em K R a b trans s h (((near s) (((fst h) a) (both (Both (fle K a a) (fle K a b)) (R a a) (both (fle K a a) (fle K a b) (fle_refl K a) ab) (related_itself K R a (((near a) (fle_refl K a)) ab))))) (((snd h) b) (fn (t : (rel (ring K))) => (fn (i : (Reached K R a b t)) => (snd (fst i))))))))) (n. (false_elim (R a b) (supremum_not_below K R a b trans s h (supremum_reached em K R a b trans s h (((near s) (((fst h) a) (both (Both (fle K a a) (fle K a b)) (R a a) (both (fle K a a) (fle K a b) (fle_refl K a) ab) (related_itself K R a (((near a) (fle_refl K a)) ab))))) (((snd h) b) (fn (t : (rel (ring K))) => (fn (i : (Reached K R a b t)) => (snd (fst i))))))) (((fst h) a) (both (Both (fle K a a) (fle K a b)) (R a a) (both (fle K a a) (fle K a b) (fle_refl K a) ab) (related_itself K R a (((near a) (fle_refl K a)) ab)))) (((near s) (((fst h) a) (both (Both (fle K a a) (fle K a b)) (R a a) (both (fle K a a) (fle K a b) (fle_refl K a) ab) (related_itself K R a (((near a) (fle_refl K a)) ab))))) (((snd h) b) (fn (t : (rel (ring K))) => (fn (i : (Reached K R a b t)) => (snd (fst i)))))) n))) (fle_or_lt K b s)))
+    (((complete (fn (t : (rel (ring K))) => (Reached K R a b t))) (exists_intro (t. (Reached K R a b t)) a (both (Both (fle K a a) (fle K a b)) (R a a) (both (fle K a a) (fle K a b) (fle_refl K a) ab) (related_itself K R a (((near a) (fle_refl K a)) ab)))))
+      (exists_intro (u. (UpperBound K (t. (Reached K R a b t)) u)) b (fn (t : (rel (ring K))) => (fn (i : (Reached K R a b t)) => (snd (fst i))))))) ;
+
+# ---- remainders along a segment ----
+
+# r(x, z) = r(x, y) + r(y, z), for r(x, y) = f(y) - f(x) - M(y - x)
+Schema remainder_split (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (l : (IsLinear K E F M)) (x : (el (vecs E))) (y : (el (vecs E))) (z : (el (vecs E)))
+    : (Id (el (vecs F)) (remainder K E F f x M z) (gadd (vecs F) (remainder K E F f x M y) (remainder K E F f y M z))) :=
+  (eq_trans (el (vecs F)) (nsub K F (nsub K F (f z) (f x)) (M (nsub K E z x))) (nsub K F (gadd (vecs F) (nsub K F (f y) (f x)) (nsub K F (f z) (f y))) (gadd (vecs F) (M (nsub K E y x)) (M (nsub K E z y)))) (gadd (vecs F) (nsub K F (nsub K F (f y) (f x)) (M (nsub K E y x))) (nsub K F (nsub K F (f z) (f y)) (M (nsub K E z y))))
+      (group_sub_eq (vecs F) (nsub K F (f z) (f x)) (gadd (vecs F) (nsub K F (f y) (f x)) (nsub K F (f z) (f y))) (M (nsub K E z x)) (gadd (vecs F) (M (nsub K E y x)) (M (nsub K E z y)))
+        (eq_trans (el (vecs F)) (nsub K F (f z) (f x)) (gadd (vecs F) (nsub K F (f z) (f y)) (nsub K F (f y) (f x))) (gadd (vecs F) (nsub K F (f y) (f x)) (nsub K F (f z) (f y)))
+      (eq_sym (el (vecs F)) (gadd (vecs F) (nsub K F (f z) (f y)) (nsub K F (f y) (f x))) (nsub K F (f z) (f x)) (group_sub_split (vecs F) (f z) (f y) (f x)))
+      (gcomm (vecs F) (nsub K F (f z) (f y)) (nsub K F (f y) (f x))))
+        (eq_trans (el (vecs F)) (M (nsub K E z x)) (M (gadd (vecs E) (nsub K E y x) (nsub K E z y))) (gadd (vecs F) (M (nsub K E y x)) (M (nsub K E z y)))
+      (eq_map (el (vecs E)) (el (vecs F)) (v. (M v)) (nsub K E z x) (gadd (vecs E) (nsub K E y x) (nsub K E z y))
+            (eq_trans (el (vecs E)) (nsub K E z x) (gadd (vecs E) (nsub K E z y) (nsub K E y x)) (gadd (vecs E) (nsub K E y x) (nsub K E z y))
+      (eq_sym (el (vecs E)) (gadd (vecs E) (nsub K E z y) (nsub K E y x)) (nsub K E z x) (group_sub_split (vecs E) z y x))
+      (gcomm (vecs E) (nsub K E z y) (nsub K E y x))))
+      (((fst l) (nsub K E y x)) (nsub K E z y))))
+      (group_sum_sub (vecs F) (nsub K F (f y) (f x)) (nsub K F (f z) (f y)) (M (nsub K E y x)) (M (nsub K E z y)))) ;
+Schema remainder_itself (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (l : (IsLinear K E F M)) (x : (el (vecs E))) : (Id (el (vecs F)) (remainder K E F f x M x) (gzero (vecs F))) :=
+  (eq_trans (el (vecs F)) (nsub K F (nsub K F (f x) (f x)) (M (nsub K E x x))) (nsub K F (M (nsub K E x x)) (M (nsub K E x x))) (gzero (vecs F))
+      (group_sub_eq (vecs F) (nsub K F (f x) (f x)) (M (nsub K E x x)) (M (nsub K E x x)) (M (nsub K E x x))
+        (eq_trans (el (vecs F)) (nsub K F (f x) (f x)) (gzero (vecs F)) (M (nsub K E x x))
+      (group_neg_right (vecs F) (f x))
+      (eq_trans (el (vecs F)) (gzero (vecs F)) (M (gzero (vecs E))) (M (nsub K E x x))
+      (eq_sym (el (vecs F)) (M (gzero (vecs E))) (gzero (vecs F)) (linear_zero K E F M l))
+      (eq_map (el (vecs E)) (el (vecs F)) (v. (M v)) (gzero (vecs E)) (nsub K E x x) (eq_sym (el (vecs E)) (nsub K E x x) (gzero (vecs E)) (group_neg_right (vecs E) x))))) (refl (M (nsub K E x x))))
+      (group_neg_right (vecs F) (M (nsub K E x x)))) ;
+# |r(y, x)| = |r(x, y)|
+Schema remainder_swap (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (l : (IsLinear K E F M)) (x : (el (vecs E))) (y : (el (vecs E))) : (Id (rel (ring K)) (norm F (remainder K E F f x M y)) (norm F (remainder K E F f y M x))) :=
+  (eq_trans (rel (ring K)) (norm F (remainder K E F f x M y)) (norm F (gneg (vecs F) (remainder K E F f x M y))) (norm F (remainder K E F f y M x))
+      (eq_sym (rel (ring K)) (norm F (gneg (vecs F) (remainder K E F f x M y))) (norm F (remainder K E F f x M y)) (norm_neg K F (remainder K E F f x M y)))
+      (norm_eq K F (gneg (vecs F) (remainder K E F f x M y)) (remainder K E F f y M x) (eq_sym (el (vecs F)) (remainder K E F f y M x) (gneg (vecs F) (remainder K E F f x M y))
+        (group_neg_solve (vecs F) (gneg (vecs F) (remainder K E F f x M y)) (remainder K E F f y M x)
+          (eq_trans (el (vecs F)) (gadd (vecs F) (gneg (vecs F) (gneg (vecs F) (remainder K E F f x M y))) (remainder K E F f y M x)) (gadd (vecs F) (remainder K E F f x M y) (remainder K E F f y M x)) (gzero (vecs F))
+      (eq_map (el (vecs F)) (el (vecs F)) (v. (gadd (vecs F) v (remainder K E F f y M x))) (gneg (vecs F) (gneg (vecs F) (remainder K E F f x M y))) (remainder K E F f x M y) (group_neg_neg (vecs F) (remainder K E F f x M y)))
+      (eq_trans (el (vecs F)) (gadd (vecs F) (remainder K E F f x M y) (remainder K E F f y M x)) (remainder K E F f x M x) (gzero (vecs F))
+      (eq_sym (el (vecs F)) (remainder K E F f x M x) (gadd (vecs F) (remainder K E F f x M y) (remainder K E F f y M x)) (remainder_split K E F f M l x y x))
+      (remainder_itself K E F f M l x))))))) ;
+
+# ---- the mean value inequality ----
+
+# the bound of the remainder with M near y
+abbrevFm RemainderNear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (y : (el (vecs E))) (M : (Fun K E F)) (C : (rel (ring K))) := (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (RemainderWithin K E F f y M C d))) ;
+abbrevFm OnSegment (K : OrderedField) (E : (NormedSpace K)) (P(y : (el (vecs E))) : prop) (x : (el (vecs E))) (v : (el (vecs E))) := (Forall (s : (rel (ring K))) -> (Forall (h : (fle K (rzero (ring K)) s)) -> (Forall (k : (fle K s (rone (ring K)))) -> (P ((lineThrough K E x v) s))))) ;
+# |r(x + s v, x + t v)| <= C |v| (t - s)
+abbrevFm LineBound (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (C : (rel (ring K))) (x : (el (vecs E))) (v : (el (vecs E))) (s : (rel (ring K))) (t : (rel (ring K))) := (fle K (norm F (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s))) ;
+
+# |(x + t v) - (x + s v)| = |t - s| |v|
+Schema line_distance (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (v : (el (vecs E))) (s : (rel (ring K))) (t : (rel (ring K))) : (Id (rel (ring K)) (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v))) :=
+  (eq_trans (rel (ring K)) (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) (norm E (scaled E (rsub (ring K) t s) v)) (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v)) (norm_eq K E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s)) (scaled E (rsub (ring K) t s) v) (line_difference K E x v s t)) (norm_scaled K E (rsub (ring K) t s) v)) ;
+Schema line_bound_transitive (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (l : (IsLinear K E F M)) (C : (rel (ring K))) (x : (el (vecs E))) (v : (el (vecs E))) : (TransitiveRelation K (s. t. (LineBound K E F f M C x v s t))) :=
+  (fn (r : (rel (ring K))) => (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (h : (LineBound K E F f M C x v r s)) => (fn (k : (LineBound K E F f M C x v s t)) =>
+    (fle_eq K (norm F (gadd (vecs F) (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) s)) (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t)))) (norm F (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) t))) (radd (ring K) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t r))
+      (norm_eq K F (gadd (vecs F) (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) s)) (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))) (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) t)) (eq_sym (el (vecs F)) (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) t)) (gadd (vecs F) (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) s)) (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))) (remainder_split K E F f M l ((lineThrough K E x v) r) ((lineThrough K E x v) s) ((lineThrough K E x v) t))))
+      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s))) (radd (ring K) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t r))
+      (gcomm (additive (ring K)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s)))
+      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r))) (rmul (ring K) (rmul (ring K) C (norm E v)) (radd (ring K) (rsub (ring K) t s) (rsub (ring K) s r))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t r))
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) C (norm E v)) (radd (ring K) (rsub (ring K) t s) (rsub (ring K) s r))) (radd (ring K) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r))) (rdistrib (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s) (rsub (ring K) s r)))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (rmul (ring K) C (norm E v)) u)) (radd (ring K) (rsub (ring K) t s) (rsub (ring K) s r)) (rsub (ring K) t r) (group_sub_split (additive (ring K)) t s r))))
+      (fle_trans K (norm F (gadd (vecs F) (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) s)) (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t)))) (radd (ring K) (norm F (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) s))) (norm F (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t)))) (radd (ring K) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r)) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s)))
+        (norm_triangle K F (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) s)) (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t)))
+        (fle_add_both K (norm F (remainder K E F f ((lineThrough K E x v) r) M ((lineThrough K E x v) s))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s r)) (norm F (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s)) h k)))))))) ;
+
+# C |y' - y| = C |v| w for the points y, y' at s and t, if |t - s| = w
+Schema line_bound_value (K : OrderedField) (E : (NormedSpace K)) (C : (rel (ring K))) (x : (el (vecs E))) (v : (el (vecs E))) (s : (rel (ring K))) (t : (rel (ring K))) (w : (rel (ring K))) (e : (Id (rel (ring K)) (fabs K (rsub (ring K) t s)) w)) : (Id (rel (ring K)) (rmul (ring K) C (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s)))) (rmul (ring K) (rmul (ring K) C (norm E v)) w)) :=
+  (eq_trans (rel (ring K)) (rmul (ring K) C (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s)))) (rmul (ring K) C (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v))) (rmul (ring K) (rmul (ring K) C (norm E v)) w)
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) C u)) (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v)) (line_distance K E x v s t))
+      (eq_trans (rel (ring K)) (rmul (ring K) C (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v))) (rmul (ring K) C (rmul (ring K) (norm E v) w)) (rmul (ring K) (rmul (ring K) C (norm E v)) w)
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) C u)) (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v)) (rmul (ring K) (norm E v) w) (eq_trans (rel (ring K)) (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v)) (rmul (ring K) w (norm E v)) (rmul (ring K) (norm E v) w) (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u (norm E v))) (fabs K (rsub (ring K) t s)) w e) (rmul_comm (ring K) w (norm E v))))
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) C (norm E v)) w) (rmul (ring K) C (rmul (ring K) (norm E v) w)) (rmul_assoc (ring K) C (norm E v) w)))) ;
+Schema line_near (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (v : (el (vecs E))) (s : (rel (ring K))) (t : (rel (ring K))) (d : (rel (ring K))) (h : (flt K (fabs K (rsub (ring K) t s)) (rmul (ring K) (finv K (normPlus K E v)) d))) (p : (flt K (rzero (ring K)) (normPlus K E v))) : (flt K (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) d) :=
+  (fle_lt_trans K (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) (rmul (ring K) (normPlus K E v) (fabs K (rsub (ring K) t s))) d
+    (fle_eq K (rmul (ring K) (norm E v) (fabs K (rsub (ring K) t s))) (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) (rmul (ring K) (normPlus K E v) (fabs K (rsub (ring K) t s))) (rmul (ring K) (normPlus K E v) (fabs K (rsub (ring K) t s)))
+      (eq_sym (rel (ring K)) (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) (rmul (ring K) (norm E v) (fabs K (rsub (ring K) t s))) (eq_trans (rel (ring K)) (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s))) (rmul (ring K) (fabs K (rsub (ring K) t s)) (norm E v)) (rmul (ring K) (norm E v) (fabs K (rsub (ring K) t s))) (line_distance K E x v s t) (rmul_comm (ring K) (fabs K (rsub (ring K) t s)) (norm E v))))
+      (refl (rmul (ring K) (normPlus K E v) (fabs K (rsub (ring K) t s))))
+      (fmul_le_right K (norm E v) (normPlus K E v) (fabs K (rsub (ring K) t s)) (fabs_nonneg K (rsub (ring K) t s)) (fle_add_nonneg K (norm E v) (rone (ring K)) (fst (fzero_lt_one K)))))
+    (fmul_lt_of_quotient K (normPlus K E v) (fabs K (rsub (ring K) t s)) d p h)) ;
+Schema norm_plus_pos (K : OrderedField) (E : (NormedSpace K)) (v : (el (vecs E))) : (flt K (rzero (ring K)) (normPlus K E v)) :=
+  (flt_le_trans K (rzero (ring K)) (rone (ring K)) (normPlus K E v) (fzero_lt_one K) (fle_eq K (radd (ring K) (rzero (ring K)) (rone (ring K))) (rone (ring K)) (normPlus K E v) (normPlus K E v) (gzero_left (additive (ring K)) (rone (ring K))) (refl (normPlus K E v)) (fle_add K (rzero (ring K)) (norm E v) (rone (ring K)) (norm_nonneg K E v)))) ;
+Schema line_bound_near (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (l : (IsLinear K E F M)) (C : (rel (ring K))) (x : (el (vecs E))) (v : (el (vecs E))) (s : (rel (ring K))) (h : (RemainderNear K E F f ((lineThrough K E x v) s) M C)) : (LocallyRelated K (s. t. (LineBound K E F f M C x v s t)) s) :=
+  (exists_elim (d. i. (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RelatedWithin K (s. t. (LineBound K E F f M C x v s t)) s d))) (rmul (ring K) (finv K (normPlus K E v)) d)
+    (both (flt K (rzero (ring K)) (rmul (ring K) (finv K (normPlus K E v)) d)) (RelatedWithin K (s. t. (LineBound K E F f M C x v s t)) s (rmul (ring K) (finv K (normPlus K E v)) d)) (fquotient_pos K (normPlus K E v) d (norm_plus_pos K E v) (fst i))
+      (fn (t : (rel (ring K))) => (fn (n : (flt K (fabs K (rsub (ring K) t s)) (rmul (ring K) (finv K (normPlus K E v)) d))) =>
+        (both (Forall (q : (fle K s t)) -> (LineBound K E F f M C x v s t)) (Forall (q : (fle K t s)) -> (LineBound K E F f M C x v t s))
+          (fn (q : (fle K s t)) => (fle_eq K (norm F (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))) (norm F (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))) (rmul (ring K) C (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s)))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) t s)) (refl (norm F (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))))
+            (line_bound_value K E C x v s t (rsub (ring K) t s) (fabs_of_nonneg K (rsub (ring K) t s) (fsub_nonneg K s t q))) (((snd i) ((lineThrough K E x v) t)) (line_near K E x v s t d n (norm_plus_pos K E v)))))
+          (fn (q : (fle K t s)) => (fle_eq K (norm F (remainder K E F f ((lineThrough K E x v) s) M ((lineThrough K E x v) t))) (norm F (remainder K E F f ((lineThrough K E x v) t) M ((lineThrough K E x v) s))) (rmul (ring K) C (norm E (nsub K E ((lineThrough K E x v) t) ((lineThrough K E x v) s)))) (rmul (ring K) (rmul (ring K) C (norm E v)) (rsub (ring K) s t)) (remainder_swap K E F f M l ((lineThrough K E x v) s) ((lineThrough K E x v) t))
+            (line_bound_value K E C x v s t (rsub (ring K) s t) (eq_trans (rel (ring K)) (fabs K (rsub (ring K) t s)) (rneg (ring K) (rsub (ring K) t s)) (rsub (ring K) s t) (fabs_of_nonpos K (rsub (ring K) t s)
+              (fle_eq K (rsub (ring K) t s) (rsub (ring K) t s) (rsub (ring K) s s) (rzero (ring K)) (refl (rsub (ring K) t s)) (group_neg_right (additive (ring K)) s) (fle_add K t s (rneg (ring K) s) q))) (group_neg_sub (additive (ring K)) t s)))
+            (((snd i) ((lineThrough K E x v) t)) (line_near K E x v s t d n (norm_plus_pos K E v))))))))))) h) ;
+
+# x + 1 (x' - x) = x'
+Schema line_end (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (x' : (el (vecs E))) : (Id (el (vecs E)) ((lineThrough K E x (nsub K E x' x)) (rone (ring K))) x') :=
+  (eq_trans (el (vecs E)) (gadd (vecs E) x (scaled E (rone (ring K)) (nsub K E x' x))) (gadd (vecs E) x (nsub K E x' x)) x'
+      (eq_map (el (vecs E)) (el (vecs E)) (u. (gadd (vecs E) x u)) (scaled E (rone (ring K)) (nsub K E x' x)) (nsub K E x' x) (one_scaled K E (nsub K E x' x)))
+      (group_add_sub (vecs E) x x')) ;
+Schema mean_value (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (complete : (SupremumLaw K)) (f : (Fun K E F)) (M : (Fun K E F)) (l : (IsLinear K E F M)) (C : (rel (ring K))) (x : (el (vecs E))) (x' : (el (vecs E)))
+    (h : (OnSegment K E (y. (RemainderNear K E F f y M C)) x (nsub K E x' x))) : (RemainderAt K E F f x M C x') :=
+  (transport (el (vecs E)) (z. (RemainderAt K E F f x M C z)) ((lineThrough K E x (nsub K E x' x)) (rone (ring K))) x' (line_end K E x x') (transport (el (vecs E)) (z. (RemainderAt K E F f z M C ((lineThrough K E x (nsub K E x' x)) (rone (ring K))))) ((lineThrough K E x (nsub K E x' x)) (rzero (ring K))) x (line_start K E x (nsub K E x' x))
+    (fle_eq K (norm F (remainder K E F f ((lineThrough K E x (nsub K E x' x)) (rzero (ring K))) M ((lineThrough K E x (nsub K E x' x)) (rone (ring K))))) (norm F (remainder K E F f ((lineThrough K E x (nsub K E x' x)) (rzero (ring K))) M ((lineThrough K E x (nsub K E x' x)) (rone (ring K))))) (rmul (ring K) (rmul (ring K) C (norm E (nsub K E x' x))) (rsub (ring K) (rone (ring K)) (rzero (ring K)))) (rmul (ring K) C (norm E (nsub K E ((lineThrough K E x (nsub K E x' x)) (rone (ring K))) ((lineThrough K E x (nsub K E x' x)) (rzero (ring K)))))) (refl (norm F (remainder K E F f ((lineThrough K E x (nsub K E x' x)) (rzero (ring K))) M ((lineThrough K E x (nsub K E x' x)) (rone (ring K))))))
+      (eq_sym (rel (ring K)) (rmul (ring K) C (norm E (nsub K E ((lineThrough K E x (nsub K E x' x)) (rone (ring K))) ((lineThrough K E x (nsub K E x' x)) (rzero (ring K)))))) (rmul (ring K) (rmul (ring K) C (norm E (nsub K E x' x))) (rsub (ring K) (rone (ring K)) (rzero (ring K)))) (line_bound_value K E C x (nsub K E x' x) (rzero (ring K)) (rone (ring K)) (rsub (ring K) (rone (ring K)) (rzero (ring K))) (fabs_of_nonneg K (rsub (ring K) (rone (ring K)) (rzero (ring K))) (fsub_nonneg K (rzero (ring K)) (rone (ring K)) (fst (fzero_lt_one K))))))
+      (interval_chain em K complete (s. t. (LineBound K E F f M C x (nsub K E x' x) s t)) (rzero (ring K)) (rone (ring K)) (fst (fzero_lt_one K)) (line_bound_transitive K E F f M l C x (nsub K E x' x))
+        (fn (s : (rel (ring K))) => (fn (a : (fle K (rzero (ring K)) s)) => (fn (b : (fle K s (rone (ring K)))) => (line_bound_near K E F f M l C x (nsub K E x' x) s (((h s) a) b))))))))) ;

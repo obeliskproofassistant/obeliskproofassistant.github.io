@@ -1,0 +1,31 @@
+# texts/differential_geometry/chart_model.obt
+# The review of the Type block Chart (chart.obt): its rules hold for records. Here the symbols of the block are defined, a chart as a
+# nested Sigma type, and its parts as projections. So the typing rules of the block are checked declarations, and its computation and
+# uniqueness rules are the schemas named ..._mk and chart_eta. No other file uses this one: both declare the same names.
+use "chart_maps.obt";
+
+# the parts of the record from one field on, the last first
+abbrevType FromInverse (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) := (Sigma (g : (ChartInverse M E U V)) * (Bijection M E U V f g)) ;
+abbrevType FromMap (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) := (Sigma (f : (ChartMap M E U V)) * (FromInverse M E U V f)) ;
+abbrevType FromCodomain (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) := (Sigma (V : (Sets (pt E))) * (FromMap M E U V)) ;
+abbrevType Chart (M : (LargeType 0)) (E : TopSpace) := (Sigma (U : (Sets M)) * (FromCodomain M E U)) ;
+
+# the projections. In the block M and E are found from the type of c; here they are arguments
+abbrevTerm domainOf (M : (LargeType 0)) (E : TopSpace) (c : (Chart M E)) : (Sets M) := (fst c) ;
+abbrevTerm codomainOf (M : (LargeType 0)) (E : TopSpace) (c : (Chart M E)) : (Sets (pt E)) := (fst (snd c)) ;
+abbrevTerm mapOf (M : (LargeType 0)) (E : TopSpace) (c : (Chart M E)) : (ChartMap M E (domainOf M E c) (codomainOf M E c)) := (fst (snd (snd c))) ;
+abbrevTerm inverseOf (M : (LargeType 0)) (E : TopSpace) (c : (Chart M E)) : (ChartInverse M E (domainOf M E c) (codomainOf M E c)) := (fst (snd (snd (snd c)))) ;
+abbrevPrf chart_bijection (M : (LargeType 0)) (E : TopSpace) (c : (Chart M E)) : (Bijection M E (domainOf M E c) (codomainOf M E c) (mapOf M E c) (inverseOf M E c)) := (snd (snd (snd (snd c)))) ;
+
+# the constructor
+abbrevTerm mkChart (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (bij : (Bijection M E U V f g)) : (Chart M E) :=
+  (pair (U. (FromCodomain M E U)) U (pair (V. (FromMap M E U V)) V (pair (f. (FromInverse M E U V f)) f (pair (g. (Bijection M E U V f g)) g bij)))) ;
+
+# the computation rules
+Schema domain_mk (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (bij : (Bijection M E U V f g)) : (Id (Sets M) (domainOf M E (mkChart M E U V f g bij)) U) := (refl U) ;
+Schema codomain_mk (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (bij : (Bijection M E U V f g)) : (Id (Sets (pt E)) (codomainOf M E (mkChart M E U V f g bij)) V) := (refl V) ;
+Schema map_mk (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (bij : (Bijection M E U V f g)) : (Id (ChartMap M E U V) (mapOf M E (mkChart M E U V f g bij)) f) := (refl f) ;
+Schema inverse_mk (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (bij : (Bijection M E U V f g)) : (Id (ChartInverse M E U V) (inverseOf M E (mkChart M E U V f g bij)) g) := (refl g) ;
+Schema bijection_mk (M : (LargeType 0)) (E : TopSpace) (U : (Sets M)) (V : (Sets (pt E))) (f : (ChartMap M E U V)) (g : (ChartInverse M E U V)) (bij : (Bijection M E U V f g)) : (Id (Bijection M E U V f g) (snd (snd (snd (snd (mkChart M E U V f g bij))))) bij) := (refl bij) ;
+# the uniqueness rule; (snd (snd (snd (snd c)))) is the proof (chart_bijection M E c): the name of a proof is not unfolded
+Schema chart_eta (M : (LargeType 0)) (E : TopSpace) (c : (Chart M E)) : (Id (Chart M E) (mkChart M E (domainOf M E c) (codomainOf M E c) (mapOf M E c) (inverseOf M E c) (snd (snd (snd (snd c))))) c) := (refl c) ;

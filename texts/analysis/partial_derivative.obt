@@ -1,0 +1,223 @@
+# texts/analysis/partial_derivative.obt
+# Partial derivatives and the Jacobian matrix of a map f : K^n -> K^m, for every ordered field K.
+#
+#   (coordinate K n i x)                 the i-th coordinate of x in K^n
+#   (axis K n i)                         the i-th unit vector e_i of K^n
+#   (PartialDerivative K n m f a i j c)  c is the derivative of t |-> f_j(a + t e_i) at t = 0
+#   (jacobianEntry K n m L j i)          the j-th coordinate of L(e_i)
+# If L is the derivative of f at a (differentiable_map.obt), then all partial derivatives exist and are the entries of L
+# (derivative_partials, partial_is_entry); L is given by its entries (derivative_from_entries); and the matrix of a composition
+# is the product of the matrices (jacobian_chain, partial_chain).
+#
+# [WHY] The coordinates are numbered from the last one: number 0 is the last coordinate, because K^(n+1) = K^n x K. For a number
+# i >= n, which names no coordinate of K^n, coordinate and axis are 0; so no theorem needs the premise i < n.
+# A map with partial derivatives need not be differentiable. If they are continuous it is: from_partials.obt.
+use "derivative_as_linear_map.obt";
+
+# ---- coordinates and unit vectors ----
+
+# [WHY] The steps of the recursions have names and are stated for every space E in place of K^n: the type checker gives up if it
+# has to unfold K^n and the recursion together.
+# numbered functions E -> K, numbered vectors of E, and the next ones, on E x K
+abbrevTerm Reader (K : OrderedField) (E : (NormedSpace K)) : (LargeType 0) := (Pi (i : Nat) -> (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+abbrevTerm Family (K : OrderedField) (E : (NormedSpace K)) : (LargeType 0) := (Pi (i : Nat) -> (el (vecs E))) ;
+abbrevTerm nextCoordinate (K : OrderedField) (E : (NormedSpace K)) (r : (Reader K E)) (i : Nat) (x : (PairOf K E (fieldNormed K))) : (rel (ring K)) := (nat_rec (j. (rel (ring K))) (snd x) (j. h. ((r j) (fst x))) i) ;
+abbrevTerm nextReader (K : OrderedField) (E : (NormedSpace K)) (r : (Reader K E)) : (Reader K (normedProduct K E (fieldNormed K))) := (fn (i : Nat) => (fn (x : (PairOf K E (fieldNormed K))) => (nextCoordinate K E r i x))) ;
+abbrevTerm nextAxis (K : OrderedField) (E : (NormedSpace K)) (u : (Family K E)) (i : Nat) : (PairOf K E (fieldNormed K)) :=
+  (nat_rec (j. (PairOf K E (fieldNormed K))) (vpair K E (fieldNormed K) (gzero (vecs E)) (rone (ring K))) (j. h. (vpair K E (fieldNormed K) (u j) (rzero (ring K)))) i) ;
+abbrevTerm nextFamily (K : OrderedField) (E : (NormedSpace K)) (u : (Family K E)) : (Family K (normedProduct K E (fieldNormed K))) := (fn (i : Nat) => (nextAxis K E u i)) ;
+
+abbrevTerm coordinates (K : OrderedField) (n : Nat) : (Reader K (normedPower K n)) :=
+  (nat_rec (k. (Reader K (normedPower K k))) (fn (i : Nat) => (fn (x : (Coordinates K 0)) => (rzero (ring K)))) (k. r. (nextReader K (normedPower K k) r)) n) ;
+abbrevTerm axes (K : OrderedField) (n : Nat) : (Family K (normedPower K n)) := (nat_rec (k. (Family K (normedPower K k))) (fn (i : Nat) => (nil False)) (k. u. (nextFamily K (normedPower K k) u)) n) ;
+abbrevTerm coordinate (K : OrderedField) (n : Nat) (i : Nat) (x : (Coordinates K n)) : (rel (ring K)) := (((coordinates K n) i) x) ;
+abbrevTerm axis (K : OrderedField) (n : Nat) (i : Nat) : (Coordinates K n) := ((axes K n) i) ;
+abbrevTerm coordinateMap (K : OrderedField) (n : Nat) (i : Nat) : (Fun K (normedPower K n) (fieldNormed K)) := (fn (x : (Coordinates K n)) => (coordinate K n i x)) ;
+
+# the i-th coordinate of e_i is 1, in K^(i + k + 1)
+abbrevTerm beyond (i : Nat) (k : Nat) : Nat := (nat_rec (j. Nat) (succ k) (j. h. (succ h)) i) ;
+abbrevFm OwnCoordinate (K : OrderedField) (n : Nat) (i : Nat) := (Id (rel (ring K)) (coordinate K n i (axis K n i)) (rone (ring K))) ;
+Schema own_coordinate_last (K : OrderedField) (k : Nat) : (OwnCoordinate K (succ k) 0) := (refl (rone (ring K))) ;
+Schema own_coordinate_next (K : OrderedField) (n : Nat) (i : Nat) (h : (OwnCoordinate K n i)) : (OwnCoordinate K (succ n) (succ i)) := h ;
+Schema axis_own_coordinate (K : OrderedField) (i : Nat) (k : Nat) : (OwnCoordinate K (beyond i k) i) :=
+  (nat_rec (j. (OwnCoordinate K (beyond j k) j)) (own_coordinate_last K k) (j. h. (own_coordinate_next K (beyond j k) j h)) i) ;
+
+Schema linear_second (K : OrderedField) (E : (NormedSpace K)) : (IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) (fn (p : (PairOf K E (fieldNormed K))) => (snd p))) :=
+  (both (Forall (p : (PairOf K E (fieldNormed K))) -> (Forall (q : (PairOf K E (fieldNormed K))) -> (Id (rel (ring K)) (radd (ring K) (snd p) (snd q)) (radd (ring K) (snd p) (snd q)))))
+    (Forall (c : (rel (ring K))) -> (Forall (p : (PairOf K E (fieldNormed K))) -> (Id (rel (ring K)) (rmul (ring K) c (snd p)) (rmul (ring K) c (snd p)))))
+    (fn (p : (PairOf K E (fieldNormed K))) => (fn (q : (PairOf K E (fieldNormed K))) => (refl (radd (ring K) (snd p) (snd q)))))
+    (fn (c : (rel (ring K))) => (fn (p : (PairOf K E (fieldNormed K))) => (refl (rmul (ring K) c (snd p)))))) ;
+Schema linear_of_first (K : OrderedField) (E : (NormedSpace K)) (L : (Fun K E (fieldNormed K))) (h : (IsLinear K E (fieldNormed K) L)) : (IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) (fn (p : (PairOf K E (fieldNormed K))) => (L (fst p)))) :=
+  (both (Forall (p : (PairOf K E (fieldNormed K))) -> (Forall (q : (PairOf K E (fieldNormed K))) -> (Id (rel (ring K)) (L (gadd (vecs E) (fst p) (fst q))) (radd (ring K) (L (fst p)) (L (fst q))))))
+    (Forall (c : (rel (ring K))) -> (Forall (p : (PairOf K E (fieldNormed K))) -> (Id (rel (ring K)) (L (scaled E c (fst p))) (rmul (ring K) c (L (fst p))))))
+    (fn (p : (PairOf K E (fieldNormed K))) => (fn (q : (PairOf K E (fieldNormed K))) => (((fst h) (fst p)) (fst q))))
+    (fn (c : (rel (ring K))) => (fn (p : (PairOf K E (fieldNormed K))) => (((snd h) c) (fst p))))) ;
+
+abbrevFm CoordinateLinear (K : OrderedField) (n : Nat) (i : Nat) := (IsLinear K (normedPower K n) (fieldNormed K) (coordinateMap K n i)) ;
+abbrevFm CoordinatesLinear (K : OrderedField) (n : Nat) := (Forall (i : Nat) -> (CoordinateLinear K n i)) ;
+Schema coordinates_linear_zero (K : OrderedField) : (CoordinatesLinear K 0) := (fn (i : Nat) => (zero_linear K (normedPower K 0) (fieldNormed K))) ;
+Schema coordinate_linear_last (K : OrderedField) (k : Nat) : (CoordinateLinear K (succ k) 0) := (linear_second K (normedPower K k)) ;
+Schema coordinate_linear_next (K : OrderedField) (k : Nat) (i : Nat) (h : (CoordinateLinear K k i)) : (CoordinateLinear K (succ k) (succ i)) := (linear_of_first K (normedPower K k) ((coordinates K k) i) h) ;
+Schema coordinates_linear_next (K : OrderedField) (k : Nat) (r : (CoordinatesLinear K k)) : (CoordinatesLinear K (succ k)) :=
+  (fn (i : Nat) => (nat_rec (j. (CoordinateLinear K (succ k) j)) (coordinate_linear_last K k) (j. h. (coordinate_linear_next K k j (r j))) i)) ;
+Schema coordinate_linear (K : OrderedField) (n : Nat) (i : Nat) : (IsLinear K (normedPower K n) (fieldNormed K) (coordinateMap K n i)) :=
+  ((nat_rec (k. (CoordinatesLinear K k)) (coordinates_linear_zero K) (k. r. (coordinates_linear_next K k r)) n) i) ;
+
+# ---- a linear map on K^n is given by its values at the unit vectors ----
+
+# c(n-1) + ... + c(1) + c(0)
+abbrevTerm sumOver (G : AbelianGroup) (n : Nat) (c : (Pi (i : Nat) -> (el G))) : (el G) :=
+  ((nat_rec (k. (Pi (c : (Pi (i : Nat) -> (el G))) -> (el G))) (fn (c : (Pi (i : Nat) -> (el G))) => (gzero G))
+    (k. r. (fn (c : (Pi (i : Nat) -> (el G))) => (gadd G (r (fn (i : Nat) => (c (succ i)))) (c 0)))) n) c) ;
+
+# L(t) = t L(1)
+Schema linear_at_one (K : OrderedField) (G : (NormedSpace K)) (L : (Fun K (fieldNormed K) G)) (h : (IsLinear K (fieldNormed K) G L)) (t : (rel (ring K))) : (Id (el (vecs G)) (L t) (scaled G t (L (rone (ring K))))) :=
+  (eq_trans (el (vecs G)) (L t) (L (rmul (ring K) t (rone (ring K)))) (scaled G t (L (rone (ring K))))
+    (eq_map (rel (ring K)) (el (vecs G)) (z. (L z)) t (rmul (ring K) t (rone (ring K))) (eq_sym (rel (ring K)) (rmul (ring K) t (rone (ring K))) t (ring_one_right (ring K) t))) (((snd h) t) (rone (ring K)))) ;
+
+# the sum of the x_i L(e_i); r gives the coordinates and u the unit vectors
+abbrevTerm expansionBy (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (n : Nat) (r : (Reader K E)) (u : (Family K E)) (L : (Fun K E G)) (x : (el (vecs E))) : (el (vecs G)) :=
+  (sumOver (vecs G) n (fn (i : Nat) => (scaled G ((r i) x) (L (u i))))) ;
+abbrevTerm expansion (K : OrderedField) (n : Nat) (G : (NormedSpace K)) (L : (Fun K (normedPower K n) G)) (x : (Coordinates K n)) : (el (vecs G)) := (expansionBy K (normedPower K n) G n (coordinates K n) (axes K n) L x) ;
+abbrevFm ExpandsBy (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (n : Nat) (r : (Reader K E)) (u : (Family K E)) :=
+  (Forall (L : (Fun K E G)) -> (Forall (h : (IsLinear K E G L)) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs G)) (L x) (expansionBy K E G n r u L x))))) ;
+abbrevFm Expands (K : OrderedField) (G : (NormedSpace K)) (n : Nat) := (ExpandsBy K (normedPower K n) G n (coordinates K n) (axes K n)) ;
+
+Schema expands_zero (K : OrderedField) (G : (NormedSpace K)) : (Expands K G 0) :=
+  (fn (L : (Fun K (normedPower K 0) G)) => (fn (h : (IsLinear K (normedPower K 0) G L)) => (fn (x : (Coordinates K 0)) =>
+    (eq_trans (el (vecs G)) (L x) (L (nil False)) (gzero (vecs G)) (eq_map OnePoint (el (vecs G)) (z. (L z)) x (nil False) (one_point_eq x (nil False))) (linear_zero K (normedPower K 0) G L h))))) ;
+abbrevTerm onFirst (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (L : (PairFun K E (fieldNormed K) G)) : (Fun K E G) := (fn (y : (el (vecs E))) => (L (vpair K E (fieldNormed K) y (rzero (ring K))))) ;
+abbrevTerm onLast (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (L : (PairFun K E (fieldNormed K) G)) : (Fun K (fieldNormed K) G) := (fn (t : (rel (ring K))) => (L (vpair K E (fieldNormed K) (gzero (vecs E)) t))) ;
+Schema expansion_step (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (n : Nat) (r : (Reader K E)) (u : (Family K E)) (L : (PairFun K E (fieldNormed K) G)) (h : (PairLinear K E (fieldNormed K) G L)) (x : (PairOf K E (fieldNormed K)))
+    (i : (Id (el (vecs G)) ((onFirst K E G L) (fst x)) (expansionBy K E G n r u (onFirst K E G L) (fst x))))
+    : (Id (el (vecs G)) (L x) (gadd (vecs G) (expansionBy K E G n r u (onFirst K E G L) (fst x)) (scaled G (snd x) ((onLast K E G L) (rone (ring K)))))) :=
+  (eq_trans (el (vecs G)) (L x) (gadd (vecs G) ((onFirst K E G L) (fst x)) ((onLast K E G L) (snd x))) (gadd (vecs G) (expansionBy K E G n r u (onFirst K E G L) (fst x)) (scaled G (snd x) ((onLast K E G L) (rone (ring K)))))
+    (linear_split K E (fieldNormed K) G L h x)
+    (group_add_eq (vecs G) ((onFirst K E G L) (fst x)) (expansionBy K E G n r u (onFirst K E G L) (fst x)) ((onLast K E G L) (snd x)) (scaled G (snd x) ((onLast K E G L) (rone (ring K))))
+      i (linear_at_one K G (onLast K E G L) (linear_on_second K E (fieldNormed K) G L h) (snd x)))) ;
+# the sum over E x K, with its last term split off
+Schema expansion_next (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (n : Nat) (r : (Reader K E)) (u : (Family K E)) (L : (Fun K (normedProduct K E (fieldNormed K)) G)) (x : (PairOf K E (fieldNormed K)))
+    (h : (Id (el (vecs G)) (L x) (gadd (vecs G) (expansionBy K E G n r u (onFirst K E G L) (fst x)) (scaled G (snd x) ((onLast K E G L) (rone (ring K)))))))
+    : (Id (el (vecs G)) (L x) (expansionBy K (normedProduct K E (fieldNormed K)) G (succ n) (nextReader K E r) (nextFamily K E u) L x)) := h ;
+Schema expands_product (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (n : Nat) (r : (Reader K E)) (u : (Family K E)) (i : (ExpandsBy K E G n r u)) : (ExpandsBy K (normedProduct K E (fieldNormed K)) G (succ n) (nextReader K E r) (nextFamily K E u)) :=
+  (fn (L : (Fun K (normedProduct K E (fieldNormed K)) G)) => (fn (h : (IsLinear K (normedProduct K E (fieldNormed K)) G L)) => (fn (x : (PairOf K E (fieldNormed K))) =>
+    (expansion_next K E G n r u L x (expansion_step K E G n r u L (linear_on_pairs K E (fieldNormed K) G L h) x
+      (((i (onFirst K E G L)) (linear_on_first K E (fieldNormed K) G L (linear_on_pairs K E (fieldNormed K) G L h))) (fst x))))))) ;
+Schema expands_next (K : OrderedField) (G : (NormedSpace K)) (k : Nat) (i : (Expands K G k)) : (Expands K G (succ k)) := (expands_product K (normedPower K k) G k (coordinates K k) (axes K k) i) ;
+
+# L(x) is the sum of the x_i L(e_i)
+Schema linear_expansion (K : OrderedField) (n : Nat) (G : (NormedSpace K)) (L : (Fun K (normedPower K n) G)) (h : (IsLinear K (normedPower K n) G L)) (x : (Coordinates K n)) : (Id (el (vecs G)) (L x) (expansion K n G L x)) :=
+  ((((nat_rec (k. (Expands K G k)) (expands_zero K G) (k. r. (expands_next K G k r)) n) L) h) x) ;
+
+# ---- the derivative along a line ----
+
+# t |-> t v   and   t |-> a + t v
+abbrevTerm multiples (K : OrderedField) (E : (NormedSpace K)) (v : (el (vecs E))) : (Fun K (fieldNormed K) E) := (fn (t : (rel (ring K))) => (scaled E t v)) ;
+abbrevTerm lineThrough (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (v : (el (vecs E))) : (Fun K (fieldNormed K) E) := (fn (t : (rel (ring K))) => (gadd (vecs E) a (scaled E t v))) ;
+
+Schema multiples_linear (K : OrderedField) (E : (NormedSpace K)) (v : (el (vecs E))) : (IsLinear K (fieldNormed K) E (multiples K E v)) :=
+  (both (Forall (s : (rel (ring K))) -> (Forall (t : (rel (ring K))) -> (Id (el (vecs E)) (scaled E (radd (ring K) s t) v) (gadd (vecs E) (scaled E s v) (scaled E t v)))))
+    (Forall (c : (rel (ring K))) -> (Forall (t : (rel (ring K))) -> (Id (el (vecs E)) (scaled E (rmul (ring K) c t) v) (scaled E c (scaled E t v)))))
+    (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (add_scaled K E s t v))) (fn (c : (rel (ring K))) => (fn (t : (rel (ring K))) => (mul_scaled K E c t v)))) ;
+
+# (a + t v) - (a + s v) = (t - s) v
+Schema line_difference (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (v : (el (vecs E))) (s : (rel (ring K))) (t : (rel (ring K)))
+    : (Id (el (vecs E)) (nsub K E ((lineThrough K E a v) t) ((lineThrough K E a v) s)) (scaled E (rsub (ring K) t s) v)) :=
+  (eq_trans (el (vecs E)) (nsub K E ((lineThrough K E a v) t) ((lineThrough K E a v) s)) (gadd (vecs E) (nsub K E a a) (nsub K E (scaled E t v) (scaled E s v))) (scaled E (rsub (ring K) t s) v)
+    (group_sum_sub (vecs E) a (scaled E t v) a (scaled E s v))
+    (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E a a) (nsub K E (scaled E t v) (scaled E s v))) (gadd (vecs E) (gzero (vecs E)) (scaled E (rsub (ring K) t s) v)) (scaled E (rsub (ring K) t s) v)
+      (group_add_eq (vecs E) (nsub K E a a) (gzero (vecs E)) (nsub K E (scaled E t v) (scaled E s v)) (scaled E (rsub (ring K) t s) v) (group_neg_right (vecs E) a)
+        (eq_sym (el (vecs E)) (scaled E (rsub (ring K) t s) v) (nsub K E (scaled E t v) (scaled E s v)) (linear_sub K (fieldNormed K) E (multiples K E v) (multiples_linear K E v) t s)))
+      (gzero_left (vecs E) (scaled E (rsub (ring K) t s) v)))) ;
+
+Schema line_derivative (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (v : (el (vecs E))) (s : (rel (ring K))) : (IsDerivative K (fieldNormed K) E (lineThrough K E a v) s (multiples K E v)) :=
+  (both (IsLinear K (fieldNormed K) E (multiples K E v)) (SmallRemainder K (fieldNormed K) E (lineThrough K E a v) s (multiples K E v)) (multiples_linear K E v)
+    (small_of_zero K (fieldNormed K) E (lineThrough K E a v) s (multiples K E v) (t.
+      (eq_trans (el (vecs E)) (nsub K E (nsub K E ((lineThrough K E a v) t) ((lineThrough K E a v) s)) (scaled E (rsub (ring K) t s) v)) (nsub K E (scaled E (rsub (ring K) t s) v) (scaled E (rsub (ring K) t s) v)) (gzero (vecs E))
+        (eq_map (el (vecs E)) (el (vecs E)) (z. (nsub K E z (scaled E (rsub (ring K) t s) v))) (nsub K E ((lineThrough K E a v) t) ((lineThrough K E a v) s)) (scaled E (rsub (ring K) t s) v) (line_difference K E a v s t))
+        (group_neg_right (vecs E) (scaled E (rsub (ring K) t s) v)))))) ;
+
+# a + 0 v = a
+Schema line_start (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (v : (el (vecs E))) : (Id (el (vecs E)) ((lineThrough K E a v) (rzero (ring K))) a) :=
+  (eq_trans (el (vecs E)) (gadd (vecs E) a (scaled E (rzero (ring K)) v)) (gadd (vecs E) a (gzero (vecs E))) a
+    (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) a z)) (scaled E (rzero (ring K)) v) (gzero (vecs E)) (zero_scaled K E v)) (group_zero_right (vecs E) a)) ;
+
+# The remainder is small for M if it is small for L and L(x) = M(x) for all x.
+Schema small_remainder_same (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (f : (Fun K E G)) (a : (el (vecs E))) (L : (Fun K E G)) (M : (Fun K E G)) (same(x : (el (vecs E))) : (Id (el (vecs G)) (L x) (M x)))
+    (h : (SmallRemainder K E G f a L)) : (SmallRemainder K E G f a M) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. j.
+    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RemainderWithin K E G f a M e d))) d (both (flt K (rzero (ring K)) d) (RemainderWithin K E G f a M e d) (fst j)
+      (fn (y : (el (vecs E))) => (fn (l : (flt K (norm E (nsub K E y a)) d)) =>
+        (transport (el (vecs G)) (z. (fle K (norm G (nsub K G (nsub K G (f y) (f a)) z)) (rmul (ring K) e (norm E (nsub K E y a))))) (L (nsub K E y a)) (M (nsub K E y a)) (same (nsub K E y a))
+          (((snd j) y) l)))))))
+    ((h e) p)))) ;
+
+# If L is the derivative of g : E -> K at a, then t |-> g(a + t v) has the derivative L(v) at 0.
+Schema derivative_along (K : OrderedField) (E : (NormedSpace K)) (g : (Fun K E (fieldNormed K))) (a : (el (vecs E))) (L : (Fun K E (fieldNormed K))) (h : (IsDerivative K E (fieldNormed K) g a L)) (b : (Bounded K E (fieldNormed K) L)) (v : (el (vecs E)))
+    : (HasDerivative K (mapAfter K (fieldNormed K) E (fieldNormed K) g (lineThrough K E a v)) (rzero (ring K)) (L v)) :=
+  (field_derivative_from_map K (mapAfter K (fieldNormed K) E (fieldNormed K) g (lineThrough K E a v)) (rzero (ring K)) (L v)
+    (both (IsLinear K (fieldNormed K) (fieldNormed K) (multipleOf K (L v))) (SmallRemainder K (fieldNormed K) (fieldNormed K) (mapAfter K (fieldNormed K) E (fieldNormed K) g (lineThrough K E a v)) (rzero (ring K)) (multipleOf K (L v))) (multiple_linear K (L v))
+      (small_remainder_same K (fieldNormed K) (fieldNormed K) (mapAfter K (fieldNormed K) E (fieldNormed K) g (lineThrough K E a v)) (rzero (ring K)) (mapAfter K (fieldNormed K) E (fieldNormed K) L (multiples K E v)) (multipleOf K (L v)) (t. (((snd (fst h)) t) v))
+        (snd (map_derivative_chain K (fieldNormed K) E (fieldNormed K) g (lineThrough K E a v) (rzero (ring K)) L (multiples K E v)
+          (transport (el (vecs E)) (z. (IsDerivative K E (fieldNormed K) g z L)) a ((lineThrough K E a v) (rzero (ring K))) (eq_sym (el (vecs E)) ((lineThrough K E a v) (rzero (ring K))) a (line_start K E a v)) h)
+          (line_derivative K E a v (rzero (ring K))) b (bounded_on_field K E (multiples K E v) (multiples_linear K E v))))))) ;
+
+# ---- partial derivatives ----
+
+# x |-> f_j(x)
+abbrevTerm component (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (j : Nat) : (Fun K (normedPower K n) (fieldNormed K)) := (mapAfter K (normedPower K n) (normedPower K m) (fieldNormed K) (coordinateMap K m j) f) ;
+# t |-> f_j(a + t e_i)
+abbrevTerm alongAxis (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (i : Nat) (j : Nat) : (FieldMap K) :=
+  (mapAfter K (fieldNormed K) (normedPower K n) (fieldNormed K) (component K n m f j) (lineThrough K (normedPower K n) a (axis K n i))) ;
+abbrevFm PartialDerivative (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (i : Nat) (j : Nat) (c : (rel (ring K))) :=
+  (HasDerivative K (alongAxis K n m f a i j) (rzero (ring K)) c) ;
+# row j, column i of the matrix of L
+abbrevTerm jacobianEntry (K : OrderedField) (n : Nat) (m : Nat) (L : (CoordinateMap K n m)) (j : Nat) (i : Nat) : (rel (ring K)) := (coordinate K m j (L (axis K n i))) ;
+
+Schema component_derivative (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (L : (CoordinateMap K n m)) (h : (CoordinateDerivative K n m f a L)) (j : Nat)
+    : (IsDerivative K (normedPower K n) (fieldNormed K) (component K n m f j) a (component K n m L j)) :=
+  (map_derivative_chain K (normedPower K n) (normedPower K m) (fieldNormed K) (coordinateMap K m j) f a (coordinateMap K m j) L
+    (map_derivative_linear K (normedPower K m) (fieldNormed K) (coordinateMap K m j) (coordinate_linear K m j) (f a)) h
+    (((linear_bounded K m (fieldNormed K)) (coordinateMap K m j)) (coordinate_linear K m j)) (((linear_bounded K n (normedPower K m)) L) (fst h))) ;
+
+# A differentiable map has all partial derivatives: they are the entries of the matrix of its derivative.
+Schema derivative_partials (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (L : (CoordinateMap K n m)) (h : (CoordinateDerivative K n m f a L)) (i : Nat) (j : Nat)
+    : (PartialDerivative K n m f a i j (jacobianEntry K n m L j i)) :=
+  (derivative_along K (normedPower K n) (component K n m f j) a (component K n m L j) (component_derivative K n m f a L h j)
+    (((linear_bounded K n (fieldNormed K)) (component K n m L j)) (fst (component_derivative K n m f a L h j))) (axis K n i)) ;
+
+Schema partial_unique (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (i : Nat) (j : Nat) (c : (rel (ring K))) (d : (rel (ring K)))
+    (h : (PartialDerivative K n m f a i j c)) (k : (PartialDerivative K n m f a i j d)) : (Id (rel (ring K)) c d) :=
+  (derivative_unique K (alongAxis K n m f a i j) (rzero (ring K)) c d h k) ;
+
+Schema partial_is_entry (K : OrderedField) (n : Nat) (m : Nat) (f : (CoordinateMap K n m)) (a : (Coordinates K n)) (L : (CoordinateMap K n m)) (h : (CoordinateDerivative K n m f a L)) (i : Nat) (j : Nat) (c : (rel (ring K)))
+    (k : (PartialDerivative K n m f a i j c)) : (Id (rel (ring K)) c (jacobianEntry K n m L j i)) :=
+  (partial_unique K n m f a i j c (jacobianEntry K n m L j i) k (derivative_partials K n m f a L h i j)) ;
+
+# ---- the Jacobian matrix ----
+
+# the sum over i < n of x_i (entry j i)
+abbrevTerm rowTimes (K : OrderedField) (n : Nat) (m : Nat) (L : (CoordinateMap K n m)) (j : Nat) (x : (Coordinates K n)) : (rel (ring K)) :=
+  (sumOver (additive (ring K)) n (fn (i : Nat) => (rmul (ring K) (coordinate K n i x) (jacobianEntry K n m L j i)))) ;
+
+# L(x)_j is the sum of the x_i (entry j i): the matrix determines L.
+Schema derivative_from_entries (K : OrderedField) (n : Nat) (m : Nat) (L : (CoordinateMap K n m)) (h : (IsLinear K (normedPower K n) (normedPower K m) L)) (j : Nat) (x : (Coordinates K n))
+    : (Id (rel (ring K)) (coordinate K m j (L x)) (rowTimes K n m L j x)) :=
+  (linear_expansion K n (fieldNormed K) (component K n m L j) (linear_compose K (normedPower K n) (normedPower K m) (fieldNormed K) (coordinateMap K m j) L (coordinate_linear K m j) h) x) ;
+
+# the sum over j < m of (entry j i of L) (entry k j of M)
+abbrevTerm productEntry (K : OrderedField) (n : Nat) (m : Nat) (p : Nat) (M : (CoordinateMap K m p)) (L : (CoordinateMap K n m)) (k : Nat) (i : Nat) : (rel (ring K)) :=
+  (sumOver (additive (ring K)) m (fn (j : Nat) => (rmul (ring K) (jacobianEntry K n m L j i) (jacobianEntry K m p M k j)))) ;
+
+# The matrix of M o L is the product of the matrices of M and L.
+Schema jacobian_chain (K : OrderedField) (n : Nat) (m : Nat) (p : Nat) (M : (CoordinateMap K m p)) (L : (CoordinateMap K n m)) (h : (IsLinear K (normedPower K m) (normedPower K p) M)) (k : Nat) (i : Nat)
+    : (Id (rel (ring K)) (jacobianEntry K n p (coordinateAfter K n m p M L) k i) (productEntry K n m p M L k i)) :=
+  (derivative_from_entries K m p M h k (L (axis K n i))) ;
+
+# The chain rule for partial derivatives: d(g o f)_k / dx_i is the sum over j of (df_j / dx_i) (dg_k / dy_j).
+Schema partial_chain (K : OrderedField) (n : Nat) (m : Nat) (p : Nat) (g : (CoordinateMap K m p)) (f : (CoordinateMap K n m)) (a : (Coordinates K n))
+    (M : (CoordinateMap K m p)) (L : (CoordinateMap K n m)) (h : (CoordinateDerivative K m p g (f a) M)) (l : (CoordinateDerivative K n m f a L)) (i : Nat) (k : Nat)
+    : (PartialDerivative K n p (coordinateAfter K n m p g f) a i k (productEntry K n m p M L k i)) :=
+  (transport (rel (ring K)) (z. (PartialDerivative K n p (coordinateAfter K n m p g f) a i k z)) (jacobianEntry K n p (coordinateAfter K n m p M L) k i) (productEntry K n m p M L k i)
+    (jacobian_chain K n m p M L (fst h) k i)
+    (derivative_partials K n p (coordinateAfter K n m p g f) a (coordinateAfter K n m p M L) (coordinate_derivative_chain K n m p g f a M L h l) i k)) ;

@@ -1,0 +1,91 @@
+# texts/analysis/normed_limits.obt
+# Sequences in a normed space E over an ordered field K: limits, Cauchy sequences, complete spaces (Banach spaces).
+# A limit is unique; the limit of a sum is the sum of the limits; the limit of c u(n) is c times the limit.
+#
+# [WHY] "From some number on, P(n)" is (Eventually (n. P n)): there is an N with P(N + k) for all k. So two such statements hold together from
+# some number on (eventually_both), and proofs do not speak of the numbers.
+use "../functional_analysis/bounded_continuous.obt";
+use "../common/nat_addition.obt";
+
+# ---- from some number on ----
+
+abbrevFm Eventually (P(n : Nat) : prop) := (Exists (N : Nat) * (Forall (k : Nat) -> (P (nadd N k)))) ;
+Schema eventually_map (P(n : Nat) : prop) (Q(n : Nat) : prop) (f(n : Nat) (p : (P n)) : (Q n)) (h : (Eventually (n. (P n)))) : (Eventually (n. (Q n))) :=
+  (exists_elim (N. i. (exists_intro (N. (Forall (k : Nat) -> (Q (nadd N k)))) N (fn (k : Nat) => (f (nadd N k) (i k))))) h) ;
+Schema eventually_both (P(n : Nat) : prop) (Q(n : Nat) : prop) (h : (Eventually (n. (P n)))) (k : (Eventually (n. (Q n)))) : (Eventually (n. (Both (P n) (Q n)))) :=
+  (exists_elim (N. i. (exists_elim (M. j. (exists_intro (N. (Forall (k : Nat) -> (Both (P (nadd N k)) (Q (nadd N k))))) (nadd N M) (fn (k : Nat) => (both (P (nadd (nadd N M) k)) (Q (nadd (nadd N M) k))
+    (transport Nat (n. (P n)) (nadd N (nadd M k)) (nadd (nadd N M) k) (eq_sym Nat (nadd (nadd N M) k) (nadd N (nadd M k)) (nadd_assoc N M k)) (i (nadd M k)))
+    (transport Nat (n. (Q n)) (nadd M (nadd N k)) (nadd (nadd N M) k) (eq_trans Nat (nadd M (nadd N k)) (nadd N (nadd M k)) (nadd (nadd N M) k) (nadd_exchange M N k) (eq_sym Nat (nadd (nadd N M) k) (nadd N (nadd M k)) (nadd_assoc N M k))) (j (nadd N k))))))) k)) h) ;
+# a statement that does not depend on n and holds from some n on is true
+Schema eventually_true (P : prop) (h : (Eventually (n. P))) : P := (exists_elim (N. i. (i 0)) h) ;
+
+# ---- distances ----
+
+# |x - y| <= e
+abbrevFm IsNear (K : OrderedField) (E : (NormedSpace K)) (e : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) := (fle K (norm E (nsub K E x y)) e) ;
+Schema near_flip (K : OrderedField) (E : (NormedSpace K)) (e : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) (h : (IsNear K E e x y)) : (IsNear K E e y x) :=
+  (fle_eq K (norm E (nsub K E x y)) (norm E (nsub K E y x)) e e
+    (eq_trans (rel (ring K)) (norm E (nsub K E x y)) (norm E (gneg (vecs E) (nsub K E x y))) (norm E (nsub K E y x)) (eq_sym (rel (ring K)) (norm E (gneg (vecs E) (nsub K E x y))) (norm E (nsub K E x y)) (norm_neg K E (nsub K E x y)))
+      (norm_eq K E (gneg (vecs E) (nsub K E x y)) (nsub K E y x) (group_neg_sub (vecs E) x y))) (refl e) h) ;
+Schema near_trans (K : OrderedField) (E : (NormedSpace K)) (d : (rel (ring K))) (e : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) (z : (el (vecs E))) (h : (IsNear K E d x y)) (k : (IsNear K E e y z)) : (IsNear K E (radd (ring K) d e) x z) :=
+  (fle_trans K (norm E (nsub K E x z)) (radd (ring K) (norm E (nsub K E x y)) (norm E (nsub K E y z))) (radd (ring K) d e)
+    (fle_eq K (norm E (gadd (vecs E) (nsub K E x y) (nsub K E y z))) (norm E (nsub K E x z)) (radd (ring K) (norm E (nsub K E x y)) (norm E (nsub K E y z))) (radd (ring K) (norm E (nsub K E x y)) (norm E (nsub K E y z)))
+      (norm_eq K E (gadd (vecs E) (nsub K E x y) (nsub K E y z)) (nsub K E x z) (group_sub_split (vecs E) x y z)) (refl (radd (ring K) (norm E (nsub K E x y)) (norm E (nsub K E y z)))) (norm_triangle K E (nsub K E x y) (nsub K E y z)))
+    (fle_add_both K (norm E (nsub K E x y)) d (norm E (nsub K E y z)) e h k)) ;
+Schema near_sum (K : OrderedField) (E : (NormedSpace K)) (d : (rel (ring K))) (e : (rel (ring K))) (x : (el (vecs E))) (x' : (el (vecs E))) (y : (el (vecs E))) (y' : (el (vecs E))) (h : (IsNear K E d x x')) (k : (IsNear K E e y y')) : (IsNear K E (radd (ring K) d e) (gadd (vecs E) x y) (gadd (vecs E) x' y')) :=
+  (fle_trans K (norm E (nsub K E (gadd (vecs E) x y) (gadd (vecs E) x' y'))) (radd (ring K) (norm E (nsub K E x x')) (norm E (nsub K E y y'))) (radd (ring K) d e)
+    (fle_eq K (norm E (gadd (vecs E) (nsub K E x x') (nsub K E y y'))) (norm E (nsub K E (gadd (vecs E) x y) (gadd (vecs E) x' y'))) (radd (ring K) (norm E (nsub K E x x')) (norm E (nsub K E y y'))) (radd (ring K) (norm E (nsub K E x x')) (norm E (nsub K E y y')))
+      (norm_eq K E (gadd (vecs E) (nsub K E x x') (nsub K E y y')) (nsub K E (gadd (vecs E) x y) (gadd (vecs E) x' y')) (eq_sym (el (vecs E)) (nsub K E (gadd (vecs E) x y) (gadd (vecs E) x' y')) (gadd (vecs E) (nsub K E x x') (nsub K E y y')) (group_sum_sub (vecs E) x y x' y')))
+      (refl (radd (ring K) (norm E (nsub K E x x')) (norm E (nsub K E y y')))) (norm_triangle K E (nsub K E x x') (nsub K E y y')))
+    (fle_add_both K (norm E (nsub K E x x')) d (norm E (nsub K E y y')) e h k)) ;
+# |c x - c y| = |c| |x - y|
+Schema near_scaled (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (e : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) (h : (IsNear K E e x y)) : (IsNear K E (rmul (ring K) (fabs K c) e) (scaled E c x) (scaled E c y)) :=
+  (fle_eq K (rmul (ring K) (fabs K c) (norm E (nsub K E x y))) (norm E (nsub K E (scaled E c x) (scaled E c y))) (rmul (ring K) (fabs K c) e) (rmul (ring K) (fabs K c) e)
+    (eq_trans (rel (ring K)) (rmul (ring K) (fabs K c) (norm E (nsub K E x y))) (norm E (scaled E c (nsub K E x y))) (norm E (nsub K E (scaled E c x) (scaled E c y))) (eq_sym (rel (ring K)) (norm E (scaled E c (nsub K E x y))) (rmul (ring K) (fabs K c) (norm E (nsub K E x y))) (norm_scaled K E c (nsub K E x y)))
+      (norm_eq K E (scaled E c (nsub K E x y)) (nsub K E (scaled E c x) (scaled E c y)) (group_hom_sub (vecs E) (vecs E) (z. (scaled E c z)) (z. w. (scaled_add K E c z w)) x y)))
+    (refl (rmul (ring K) (fabs K c) e)) (fmul_le K (norm E (nsub K E x y)) e (fabs K c) (fabs_nonneg K c) h)) ;
+# x = y if |x - y| <= e for all e > 0
+Schema near_equal (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (h : (Forall (e : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) e)) -> (IsNear K E e x y)))) : (Id (el (vecs E)) x y) :=
+  (group_sub_zero (vecs E) x y (norm_definite K E (nsub K E x y) (fle_zero K (norm E (nsub K E x y)) (norm_nonneg K E (nsub K E x y)) (below_positive_numbers K (norm E (nsub K E x y)) h)))) ;
+# a <= b + d for all d > 0 gives a <= b
+Schema fle_with_room (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (h : (Forall (d : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) d)) -> (fle K a (radd (ring K) b d))))) : (fle K a b) :=
+  (fle_of_sub K a b (fle_eq K (rzero (ring K)) (rzero (ring K)) (rneg (ring K) (rsub (ring K) a b)) (rsub (ring K) b a) (refl (rzero (ring K))) (group_neg_sub (additive (ring K)) a b)
+    (fneg_nonneg K (rsub (ring K) a b) (below_positive_numbers K (rsub (ring K) a b) (fn (d : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) d)) => (fsub_le_of_le_add K a b d ((h d) p)))))))) ;
+
+# ---- limits ----
+
+abbrevTerm NormSequence (K : OrderedField) (E : (NormedSpace K)) : (LargeType 0) := (Pi (n : Nat) -> (el (vecs E))) ;
+abbrevFm HasLimit (K : OrderedField) (E : (NormedSpace K)) (u : (NormSequence K E)) (x : (el (vecs E))) := (Forall (e : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) e)) -> (Eventually (n. (IsNear K E e (u n) x))))) ;
+
+Schema limit_is_unique (K : OrderedField) (E : (NormedSpace K)) (u : (NormSequence K E)) (x : (el (vecs E))) (y : (el (vecs E))) (h : (HasLimit K E u x)) (k : (HasLimit K E u y)) : (Id (el (vecs E)) x y) :=
+  (near_equal K E x y (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (eventually_true (IsNear K E e x y)
+    (eventually_map (n. (Both (IsNear K E (rmul (ring K) (fhalf K) e) (u n) x) (IsNear K E (rmul (ring K) (fhalf K) e) (u n) y))) (n. (IsNear K E e x y))
+      (n. b. (fle_eq K (norm E (nsub K E x y)) (norm E (nsub K E x y)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (refl (norm E (nsub K E x y))) (fhalf_sum K e)
+        (near_trans K E (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) x (u n) y (near_flip K E (rmul (ring K) (fhalf K) e) (u n) x (fst b)) (snd b))))
+      (eventually_both (n. (IsNear K E (rmul (ring K) (fhalf K) e) (u n) x)) (n. (IsNear K E (rmul (ring K) (fhalf K) e) (u n) y)) ((h (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)) ((k (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)))))))) ;
+
+Schema limit_of_sum (K : OrderedField) (E : (NormedSpace K)) (u : (NormSequence K E)) (v : (NormSequence K E)) (x : (el (vecs E))) (y : (el (vecs E))) (h : (HasLimit K E u x)) (k : (HasLimit K E v y)) : (HasLimit K E (fn (n : Nat) => (gadd (vecs E) (u n) (v n))) (gadd (vecs E) x y)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) =>
+    (eventually_map (n. (Both (IsNear K E (rmul (ring K) (fhalf K) e) (u n) x) (IsNear K E (rmul (ring K) (fhalf K) e) (v n) y))) (n. (IsNear K E e (gadd (vecs E) (u n) (v n)) (gadd (vecs E) x y)))
+      (n. b. (fle_eq K (norm E (nsub K E (gadd (vecs E) (u n) (v n)) (gadd (vecs E) x y))) (norm E (nsub K E (gadd (vecs E) (u n) (v n)) (gadd (vecs E) x y))) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e
+        (refl (norm E (nsub K E (gadd (vecs E) (u n) (v n)) (gadd (vecs E) x y)))) (fhalf_sum K e) (near_sum K E (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (u n) x (v n) y (fst b) (snd b))))
+      (eventually_both (n. (IsNear K E (rmul (ring K) (fhalf K) e) (u n) x)) (n. (IsNear K E (rmul (ring K) (fhalf K) e) (v n) y)) ((h (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)) ((k (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)))))) ;
+
+# d = e/(|c| + 1) gives |c| d <= e
+abbrevTerm shareOf (K : OrderedField) (a : (rel (ring K))) (e : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (finv K (radd (ring K) a (rone (ring K)))) e) ;
+Schema share_pos (K : OrderedField) (a : (rel (ring K))) (e : (rel (ring K))) (h : (fle K (rzero (ring K)) a)) (p : (flt K (rzero (ring K)) e)) : (flt K (rzero (ring K)) (shareOf K a e)) := (fquotient_pos K (radd (ring K) a (rone (ring K))) e (fsuccessor_pos K a h) p) ;
+Schema share_times (K : OrderedField) (a : (rel (ring K))) (e : (rel (ring K))) (h : (fle K (rzero (ring K)) a)) (p : (flt K (rzero (ring K)) e)) : (fle K (rmul (ring K) (shareOf K a e) a) e) :=
+  (fst (fquotient_small K (radd (ring K) a (rone (ring K))) e a (fsuccessor_pos K a h) p (fabove K a (rone (ring K)) (fzero_lt_one K)))) ;
+
+Schema limit_of_scaled (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (u : (NormSequence K E)) (x : (el (vecs E))) (h : (HasLimit K E u x)) : (HasLimit K E (fn (n : Nat) => (scaled E c (u n))) (scaled E c x)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) =>
+    (eventually_map (n. (IsNear K E (shareOf K (fabs K c) e) (u n) x)) (n. (IsNear K E e (scaled E c (u n)) (scaled E c x)))
+      (n. b. (fle_trans K (norm E (nsub K E (scaled E c (u n)) (scaled E c x))) (rmul (ring K) (fabs K c) (shareOf K (fabs K c) e)) e (near_scaled K E c (shareOf K (fabs K c) e) (u n) x b)
+        (fle_eq K (rmul (ring K) (shareOf K (fabs K c) e) (fabs K c)) (rmul (ring K) (fabs K c) (shareOf K (fabs K c) e)) e e (rmul_comm (ring K) (shareOf K (fabs K c) e) (fabs K c)) (refl e) (share_times K (fabs K c) e (fabs_nonneg K c) p))))
+      ((h (shareOf K (fabs K c) e)) (share_pos K (fabs K c) e (fabs_nonneg K c) p))))) ;
+
+# ---- complete spaces ----
+
+# from some number on, all pairs u(m), u(n) are near
+abbrevFm IsNormCauchy (K : OrderedField) (E : (NormedSpace K)) (u : (NormSequence K E)) := (Forall (e : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) e)) -> (Exists (N : Nat) * (Forall (k : Nat) -> (Forall (l : Nat) -> (IsNear K E e (u (nadd N k)) (u (nadd N l)))))))) ;
+abbrevFm IsBanach (K : OrderedField) (E : (NormedSpace K)) := (Forall (u : (NormSequence K E)) -> (Forall (c : (IsNormCauchy K E u)) -> (Exists (x : (el (vecs E))) * (HasLimit K E u x)))) ;

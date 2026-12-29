@@ -1,0 +1,138 @@
+# texts/functional_analysis/complex_normed_space.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), chapter 3 for complex scalars: complex
+# normed spaces, their linear operators, and the operator norm of Theorem 3.2.6 for them.
+#
+# How to read the names:
+#   Z                  the scalars: a ComplexField (complex_field.obt), so the complex numbers over an ordered field, or the ordered field itself
+#   E, m               a normed space over the real scalars of Z, and a multiplication m of its vectors by the numbers of Z
+#   ComplexScaling     the laws of m: with it, E is a normed space over Z
+#   IsComplexLinear    T(x + y) = T x + T y and T(c x) = c T x for c in Z
+#   IsModulus c a      a = |c|: a >= 0 and a a = |c|^2, where |c|^2 is (cf_square Z). It exists if the real scalars are complete (norm.obt)
+#
+# [WHY] A complex normed space is a real one with more scalars, and the bounds and the norm of an operator do not mention scalars. A complex linear operator is
+# linear over the real scalars (complex_is_linear), so what operator_norm.obt and operators_complete.obt prove holds for it: the norm exists, is the least
+# bound and the supremum over |x| <= 1, |S + T| <= |S| + |T| and |S T| <= |S| |T|. Here is what is not covered by this: multiples by complex numbers, and that
+# the limit of complex linear operators is complex linear.
+use "operators_complete.obt";
+use "operator_norm.obt";
+use "complex_field.obt";
+
+# ---- complex normed spaces ----
+
+abbrevType ScalingOn (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) := (Scaling (additive (cf_ring Z)) (vecs E)) ;
+abbrevFm ScalingOfSums (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) := (Forall (c : (rel (cf_ring Z))) -> (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs E)) ((m c) (gadd (vecs E) x y)) (gadd (vecs E) ((m c) x) ((m c) y)))))) ;
+abbrevFm ScalingBySums (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) := (Forall (c : (rel (cf_ring Z))) -> (Forall (d : (rel (cf_ring Z))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) ((m (radd (cf_ring Z) c d)) x) (gadd (vecs E) ((m c) x) ((m d) x)))))) ;
+abbrevFm ScalingByProducts (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) := (Forall (c : (rel (cf_ring Z))) -> (Forall (d : (rel (cf_ring Z))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) ((m (rmul (cf_ring Z) c d)) x) ((m c) ((m d) x)))))) ;
+# for a real number r, m(r) x is the r x of E; so 1 x = x too
+abbrevFm ScalingByReals (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) := (Forall (r : (rel (ring (cf_reals Z)))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) ((m ((cf_real Z) r)) x) (scaled E r x)))) ;
+# |c x|^2 = |c|^2 |x|^2
+abbrevFm ScalingNorms (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) := (Forall (c : (rel (cf_ring Z))) -> (Forall (x : (el (vecs E))) -> (Id (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (norm E ((m c) x)) (norm E ((m c) x))) (rmul (ring (cf_reals Z)) ((cf_square Z) c) (rmul (ring (cf_reals Z)) (norm E x) (norm E x)))))) ;
+abbrevFm ComplexScaling (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) := (Both (Both (ScalingOfSums Z E m) (ScalingBySums Z E m)) (Both (ScalingByProducts Z E m) (Both (ScalingByReals Z E m) (ScalingNorms Z E m)))) ;
+
+abbrevFm IsModulus (Z : ComplexField) (c : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) := (Both (fle (cf_reals Z) (rzero (ring (cf_reals Z))) a) (Id (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) a a) ((cf_square Z) c))) ;
+# u^2 = s v^2 and s = a^2 give u = a v, for numbers u, v, a >= 0
+Schema root_of_product (K : OrderedField) (u : (rel (ring K))) (v : (rel (ring K))) (a : (rel (ring K))) (s : (rel (ring K))) (hu : (fle K (rzero (ring K)) u)) (hv : (fle K (rzero (ring K)) v)) (ha : (fle K (rzero (ring K)) a)) (r : (Id (rel (ring K)) (rmul (ring K) a a) s))
+    (e : (Id (rel (ring K)) (rmul (ring K) u u) (rmul (ring K) s (rmul (ring K) v v)))) : (Id (rel (ring K)) u (rmul (ring K) a v)) :=
+  (fsquare_cancel K u (rmul (ring K) a v) hu (fmul_nonneg K a v ha hv)
+    (eq_trans (rel (ring K)) (rmul (ring K) u u) (rmul (ring K) (rmul (ring K) a a) (rmul (ring K) v v)) (rmul (ring K) (rmul (ring K) a v) (rmul (ring K) a v))
+      (eq_trans (rel (ring K)) (rmul (ring K) u u) (rmul (ring K) s (rmul (ring K) v v)) (rmul (ring K) (rmul (ring K) a a) (rmul (ring K) v v)) e
+        (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) z (rmul (ring K) v v))) s (rmul (ring K) a a) (eq_sym (rel (ring K)) (rmul (ring K) a a) s r)))
+      (ring_mul_medial (ring K) a a v v))) ;
+# |c x| = |c| |x|
+Schema complex_scaled_norm (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (c : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z c a)) (x : (el (vecs E))) : (Id (rel (ring (cf_reals Z))) (norm E ((m c) x)) (rmul (ring (cf_reals Z)) a (norm E x))) :=
+  (root_of_product (cf_reals Z) (norm E ((m c) x)) (norm E x) a ((cf_square Z) c) (norm_nonneg (cf_reals Z) E ((m c) x)) (norm_nonneg (cf_reals Z) E x) (fst i) (snd i) (((snd (snd (snd l))) c) x)) ;
+
+# ---- complex linear operators ----
+
+abbrevFm KeepsSums (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) := (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs F)) (T (gadd (vecs E) x y)) (gadd (vecs F) (T x) (T y))))) ;
+abbrevFm KeepsMultiples (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (T : (Fun (cf_reals Z) E F)) := (Forall (c : (rel (cf_ring Z))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs F)) (T ((m c) x)) ((m' c) (T x))))) ;
+abbrevFm IsComplexLinear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (T : (Fun (cf_reals Z) E F)) := (Both (KeepsSums (cf_reals Z) E F T) (KeepsMultiples Z E m F m' T)) ;
+Schema complex_is_linear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (T : (Fun (cf_reals Z) E F)) (h : (IsComplexLinear Z E m F m' T)) : (IsLinear (cf_reals Z) E F T) :=
+  (both (KeepsSums (cf_reals Z) E F T) (Forall (r : (rel (ring (cf_reals Z)))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs F)) (T (scaled E r x)) (scaled F r (T x))))) (fst h)
+    (fn (r : (rel (ring (cf_reals Z)))) => (fn (x : (el (vecs E))) => (eq_trans (el (vecs F)) (T (scaled E r x)) (T ((m ((cf_real Z) r)) x)) (scaled F r (T x))
+      (eq_map (el (vecs E)) (el (vecs F)) (z. (T z)) (scaled E r x) ((m ((cf_real Z) r)) x) (eq_sym (el (vecs E)) ((m ((cf_real Z) r)) x) (scaled E r x) (((fst (snd (snd l))) r) x)))
+      (eq_trans (el (vecs F)) (T ((m ((cf_real Z) r)) x)) ((m' ((cf_real Z) r)) (T x)) (scaled F r (T x)) (((snd h) ((cf_real Z) r)) x) (((fst (snd (snd l'))) r) (T x))))))) ;
+
+# S T
+Schema complex_product_linear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (G : (NormedSpace (cf_reals Z))) (m'' : (ScalingOn Z G)) (T : (Fun (cf_reals Z) E F)) (S : (Fun (cf_reals Z) F G)) (h : (IsComplexLinear Z E m F m' T)) (k : (IsComplexLinear Z F m' G m'' S)) : (IsComplexLinear Z E m G m'' (operatorProduct (cf_reals Z) E F G S T)) :=
+  (both (KeepsSums (cf_reals Z) E G (operatorProduct (cf_reals Z) E F G S T)) (KeepsMultiples Z E m G m'' (operatorProduct (cf_reals Z) E F G S T))
+    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (eq_trans (el (vecs G)) (S (T (gadd (vecs E) x y))) (S (gadd (vecs F) (T x) (T y))) (gadd (vecs G) (S (T x)) (S (T y)))
+      (eq_map (el (vecs F)) (el (vecs G)) (z. (S z)) (T (gadd (vecs E) x y)) (gadd (vecs F) (T x) (T y)) (((fst h) x) y)) (((fst k) (T x)) (T y)))))
+    (fn (c : (rel (cf_ring Z))) => (fn (x : (el (vecs E))) => (eq_trans (el (vecs G)) (S (T ((m c) x))) (S ((m' c) (T x))) ((m'' c) (S (T x)))
+      (eq_map (el (vecs F)) (el (vecs G)) (z. (S z)) (T ((m c) x)) ((m' c) (T x)) (((snd h) c) x)) (((snd k) c) (T x)))))) ;
+# T + S
+Schema complex_sum_linear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (T : (Fun (cf_reals Z) E F)) (S : (Fun (cf_reals Z) E F)) (h : (IsComplexLinear Z E m F m' T)) (k : (IsComplexLinear Z E m F m' S)) : (IsComplexLinear Z E m F m' (operatorSum (cf_reals Z) E F T S)) :=
+  (both (KeepsSums (cf_reals Z) E F (operatorSum (cf_reals Z) E F T S)) (KeepsMultiples Z E m F m' (operatorSum (cf_reals Z) E F T S))
+    (fst (sum_linear (cf_reals Z) E F T S (complex_is_linear Z E m l F m' l' T h) (complex_is_linear Z E m l F m' l' S k)))
+    (fn (c : (rel (cf_ring Z))) => (fn (x : (el (vecs E))) => (eq_trans (el (vecs F)) (gadd (vecs F) (T ((m c) x)) (S ((m c) x))) (gadd (vecs F) ((m' c) (T x)) ((m' c) (S x))) ((m' c) (gadd (vecs F) (T x) (S x)))
+      (group_add_eq (vecs F) (T ((m c) x)) ((m' c) (T x)) (S ((m c) x)) ((m' c) (S x)) (((snd h) c) x) (((snd k) c) x))
+      (eq_sym (el (vecs F)) ((m' c) (gadd (vecs F) (T x) (S x))) (gadd (vecs F) ((m' c) (T x)) ((m' c) (S x))) ((((fst (fst l')) c) (T x)) (S x))))))) ;
+
+# c T
+abbrevTerm complexMultiple (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (c : (rel (cf_ring Z))) (T : (Fun (cf_reals Z) E F)) : (Fun (cf_reals Z) E F) := (fn (x : (el (vecs E))) => ((m' c) (T x))) ;
+Schema scalings_commute (Z : ComplexField) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (c : (rel (cf_ring Z))) (d : (rel (cf_ring Z))) (y : (el (vecs F))) : (Id (el (vecs F)) ((m' c) ((m' d) y)) ((m' d) ((m' c) y))) :=
+  (eq_trans (el (vecs F)) ((m' c) ((m' d) y)) ((m' (rmul (cf_ring Z) c d)) y) ((m' d) ((m' c) y)) (eq_sym (el (vecs F)) ((m' (rmul (cf_ring Z) c d)) y) ((m' c) ((m' d) y)) ((((fst (snd l')) c) d) y))
+    (eq_trans (el (vecs F)) ((m' (rmul (cf_ring Z) c d)) y) ((m' (rmul (cf_ring Z) d c)) y) ((m' d) ((m' c) y))
+      (eq_map (rel (cf_ring Z)) (el (vecs F)) (z. ((m' z) y)) (rmul (cf_ring Z) c d) (rmul (cf_ring Z) d c) (rmul_comm (cf_ring Z) c d)) ((((fst (snd l')) d) c) y))) ;
+Schema complex_multiple_linear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (c : (rel (cf_ring Z))) (T : (Fun (cf_reals Z) E F)) (h : (IsComplexLinear Z E m F m' T)) : (IsComplexLinear Z E m F m' (complexMultiple Z E F m' c T)) :=
+  (both (KeepsSums (cf_reals Z) E F (complexMultiple Z E F m' c T)) (KeepsMultiples Z E m F m' (complexMultiple Z E F m' c T))
+    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (eq_trans (el (vecs F)) ((m' c) (T (gadd (vecs E) x y))) ((m' c) (gadd (vecs F) (T x) (T y))) (gadd (vecs F) ((m' c) (T x)) ((m' c) (T y)))
+      (eq_map (el (vecs F)) (el (vecs F)) (z. ((m' c) z)) (T (gadd (vecs E) x y)) (gadd (vecs F) (T x) (T y)) (((fst h) x) y)) ((((fst (fst l')) c) (T x)) (T y)))))
+    (fn (d : (rel (cf_ring Z))) => (fn (x : (el (vecs E))) => (eq_trans (el (vecs F)) ((m' c) (T ((m d) x))) ((m' c) ((m' d) (T x))) ((m' d) ((m' c) (T x)))
+      (eq_map (el (vecs F)) (el (vecs F)) (z. ((m' c) z)) (T ((m d) x)) ((m' d) (T x)) (((snd h) d) x)) (scalings_commute Z F m' l' c d (T x)))))) ;
+
+# ---- Theorem 3.2.6: |c T| = |c| |T| for a complex number c ----
+
+# operators with the same values |T x| have the same bounds and the same norm
+Schema bound_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (S : (Fun K E F)) (same(x : (el (vecs E))) : (Id (rel (ring K)) (norm F (T x)) (norm F (S x)))) (b : (rel (ring K))) (h : (BoundedBy K E F T b)) : (BoundedBy K E F S b) :=
+  (fn (x : (el (vecs E))) => (transport (rel (ring K)) (z. (fle K z (rmul (ring K) b (norm E x)))) (norm F (T x)) (norm F (S x)) (same x) (h x))) ;
+Schema below_bounds_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (S : (Fun K E F)) (same(x : (el (vecs E))) : (Id (rel (ring K)) (norm F (T x)) (norm F (S x)))) (b : (rel (ring K))) (h : (BelowBounds K E F T b)) : (BelowBounds K E F S b) :=
+  (fn (c : (rel (ring K))) => (fn (k : (PositiveBound K E F S c)) => ((h c) (both (flt K (rzero (ring K)) c) (BoundedBy K E F T c) (fst k) (bound_same K E F S T (x. (eq_sym (rel (ring K)) (norm F (T x)) (norm F (S x)) (same x))) c (snd k)))))) ;
+Schema operator_norm_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (S : (Fun K E F)) (same(x : (el (vecs E))) : (Id (rel (ring K)) (norm F (T x)) (norm F (S x)))) (n : (rel (ring K))) (h : (IsOperatorNorm K E F T n)) : (IsOperatorNorm K E F S n) :=
+  (both (BelowBounds K E F S n) (Forall (b : (rel (ring K))) -> (Forall (h : (BelowBounds K E F S b)) -> (fle K b n))) (below_bounds_same K E F T S same n (fst h))
+    (fn (b : (rel (ring K))) => (fn (k : (BelowBounds K E F S b)) => (((snd h) b) (below_bounds_same K E F S T (x. (eq_sym (rel (ring K)) (norm F (T x)) (norm F (S x)) (same x))) b k))))) ;
+# |a (T x)| = |c| |T x| = |c (T x)| for a = |c|
+Schema multiple_same (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (c : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z c a)) (T : (Fun (cf_reals Z) E F)) (x : (el (vecs E))) : (Id (rel (ring (cf_reals Z))) (norm F ((operatorMultiple (cf_reals Z) E F a T) x)) (norm F ((complexMultiple Z E F m' c T) x))) :=
+  (eq_trans (rel (ring (cf_reals Z))) (norm F (scaled F a (T x))) (rmul (ring (cf_reals Z)) a (norm F (T x))) (norm F ((m' c) (T x))) (norm_scaled_nonneg (cf_reals Z) F a (T x) (fst i))
+    (eq_sym (rel (ring (cf_reals Z))) (norm F ((m' c) (T x))) (rmul (ring (cf_reals Z)) a (norm F (T x))) (complex_scaled_norm Z F m' l' c a i (T x)))) ;
+Schema complex_multiple_norm (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (c : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z c a)) (T : (Fun (cf_reals Z) E F)) (h : (IsComplexLinear Z E m F m' T)) (n : (rel (ring (cf_reals Z)))) (k : (IsOperatorNorm (cf_reals Z) E F T n)) : (IsOperatorNorm (cf_reals Z) E F (complexMultiple Z E F m' c T) (rmul (ring (cf_reals Z)) a n)) :=
+  (transport (rel (ring (cf_reals Z))) (z. (IsOperatorNorm (cf_reals Z) E F (complexMultiple Z E F m' c T) (rmul (ring (cf_reals Z)) z n))) (fabs (cf_reals Z) a) a (fabs_of_nonneg (cf_reals Z) a (fst i))
+    (operator_norm_same (cf_reals Z) E F (operatorMultiple (cf_reals Z) E F a T) (complexMultiple Z E F m' c T) (x. (multiple_same Z E F m' l' c a i T x)) (rmul (ring (cf_reals Z)) (fabs (cf_reals Z) a) n) (operator_norm_multiple (cf_reals Z) E F a T (complex_is_linear Z E m l F m' l' T h) n k))) ;
+
+# ---- Theorem 3.2.6 (b) for complex scalars ----
+
+# |c x| <= (|c|^2 + 1) |x|; no square root of |c|^2 is needed for this
+Schema square_modulus_nonneg (Z : ComplexField) (c : (rel (cf_ring Z))) : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) ((cf_square Z) c)) := (snd ((snd (snd (snd (snd (snd (complex_laws Z)))))) c)) ;
+Schema complex_scaled_bound (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (c : (rel (cf_ring Z))) (x : (el (vecs E))) : (fle (cf_reals Z) (norm E ((m c) x)) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (norm E x))) :=
+  (fle_of_square_le (cf_reals Z) (norm E ((m c) x)) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (norm E x)) (fmul_nonneg (cf_reals Z) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (norm E x) (fst (fsuccessor_pos (cf_reals Z) ((cf_square Z) c) (square_modulus_nonneg Z c))) (norm_nonneg (cf_reals Z) E x))
+    (fle_eq (cf_reals Z) (rmul (ring (cf_reals Z)) ((cf_square Z) c) (rmul (ring (cf_reals Z)) (norm E x) (norm E x))) (rmul (ring (cf_reals Z)) (norm E ((m c) x)) (norm E ((m c) x))) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z))))) (rmul (ring (cf_reals Z)) (norm E x) (norm E x))) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (norm E x)) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (norm E x)))
+      (eq_sym (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (norm E ((m c) x)) (norm E ((m c) x))) (rmul (ring (cf_reals Z)) ((cf_square Z) c) (rmul (ring (cf_reals Z)) (norm E x) (norm E x))) (((snd (snd (snd l))) c) x))
+      (ring_mul_medial (ring (cf_reals Z)) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (norm E x) (norm E x))
+      (fmul_le_right (cf_reals Z) ((cf_square Z) c) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z))))) (rmul (ring (cf_reals Z)) (norm E x) (norm E x)) (fsquare_nonneg (cf_reals Z) (norm E x)) (fsuccessor_square (cf_reals Z) ((cf_square Z) c) (square_modulus_nonneg Z c))))) ;
+Schema complex_scaling_linear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (c : (rel (cf_ring Z))) : (IsLinear (cf_reals Z) E E (m c)) :=
+  (complex_is_linear Z E m l E m l (m c) (both (KeepsSums (cf_reals Z) E E (m c)) (KeepsMultiples Z E m E m (m c)) ((fst (fst l)) c) (fn (d : (rel (cf_ring Z))) => (fn (x : (el (vecs E))) => (scalings_commute Z E m l c d x))))) ;
+
+# a bounded linear map keeps limits
+Schema limit_of_mapped (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (B : (rel (ring K))) (p : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E F T B)) (u : (NormSequence K E)) (x : (el (vecs E))) (h : (HasLimit K E u x)) : (HasLimit K F (fn (n : Nat) => (T (u n))) (T x)) :=
+  (fn (e : (rel (ring K))) => (fn (q : (flt K (rzero (ring K)) e)) =>
+    (eventually_map (n. (IsNear K E (shareOf K B e) (u n) x)) (n. (IsNear K F e (T (u n)) (T x)))
+      (n. i. (transport (el (vecs F)) (z. (fle K (norm F z) e)) (T (nsub K E (u n) x)) (nsub K F (T (u n)) (T x)) (linear_sub K E F T l (u n) x)
+        (fle_trans K (norm F (T (nsub K E (u n) x))) (rmul (ring K) B (norm E (nsub K E (u n) x))) e (b (nsub K E (u n) x))
+          (fle_trans K (rmul (ring K) B (norm E (nsub K E (u n) x))) (rmul (ring K) B (shareOf K B e)) e (fmul_le K (norm E (nsub K E (u n) x)) (shareOf K B e) B p i)
+            (fle_eq K (rmul (ring K) (shareOf K B e) B) (rmul (ring K) B (shareOf K B e)) e e (rmul_comm (ring K) (shareOf K B e) B) (refl e) (share_times K B e p q))))))
+      ((h (shareOf K B e)) (share_pos K B e p q))))) ;
+
+abbrevFm AllComplexLinear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (T : (OperatorSequence (cf_reals Z) E F)) := (Forall (n : Nat) -> (IsComplexLinear Z E m F m' (T n))) ;
+# S(c x) and c S x are limits of the same sequence
+Schema limit_complex_linear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (T : (OperatorSequence (cf_reals Z) E F)) (h : (AllComplexLinear Z E m F m' T)) (S : (Fun (cf_reals Z) E F)) (p : (IsPointwiseLimit (cf_reals Z) E F T S)) : (IsComplexLinear Z E m F m' S) :=
+  (both (KeepsSums (cf_reals Z) E F S) (KeepsMultiples Z E m F m' S) (fst (limit_linear (cf_reals Z) E F T (fn (n : Nat) => (complex_is_linear Z E m l F m' l' (T n) (h n))) S p))
+    (fn (c : (rel (cf_ring Z))) => (fn (x : (el (vecs E))) => (limit_is_unique (cf_reals Z) F (fn (n : Nat) => ((m' c) ((T n) x))) (S ((m c) x)) ((m' c) (S x))
+      (limit_same_values (cf_reals Z) F (valuesAt (cf_reals Z) E F T ((m c) x)) (fn (n : Nat) => ((m' c) ((T n) x))) (S ((m c) x)) (n. (((snd (h n)) c) x)) (p ((m c) x)))
+      (limit_of_mapped (cf_reals Z) F F (m' c) (complex_scaling_linear Z F m' l' c) (radd (ring (cf_reals Z)) ((cf_square Z) c) (rone (ring (cf_reals Z)))) (fst (fsuccessor_pos (cf_reals Z) ((cf_square Z) c) (square_modulus_nonneg Z c))) (fn (y : (el (vecs F))) => (complex_scaled_bound Z F m' l' c y)) (valuesAt (cf_reals Z) E F T x) (S x) (p x)))))) ;
+abbrevFm IsComplexLimit (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (T : (OperatorSequence (cf_reals Z) E F)) (S : (Fun (cf_reals Z) E F)) := (Both (IsComplexLinear Z E m F m' S) (Both (Bounded (cf_reals Z) E F S) (HasOperatorLimit (cf_reals Z) E F T S))) ;
+# If F is complete, a Cauchy sequence of bounded complex linear operators has a limit, which is bounded and complex linear.
+Schema complex_operators_complete (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (F : (NormedSpace (cf_reals Z))) (m' : (ScalingOn Z F)) (l' : (ComplexScaling Z F m')) (uc : (UniqueChoice (el (vecs E)) (el (vecs F)))) (b : (IsBanach (cf_reals Z) F)) (T : (OperatorSequence (cf_reals Z) E F)) (h : (AllComplexLinear Z E m F m' T)) (k : (Forall (n : Nat) -> (Bounded (cf_reals Z) E F (T n)))) (c : (IsOperatorCauchy (cf_reals Z) E F T))
+    : (Exists (S : (Fun (cf_reals Z) E F)) * (IsComplexLimit Z E m F m' T S)) :=
+  (exists_elim (S. i. (exists_intro (S. (IsComplexLimit Z E m F m' T S)) S (both (IsComplexLinear Z E m F m' S) (Both (Bounded (cf_reals Z) E F S) (HasOperatorLimit (cf_reals Z) E F T S))
+    (limit_complex_linear Z E m l F m' l' T h S (fn (x : (el (vecs E))) => (limit_of_values (cf_reals Z) E F T S (snd (snd i)) x))) (snd i))))
+    (operators_complete (cf_reals Z) E F uc b T (fn (n : Nat) => (complex_is_linear Z E m l F m' l' (T n) (h n))) k c)) ;

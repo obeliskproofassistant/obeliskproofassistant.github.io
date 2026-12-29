@@ -54,22 +54,22 @@ Schema freciprocals_vanish (em : ExcludedMiddle) (K : OrderedField) (complete : 
 
 # ---- completeness ----
 # a set for each number e
-abbrevType Family (E : InnerProductSpace) := (Pi (e : (el (Rx E))) -> (Subset (vectors E))) ;
-abbrevFm Inhabited (E : InnerProductSpace) (A : (Family E)) :=
+abbrevType SubsetFamily (E : InnerProductSpace) := (Pi (e : (el (Rx E))) -> (Subset (vectors E))) ;
+abbrevFm Inhabited (E : InnerProductSpace) (A : (SubsetFamily E)) :=
   (Forall (e : (el (Rx E))) -> (Forall (p : (pos E e)) -> (Exists (x : (Vector E)) * ((A e) x)))) ;
-abbrevFm Nested (E : InnerProductSpace) (A : (Family E)) :=
+abbrevFm Nested (E : InnerProductSpace) (A : (SubsetFamily E)) :=
   (Forall (d : (el (Rx E))) -> (Forall (e : (el (Rx E))) -> (Forall (h : (le E d e)) -> (Included (vectors E) (A d) (A e))))) ;
 # the squared distance of any two elements of B is <= e
 abbrevFm SmallSet (E : InnerProductSpace) (B : (Subset (vectors E))) (e : (el (Rx E))) :=
   (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (Forall (a : (B x)) -> (Forall (b : (B y)) -> (le E (dsq E x y) e))))) ;
-abbrevFm SmallMembers (E : InnerProductSpace) (A : (Family E)) :=
+abbrevFm SmallMembers (E : InnerProductSpace) (A : (SubsetFamily E)) :=
   (Forall (e : (el (Rx E))) -> (Forall (p : (pos E e)) -> (Exists (d : (el (Rx E))) * (Both (pos E d) (SmallSet E (A d) e))))) ;
-abbrevFm CauchyFamily (E : InnerProductSpace) (A : (Family E)) := (Both (Inhabited E A) (Both (Nested E A) (SmallMembers E A))) ;
+abbrevFm CauchyFamily (E : InnerProductSpace) (A : (SubsetFamily E)) := (Both (Inhabited E A) (Both (Nested E A) (SmallMembers E A))) ;
 # x is in the closure of every A(e)
-abbrevFm CommonPoint (E : InnerProductSpace) (A : (Family E)) (x : (Vector E)) :=
+abbrevFm CommonPoint (E : InnerProductSpace) (A : (SubsetFamily E)) (x : (Vector E)) :=
   (Forall (e : (el (Rx E))) -> (Forall (p : (pos E e)) -> ((Closure E (A e)) x))) ;
 abbrevFm NestedComplete (E : InnerProductSpace) :=
-  (Forall (A : (Family E)) -> (Forall (c : (CauchyFamily E A)) -> (Exists (x : (Vector E)) * (CommonPoint E A x)))) ;
+  (Forall (A : (SubsetFamily E)) -> (Forall (c : (CauchyFamily E A)) -> (Exists (x : (Vector E)) * (CommonPoint E A x)))) ;
 abbrevFm SequentiallyComplete (E : InnerProductSpace) :=
   (Forall (u : (Sequence E)) -> (Forall (c : (IsCauchy E u)) -> (Exists (x : (Vector E)) * (Converges E u x)))) ;
 # Definition 7.1.7
@@ -79,7 +79,7 @@ abbrevFm HilbertSpace (E : InnerProductSpace) := (Both (SupremumLaw (RealField E
 # the values u N with |u (N + k) - u (N + l)|^2 <= e for all k and l
 abbrevFm ValueAt (E : InnerProductSpace) (u : (Sequence E)) (e : (el (Rx E))) (x : (Vector E)) (N : Nat) :=
   (Both (Id (Vector E) x (u N)) (TailSmall E u e N)) ;
-abbrevTerm TailValues (E : InnerProductSpace) (u : (Sequence E)) : (Family E) :=
+abbrevTerm TailValues (E : InnerProductSpace) (u : (Sequence E)) : (SubsetFamily E) :=
   (fn (e : (el (Rx E))) => (fn (x : (Vector E)) => (Exists (N : Nat) * (ValueAt E u e x N)))) ;
 
 # any two values for e/4 have a squared distance <= e: go through u (N + M)
@@ -87,7 +87,7 @@ Schema tail_values_near (E : InnerProductSpace) (u : (Sequence E)) (x : (Vector 
     : (le E (dsq E x y) e) :=
   (exists_elim (N. a. (exists_elim (M. b. (transport (Vector E) (z. (le E (dsq E z y) e)) (u N) x (eq_sym (Vector E) x (u N) (fst a))
       (transport (Vector E) (z. (le E (dsq E (u N) z) e)) (u M) y (eq_sym (Vector E) y (u M) (fst b))
-        (near_trans E (u N) (u (nadd N M)) (u M) e (((snd a) 0) M)
+        (dsq_near_trans E (u N) (u (nadd N M)) (u M) e (((snd a) 0) M)
           (transport Nat (n. (le E (dsq E (u n) (u M)) (quarter E e))) (nadd M N) (nadd N M) (nadd_comm M N) (((snd b) N) 0)))))) k)) h) ;
 
 Schema tail_values_cauchy (E : InnerProductSpace) (u : (Sequence E)) (c : (IsCauchy E u))
@@ -100,21 +100,21 @@ Schema tail_values_cauchy (E : InnerProductSpace) (u : (Sequence E)) (c : (IsCau
 # In a complete space every Cauchy sequence has a limit.
 Schema complete_for_sequences (E : InnerProductSpace) (h : (NestedComplete E))
     : (SequentiallyComplete E) :=
-  (fn (u : (Sequence E)) => (fn (c : (IsCauchy E u)) => (exists_elim (x. m. (exists_intro (x. (Converges E u x)) x (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (y. a. (exists_elim (N. b. (exists_intro (N. (TailNear E u x e N)) N (fn (k : Nat) => (near_trans E (u (nadd N k)) (u N) x e (((snd b) k) 0) (transport (Vector E) (z. (le E (dsq E z x) (quarter E e))) y (u N) (fst b) (snd a)))))) (fst a))) ((((m (quarter E e)) (fquarter_pos (RealField E) e p)) (quarter E e)) (fquarter_pos (RealField E) e p))))))) 
+  (fn (u : (Sequence E)) => (fn (c : (IsCauchy E u)) => (exists_elim (x. m. (exists_intro (x. (Converges E u x)) x (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (y. a. (exists_elim (N. b. (exists_intro (N. (TailNear E u x e N)) N (fn (k : Nat) => (dsq_near_trans E (u (nadd N k)) (u N) x e (((snd b) k) 0) (transport (Vector E) (z. (le E (dsq E z x) (quarter E e))) y (u N) (fst b) (snd a)))))) (fst a))) ((((m (quarter E e)) (fquarter_pos (RealField E) e p)) (quarter E e)) (fquarter_pos (RealField E) e p))))))) 
     ((h (TailValues E u)) (tail_values_cauchy E u c))))) ;
 
 # ---- limits of sequences give nested sets, with countable choice ----
 # u n is an element of A(1/(n + 1))
-abbrevFm Selects (E : InnerProductSpace) (A : (Family E)) (u : (Sequence E)) :=
+abbrevFm Selects (E : InnerProductSpace) (A : (SubsetFamily E)) (u : (Sequence E)) :=
   (Forall (n : Nat) -> ((A (freciprocal (RealField E) n)) (u n))) ;
 
-Schema selected_cauchy (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (A : (Family E)) (c : (CauchyFamily E A)) (u : (Sequence E)) (s : (Selects E A u))
+Schema selected_cauchy (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (A : (SubsetFamily E)) (c : (CauchyFamily E A)) (u : (Sequence E)) (s : (Selects E A u))
     : (IsCauchy E u) :=
   (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (d. a. (exists_elim (N. b. (exists_intro (N. (TailSmall E u e N)) N (fn (k : Nat) => (fn (l : Nat) => (((((snd a) (u (nadd N k))) (u (nadd N l))) 
       ((((((fst (snd c)) (freciprocal (RealField E) (nadd N k))) d) (b k)) (u (nadd N k))) (s (nadd N k)))) 
       ((((((fst (snd c)) (freciprocal (RealField E) (nadd N l))) d) (b l)) (u (nadd N l))) (s (nadd N l)))))))) (freciprocals_vanish em (RealField E) sup d (fst a)))) (((snd (snd c)) e) p)))) ;
 
-Schema limit_is_common (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (A : (Family E)) (n : (Nested E A)) (u : (Sequence E)) (s : (Selects E A u)) (x : (Vector E)) (h : (Converges E u x))
+Schema limit_is_common (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (A : (SubsetFamily E)) (n : (Nested E A)) (u : (Sequence E)) (s : (Selects E A u)) (x : (Vector E)) (h : (Converges E u x))
     : (CommonPoint E A x) :=
   (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (fn (d : (el (Rx E))) => (fn (q : (pos E d)) => (exists_elim (N. b. (exists_elim (M. a. (exists_intro (y. (PointNear E (A e) x d y)) (u (nadd N M)) (both ((A e) (u (nadd N M))) (le E (dsq E (u (nadd N M)) x) d) 
       (((((n (freciprocal (RealField E) (nadd N M))) e) (b M)) (u (nadd N M))) (s (nadd N M))) 
@@ -123,7 +123,7 @@ Schema limit_is_common (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (Sup
 # A space in which every Cauchy sequence has a limit is complete.
 Schema complete_for_families (em : ExcludedMiddle) (E : InnerProductSpace) (cc : (CountableChoice (Vector E))) (sup : (SupremumLaw (RealField E))) (h : (SequentiallyComplete E))
     : (NestedComplete E) :=
-  (fn (A : (Family E)) => (fn (c : (CauchyFamily E A)) => (exists_elim (u. s. (exists_elim (x. l. (exists_intro (x. (CommonPoint E A x)) x (limit_is_common em E sup A (fst (snd c)) u s x l))) ((h u) (selected_cauchy em E sup A c u s)))) 
+  (fn (A : (SubsetFamily E)) => (fn (c : (CauchyFamily E A)) => (exists_elim (u. s. (exists_elim (x. l. (exists_intro (x. (CommonPoint E A x)) x (limit_is_common em E sup A (fst (snd c)) u s x l))) ((h u) (selected_cauchy em E sup A c u s)))) 
     ((cc (fn (n : Nat) => (A (freciprocal (RealField E) n)))) (fn (n : Nat) => (((fst c) (freciprocal (RealField E) n)) (freciprocal_pos (RealField E) n))))))) ;
 
 # So a Hilbert space of the notes is one of this file.

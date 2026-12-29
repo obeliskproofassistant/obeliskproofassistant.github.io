@@ -1,0 +1,327 @@
+# texts/functional_analysis/parallelogram_norm.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), the other half
+# of Proposition 7.1.11 (Jordan and von Neumann) for real scalars: a norm with the parallelogram identity comes from an inner
+# product. The first half is parallelogram in inner_product.obt.
+#
+# K is an ordered field, and E a normed space over it. The inner product is <x, y> = (|x + y|^2 - |x - y|^2) / 4; polar is this without
+# the division by 4. That it is additive needs only sums (polar_additive). That <c x, y> = c <x, y> needs that K is complete.
+#
+# [WHY] The usual proof of <c x, y> = c <x, y> goes through natural and rational c and then to limits. Here no numbers are counted:
+# f(c) = <c x, y> - c <x, y> is additive, bounded on [0, 1], and f(1) = 0. So f(2 c) = f(2 c - 1), and one of 2 c and 2 c - 1 is in [0, 1]. If s is
+# the supremum of |f| on [0, 1], then 2 |f(c)| <= s for these c, so 2 s <= s and s = 0. Neither classical logic nor a choice principle is used.
+#
+# Not treated: complex scalars.
+use "../analysis/normed_space.obt";
+use "../common/halving.obt";
+use "inner_product.obt";
+
+# ---- sums ----
+
+# (a + b) + c = (a + c) + b
+Schema group_swap_right (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) : (Id (el G) (gadd G (gadd G a b) c) (gadd G (gadd G a c) b)) :=
+  (eq_trans (el G) (gadd G (gadd G a b) c) (gadd G a (gadd G b c)) (gadd G (gadd G a c) b)
+    (gassoc G a b c)
+    (eq_trans (el G) (gadd G a (gadd G b c)) (gadd G a (gadd G c b)) (gadd G (gadd G a c) b)
+      (eq_map (el G) (el G) (u. (gadd G a u)) (gadd G b c) (gadd G c b) (gcomm G b c))
+      (eq_sym (el G) (gadd G (gadd G a c) b) (gadd G a (gadd G c b)) (gassoc G a c b)))) ;
+
+# q(x + y) - q(x - y), for a function q that will be |x|^2
+abbrevTerm polar (H : AbelianGroup) (K : OrderedField) (q(x : (el H)) : (rel (ring K))) (x : (el H)) (y : (el H)) : (rel (ring K)) := (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))) ;
+
+# B(x + x', y) + B(x - x', y) = 2 B(x, y), if q satisfies the parallelogram identity
+Schema polar_sum_difference (H : AbelianGroup) (K : OrderedField) (q(x : (el H)) : (rel (ring K))) (law(x : (el H)) (y : (el H)) : (Id (rel (ring K)) (radd (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))) (radd (ring K) (radd (ring K) (q x) (q x)) (radd (ring K) (q y) (q y))))) (x : (el H)) (x' : (el H)) (y : (el H))
+    : (Id (rel (ring K)) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x y))) :=
+  (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x x') (gneg H y)))) (rsub (ring K) (q (gadd H (gadd H x (gneg H x')) y)) (q (gadd H (gadd H x (gneg H x')) (gneg H y))))) (rsub (ring K) (radd (ring K) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x (gneg H x')) y))) (radd (ring K) (q (gadd H (gadd H x x') (gneg H y))) (q (gadd H (gadd H x (gneg H x')) (gneg H y))))) (radd (ring K) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))))
+    (eq_sym (rel (ring K)) (rsub (ring K) (radd (ring K) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x (gneg H x')) y))) (radd (ring K) (q (gadd H (gadd H x x') (gneg H y))) (q (gadd H (gadd H x (gneg H x')) (gneg H y))))) (radd (ring K) (rsub (ring K) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x x') (gneg H y)))) (rsub (ring K) (q (gadd H (gadd H x (gneg H x')) y)) (q (gadd H (gadd H x (gneg H x')) (gneg H y))))) (ring_sub_sum (ring K) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x (gneg H x')) y)) (q (gadd H (gadd H x x') (gneg H y))) (q (gadd H (gadd H x (gneg H x')) (gneg H y)))))
+    (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x (gneg H x')) y))) (radd (ring K) (q (gadd H (gadd H x x') (gneg H y))) (q (gadd H (gadd H x (gneg H x')) (gneg H y))))) (rsub (ring K) (radd (ring K) (q (gadd H (gadd H x y) x')) (q (gadd H (gadd H x y) (gneg H x')))) (radd (ring K) (q (gadd H (gadd H x (gneg H y)) x')) (q (gadd H (gadd H x (gneg H y)) (gneg H x'))))) (radd (ring K) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))))
+      (group_add_eq (additive (ring K)) (radd (ring K) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x (gneg H x')) y))) (radd (ring K) (q (gadd H (gadd H x y) x')) (q (gadd H (gadd H x y) (gneg H x')))) (rneg (ring K) (radd (ring K) (q (gadd H (gadd H x x') (gneg H y))) (q (gadd H (gadd H x (gneg H x')) (gneg H y))))) (rneg (ring K) (radd (ring K) (q (gadd H (gadd H x (gneg H y)) x')) (q (gadd H (gadd H x (gneg H y)) (gneg H x'))))) (group_add_eq (additive (ring K)) (q (gadd H (gadd H x x') y)) (q (gadd H (gadd H x y) x')) (q (gadd H (gadd H x (gneg H x')) y)) (q (gadd H (gadd H x y) (gneg H x'))) (eq_map (el H) (rel (ring K)) (u. (q u)) (gadd H (gadd H x x') y) (gadd H (gadd H x y) x') (group_swap_right H x x' y)) (eq_map (el H) (rel (ring K)) (u. (q u)) (gadd H (gadd H x (gneg H x')) y) (gadd H (gadd H x y) (gneg H x')) (group_swap_right H x (gneg H x') y))) (group_neg_eq (additive (ring K)) (radd (ring K) (q (gadd H (gadd H x x') (gneg H y))) (q (gadd H (gadd H x (gneg H x')) (gneg H y)))) (radd (ring K) (q (gadd H (gadd H x (gneg H y)) x')) (q (gadd H (gadd H x (gneg H y)) (gneg H x')))) (group_add_eq (additive (ring K)) (q (gadd H (gadd H x x') (gneg H y))) (q (gadd H (gadd H x (gneg H y)) x')) (q (gadd H (gadd H x (gneg H x')) (gneg H y))) (q (gadd H (gadd H x (gneg H y)) (gneg H x'))) (eq_map (el H) (rel (ring K)) (u. (q u)) (gadd H (gadd H x x') (gneg H y)) (gadd H (gadd H x (gneg H y)) x') (group_swap_right H x x' (gneg H y))) (eq_map (el H) (rel (ring K)) (u. (q u)) (gadd H (gadd H x (gneg H x')) (gneg H y)) (gadd H (gadd H x (gneg H y)) (gneg H x')) (group_swap_right H x (gneg H x') (gneg H y))))))
+      (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) (q (gadd H (gadd H x y) x')) (q (gadd H (gadd H x y) (gneg H x')))) (radd (ring K) (q (gadd H (gadd H x (gneg H y)) x')) (q (gadd H (gadd H x (gneg H y)) (gneg H x'))))) (rsub (ring K) (radd (ring K) (radd (ring K) (q (gadd H x y)) (q (gadd H x y))) (radd (ring K) (q x') (q x'))) (radd (ring K) (radd (ring K) (q (gadd H x (gneg H y))) (q (gadd H x (gneg H y)))) (radd (ring K) (q x') (q x')))) (radd (ring K) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))))
+        (group_add_eq (additive (ring K)) (radd (ring K) (q (gadd H (gadd H x y) x')) (q (gadd H (gadd H x y) (gneg H x')))) (radd (ring K) (radd (ring K) (q (gadd H x y)) (q (gadd H x y))) (radd (ring K) (q x') (q x'))) (rneg (ring K) (radd (ring K) (q (gadd H (gadd H x (gneg H y)) x')) (q (gadd H (gadd H x (gneg H y)) (gneg H x'))))) (rneg (ring K) (radd (ring K) (radd (ring K) (q (gadd H x (gneg H y))) (q (gadd H x (gneg H y)))) (radd (ring K) (q x') (q x')))) (law (gadd H x y) x') (group_neg_eq (additive (ring K)) (radd (ring K) (q (gadd H (gadd H x (gneg H y)) x')) (q (gadd H (gadd H x (gneg H y)) (gneg H x')))) (radd (ring K) (radd (ring K) (q (gadd H x (gneg H y))) (q (gadd H x (gneg H y)))) (radd (ring K) (q x') (q x'))) (law (gadd H x (gneg H y)) x')))
+        (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) (radd (ring K) (q (gadd H x y)) (q (gadd H x y))) (radd (ring K) (q x') (q x'))) (radd (ring K) (radd (ring K) (q (gadd H x (gneg H y))) (q (gadd H x (gneg H y)))) (radd (ring K) (q x') (q x')))) (rsub (ring K) (radd (ring K) (q (gadd H x y)) (q (gadd H x y))) (radd (ring K) (q (gadd H x (gneg H y))) (q (gadd H x (gneg H y))))) (radd (ring K) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))) (rsub (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))))
+          (ring_sub_add_cancel (ring K) (radd (ring K) (q (gadd H x y)) (q (gadd H x y))) (radd (ring K) (q x') (q x')) (radd (ring K) (q (gadd H x (gneg H y))) (q (gadd H x (gneg H y)))))
+          (ring_sub_sum (ring K) (q (gadd H x y)) (q (gadd H x y)) (q (gadd H x (gneg H y))) (q (gadd H x (gneg H y)))))))) ;
+
+# B(-x, y) = -B(x, y) and B(x, y) = B(y, x), if q(-x) = q(x)
+Schema polar_neg_left (H : AbelianGroup) (K : OrderedField) (q(x : (el H)) : (rel (ring K))) (even(x : (el H)) : (Id (rel (ring K)) (q (gneg H x)) (q x))) (x : (el H)) (y : (el H))
+    : (Id (rel (ring K)) (polar H K (u. (q u)) (gneg H x) y) (rneg (ring K) (polar H K (u. (q u)) x y))) :=
+  (eq_trans (rel (ring K)) (polar H K (u. (q u)) (gneg H x) y) (rsub (ring K) (q (gadd H x (gneg H y))) (q (gadd H x y))) (rneg (ring K) (polar H K (u. (q u)) x y))
+    (group_add_eq (additive (ring K)) (q (gadd H (gneg H x) y)) (q (gadd H x (gneg H y))) (rneg (ring K) (q (gadd H (gneg H x) (gneg H y)))) (rneg (ring K) (q (gadd H x y))) (eq_trans (rel (ring K)) (q (gadd H (gneg H x) y)) (q (gneg H (gadd H x (gneg H y)))) (q (gadd H x (gneg H y)))
+    (eq_map (el H) (rel (ring K)) (u. (q u)) (gadd H (gneg H x) y) (gneg H (gadd H x (gneg H y))) (eq_trans (el H) (gadd H (gneg H x) y) (gadd H y (gneg H x)) (gneg H (gadd H x (gneg H y)))
+    (gcomm H (gneg H x) y)
+    (eq_sym (el H) (gneg H (gadd H x (gneg H y))) (gadd H y (gneg H x)) (group_neg_sub H x y))))
+    (even (gadd H x (gneg H y)))) (group_neg_eq (additive (ring K)) (q (gadd H (gneg H x) (gneg H y))) (q (gadd H x y)) (eq_trans (rel (ring K)) (q (gadd H (gneg H x) (gneg H y))) (q (gneg H (gadd H x y))) (q (gadd H x y))
+    (eq_map (el H) (rel (ring K)) (u. (q u)) (gadd H (gneg H x) (gneg H y)) (gneg H (gadd H x y)) (eq_sym (el H) (gneg H (gadd H x y)) (gadd H (gneg H x) (gneg H y)) (group_neg_add H x y)))
+    (even (gadd H x y)))))
+    (eq_sym (rel (ring K)) (rneg (ring K) (polar H K (u. (q u)) x y)) (rsub (ring K) (q (gadd H x (gneg H y))) (q (gadd H x y))) (group_neg_sub (additive (ring K)) (q (gadd H x y)) (q (gadd H x (gneg H y)))))) ;
+
+Schema polar_symmetric (H : AbelianGroup) (K : OrderedField) (q(x : (el H)) : (rel (ring K))) (even(x : (el H)) : (Id (rel (ring K)) (q (gneg H x)) (q x))) (x : (el H)) (y : (el H))
+    : (Id (rel (ring K)) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) y x)) :=
+  (group_add_eq (additive (ring K)) (q (gadd H x y)) (q (gadd H y x)) (rneg (ring K) (q (gadd H x (gneg H y)))) (rneg (ring K) (q (gadd H y (gneg H x)))) (eq_map (el H) (rel (ring K)) (u. (q u)) (gadd H x y) (gadd H y x) (gcomm H x y)) (group_neg_eq (additive (ring K)) (q (gadd H x (gneg H y))) (q (gadd H y (gneg H x))) (eq_trans (rel (ring K)) (q (gadd H x (gneg H y))) (q (gneg H (gadd H x (gneg H y)))) (q (gadd H y (gneg H x)))
+    (eq_sym (rel (ring K)) (q (gneg H (gadd H x (gneg H y)))) (q (gadd H x (gneg H y))) (even (gadd H x (gneg H y))))
+    (eq_map (el H) (rel (ring K)) (u. (q u)) (gneg H (gadd H x (gneg H y))) (gadd H y (gneg H x)) (group_neg_sub H x y))))) ;
+
+# B(x + x', y) = B(x, y) + B(x', y): twice the left side is B(x + x') + B(x - x') + B(x' + x) + B(x' - x)
+Schema polar_additive (H : AbelianGroup) (K : OrderedField) (q(x : (el H)) : (rel (ring K))) (law(x : (el H)) (y : (el H)) : (Id (rel (ring K)) (radd (ring K) (q (gadd H x y)) (q (gadd H x (gneg H y)))) (radd (ring K) (radd (ring K) (q x) (q x)) (radd (ring K) (q y) (q y))))) (even(x : (el H)) : (Id (rel (ring K)) (q (gneg H x)) (q x))) (x : (el H)) (x' : (el H)) (y : (el H))
+    : (Id (rel (ring K)) (polar H K (u. (q u)) (gadd H x x') y) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y))) :=
+  (fdouble_cancel K (polar H K (u. (q u)) (gadd H x x') y) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y))
+    (eq_trans (rel (ring K)) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (rzero (ring K))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)))
+    (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (rzero (ring K))) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (group_zero_right (additive (ring K)) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y))))
+    (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (rzero (ring K))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) u)) (rzero (ring K)) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y))) (eq_sym (rel (ring K)) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y))) (rzero (ring K)) (group_neg_right (additive (ring K)) (polar H K (u. (q u)) (gadd H x (gneg H x')) y))))
+      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x' x) y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)))
+        (group_add_eq (additive (ring K)) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x x') y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x' x) y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y))) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y)) (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) u)) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x' x) y) (eq_sym (rel (ring K)) (polar H K (u. (q u)) (gadd H x' x) y) (polar H K (u. (q u)) (gadd H x x') y) (eq_map (el H) (rel (ring K)) (u. (polar H K (u. (q u)) u y)) (gadd H x' x) (gadd H x x') (gcomm H x' x)))) (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) u)) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y) (eq_sym (rel (ring K)) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)) (eq_trans (rel (ring K)) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y) (polar H K (u. (q u)) (gneg H (gadd H x (gneg H x'))) y) (rneg (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y))
+    (eq_map (el H) (rel (ring K)) (u. (polar H K (u. (q u)) u y)) (gadd H x' (gneg H x)) (gneg H (gadd H x (gneg H x'))) (eq_sym (el H) (gneg H (gadd H x (gneg H x'))) (gadd H x' (gneg H x)) (group_neg_sub H x x')))
+    (polar_neg_left H K (u. (q u)) even (gadd H x (gneg H x')) y)))))
+        (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x' x) y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x' x) y) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)))
+          (group_medial (additive (ring K)) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x' x) y) (polar H K (u. (q u)) (gadd H x (gneg H x')) y) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y))
+          (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x' x) y) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x y)) (radd (ring K) (polar H K (u. (q u)) x' y) (polar H K (u. (q u)) x' y))) (radd (ring K) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y)))
+            (group_add_eq (additive (ring K)) (radd (ring K) (polar H K (u. (q u)) (gadd H x x') y) (polar H K (u. (q u)) (gadd H x (gneg H x')) y)) (radd (ring K) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x y)) (radd (ring K) (polar H K (u. (q u)) (gadd H x' x) y) (polar H K (u. (q u)) (gadd H x' (gneg H x)) y)) (radd (ring K) (polar H K (u. (q u)) x' y) (polar H K (u. (q u)) x' y)) (polar_sum_difference H K (u. (q u)) law x x' y) (polar_sum_difference H K (u. (q u)) law x' x y))
+            (group_medial (additive (ring K)) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x y) (polar H K (u. (q u)) x' y) (polar H K (u. (q u)) x' y)))))))) ;
+
+# ---- additive functions that are bounded on [0, 1] ----
+
+# t + t <= s gives t <= s/2
+Schema fle_half (K : OrderedField) (t : (rel (ring K))) (s : (rel (ring K))) (h : (fle K (radd (ring K) t t) s)) : (fle K t (rmul (ring K) (fhalf K) s)) :=
+  (fle_eq K (rmul (ring K) (fhalf K) (radd (ring K) t t)) t (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s) (fhalf_double K t) (refl (rmul (ring K) (fhalf K) s)) (fmul_le K (radd (ring K) t t) s (fhalf K) (fst (fhalf_pos K)) h)) ;
+
+# s <= s/2 gives s <= 0
+Schema fle_half_self (K : OrderedField) (s : (rel (ring K))) (h : (fle K s (rmul (ring K) (fhalf K) s))) : (fle K s (rzero (ring K))) :=
+  (fle_add_cancel K s (rzero (ring K)) s
+    (fle_eq K (radd (ring K) s s) (radd (ring K) s s) (radd (ring K) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rzero (ring K)) s) (refl (radd (ring K) s s)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)) s (radd (ring K) (rzero (ring K)) s)
+    (fhalf_sum K s)
+    (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) s) s (gzero_left (additive (ring K)) s))) (fle_add_both K s (rmul (ring K) (fhalf K) s) s (rmul (ring K) (fhalf K) s) h h))) ;
+
+# 0 <= c <= 1
+abbrevFm InUnit (K : OrderedField) (c : (rel (ring K))) := (Both (fle K (rzero (ring K)) c) (fle K c (rone (ring K)))) ;
+# t is |f(c)| for a c in [0, 1]
+abbrevFm UnitValue (K : OrderedField) (f(x : (rel (ring K))) : (rel (ring K))) (t : (rel (ring K))) := (Exists (c : (rel (ring K))) * (Both (InUnit K c) (Id (rel (ring K)) t (fabs K (f c))))) ;
+
+# f(1) = 0: a bound of |f| on [0, 1] is a bound at 2 c, which is at most 1, or 1 more than an element of [0, 1]
+Schema double_bound (K : OrderedField) (f(x : (rel (ring K))) : (rel (ring K))) (f_add(x : (rel (ring K))) (y : (rel (ring K))) : (Id (rel (ring K)) (f (radd (ring K) x y)) (radd (ring K) (f x) (f y)))) (f_one : (Id (rel (ring K)) (f (rone (ring K))) (rzero (ring K)))) (s : (rel (ring K))) (b(c : (rel (ring K))) (i : (InUnit K c)) : (fle K (fabs K (f c)) s)) (c : (rel (ring K))) (i : (InUnit K c))
+    : (fle K (fabs K (f (radd (ring K) c c))) s) :=
+  (or_elim (fle K (radd (ring K) c c) (rone (ring K))) (flt K (rone (ring K)) (radd (ring K) c c)) (fle K (fabs K (f (radd (ring K) c c))) s)
+    (l. (b (radd (ring K) c c) (both (fle K (rzero (ring K)) (radd (ring K) c c)) (fle K (radd (ring K) c c) (rone (ring K))) (fadd_nonneg K c c (fst i) (fst i)) l)))
+    (l. (fle_eq K (fabs K (f (rsub (ring K) (radd (ring K) c c) (rone (ring K))))) (fabs K (f (radd (ring K) c c))) s s (eq_map (rel (ring K)) (rel (ring K)) (u. (fabs K u)) (f (rsub (ring K) (radd (ring K) c c) (rone (ring K)))) (f (radd (ring K) c c)) (eq_trans (rel (ring K)) (f (rsub (ring K) (radd (ring K) c c) (rone (ring K)))) (rsub (ring K) (f (radd (ring K) c c)) (f (rone (ring K)))) (f (radd (ring K) c c))
+    (group_hom_sub (additive (ring K)) (additive (ring K)) f f_add (radd (ring K) c c) (rone (ring K)))
+    (eq_trans (rel (ring K)) (rsub (ring K) (f (radd (ring K) c c)) (f (rone (ring K)))) (rsub (ring K) (f (radd (ring K) c c)) (rzero (ring K))) (f (radd (ring K) c c))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rsub (ring K) (f (radd (ring K) c c)) u)) (f (rone (ring K))) (rzero (ring K)) f_one)
+      (ring_sub_zero (ring K) (f (radd (ring K) c c)))))) (refl s) (b (rsub (ring K) (radd (ring K) c c) (rone (ring K))) (both (fle K (rzero (ring K)) (rsub (ring K) (radd (ring K) c c) (rone (ring K)))) (fle K (rsub (ring K) (radd (ring K) c c) (rone (ring K))) (rone (ring K))) (fsub_nonneg K (rone (ring K)) (radd (ring K) c c) (fst l)) (fsub_le_of_le_add K (radd (ring K) c c) (rone (ring K)) (rone (ring K)) (fle_add_both K c (rone (ring K)) c (rone (ring K)) (snd i) (snd i)))))))
+    (fle_or_lt K (radd (ring K) c c) (rone (ring K)))) ;
+
+# so half of the bound is a bound too
+Schema half_bound (K : OrderedField) (f(x : (rel (ring K))) : (rel (ring K))) (f_add(x : (rel (ring K))) (y : (rel (ring K))) : (Id (rel (ring K)) (f (radd (ring K) x y)) (radd (ring K) (f x) (f y)))) (f_one : (Id (rel (ring K)) (f (rone (ring K))) (rzero (ring K)))) (s : (rel (ring K))) (b(c : (rel (ring K))) (i : (InUnit K c)) : (fle K (fabs K (f c)) s)) (c : (rel (ring K))) (i : (InUnit K c))
+    : (fle K (fabs K (f c)) (rmul (ring K) (fhalf K) s)) :=
+  (fabs_le K (f c) (rmul (ring K) (fhalf K) s)
+    (fle_half K (f c) s (fle_trans K (radd (ring K) (f c) (f c)) (fabs K (f (radd (ring K) c c))) s (fle_eq K (f (radd (ring K) c c)) (radd (ring K) (f c) (f c)) (fabs K (f (radd (ring K) c c))) (fabs K (f (radd (ring K) c c))) (f_add c c) (refl (fabs K (f (radd (ring K) c c)))) (fle_abs K (f (radd (ring K) c c)))) (double_bound K f f_add f_one s b c i)))
+    (fle_half K (rneg (ring K) (f c)) s (fle_trans K (radd (ring K) (rneg (ring K) (f c)) (rneg (ring K) (f c))) (fabs K (f (radd (ring K) c c))) s (fle_eq K (rneg (ring K) (f (radd (ring K) c c))) (radd (ring K) (rneg (ring K) (f c)) (rneg (ring K) (f c))) (fabs K (f (radd (ring K) c c))) (fabs K (f (radd (ring K) c c))) (eq_trans (rel (ring K)) (rneg (ring K) (f (radd (ring K) c c))) (rneg (ring K) (radd (ring K) (f c) (f c))) (radd (ring K) (rneg (ring K) (f c)) (rneg (ring K) (f c)))
+    (group_neg_eq (additive (ring K)) (f (radd (ring K) c c)) (radd (ring K) (f c) (f c)) (f_add c c))
+    (group_neg_add (additive (ring K)) (f c) (f c))) (refl (fabs K (f (radd (ring K) c c)))) (fneg_le_abs K (f (radd (ring K) c c)))) (double_bound K f f_add f_one s b c i)))) ;
+
+# |f(c)| is a UnitValue, and a bound of |f| on [0, 1] is an UpperBound of these values
+Schema unit_value (K : OrderedField) (f(x : (rel (ring K))) : (rel (ring K))) (d : (rel (ring K))) (i : (InUnit K d)) : (UnitValue K f (fabs K (f d))) :=
+  (exists_intro (c. (Both (InUnit K c) (Id (rel (ring K)) (fabs K (f d)) (fabs K (f c))))) d (both (InUnit K d) (Id (rel (ring K)) (fabs K (f d)) (fabs K (f d))) i (refl (fabs K (f d))))) ;
+
+Schema unit_values_bounded (K : OrderedField) (f(x : (rel (ring K))) : (rel (ring K))) (m : (rel (ring K))) (b(c : (rel (ring K))) (i : (InUnit K c)) : (fle K (fabs K (f c)) m)) : (UpperBound K (t. (UnitValue K f t)) m) :=
+  (fn (t : (rel (ring K))) => (fn (v : (UnitValue K f t)) => (exists_elim (c. p. (fle_eq K (fabs K (f c)) t m m (eq_sym (rel (ring K)) t (fabs K (f c)) (snd p)) (refl m) (b c (fst p)))) v))) ;
+
+# the supremum s of these values is at most s/2, so it is at most 0
+Schema unit_values_supremum (K : OrderedField) (f(x : (rel (ring K))) : (rel (ring K))) (f_add(x : (rel (ring K))) (y : (rel (ring K))) : (Id (rel (ring K)) (f (radd (ring K) x y)) (radd (ring K) (f x) (f y)))) (f_one : (Id (rel (ring K)) (f (rone (ring K))) (rzero (ring K)))) (s : (rel (ring K))) (h : (IsSupremum K (t. (UnitValue K f t)) s)) : (fle K s (rzero (ring K))) :=
+  (fle_half_self K s (((snd h) (rmul (ring K) (fhalf K) s)) (unit_values_bounded K f (rmul (ring K) (fhalf K) s)
+    (c. i. (half_bound K f f_add f_one s (c. i. (((fst h) (fabs K (f c))) (unit_value K f c i))) c i))))) ;
+
+# an additive function with f(1) = 0 that is bounded on [0, 1] is 0 there, if K has suprema
+Schema additive_bounded_zero (K : OrderedField) (sup : (SupremumLaw K)) (f(x : (rel (ring K))) : (rel (ring K))) (f_add(x : (rel (ring K))) (y : (rel (ring K))) : (Id (rel (ring K)) (f (radd (ring K) x y)) (radd (ring K) (f x) (f y)))) (f_one : (Id (rel (ring K)) (f (rone (ring K))) (rzero (ring K))))
+    (m : (rel (ring K))) (b(c : (rel (ring K))) (i : (InUnit K c)) : (fle K (fabs K (f c)) m)) (d : (rel (ring K))) (j : (InUnit K d))
+    : (Id (rel (ring K)) (f d) (rzero (ring K))) :=
+  (exists_elim (s. h.
+    (fabs_definite K (f d) (fle_zero K (fabs K (f d)) (fabs_nonneg K (f d))
+      (fle_trans K (fabs K (f d)) s (rzero (ring K)) (((fst h) (fabs K (f d))) (unit_value K f d j)) (unit_values_supremum K f f_add f_one s h)))))
+    (((sup (fn (t : (rel (ring K))) => (UnitValue K f t)))
+      (exists_intro (t. (UnitValue K f t)) (fabs K (f d)) (unit_value K f d j)))
+      (exists_intro (b'. (UpperBound K (t. (UnitValue K f t)) b')) m (unit_values_bounded K f m b)))) ;
+
+# ---- the inner product of a norm ----
+
+abbrevTerm normSquare (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (rel (ring K)) := (rmul (ring K) (norm E x) (norm E x)) ;
+# |x + y|^2 - |x - y|^2
+abbrevTerm normPolar (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K)) := (polar (vecs E) K (u. (normSquare K E u)) x y) ;
+# |x + y|^2 + |x - y|^2 = 2 |x|^2 + 2 |y|^2 for all x and y
+abbrevFm ParallelogramLaw (K : OrderedField) (E : (NormedSpace K)) := (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (rel (ring K)) (radd (ring K) (normSquare K E (gadd (vecs E) x y)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) y)))) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E y) (normSquare K E y)))))) ;
+
+Schema norm_square_even (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (rel (ring K)) (normSquare K E (gneg (vecs E) x)) (normSquare K E x)) :=
+  (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u u)) (norm E (gneg (vecs E) x)) (norm E x) (norm_neg K E x)) ;
+
+# 0 <= a <= m and 0 <= b <= m give |a - b| <= m
+Schema fdifference_bound (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (m : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (am : (fle K a m)) (b0 : (fle K (rzero (ring K)) b)) (bm : (fle K b m))
+    : (fle K (fabs K (rsub (ring K) a b)) m) :=
+  (fabs_le K (rsub (ring K) a b) m
+    (fle_eq K (rsub (ring K) a b) (rsub (ring K) a b) (radd (ring K) m (rzero (ring K))) m (refl (rsub (ring K) a b)) (group_zero_right (additive (ring K)) m) (fle_add_both K a m (rneg (ring K) b) (rzero (ring K)) am (fneg_nonpos K b b0)))
+    (fle_eq K (rsub (ring K) b a) (rneg (ring K) (rsub (ring K) a b)) m m (eq_sym (rel (ring K)) (rneg (ring K) (rsub (ring K) a b)) (rsub (ring K) b a) (group_neg_sub (additive (ring K)) a b)) (refl m) (fle_eq K (rsub (ring K) b a) (rsub (ring K) b a) (radd (ring K) m (rzero (ring K))) m (refl (rsub (ring K) b a)) (group_zero_right (additive (ring K)) m) (fle_add_both K b m (rneg (ring K) a) (rzero (ring K)) bm (fneg_nonpos K a a0))))) ;
+
+# |x| <= r gives | |x + y|^2 - |x - y|^2 | <= (r + |y|)^2
+Schema norm_polar_bound (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (r : (rel (ring K))) (h : (fle K (norm E x) r))
+    : (fle K (fabs K (normPolar K E x y)) (rmul (ring K) (radd (ring K) r (norm E y)) (radd (ring K) r (norm E y)))) :=
+  (fdifference_bound K (normSquare K E (gadd (vecs E) x y)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) y))) (rmul (ring K) (radd (ring K) r (norm E y)) (radd (ring K) r (norm E y)))
+    (fsquare_nonneg K (norm E (gadd (vecs E) x y))) (fsquare_le K (norm E (gadd (vecs E) x y)) (radd (ring K) r (norm E y)) (norm_nonneg K E (gadd (vecs E) x y)) (fle_trans K (norm E (gadd (vecs E) x y)) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) r (norm E y)) (norm_triangle K E x y) (fle_add K (norm E x) r (norm E y) h)))
+    (fsquare_nonneg K (norm E (gadd (vecs E) x (gneg (vecs E) y)))) (fsquare_le K (norm E (gadd (vecs E) x (gneg (vecs E) y))) (radd (ring K) r (norm E y)) (norm_nonneg K E (gadd (vecs E) x (gneg (vecs E) y))) (fle_trans K (norm E (gadd (vecs E) x (gneg (vecs E) y))) (radd (ring K) (norm E x) (norm E (gneg (vecs E) y))) (radd (ring K) r (norm E y)) (norm_triangle K E x (gneg (vecs E) y)) (fle_add_both K (norm E x) r (norm E (gneg (vecs E) y)) (norm E y) h (fle_of_eq K (norm E (gneg (vecs E) y)) (norm E y) (norm_neg K E y)))))) ;
+
+# 0 <= c <= 1 and 0 <= a give |c| a <= a
+Schema fscaled_le (K : OrderedField) (c : (rel (ring K))) (i : (InUnit K c)) (a : (rel (ring K))) (h : (fle K (rzero (ring K)) a)) : (fle K (rmul (ring K) (fabs K c) a) a) :=
+  (fle_eq K (rmul (ring K) a c) (rmul (ring K) (fabs K c) a) (rmul (ring K) a (rone (ring K))) a (eq_trans (rel (ring K)) (rmul (ring K) a c) (rmul (ring K) c a) (rmul (ring K) (fabs K c) a)
+    (rmul_comm (ring K) a c)
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u a)) c (fabs K c) (eq_sym (rel (ring K)) (fabs K c) c (fabs_of_nonneg K c (fst i))))) (ring_one_right (ring K) a) (fmul_le K c (rone (ring K)) a h (snd i))) ;
+
+# <c x, y> - c <x, y>, without the division by 4: additive in c, 0 for c = 1, and bounded for c in [0, 1]
+abbrevTerm scaleDefect (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K))) : (rel (ring K)) := (rsub (ring K) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y))) ;
+Schema scale_defect_add (K : OrderedField) (E : (NormedSpace K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K))) (d : (rel (ring K)))
+    : (Id (rel (ring K)) (scaleDefect K E x y (radd (ring K) c d)) (radd (ring K) (scaleDefect K E x y c) (scaleDefect K E x y d))) :=
+  (eq_trans (rel (ring K)) (scaleDefect K E x y (radd (ring K) c d)) (rsub (ring K) (radd (ring K) (normPolar K E (scaled E c x) y) (normPolar K E (scaled E d x) y)) (radd (ring K) (rmul (ring K) c (normPolar K E x y)) (rmul (ring K) d (normPolar K E x y)))) (radd (ring K) (scaleDefect K E x y c) (scaleDefect K E x y d))
+    (group_add_eq (additive (ring K)) (normPolar K E (scaled E (radd (ring K) c d) x) y) (radd (ring K) (normPolar K E (scaled E c x) y) (normPolar K E (scaled E d x) y)) (rneg (ring K) (rmul (ring K) (radd (ring K) c d) (normPolar K E x y))) (rneg (ring K) (radd (ring K) (rmul (ring K) c (normPolar K E x y)) (rmul (ring K) d (normPolar K E x y)))) (eq_trans (rel (ring K)) (normPolar K E (scaled E (radd (ring K) c d) x) y) (normPolar K E (gadd (vecs E) (scaled E c x) (scaled E d x)) y) (radd (ring K) (normPolar K E (scaled E c x) y) (normPolar K E (scaled E d x) y))
+    (eq_map (el (vecs E)) (rel (ring K)) (u. (normPolar K E u y)) (scaled E (radd (ring K) c d) x) (gadd (vecs E) (scaled E c x) (scaled E d x)) (add_scaled K E c d x))
+    (polar_additive (vecs E) K (u. (normSquare K E u)) (u. v. ((par u) v)) (u. (norm_square_even K E u)) (scaled E c x) (scaled E d x) y)) (group_neg_eq (additive (ring K)) (rmul (ring K) (radd (ring K) c d) (normPolar K E x y)) (radd (ring K) (rmul (ring K) c (normPolar K E x y)) (rmul (ring K) d (normPolar K E x y))) (ring_distrib_right (ring K) c d (normPolar K E x y))))
+    (ring_sub_sum (ring K) (normPolar K E (scaled E c x) y) (normPolar K E (scaled E d x) y) (rmul (ring K) c (normPolar K E x y)) (rmul (ring K) d (normPolar K E x y)))) ;
+
+Schema scale_defect_one (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (Id (rel (ring K)) (scaleDefect K E x y (rone (ring K))) (rzero (ring K))) :=
+  (eq_trans (rel (ring K)) (scaleDefect K E x y (rone (ring K))) (rsub (ring K) (normPolar K E x y) (normPolar K E x y)) (rzero (ring K))
+    (group_add_eq (additive (ring K)) (normPolar K E (scaled E (rone (ring K)) x) y) (normPolar K E x y) (rneg (ring K) (rmul (ring K) (rone (ring K)) (normPolar K E x y))) (rneg (ring K) (normPolar K E x y)) (eq_map (el (vecs E)) (rel (ring K)) (u. (normPolar K E u y)) (scaled E (rone (ring K)) x) x (one_scaled K E x)) (group_neg_eq (additive (ring K)) (rmul (ring K) (rone (ring K)) (normPolar K E x y)) (normPolar K E x y) (rone_left (ring K) (normPolar K E x y))))
+    (group_neg_right (additive (ring K)) (normPolar K E x y))) ;
+
+Schema scale_defect_bound (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K))) (i : (InUnit K c))
+    : (fle K (fabs K (scaleDefect K E x y c)) (radd (ring K) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y))) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y))))) :=
+  (fle_trans K (fabs K (scaleDefect K E x y c)) (radd (ring K) (fabs K (normPolar K E (scaled E c x) y)) (fabs K (rneg (ring K) (rmul (ring K) c (normPolar K E x y))))) (radd (ring K) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y))) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y))))
+    (fabs_triangle K (normPolar K E (scaled E c x) y) (rneg (ring K) (rmul (ring K) c (normPolar K E x y))))
+    (fle_add_both K (fabs K (normPolar K E (scaled E c x) y)) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y))) (fabs K (rneg (ring K) (rmul (ring K) c (normPolar K E x y)))) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y)))
+      (norm_polar_bound K E (scaled E c x) y (norm E x) (fle_eq K (rmul (ring K) (fabs K c) (norm E x)) (norm E (scaled E c x)) (norm E x) (norm E x) (eq_sym (rel (ring K)) (norm E (scaled E c x)) (rmul (ring K) (fabs K c) (norm E x)) (norm_scaled K E c x)) (refl (norm E x)) (fscaled_le K c i (norm E x) (norm_nonneg K E x))))
+      (fle_trans K (fabs K (rneg (ring K) (rmul (ring K) c (normPolar K E x y)))) (fabs K (normPolar K E x y)) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y))) (fle_eq K (rmul (ring K) (fabs K c) (fabs K (normPolar K E x y))) (fabs K (rneg (ring K) (rmul (ring K) c (normPolar K E x y)))) (fabs K (normPolar K E x y)) (fabs K (normPolar K E x y)) (eq_trans (rel (ring K)) (rmul (ring K) (fabs K c) (fabs K (normPolar K E x y))) (fabs K (rmul (ring K) c (normPolar K E x y))) (fabs K (rneg (ring K) (rmul (ring K) c (normPolar K E x y))))
+    (eq_sym (rel (ring K)) (fabs K (rmul (ring K) c (normPolar K E x y))) (rmul (ring K) (fabs K c) (fabs K (normPolar K E x y))) (fabs_mul K c (normPolar K E x y)))
+    (eq_sym (rel (ring K)) (fabs K (rneg (ring K) (rmul (ring K) c (normPolar K E x y)))) (fabs K (rmul (ring K) c (normPolar K E x y))) (fabs_neg K (rmul (ring K) c (normPolar K E x y))))) (refl (fabs K (normPolar K E x y))) (fscaled_le K c i (fabs K (normPolar K E x y)) (fabs_nonneg K (normPolar K E x y)))) (norm_polar_bound K E x y (norm E x) (fle_refl K (norm E x)))))) ;
+
+# <c x, y> = c <x, y>, without the division by 4: for c in [0, 1], for 0 <= c, and for every c
+Schema polar_scaled_unit (K : OrderedField) (E : (NormedSpace K)) (sup : (SupremumLaw K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K))) (i : (InUnit K c))
+    : (Id (rel (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y))) :=
+  (group_sub_zero (additive (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y))
+    (additive_bounded_zero K sup (c. (scaleDefect K E x y c)) (c. d. (scale_defect_add K E par x y c d)) (scale_defect_one K E x y) (radd (ring K) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y))) (rmul (ring K) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) (norm E x) (norm E y)))) (c. i. (scale_defect_bound K E x y c i)) c i)) ;
+
+# for 1 < c the vector x is (1/c) (c x), and 1/c is in [0, 1]
+Schema polar_scaled_above_one (K : OrderedField) (E : (NormedSpace K)) (sup : (SupremumLaw K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K))) (l : (flt K (rone (ring K)) c)) (p : (flt K (rzero (ring K)) c))
+    : (Id (rel (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y))) :=
+  (eq_sym (rel (ring K)) (rmul (ring K) c (normPolar K E x y)) (normPolar K E (scaled E c x) y) (eq_trans (rel (ring K)) (rmul (ring K) c (normPolar K E x y)) (rmul (ring K) c (rmul (ring K) (finv K c) (normPolar K E (scaled E c x) y))) (normPolar K E (scaled E c x) y)
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) c u)) (normPolar K E x y) (rmul (ring K) (finv K c) (normPolar K E (scaled E c x) y)) (eq_trans (rel (ring K)) (normPolar K E x y) (normPolar K E (scaled E (finv K c) (scaled E c x)) y) (rmul (ring K) (finv K c) (normPolar K E (scaled E c x) y))
+    (eq_map (el (vecs E)) (rel (ring K)) (u. (normPolar K E u y)) x (scaled E (finv K c) (scaled E c x)) (eq_trans (el (vecs E)) x (scaled E (rone (ring K)) x) (scaled E (finv K c) (scaled E c x))
+    (eq_sym (el (vecs E)) (scaled E (rone (ring K)) x) x (one_scaled K E x))
+    (eq_trans (el (vecs E)) (scaled E (rone (ring K)) x) (scaled E (rmul (ring K) (finv K c) c) x) (scaled E (finv K c) (scaled E c x))
+      (eq_map (rel (ring K)) (el (vecs E)) (u. (scaled E u x)) (rone (ring K)) (rmul (ring K) (finv K c) c) (eq_sym (rel (ring K)) (rmul (ring K) (finv K c) c) (rone (ring K)) (finv_left K c (fpos_ne_zero K c p))))
+      (mul_scaled K E (finv K c) c x))))
+    (polar_scaled_unit K E sup par (scaled E c x) y (finv K c) (both (fle K (rzero (ring K)) (finv K c)) (fle K (finv K c) (rone (ring K))) (fst (finv_pos K c p)) (fle_eq K (rmul (ring K) (finv K c) (rone (ring K))) (finv K c) (rmul (ring K) (finv K c) c) (rone (ring K)) (ring_one_right (ring K) (finv K c)) (finv_left K c (fpos_ne_zero K c p)) (fmul_le K (rone (ring K)) c (finv K c) (fst (finv_pos K c p)) (fst l)))))))
+    (eq_trans (rel (ring K)) (rmul (ring K) c (rmul (ring K) (finv K c) (normPolar K E (scaled E c x) y))) (rmul (ring K) (rmul (ring K) c (finv K c)) (normPolar K E (scaled E c x) y)) (normPolar K E (scaled E c x) y)
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) c (finv K c)) (normPolar K E (scaled E c x) y)) (rmul (ring K) c (rmul (ring K) (finv K c) (normPolar K E (scaled E c x) y))) (rmul_assoc (ring K) c (finv K c) (normPolar K E (scaled E c x) y)))
+      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) c (finv K c)) (normPolar K E (scaled E c x) y)) (rmul (ring K) (rone (ring K)) (normPolar K E (scaled E c x) y)) (normPolar K E (scaled E c x) y)
+        (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u (normPolar K E (scaled E c x) y))) (rmul (ring K) c (finv K c)) (rone (ring K)) (finv_right K c (fpos_ne_zero K c p)))
+        (rone_left (ring K) (normPolar K E (scaled E c x) y)))))) ;
+
+Schema polar_scaled_nonneg (K : OrderedField) (E : (NormedSpace K)) (sup : (SupremumLaw K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K))) (h : (fle K (rzero (ring K)) c))
+    : (Id (rel (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y))) :=
+  (or_elim (fle K c (rone (ring K))) (flt K (rone (ring K)) c) (Id (rel (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y)))
+    (l. (polar_scaled_unit K E sup par x y c (both (fle K (rzero (ring K)) c) (fle K c (rone (ring K))) h l)))
+    (l. (polar_scaled_above_one K E sup par x y c l (fle_lt_trans K (rzero (ring K)) (rone (ring K)) c (fst (fzero_lt_one K)) l)))
+    (fle_or_lt K c (rone (ring K)))) ;
+
+Schema polar_scaled_neg (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K))) (e : (Id (rel (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y))))
+    : (Id (rel (ring K)) (normPolar K E (scaled E (rneg (ring K) c) x) y) (rmul (ring K) (rneg (ring K) c) (normPolar K E x y))) :=
+  (eq_trans (rel (ring K)) (normPolar K E (scaled E (rneg (ring K) c) x) y) (normPolar K E (gneg (vecs E) (scaled E c x)) y) (rmul (ring K) (rneg (ring K) c) (normPolar K E x y))
+    (eq_map (el (vecs E)) (rel (ring K)) (u. (normPolar K E u y)) (scaled E (rneg (ring K) c) x) (gneg (vecs E) (scaled E c x)) (group_hom_neg (additive (ring K)) (vecs E) (c. (scaled E c x)) (c. d. (add_scaled K E c d x)) c))
+    (eq_trans (rel (ring K)) (normPolar K E (gneg (vecs E) (scaled E c x)) y) (rneg (ring K) (normPolar K E (scaled E c x) y)) (rmul (ring K) (rneg (ring K) c) (normPolar K E x y))
+      (polar_neg_left (vecs E) K (u. (normSquare K E u)) (u. (norm_square_even K E u)) (scaled E c x) y)
+      (eq_trans (rel (ring K)) (rneg (ring K) (normPolar K E (scaled E c x) y)) (rneg (ring K) (rmul (ring K) c (normPolar K E x y))) (rmul (ring K) (rneg (ring K) c) (normPolar K E x y))
+        (group_neg_eq (additive (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y)) e)
+        (eq_sym (rel (ring K)) (rmul (ring K) (rneg (ring K) c) (normPolar K E x y)) (rneg (ring K) (rmul (ring K) c (normPolar K E x y))) (ring_neg_mul (ring K) c (normPolar K E x y)))))) ;
+
+Schema polar_scaled (K : OrderedField) (E : (NormedSpace K)) (sup : (SupremumLaw K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (rel (ring K)))
+    : (Id (rel (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y))) :=
+  (or_elim (fle K (rzero (ring K)) c) (flt K c (rzero (ring K))) (Id (rel (ring K)) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y)))
+    (h. (polar_scaled_nonneg K E sup par x y c h))
+    (l. (transport (rel (ring K)) (u. (Id (rel (ring K)) (normPolar K E (scaled E u x) y) (rmul (ring K) u (normPolar K E x y)))) (rneg (ring K) (rneg (ring K) c)) c (group_neg_neg (additive (ring K)) c)
+      (polar_scaled_neg K E x y (rneg (ring K) c) (polar_scaled_nonneg K E sup par x y (rneg (ring K) c) (fneg_nonneg K c (fst l))))))
+    (fle_or_lt K (rzero (ring K)) c)) ;
+
+# <x, x> = |x|^2, multiplied by 4
+Schema norm_square_difference_zero (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (rel (ring K)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x))) (rzero (ring K))) :=
+  (eq_trans (rel (ring K)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x))) (normSquare K E (gzero (vecs E))) (rzero (ring K))
+    (eq_map (el (vecs E)) (rel (ring K)) (u. (normSquare K E u)) (gadd (vecs E) x (gneg (vecs E) x)) (gzero (vecs E)) (group_neg_right (vecs E) x))
+    (eq_trans (rel (ring K)) (normSquare K E (gzero (vecs E))) (rmul (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K))
+      (ring_mul_eq (ring K) (norm E (gzero (vecs E))) (rzero (ring K)) (norm E (gzero (vecs E))) (rzero (ring K)) (norm_zero K E) (norm_zero K E))
+      (ring_mul_zero (ring K) (rzero (ring K))))) ;
+
+Schema polar_diagonal (K : OrderedField) (E : (NormedSpace K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) : (Id (rel (ring K)) (normPolar K E x x) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E x) (normSquare K E x)))) :=
+  (eq_trans (rel (ring K)) (normPolar K E x x) (radd (ring K) (normSquare K E (gadd (vecs E) x x)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x)))) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E x) (normSquare K E x)))
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (normSquare K E (gadd (vecs E) x x)) u)) (rneg (ring K) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x)))) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x))) (eq_trans (rel (ring K)) (rneg (ring K) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x)))) (rneg (ring K) (rzero (ring K))) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x)))
+    (group_neg_eq (additive (ring K)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x))) (rzero (ring K)) (norm_square_difference_zero K E x))
+    (eq_trans (rel (ring K)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x)))
+      (ring_neg_zero (ring K))
+      (eq_sym (rel (ring K)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) x))) (rzero (ring K)) (norm_square_difference_zero K E x)))))
+    ((par x) x)) ;
+
+# ---- Proposition 7.1.11 ----
+
+# <x, y> = (|x + y|^2 - |x - y|^2) / 4
+abbrevTerm normForm (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K)) := (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) (normPolar K E x y))) ;
+
+# g is an inner product with g(x, x) = |x|^2: symmetric, additive and homogeneous in the first argument. As |x| = 0 only for x = 0, it is definite.
+abbrevFm FormSymmetric (K : OrderedField) (E : (NormedSpace K)) (g(x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K))) :=
+  (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (rel (ring K)) (g x y) (g y x)))) ;
+abbrevFm FormAdditive (K : OrderedField) (E : (NormedSpace K)) (g(x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K))) :=
+  (Forall (x : (el (vecs E))) -> (Forall (x' : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (rel (ring K)) (g (gadd (vecs E) x x') y) (radd (ring K) (g x y) (g x' y)))))) ;
+abbrevFm FormHomogeneous (K : OrderedField) (E : (NormedSpace K)) (g(x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K))) :=
+  (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (rel (ring K)) (g (scaled E c x) y) (rmul (ring K) c (g x y)))))) ;
+abbrevFm FormOfNorm (K : OrderedField) (E : (NormedSpace K)) (g(x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K))) :=
+  (Forall (x : (el (vecs E))) -> (Id (rel (ring K)) (g x x) (normSquare K E x))) ;
+abbrevFm InnerProductOfNorm (K : OrderedField) (E : (NormedSpace K)) (g(x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K))) :=
+  (Both (FormSymmetric K E g) (Both (FormAdditive K E g) (Both (FormHomogeneous K E g) (FormOfNorm K E g)))) ;
+
+Schema norm_form_symmetric (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (Id (rel (ring K)) (normForm K E x y) (normForm K E y x)) :=
+  (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) u))) (normPolar K E x y) (normPolar K E y x) (polar_symmetric (vecs E) K (u. (normSquare K E u)) (u. (norm_square_even K E u)) x y)) ;
+
+Schema norm_form_additive (K : OrderedField) (E : (NormedSpace K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) (x' : (el (vecs E))) (y : (el (vecs E))) : (Id (rel (ring K)) (normForm K E (gadd (vecs E) x x') y) (radd (ring K) (normForm K E x y) (normForm K E x' y))) :=
+  (eq_trans (rel (ring K)) (normForm K E (gadd (vecs E) x x') y) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) (radd (ring K) (normPolar K E x y) (normPolar K E x' y)))) (radd (ring K) (normForm K E x y) (normForm K E x' y))
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) u))) (normPolar K E (gadd (vecs E) x x') y) (radd (ring K) (normPolar K E x y) (normPolar K E x' y)) (polar_additive (vecs E) K (u. (normSquare K E u)) (u. v. ((par u) v)) (u. (norm_square_even K E u)) x x' y))
+    (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) (radd (ring K) (normPolar K E x y) (normPolar K E x' y)))) (rmul (ring K) (fhalf K) (radd (ring K) (rmul (ring K) (fhalf K) (normPolar K E x y)) (rmul (ring K) (fhalf K) (normPolar K E x' y)))) (radd (ring K) (normForm K E x y) (normForm K E x' y))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (fhalf K) u)) (rmul (ring K) (fhalf K) (radd (ring K) (normPolar K E x y) (normPolar K E x' y))) (radd (ring K) (rmul (ring K) (fhalf K) (normPolar K E x y)) (rmul (ring K) (fhalf K) (normPolar K E x' y))) (rdistrib (ring K) (fhalf K) (normPolar K E x y) (normPolar K E x' y)))
+      (rdistrib (ring K) (fhalf K) (rmul (ring K) (fhalf K) (normPolar K E x y)) (rmul (ring K) (fhalf K) (normPolar K E x' y))))) ;
+
+Schema norm_form_scaled (K : OrderedField) (E : (NormedSpace K)) (sup : (SupremumLaw K)) (par : (ParallelogramLaw K E)) (c : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) : (Id (rel (ring K)) (normForm K E (scaled E c x) y) (rmul (ring K) c (normForm K E x y))) :=
+  (eq_trans (rel (ring K)) (normForm K E (scaled E c x) y) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) (rmul (ring K) c (normPolar K E x y)))) (rmul (ring K) c (normForm K E x y))
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) u))) (normPolar K E (scaled E c x) y) (rmul (ring K) c (normPolar K E x y)) (polar_scaled K E sup par x y c))
+    (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) (rmul (ring K) c (normPolar K E x y)))) (rmul (ring K) (fhalf K) (rmul (ring K) c (rmul (ring K) (fhalf K) (normPolar K E x y)))) (rmul (ring K) c (normForm K E x y))
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (fhalf K) u)) (rmul (ring K) (fhalf K) (rmul (ring K) c (normPolar K E x y))) (rmul (ring K) c (rmul (ring K) (fhalf K) (normPolar K E x y))) (ring_mul_left_comm (ring K) (fhalf K) c (normPolar K E x y)))
+      (ring_mul_left_comm (ring K) (fhalf K) c (rmul (ring K) (fhalf K) (normPolar K E x y))))) ;
+
+Schema norm_form_norm (K : OrderedField) (E : (NormedSpace K)) (par : (ParallelogramLaw K E)) (x : (el (vecs E))) : (Id (rel (ring K)) (normForm K E x x) (normSquare K E x)) :=
+  (eq_trans (rel (ring K)) (normForm K E x x) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E x) (normSquare K E x))))) (normSquare K E x)
+    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) u))) (normPolar K E x x) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E x) (normSquare K E x))) (polar_diagonal K E par x))
+    (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E x) (normSquare K E x))))) (rmul (ring K) (fhalf K) (radd (ring K) (normSquare K E x) (normSquare K E x))) (normSquare K E x)
+      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (fhalf K) u)) (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E x) (normSquare K E x)))) (radd (ring K) (normSquare K E x) (normSquare K E x)) (fhalf_double K (radd (ring K) (normSquare K E x) (normSquare K E x))))
+      (fhalf_double K (normSquare K E x)))) ;
+
+# If the norm satisfies the parallelogram identity, normForm is an inner product, and its norm is the given one.
+Schema inner_product_from_parallelogram (K : OrderedField) (E : (NormedSpace K)) (sup : (SupremumLaw K)) (par : (ParallelogramLaw K E)) : (InnerProductOfNorm K E (x. y. (normForm K E x y))) :=
+  (both (FormSymmetric K E (x. y. (normForm K E x y))) (Both (FormAdditive K E (x. y. (normForm K E x y))) (Both (FormHomogeneous K E (x. y. (normForm K E x y))) (FormOfNorm K E (x. y. (normForm K E x y)))))
+    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (norm_form_symmetric K E x y)))
+    (both (FormAdditive K E (x. y. (normForm K E x y))) (Both (FormHomogeneous K E (x. y. (normForm K E x y))) (FormOfNorm K E (x. y. (normForm K E x y))))
+      (fn (x : (el (vecs E))) => (fn (x' : (el (vecs E))) => (fn (y : (el (vecs E))) => (norm_form_additive K E par x x' y))))
+      (both (FormHomogeneous K E (x. y. (normForm K E x y))) (FormOfNorm K E (x. y. (normForm K E x y)))
+        (fn (c : (rel (ring K))) => (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (norm_form_scaled K E sup par c x y))))
+        (fn (x : (el (vecs E))) => (norm_form_norm K E par x))))) ;
+
+# Conversely, a norm that comes from an inner product satisfies the parallelogram identity (inner_product.obt).
+Schema parallelogram_from_inner_product (K : OrderedField) (E : (NormedSpace K)) (g(x : (el (vecs E))) (y : (el (vecs E))) : (rel (ring K))) (h : (InnerProductOfNorm K E g)) : (ParallelogramLaw K E) :=
+  (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (eq_trans (rel (ring K)) (radd (ring K) (normSquare K E (gadd (vecs E) x y)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) y)))) (radd (ring K) (g (gadd (vecs E) x y) (gadd (vecs E) x y)) (g (gadd (vecs E) x (gneg (vecs E) y)) (gadd (vecs E) x (gneg (vecs E) y)))) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E y) (normSquare K E y)))
+    (group_add_eq (additive (ring K)) (normSquare K E (gadd (vecs E) x y)) (g (gadd (vecs E) x y) (gadd (vecs E) x y)) (normSquare K E (gadd (vecs E) x (gneg (vecs E) y))) (g (gadd (vecs E) x (gneg (vecs E) y)) (gadd (vecs E) x (gneg (vecs E) y))) (eq_sym (rel (ring K)) (g (gadd (vecs E) x y) (gadd (vecs E) x y)) (normSquare K E (gadd (vecs E) x y)) ((snd (snd (snd h))) (gadd (vecs E) x y))) (eq_sym (rel (ring K)) (g (gadd (vecs E) x (gneg (vecs E) y)) (gadd (vecs E) x (gneg (vecs E) y))) (normSquare K E (gadd (vecs E) x (gneg (vecs E) y))) ((snd (snd (snd h))) (gadd (vecs E) x (gneg (vecs E) y)))))
+    (eq_trans (rel (ring K)) (radd (ring K) (g (gadd (vecs E) x y) (gadd (vecs E) x y)) (g (gadd (vecs E) x (gneg (vecs E) y)) (gadd (vecs E) x (gneg (vecs E) y)))) (radd (ring K) (g (gadd (vecs E) x (gneg (vecs E) y)) (gadd (vecs E) x (gneg (vecs E) y))) (g (gadd (vecs E) x y) (gadd (vecs E) x y))) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E y) (normSquare K E y)))
+      (gcomm (additive (ring K)) (g (gadd (vecs E) x y) (gadd (vecs E) x y)) (g (gadd (vecs E) x (gneg (vecs E) y)) (gadd (vecs E) x (gneg (vecs E) y))))
+      (eq_trans (rel (ring K)) (radd (ring K) (g (gadd (vecs E) x (gneg (vecs E) y)) (gadd (vecs E) x (gneg (vecs E) y))) (g (gadd (vecs E) x y) (gadd (vecs E) x y))) (radd (ring K) (radd (ring K) (g x x) (g x x)) (radd (ring K) (g y y) (g y y))) (radd (ring K) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (normSquare K E y) (normSquare K E y)))
+        (parallelogram (vecs E) (additive (ring K)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (g x y))) (fst (snd h)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (z : (el (vecs E))) => (eq_trans (rel (ring K)) (g x (gadd (vecs E) y z)) (g (gadd (vecs E) y z) x) (radd (ring K) (g x y) (g x z))
+    (((fst h) x) (gadd (vecs E) y z))
+    (eq_trans (rel (ring K)) (g (gadd (vecs E) y z) x) (radd (ring K) (g y x) (g z x)) (radd (ring K) (g x y) (g x z))
+      ((((fst (snd h)) y) z) x)
+      (group_add_eq (additive (ring K)) (g y x) (g x y) (g z x) (g x z) (((fst h) y) x) (((fst h) z) x))))))) x y)
+        (group_add_eq (additive (ring K)) (radd (ring K) (g x x) (g x x)) (radd (ring K) (normSquare K E x) (normSquare K E x)) (radd (ring K) (g y y) (g y y)) (radd (ring K) (normSquare K E y) (normSquare K E y)) (group_add_eq (additive (ring K)) (g x x) (normSquare K E x) (g x x) (normSquare K E x) ((snd (snd (snd h))) x) ((snd (snd (snd h))) x)) (group_add_eq (additive (ring K)) (g y y) (normSquare K E y) (g y y) (normSquare K E y) ((snd (snd (snd h))) y) ((snd (snd (snd h))) y)))))))) ;
