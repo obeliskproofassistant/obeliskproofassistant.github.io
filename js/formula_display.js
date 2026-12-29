@@ -5,8 +5,13 @@ if (window.self !== window.top && window.name === 'portal-outline') {
   const base = document.createElement('base');
   base.target = '_top';
   document.head.append(base);
-  for (const anchor of document.querySelectorAll('a[href^="#"]')) {
+  // The other parts of a big outline are shown in the same frame, and a reload shows the same part (outlines/index.html).
+  for (const anchor of document.querySelectorAll('a[href^="#"], a[href^="outline.html"], a[href^="outline-"]')) {
     anchor.target = '_self';
+  }
+  if (document.querySelector('.outline-parts')) {
+    try { sessionStorage.setItem('opa_part_' + document.body.dataset.theory, location.pathname.split('/').pop()); }
+    catch { /* the browser forbids storage: a reload shows the first part */ }
   }
 }
 
@@ -54,6 +59,12 @@ if (switches.length) {
   bar.append(...switches);
   document.querySelector('.entries-section').before(bar);
 }
+
+// A big outline in parts: a click beside the open list of the parts closes it.
+document.addEventListener('click', event => {
+  const list = document.querySelector('.outline-parts details[open]');
+  if (list && !list.contains(event.target)) list.open = false;
+});
 
 // Outlines: a click on (...) in "Proof. (...) QED." loads the page with the proof and shows its
 // element #proof in place; "Proof." folds it again. Without this script, with a modifier key, from a

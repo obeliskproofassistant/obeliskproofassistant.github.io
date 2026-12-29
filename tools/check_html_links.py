@@ -12,6 +12,9 @@ The system trees MKTD1A/, MKTD2/, MKTD3/ store each top page under its full name
 same directory (MKTD1A/outline.html; set_theory_prover/tools/publish_pages.py). Each stored
 page is scanned once; every symlink must point to a stored page next to it.
 
+A big outline has parts: MKTD1A/outline.html, MKTD1A/outline-2.html, ... A link to outline.html#NAME leads to the part with
+that row, by a script in outline.html.
+
 MKTD1A/derivation.html?name=NAME draws the data MKTD1A/proofs/NAME.json (js/derivation.js), so a link to it needs that
 file, and its anchors are the places of that derivation.
 """
@@ -38,6 +41,9 @@ DERIVATIONS = "MKTD1A"
 # The first word of an outline row, which starts its line.
 ROW_RE = re.compile(r"(Sort|Var|Metavar|Param|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
                     r"( Schema)? +(\S+)")
+# A big outline: the title of a part, and the rows of the other parts in the first one.
+PART_RE = re.compile(r"<title>[^<]*, part 1 of (\d+)</title>")
+ROWS_RE = re.compile(r'<script id="outline-rows" type="application/json">(.*?)</script>', re.S)
 SCROLL_RE = re.compile(r"\bscrollToText\(\s*(['\"])(.*?)\1\s*\)")
 
 
@@ -86,11 +92,28 @@ class OutlineNames(HTMLParser):
             self.current = None
 
 
+def outline_parts(path):
+    """The pages of the outline MKTDn/outline.html: a big one has parts (set_theory_prover/tools/outline_parts.py)."""
+    count = PART_RE.search(path.read_text(encoding="utf-8"))
+    return [path] + [path.with_name(f"outline-{n}.html") for n in range(2, int(count[1]) + 1 if count else 2)]
+
+
+def rows_of_parts(path):
+    """{part: names} of the rows that the script of the first part finds in the others."""
+    data = ROWS_RE.search(path.read_text(encoding="utf-8"))
+    return {path.with_name(f"outline-{n}.html"): names.split() for n, names in json.loads(data[1]).items()} if data else {}
+
+
 def outline_errors(path):
-    """Compare the HTML outline MKTDn/outline.html with generated/MKTDn_outline.txt."""
+    """Compare the HTML outline MKTDn/outline.html, all parts together, with generated/MKTDn_outline.txt."""
     system = path.parent.name
+    missing = [part for part in outline_parts(path) if not part.is_file()]
+    if missing:
+        return [(part.name, "missing part of the outline") for part in missing]
+    source = "".join(part.read_text(encoding="utf-8") for part in outline_parts(path))
+    source = re.sub(r'href="outline(?:-\d+)?\.html#', 'href="#', source)
     parser = OutlineNames()
-    parser.feed(path.read_text(encoding="utf-8"))
+    parser.feed(source)
     parser.close()
     plain = path.parent.parent / "generated" / f"{system}_outline.txt"
     # the outline of a system with a theory file is that file; it has no outline as text (MKTD3 since 2026-12-28)
@@ -114,7 +137,6 @@ def outline_errors(path):
         links.feed(index.read_text(encoding="utf-8"))
         prefix = "symbols/" if system == "MKTD3" else "../MKTD3/symbols/"
         symbols = {label: prefix + href for tag, href, label in links.entries if tag == "a"}
-    source = path.read_text(encoding="utf-8")
     ids = set(re.findall(r'\bid="([^"]*)"', source))
     hrefs = set(re.findall(r'\bhref="([^"]*)"', source))
     errors = []
@@ -225,6 +247,13 @@ def run_verification(root=SITE_DIR):
             errors.append((str(outline.relative_to(root)), system, "missing HTML outline"))
         elif outline.is_file():
             errors.extend((str(outline.relative_to(root)), name, reason) for name, reason in outline_errors(outline))
+    # A link to outline.html#NAME from another page reaches a row of any part.
+    moved = {}
+    for outline in sorted(root.glob("*/outline.html")):
+        for part, names in rows_of_parts(outline).items():
+            found = parse(part.resolve()).anchors if part.is_file() else set()
+            errors.extend((str(outline.relative_to(root)), name, f"not in {part.name}") for name in names if name not in found)
+            moved.setdefault(outline.resolve(), set()).update(names)
     scroll_errors = []
     checked_references = 0
     checked_anchors = 0
@@ -270,7 +299,7 @@ def run_verification(root=SITE_DIR):
                 continue
             if anchor and target.suffix.lower() in (".html", ".htm"):
                 checked_anchors += 1
-                if anchor not in parse(target).anchors:
+                if anchor not in parse(target).anchors and not (decoded_path and anchor in moved.get(target, ())):
                     errors.append((relative, link, "missing anchor"))
         for label in page.scroll_targets:
             # Do not claim to verify arbitrary dynamic JavaScript targets.

@@ -94,6 +94,23 @@ class LinkCheckerTests(unittest.TestCase):
         self.outline("MKTD1A", theorem)  # the symbol row has no name link
         self.assertFalse(self.report()["ok"])
 
+    def test_link_to_a_row_of_another_part(self):
+        self.write("generated/MKTD3.obt", "")   # its outline has no text to compare with
+        self.outline("MKTD3", '<title>MKTD3 outline, part 1 of 2</title><script id="outline-rows" type="application/json">'
+                              '{"2":"thm_b"}</script><p id="thm_a"></p><a href="outline-2.html#thm_b">b</a>')
+        self.write("MKTD3/MKTD3_outline-2.html", '<p id="thm_b"></p>')
+        (self.root / "MKTD3/outline-2.html").symlink_to("MKTD3_outline-2.html")
+
+        def reasons(address):
+            self.write("index.html", f'<a href="MKTD3/{address}">a row</a>')
+            return [e[2] for e in self.report()["errors"]]
+        for address in ("outline.html#thm_a", "outline.html#thm_b", "outline-2.html#thm_b"):
+            self.assertEqual(reasons(address), [])
+        for address in ("outline.html#thm_c", "outline-2.html#thm_a"):
+            self.assertEqual(reasons(address), ["missing anchor"])
+        self.write("MKTD3/MKTD3_outline-2.html", "")
+        self.assertIn("not in outline-2.html", reasons("outline.html#thm_a"))
+
     def test_places_of_a_derivation_are_those_of_its_data(self):
         """The page of a derivation is drawn from proofs/NAME.json, so its anchors are not in the HTML."""
         self.write("MKTD1A/MKTD1A_derivation.html", "drawn by js/derivation.js")

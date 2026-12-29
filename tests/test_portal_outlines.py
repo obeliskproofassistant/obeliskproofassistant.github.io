@@ -1,3 +1,6 @@
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import threading
 import unittest
 from pathlib import Path
 from urllib.parse import urljoin
@@ -15,6 +18,15 @@ OUTLINES = (Path(__file__).resolve().parents[1] / "outlines/index.html").as_uri(
 def outline_frame(frame):
     """The document of the shown outline (the hidden outlines have the same frame name)."""
     return frame.locator("body").element_handle().owner_frame()
+
+
+def part_with(frame, selector):
+    """Go to the next parts of a big outline until one has the element."""
+    while not frame.locator(selector).count():
+        number = frame.locator(".outline-parts summary").inner_text().split()[0]
+        frame.locator('.outline-parts a[rel="next"]').click()
+        frame.locator(f'.outline-parts summary:has-text("{int(number) + 1} of ")').wait_for()
+    return frame.locator(selector).first
 
 
 @unittest.skipUnless(sync_playwright, "requires Playwright with Chromium")
@@ -53,9 +65,9 @@ class TestPortalOutlines(unittest.TestCase):
                         self.assertEqual(viewer.locator(".outline-switch [aria-pressed=true]").count(), 1)
                         if selected == "MKTD3":
                             # the signs lead to the rows of the outline
-                            colors = [frame.locator(f'a.sym-link[href$="#{token}"]').first.evaluate(
+                            colors = [part_with(frame, f'a.sym-link[href$="#{token}"]').evaluate(
                                 "(el) => getComputedStyle(el).color")
-                                for token in ("Pi", "prop", "In")]
+                                for token in ("Pi", "Prop", "In")]
                             self.assertEqual(len(set(colors)), len(colors))
                         if selected == theory:
                             local_link = frame.locator('a.sym-link[data-symbol-page][href^="#"]').first
@@ -91,7 +103,7 @@ class TestPortalOutlines(unittest.TestCase):
                     viewer.get_by_role("button", name=theory + " outline", exact=True).click()
                     frame.locator(f'body[data-theory="{theory}"]').wait_for()
                     self.assertEqual(frame.locator('a[href^="#"]').first.get_attribute("target"), "_self")
-                    link = frame.locator('a.ol-name[href^="theorems/"]').first
+                    link = part_with(frame, 'a.ol-name[href^="theorems/"]')
                     link.evaluate("(a) => { for (let e = a; e; e = e.parentElement) "
                                   "if (e.tagName === 'DETAILS') e.open = true; }")
                     destination = urljoin(outline_frame(frame).url, link.get_attribute("href"))
@@ -122,6 +134,39 @@ class TestPortalOutlines(unittest.TestCase):
             page.reload()
             frame.locator('body[data-theory="MKTD3"]').wait_for()
             self.assertEqual(page.get_by_role("button", name="MKTD3 outline").get_attribute("aria-pressed"), "true")
+
+    def test_parts_of_a_big_outline(self):
+        """Operator 2026-12-29: previous, number and name, next under the buttons; a reload shows the same part."""
+        # [WHY] Pages of file:// share no sessionStorage, so the part would be forgotten: the test has a server.
+        class Quiet(SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file__).resolve().parents[1]))
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        site = f"http://127.0.0.1:{server.server_port}/"
+        with sync_playwright() as pw, pw.chromium.launch() as browser, browser.new_page() as page:
+            page.route("https://**", lambda route: route.abort())
+            page.goto(site + "outlines/index.html")
+            frame = page.frame_locator("#portal-outline")
+            frame.locator('body[data-theory="MKTD1A"]').wait_for()
+            bar = frame.locator(".outline-parts")
+            if not bar.count():
+                self.skipTest("the published outline of MKTD1A has no parts yet")
+            self.assertEqual(bar.locator('a[rel="prev"]').count(), 0)
+            bar.locator('a[rel="next"]').click()
+            frame.locator('.outline-parts summary:has-text("2 of ")').wait_for()
+            page.reload()
+            frame.locator('.outline-parts summary:has-text("2 of ")').wait_for()
+            bar.locator("summary").click()
+            bar.locator("li a").last.click()
+            frame.locator('.outline-parts:not(:has(a[rel="next"]))').wait_for()
+            row = frame.locator("main [id]:has(> .ol-num)").last.get_attribute("id")
+            page.goto(site + "MKTD1A/outline.html#" + row)
+            page.wait_for_url("**/outline-*.html#" + row)
+            page.locator(f'[id="{row}"]').wait_for()
 
     def test_the_buttons_can_be_hidden(self):
         """Operator 2026-12-28: one button hides the header; every page load shows it."""
