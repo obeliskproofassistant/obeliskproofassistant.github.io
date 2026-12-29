@@ -1,0 +1,68 @@
+# texts/analysis/complete_spaces.obt
+# K, products of complete spaces and K^n are complete, for a complete ordered field K: each Cauchy sequence has a limit (normed_limits.obt).
+# The premise complete is the law of the supremum. Excluded middle is not used.
+use "normed_limits.obt";
+use "map_pair.obt";
+
+# ---- K ----
+
+# x - y <= e gives x - e <= y
+Schema fsub_exchange (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (e : (rel (ring K))) (h : (fle K (rsub (ring K) x y) e)) : (fle K (rsub (ring K) x e) y) :=
+  (fsub_le_of_le_add K x e y (fle_eq K (radd (ring K) (rsub (ring K) x y) y) x (radd (ring K) e y) (radd (ring K) e y) (ring_sub_add (ring K) x y) (refl (radd (ring K) e y)) (fle_add K (rsub (ring K) x y) e y h))) ;
+# the lower bounds of almost all u(n)
+abbrevFm EventuallyAbove (K : OrderedField) (u : (NormSequence K (fieldNormed K))) (b : (rel (ring K))) := (Eventually (n. (fle K b (u n)))) ;
+abbrevFm CauchyFrom (K : OrderedField) (E : (NormedSpace K)) (u : (NormSequence K E)) (e : (rel (ring K))) (N : Nat) := (Forall (k : Nat) -> (Forall (l : Nat) -> (IsNear K E e (u (nadd N k)) (u (nadd N l))))) ;
+Schema cauchy_lower (K : OrderedField) (u : (NormSequence K (fieldNormed K))) (e : (rel (ring K))) (N : Nat) (h : (CauchyFrom K (fieldNormed K) u e N)) : (EventuallyAbove K u (rsub (ring K) (u N) e)) :=
+  (exists_intro (M. (Forall (k : Nat) -> (fle K (rsub (ring K) (u N) e) (u (nadd M k))))) N (fn (k : Nat) =>
+    (fsub_exchange K (u N) (u (nadd N k)) e (fle_trans K (rsub (ring K) (u N) (u (nadd N k))) (fabs K (rsub (ring K) (u N) (u (nadd N k)))) e (fle_abs K (rsub (ring K) (u N) (u (nadd N k)))) ((h 0) k))))) ;
+Schema cauchy_upper (K : OrderedField) (u : (NormSequence K (fieldNormed K))) (e : (rel (ring K))) (N : Nat) (h : (CauchyFrom K (fieldNormed K) u e N)) : (UpperBound K (b. (EventuallyAbove K u b)) (radd (ring K) (u N) e)) :=
+  (fn (b : (rel (ring K))) => (fn (i : (EventuallyAbove K u b)) => (exists_elim (M. j. (fle_trans K b (u (nadd N M)) (radd (ring K) (u N) e)
+    (transport Nat (n. (fle K b (u n))) (nadd M N) (nadd N M) (nadd_comm M N) (j N))
+    (fle_eq K (radd (ring K) (rsub (ring K) (u (nadd N M)) (u N)) (u N)) (u (nadd N M)) (radd (ring K) e (u N)) (radd (ring K) (u N) e) (ring_sub_add (ring K) (u (nadd N M)) (u N)) (gcomm (additive (ring K)) e (u N))
+      (fle_add K (rsub (ring K) (u (nadd N M)) (u N)) e (u N) (fle_trans K (rsub (ring K) (u (nadd N M)) (u N)) (fabs K (rsub (ring K) (u (nadd N M)) (u N))) e (fle_abs K (rsub (ring K) (u (nadd N M)) (u N))) ((h M) 0)))))) i))) ;
+# x - e <= s <= x + e gives |x - s| <= e
+Schema fnear_of_bounds (K : OrderedField) (x : (rel (ring K))) (s : (rel (ring K))) (e : (rel (ring K))) (h : (fle K (rsub (ring K) x e) s)) (k : (fle K s (radd (ring K) x e))) : (IsNear K (fieldNormed K) e x s) :=
+  (fabs_le K (rsub (ring K) x s) e (fsub_exchange K x e s h) (fle_eq K (rsub (ring K) s x) (rneg (ring K) (rsub (ring K) x s)) e e (eq_sym (rel (ring K)) (rneg (ring K) (rsub (ring K) x s)) (rsub (ring K) s x) (group_neg_sub (additive (ring K)) x s)) (refl e) (fsub_le_of_le_add K s x e k))) ;
+Schema cauchy_near_supremum (K : OrderedField) (u : (NormSequence K (fieldNormed K))) (s : (rel (ring K))) (i : (IsSupremum K (b. (EventuallyAbove K u b)) s)) (e : (rel (ring K))) (N : Nat) (h : (CauchyFrom K (fieldNormed K) u e N)) : (IsNear K (fieldNormed K) e (u N) s) :=
+  (fnear_of_bounds K (u N) s e (((fst i) (rsub (ring K) (u N) e)) (cauchy_lower K u e N h)) (((snd i) (radd (ring K) (u N) e)) (cauchy_upper K u e N h))) ;
+Schema field_banach (K : OrderedField) (complete : (SupremumLaw K)) : (IsBanach K (fieldNormed K)) :=
+  (fn (u : (NormSequence K (fieldNormed K))) => (fn (c : (IsNormCauchy K (fieldNormed K) u)) => (exists_elim (s. i. (exists_intro (x. (HasLimit K (fieldNormed K) u x)) s (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (N. h.
+      (exists_intro (N. (Forall (k : Nat) -> (IsNear K (fieldNormed K) e (u (nadd N k)) s))) N (fn (k : Nat) => (transport (rel (ring K)) (z. (IsNear K (fieldNormed K) z (u (nadd N k)) s)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (fhalf_sum K e)
+        (near_trans K (fieldNormed K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (u (nadd N k)) (u N) s ((h k) 0) (cauchy_near_supremum K u s i (rmul (ring K) (fhalf K) e) N h)))))) ((c (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)))))))
+    (((complete (fn (b : (rel (ring K))) => (EventuallyAbove K u b))) (exists_elim (N. h. (exists_intro (b. (EventuallyAbove K u b)) (rsub (ring K) (u N) (rone (ring K))) (cauchy_lower K u (rone (ring K)) N h))) ((c (rone (ring K))) (fzero_lt_one K))))
+      (exists_elim (N. h. (exists_intro (b. (UpperBound K (b. (EventuallyAbove K u b)) b)) (radd (ring K) (u N) (rone (ring K))) (cauchy_upper K u (rone (ring K)) N h))) ((c (rone (ring K))) (fzero_lt_one K))))))) ;
+
+# ---- products ----
+
+Schema near_parts (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (p : (PairOf K E F)) (q : (PairOf K E F)) (d : (rel (ring K))) (e : (rel (ring K))) (h : (IsNear K E d (fst p) (fst q))) (k : (IsNear K F e (snd p) (snd q))) : (IsNear K (normedProduct K E F) (radd (ring K) d e) p q) :=
+  (fle_eq K (radd (ring K) (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q)))) (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q)) (radd (ring K) d e) (radd (ring K) d e) (eq_sym (rel (ring K)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q)) (radd (ring K) (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q)))) (product_distance K E F q p)) (refl (radd (ring K) d e))
+    (fle_add_both K (norm E (nsub K E (fst p) (fst q))) d (norm F (nsub K F (snd p) (snd q))) e h k)) ;
+Schema near_first (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (p : (PairOf K E F)) (q : (PairOf K E F)) (e : (rel (ring K))) (h : (IsNear K (normedProduct K E F) e p q)) : (IsNear K E e (fst p) (fst q)) :=
+  (fle_trans K (norm E (nsub K E (fst p) (fst q))) (radd (ring K) (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q)))) e (fle_add_nonneg K (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q))) (norm_nonneg K F (nsub K F (snd p) (snd q))))
+    (fle_eq K (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q)) (radd (ring K) (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q)))) e e (product_distance K E F q p) (refl e) h)) ;
+Schema near_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (p : (PairOf K E F)) (q : (PairOf K E F)) (e : (rel (ring K))) (h : (IsNear K (normedProduct K E F) e p q)) : (IsNear K F e (snd p) (snd q)) :=
+  (fle_trans K (norm F (nsub K F (snd p) (snd q))) (radd (ring K) (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q)))) e
+    (fle_eq K (norm F (nsub K F (snd p) (snd q))) (norm F (nsub K F (snd p) (snd q))) (radd (ring K) (norm F (nsub K F (snd p) (snd q))) (norm E (nsub K E (fst p) (fst q)))) (radd (ring K) (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q)))) (refl (norm F (nsub K F (snd p) (snd q))))
+      (gcomm (additive (ring K)) (norm F (nsub K F (snd p) (snd q))) (norm E (nsub K E (fst p) (fst q)))) (fle_add_nonneg K (norm F (nsub K F (snd p) (snd q))) (norm E (nsub K E (fst p) (fst q))) (norm_nonneg K E (nsub K E (fst p) (fst q)))))
+    (fle_eq K (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q)) (radd (ring K) (norm E (nsub K E (fst p) (fst q))) (norm F (nsub K F (snd p) (snd q)))) e e (product_distance K E F q p) (refl e) h)) ;
+abbrevTerm firstSequence (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (u : (NormSequence K (normedProduct K E F))) : (NormSequence K E) := (fn (n : Nat) => (fst (u n))) ;
+abbrevTerm secondSequence (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (u : (NormSequence K (normedProduct K E F))) : (NormSequence K F) := (fn (n : Nat) => (snd (u n))) ;
+Schema limit_of_parts (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (u : (NormSequence K (normedProduct K E F))) (x : (el (vecs E))) (y : (el (vecs F))) (h : (HasLimit K E (firstSequence K E F u) x)) (k : (HasLimit K F (secondSequence K E F u) y)) : (HasLimit K (normedProduct K E F) u (vpair K E F x y)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (eventually_map (n. (Both (IsNear K E (rmul (ring K) (fhalf K) e) (fst (u n)) x) (IsNear K F (rmul (ring K) (fhalf K) e) (snd (u n)) y))) (n. (IsNear K (normedProduct K E F) e (u n) (vpair K E F x y)))
+    (n. i. (transport (rel (ring K)) (z. (IsNear K (normedProduct K E F) z (u n) (vpair K E F x y))) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (fhalf_sum K e) (near_parts K E F (u n) (vpair K E F x y) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (fst i) (snd i))))
+    (eventually_both (n. (IsNear K E (rmul (ring K) (fhalf K) e) (fst (u n)) x)) (n. (IsNear K F (rmul (ring K) (fhalf K) e) (snd (u n)) y)) ((h (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)) ((k (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p)))))) ;
+Schema first_cauchy (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (u : (NormSequence K (normedProduct K E F))) (c : (IsNormCauchy K (normedProduct K E F) u)) : (IsNormCauchy K E (firstSequence K E F u)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (N. h. (exists_intro (N. (CauchyFrom K E (firstSequence K E F u) e N)) N (fn (k : Nat) => (fn (l : Nat) => (near_first K E F (u (nadd N k)) (u (nadd N l)) e ((h k) l)))))) ((c e) p)))) ;
+Schema second_cauchy (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (u : (NormSequence K (normedProduct K E F))) (c : (IsNormCauchy K (normedProduct K E F) u)) : (IsNormCauchy K F (secondSequence K E F u)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (N. h. (exists_intro (N. (CauchyFrom K F (secondSequence K E F u) e N)) N (fn (k : Nat) => (fn (l : Nat) => (near_second K E F (u (nadd N k)) (u (nadd N l)) e ((h k) l)))))) ((c e) p)))) ;
+Schema product_banach (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (h : (IsBanach K E)) (k : (IsBanach K F)) : (IsBanach K (normedProduct K E F)) :=
+  (fn (u : (NormSequence K (normedProduct K E F))) => (fn (c : (IsNormCauchy K (normedProduct K E F) u)) => (exists_elim (x. i. (exists_elim (y. j. (exists_intro (z. (HasLimit K (normedProduct K E F) u z)) (vpair K E F x y) (limit_of_parts K E F u x y i j)))
+    ((k (secondSequence K E F u)) (second_cauchy K E F u c)))) ((h (firstSequence K E F u)) (first_cauchy K E F u c))))) ;
+
+# ---- K^n ----
+
+Schema zero_space_banach (K : OrderedField) : (IsBanach K (zeroNormed K)) :=
+  (fn (u : (NormSequence K (zeroNormed K))) => (fn (c : (IsNormCauchy K (zeroNormed K) u)) => (exists_intro (x. (HasLimit K (zeroNormed K) u x)) (nil False) (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) =>
+    (exists_intro (N. (Forall (k : Nat) -> (IsNear K (zeroNormed K) e (u (nadd N k)) (nil False)))) 0 (fn (k : Nat) => (fst p)))))))) ;
+Schema power_banach (K : OrderedField) (complete : (SupremumLaw K)) (n : Nat) : (IsBanach K (normedPower K n)) :=
+  (nat_rec (j. (IsBanach K (normedPower K j))) (zero_space_banach K) (j. r. (product_banach K (normedPower K j) (fieldNormed K) r (field_banach K complete))) n) ;

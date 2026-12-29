@@ -1,0 +1,101 @@
+# texts/analysis/fixed_point.obt
+# The fixed point theorem for a map T that halves distances: |T(x) - T(y)| <= |x - y| / 2 on a set S that T maps into itself and that is
+# closed under limits, for example a closed ball. In a complete space T has exactly one fixed point in S.
+#
+# [WHY] The factor is 1/2, not any q < 1: this is what the inverse function theorem and differential equations use, and it gives the
+# estimate |x - y| <= 2 (|x - T(x)| + |y - T(y)|) (halving_distance) without powers of q.
+# Premises: em, excluded middle, and complete, the law of the supremum, for the powers of 1/2 to become small. No choice: the sequence is
+# x, T(x), T(T(x)), ...
+use "complete_spaces.obt";
+use "../functional_analysis/real_estimates.obt";
+
+# ---- c / 2^n becomes small ----
+
+abbrevTerm halved (K : OrderedField) (c : (rel (ring K))) (n : Nat) : (rel (ring K)) := (nat_rec (j. (rel (ring K))) c (j. h. (rmul (ring K) (fhalf K) h)) n) ;
+abbrevFm IsHalved (K : OrderedField) (c : (rel (ring K))) (x : (rel (ring K))) := (Exists (n : Nat) * (Id (rel (ring K)) (halved K c n) x)) ;
+Schema halved_nonneg (K : OrderedField) (c : (rel (ring K))) (h : (fle K (rzero (ring K)) c)) (n : Nat) : (fle K (rzero (ring K)) (halved K c n)) :=
+  (nat_rec (j. (fle K (rzero (ring K)) (halved K c j))) h (j. r. (fmul_nonneg K (fhalf K) (halved K c j) (fst (fhalf_pos K)) r)) n) ;
+Schema half_smaller (K : OrderedField) (a : (rel (ring K))) (h : (fle K (rzero (ring K)) a)) : (fle K (rmul (ring K) (fhalf K) a) a) :=
+  (fle_eq K (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a) (radd (ring K) (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a)) a (refl (rmul (ring K) (fhalf K) a)) (fhalf_sum K a) (fle_add_nonneg K (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a) (fmul_nonneg K (fhalf K) a (fst (fhalf_pos K)) h))) ;
+Schema halved_decreases (K : OrderedField) (c : (rel (ring K))) (h : (fle K (rzero (ring K)) c)) (n : Nat) (k : Nat) : (fle K (halved K c (nadd n k)) (halved K c n)) :=
+  (nat_rec (j. (fle K (halved K c (nadd n j)) (halved K c n))) (fle_refl K (halved K c n))
+    (j. r. (fle_trans K (halved K c (succ (nadd n j))) (halved K c (nadd n j)) (halved K c n) (half_smaller K (halved K c (nadd n j)) (halved_nonneg K c h (nadd n j))) r)) k) ;
+# d + d <= d + e gives d <= e
+Schema infimum_small (K : OrderedField) (c : (rel (ring K))) (d : (rel (ring K))) (i : (IsInfimum K (x. (IsHalved K c x)) d)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : (fle K d e) :=
+  (exists_elim (x. j. (exists_elim (n. l.
+    (fle_add_cancel K d e d (fle_eq K (radd (ring K) d d) (radd (ring K) d d) (radd (ring K) d e) (radd (ring K) e d) (refl (radd (ring K) d d)) (gcomm (additive (ring K)) d e)
+      (fle_trans K (radd (ring K) d d) x (radd (ring K) d e) (fle_eq K (radd (ring K) d d) (radd (ring K) d d) (radd (ring K) (rmul (ring K) (fhalf K) x) (rmul (ring K) (fhalf K) x)) x (refl (radd (ring K) d d)) (fhalf_sum K x)
+        (fle_add_both K d (rmul (ring K) (fhalf K) x) d (rmul (ring K) (fhalf K) x) (((fst i) (rmul (ring K) (fhalf K) x)) (exists_intro (k. (Id (rel (ring K)) (halved K c k) (rmul (ring K) (fhalf K) x))) (succ n) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (fhalf K) z)) (halved K c n) x l))) (((fst i) (rmul (ring K) (fhalf K) x)) (exists_intro (k. (Id (rel (ring K)) (halved K c k) (rmul (ring K) (fhalf K) x))) (succ n) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (fhalf K) z)) (halved K c n) x l))))) (snd j)))))
+    (fst j))) (((snd i) e) p)) ;
+Schema halved_small (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (c : (rel (ring K))) (h : (fle K (rzero (ring K)) c)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : (Exists (n : Nat) * (fle K (halved K c n) e)) :=
+  (exists_elim (d. i. (exists_elim (x. j. (exists_elim (n. l. (exists_intro (n. (fle K (halved K c n) e)) n
+      (fle_eq K x (halved K c n) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (eq_sym (rel (ring K)) (halved K c n) x l) (fhalf_sum K e)
+        (fle_trans K x (radd (ring K) d (rmul (ring K) (fhalf K) e)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) (snd j) (fle_add K d (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (infimum_small K c d i (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e p))))))) (fst j)))
+    (((snd i) (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p))))
+    (infimum_exists em K complete (x. (IsHalved K c x)) (exists_intro (x. (IsHalved K c x)) c (exists_intro (n. (Id (rel (ring K)) (halved K c n) c)) 0 (refl c)))
+      (exists_intro (b. (LowerBound K (x. (IsHalved K c x)) b)) (rzero (ring K)) (fn (x : (rel (ring K))) => (fn (j : (IsHalved K c x)) => (exists_elim (n. l. (transport (rel (ring K)) (z. (fle K (rzero (ring K)) z)) (halved K c n) x l (halved_nonneg K c h n))) j)))))) ;
+
+# ---- maps that halve distances ----
+
+abbrevFm MapsSet (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) := (Forall (x : (el (vecs E))) -> (Forall (s : (S x)) -> (S (T x)))) ;
+abbrevFm HalvesDistances (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) := (Forall (x : (el (vecs E))) -> (Forall (s : (S x)) -> (Forall (y : (el (vecs E))) -> (Forall (t : (S y)) -> (fle K (norm E (nsub K E (T x) (T y))) (rmul (ring K) (fhalf K) (norm E (nsub K E x y)))))))) ;
+abbrevFm ClosedUnderLimits (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) := (Forall (u : (NormSequence K E)) -> (Forall (x : (el (vecs E))) -> (Forall (i : (Forall (n : Nat) -> (S (u n)))) -> (Forall (l : (HasLimit K E u x)) -> (S x))))) ;
+# |x - T(x)| <= d
+abbrevFm AlmostFixed (K : OrderedField) (E : (NormedSpace K)) (T : (Fun K E E)) (d : (rel (ring K))) (x : (el (vecs E))) := (IsNear K E d x (T x)) ;
+
+# a <= c + a/2 gives a <= c + c
+Schema half_absorbed (K : OrderedField) (a : (rel (ring K))) (c : (rel (ring K))) (h : (fle K a (radd (ring K) c (rmul (ring K) (fhalf K) a)))) : (fle K a (radd (ring K) c c)) :=
+  (fle_eq K (radd (ring K) (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a)) a (radd (ring K) c c) (radd (ring K) c c) (fhalf_sum K a) (refl (radd (ring K) c c)) (fle_add_both K (rmul (ring K) (fhalf K) a) c (rmul (ring K) (fhalf K) a) c (fle_add_cancel K (rmul (ring K) (fhalf K) a) c (rmul (ring K) (fhalf K) a) (fle_eq K a (radd (ring K) (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a)) (radd (ring K) c (rmul (ring K) (fhalf K) a)) (radd (ring K) c (rmul (ring K) (fhalf K) a)) (eq_sym (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a)) a (fhalf_sum K a)) (refl (radd (ring K) c (rmul (ring K) (fhalf K) a))) h)) (fle_add_cancel K (rmul (ring K) (fhalf K) a) c (rmul (ring K) (fhalf K) a) (fle_eq K a (radd (ring K) (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a)) (radd (ring K) c (rmul (ring K) (fhalf K) a)) (radd (ring K) c (rmul (ring K) (fhalf K) a)) (eq_sym (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) a) (rmul (ring K) (fhalf K) a)) a (fhalf_sum K a)) (refl (radd (ring K) c (rmul (ring K) (fhalf K) a))) h)))) ;
+# |x - y| <= 2 (d + e) if |x - T(x)| <= d and |y - T(y)| <= e
+Schema halving_distance (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) (h : (HalvesDistances K E S T)) (x : (el (vecs E))) (y : (el (vecs E))) (s : (S x)) (t : (S y)) (d : (rel (ring K))) (e : (rel (ring K))) (i : (AlmostFixed K E T d x)) (j : (AlmostFixed K E T e y)) : (IsNear K E (radd (ring K) (radd (ring K) d e) (radd (ring K) d e)) x y) :=
+  (half_absorbed K (norm E (nsub K E x y)) (radd (ring K) d e) (fle_eq K (norm E (nsub K E x y)) (norm E (nsub K E x y)) (radd (ring K) d (radd (ring K) (rmul (ring K) (fhalf K) (norm E (nsub K E x y))) e)) (radd (ring K) (radd (ring K) d e) (rmul (ring K) (fhalf K) (norm E (nsub K E x y)))) (refl (norm E (nsub K E x y)))
+    (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) (fhalf K) (norm E (nsub K E x y))) e)) (radd (ring K) d (radd (ring K) e (rmul (ring K) (fhalf K) (norm E (nsub K E x y))))) (radd (ring K) (radd (ring K) d e) (rmul (ring K) (fhalf K) (norm E (nsub K E x y))))
+      (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) d z)) (radd (ring K) (rmul (ring K) (fhalf K) (norm E (nsub K E x y))) e) (radd (ring K) e (rmul (ring K) (fhalf K) (norm E (nsub K E x y)))) (gcomm (additive (ring K)) (rmul (ring K) (fhalf K) (norm E (nsub K E x y))) e))
+      (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) d e) (rmul (ring K) (fhalf K) (norm E (nsub K E x y)))) (radd (ring K) d (radd (ring K) e (rmul (ring K) (fhalf K) (norm E (nsub K E x y))))) (gassoc (additive (ring K)) d e (rmul (ring K) (fhalf K) (norm E (nsub K E x y))))))
+    (near_trans K E d (radd (ring K) (rmul (ring K) (fhalf K) (norm E (nsub K E x y))) e) x (T x) y i (near_trans K E (rmul (ring K) (fhalf K) (norm E (nsub K E x y))) e (T x) (T y) y ((((h x) s) y) t) (near_flip K E e y (T y) j))))) ;
+
+# ---- the sequence x, T(x), T(T(x)), ... ----
+
+abbrevTerm iterates (K : OrderedField) (E : (NormedSpace K)) (T : (Fun K E E)) (x : (el (vecs E))) : (NormSequence K E) := (fn (n : Nat) => (nat_rec (j. (el (vecs E))) x (j. y. (T y)) n)) ;
+Schema iterates_in_set (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) (m : (MapsSet K E S T)) (x : (el (vecs E))) (s : (S x)) (n : Nat) : (S ((iterates K E T x) n)) := (nat_rec (j. (S ((iterates K E T x) j))) s (j. r. ((m ((iterates K E T x) j)) r)) n) ;
+Schema iterates_almost_fixed (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) (m : (MapsSet K E S T)) (h : (HalvesDistances K E S T)) (x : (el (vecs E))) (s : (S x)) (n : Nat) : (AlmostFixed K E T (halved K (norm E (nsub K E x (T x))) n) ((iterates K E T x) n)) :=
+  (nat_rec (j. (AlmostFixed K E T (halved K (norm E (nsub K E x (T x))) j) ((iterates K E T x) j))) (fle_refl K (norm E (nsub K E x (T x))))
+    (j. r. (fle_trans K (norm E (nsub K E (T ((iterates K E T x) j)) (T (T ((iterates K E T x) j))))) (rmul (ring K) (fhalf K) (norm E (nsub K E ((iterates K E T x) j) (T ((iterates K E T x) j))))) (rmul (ring K) (fhalf K) (halved K (norm E (nsub K E x (T x))) j))
+      ((((h ((iterates K E T x) j)) (iterates_in_set K E S T m x s j)) (T ((iterates K E T x) j))) ((m ((iterates K E T x) j)) (iterates_in_set K E S T m x s j)))
+      (fmul_le K (norm E (nsub K E ((iterates K E T x) j) (T ((iterates K E T x) j)))) (halved K (norm E (nsub K E x (T x))) j) (fhalf K) (fst (fhalf_pos K)) r))) n) ;
+Schema almost_fixed_more (K : OrderedField) (E : (NormedSpace K)) (T : (Fun K E E)) (d : (rel (ring K))) (e : (rel (ring K))) (x : (el (vecs E))) (h : (AlmostFixed K E T d x)) (k : (fle K d e)) : (AlmostFixed K E T e x) := (fle_trans K (norm E (nsub K E x (T x))) d e h k) ;
+Schema iterates_cauchy (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) (m : (MapsSet K E S T)) (h : (HalvesDistances K E S T)) (x : (el (vecs E))) (s : (S x)) : (IsNormCauchy K E (iterates K E T x)) :=
+  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (N. i. (exists_intro (N. (CauchyFrom K E (iterates K E T x) e N)) N (fn (k : Nat) => (fn (l : Nat) =>
+    (transport (rel (ring K)) (z. (IsNear K E z ((iterates K E T x) (nadd N k)) ((iterates K E T x) (nadd N l)))) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e))) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)))) e (four_quarters K e)
+      (halving_distance K E S T h ((iterates K E T x) (nadd N k)) ((iterates K E T x) (nadd N l)) (iterates_in_set K E S T m x s (nadd N k)) (iterates_in_set K E S T m x s (nadd N l)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e))
+        (almost_fixed_more K E T (halved K (norm E (nsub K E x (T x))) (nadd N k)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) ((iterates K E T x) (nadd N k)) (iterates_almost_fixed K E S T m h x s (nadd N k)) (fle_trans K (halved K (norm E (nsub K E x (T x))) (nadd N k)) (halved K (norm E (nsub K E x (T x))) N) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (halved_decreases K (norm E (nsub K E x (T x))) (norm_nonneg K E (nsub K E x (T x))) N k) i))
+        (almost_fixed_more K E T (halved K (norm E (nsub K E x (T x))) (nadd N l)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) ((iterates K E T x) (nadd N l)) (iterates_almost_fixed K E S T m h x s (nadd N l)) (fle_trans K (halved K (norm E (nsub K E x (T x))) (nadd N l)) (halved K (norm E (nsub K E x (T x))) N) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (halved_decreases K (norm E (nsub K E x (T x))) (norm_nonneg K E (nsub K E x (T x))) N l) i))))))))
+    (halved_small em K complete (norm E (nsub K E x (T x))) (norm_nonneg K E (nsub K E x (T x))) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e p)))))) ;
+
+# |y - T(y)| <= e for the limit y and each e > 0
+Schema limit_almost_fixed (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) (m : (MapsSet K E S T)) (h : (HalvesDistances K E S T)) (x : (el (vecs E))) (s : (S x)) (y : (el (vecs E))) (t : (S y)) (l : (HasLimit K E (iterates K E T x) y)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : (AlmostFixed K E T e y) :=
+  (exists_elim (N. i. (transport (rel (ring K)) (z. (IsNear K E z y (T y))) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (fhalf_sum K e)
+    (near_trans K E (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) y (T ((iterates K E T x) N)) (T y) (near_flip K E (rmul (ring K) (fhalf K) e) (T ((iterates K E T x) N)) y (i 1))
+      (fle_trans K (norm E (nsub K E (T ((iterates K E T x) N)) (T y))) (rmul (ring K) (fhalf K) (norm E (nsub K E ((iterates K E T x) N) y))) (rmul (ring K) (fhalf K) e) ((((h ((iterates K E T x) N)) (iterates_in_set K E S T m x s N)) y) t)
+        (fmul_le K (norm E (nsub K E ((iterates K E T x) N) y)) e (fhalf K) (fst (fhalf_pos K)) (fle_trans K (norm E (nsub K E ((iterates K E T x) N) y)) (rmul (ring K) (fhalf K) e) e (i 0) (half_smaller K e (fst p))))))))
+    ((l (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p))) ;
+
+abbrevFm IsFixedPoint (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) (x : (el (vecs E))) := (Both (S x) (Id (el (vecs E)) x (T x))) ;
+Schema fixed_point (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (b : (IsBanach K E)) (S : (Sets (el (vecs E)))) (closed : (ClosedUnderLimits K E S)) (T : (Fun K E E)) (m : (MapsSet K E S T)) (h : (HalvesDistances K E S T)) (x : (el (vecs E))) (s : (S x)) : (Exists (y : (el (vecs E))) * (IsFixedPoint K E S T y)) :=
+  (exists_elim (y. l. (exists_intro (y. (IsFixedPoint K E S T y)) y (both (S y) (Id (el (vecs E)) y (T y)) ((((closed (iterates K E T x)) y) (fn (n : Nat) => (iterates_in_set K E S T m x s n))) l) (near_equal K E y (T y) (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (limit_almost_fixed K E S T m h x s y ((((closed (iterates K E T x)) y) (fn (n : Nat) => (iterates_in_set K E S T m x s n))) l) l e p)))))))
+    ((b (iterates K E T x)) (iterates_cauchy em K E complete S T m h x s))) ;
+Schema exactly_fixed (K : OrderedField) (E : (NormedSpace K)) (T : (Fun K E E)) (e : (rel (ring K))) (p : (fle K (rzero (ring K)) e)) (x : (el (vecs E))) (i : (Id (el (vecs E)) x (T x))) : (AlmostFixed K E T e x) :=
+  (transport (el (vecs E)) (z. (IsNear K E e x z)) x (T x) i (fle_eq K (rzero (ring K)) (norm E (nsub K E x x)) e e (eq_sym (rel (ring K)) (norm E (nsub K E x x)) (rzero (ring K)) (eq_trans (rel (ring K)) (norm E (nsub K E x x)) (norm E (gzero (vecs E))) (rzero (ring K)) (norm_eq K E (nsub K E x x) (gzero (vecs E)) (group_neg_right (vecs E) x)) (norm_zero K E))) (refl e) p)) ;
+# T has at most one fixed point in S
+Schema fixed_point_unique (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (T : (Fun K E E)) (h : (HalvesDistances K E S T)) (x : (el (vecs E))) (y : (el (vecs E))) (i : (IsFixedPoint K E S T x)) (j : (IsFixedPoint K E S T y)) : (Id (el (vecs E)) x y) :=
+  (near_equal K E x y (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (transport (rel (ring K)) (z. (IsNear K E z x y)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e))) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)))) e (four_quarters K e)
+    (halving_distance K E S T h x y (fst i) (fst j) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (exactly_fixed K E T (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (fst (fhalf_of_pos K (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e p))) x (snd i)) (exactly_fixed K E T (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (fst (fhalf_of_pos K (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e p))) y (snd j))))))) ;
+
+# ---- closed balls ----
+
+abbrevTerm closedBall (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) : (Sets (el (vecs E))) := (fn (x : (el (vecs E))) => (IsNear K E r x a)) ;
+Schema closed_ball_closed (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) : (ClosedUnderLimits K E (closedBall K E a r)) :=
+  (fn (u : (NormSequence K E)) => (fn (x : (el (vecs E))) => (fn (i : (Forall (n : Nat) -> (IsNear K E r (u n) a))) => (fn (l : (HasLimit K E u x)) =>
+    (fle_with_room K (norm E (nsub K E x a)) r (fn (d : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) d)) => (exists_elim (N. j. (transport (rel (ring K)) (z. (IsNear K E z x a)) (radd (ring K) d r) (radd (ring K) r d) (gcomm (additive (ring K)) d r)
+      (near_trans K E d r x (u N) a (near_flip K E d (u N) x (j 0)) (i N)))) ((l d) p))))))))) ;
+Schema all_closed (K : OrderedField) (E : (NormedSpace K)) : (ClosedUnderLimits K E (fn (x : (el (vecs E))) => (Id (el (vecs E)) x x))) := (fn (u : (NormSequence K E)) => (fn (x : (el (vecs E))) => (fn (i : (Forall (n : Nat) -> (Id (el (vecs E)) (u n) (u n)))) => (fn (l : (HasLimit K E u x)) => (refl x))))) ;

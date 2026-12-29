@@ -1,0 +1,24 @@
+# texts/common/choice_on_set.obt
+# Unique choice on a set: if each x with P(x) has exactly one y with R(x, y), then a function f on the whole type has R(x, f(x)) for these x.
+# Premises: em, excluded middle, and uc, unique choice (classical.obt). Outside of the set the function has the given value b.
+#
+# [WHY] The function is total, because the theory has no partial functions. Excluded middle decides whether x is in the set.
+use "classical.obt";
+
+abbrevFm OneRelated (A : type) (B : type) (R(x : A) (y : B) : prop) (x : A) := (Exists (y : B) * (Both (R x y) (Forall (z : B) -> (Forall (k : (R x z)) -> (Id B z y))))) ;
+abbrevFm RelatedOnSet (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (x : A) (y : B) := (Or (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b))) ;
+Schema one_related (A : type) (B : type) (R(x : A) (y : B) : prop) (x : A) (y : B) (r : (R x y)) (u(z : B) (k : (R x z)) : (Id B z y)) : (OneRelated A B (x. y. (R x y)) x) :=
+  (exists_intro (y. (Both (R x y) (Forall (z : B) -> (Forall (k : (R x z)) -> (Id B z y))))) y (both (R x y) (Forall (z : B) -> (Forall (k : (R x z)) -> (Id B z y))) r (fn (z : B) => (fn (k : (R x z)) => (u z k))))) ;
+Schema related_inside (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (x : A) (p : (P x)) (y : B) (h : (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) : (R x y) :=
+  (or_elim (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (R x y) (i. (snd i)) (n. (false_elim (R x y) ((fst n) p))) h) ;
+Schema related_outside (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (x : A) (n : (Not (P x))) (y : B) (h : (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) : (Id B y b) :=
+  (or_elim (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (Id B y b) (i. (false_elim (Id B y b) (n (fst i)))) (m. (snd m)) h) ;
+Schema one_related_on_set (em : ExcludedMiddle) (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (h(x : A) (p : (P x)) : (OneRelated A B (x. y. (R x y)) x)) (x : A) : (OneRelated A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x) :=
+  (or_elim (P x) (Not (P x)) (OneRelated A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x)
+    (p. (exists_elim (y. r. (one_related A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x y (or_left (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (both (P x) (R x y) p (fst r))) (z. k. (((snd r) z) (related_inside A B (x. (P x)) (x. y. (R x y)) b x p z k))))) (h x p)))
+    (n. (one_related A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x b (or_right (Both (P x) (R x b)) (Both (Not (P x)) (Id B b b)) (both (Not (P x)) (Id B b b) n (refl b))) (z. k. (related_outside A B (x. (P x)) (x. y. (R x y)) b x n z k))))
+    (em (P x))) ;
+Schema choice_on_set (em : ExcludedMiddle) (A : type) (B : type) (uc : (UniqueChoice A B)) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (h(x : A) (p : (P x)) : (OneRelated A B (x. y. (R x y)) x))
+    : (Exists (f : (Pi (x : A) -> B)) * (Forall (x : A) -> (Forall (p : (P x)) -> (R x (f x))))) :=
+  (exists_elim (f. r. (exists_intro (f. (Forall (x : A) -> (Forall (p : (P x)) -> (R x (f x))))) f (fn (x : A) => (fn (p : (P x)) => (related_inside A B (x. (P x)) (x. y. (R x y)) b x p (f x) (r x))))))
+    ((uc (fn (x : A) => (fn (y : B) => (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)))) (fn (x : A) => (one_related_on_set em A B (x. (P x)) (x. y. (R x y)) b (x. p. (h x p)) x)))) ;

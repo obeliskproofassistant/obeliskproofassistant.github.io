@@ -1,0 +1,42 @@
+# texts/functional_analysis/hilbert_is_banach.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Definition 7.1.7: a Hilbert space with its
+# norm is a Banach space in the sense of chapter 3 (IsBanach, normed_limits.obt). So the spaces of bounded operators into it are complete, for real and for complex
+# scalars (operators_complete.obt, complex_normed_space.obt).
+#
+# [WHY] limits.obt measures distances by |x - y|^2 and normed_limits.obt by |x - y|. The step from one to the other takes the square root of a number e > 0, which
+# exists because the real scalars of a HilbertSpace are complete.
+use "inner_product_normed.obt";
+use "hilbert_space.obt";
+
+# |x - y| <= d and d^2 = e give |x - y|^2 <= e, and conversely
+Schema square_distance_near (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E)) (y : (Vector E)) (d : (rel (ring (RealField E)))) (e : (rel (ring (RealField E)))) (r : (Id (rel (ring (RealField E))) (rmul (ring (RealField E)) d d) e)) (h : (IsNear (RealField E) (normedFrom E n nq) d x y)) : (le E (dsq E x y) e) :=
+  (fle_eq (RealField E) (rmul (ring (RealField E)) (n (vsub E x y)) (n (vsub E x y))) (dsq E x y) (rmul (ring (RealField E)) d d) e (fst (nq (vsub E x y))) r (fsquare_le (RealField E) (n (vsub E x y)) d (snd (nq (vsub E x y))) h)) ;
+Schema distance_near (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E)) (y : (Vector E)) (d : (rel (ring (RealField E)))) (p : (fle (RealField E) (rzero (ring (RealField E))) d)) (h : (le E (dsq E x y) (rmul (ring (RealField E)) d d))) : (IsNear (RealField E) (normedFrom E n nq) d x y) :=
+  (fle_of_square_le (RealField E) (n (vsub E x y)) d p (fle_eq (RealField E) (dsq E x y) (rmul (ring (RealField E)) (n (vsub E x y)) (n (vsub E x y))) (rmul (ring (RealField E)) d d) (rmul (ring (RealField E)) d d) (eq_sym (rel (ring (RealField E))) (rmul (ring (RealField E)) (n (vsub E x y)) (n (vsub E x y))) (dsq E x y) (fst (nq (vsub E x y)))) (refl (rmul (ring (RealField E)) d d)) h)) ;
+
+# e > 0 is d^2 for a number d > 0
+abbrevFm PositiveRoot (K : OrderedField) (e : (rel (ring K))) (d : (rel (ring K))) := (Both (flt K (rzero (ring K)) d) (Id (rel (ring K)) (rmul (ring K) d d) e)) ;
+Schema positive_root (K : OrderedField) (sup : (SupremumLaw K)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : (Exists (d : (rel (ring K))) * (PositiveRoot K e d)) :=
+  (exists_elim (d. i. (exists_intro (d. (PositiveRoot K e d)) d (both (flt K (rzero (ring K)) d) (Id (rel (ring K)) (rmul (ring K) d d) e)
+    (fpos_of_nonneg K d (fst (fst i)) (fn (z : (Id (rel (ring K)) d (rzero (ring K)))) => ((fpos_ne_zero K e p) (eq_trans (rel (ring K)) e (rmul (ring K) d d) (rzero (ring K)) (eq_sym (rel (ring K)) (rmul (ring K) d d) e (snd (fst i)))
+      (eq_trans (rel (ring K)) (rmul (ring K) d d) (rmul (ring K) d (rzero (ring K))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (w. (rmul (ring K) d w)) d (rzero (ring K)) z) (ring_mul_zero (ring K) d))))))
+    (snd (fst i))))) (square_root (mkCompleteOrderedField K sup) e (fst p))) ;
+
+Schema norm_cauchy_is_cauchy (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (sup : (SupremumLaw (RealField E))) (u : (Sequence E)) (c : (IsNormCauchy (RealField E) (normedFrom E n nq) u)) : (IsCauchy E u) :=
+  (fn (e : (rel (ring (RealField E)))) => (fn (p : (pos E e)) => (exists_elim (d. i. (exists_elim (N. j.
+    (exists_intro (N. (TailSmall E u e N)) N (fn (k : Nat) => (fn (l : Nat) => (square_distance_near E n nq (u (nadd N k)) (u (nadd N l)) d e (snd i) ((j k) l))))))
+    ((c d) (fst i)))) (positive_root (RealField E) sup e p)))) ;
+Schema converges_in_norm (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (u : (Sequence E)) (x : (Vector E)) (h : (Converges E u x)) : (HasLimit (RealField E) (normedFrom E n nq) u x) :=
+  (fn (d : (rel (ring (RealField E)))) => (fn (p : (flt (RealField E) (rzero (ring (RealField E))) d)) => (exists_elim (N. i.
+    (exists_intro (N. (Forall (k : Nat) -> (IsNear (RealField E) (normedFrom E n nq) d (u (nadd N k)) x))) N (fn (k : Nat) => (distance_near E n nq (u (nadd N k)) x d (fst p) (i k)))))
+    ((h (rmul (ring (RealField E)) d d)) (fmul_pos (RealField E) d d p p))))) ;
+
+Schema hilbert_is_banach (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (h : (HilbertSpace E)) : (IsBanach (RealField E) (normedFrom E n nq)) :=
+  (fn (u : (NormSequence (RealField E) (normedFrom E n nq))) => (fn (c : (IsNormCauchy (RealField E) (normedFrom E n nq) u)) => (exists_elim (x. i.
+    (exists_intro (x. (HasLimit (RealField E) (normedFrom E n nq) u x)) x (converges_in_norm E n nq u x i)))
+    (((complete_for_sequences E (snd h)) u) (norm_cauchy_is_cauchy E n nq (fst h) u c))))) ;
+
+# The bounded linear operators between two Hilbert spaces over the same scalars, or from any normed space over them to a Hilbert space, form a complete space.
+Schema operators_into_hilbert_complete (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (h : (HilbertSpace E)) (D : (NormedSpace (RealField E))) (m : (ScalingOn (field_of E) D)) (l : (ComplexScaling (field_of E) D m)) (uc : (UniqueChoice (el (vecs D)) (Vector E))) (T : (OperatorSequence (RealField E) D (normedFrom E n nq))) (k : (AllComplexLinear (field_of E) D m (normedFrom E n nq) (scale_of E) T)) (b : (Forall (i : Nat) -> (Bounded (RealField E) D (normedFrom E n nq) (T i)))) (c : (IsOperatorCauchy (RealField E) D (normedFrom E n nq) T))
+    : (Exists (S : (Fun (RealField E) D (normedFrom E n nq))) * (IsComplexLimit (field_of E) D m (normedFrom E n nq) (scale_of E) T S)) :=
+  (complex_operators_complete (field_of E) D m l (normedFrom E n nq) (scale_of E) (inner_complex_scaling E n nq) uc (hilbert_is_banach E n nq h) T k b c) ;

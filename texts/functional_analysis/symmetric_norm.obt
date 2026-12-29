@@ -1,0 +1,553 @@
+# texts/functional_analysis/symmetric_norm.obt
+# Symmetric and positive operators on an inner product space E, over the real or the complex numbers: the operator norm of a symmetric operator
+# is the least bound of its form <x, T x>. A supplement to section 7.4 of S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes,
+# University of Potsdam, Winter Term 2023/24). Not compared with the notes, which were not at hand.
+#
+# What is proved, for an operator T on E and a real number c >= 0:
+#   operator_below_form       T symmetric and |<x, T x>| <= c |x|^2 for all x give |T x| <= c |x| for all x
+#   form_below_operator       the converse, for every T; so the bounds of the form and those of T are the same numbers
+#   operator_norm_from_form, least_form_bound_is_norm
+#                             for T symmetric, m is the operator norm of T if and only if m is the least bound of the form
+#   symmetric_zero            T symmetric and <x, T x> = 0 for all x give T = 0; for complex scalars see also polarisation.obt
+#   positive_cauchy_schwarz   |<x, T y>|^2 <= <x, T x> <y, T y> for T positive
+#   star_product_positive     S* S is positive
+#   positive_square_bound     |T x|^2 <= c <x, T x> for T positive with the bound c
+#
+# How to read the parameters:
+#   (SymmetricOperator E T)        <T x, y> = <x, T y> for all x and y. That T is linear is no premise, as it follows (symmetric_additive)
+#   (FormSquaresBelow E T c)       |<x, T x>|^2 <= (c |x|^2)^2 for all x; (OperatorSquaresBelow E T c) is |T x|^2 <= c^2 |x|^2 for all x
+#   (QuadraticValue E T x a)       a is <x, T x> as a real number
+#   (Cross E x y)                  2 Re <x, y> as a real number, from cauchy_schwarz.obt; the other names of that file are explained there
+#   n, nq                          the norm of E as a function, with the proof of n(x) >= 0 and n(x)^2 = |x|^2 (norm.obt has its existence)
+#
+# [WHY] Bounds are squared, as the structure has no square roots. The proof of operator_below_form uses 2 Re <x, T y> in place of <x, T y>, so
+# there is one proof for real and for complex scalars: polarisation and the parallelogram identity give 2 Re <x, T y> <= c (|x|^2 + |y|^2),
+# and T x and c x in place of x and y give c |T x|^2 <= c^3 |x|^2. For c = 0 the first inequality is enough.
+# Premises: only the operator norm needs a function n (NormOf). Excluded middle, completeness and choice are not used; so a
+# least bound is not said to exist.
+use "orthogonality.obt";
+use "inner_product_normed.obt";
+
+# ---- numbers ----
+
+# c a <= c b gives a <= b, for c >= 0 that is not 0
+Schema fle_cancel_left_factor (K : OrderedField) (c : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (p : (fle K (rzero (ring K)) c)) (n : (Not (Id (rel (ring K)) c (rzero (ring K))))) (h : (fle K (rmul (ring K) c a) (rmul (ring K) c b)))
+    : (fle K a b) :=
+  (fle_of_sub K a b (nonneg_factor K c (radd (ring K) b (rneg (ring K) a)) p n (fle_eq K (rzero (ring K)) (rzero (ring K)) (radd (ring K) (rmul (ring K) c b) (rneg (ring K) (rmul (ring K) c a))) (rmul (ring K) c (radd (ring K) b (rneg (ring K) a)))
+        (refl (rzero (ring K)))
+        (eq_sym (rel (ring K)) (rmul (ring K) c (radd (ring K) b (rneg (ring K) a))) (radd (ring K) (rmul (ring K) c b) (rneg (ring K) (rmul (ring K) c a))) (ring_mul_sub (ring K) c b a))
+        (fsub_nonneg K (rmul (ring K) c a) (rmul (ring K) c b) h)))) ;
+
+# a + a <= b + b gives a <= b
+Schema fdouble_le_cancel (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (h : (fle K (radd (ring K) a a) (radd (ring K) b b)))
+    : (fle K a b) :=
+  (fle_eq K (rmul (ring K) (fhalf K) (radd (ring K) a a)) a (rmul (ring K) (fhalf K) (radd (ring K) b b)) b
+    (fhalf_double K a)
+    (fhalf_double K b)
+    (fmul_le K (radd (ring K) a a) (radd (ring K) b b) (fhalf K) (fst (fhalf_pos K)) h)) ;
+
+# c P + c M = 2 c (a + b), if M + P = 2 a + 2 b; and so 2 c P + 2 c M = 4 c (a + b)
+Schema two_multiples (K : OrderedField) (c : (rel (ring K))) (P : (rel (ring K))) (M : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (e : (Id (rel (ring K)) (radd (ring K) M P) (radd (ring K) (radd (ring K) a a) (radd (ring K) b b))))
+    : (Id (rel (ring K)) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c M)) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b)))) :=
+  (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c M)) (rmul (ring K) c (radd (ring K) P M)) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b)))
+    (eq_sym (rel (ring K)) (rmul (ring K) c (radd (ring K) P M)) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c M)) (rdistrib (ring K) c P M))
+    (eq_trans (rel (ring K)) (rmul (ring K) c (radd (ring K) P M)) (rmul (ring K) c (radd (ring K) (radd (ring K) a b) (radd (ring K) a b))) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b)))
+      (eq_map (rel (ring K)) (rel (ring K)) (u'. (rmul (ring K) c u')) (radd (ring K) P M) (radd (ring K) (radd (ring K) a b) (radd (ring K) a b)) (eq_trans (rel (ring K)) (radd (ring K) P M) (radd (ring K) M P) (radd (ring K) (radd (ring K) a b) (radd (ring K) a b))
+          (gcomm (additive (ring K)) P M)
+          (eq_trans (rel (ring K)) (radd (ring K) M P) (radd (ring K) (radd (ring K) a a) (radd (ring K) b b)) (radd (ring K) (radd (ring K) a b) (radd (ring K) a b))
+            e
+            (group_medial (additive (ring K)) a a b b))))
+      (rdistrib (ring K) c (radd (ring K) a b) (radd (ring K) a b)))) ;
+
+Schema four_multiples (K : OrderedField) (c : (rel (ring K))) (P : (rel (ring K))) (M : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (e : (Id (rel (ring K)) (radd (ring K) M P) (radd (ring K) (radd (ring K) a a) (radd (ring K) b b))))
+    : (Id (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c P)) (radd (ring K) (rmul (ring K) c M) (rmul (ring K) c M))) (radd (ring K) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b))) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b))))) :=
+  (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c P)) (radd (ring K) (rmul (ring K) c M) (rmul (ring K) c M))) (radd (ring K) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c M)) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c M))) (radd (ring K) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b))) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b))))
+    (group_medial (additive (ring K)) (rmul (ring K) c P) (rmul (ring K) c P) (rmul (ring K) c M) (rmul (ring K) c M))
+    (group_add_eq (additive (ring K)) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c M)) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b))) (radd (ring K) (rmul (ring K) c P) (rmul (ring K) c M)) (radd (ring K) (rmul (ring K) c (radd (ring K) a b)) (rmul (ring K) c (radd (ring K) a b))) (two_multiples K c P M a b e) (two_multiples K c P M a b e))) ;
+
+# the step with y = c u: 2 c u <= c (u + (c c) b) gives u <= (c c) b, for c >= 0 that is not 0
+Schema bound_from_estimate (K : OrderedField) (c : (rel (ring K))) (u : (rel (ring K))) (b : (rel (ring K))) (p : (fle K (rzero (ring K)) c)) (n : (Not (Id (rel (ring K)) c (rzero (ring K))))) (h : (fle K (rmul (ring K) c (radd (ring K) u u)) (rmul (ring K) c (radd (ring K) u (rmul (ring K) (rmul (ring K) c c) b)))))
+    : (fle K u (rmul (ring K) (rmul (ring K) c c) b)) :=
+  (fle_cancel_left_factor K c u (rmul (ring K) (rmul (ring K) c c) b) p n (fle_add_cancel K (rmul (ring K) c u) (rmul (ring K) c (rmul (ring K) (rmul (ring K) c c) b)) (rmul (ring K) c u) (fle_eq K (rmul (ring K) c (radd (ring K) u u)) (radd (ring K) (rmul (ring K) c u) (rmul (ring K) c u)) (rmul (ring K) c (radd (ring K) u (rmul (ring K) (rmul (ring K) c c) b))) (radd (ring K) (rmul (ring K) c (rmul (ring K) (rmul (ring K) c c) b)) (rmul (ring K) c u))
+        (rdistrib (ring K) c u u)
+        (eq_trans (rel (ring K)) (rmul (ring K) c (radd (ring K) u (rmul (ring K) (rmul (ring K) c c) b))) (radd (ring K) (rmul (ring K) c u) (rmul (ring K) c (rmul (ring K) (rmul (ring K) c c) b))) (radd (ring K) (rmul (ring K) c (rmul (ring K) (rmul (ring K) c c) b)) (rmul (ring K) c u))
+          (rdistrib (ring K) c u (rmul (ring K) (rmul (ring K) c c) b))
+          (gcomm (additive (ring K)) (rmul (ring K) c u) (rmul (ring K) c (rmul (ring K) (rmul (ring K) c c) b))))
+        h))) ;
+
+# and for c = 0: 2 u <= c d gives u <= (c c) b, for u >= 0
+Schema bound_from_zero (K : OrderedField) (c : (rel (ring K))) (u : (rel (ring K))) (b : (rel (ring K))) (d : (rel (ring K))) (e : (Id (rel (ring K)) c (rzero (ring K)))) (p : (fle K (rzero (ring K)) u)) (h : (fle K (radd (ring K) u u) (rmul (ring K) c d)))
+    : (fle K u (rmul (ring K) (rmul (ring K) c c) b)) :=
+  (fle_eq K u u (rmul (ring K) c d) (rmul (ring K) (rmul (ring K) c c) b)
+    (refl u)
+    (eq_trans (rel (ring K)) (rmul (ring K) c d) (rzero (ring K)) (rmul (ring K) (rmul (ring K) c c) b)
+      (ring_zero_factor (ring K) c d e)
+      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) c c) b) (rzero (ring K)) (ring_zero_factor (ring K) (rmul (ring K) c c) b (ring_zero_factor (ring K) c c e))))
+    (fle_trans K u (radd (ring K) u u) (rmul (ring K) c d) (fle_add_nonneg K u u p) h)) ;
+
+# ---- 2 Re <x, y> ----
+
+# Cross E x y is the real number 2 Re <x, y> = <x, y> + <y, x>. It is symmetric and additive, and 2 |x|^2 for y = x.
+Schema cross_flip (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
+    : (Id (el (Rx E)) (Cross E x y) (Cross E y x)) :=
+  (creal_injective E (Cross E x y) (Cross E y x) (eq_trans (el (Cx E)) (creal E (Cross E x y)) (gadd (Cx E) (ip E x y) (ip E y x)) (creal E (Cross E y x))
+      (cross_real E x y)
+      (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E y x) (ip E x y)) (creal E (Cross E y x))
+        (gcomm (Cx E) (ip E x y) (ip E y x))
+        (eq_sym (el (Cx E)) (creal E (Cross E y x)) (gadd (Cx E) (ip E y x) (ip E x y)) (cross_real E y x))))) ;
+
+Schema cross_add_right (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) (z : (Vector E))
+    : (Id (el (Rx E)) (Cross E x (gadd (vectors E) y z)) (gadd (Rx E) (Cross E x y) (Cross E x z))) :=
+  (creal_injective E (Cross E x (gadd (vectors E) y z)) (gadd (Rx E) (Cross E x y) (Cross E x z)) (eq_trans (el (Cx E)) (creal E (Cross E x (gadd (vectors E) y z))) (gadd (Cx E) (ip E x (gadd (vectors E) y z)) (ip E (gadd (vectors E) y z) x)) (creal E (gadd (Rx E) (Cross E x y) (Cross E x z)))
+      (cross_real E x (gadd (vectors E) y z))
+      (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x (gadd (vectors E) y z)) (ip E (gadd (vectors E) y z) x)) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E x z)) (gadd (Cx E) (ip E y x) (ip E z x))) (creal E (gadd (Rx E) (Cross E x y) (Cross E x z)))
+        (group_add_eq (Cx E) (ip E x (gadd (vectors E) y z)) (gadd (Cx E) (ip E x y) (ip E x z)) (ip E (gadd (vectors E) y z) x) (gadd (Cx E) (ip E y x) (ip E z x)) (ip_add_right E x y z) (ip_add_left E y z x))
+        (eq_trans (el (Cx E)) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E x z)) (gadd (Cx E) (ip E y x) (ip E z x))) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x z) (ip E z x))) (creal E (gadd (Rx E) (Cross E x y) (Cross E x z)))
+          (group_medial (Cx E) (ip E x y) (ip E x z) (ip E y x) (ip E z x))
+          (eq_sym (el (Cx E)) (creal E (gadd (Rx E) (Cross E x y) (Cross E x z))) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x z) (ip E z x))) (real_sum E (Cross E x y) (Cross E x z) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x z) (ip E z x)) (cross_real E x y) (cross_real E x z))))))) ;
+
+Schema cross_self (E : InnerProductSpace) (x : (Vector E))
+    : (Id (el (Rx E)) (Cross E x x) (gadd (Rx E) (nsq E x) (nsq E x))) :=
+  (creal_injective E (Cross E x x) (gadd (Rx E) (nsq E x) (nsq E x)) (eq_trans (el (Cx E)) (creal E (Cross E x x)) (gadd (Cx E) (ip E x x) (ip E x x)) (creal E (gadd (Rx E) (nsq E x) (nsq E x)))
+      (cross_real E x x)
+      (eq_sym (el (Cx E)) (creal E (gadd (Rx E) (nsq E x) (nsq E x))) (gadd (Cx E) (ip E x x) (ip E x x)) (real_sum E (nsq E x) (nsq E x) (ip E x x) (ip E x x) (square_real E x) (square_real E x))))) ;
+
+# |<x, y>| <= s gives |2 Re <x, y>| <= 2 s
+Schema cross_bound (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) (s : (el (Rx E))) (p : (le E (gzero (Rx E)) s)) (k : (le E (csq E (ip E x y)) (rtimes E s s)))
+    : (le E (fabs (RealField E) (Cross E x y)) (gadd (Rx E) s s)) :=
+  (fabs_le_of_square (RealField E) (Cross E x y) (gadd (Rx E) s s) (fadd_nonneg (RealField E) s s p p) (fle_trans (RealField E) (rtimes E (Cross E x y) (Cross E x y)) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (rtimes E (gadd (Rx E) s s) (gadd (Rx E) s s)) (fle_eq (RealField E) (rtimes E (Cross E x y) (Cross E x y)) (rtimes E (Cross E x y) (Cross E x y)) (gadd (Rx E) (rtimes E (Cross E x y) (Cross E x y)) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))))
+        (refl (rtimes E (Cross E x y) (Cross E x y)))
+        (cross_square E x y)
+        (fle_add_nonneg (RealField E) (rtimes E (Cross E x y) (Cross E x y)) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (modulus_nonneg E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))) (fle_eq (RealField E) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (gadd (Rx E) (gadd (Rx E) (rtimes E s s) (rtimes E s s)) (gadd (Rx E) (rtimes E s s) (rtimes E s s))) (rtimes E (gadd (Rx E) s s) (gadd (Rx E) s s))
+        (refl (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
+        (eq_sym (el (Rx E)) (rtimes E (gadd (Rx E) s s) (gadd (Rx E) s s)) (gadd (Rx E) (gadd (Rx E) (rtimes E s s) (rtimes E s s)) (gadd (Rx E) (rtimes E s s) (rtimes E s s))) (ring_four (ring (RealField E)) s s))
+        (fle_add_both (RealField E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (rtimes E s s) (rtimes E s s)) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (rtimes E s s) (rtimes E s s)) (fle_add_both (RealField E) (csq E (ip E x y)) (rtimes E s s) (csq E (ip E x y)) (rtimes E s s) k k) (fle_add_both (RealField E) (csq E (ip E x y)) (rtimes E s s) (csq E (ip E x y)) (rtimes E s s) k k))))) ;
+
+# ---- symmetric operators ----
+
+# <T x, y> = <x, T y>
+abbrevFm SymmetricOperator (E : InnerProductSpace) (T : (Operator E)) := (Symmetric (vectors E) (Cx E) (form_of E) T) ;
+
+# a symmetric operator is linear
+Schema symmetric_additive (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (x : (Vector E)) (y : (Vector E))
+    : (Id (Vector E) (T (gadd (vectors E) x y)) (gadd (vectors E) (T x) (T y))) :=
+  (separates_right (vectors E) (Cx E) (form_of E) (fst (snd (fst (space_laws E)))) (snd (snd (snd (snd (snd (fst (space_laws E))))))) (T (gadd (vectors E) x y)) (gadd (vectors E) (T x) (T y)) (w.
+      (eq_trans (el (Cx E)) (ip E w (T (gadd (vectors E) x y))) (ip E (T w) (gadd (vectors E) x y)) (ip E w (gadd (vectors E) (T x) (T y)))
+        (eq_sym (el (Cx E)) (ip E (T w) (gadd (vectors E) x y)) (ip E w (T (gadd (vectors E) x y))) ((s w) (gadd (vectors E) x y)))
+        (eq_trans (el (Cx E)) (ip E (T w) (gadd (vectors E) x y)) (gadd (Cx E) (ip E (T w) x) (ip E (T w) y)) (ip E w (gadd (vectors E) (T x) (T y)))
+          (ip_add_right E (T w) x y)
+          (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (T w) x) (ip E (T w) y)) (gadd (Cx E) (ip E w (T x)) (ip E w (T y))) (ip E w (gadd (vectors E) (T x) (T y)))
+            (group_add_eq (Cx E) (ip E (T w) x) (ip E w (T x)) (ip E (T w) y) (ip E w (T y)) ((s w) x) ((s w) y))
+            (eq_sym (el (Cx E)) (ip E w (gadd (vectors E) (T x) (T y))) (gadd (Cx E) (ip E w (T x)) (ip E w (T y))) (ip_add_right E w (T x) (T y)))))))) ;
+
+Schema symmetric_multiples (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (c : (el (Cx E))) (x : (Vector E))
+    : (Id (Vector E) (T (smul E c x)) (smul E c (T x))) :=
+  (separates_right (vectors E) (Cx E) (form_of E) (fst (snd (fst (space_laws E)))) (snd (snd (snd (snd (snd (fst (space_laws E))))))) (T (smul E c x)) (smul E c (T x)) (w.
+      (eq_trans (el (Cx E)) (ip E w (T (smul E c x))) (ip E (T w) (smul E c x)) (ip E w (smul E c (T x)))
+        (eq_sym (el (Cx E)) (ip E (T w) (smul E c x)) (ip E w (T (smul E c x))) ((s w) (smul E c x)))
+        (eq_trans (el (Cx E)) (ip E (T w) (smul E c x)) (ctimes E c (ip E (T w) x)) (ip E w (smul E c (T x)))
+          (ip_scale_right E c (T w) x)
+          (eq_trans (el (Cx E)) (ctimes E c (ip E (T w) x)) (ctimes E c (ip E w (T x))) (ip E w (smul E c (T x)))
+            (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E c u')) (ip E (T w) x) (ip E w (T x)) ((s w) x))
+            (eq_sym (el (Cx E)) (ip E w (smul E c (T x))) (ctimes E c (ip E w (T x))) (ip_scale_right E c w (T x)))))))) ;
+
+# the real form 2 Re <x, T y>; it is symmetric too
+abbrevTerm crossForm (E : InnerProductSpace) (T : (Operator E)) : (Form (vectors E) (Rx E)) := (fn (x : (Vector E)) => (fn (y : (Vector E)) => (Cross E x (T y)))) ;
+
+Schema cross_form_flip (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (x : (Vector E)) (y : (Vector E))
+    : (Id (el (Rx E)) (Cross E x (T y)) (Cross E y (T x))) :=
+  (creal_injective E (Cross E x (T y)) (Cross E y (T x)) (eq_trans (el (Cx E)) (creal E (Cross E x (T y))) (gadd (Cx E) (ip E x (T y)) (ip E (T y) x)) (creal E (Cross E y (T x)))
+      (cross_real E x (T y))
+      (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x (T y)) (ip E (T y) x)) (gadd (Cx E) (ip E (T y) x) (ip E x (T y))) (creal E (Cross E y (T x)))
+        (gcomm (Cx E) (ip E x (T y)) (ip E (T y) x))
+        (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (T y) x) (ip E x (T y))) (gadd (Cx E) (ip E y (T x)) (ip E (T x) y)) (creal E (Cross E y (T x)))
+          (group_add_eq (Cx E) (ip E (T y) x) (ip E y (T x)) (ip E x (T y)) (ip E (T x) y) ((s y) x) (eq_sym (el (Cx E)) (ip E (T x) y) (ip E x (T y)) ((s x) y)))
+          (eq_sym (el (Cx E)) (creal E (Cross E y (T x))) (gadd (Cx E) (ip E y (T x)) (ip E (T x) y)) (cross_real E y (T x))))))) ;
+
+Schema cross_form_right (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T))
+    : (AdditiveRight (vectors E) (Rx E) (crossForm E T)) :=
+  (fn (x : (Vector E)) =>
+    (fn (y : (Vector E)) =>
+      (fn (z : (Vector E)) =>
+        (eq_trans (el (Rx E)) (Cross E x (T (gadd (vectors E) y z))) (Cross E x (gadd (vectors E) (T y) (T z))) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T z)))
+          (eq_map (Vector E) (el (Rx E)) (u'. (Cross E x u')) (T (gadd (vectors E) y z)) (gadd (vectors E) (T y) (T z)) (symmetric_additive E T s y z))
+          (cross_add_right E x (T y) (T z)))))) ;
+
+Schema cross_form_left (E : InnerProductSpace) (T : (Operator E))
+    : (AdditiveLeft (vectors E) (Rx E) (crossForm E T)) :=
+  (fn (x : (Vector E)) =>
+    (fn (y : (Vector E)) =>
+      (fn (z : (Vector E)) =>
+        (eq_trans (el (Rx E)) (Cross E (gadd (vectors E) x y) (T z)) (Cross E (T z) (gadd (vectors E) x y)) (gadd (Rx E) (Cross E x (T z)) (Cross E y (T z)))
+          (cross_flip E (gadd (vectors E) x y) (T z))
+          (eq_trans (el (Rx E)) (Cross E (T z) (gadd (vectors E) x y)) (gadd (Rx E) (Cross E (T z) x) (Cross E (T z) y)) (gadd (Rx E) (Cross E x (T z)) (Cross E y (T z)))
+            (cross_add_right E (T z) x y)
+            (group_add_eq (Rx E) (Cross E (T z) x) (Cross E x (T z)) (Cross E (T z) y) (Cross E y (T z)) (cross_flip E (T z) x) (cross_flip E (T z) y))))))) ;
+
+# polar_sum is about sesquilinear forms, with a multiplication by i that it does not use; here it is the map 0
+Schema cross_form_sesquilinear (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T))
+    : (Sesquilinear (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T)) :=
+  (pair (h. (Both (AdditiveRight (vectors E) (Rx E) (crossForm E T)) (Both (TurnsLeft (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T)) (TurnsRight (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T))))) (cross_form_left E T)
+    (both (AdditiveRight (vectors E) (Rx E) (crossForm E T)) (Both (TurnsLeft (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T)) (TurnsRight (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T))) (cross_form_right E T s)
+      (both (TurnsLeft (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T)) (TurnsRight (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T))
+        (fn (x : (Vector E)) =>
+          (fn (y : (Vector E)) =>
+            (eq_trans (el (Rx E)) (Cross E (gzero (vectors E)) (T y)) (gzero (Rx E)) (gneg (Rx E) (gzero (Rx E)))
+              (group_hom_zero (vectors E) (Rx E) (r. (Cross E r (T y))) (r. s'. (((((cross_form_left E T) r) s') y))))
+              (eq_sym (el (Rx E)) (gneg (Rx E) (gzero (Rx E))) (gzero (Rx E)) (group_neg_zero (Rx E))))))
+        (fn (x : (Vector E)) =>
+          (fn (y : (Vector E)) =>
+            (group_hom_zero (vectors E) (Rx E) (r. (Cross E x (T r))) (r. s'. (((((cross_form_right E T s) x) r) s'))))))))) ;
+
+# with B(x) = 2 <x, T x>: B(x + y) - B(x - y) = 4 (2 Re <x, T y>)
+Schema symmetric_polarisation (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (x : (Vector E)) (y : (Vector E))
+    : (Id (el (Rx E)) (gadd (Rx E) (Cross E (gadd (vectors E) x y) (T (gadd (vectors E) x y))) (gneg (Rx E) (Cross E (gadd (vectors E) x (gneg (vectors E) y)) (T (gadd (vectors E) x (gneg (vectors E) y)))))) (gadd (Rx E) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))))) :=
+  (eq_trans (el (Rx E)) (gadd (Rx E) (Cross E (gadd (vectors E) x y) (T (gadd (vectors E) x y))) (gneg (Rx E) (Cross E (gadd (vectors E) x (gneg (vectors E) y)) (T (gadd (vectors E) x (gneg (vectors E) y)))))) (gadd (Rx E) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))) (gadd (Rx E) (Cross E y (T x)) (Cross E y (T x)))) (gadd (Rx E) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))))
+    (polar_sum (vectors E) (Rx E) (fn (x : (Vector E)) => (gzero (vectors E))) (fn (a : (el (Rx E))) => (gzero (Rx E))) (crossForm E T) (cross_form_sesquilinear E T s) x y)
+    (eq_map (el (Rx E)) (el (Rx E)) (u'. (gadd (Rx E) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))) (gadd (Rx E) u' u'))) (Cross E y (T x)) (Cross E x (T y)) (cross_form_flip E T s y x))) ;
+
+# ---- the bounds of the form are bounds of T ----
+
+# |<x, T x>| <= c |x|^2 and |T x| <= c |x|, both squared
+abbrevFm FormSquaresBelow (E : InnerProductSpace) (T : (Operator E)) (c : (el (Rx E))) :=
+  (Forall (x : (Vector E)) -> (le E (csq E (ip E x (T x))) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))))) ;
+abbrevFm OperatorSquaresBelow (E : InnerProductSpace) (T : (Operator E)) (c : (el (Rx E))) :=
+  (Forall (x : (Vector E)) -> (le E (nsq E (T x)) (rtimes E (rtimes E c c) (nsq E x)))) ;
+
+Schema form_cross_bound (E : InnerProductSpace) (T : (Operator E)) (c : (el (Rx E))) (p : (le E (gzero (Rx E)) c)) (b : (FormSquaresBelow E T c)) (x : (Vector E))
+    : (le E (fabs (RealField E) (Cross E x (T x))) (gadd (Rx E) (rtimes E c (nsq E x)) (rtimes E c (nsq E x)))) :=
+  (cross_bound E x (T x) (rtimes E c (nsq E x)) (fmul_nonneg (RealField E) c (nsq E x) p (square_nonneg E x)) (b x)) ;
+
+# the polar form: 2 Re <x, T y> <= c (|x|^2 + |y|^2)
+Schema symmetric_polar_bound (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (c : (el (Rx E))) (p : (le E (gzero (Rx E)) c)) (b : (FormSquaresBelow E T c)) (x : (Vector E)) (y : (Vector E))
+    : (le E (Cross E x (T y)) (rtimes E c (gadd (Rx E) (nsq E x) (nsq E y)))) :=
+  (fdouble_le_cancel (RealField E) (Cross E x (T y)) (rtimes E c (gadd (Rx E) (nsq E x) (nsq E y))) (fdouble_le_cancel (RealField E) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))) (gadd (Rx E) (rtimes E c (gadd (Rx E) (nsq E x) (nsq E y))) (rtimes E c (gadd (Rx E) (nsq E x) (nsq E y)))) (fle_eq (RealField E) (gadd (Rx E) (Cross E (gadd (vectors E) x y) (T (gadd (vectors E) x y))) (gneg (Rx E) (Cross E (gadd (vectors E) x (gneg (vectors E) y)) (T (gadd (vectors E) x (gneg (vectors E) y)))))) (gadd (Rx E) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y))) (gadd (Rx E) (Cross E x (T y)) (Cross E x (T y)))) (radd (ring (RealField E)) (radd (ring (RealField E)) (rtimes E c (nsq E (gadd (vectors E) x y))) (rtimes E c (nsq E (gadd (vectors E) x y)))) (radd (ring (RealField E)) (rtimes E c (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (rtimes E c (nsq E (gadd (vectors E) x (gneg (vectors E) y)))))) (radd (ring (RealField E)) (radd (ring (RealField E)) (rtimes E c (radd (ring (RealField E)) (nsq E x) (nsq E y))) (rtimes E c (radd (ring (RealField E)) (nsq E x) (nsq E y)))) (radd (ring (RealField E)) (rtimes E c (radd (ring (RealField E)) (nsq E x) (nsq E y))) (rtimes E c (radd (ring (RealField E)) (nsq E x) (nsq E y)))))
+        (symmetric_polarisation E T s x y)
+        (four_multiples (RealField E) c (nsq E (gadd (vectors E) x y)) (nsq E (gadd (vectors E) x (gneg (vectors E) y))) (nsq E x) (nsq E y) (square_parallelogram E x y))
+        (fle_add_both (RealField E) (Cross E (gadd (vectors E) x y) (T (gadd (vectors E) x y))) (gadd (Rx E) (rtimes E c (nsq E (gadd (vectors E) x y))) (rtimes E c (nsq E (gadd (vectors E) x y)))) (gneg (Rx E) (Cross E (gadd (vectors E) x (gneg (vectors E) y)) (T (gadd (vectors E) x (gneg (vectors E) y))))) (gadd (Rx E) (rtimes E c (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (rtimes E c (nsq E (gadd (vectors E) x (gneg (vectors E) y))))) (fle_trans (RealField E) (Cross E (gadd (vectors E) x y) (T (gadd (vectors E) x y))) (fabs (RealField E) (Cross E (gadd (vectors E) x y) (T (gadd (vectors E) x y)))) (gadd (Rx E) (rtimes E c (nsq E (gadd (vectors E) x y))) (rtimes E c (nsq E (gadd (vectors E) x y)))) (fle_abs (RealField E) (Cross E (gadd (vectors E) x y) (T (gadd (vectors E) x y)))) (form_cross_bound E T c p b (gadd (vectors E) x y))) (fle_trans (RealField E) (gneg (Rx E) (Cross E (gadd (vectors E) x (gneg (vectors E) y)) (T (gadd (vectors E) x (gneg (vectors E) y))))) (fabs (RealField E) (Cross E (gadd (vectors E) x (gneg (vectors E) y)) (T (gadd (vectors E) x (gneg (vectors E) y))))) (gadd (Rx E) (rtimes E c (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (rtimes E c (nsq E (gadd (vectors E) x (gneg (vectors E) y))))) (fneg_le_abs (RealField E) (Cross E (gadd (vectors E) x (gneg (vectors E) y)) (T (gadd (vectors E) x (gneg (vectors E) y))))) (form_cross_bound E T c p b (gadd (vectors E) x (gneg (vectors E) y)))))))) ;
+
+# for c > 0 take x = T y and c y for y
+Schema symmetric_estimate (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (c : (el (Rx E))) (p : (le E (gzero (Rx E)) c)) (b : (FormSquaresBelow E T c)) (y : (Vector E))
+    : (le E (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E (T y)))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (rtimes E (rtimes E c c) (nsq E y))))) :=
+  (fle_eq (RealField E) (Cross E (T y) (T (smul E (creal E c) y))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E (T y)))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E (smul E (creal E c) y)))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (rtimes E (rtimes E c c) (nsq E y))))
+    (eq_trans (el (Rx E)) (Cross E (T y) (T (smul E (creal E c) y))) (Cross E (T y) (smul E (creal E c) (T y))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E (T y))))
+      (eq_map (Vector E) (el (Rx E)) (u'. (Cross E (T y) u')) (T (smul E (creal E c) y)) (smul E (creal E c) (T y)) (symmetric_multiples E T s (creal E c) y))
+      (eq_trans (el (Rx E)) (Cross E (T y) (smul E (creal E c) (T y))) (rtimes E c (Cross E (T y) (T y))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E (T y))))
+        (cross_scale E (T y) (T y) c)
+        (eq_map (el (Rx E)) (el (Rx E)) (u'. (rtimes E c u')) (Cross E (T y) (T y)) (gadd (Rx E) (nsq E (T y)) (nsq E (T y))) (cross_self E (T y)))))
+    (eq_map (el (Rx E)) (el (Rx E)) (u'. (rtimes E c (gadd (Rx E) (nsq E (T y)) u'))) (nsq E (smul E (creal E c) y)) (rtimes E (rtimes E c c) (nsq E y)) (eq_trans (el (Rx E)) (nsq E (smul E (creal E c) y)) (rtimes E (csq E (creal E c)) (nsq E y)) (rtimes E (rtimes E c c) (nsq E y))
+        (square_scale E (creal E c) y)
+        (eq_map (el (Rx E)) (el (Rx E)) (u'. (rtimes E u' (nsq E y))) (csq E (creal E c)) (rtimes E c c) (modulus_of_real E c))))
+    (symmetric_polar_bound E T s c p b (T y) (smul E (creal E c) y))) ;
+
+# If T is symmetric and |<x, T x>| <= c |x|^2 for all x, then |T x| <= c |x| for all x.
+Schema operator_below_form (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (c : (el (Rx E))) (p : (le E (gzero (Rx E)) c)) (b : (FormSquaresBelow E T c))
+    : (OperatorSquaresBelow E T c) :=
+  (fn (y : (Vector E)) =>
+    (or_elim (Id (el (Rx E)) c (gzero (Rx E))) (Not (Id (el (Rx E)) c (gzero (Rx E)))) (le E (nsq E (T y)) (rtimes E (rtimes E c c) (nsq E y)))
+      (e. (bound_from_zero (RealField E) c (nsq E (T y)) (nsq E y) (gadd (Rx E) (nsq E (T y)) (nsq E y)) e (square_nonneg E (T y)) (fle_eq (RealField E) (Cross E (T y) (T y)) (gadd (Rx E) (nsq E (T y)) (nsq E (T y))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E y))) (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E y)))
+            (cross_self E (T y))
+            (refl (rtimes E c (gadd (Rx E) (nsq E (T y)) (nsq E y))))
+            (symmetric_polar_bound E T s c p b (T y) y))))
+      (d. (bound_from_estimate (RealField E) c (nsq E (T y)) (nsq E y) p d (symmetric_estimate E T s c p b y)))
+      (feq_or_ne (RealField E) c (gzero (Rx E))))) ;
+
+# The converse holds for every operator, by the inequality of Cauchy and Schwarz.
+Schema form_below_operator (E : InnerProductSpace) (T : (Operator E)) (c : (el (Rx E))) (b : (OperatorSquaresBelow E T c))
+    : (FormSquaresBelow E T c) :=
+  (fn (x : (Vector E)) =>
+    (fle_trans (RealField E) (csq E (ip E x (T x))) (rtimes E (nsq E x) (nsq E (T x))) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (cauchy_schwarz E x (T x)) (fle_eq (RealField E) (rtimes E (nsq E x) (nsq E (T x))) (rtimes E (nsq E x) (nsq E (T x))) (rtimes E (nsq E x) (rtimes E (rtimes E c c) (nsq E x))) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x)))
+        (refl (rtimes E (nsq E x) (nsq E (T x))))
+        (eq_trans (el (Rx E)) (rtimes E (nsq E x) (rtimes E (rtimes E c c) (nsq E x))) (rtimes E (rtimes E c c) (rtimes E (nsq E x) (nsq E x))) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x)))
+          (ring_mul_left_comm (ring (RealField E)) (nsq E x) (rtimes E c c) (nsq E x))
+          (eq_sym (el (Rx E)) (rtimes E (rtimes E c (nsq E x)) (rtimes E c (nsq E x))) (rtimes E (rtimes E c c) (rtimes E (nsq E x) (nsq E x))) (ring_mul_medial (ring (RealField E)) c (nsq E x) c (nsq E x))))
+        (fmul_le (RealField E) (nsq E (T x)) (rtimes E (rtimes E c c) (nsq E x)) (nsq E x) (square_nonneg E x) (b x))))) ;
+
+# A symmetric operator with <x, T x> = 0 for all x is 0, for real and for complex scalars.
+Schema symmetric_zero (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (e : (Forall (x : (Vector E)) -> (Id (el (Cx E)) (ip E x (T x)) (gzero (Cx E))))) (x : (Vector E))
+    : (Id (Vector E) (T x) (gzero (vectors E))) :=
+  (square_definite E (T x) (fle_antisym (RealField E) (nsq E (T x)) (gzero (Rx E)) (fle_eq (RealField E) (nsq E (T x)) (nsq E (T x)) (rtimes E (rtimes E (gzero (Rx E)) (gzero (Rx E))) (nsq E x)) (rzero (ring (RealField E)))
+        (refl (nsq E (T x)))
+        (ring_zero_factor (ring (RealField E)) (rtimes E (gzero (Rx E)) (gzero (Rx E))) (nsq E x) (ring_zero_mul (ring (RealField E)) (gzero (Rx E))))
+        ((operator_below_form E T s (gzero (Rx E)) (fle_refl (RealField E) (gzero (Rx E)))
+            (fn (x : (Vector E)) =>
+              (fle_of_eq (RealField E) (csq E (ip E x (T x))) (rtimes E (rtimes E (gzero (Rx E)) (nsq E x)) (rtimes E (gzero (Rx E)) (nsq E x))) (eq_trans (el (Rx E)) (csq E (ip E x (T x))) (csq E (creal E (gzero (Rx E)))) (rtimes E (rtimes E (gzero (Rx E)) (nsq E x)) (rtimes E (gzero (Rx E)) (nsq E x)))
+                  (eq_map (el (Cx E)) (el (Rx E)) (u'. (csq E u')) (ip E x (T x)) (creal E (gzero (Rx E))) (eq_trans (el (Cx E)) (ip E x (T x)) (gzero (Cx E)) (creal E (gzero (Rx E)))
+                      (e x)
+                      (eq_sym (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E)) (creal_zero E))))
+                  (eq_trans (el (Rx E)) (csq E (creal E (gzero (Rx E)))) (rtimes E (gzero (Rx E)) (gzero (Rx E))) (rtimes E (rtimes E (gzero (Rx E)) (nsq E x)) (rtimes E (gzero (Rx E)) (nsq E x)))
+                    (modulus_of_real E (gzero (Rx E)))
+                    (ring_mul_eq (ring (RealField E)) (gzero (Rx E)) (rtimes E (gzero (Rx E)) (nsq E x)) (gzero (Rx E)) (rtimes E (gzero (Rx E)) (nsq E x)) (eq_sym (el (Rx E)) (rtimes E (rzero (ring (RealField E))) (nsq E x)) (rzero (ring (RealField E))) (ring_zero_mul (ring (RealField E)) (nsq E x))) (eq_sym (el (Rx E)) (rtimes E (rzero (ring (RealField E))) (nsq E x)) (rzero (ring (RealField E))) (ring_zero_mul (ring (RealField E)) (nsq E x))))))))) x)) (square_nonneg E (T x)))) ;
+
+# ---- the operator norm ----
+
+# For the norm n of E: |T x| <= c |x| for all x, and the squared statement above, are the same.
+Schema norm_bound_of_squares (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (T : (Operator E)) (c : (el (Rx E))) (p : (le E (gzero (Rx E)) c)) (b : (OperatorSquaresBelow E T c))
+    : (BoundedBy (RealField E) (normedFrom E n nq) (normedFrom E n nq) T c) :=
+  (fn (x : (Vector E)) =>
+    (fle_of_square_le (RealField E) (n (T x)) (rtimes E c (n x)) (fmul_nonneg (RealField E) c (n x) p (snd (nq x))) (fle_eq (RealField E) (nsq E (T x)) (rtimes E (n (T x)) (n (T x))) (rtimes E (rtimes E c c) (nsq E x)) (rtimes E (rtimes E c (n x)) (rtimes E c (n x)))
+        (eq_sym (el (Rx E)) (rtimes E (n (T x)) (n (T x))) (nsq E (T x)) (fst (nq (T x))))
+        (eq_sym (el (Rx E)) (rtimes E (rtimes E c (n x)) (rtimes E c (n x))) (rtimes E (rtimes E c c) (nsq E x)) (eq_trans (el (Rx E)) (rtimes E (rtimes E c (n x)) (rtimes E c (n x))) (rtimes E (rtimes E c c) (rtimes E (n x) (n x))) (rtimes E (rtimes E c c) (nsq E x))
+            (ring_mul_medial (ring (RealField E)) c (n x) c (n x))
+            (eq_map (el (Rx E)) (el (Rx E)) (u'. (rtimes E (rtimes E c c) u')) (rtimes E (n x) (n x)) (nsq E x) (fst (nq x)))))
+        (b x)))) ;
+
+Schema squares_of_norm_bound (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (T : (Operator E)) (c : (el (Rx E))) (b : (BoundedBy (RealField E) (normedFrom E n nq) (normedFrom E n nq) T c))
+    : (OperatorSquaresBelow E T c) :=
+  (fn (x : (Vector E)) =>
+    (fle_eq (RealField E) (rtimes E (n (T x)) (n (T x))) (nsq E (T x)) (rtimes E (rtimes E c (n x)) (rtimes E c (n x))) (rtimes E (rtimes E c c) (nsq E x))
+      (fst (nq (T x)))
+      (eq_trans (el (Rx E)) (rtimes E (rtimes E c (n x)) (rtimes E c (n x))) (rtimes E (rtimes E c c) (rtimes E (n x) (n x))) (rtimes E (rtimes E c c) (nsq E x))
+        (ring_mul_medial (ring (RealField E)) c (n x) c (n x))
+        (eq_map (el (Rx E)) (el (Rx E)) (u'. (rtimes E (rtimes E c c) u')) (rtimes E (n x) (n x)) (nsq E x) (fst (nq x))))
+      (fsquare_le (RealField E) (n (T x)) (rtimes E c (n x)) (snd (nq (T x))) (b x)))) ;
+
+Schema symmetric_linear (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (T : (Operator E)) (s : (SymmetricOperator E T))
+    : (IsLinear (RealField E) (normedFrom E n nq) (normedFrom E n nq) T) :=
+  (both (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (Id (Vector E) (T (gadd (vectors E) x y)) (gadd (vectors E) (T x) (T y))))) (Forall (r : (el (Rx E))) -> (Forall (x : (Vector E)) -> (Id (Vector E) (T (smul E (creal E r) x)) (smul E (creal E r) (T x)))))
+    (fn (x : (Vector E)) => (fn (y : (Vector E)) => (symmetric_additive E T s x y)))
+    (fn (r : (el (Rx E))) => (fn (x : (Vector E)) => (symmetric_multiples E T s (creal E r) x)))) ;
+
+# m is the operator norm of T, and m is the least c >= 0 with |<x, T x>| <= c |x|^2 for all x
+abbrevFm IsNormOfOperator (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (T : (Operator E)) (m : (el (Rx E))) :=
+  (IsOperatorNorm (RealField E) (normedFrom E n nq) (normedFrom E n nq) T m) ;
+abbrevFm IsBelowFormBounds (E : InnerProductSpace) (T : (Operator E)) (m : (el (Rx E))) :=
+  (Forall (c : (el (Rx E))) -> (Forall (p : (le E (gzero (Rx E)) c)) -> (Forall (b : (FormSquaresBelow E T c)) -> (le E m c)))) ;
+abbrevFm IsLeastFormBound (E : InnerProductSpace) (T : (Operator E)) (m : (el (Rx E))) :=
+  (Both (le E (gzero (Rx E)) m) (Both (FormSquaresBelow E T m) (IsBelowFormBounds E T m))) ;
+
+# The operator norm of a symmetric operator is the least bound of its form, and the least bound of the form is the operator norm.
+Schema operator_norm_from_form (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (T : (Operator E)) (s : (SymmetricOperator E T)) (m : (el (Rx E))) (h : (IsNormOfOperator E n nq T m))
+    : (IsLeastFormBound E T m) :=
+  (both (le E (gzero (Rx E)) m) (Both (FormSquaresBelow E T m) (IsBelowFormBounds E T m)) (operator_norm_nonneg (RealField E) (normedFrom E n nq) (normedFrom E n nq) T m h)
+    (both (FormSquaresBelow E T m) (IsBelowFormBounds E T m)
+      (form_below_operator E T m (squares_of_norm_bound E n nq T m (operator_norm_bound (RealField E) (normedFrom E n nq) (normedFrom E n nq) T (symmetric_linear E n nq T s) m h)))
+      (fn (c : (el (Rx E))) => (fn (p : (le E (gzero (Rx E)) c)) => (fn (b : (FormSquaresBelow E T c)) =>
+            (operator_norm_least (RealField E) (normedFrom E n nq) (normedFrom E n nq) T m h c p (norm_bound_of_squares E n nq T c p (operator_below_form E T s c p b)))))))) ;
+
+Schema least_form_bound_is_norm (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (T : (Operator E)) (s : (SymmetricOperator E T)) (m : (el (Rx E))) (h : (IsLeastFormBound E T m))
+    : (IsNormOfOperator E n nq T m) :=
+  (operator_norm_intro (RealField E) (normedFrom E n nq) (normedFrom E n nq) T m (fst h)
+    (norm_bound_of_squares E n nq T m (fst h) (operator_below_form E T s m (fst h) (fst (snd h))))
+    (fn (c : (el (Rx E))) => (fn (k : (PositiveBound (RealField E) (normedFrom E n nq) (normedFrom E n nq) T c)) =>
+        ((((snd (snd h)) c) (fst (fst k))) (form_below_operator E T c (squares_of_norm_bound E n nq T c (snd k))))))) ;
+
+# ---- positive operators ----
+
+# a is the real number <x, T x>; T is positive if it is symmetric and <x, T x> is a real number >= 0 for all x
+abbrevFm QuadraticValue (E : InnerProductSpace) (T : (Operator E)) (x : (Vector E)) (a : (el (Rx E))) := (Id (el (Cx E)) (creal E a) (ip E x (T x))) ;
+abbrevFm NonnegativeValue (E : InnerProductSpace) (T : (Operator E)) (x : (Vector E)) (a : (el (Rx E))) := (Both (le E (gzero (Rx E)) a) (QuadraticValue E T x a)) ;
+abbrevFm IsPositive (E : InnerProductSpace) (T : (Operator E)) :=
+  (Both (SymmetricOperator E T) (Forall (x : (Vector E)) -> (Exists (a : (el (Rx E))) * (NonnegativeValue E T x a)))) ;
+
+Schema positive_value (E : InnerProductSpace) (T : (Operator E)) (h : (IsPositive E T)) (x : (Vector E)) (a : (el (Rx E))) (k : (QuadraticValue E T x a))
+    : (le E (gzero (Rx E)) a) :=
+  (exists_elim (b. u. (fle_eq (RealField E) (gzero (Rx E)) (gzero (Rx E)) b a
+        (refl (gzero (Rx E)))
+        (creal_injective E b a (eq_trans (el (Cx E)) (creal E b) (ip E x (T x)) (creal E a)
+            (snd u)
+            (eq_sym (el (Cx E)) (creal E a) (ip E x (T x)) k)))
+        (fst u))) ((snd h) x)) ;
+
+Schema modulus_flip (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
+    : (Id (el (Rx E)) (csq E (ip E x y)) (csq E (ip E y x))) :=
+  (creal_injective E (csq E (ip E x y)) (csq E (ip E y x)) (eq_trans (el (Cx E)) (creal E (csq E (ip E x y))) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E y x)))
+      (eq_sym (el (Cx E)) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E x y))) (ip_product E x y))
+      (eq_trans (rel (cf_ring (field_of E))) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E x y) (ip E y x)) (creal E (csq E (ip E y x)))
+        (rmul_comm (cf_ring (field_of E)) (ip E y x) (ip E x y))
+        (ip_product E y x)))) ;
+
+# <c x, T (d y)> = conj(c) (d <x, T y>)
+Schema form_of_multiples (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (c : (el (Cx E))) (d : (el (Cx E))) (x : (Vector E)) (y : (Vector E))
+    : (Id (el (Cx E)) (ip E (smul E c x) (T (smul E d y))) (ctimes E (cbar E c) (ctimes E d (ip E x (T y))))) :=
+  (eq_trans (el (Cx E)) (ip E (smul E c x) (T (smul E d y))) (ip E (smul E c x) (smul E d (T y))) (ctimes E (cbar E c) (ctimes E d (ip E x (T y))))
+    (eq_map (Vector E) (el (Cx E)) (u'. (ip E (smul E c x) u')) (T (smul E d y)) (smul E d (T y)) (symmetric_multiples E T s d y))
+    (eq_trans (el (Cx E)) (ip E (smul E c x) (smul E d (T y))) (ctimes E (cbar E c) (ip E x (smul E d (T y)))) (ctimes E (cbar E c) (ctimes E d (ip E x (T y))))
+      (ip_scale_left E c x (smul E d (T y)))
+      (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E (cbar E c) u')) (ip E x (smul E d (T y))) (ctimes E d (ip E x (T y))) (ip_scale_right E d x (T y))))) ;
+
+# the four products of t y and z x for z = <x, T y> and a real number t, with p = <x, T x> and r = <y, T y>
+Schema value_of_multiple (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (y : (Vector E)) (t : (el (Rx E))) (r : (el (Rx E))) (j : (QuadraticValue E T y r))
+    : (Id (el (Cx E)) (creal E (rtimes E t (rtimes E t r))) (ip E (smul E (creal E t) y) (T (smul E (creal E t) y)))) :=
+  (eq_sym (el (Cx E)) (ip E (smul E (creal E t) y) (T (smul E (creal E t) y))) (creal E (rtimes E t (rtimes E t r))) (eq_trans (el (Cx E)) (ip E (smul E (creal E t) y) (T (smul E (creal E t) y))) (ctimes E (cbar E (creal E t)) (ctimes E (creal E t) (ip E y (T y)))) (creal E (rtimes E t (rtimes E t r)))
+      (form_of_multiples E T s (creal E t) (creal E t) y y)
+      (eq_trans (el (Cx E)) (ctimes E (cbar E (creal E t)) (ctimes E (creal E t) (ip E y (T y)))) (ctimes E (creal E t) (ctimes E (creal E t) (ip E y (T y)))) (creal E (rtimes E t (rtimes E t r)))
+        (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E u' (ctimes E (creal E t) (ip E y (T y))))) (cbar E (creal E t)) (creal E t) (cbar_real E t))
+        (eq_trans (el (Cx E)) (ctimes E (creal E t) (ctimes E (creal E t) (ip E y (T y)))) (ctimes E (creal E t) (ctimes E (creal E t) (creal E r))) (creal E (rtimes E t (rtimes E t r)))
+          (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E (creal E t) (ctimes E (creal E t) u'))) (ip E y (T y)) (creal E r) (eq_sym (el (Cx E)) (creal E r) (ip E y (T y)) j))
+          (eq_trans (el (Cx E)) (ctimes E (creal E t) (ctimes E (creal E t) (creal E r))) (ctimes E (creal E t) (creal E (rtimes E t r))) (creal E (rtimes E t (rtimes E t r)))
+            (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E (creal E t) u')) (ctimes E (creal E t) (creal E r)) (creal E (rtimes E t r)) (eq_sym (el (Cx E)) (creal E (rtimes E t r)) (ctimes E (creal E t) (creal E r)) (creal_mul E t r)))
+            (eq_sym (el (Cx E)) (creal E (rtimes E t (rtimes E t r))) (ctimes E (creal E t) (creal E (rtimes E t r))) (creal_mul E t (rtimes E t r)))))))) ;
+
+Schema value_of_projection (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (x : (Vector E)) (y : (Vector E)) (p : (el (Rx E))) (i : (QuadraticValue E T x p))
+    : (Id (el (Cx E)) (creal E (rtimes E (csq E (ip E x (T y))) p)) (ip E (smul E (ip E x (T y)) x) (T (smul E (ip E x (T y)) x)))) :=
+  (eq_sym (el (Cx E)) (ip E (smul E (ip E x (T y)) x) (T (smul E (ip E x (T y)) x))) (creal E (rtimes E (csq E (ip E x (T y))) p)) (eq_trans (el (Cx E)) (ip E (smul E (ip E x (T y)) x) (T (smul E (ip E x (T y)) x))) (ctimes E (cbar E (ip E x (T y))) (ctimes E (ip E x (T y)) (ip E x (T x)))) (creal E (rtimes E (csq E (ip E x (T y))) p))
+      (form_of_multiples E T s (ip E x (T y)) (ip E x (T y)) x x)
+      (eq_trans (rel (cf_ring (field_of E))) (ctimes E (cbar E (ip E x (T y))) (ctimes E (ip E x (T y)) (ip E x (T x)))) (ctimes E (ctimes E (cbar E (ip E x (T y))) (ip E x (T y))) (ip E x (T x))) (creal E (rtimes E (csq E (ip E x (T y))) p))
+        (eq_sym (rel (cf_ring (field_of E))) (ctimes E (ctimes E (cbar E (ip E x (T y))) (ip E x (T y))) (ip E x (T x))) (ctimes E (cbar E (ip E x (T y))) (ctimes E (ip E x (T y)) (ip E x (T x)))) (rmul_assoc (cf_ring (field_of E)) (cbar E (ip E x (T y))) (ip E x (T y)) (ip E x (T x))))
+        (eq_trans (rel (cf_ring (field_of E))) (ctimes E (ctimes E (cbar E (ip E x (T y))) (ip E x (T y))) (ip E x (T x))) (ctimes E (creal E (csq E (ip E x (T y)))) (creal E p)) (creal E (rtimes E (csq E (ip E x (T y))) p))
+          (ring_mul_eq (cf_ring (field_of E)) (ctimes E (cbar E (ip E x (T y))) (ip E x (T y))) (creal E (csq E (ip E x (T y)))) (ip E x (T x)) (creal E p) (eq_sym (el (Cx E)) (creal E (csq E (ip E x (T y)))) (ctimes E (cbar E (ip E x (T y))) (ip E x (T y))) (modulus_product E (ip E x (T y)))) (eq_sym (el (Cx E)) (creal E p) (ip E x (T x)) i))
+          (eq_sym (el (Cx E)) (creal E (rtimes E (csq E (ip E x (T y))) p)) (ctimes E (creal E (csq E (ip E x (T y)))) (creal E p)) (creal_mul E (csq E (ip E x (T y))) p)))))) ;
+
+Schema mixed_value_right (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (x : (Vector E)) (y : (Vector E)) (t : (el (Rx E)))
+    : (Id (el (Cx E)) (creal E (rtimes E t (csq E (ip E x (T y))))) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x)))) :=
+  (eq_sym (el (Cx E)) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x))) (creal E (rtimes E t (csq E (ip E x (T y))))) (eq_trans (el (Cx E)) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x))) (ctimes E (cbar E (creal E t)) (ctimes E (ip E x (T y)) (ip E y (T x)))) (creal E (rtimes E t (csq E (ip E x (T y)))))
+      (form_of_multiples E T s (creal E t) (ip E x (T y)) y x)
+      (eq_trans (el (Cx E)) (ctimes E (cbar E (creal E t)) (ctimes E (ip E x (T y)) (ip E y (T x)))) (ctimes E (creal E t) (ctimes E (ip E x (T y)) (ip E y (T x)))) (creal E (rtimes E t (csq E (ip E x (T y)))))
+        (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E u' (ctimes E (ip E x (T y)) (ip E y (T x))))) (cbar E (creal E t)) (creal E t) (cbar_real E t))
+        (eq_trans (el (Cx E)) (ctimes E (creal E t) (ctimes E (ip E x (T y)) (ip E y (T x)))) (ctimes E (creal E t) (creal E (csq E (ip E x (T y))))) (creal E (rtimes E t (csq E (ip E x (T y)))))
+          (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E (creal E t) u')) (ctimes E (ip E x (T y)) (ip E y (T x))) (creal E (csq E (ip E x (T y)))) (eq_trans (el (Cx E)) (ctimes E (ip E x (T y)) (ip E y (T x))) (ctimes E (ip E x (T y)) (ip E (T y) x)) (creal E (csq E (ip E x (T y))))
+              (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E (ip E x (T y)) u')) (ip E y (T x)) (ip E (T y) x) (eq_sym (el (Cx E)) (ip E (T y) x) (ip E y (T x)) ((s y) x)))
+              (eq_trans (el (Cx E)) (ctimes E (ip E x (T y)) (ip E (T y) x)) (creal E (csq E (ip E (T y) x))) (creal E (csq E (ip E x (T y))))
+                (ip_product E (T y) x)
+                (eq_map (el (Rx E)) (el (Cx E)) (u'. (creal E u')) (csq E (ip E (T y) x)) (csq E (ip E x (T y))) (modulus_flip E (T y) x)))))
+          (eq_sym (el (Cx E)) (creal E (rtimes E t (csq E (ip E x (T y))))) (ctimes E (creal E t) (creal E (csq E (ip E x (T y))))) (creal_mul E t (csq E (ip E x (T y))))))))) ;
+
+Schema mixed_value_left (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (x : (Vector E)) (y : (Vector E)) (t : (el (Rx E)))
+    : (Id (el (Cx E)) (creal E (rtimes E t (csq E (ip E x (T y))))) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y)))) :=
+  (eq_sym (el (Cx E)) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y))) (creal E (rtimes E t (csq E (ip E x (T y))))) (eq_trans (el (Cx E)) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y))) (ctimes E (cbar E (ip E x (T y))) (ctimes E (creal E t) (ip E x (T y)))) (creal E (rtimes E t (csq E (ip E x (T y)))))
+      (form_of_multiples E T s (ip E x (T y)) (creal E t) x y)
+      (eq_trans (rel (cf_ring (field_of E))) (ctimes E (cbar E (ip E x (T y))) (ctimes E (creal E t) (ip E x (T y)))) (ctimes E (creal E t) (ctimes E (cbar E (ip E x (T y))) (ip E x (T y)))) (creal E (rtimes E t (csq E (ip E x (T y)))))
+        (ring_mul_left_comm (cf_ring (field_of E)) (cbar E (ip E x (T y))) (creal E t) (ip E x (T y)))
+        (eq_trans (el (Cx E)) (ctimes E (creal E t) (ctimes E (cbar E (ip E x (T y))) (ip E x (T y)))) (ctimes E (creal E t) (creal E (csq E (ip E x (T y))))) (creal E (rtimes E t (csq E (ip E x (T y)))))
+          (eq_map (el (Cx E)) (el (Cx E)) (u'. (ctimes E (creal E t) u')) (ctimes E (cbar E (ip E x (T y))) (ip E x (T y))) (creal E (csq E (ip E x (T y)))) (eq_sym (el (Cx E)) (creal E (csq E (ip E x (T y)))) (ctimes E (cbar E (ip E x (T y))) (ip E x (T y))) (modulus_product E (ip E x (T y)))))
+          (eq_sym (el (Cx E)) (creal E (rtimes E t (csq E (ip E x (T y))))) (ctimes E (creal E t) (creal E (csq E (ip E x (T y))))) (creal_mul E t (csq E (ip E x (T y))))))))) ;
+
+# the numbers (t (t r) - t m) + (- t m + m p)
+abbrevTerm fsquareValue (K : OrderedField) (p : (rel (ring K))) (r : (rel (ring K))) (m : (rel (ring K))) (t : (rel (ring K))) : (rel (ring K)) :=
+  (radd (ring K) (rsub (ring K) (rmul (ring K) t (rmul (ring K) t r)) (rmul (ring K) t m)) (radd (ring K) (rneg (ring K) (rmul (ring K) t m)) (rmul (ring K) m p))) ;
+
+# so <v, T v> is this number for v = t y - z x and m = |z|^2
+Schema value_of_difference (E : InnerProductSpace) (T : (Operator E)) (s : (SymmetricOperator E T)) (x : (Vector E)) (y : (Vector E)) (t : (el (Rx E))) (p : (el (Rx E))) (r : (el (Rx E))) (i : (QuadraticValue E T x p)) (j : (QuadraticValue E T y r))
+    : (QuadraticValue E T (gadd (vectors E) (smul E (creal E t) y) (gneg (vectors E) (smul E (ip E x (T y)) x))) (fsquareValue (RealField E) p r (csq E (ip E x (T y))) t)) :=
+  (eq_trans (el (Cx E)) (creal E (fsquareValue (RealField E) p r (csq E (ip E x (T y))) t)) (gadd (Cx E) (gadd (Cx E) (ip E (smul E (creal E t) y) (T (smul E (creal E t) y))) (gneg (Cx E) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x))))) (gadd (Cx E) (gneg (Cx E) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y)))) (ip E (smul E (ip E x (T y)) x) (T (smul E (ip E x (T y)) x))))) (ip E (gadd (vectors E) (smul E (creal E t) y) (gneg (vectors E) (smul E (ip E x (T y)) x))) (T (gadd (vectors E) (smul E (creal E t) y) (gneg (vectors E) (smul E (ip E x (T y)) x)))))
+    (real_sum E (gadd (Rx E) (rtimes E t (rtimes E t r)) (gneg (Rx E) (rtimes E t (csq E (ip E x (T y)))))) (gadd (Rx E) (gneg (Rx E) (rtimes E t (csq E (ip E x (T y))))) (rtimes E (csq E (ip E x (T y))) p)) (gadd (Cx E) (ip E (smul E (creal E t) y) (T (smul E (creal E t) y))) (gneg (Cx E) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x))))) (gadd (Cx E) (gneg (Cx E) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y)))) (ip E (smul E (ip E x (T y)) x) (T (smul E (ip E x (T y)) x)))) (real_sum E (rtimes E t (rtimes E t r)) (gneg (Rx E) (rtimes E t (csq E (ip E x (T y))))) (ip E (smul E (creal E t) y) (T (smul E (creal E t) y))) (gneg (Cx E) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x)))) (value_of_multiple E T s y t r j) (eq_trans (el (Cx E)) (creal E (gneg (Rx E) (rtimes E t (csq E (ip E x (T y)))))) (gneg (Cx E) (creal E (rtimes E t (csq E (ip E x (T y)))))) (gneg (Cx E) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x))))
+          (group_hom_neg (Rx E) (Cx E) (u. (creal E u)) (u. w. (creal_add E u w)) (rtimes E t (csq E (ip E x (T y)))))
+          (eq_map (el (Cx E)) (el (Cx E)) (u'. (gneg (Cx E) u')) (creal E (rtimes E t (csq E (ip E x (T y))))) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x))) (mixed_value_right E T s x y t)))) (real_sum E (gneg (Rx E) (rtimes E t (csq E (ip E x (T y))))) (rtimes E (csq E (ip E x (T y))) p) (gneg (Cx E) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y)))) (ip E (smul E (ip E x (T y)) x) (T (smul E (ip E x (T y)) x))) (eq_trans (el (Cx E)) (creal E (gneg (Rx E) (rtimes E t (csq E (ip E x (T y)))))) (gneg (Cx E) (creal E (rtimes E t (csq E (ip E x (T y)))))) (gneg (Cx E) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y))))
+          (group_hom_neg (Rx E) (Cx E) (u. (creal E u)) (u. w. (creal_add E u w)) (rtimes E t (csq E (ip E x (T y)))))
+          (eq_map (el (Cx E)) (el (Cx E)) (u'. (gneg (Cx E) u')) (creal E (rtimes E t (csq E (ip E x (T y))))) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y))) (mixed_value_left E T s x y t))) (value_of_projection E T s x y p i)))
+    (eq_sym (el (Cx E)) (ip E (gadd (vectors E) (smul E (creal E t) y) (gneg (vectors E) (smul E (ip E x (T y)) x))) (T (gadd (vectors E) (smul E (creal E t) y) (gneg (vectors E) (smul E (ip E x (T y)) x))))) (gadd (Cx E) (gadd (Cx E) (ip E (smul E (creal E t) y) (T (smul E (creal E t) y))) (gneg (Cx E) (ip E (smul E (creal E t) y) (T (smul E (ip E x (T y)) x))))) (gadd (Cx E) (gneg (Cx E) (ip E (smul E (ip E x (T y)) x) (T (smul E (creal E t) y)))) (ip E (smul E (ip E x (T y)) x) (T (smul E (ip E x (T y)) x))))) (square_of_difference (vectors E) (Cx E) (fn (x : (Vector E)) => (fn (y : (Vector E)) => (ip E x (T y))))
+        (fn (x : (Vector E)) =>
+          (fn (y : (Vector E)) =>
+            (fn (z : (Vector E)) =>
+              (ip_add_left E x y (T z)))))
+        (fn (x : (Vector E)) =>
+          (fn (y : (Vector E)) =>
+            (fn (z : (Vector E)) =>
+              (eq_trans (el (Cx E)) (ip E x (T (gadd (vectors E) y z))) (ip E x (gadd (vectors E) (T y) (T z))) (gadd (Cx E) (ip E x (T y)) (ip E x (T z)))
+                (eq_map (Vector E) (el (Cx E)) (u'. (ip E x u')) (T (gadd (vectors E) y z)) (gadd (vectors E) (T y) (T z)) (symmetric_additive E T s y z))
+                (ip_add_right E x (T y) (T z))))))
+        (smul E (creal E t) y) (smul E (ip E x (T y)) x)))) ;
+
+# t = p: the number is p (p r - m)
+Schema product_from_value (K : OrderedField) (p : (rel (ring K))) (r : (rel (ring K))) (m : (rel (ring K))) (h : (fle K (rzero (ring K)) p)) (n : (Not (Id (rel (ring K)) p (rzero (ring K))))) (k : (fle K (rzero (ring K)) (fsquareValue K p r m p)))
+    : (fle K m (rmul (ring K) p r)) :=
+  (fle_of_sub K m (rmul (ring K) p r) (nonneg_factor K p (radd (ring K) (rmul (ring K) p r) (rneg (ring K) m)) h n (fle_eq K (rzero (ring K)) (rzero (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))) (radd (ring K) (rneg (ring K) (rmul (ring K) p m)) (rmul (ring K) m p))) (rmul (ring K) p (radd (ring K) (rmul (ring K) p r) (rneg (ring K) m)))
+        (refl (rzero (ring K)))
+        (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))) (radd (ring K) (rneg (ring K) (rmul (ring K) p m)) (rmul (ring K) m p))) (radd (ring K) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))) (rzero (ring K))) (rmul (ring K) p (radd (ring K) (rmul (ring K) p r) (rneg (ring K) m)))
+          (eq_map (rel (ring K)) (rel (ring K)) (u'. (radd (ring K) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))) u')) (radd (ring K) (rneg (ring K) (rmul (ring K) p m)) (rmul (ring K) m p)) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) p m)) (rmul (ring K) m p)) (radd (ring K) (rneg (ring K) (rmul (ring K) p m)) (rmul (ring K) p m)) (rzero (ring K))
+              (eq_map (rel (ring K)) (rel (ring K)) (u'. (radd (ring K) (rneg (ring K) (rmul (ring K) p m)) u')) (rmul (ring K) m p) (rmul (ring K) p m) (rmul_comm (ring K) m p))
+              (gneg_left (additive (ring K)) (rmul (ring K) p m))))
+          (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))) (rzero (ring K))) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))) (rmul (ring K) p (radd (ring K) (rmul (ring K) p r) (rneg (ring K) m)))
+            (group_zero_right (additive (ring K)) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))))
+            (eq_sym (rel (ring K)) (rmul (ring K) p (radd (ring K) (rmul (ring K) p r) (rneg (ring K) m))) (radd (ring K) (rmul (ring K) p (rmul (ring K) p r)) (rneg (ring K) (rmul (ring K) p m))) (ring_mul_sub (ring K) p (rmul (ring K) p r) m))))
+        k))) ;
+
+# t = 1 and p = r = 0: the number is -(m + m)
+Schema zero_from_value (K : OrderedField) (p : (rel (ring K))) (r : (rel (ring K))) (m : (rel (ring K))) (h : (fle K (rzero (ring K)) m)) (i : (Id (rel (ring K)) p (rzero (ring K)))) (j : (Id (rel (ring K)) r (rzero (ring K)))) (k : (fle K (rzero (ring K)) (fsquareValue K p r m (rone (ring K)))))
+    : (fle K m (rmul (ring K) p r)) :=
+  (fle_eq K m m (rzero (ring K)) (rmul (ring K) p r)
+    (refl m)
+    (eq_sym (rel (ring K)) (rmul (ring K) p r) (rzero (ring K)) (ring_zero_factor (ring K) p r i))
+    (fle_trans K m (radd (ring K) m m) (rzero (ring K)) (fle_add_nonneg K m m h) (fle_of_sub K (radd (ring K) m m) (rzero (ring K)) (fle_eq K (rzero (ring K)) (rzero (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (rone (ring K)) (rmul (ring K) (rone (ring K)) r)) (rneg (ring K) (rmul (ring K) (rone (ring K)) m))) (radd (ring K) (rneg (ring K) (rmul (ring K) (rone (ring K)) m)) (rmul (ring K) m p))) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) m m)))
+          (refl (rzero (ring K)))
+          (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (rone (ring K)) (rmul (ring K) (rone (ring K)) r)) (rneg (ring K) (rmul (ring K) (rone (ring K)) m))) (radd (ring K) (rneg (ring K) (rmul (ring K) (rone (ring K)) m)) (rmul (ring K) m p))) (radd (ring K) (rneg (ring K) m) (rneg (ring K) m)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) m m)))
+            (group_add_eq (additive (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (rmul (ring K) (rone (ring K)) r)) (rneg (ring K) (rmul (ring K) (rone (ring K)) m))) (rneg (ring K) m) (radd (ring K) (rneg (ring K) (rmul (ring K) (rone (ring K)) m)) (rmul (ring K) m p)) (rneg (ring K) m) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rone (ring K)) (rmul (ring K) (rone (ring K)) r)) (rneg (ring K) (rmul (ring K) (rone (ring K)) m))) (radd (ring K) (rzero (ring K)) (rneg (ring K) m)) (rneg (ring K) m)
+                (group_add_eq (additive (ring K)) (rmul (ring K) (rone (ring K)) (rmul (ring K) (rone (ring K)) r)) (rzero (ring K)) (rneg (ring K) (rmul (ring K) (rone (ring K)) m)) (rneg (ring K) m) (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) (rmul (ring K) (rone (ring K)) r)) (rmul (ring K) (rone (ring K)) r) (rzero (ring K))
+                    (rone_left (ring K) (rmul (ring K) (rone (ring K)) r))
+                    (eq_trans (rel (ring K)) (rmul (ring K) (rone (ring K)) r) r (rzero (ring K))
+                      (rone_left (ring K) r)
+                      j)) (eq_map (rel (ring K)) (rel (ring K)) (u'. (rneg (ring K) u')) (rmul (ring K) (rone (ring K)) m) m (rone_left (ring K) m)))
+                (gzero_left (additive (ring K)) (rneg (ring K) m))) (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) (rone (ring K)) m)) (rmul (ring K) m p)) (radd (ring K) (rneg (ring K) m) (rzero (ring K))) (rneg (ring K) m)
+                (group_add_eq (additive (ring K)) (rneg (ring K) (rmul (ring K) (rone (ring K)) m)) (rneg (ring K) m) (rmul (ring K) m p) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (u'. (rneg (ring K) u')) (rmul (ring K) (rone (ring K)) m) m (rone_left (ring K) m)) (eq_trans (rel (ring K)) (rmul (ring K) m p) (rmul (ring K) m (rzero (ring K))) (rzero (ring K))
+                    (eq_map (rel (ring K)) (rel (ring K)) (u'. (rmul (ring K) m u')) p (rzero (ring K)) i)
+                    (ring_mul_zero (ring K) m)))
+                (group_zero_right (additive (ring K)) (rneg (ring K) m))))
+            (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) m) (rneg (ring K) m)) (rneg (ring K) (radd (ring K) m m)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) m m)))
+              (eq_sym (rel (ring K)) (rneg (ring K) (radd (ring K) m m)) (radd (ring K) (rneg (ring K) m) (rneg (ring K) m)) (group_neg_add (additive (ring K)) m m))
+              (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (radd (ring K) m m))) (rneg (ring K) (radd (ring K) m m)) (gzero_left (additive (ring K)) (rneg (ring K) (radd (ring K) m m))))))
+          k)))) ;
+
+# the inequality of Cauchy and Schwarz for a positive operator, first with <x, T x> not 0
+Schema positive_schwarz_step (E : InnerProductSpace) (T : (Operator E)) (h : (IsPositive E T)) (x : (Vector E)) (y : (Vector E)) (p : (el (Rx E))) (r : (el (Rx E))) (i : (QuadraticValue E T x p)) (j : (QuadraticValue E T y r)) (n : (Not (Id (el (Rx E)) p (gzero (Rx E)))))
+    : (le E (csq E (ip E x (T y))) (rtimes E p r)) :=
+  (product_from_value (RealField E) p r (csq E (ip E x (T y))) (positive_value E T h x p i) n (positive_value E T h (gadd (vectors E) (smul E (creal E p) y) (gneg (vectors E) (smul E (ip E x (T y)) x))) (fsquareValue (RealField E) p r (csq E (ip E x (T y))) p) (value_of_difference E T (fst h) x y p p r i j))) ;
+
+# |<x, T y>|^2 <= <x, T x> <y, T y> for a positive operator T
+Schema positive_cauchy_schwarz (E : InnerProductSpace) (T : (Operator E)) (h : (IsPositive E T)) (x : (Vector E)) (y : (Vector E)) (p : (el (Rx E))) (r : (el (Rx E))) (i : (QuadraticValue E T x p)) (j : (QuadraticValue E T y r))
+    : (le E (csq E (ip E x (T y))) (rtimes E p r)) :=
+  (or_elim (Id (el (Rx E)) p (gzero (Rx E))) (Not (Id (el (Rx E)) p (gzero (Rx E)))) (le E (csq E (ip E x (T y))) (rtimes E p r))
+    (e. (or_elim (Id (el (Rx E)) r (gzero (Rx E))) (Not (Id (el (Rx E)) r (gzero (Rx E)))) (le E (csq E (ip E x (T y))) (rtimes E p r))
+        (f. (zero_from_value (RealField E) p r (csq E (ip E x (T y))) (modulus_nonneg E (ip E x (T y))) e f
+            (positive_value E T h (gadd (vectors E) (smul E (creal E (rone (ring (RealField E)))) y) (gneg (vectors E) (smul E (ip E x (T y)) x))) (fsquareValue (RealField E) p r (csq E (ip E x (T y))) (rone (ring (RealField E)))) (value_of_difference E T (fst h) x y (rone (ring (RealField E))) p r i j))))
+        (d. (fle_eq (RealField E) (csq E (ip E y (T x))) (csq E (ip E x (T y))) (rtimes E r p) (rtimes E p r)
+            (eq_trans (el (Rx E)) (csq E (ip E y (T x))) (csq E (ip E (T y) x)) (csq E (ip E x (T y)))
+              (eq_map (el (Cx E)) (el (Rx E)) (u'. (csq E u')) (ip E y (T x)) (ip E (T y) x) (eq_sym (el (Cx E)) (ip E (T y) x) (ip E y (T x)) (((fst h) y) x)))
+              (modulus_flip E (T y) x))
+            (rmul_comm (ring (RealField E)) r p)
+            (positive_schwarz_step E T h y x r p j i d)))
+        (feq_or_ne (RealField E) r (gzero (Rx E)))))
+    (d. (positive_schwarz_step E T h x y p r i j d))
+    (feq_or_ne (RealField E) p (gzero (Rx E)))) ;
+
+# S* S is positive, as <x, S* S x> = |S x|^2; here T is the adjoint S* of S
+Schema star_product_positive (E : InnerProductSpace) (S : (Operator E)) (T : (Operator E)) (a : (Adjoint (vectors E) (Cx E) (form_of E) T S))
+    : (IsPositive E (fn (x : (Vector E)) => (T (S x)))) :=
+  (both (SymmetricOperator E (fn (x : (Vector E)) => (T (S x)))) (Forall (x : (Vector E)) -> (Exists (a : (el (Rx E))) * (NonnegativeValue E (fn (x : (Vector E)) => (T (S x))) x a)))
+    (fn (x : (Vector E)) =>
+      (fn (y : (Vector E)) =>
+        (eq_trans (el (Cx E)) (ip E (T (S x)) y) (ip E (S x) (S y)) (ip E x (T (S y)))
+          ((a (S x)) y)
+          (((adjoint_symmetric (vectors E) (Cx E) (cf_conj (field_of E)) (form_of E) (fn (x : (Vector E)) => (fn (y : (Vector E)) => (ip_hermitian E x y))) T S a) x) (S y)))))
+    (fn (x : (Vector E)) => (exists_intro (b. (NonnegativeValue E (fn (x : (Vector E)) => (T (S x))) x b)) (nsq E (S x))
+        (both (le E (gzero (Rx E)) (nsq E (S x))) (QuadraticValue E (fn (x : (Vector E)) => (T (S x))) x (nsq E (S x))) (square_nonneg E (S x))
+          (eq_trans (el (Cx E)) (creal E (nsq E (S x))) (ip E (S x) (S x)) (ip E x (T (S x)))
+            (square_real E (S x))
+            (((adjoint_symmetric (vectors E) (Cx E) (cf_conj (field_of E)) (form_of E) (fn (x : (Vector E)) => (fn (y : (Vector E)) => (ip_hermitian E x y))) T S a) x) (S x))))))) ;
+
+# u u <= a b and b <= c u give u <= c a, for u, a, c >= 0
+Schema bound_from_products (K : OrderedField) (u : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (n : (fle K (rzero (ring K)) u)) (p : (fle K (rzero (ring K)) c)) (q : (fle K (rzero (ring K)) a)) (k : (fle K (rmul (ring K) u u) (rmul (ring K) a b))) (l : (fle K b (rmul (ring K) c u)))
+    : (fle K u (rmul (ring K) c a)) :=
+  (or_elim (Id (rel (ring K)) u (rzero (ring K))) (Not (Id (rel (ring K)) u (rzero (ring K)))) (fle K u (rmul (ring K) c a))
+    (e. (fle_eq K (rzero (ring K)) u (rmul (ring K) c a) (rmul (ring K) c a)
+        (eq_sym (rel (ring K)) u (rzero (ring K)) e)
+        (refl (rmul (ring K) c a))
+        (fmul_nonneg K c a p q)))
+    (d. (fle_cancel_left_factor K u u (rmul (ring K) c a) n d (fle_eq K (rmul (ring K) u u) (rmul (ring K) u u) (rmul (ring K) a (rmul (ring K) c u)) (rmul (ring K) u (rmul (ring K) c a))
+          (refl (rmul (ring K) u u))
+          (eq_trans (rel (ring K)) (rmul (ring K) a (rmul (ring K) c u)) (rmul (ring K) c (rmul (ring K) a u)) (rmul (ring K) u (rmul (ring K) c a))
+            (ring_mul_left_comm (ring K) a c u)
+            (eq_trans (rel (ring K)) (rmul (ring K) c (rmul (ring K) a u)) (rmul (ring K) c (rmul (ring K) u a)) (rmul (ring K) u (rmul (ring K) c a))
+              (eq_map (rel (ring K)) (rel (ring K)) (u'. (rmul (ring K) c u')) (rmul (ring K) a u) (rmul (ring K) u a) (rmul_comm (ring K) a u))
+              (ring_mul_left_comm (ring K) c u a)))
+          (fle_trans K (rmul (ring K) u u) (rmul (ring K) a b) (rmul (ring K) a (rmul (ring K) c u)) k (fmul_le K b (rmul (ring K) c u) a q l)))))
+    (feq_or_ne K u (rzero (ring K)))) ;
+
+# If T is positive with |<x, T x>| <= c |x|^2 for all x, then |T x|^2 <= c <x, T x>.
+Schema positive_square_bound (E : InnerProductSpace) (T : (Operator E)) (h : (IsPositive E T)) (c : (el (Rx E))) (p : (le E (gzero (Rx E)) c)) (b' : (FormSquaresBelow E T c)) (x : (Vector E)) (a : (el (Rx E))) (i : (QuadraticValue E T x a))
+    : (le E (nsq E (T x)) (rtimes E c a)) :=
+  (exists_elim (b. k. (bound_from_products (RealField E) (nsq E (T x)) a b c (square_nonneg E (T x)) p (positive_value E T h x a i)
+        (fle_eq (RealField E) (csq E (ip E x (T (T x)))) (rtimes E (nsq E (T x)) (nsq E (T x))) (rtimes E a b) (rtimes E a b)
+          (eq_trans (el (Rx E)) (csq E (ip E x (T (T x)))) (csq E (creal E (nsq E (T x)))) (rtimes E (nsq E (T x)) (nsq E (T x)))
+            (eq_map (el (Cx E)) (el (Rx E)) (u'. (csq E u')) (ip E x (T (T x))) (creal E (nsq E (T x))) (eq_trans (el (Cx E)) (ip E x (T (T x))) (ip E (T x) (T x)) (creal E (nsq E (T x)))
+                (eq_sym (el (Cx E)) (ip E (T x) (T x)) (ip E x (T (T x))) (((fst h) x) (T x)))
+                (eq_sym (el (Cx E)) (creal E (nsq E (T x))) (ip E (T x) (T x)) (square_real E (T x)))))
+            (modulus_of_real E (nsq E (T x))))
+          (refl (rtimes E a b))
+          (positive_cauchy_schwarz E T h x (T x) a b i (snd k)))
+        (fle_of_square_le (RealField E) b (rtimes E c (nsq E (T x))) (fmul_nonneg (RealField E) c (nsq E (T x)) p (square_nonneg E (T x))) (fle_eq (RealField E) (csq E (ip E (T x) (T (T x)))) (rtimes E b b) (rtimes E (rtimes E c (nsq E (T x))) (rtimes E c (nsq E (T x)))) (rtimes E (rtimes E c (nsq E (T x))) (rtimes E c (nsq E (T x))))
+            (eq_trans (el (Rx E)) (csq E (ip E (T x) (T (T x)))) (csq E (creal E b)) (rtimes E b b)
+              (eq_map (el (Cx E)) (el (Rx E)) (u'. (csq E u')) (ip E (T x) (T (T x))) (creal E b) (eq_sym (el (Cx E)) (creal E b) (ip E (T x) (T (T x))) (snd k)))
+              (modulus_of_real E b))
+            (refl (rtimes E (rtimes E c (nsq E (T x))) (rtimes E c (nsq E (T x)))))
+            (b' (T x)))))) ((snd h) (T x))) ;

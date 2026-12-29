@@ -1,0 +1,98 @@
+# texts/differential_geometry/derivative_in_charts.obt
+# C. Baer, Differential Geometry (lecture notes, University of Potsdam, version of July 6, 2023), chapter 1: the derivative of a smooth map between
+# manifolds at a point, read in one chart of each. It is the preparation of tangent_vectors.obt and differential.obt.
+#
+# How to read the names:
+#   c, d, e                   a chart of M with values in E, of N with values in F, of P with values in G; the comments write x, y, z for the charts as maps
+#   HasDerivativeAt ... L     L is the derivative at x(s) of a local form of phi at s, a map h with y(phi(t)) = h(x(t)) for t near s (smooth_between.obt)
+# Proved: a smooth map has such a derivative; exactly one, if the image of c is open; the chain rule; the identity in one chart has the identity.
+# With M = N and the identity for phi, L is the derivative of a change of charts.
+#
+# [WHY] The local form h is a map on the whole of E, and only its values near x(s) are given by phi. So that L is unique is a theorem: two forms
+# agree on the open set of the points x(t) where both are given by phi.
+# Compared with the notes: L is their D(y o phi o x^-1) at x(s), of (1.5) and of the proof of Lemma 1.3.8. They do not state its laws on their own.
+# Difference: they take maps that are differentiable near p, here all maps are smooth near s.
+use "../analysis/tangent_map.obt";
+use "smooth_atlas.obt";
+
+# ---- the definition ----
+
+abbrevFm FormDerivative (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) (L : (Fun K E F)) :=
+  (Both (IsLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) (m. (phi m)) s W h) (Both (IsDerivative K E F h (fst ((mapOf c) s)) L) (Bounded K E F L))) ;
+abbrevFm DerivativeOn (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (L : (Fun K E F)) (W : (Sets (el (vecs E)))) := (Exists (h : (Fun K E F)) * (FormDerivative K M E c N F d (m. (phi m)) s W h L)) ;
+abbrevFm HasDerivativeAt (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (L : (Fun K E F)) := (Exists (W : (Sets (el (vecs E)))) * (DerivativeOn K M E c N F d (m. (phi m)) s L W)) ;
+Schema has_derivative_at (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) (L : (Fun K E F)) (i : (IsLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi s W h)) (l : (Both (IsDerivative K E F h (fst ((mapOf c) s)) L) (Bounded K E F L))) : (HasDerivativeAt K M E c N F d phi s L) :=
+  (exists_intro (W. (DerivativeOn K M E c N F d phi s L W)) W (exists_intro (h. (FormDerivative K M E c N F d phi s W h L)) h
+    (both (IsLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi s W h) (Both (IsDerivative K E F h (fst ((mapOf c) s)) L) (Bounded K E F L)) i l))) ;
+
+# ---- a smooth map has a derivative ----
+
+Schema derivative_at_exists (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (l : (HasLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi s)) : (Exists (L : (Fun K E F)) * (HasDerivativeAt K M E c N F d phi s L)) :=
+  (exists_elim (W. i. (exists_elim (h. j. (exists_elim (D. q.
+    (exists_intro (L. (HasDerivativeAt K M E c N F d phi s L)) (D (fst ((mapOf c) s))) (has_derivative_at K M E c N F d phi s W h (D (fst ((mapOf c) s))) j (((fst q) (fst ((mapOf c) s))) (snd (fst j))))))
+    ((fst (snd j)) 1))) i)) l) ;
+
+# ---- it is unique ----
+
+# two local forms have the same value at x(t), if both are given by phi there
+Schema forms_agree_at (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) (r : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h)) (W' : (Sets (el (vecs E)))) (h' : (Fun K E F)) (r' : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W' h'))
+    (t : (Part M (domainOf c))) (w : (W (fst ((mapOf c) t)))) (w' : (W' (fst ((mapOf c) t)))) : (Id (el (vecs F)) (h (fst ((mapOf c) t))) (h' (fst ((mapOf c) t)))) :=
+  (exists_elim (k. a. (exists_elim (k'. a'.
+    (eq_trans (el (vecs F)) (h (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))) (h' (fst ((mapOf c) t))) a
+      (eq_sym (el (vecs F)) (h' (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k)))
+        (transport ((domainOf d) (phi (fst t))) (i. (Id (el (vecs F)) (h' (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) i))))) k' k (((irr ((domainOf d) (phi (fst t)))) k') k) a'))))
+    ((r' t) w'))) ((r t) w)) ;
+
+abbrevTerm commonPart (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) : (Sets (el (vecs E))) := (meet (el (vecs E)) (meet (el (vecs E)) W W') V) ;
+Schema forms_agree (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) (r : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h)) (W' : (Sets (el (vecs E)))) (h' : (Fun K E F)) (r' : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W' h')) : (SameOn K E F (commonPart K E W W' (codomainOf c)) h h') :=
+  (fn (v : (el (vecs E))) => (fn (w : ((commonPart K E W W' (codomainOf c)) v)) =>
+    (transport (el (vecs E)) (u. (Id (el (vecs F)) (h u) (h' u))) (fst ((mapOf c) ((inverseOf c) (point (normSpace K E) (codomainOf c) v (snd w))))) v (chart_inverse_value M (normSpace K E) c (point (normSpace K E) (codomainOf c) v (snd w)))
+      (forms_agree_at irr K M E c N F d phi W h r W' h' r' ((inverseOf c) (point (normSpace K E) (codomainOf c) v (snd w)))
+        (transport (el (vecs E)) (u. (W u)) v (fst ((mapOf c) ((inverseOf c) (point (normSpace K E) (codomainOf c) v (snd w))))) (eq_sym (el (vecs E)) (fst ((mapOf c) ((inverseOf c) (point (normSpace K E) (codomainOf c) v (snd w))))) v (chart_inverse_value M (normSpace K E) c (point (normSpace K E) (codomainOf c) v (snd w)))) (fst (fst w)))
+        (transport (el (vecs E)) (u. (W' u)) v (fst ((mapOf c) ((inverseOf c) (point (normSpace K E) (codomainOf c) v (snd w))))) (eq_sym (el (vecs E)) (fst ((mapOf c) ((inverseOf c) (point (normSpace K E) (codomainOf c) v (snd w))))) v (chart_inverse_value M (normSpace K E) c (point (normSpace K E) (codomainOf c) v (snd w)))) (snd (fst w))))))) ;
+
+Schema derivative_at_unique (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (oV : (IsNormOpen K E (codomainOf c))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (L : (Fun K E F)) (L' : (Fun K E F)) (l : (HasDerivativeAt K M E c N F d phi s L)) (l' : (HasDerivativeAt K M E c N F d phi s L')) (v : (el (vecs E))) : (Id (el (vecs F)) (L v) (L' v)) :=
+  (exists_elim (W. i. (exists_elim (h. j. (exists_elim (W'. i'. (exists_elim (h'. j'.
+    (map_derivative_unique K E F h' (fst ((mapOf c) s)) L L'
+      (derivative_same K E F (commonPart K E W W' (codomainOf c))
+        (open_meet (normSpace K E) (meet (el (vecs E)) W W') (codomainOf c) (open_meet (normSpace K E) W W' (fst (fst (fst j))) (fst (fst (fst j')))) oV)
+        h h' (forms_agree irr K M E c N F d phi W h (snd (snd (fst j))) W' h' (snd (snd (fst j')))) (fst ((mapOf c) s))
+        (both ((meet (el (vecs E)) W W') (fst ((mapOf c) s))) ((codomainOf c) (fst ((mapOf c) s))) (both (W (fst ((mapOf c) s))) (W' (fst ((mapOf c) s))) (snd (fst (fst j))) (snd (fst (fst j')))) (snd ((mapOf c) s)))
+        L (fst (snd j)))
+      (fst (snd j')) v)) i')) l')) i)) l) ;
+
+# ---- the chain rule ----
+
+# h(x(s)) = y(phi(s)), whatever the proof k that phi(s) lies in the domain of d
+Schema form_value (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) (i : (IsLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi s W h)) (k : ((domainOf d) (phi (fst s)))) : (Id (el (vecs F)) (h (fst ((mapOf c) s))) (fst ((mapOf d) (part N (domainOf d) (phi (fst s)) k)))) :=
+  (exists_elim (k'. a. (transport ((domainOf d) (phi (fst s))) (i. (Id (el (vecs F)) (h (fst ((mapOf c) s))) (fst ((mapOf d) (part N (domainOf d) (phi (fst s)) i))))) k' k (((irr ((domainOf d) (phi (fst s)))) k') k) a))
+    (((snd (snd i)) s) (snd (fst i)))) ;
+Schema derivative_at_after (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (n : Nat) (d : (Chart N (normSpace K (normedPower K n)))) (P : (LargeType 0)) (G : (NormedSpace K)) (e : (Chart P (normSpace K G))) (phi(m : M) : N) (psi(q : N) : P) (s : (Part M (domainOf c))) (k : ((domainOf d) (phi (fst s)))) (L : (Fun K E (normedPower K n))) (L' : (Fun K (normedPower K n) G))
+    (l : (HasDerivativeAt K M E c N (normedPower K n) d phi s L)) (l' : (HasDerivativeAt K N (normedPower K n) d P G e psi (part N (domainOf d) (phi (fst s)) k) L')) : (HasDerivativeAt K M E c P G e (m. (setAfter M N P psi phi m)) s (mapAfter K E (normedPower K n) G L' L)) :=
+  (exists_elim (W. i. (exists_elim (h. j. (exists_elim (W'. i'. (exists_elim (h'. j'.
+    (has_derivative_at K M E c P G e (m. (setAfter M N P psi phi m)) s (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h) (mapAfter K E (normedPower K n) G L' L)
+      (form_after K M E (domainOf c) (reading K M E c) N n (domainOf d) (reading K N (normedPower K n) d) P G (domainOf e) (reading K P G e) phi psi s W h (fst j) k (form_value irr K M E c N (normedPower K n) d phi s W h (fst j) k) W' h' (fst j'))
+      (both (IsDerivative K E G (mapAfter K E (normedPower K n) G h' h) (fst ((mapOf c) s)) (mapAfter K E (normedPower K n) G L' L)) (Bounded K E G (mapAfter K E (normedPower K n) G L' L))
+        (map_derivative_chain K E (normedPower K n) G h' h (fst ((mapOf c) s)) L' L
+          (transport (el (vecs (normedPower K n))) (v. (IsDerivative K (normedPower K n) G h' v L')) (fst ((mapOf d) (part N (domainOf d) (phi (fst s)) k))) (h (fst ((mapOf c) s))) (eq_sym (el (vecs (normedPower K n))) (h (fst ((mapOf c) s))) (fst ((mapOf d) (part N (domainOf d) (phi (fst s)) k))) (form_value irr K M E c N (normedPower K n) d phi s W h (fst j) k)) (fst (snd j')))
+          (fst (snd j)) (snd (snd j')) (snd (snd j)))
+        (bounded_after K E (normedPower K n) G L' L (snd (snd j')) (snd (snd j)))))) i')) l')) i)) l) ;
+
+# ---- the identity, and maps with equal values ----
+
+Schema derivative_at_identity (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (s : (Part M (domainOf c))) : (HasDerivativeAt K M E c M E c (m. m) s (identityMap K E)) :=
+  (has_derivative_at K M E c M E c (m. m) s (allPoints K E) (identityMap K E) (identityMap K E)
+    (both (Both (IsNormOpen K E (allPoints K E)) ((allPoints K E) (fst ((mapOf c) s)))) (Both (IsSmooth K E E (allPoints K E) (identityMap K E)) (ReadsAs K M E (domainOf c) (reading K M E c) M E (domainOf c) (reading K M E c) (m. m) (allPoints K E) (identityMap K E)))
+      (both (IsNormOpen K E (allPoints K E)) ((allPoints K E) (fst ((mapOf c) s))) (open_whole (normSpace K E) (allPoints K E) (v. (refl v))) (refl (fst ((mapOf c) s))))
+      (both (IsSmooth K E E (allPoints K E) (identityMap K E)) (ReadsAs K M E (domainOf c) (reading K M E c) M E (domainOf c) (reading K M E c) (m. m) (allPoints K E) (identityMap K E))
+        (smooth_linear K E E (allPoints K E) (identityMap K E) (identity_bounded_linear K E))
+        (fn (t : (Part M (domainOf c))) => (fn (w : ((allPoints K E) (fst ((mapOf c) t)))) => (exists_intro (k. (Id (el (vecs E)) (fst ((mapOf c) t)) (fst ((mapOf c) (part M (domainOf c) (fst t) k))))) (snd t) (refl (fst ((mapOf c) t))))))))
+    (((linear_field K E E (allPoints K E) (identityMap K E) (identity_bounded_linear K E)) (fst ((mapOf c) s))) (refl (fst ((mapOf c) s))))) ;
+
+Schema derivative_at_same (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) (s : (Part M (domainOf c))) (phi'(m : M) : N) (same(m : M) : (Id N (phi m) (phi' m))) (L : (Fun K E F)) (l : (HasDerivativeAt K M E c N F d phi s L)) : (HasDerivativeAt K M E c N F d phi' s L) :=
+  (exists_elim (W. i. (exists_elim (h. j.
+    (has_derivative_at K M E c N F d phi' s W h L
+      (both (Both (IsNormOpen K E W) (W (fst ((mapOf c) s)))) (Both (IsSmooth K E F W h) (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi' W h)) (fst (fst j))
+        (both (IsSmooth K E F W h) (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi' W h) (fst (snd (fst j)))
+          (fn (t : (Part M (domainOf c))) => (fn (w : (W (fst ((mapOf c) t)))) => (transport N (q. (Exists (k : ((domainOf d) q)) * (Id (el (vecs F)) (h (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) q k)))))) (phi (fst t)) (phi' (fst t)) (same (fst t)) (((snd (snd (fst j))) t) w))))))
+      (snd j))) i)) l) ;
