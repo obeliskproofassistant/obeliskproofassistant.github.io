@@ -396,7 +396,8 @@ class TestProofRegression(unittest.TestCase):
     def test_library_theorem_links_to_the_checked_proof(self):
         gen = Path(SITE_DIR, "MKTD1A")
         name = "lem_omega_pigeonhole"
-        outline = (gen / "outline.html").read_text()
+        # a big outline has parts: outline.html, outline-2.html, ...
+        outline = "\n".join(path.read_text() for path in [gen / "outline.html", *gen.glob("outline-*.html")])
         for theorem_name in (name, "thm_extensionality"):
             name_link = f'href="theorems/{theorem_name}.html">{theorem_name}</a>'
             row = next(line for line in outline.splitlines() if name_link in line)

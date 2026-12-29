@@ -149,7 +149,20 @@
             // reference links in the top window; it reads it while the outline loads.
             frame.name = 'portal-outline';
             frame.title = button.textContent;
-            frame.src = button.dataset.outline;
+            // A big outline has parts, and a page of it says in sessionStorage which one is shown (js/formula_display.js).
+            // The number of parts can change, so a part that is gone is replaced by the first one.
+            const outline = button.dataset.outline;
+            const key = 'opa_part_' + outline.split('/')[1];
+            let part = null;
+            try { part = sessionStorage.getItem(key); } catch { /* the browser forbids storage */ }
+            frame.src = part ? new URL(part, new URL(outline, location.href)).href : outline;
+            if (part) {
+                frame.addEventListener('load', () => {
+                    if (frame.contentDocument?.querySelector('.outline-page')) return;
+                    try { sessionStorage.removeItem(key); } catch { /* as above */ }
+                    frame.src = outline;
+                }, { once: true });
+            }
             frames.set(button, frame);
         }
         frame.id = 'portal-outline';
