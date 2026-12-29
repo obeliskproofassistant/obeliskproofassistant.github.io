@@ -27,7 +27,27 @@ def draw(derivations):
 
 @unittest.skipUnless(Path(NODE).exists(), "node is not installed")
 class DerivationPage(unittest.TestCase):
-    def test_sorts(self):
+    def test_lines(self):
+        """Names stand among the steps; a number is the k-th name of the file, -k the same where brackets are needed."""
+        html = draw([{"postulates": [], "lines": [
+            {"formula": "A∧B"},
+            {"context": ["[", 1, "]"]},
+            {"rule": "PIdent_prf", "sequent": ["T", [2], [-1, "⟶C"]]},
+            {"term": "{x|x=x}"},
+            {"formula": [3, "=y"]},
+            {"alias": "Cut", "premises": [1, "thm_x"], "sequent": ["T", "[]", ["f(", 4, ",", 3, ")"]]}]}])[0]
+        lines = ['id="f1">§1 = <code>A∧B</code>',
+                 'id="ctx-1">Γ<sub>1</sub> = <code>[<a href="#f1">§1</a>]</code>',
+                 '<code>(T,<a href="#ctx-1">Γ<sub>1</sub></a>⊢<a href="#f1">§1</a>⟶C)</code>',
+                 'id="t1">¶1 = <code>{x|x=x}</code>',
+                 'id="f2">§2 = <code><a href="#t1">¶1</a>=y</code>',
+                 'id="step-2"><span class="step-number" id="conclusion">2 </span>',
+                 '<code>(T,[]⊢f(<a href="#f2">§2</a>,<a href="#t1">¶1</a>))</code>']
+        places = [html.find(line) for line in lines]
+        self.assertNotIn(-1, places)
+        self.assertEqual(places, sorted(places))
+
+    def test_old_form(self):
         html = draw([{
             "postulates": [], "contexts": ["[A]"],
             "steps": [{"rule": "PIdent_prf", "sequent": ["T", 1, "A"]},
@@ -48,7 +68,7 @@ class DerivationPage(unittest.TestCase):
         """A text that looks like a name, a number, a link or a tag is shown character by character."""
         for text in ("Γ1", "C1", "§1", "1", "thm_x", "<a href='#step-1'>1</a>", "&lt;", "T,Γ1⊢§1"):
             with self.subTest(text=text):
-                html = draw([{"postulates": [], "contexts": [], "formulas": [], "steps": [
+                html = draw([{"postulates": [], "lines": [
                     {"rule": "PIdent_prf", "sequent": [text, text, [text]]}]}])[0]
                 code = re.search(r"<code>(.*)</code>", html)[1]
                 self.assertNotIn("<", code)

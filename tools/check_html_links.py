@@ -183,9 +183,13 @@ def derivation_anchors(root, url):
     if not data.is_file():
         return None
     derivation = json.loads(data.read_text(encoding="utf-8"))
-    return ({"conclusion"} | {f"step-{n}" for n in range(1, len(derivation["steps"]) + 1)} |
-            {f"ctx-{n}" for n in range(1, len(derivation["contexts"]) + 1)} |
-            {f"f{n}" for n in range(1, len(derivation["formulas"]) + 1)})
+    count = {"step-": 0, "ctx-": 0, "f": 0, "t": 0}
+    if "lines" in derivation:
+        for line in derivation["lines"]:
+            count["ctx-" if "context" in line else "f" if "formula" in line else "t" if "term" in line else "step-"] += 1
+    else:   # the form before 28 December 2026, published until the next site run (js/derivation.js, linesOfOldForm)
+        count.update({"step-": len(derivation["steps"]), "ctx-": len(derivation["contexts"]), "f": len(derivation["formulas"])})
+    return {"conclusion"} | {f"{sort}{n}" for sort, last in count.items() for n in range(1, last + 1)}
 
 
 def iter_html_files(root):

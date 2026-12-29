@@ -172,14 +172,14 @@ document.addEventListener('copy', event => {
   event.preventDefault();
 });
 
-// Derivation pages: a name such as §12 links to its entry (#f12) in the list at the end. A click opens the
-// text of the entry after the name, a second click folds it. Without this script, or with a modifier key,
-// the name is an ordinary link to the entry.
+// Derivation pages: a name such as §12 or ¶3 links to its line (#f12, #t3). A click opens the
+// text of that line after the name, a second click folds it. Without this script, or with a modifier key,
+// the name is an ordinary link to the line.
 document.addEventListener('click', event => {
   const link = event.target.closest?.('.derivation a[href^="#"]');
   if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const id = link.getAttribute('href').slice(1);
-  if (!/(^|--)f\d+$/.test(id)) return;
+  if (!/(^|--)[ft]\d+$/.test(id)) return;
   const text = document.getElementById(id)?.querySelector('code');
   if (!text) return;
   event.preventDefault();
