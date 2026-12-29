@@ -124,6 +124,11 @@ class LinkCheckerTests(unittest.TestCase):
             self.assertEqual(reasons("thm_x" + place), [])
         self.assertEqual(reasons("thm_x#step-3"), ["missing anchor"])
         self.assertEqual(reasons("thm_y"), ["no data of this derivation"])
+        self.write("MKTD1A/proofs/thm_z.json", '{"postulates": [], "lines": [{"context": "[A]"}, {"formula": "A"}, {"rule": "R"}, {"term": "x"}]}')
+        for place in ("#conclusion", "#step-1", "#ctx-1", "#f1", "#t1"):
+            self.assertEqual(reasons("thm_z" + place), [])
+        for place in ("#step-2", "#ctx-2", "#f2", "#t2"):
+            self.assertEqual(reasons("thm_z" + place), ["missing anchor"])
 
     def test_single_double_unquoted_attributes_and_anchors(self):
         self.write("index.html", """<a href='other.html#yes'>one</a>
