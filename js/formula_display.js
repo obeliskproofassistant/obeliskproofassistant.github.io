@@ -91,8 +91,9 @@ function moveTo(part, page, url, prefix) {
 }
 
 // The element with the proof that the page at address shows, the page or part of it that holds its tooltips, and the
-// address that its links are relative to. A derivation of MKTD1A is drawn from its data (js/derivation.js).
-async function loadProof(address) {
+// address that its links are relative to. A derivation of MKTD1A is drawn from its data (js/derivation.js). In the outline of a
+// library the proof is a range of lines of a theory file: address ends with the first one, and last is the id of the last one.
+async function loadProof(address, last) {
   const derivation = await import(DERIVATION_SCRIPT);
   const name = derivation.derivationName(address);
   if (name) {
@@ -103,15 +104,30 @@ async function loadProof(address) {
   const response = await fetch(address);
   if (!response.ok) throw new Error(response.statusText);
   const text = await response.text();
-  if (text.length > LONG_PROOF) throw new Error('long proof');
+  if (!last && text.length > LONG_PROOF) throw new Error('long proof');
   const page = new DOMParser().parseFromString(text, 'text/html');
-  const proof = page.getElementById('proof');
+  const proof = last ? linesOf(page, new URL(address).hash.slice(1), last) : page.getElementById('proof');
   if (!proof) throw new Error('no proof on the page');
   return [proof, page, response.url];
 }
 
+// The lines of a theory file (tools/view_obt.py) from the one with the id first to the one with the id last, without their numbers.
+function linesOf(page, first, last) {
+  const part = page.createElement('div');
+  part.className = 'obt';
+  for (let line = page.getElementById(first); line?.id; line = line.nextElementSibling) {
+    const copy = line.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.querySelector('.line')?.remove();
+    if (copy.textContent.length + part.textContent.length > LONG_PROOF_TEXT) throw new Error('long proof');
+    part.append(copy, '\n');
+    if (line.id === last) return part;
+  }
+  return null;
+}
+
 async function unfoldProof(link) {
-  const [proof, page, url] = await loadProof(link.href);
+  const [proof, page, url] = await loadProof(link.href, link.dataset.last);
   const row = link.closest('.ol-proof');
   moveTo(proof, page, url, row.parentElement.id + '--');
   proof.removeAttribute('id');

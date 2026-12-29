@@ -135,9 +135,8 @@ class TestPortalOutlines(unittest.TestCase):
             frame.locator('body[data-theory="MKTD3"]').wait_for()
             self.assertEqual(page.get_by_role("button", name="MKTD3 outline").get_attribute("aria-pressed"), "true")
 
-    def test_parts_of_a_big_outline(self):
-        """Operator 2026-12-29: previous, number and name, next under the buttons; a reload shows the same part."""
-        # [WHY] Pages of file:// share no sessionStorage, so the part would be forgotten: the test has a server.
+    def served(self):
+        """The address of the site on a server of this test."""
         class Quiet(SimpleHTTPRequestHandler):
             def log_message(self, *args):
                 pass
@@ -146,7 +145,31 @@ class TestPortalOutlines(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        site = f"http://127.0.0.1:{server.server_port}/"
+        return f"http://127.0.0.1:{server.server_port}/"
+
+    def test_a_proof_of_a_library_unfolds_in_its_outline(self):
+        """Its page is a whole theory file; the outline shows the lines of the proof only."""
+        site = self.served()
+        with sync_playwright() as pw, pw.chromium.launch() as browser, browser.new_page() as page:
+            page.route("https://**", lambda route: route.abort())
+            page.goto(site + "FunctionalAnalysis/outline.html#riesz_theorem")
+            page.wait_for_url("**/outline-*.html#riesz_theorem")
+            row = page.locator("#riesz_theorem")
+            dots = row.locator("a.ol-dots")
+            first, last = [int(n[1:]) for n in (dots.get_attribute("href").split("#")[1], dots.get_attribute("data-last"))]
+            source = site + dots.get_attribute("href").removeprefix("../").split("#")[0].replace(".html", ".obt")
+            lines = page.request.get(source).text().split("\n")
+            dots.click()
+            shown = row.locator(".ol-proof-body .obt").text_content()
+            self.assertEqual(shown.count("\n"), last - first + 1)
+            self.assertEqual(shown.split()[0], lines[first - 1].split()[0])
+            row.get_by_role("button", name="Proof.").click()
+            self.assertEqual(row.locator(".ol-proof-body").count(), 0)
+
+    def test_parts_of_a_big_outline(self):
+        """Operator 2026-12-29: previous, number and name, next under the buttons; a reload shows the same part."""
+        # [WHY] Pages of file:// share no sessionStorage, so the part would be forgotten: the test has a server.
+        site = self.served()
         with sync_playwright() as pw, pw.chromium.launch() as browser, browser.new_page() as page:
             page.route("https://**", lambda route: route.abort())
             page.goto(site + "outlines/index.html")
@@ -206,12 +229,13 @@ class TestPortalOutlines(unittest.TestCase):
                     viewer = page if start == OUTLINES else page.frame_locator("#outlines-pane")
                     viewer.locator("button[data-outline]").first.wait_for()
                     # the part Mathematics is not the outline of a system
-                    systems = [b.inner_text().split()[0] for b in viewer.locator("button[data-outline]").all()
-                               if b.get_attribute("data-theory") != "math"]
+                    systems = {b.get_attribute("data-outline").split("/")[1]: b.inner_text()
+                               for b in viewer.locator("button[data-outline]").all() if b.get_attribute("data-theory") != "math"}
                     self.assertIn("MKTD1A", systems)
+                    self.assertIn("FunctionalAnalysis", systems)
 
                     def show(system):
-                        viewer.get_by_role("button", name=system + " outline", exact=True).click()
+                        viewer.get_by_role("button", name=systems[system], exact=True).click()
                         frame = viewer.frame_locator("#portal-outline")
                         frame.locator(f'body[data-theory="{system}"]').wait_for()
                         return outline_frame(frame)
@@ -226,5 +250,5 @@ class TestPortalOutlines(unittest.TestCase):
                                          300 + 100 * i)
                         left[system] = outline.evaluate(state)
                         self.assertEqual(left[system], [300 + 100 * i, 0])
-                    for system in systems[::-1] + systems[::2] + systems[1::2]:
+                    for system in [*systems][::-1] + [*systems][::2] + [*systems][1::2]:
                         self.assertEqual(show(system).evaluate(state), left[system], system)
