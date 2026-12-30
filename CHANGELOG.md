@@ -1,6 +1,6 @@
 # Changelog — Obelisk Proof Assistant & Entity Database
 
-All notable changes to the formal kernel, entity database, proof compilers, and presentation indexes of the Obelisk Proof Assistant (`MKTD1A` and `MKTD2`) are documented in this file.
+Notable changes up to 8 November 2026 to the formal kernel, entity database, proof compilers, and presentation indexes of the Obelisk Proof Assistant (`MKTD1A` and `MKTD2`, today called `MKTD3`). Later changes are in the history of the repository [set_theory_prover](https://github.com/georgydunaev/set_theory_prover).
 
 ---
 
