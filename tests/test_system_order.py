@@ -10,7 +10,7 @@ ORDER = ["ZFCT", "NBGT", "MKTDS", "MKTD1A", "MKTD2", "MKTD3", "BASE", "ROCQ", "L
 PAGES = ["outlines", "entries", "database", "syntaxes", "rules", "models", "catmodels", "glossary", "decisions"]
 TYPE_THEORY_FILES = ("HoTT", "DIHoTT", "AnTT", "HiObTT", "CuAgda", "SimplexTT")
 WITHOUT_TYPE_THEORY_FILES = ["syntaxes", "models", "catmodels"]     # no such PDF of these four
-WITHOUT_MKTDS = [*WITHOUT_TYPE_THEORY_FILES, "rules"]     # no such PDF of MKTDS
+WITHOUT_MKTDS = ["catmodels"]     # no such PDF of MKTDS
 
 
 class TestSystemOrder(unittest.TestCase):
