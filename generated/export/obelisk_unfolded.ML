@@ -5,7 +5,8 @@
  * Regenerate: cd /botworkspace/set_theory_prover/program && poly -q --use site/export_certificates_and_bundles.ML </dev/null
  *
  * Obelisk Proof Assistant -- Unfolded Monolithic Standard ML (SML'97) Source
- * Compatible with both Poly/ML (v5.7.1+) and CakeML (v2000+).
+ * Written for Poly/ML. No CakeML compiler has compiled it; tools/check_cakeml_subset.py found in its modules
+ * none of the constructs on its list that CakeML does not have.
  *
  * Verify with Poly/ML:
  *   poly -q --error-exit < generated/export/obelisk_unfolded.ML
@@ -28,6 +29,7 @@ val g_copyright_sign                             = "\194\169"; (* U+00A9 COPYRIG
 val g_left_pointing_double_angle_quotation_mark  = "\194\171"; (* U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK *)
 val g_not_sign                                   = "\194\172"; (* U+00AC NOT SIGN *)
 val g_section_sign                               = "\194\167"; (* U+00A7 SECTION SIGN *)
+val g_pilcrow_sign                               = "\194\182"; (* U+00B6 PILCROW SIGN *)
 val g_middle_dot                                 = "\194\183"; (* U+00B7 MIDDLE DOT *)
 val g_right_pointing_double_angle_quotation_mark = "\194\187"; (* U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK *)
 val g_multiplication_sign                        = "\195\151"; (* U+00D7 MULTIPLICATION SIGN *)
@@ -36,13 +38,26 @@ val g_latin_small_o_with_diaeresis               = "\195\182"; (* U+00F6 LATIN S
 val g_latin_small_open_e                         = "\201\155"; (* U+025B LATIN SMALL LETTER OPEN E *)
 val g_greek_cap_gamma                            = "\206\147"; (* U+0393 GREEK CAPITAL LETTER GAMMA *)
 val g_greek_cap_delta                            = "\206\148"; (* U+0394 GREEK CAPITAL LETTER DELTA *)
+val g_greek_cap_theta                            = "\206\152"; (* U+0398 GREEK CAPITAL LETTER THETA *)
 val g_greek_cap_lamda                            = "\206\155"; (* U+039B GREEK CAPITAL LETTER LAMDA *)
+val g_greek_cap_xi                               = "\206\158"; (* U+039E GREEK CAPITAL LETTER XI *)
 val g_greek_cap_pi                               = "\206\160"; (* U+03A0 GREEK CAPITAL LETTER PI *)
 val g_greek_cap_sigma                            = "\206\163"; (* U+03A3 GREEK CAPITAL LETTER SIGMA *)
+val g_greek_cap_upsilon                          = "\206\165"; (* U+03A5 GREEK CAPITAL LETTER UPSILON *)
+val g_greek_cap_phi                              = "\206\166"; (* U+03A6 GREEK CAPITAL LETTER PHI *)
+val g_greek_cap_psi                              = "\206\168"; (* U+03A8 GREEK CAPITAL LETTER PSI *)
+val g_greek_cap_omega                            = "\206\169"; (* U+03A9 GREEK CAPITAL LETTER OMEGA *)
 val g_greek_small_alpha                          = "\206\177"; (* U+03B1 GREEK SMALL LETTER ALPHA *)
 val g_greek_small_beta                           = "\206\178"; (* U+03B2 GREEK SMALL LETTER BETA *)
 val g_greek_small_gamma                          = "\206\179"; (* U+03B3 GREEK SMALL LETTER GAMMA *)
+val g_greek_small_delta                          = "\206\180"; (* U+03B4 GREEK SMALL LETTER DELTA *)
 val g_greek_small_epsilon                        = "\206\181"; (* U+03B5 GREEK SMALL LETTER EPSILON *)
+val g_greek_small_zeta                           = "\206\182"; (* U+03B6 GREEK SMALL LETTER ZETA *)
+val g_greek_small_theta                          = "\206\184"; (* U+03B8 GREEK SMALL LETTER THETA *)
+val g_greek_small_nu                             = "\206\189"; (* U+03BD GREEK SMALL LETTER NU *)
+val g_greek_small_xi                             = "\206\190"; (* U+03BE GREEK SMALL LETTER XI *)
+val g_greek_small_pi                             = "\207\128"; (* U+03C0 GREEK SMALL LETTER PI *)
+val g_greek_small_upsilon                        = "\207\133"; (* U+03C5 GREEK SMALL LETTER UPSILON *)
 val g_greek_lunate_epsilon_symbol                = "\207\181"; (* U+03F5 GREEK LUNATE EPSILON SYMBOL *)
 val g_greek_small_eta                            = "\206\183"; (* U+03B7 GREEK SMALL LETTER ETA *)
 val g_greek_small_iota                           = "\206\185"; (* U+03B9 GREEK SMALL LETTER IOTA *)
@@ -86,6 +101,7 @@ val g_subscript_nine                             = "\226\130\137"; (* U+2089 SUB
 val g_latin_subscript_small_a                    = "\226\130\144"; (* U+2090 LATIN SUBSCRIPT SMALL LETTER A *)
 val g_latin_subscript_small_e                    = "\226\130\145"; (* U+2091 LATIN SUBSCRIPT SMALL LETTER E *)
 val g_latin_subscript_small_k                    = "\226\130\150"; (* U+2096 LATIN SUBSCRIPT SMALL LETTER K *)
+val g_latin_subscript_small_n                    = "\226\130\153"; (* U+2099 LATIN SUBSCRIPT SMALL LETTER N *)
 val g_latin_subscript_small_p                    = "\226\130\154"; (* U+209A LATIN SUBSCRIPT SMALL LETTER P *)
 val g_script_cap_e                               = "\226\132\176"; (* U+2130 SCRIPT CAPITAL E *)
 val g_script_cap_f                               = "\226\132\177"; (* U+2131 SCRIPT CAPITAL F *)
@@ -122,6 +138,7 @@ val g_colon_equals                               = "\226\137\148"; (* U+2254 COL
 val g_not_equal_to                               = "\226\137\160"; (* U+2260 NOT EQUAL TO *)
 val g_identical_to                               = "\226\137\161"; (* U+2261 IDENTICAL TO *)
 val g_less_than_or_equal_to                      = "\226\137\164"; (* U+2264 LESS-THAN OR EQUAL TO *)
+val g_dot_operator                                = "\226\139\133"; (* U+22C5 DOT OPERATOR *)
 val g_greater_than_or_equal_to                   = "\226\137\165"; (* U+2265 GREATER-THAN OR EQUAL TO *)
 val g_precedes                                   = "\226\137\186"; (* U+227A PRECEDES *)
 val g_precedes_or_equal_to                       = "\226\137\188"; (* U+227C PRECEDES OR EQUAL TO *)
@@ -2271,14 +2288,18 @@ struct
   end
 
   (* The definitions conversion unfolds: those above, then the ones added while theory files are read.
-     [WHY] (#8485, decision mktd3/definitions) appendDefinition checks nothing, because the type checker is loaded after
-     this file: only DependentTypeChecker.define calls it (step 4ab6 of tools/verify_pedestals.sh). A definition is never
-     changed or removed, so a conversion that held keeps holding. *)
+     [WHY] (#8485, decision mktd3/definitions) The function that adds one checks nothing, because the type checker is
+     loaded after this file. takeAppendDefinition gives it out once, to dependent_typechecker.ML, which keeps it for
+     DependentTypeChecker.define (GitHub #124); the structures that open this one export nothing more. A definition is
+     never changed or removed, so a conversion that held keeps holding. *)
   local
     val table : Definition list ref = ref pedestalDefinitions
+    val taken : bool ref = ref false
   in
     fun definitionTable () : Definition list = !table
-    fun appendDefinition (d: Definition) : unit = table := !table @ [d]
+    fun takeAppendDefinition () : Definition -> unit =
+      if !taken then raise Fail "only DependentTypeChecker.define adds a definition"
+      else (taken := true; fn d => table := !table @ [d])
   end
 
   fun definitionName (DefPred (c, _, _)) = c
@@ -2323,11 +2344,26 @@ struct
      properClassFalse m body is a syntactic sufficient condition: body is (a conjunction with)
      isSet(m) or m in X, a conjunction isSet(a) and m = a, a disjunction (Or, or its body orP) of two such bodies, or an
      existential over such a body (the impredicative encodings of andP, orP and existsP above).
-     omega is the one exception, false for proper m because V is inductive (Q := V); it is
-     listed in membershipGuardExceptions with that reason. *)
-  val membershipGuardExceptions : (string * string) list = [
-    ("omega", "forall Q (isIndClass Q -> m in Q) fails at Q = V, which is inductive")
-  ]
+     The least inductive class is the one exception: forall Q (isIndClass Q -> m in Q) is false for proper m,
+     because V is inductive (Q := V). isLeastInductive recognises it by its body and by the definitions of isIndClass
+     and Succ that the body depends on.
+     [WHY] GitHub #206: the exception was the name omega with any body, and omega := {z | not (z in z)} gave False. *)
+  local
+    fun inT (x, y) = App (App (Const "In", x), y)
+    fun lookup c = List.filter (fn d => definitionHead d = c) (definitionTable ())
+    fun succOf a = App (App (Const "BinUnion", a), App (Const "Singleton", a))
+    fun isSuccDefinition (DefOperator ("Succ", 1, body)) = body = succOf (Var "%1")
+      | isSuccDefinition _ = false
+    fun isIndClassDefinition (DefPred ("isIndClass", 1, body)) =
+          alphaEq body (Sigma ("_", inT (Const "EmptySet", Var "%1"),
+            Pi ("y", TClass, Pi ("_", inT (Var "y", Var "%1"), inT (App (Const "Succ", Var "y"), Var "%1")))))
+      | isIndClassDefinition _ = false
+    fun only test c = case lookup c of [d] => test d | _ => false
+  in
+    fun isLeastInductive (m : string) (body : Term) : bool =
+      alphaEq body (Pi ("Q", TClass, Pi ("_", App (Const "isIndClass", Var "Q"), inT (Var m, Var "Q"))))
+      andalso only isSuccDefinition "Succ" andalso only isIndClassDefinition "isIndClass"
+  end
 
   fun properClassFalse (m: string) (body: Term) : bool =
     let
@@ -2360,9 +2396,7 @@ struct
                    " is not false for a proper-class member (#8193)")
     in
       case d of
-        DefMember (c, _, body) =>
-          if List.exists (fn (e, _) => e = c) membershipGuardExceptions then NONE
-          else need ["%0"] body
+        DefMember (_, _, body) => if isLeastInductive "%0" body then NONE else need ["%0"] body
       | DefMemberTyped (_, _, body) => need ["%0"] body
       | DefPairMember (_, _, body) => need ["%x", "%y"] body
       | _ => NONE
@@ -2592,7 +2626,10 @@ struct
              takes one Pair away. In the model an element of a Sigma is a pair, and all proofs of an And are one. *)
           fun neutral t = case t of
               Var _ => true | App _ => true | Fst _ => true | Snd _ => true | SumRec _ => true | TreeRec _ => true
-            | WRec _ => true | ListRec _ => true | NatRec _ => true | Transport _ => true | _ => false
+            | WRec _ => true | ListRec _ => true | NatRec _ => true | Transport _ => true
+            (* an opaque constant; a defined one is unfolded below (GitHub #209) *)
+            | Const _ => not (Option.isSome (lookupDefinition t))
+            | _ => false
           fun parts x y p = loop x (normal (Fst p)) andalso loop y (normal (Snd p))
           fun structural () = case (a, b) of
               (Pi (x, a1, b1), Pi (y, a2, b2)) => binders x a1 b1 y a2 b2
@@ -2725,6 +2762,23 @@ struct
 
   fun definitionsOf name = List.filter (fn d => definitionHead d = name) (definitionTable ())
 
+  (* The declared names that the added definitions use, with the types they had when the definition was checked.
+     [WHY] Conversion unfolds a definition in every context, but its body was checked in one. With K : Prop there,
+     P := K makes P a proposition; in a context with K : LargeType 0, two elements of K became two proofs of P,
+     and proof irrelevance proves False. So such a name keeps its type in every context, and so do the names in it. *)
+  local
+    val used : Context ref = ref []
+    fun fixed name = Option.isSome (falseRule name) orelse name = "In" orelse not (List.null (definitionsOf name))
+    fun record ctx name =
+      if fixed name orelse List.exists (fn (n, _) => n = name) (!used) then ()
+      else case List.find (fn (n, _) => n = name) (List.rev ctx) of
+             NONE => ()
+           | SOME (_, ty) => (used := (name, ty) :: !used; List.app (record ctx) (constsOf ty @ freeVars ty))
+  in
+    fun typesUsed name = List.mapPartial (fn (n, ty) => if n = name then SOME ty else NONE) (!used)
+    fun recordTypesUsed ctx d = List.app (record ctx) (constsOf (definitionBody d) @ constsOf (definitionType d))
+  end
+
   (* A name with a fixed meaning has one type in every context, up to the names of bound variables.
      [WHY] #8513: conversion unfolds a definition by its name, whatever the context says of it. With Bool : Prop,
      the two elements of the registered Bool are proofs of one proposition, so proof irrelevance and a transport
@@ -2737,7 +2791,8 @@ struct
       declarationName name;
       case falseRule name of SOME ty' => only "A rule of False" ty' | NONE => ();
       if name = "In" then only "Membership" membershipType else ();
-      List.app (only "A definition" o definitionType) (definitionsOf name)
+      List.app (only "A definition" o definitionType) (definitionsOf name);
+      List.app (only "A name used in a definition") (typesUsed name)
     end
 
   (* A new declaration takes a name that no definition and no entry of ctx has.
@@ -2748,6 +2803,18 @@ struct
     if List.null (definitionsOf name) andalso not (List.exists (fn (n, _) => n = name) ctx) then declared (name, ty)
     else raise TypeError (name ^ ": the name is already used")
   fun projectionSignature ctx = List.app declared ctx
+
+  (* The names that assume and checkDecl have declared, in any signature. define refuses them.
+     [WHY] GitHub #207: conversion unfolds a definition by its name in every signature. With P declared in one signature
+     and defined in another, the definition changed what was already checked in the first one, and two such
+     definitions made a cycle P == Q == (P -> False), which proves False. So a name is declared or defined, never both. *)
+  local
+    val names : string list ref = ref []
+  in
+    fun wasDeclared name = List.exists (fn n => n = name) (!names)
+    fun extend (ctx : Context) (name, ty) : Context =
+      (if wasDeclared name then () else names := name :: !names; ctx @ [(name, ty)])
+  end
 
   (* Every free variable of a type in ctx and of the terms is the name of an entry of ctx.
      [WHY] openBinder keeps a new binder apart from the names of the entries only. That is enough because of this
@@ -3174,6 +3241,11 @@ struct
         | SOME i =>
             let val (x', body') = openBinder ctx x body (freeVars dom)
             in both (SOME i, smallLevelOf signatureCtx ((x', dom) :: ctx) body') end
+      (* a proposition is at level 0 whatever it quantifies over (GitHub #208) *)
+      fun formed (SOME 0) = SOME 0
+        | formed other =
+            if (case eval [] (inferIn signatureCtx ctx a) of TProp => true | _ => false) handle TypeError _ => false
+            then SOME 0 else other
       fun byType () =
         case eval [] (inferIn signatureCtx ctx a) of
           SmallUniverse m => SOME m
@@ -3187,8 +3259,8 @@ struct
       | Universe _ => NONE
       | TSet => NONE
       | TClass => NONE
-      | Pi (x, d, b) => binder (x, d, b)
-      | Sigma (x, d, b) => binder (x, d, b)
+      | Pi (x, d, b) => formed (binder (x, d, b))
+      | Sigma (x, d, b) => formed (binder (x, d, b))
       | TSum (l, r) => both (level l, level r)
       | TList e => level e
       | TTree e => level e
@@ -3344,7 +3416,8 @@ struct
 
   (* [WHY] #8231: the strict rules of MKTD2 (docs/reference/rules/mktd2_rules.tex, R1, R4, R5, R7) as a
      pass over a term the liberal checker has accepted. Strict is a restriction of liberal, and
-     every type a term forms occurs in the term or in a definition it uses (checked separately), so
+     every type a term forms occurs in the term or in a definition it uses (checked separately), except the types of
+     Pair and Refl, which dataValue checks through their components (GitHub #211), so
      "liberal check + no violation" is the strict check, and the liberal rules stay unchanged.
      Motives of recursors and W arities are parts of their formers, not data values: they are
      walked, but R1 does not apply to them. Returns the violations, empty when strict.
@@ -3386,6 +3459,14 @@ struct
             | _ => if null (strictViolationsIn signatureCtx ctx ty) then []
                    else ["R7: " ^ termToString u ^ " : " ^ termToString ty ^ " is a symbol, used as a value"]
          end) handle TypeError msg => ["unclassified occurrence (" ^ msg ^ ")"]
+      (* R5: a component of a pair, and the subject of refl, is a value. A type is one only when it is small. *)
+      fun dataValue ctx u =
+        (case eval [] (inferIn signatureCtx ctx u) of
+           Universe _ =>
+             if Option.isSome (smallLevelOf signatureCtx ctx u) then []
+             else ["R5: the large type " ^ termToString u ^ " is used as a value"]
+         | _ => [])
+        handle TypeError msg => ["unclassified value (" ^ msg ^ ")"]
       fun appSpine (App (f, x)) = let val (h, xs) = appSpine f in (h, xs @ [x]) end
         | appSpine u = (u, [])
       (* the arguments of an application; an argument in a symbol-typed position instantiates a
@@ -3464,7 +3545,7 @@ struct
       | App _ =>
           let val (h, args) = appSpine t
           in headViolations ctx h (List.length args) @ spineArgs ctx h args @ valueOk ctx t end
-      | Pair (u, w) => walk ctx u @ walk ctx w
+      | Pair (u, w) => dataValue ctx u @ dataValue ctx w @ walk ctx u @ walk ctx w
       | Fst e => walk ctx e
       | Snd e => walk ctx e
       | TSum (a, b) => walk ctx a @ walk ctx b
@@ -3476,7 +3557,7 @@ struct
       | TList a => walk ctx a
       | Nil a => walk ctx a
       | Cons (a, h, tl) => List.concat (List.map (walk ctx) [a, h, tl])
-      | Refl e => walk ctx e
+      | Refl e => dataValue ctx e @ walk ctx e
       | _ => []
     end
 
@@ -3568,7 +3649,7 @@ struct
           val _ = sortOf ctx ty
           val _ = check ctx expr ty
         in
-          (name, ty) :: ctx
+          extend ctx (name, ty)
         end
 
     | FunDecl (name, params, retTy, body) =>
@@ -3581,7 +3662,7 @@ struct
           val fullBody = List.foldr (fn ((p, pty), acc) => Lam (p, pty, acc)) body params
           val _ = check ctx fullBody fullTy
         in
-          (name, fullTy) :: ctx
+          extend ctx (name, fullTy)
         end
 
     | TypeDecl (name, params, body) =>
@@ -3603,12 +3684,12 @@ struct
           val _ = requireSort params fullTy
           val _ = sortOf ctx fullTy
         in
-          (name, fullTy) :: ctx
+          extend ctx (name, fullTy)
         end
 
   (* ctx with one more symbol, a constant, an axiom or a proved theorem: its name is new and its type is a type. *)
   fun assume (ctx: Context) (name, ty) : Context =
-    (declaredNew ctx (name, ty); ignore (sortOf ctx ty); ctx @ [(name, ty)])
+    (declaredNew ctx (name, ty); ignore (sortOf ctx ty); extend ctx (name, ty))
 
   (* One definition in the context ctx: its symbol has a type; with every parameter (and the member) a class,
      or of its listed type, the body has the type of the defined side and no other free variable; and a
@@ -3638,42 +3719,60 @@ struct
     end
 
   (* Adds a definition to the ones conversion unfolds, and its symbol to ctx.
-     [WHY] The symbol is new: no entry of ctx and no other definition has its name, so nothing already checked speaks of
-     it. The body is checked in ctx, without the symbol, so it uses earlier symbols only and unfolding ends.
+     [WHY] The symbol is new: no entry of ctx, no declaration of another signature and no other definition has its name,
+     and no other definition mentions it (a context written by hand is not recorded, so this is looked up), so nothing
+     already checked speaks of it. The body is checked in ctx, without the symbol, so it uses earlier symbols only and unfolding ends.
      Reading a file again gives the same definition, which is accepted and not added a second time. *)
-  fun define (ctx: Context) (d: Definition) : Context =
-    let
-      val c = definitionHead d
-      val ty = definitionType d
-      fun known () = (ignore (infer ctx (Const c)); true) handle TypeError _ => false
-      val _ = declarationName c
-      val _ = if Option.isSome (falseRule c) orelse c = "In" orelse List.exists (fn (n, _) => n = c) ctx orelse known ()
-              then raise TypeError ("definition " ^ c ^ ": the name is already used") else ()
-      val _ = checkDefinition ctx d
-    in
-      (case definitionsOf c of
-         [] => appendDefinition d
-       | [d'] => if d = d' then () else raise TypeError ("definition " ^ c ^ ": there is another definition of it")
-       | _ => raise TypeError ("definition " ^ c ^ ": the name is already used"));
-      ctx @ [(c, ty)]
-    end
+  local
+    val appendDefinition = takeAppendDefinition ()
+  in
+    fun define (ctx: Context) (d: Definition) : Context =
+      let
+        val c = definitionHead d
+        val ty = definitionType d
+        fun known () = (ignore (infer ctx (Const c)); true) handle TypeError _ => false
+        val _ = declarationName c
+        val _ = if Option.isSome (falseRule c) orelse c = "In" orelse List.exists (fn (n, _) => n = c) ctx orelse known ()
+                then raise TypeError ("definition " ^ c ^ ": the name is already used") else ()
+        fun mentions d' = List.exists (fn n => n = c) (constsOf (definitionBody d') @ constsOf (definitionType d'))
+        (* for a definition that is not in the table yet *)
+        fun unused () =
+          if wasDeclared c then raise TypeError ("definition " ^ c ^ ": the name is already used in another signature")
+          else case List.find mentions (definitionTable ()) of
+                 NONE => ()
+               | SOME d' => raise TypeError ("definition " ^ c ^ ": the name is already used in the definition of " ^ definitionHead d')
+        val _ = checkDefinition ctx d
+      in
+        (case definitionsOf c of
+           [] => (unused (); recordTypesUsed ctx d; appendDefinition d)
+         | [d'] => if d = d' then () else raise TypeError ("definition " ^ c ^ ": there is another definition of it")
+         | _ => raise TypeError ("definition " ^ c ^ ": the name is already used"));
+        ctx @ [(c, ty)]
+      end
+  end
 
   (* Well-formedness of a whole context, read as a telescope in declaration
      order (the head of the list is declared first): every declared type must be
      a type in the context of the EARLIER entries only, and no name is declared
-     twice.  Returns the offending names with a reason.
+     twice.  A defined name needs the names that its definition uses: without them the context would hide
+     what the definition assumes.  Returns the offending names with a reason.
      [WHY] Checking each entry against the full context (the previous rule) let
      a postulate refer to itself or to a later postulate, i.e. circular
      postulates were not rejected. *)
   fun illFormedContextEntries (ctx: Context) : (string * string) list =
     let
+      fun entry c = Option.isSome (falseRule c) orelse List.exists (fn (n, _) => n = c) ctx
+      fun missing name =
+        List.find (not o entry) (List.concat (List.map (constsOf o definitionBody) (definitionsOf name)))
       fun go (_, [], acc) = List.rev acc
         | go (prev, (name, ty) :: rest, acc) =
             let
               val acc1 =
                 if List.exists (fn (m, _) => m = name) prev
                 then (name, "declared twice") :: acc
-                else acc
+                else case missing name of
+                       SOME c => (name, "its definition uses " ^ c ^ ", which the context does not declare") :: acc
+                     | NONE => acc
               val acc2 =
                 (declared (name, ty); ignore (sortOf (List.rev prev) ty); acc1)
                 handle TypeError msg => (name, msg) :: acc1
@@ -3899,9 +3998,6 @@ struct
   datatype CompileReport =
       CompileSuccess of (string * Term) list
     | CompileError of string
-
-  (* Primitive types are AST constructors, not assumed named declarations. *)
-  val initialContext : Context = []
 
   fun compileString (source: string) : CompileReport =
     let
@@ -5894,353 +5990,263 @@ end;
 
 (*** END MODULE: mktd3/library/demo_types.ML ***)
 
-(*** BEGIN MODULE: experiments/nat_prover.ML ***)
+(*** BEGIN MODULE: shared/libs/discouraged_usage.ML ***)
 (**
-  set_theory_prover/program/experiments/nat_prover.ML
-  Automated Prover for Natural Numbers in NBG / Morse-Kelley Foundations.
+  program/shared/libs/discouraged_usage.ML
+  Entries whose use in new proofs is discouraged, each with a reason and the entries to use instead
+  (decision systems/discouraged-usage).
 
-  Writes mathematical proofs as functional programs (terms in the Obelisk language)
-  and uses the Obelisk dependent type checker to verify that the generated
-  programs inhabit their asserted theorem types.
+  A label stands beside its entry. In a library written in SML it is around the row of the entry (row) or after the
+  lemma (label); in a .mktd1, .mktd3 or .obt file it is the declaration "discouraged" (readAdvice). The entries named under use
+  may cite the labelled entry, and so may those under allowed; tests/discouraged_usage.ML (MKTD1A),
+  tests/discouraged_usage_mktd3.ML and tests/obt_labels.ML refuse any other citation.
+  [WHY] A label is advice about proofs and no part of the logic: the pedestal does not know it, and a proof that
+  uses a discouraged entry is as valid as any other.
 **)
 
-structure NatProver =
+structure DiscouragedUsage =
 struct
+  datatype Reason =
+      ModelSpecific    (* shows how a notion is built; the theorems to use hold for every construction *)
+    | Weaker           (* the entry to use has fewer premises or a stronger conclusion *)
+    | SpecialCase      (* an instance of the entry to use *)
+    | ProofStep        (* made for the proof of the entry to use *)
+    | MoreAssumptions  (* the entry to use is proved without choice, excluded middle or Tarski's axiom *)
+    | Unchecked        (* a postulate without a derivation *)
+    | DerivedAxiom     (* a theorem that repeats the axiom to use *)
+    | Restated         (* equivalent to the entry to use, in another form *)
+    | Demonstration    (* shows a technique or a paradox *)
 
-  open DependentSyntax
-  open DependentEval
-  open DependentTypeChecker
+  val reasons : (string * Reason) list =
+    [("model-specific", ModelSpecific), ("weaker", Weaker), ("special-case", SpecialCase), ("proof-step", ProofStep),
+     ("more-assumptions", MoreAssumptions), ("unchecked", Unchecked), ("derived-axiom", DerivedAxiom),
+     ("restated", Restated), ("demonstration", Demonstration)]
 
-  datatype ProofResult =
-      ProvenTheorem of {
-        name: string,
-        theorem: Term,
-        proofProgram: Term
-      }
-    | ProverFailure of string
+  fun reasonName r = #1 (valOf (List.find (fn (_, q) => q = r) reasons))
+  fun reasonOf name = Option.map #2 (List.find (fn (n, _) => n = name) reasons)
 
-  (* Shorthand helpers matching SML 97 tuple constructor specifications *)
-  fun IdNat a b = Id (TNat, a, b)
-  fun App2 f a b = App (App (f, a), b)
-  fun App3 f a b c = App (App (App (f, a), b), c)
+  type Advice = { reason : Reason, use : string list, allowed : string list }
 
-  (* Initial typing context with Peano / NBG natural number primitives *)
-  val natContext : Context = [
-    ("Nat", Universe 0),
-    ("Prop", Universe 0),
-    ("Set", Universe 0),
-    ("Class", Universe 1),
-    ("False", TProp),
-    ("add", Pi ("_", TNat, Pi ("_", TNat, TNat))),
-    ("mul", Pi ("_", TNat, Pi ("_", TNat, TNat))),
-    ("pst_peano_zero_not_succ",
-      Pi ("n", TNat, Pi ("h", IdNat (Succ (Var "n")) (NatLit 0), Const "False"))),
-    ("pst_peano_succ_inj",
-      Pi ("n", TNat, Pi ("m", TNat, Pi ("h", IdNat (Succ (Var "n")) (Succ (Var "m")), IdNat (Var "n") (Var "m"))))),
-    ("pst_id_sym",
-      Pi ("A", Universe 0, Pi ("x", Var "A", Pi ("y", Var "A", Pi ("h", Id (Var "A", Var "x", Var "y"), Id (Var "A", Var "y", Var "x")))))),
-    ("pst_id_trans",
-      Pi ("A", Universe 0, Pi ("x", Var "A", Pi ("y", Var "A", Pi ("z", Var "A", Pi ("h1", Id (Var "A", Var "x", Var "y"), Pi ("h2", Id (Var "A", Var "y", Var "z"), Id (Var "A", Var "x", Var "z")))))))),
-    ("pst_succ_cong",
-      Pi ("x", TNat, Pi ("y", TNat, Pi ("h", IdNat (Var "x") (Var "y"), IdNat (Succ (Var "x")) (Succ (Var "y")))))),
-    ("pst_add_zero_right",
-      Pi ("n", TNat, IdNat (App (App (Const "add", Var "n"), NatLit 0)) (Var "n"))),
-    ("pst_add_succ_right",
-      Pi ("n", TNat, Pi ("m", TNat, IdNat (App (App (Const "add", Var "n"), Succ (Var "m"))) (Succ (App (App (Const "add", Var "n"), Var "m")))))),
-    ("pst_add_assoc",
-      Pi ("a", TNat, Pi ("b", TNat, Pi ("c", TNat, IdNat (App (App (Const "add", App (App (Const "add", Var "a"), Var "b")), Var "c")) (App (App (Const "add", Var "a"), App (App (Const "add", Var "b"), Var "c"))))))),
-    ("pst_mul_zero_left",
-      Pi ("n", TNat, IdNat (App (App (Const "mul", NatLit 0), Var "n")) (NatLit 0))),
-    ("pst_mul_one_left",
-      Pi ("n", TNat, IdNat (App (App (Const "mul", NatLit 1), Var "n")) (Var "n")))
-  ]
+  exception DiscouragedError of string
 
-  (* ------------------------------------------------------------------------- *)
-  (* 1. Theorem: Zero is a Natural Number (0 in omega)                         *)
-  (* Statement: Id Nat 0 0                                                     *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_zero_is_nat () : ProofResult =
+  (* REASON use A B allowed C D: the declaration "discouraged" after the name of the entry and the colon *)
+  fun readAdvice (text : string) : Advice =
     let
-      val name = "thm_zero_is_nat"
-      val thmType = IdNat (NatLit 0) (NatLit 0)
-      val proofTerm = Refl (NatLit 0)
+      fun refuse m = raise DiscouragedError m
+      val (reasonText, words) = case String.tokens Char.isSpace text of [] => ("", []) | w :: ws => (w, ws)
+      val reason = case reasonOf reasonText of
+                       SOME r => r
+                     | NONE => refuse ("unknown reason " ^ reasonText ^ "; the reasons are "
+                                       ^ String.concatWith ", " (List.map #1 reasons))
+      fun upToAllowed acc [] = (List.rev acc, [])
+        | upToAllowed acc ("allowed" :: []) = refuse "no entry after allowed"
+        | upToAllowed acc ("allowed" :: ws) = (List.rev acc, ws)
+        | upToAllowed acc (w :: ws) = upToAllowed (w :: acc) ws
+      val (use, allowed) = case words of
+                               "use" :: ws => (case upToAllowed [] ws of ([], _) => refuse "no entry after use" | r => r)
+                             | [] => ([], [])
+                             | "allowed" :: _ => upToAllowed [] words
+                             | w :: _ => refuse ("expected use or allowed, found " ^ w)
+    in { reason = reason, use = use, allowed = allowed } end
+
+  (* the labels of MKTD1A, the last first. [WHY] MKTD3 does not use the table: a program may read the same .mktd3 file
+     twice, so PedestalTermReader returns the labels among the entries. *)
+  val table : (string * Advice) list ref = ref []
+
+  fun labels () : (string * Advice) list = List.rev (!table)
+  fun advice name : Advice option = Option.map #2 (List.find (fn (n, _) => n = name) (!table))
+
+  fun member l (x : string) = List.exists (fn y => y = x) l
+  fun repeated [] = NONE
+    | repeated (x :: xs) = if member xs x then SOME x else repeated xs
+
+  (* [WHY] A postulate may have nothing to use instead yet, and a demonstration need not; every other reason speaks of
+     another entry, so it must name one. *)
+  fun needsInstead r = r <> Unchecked andalso r <> Demonstration
+
+  (* refuses a label that is wrong by itself or that repeats a name of labels *)
+  fun checkLabel (labels : (string * Advice) list) (name : string, { reason, use, allowed } : Advice) : unit =
+    let fun refuse m = raise DiscouragedError (name ^ ": " ^ m)
     in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
+      if List.exists (fn (n, _) => n = name) labels then refuse "has a label already"
+      else if null use andalso needsInstead reason then refuse (reasonName reason ^ " needs an entry to use instead")
+      else if member (use @ allowed) name then refuse "names itself"
+      else case repeated (use @ allowed) of
+               SOME x => refuse ("names " ^ x ^ " twice")
+             | NONE => ()
     end
 
-  (* ------------------------------------------------------------------------- *)
-  (* 2. Theorem: Successor Preserves Natural Numbers (succ n in omega)          *)
-  (* Statement: Pi (n : Nat) -> Id Nat (succ n) (succ n)                       *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_succ_preserves_nat () : ProofResult =
+  fun label (name : string) (a : Advice) : unit = (checkLabel (!table) (name, a); table := (name, a) :: !table)
+
+  (* the row of an index entry, with its label *)
+  fun row (a : Advice) (entry as (name, _)) = (label name a; entry)
+
+  (* The faults of the labels, each in one line. known: is there an entry or theorem of this name? citations: each named
+     theorem with the entries that its own proof cites. *)
+  fun faults { labels : (string * Advice) list, known : string -> bool, citations : (string * string list) list } : string list =
     let
-      val name = "thm_succ_preserves_nat"
-      val thmType = Pi ("n", TNat, IdNat (Succ (Var "n")) (Succ (Var "n")))
-      val proofTerm = Lam ("n", TNat, Refl (Succ (Var "n")))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 3. Theorem: Zero is Not a Successor (Peano Axiom 4: succ n != 0)          *)
-  (* Statement: Pi (n : Nat) -> Id Nat (succ n) 0 -> False                     *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_zero_not_succ () : ProofResult =
-    let
-      val name = "thm_zero_not_succ"
-      val thmType = Pi ("n", TNat, Pi ("h", IdNat (Succ (Var "n")) (NatLit 0), Const "False"))
-      val proofTerm =
-        Lam ("n", TNat,
-          Lam ("h", IdNat (Succ (Var "n")) (NatLit 0),
-            App2 (Const "pst_peano_zero_not_succ") (Var "n") (Var "h")))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 4. Theorem: Successor is Injective (Peano Axiom 3)                        *)
-  (* Statement: Pi (n : Nat) -> Pi (m : Nat) -> Id Nat (succ n) (succ m)       *)
-  (*            -> Id Nat n m                                                  *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_succ_injective () : ProofResult =
-    let
-      val name = "thm_succ_injective"
-      val thmType =
-        Pi ("n", TNat,
-          Pi ("m", TNat,
-            Pi ("h", IdNat (Succ (Var "n")) (Succ (Var "m")),
-              IdNat (Var "n") (Var "m"))))
-      val proofTerm =
-        Lam ("n", TNat,
-          Lam ("m", TNat,
-            Lam ("h", IdNat (Succ (Var "n")) (Succ (Var "m")),
-              App3 (Const "pst_peano_succ_inj") (Var "n") (Var "m") (Var "h"))))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 5. Theorem: Addition Zero Left Identity (add 0 n = n)                     *)
-  (* Statement: Pi (n : Nat) -> Id Nat n n                                     *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_add_zero_left () : ProofResult =
-    let
-      val name = "thm_add_zero_left"
-      val thmType = Pi ("n", TNat, IdNat (Var "n") (Var "n"))
-      val proofTerm = Lam ("n", TNat, Refl (Var "n"))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 6. Theorem: Mathematical Induction Principle (Peano Axiom 5)              *)
-  (* Statement: Pi (P : Nat -> Prop) -> P 0 ->                                 *)
-  (*            (Pi (n : Nat) -> P n -> P (succ n)) -> Pi (n : Nat) -> P n     *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_mathematical_induction () : ProofResult =
-    let
-      val name = "thm_mathematical_induction"
-      val pType = Pi ("_", TNat, TProp)
-      val stepType = Pi ("n", TNat, Pi ("ih", App (Var "P", Var "n"), App (Var "P", Succ (Var "n"))))
-      val thmType =
-        Pi ("P", pType,
-          Pi ("base", App (Var "P", NatLit 0),
-            Pi ("step", stepType,
-              Pi ("n", TNat, App (Var "P", Var "n")))))
-      val proofTerm =
-        Lam ("P", pType,
-          Lam ("base", App (Var "P", NatLit 0),
-            Lam ("step", stepType,
-              Lam ("n", TNat,
-                NatRec (Var "P", Var "base", Var "step", Var "n")))))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 7. Theorem: Symmetry of Identity on Nat                                    *)
-  (* Statement: Pi (a b : Nat) -> Id Nat a b -> Id Nat b a                     *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_id_sym_nat () : ProofResult =
-    let
-      val name = "thm_id_sym_nat"
-      val thmType =
-        Pi ("a", TNat,
-          Pi ("b", TNat,
-            Pi ("h", IdNat (Var "a") (Var "b"),
-              IdNat (Var "b") (Var "a"))))
-      val proofTerm =
-        Lam ("a", TNat,
-          Lam ("b", TNat,
-            Lam ("h", IdNat (Var "a") (Var "b"),
-              App (App (App (App (Const "pst_id_sym", TNat), Var "a"), Var "b"), Var "h"))))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 8. Theorem: Transitivity of Identity on Nat                                *)
-  (* Statement: Pi (a b c : Nat) -> Id Nat a b -> Id Nat b c -> Id Nat a c     *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_id_trans_nat () : ProofResult =
-    let
-      val name = "thm_id_trans_nat"
-      val thmType =
-        Pi ("a", TNat,
-          Pi ("b", TNat,
-            Pi ("c", TNat,
-              Pi ("h1", IdNat (Var "a") (Var "b"),
-                Pi ("h2", IdNat (Var "b") (Var "c"),
-                  IdNat (Var "a") (Var "c"))))))
-      val proofTerm =
-        Lam ("a", TNat,
-          Lam ("b", TNat,
-            Lam ("c", TNat,
-              Lam ("h1", IdNat (Var "a") (Var "b"),
-                Lam ("h2", IdNat (Var "b") (Var "c"),
-                  App (App (App (App (App (App (Const "pst_id_trans", TNat), Var "a"), Var "b"), Var "c"), Var "h1"), Var "h2"))))))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 9. Theorem: Successor Congruence                                           *)
-  (* Statement: Pi (a b : Nat) -> Id Nat a b -> Id Nat (succ a) (succ b)       *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_succ_cong () : ProofResult =
-    let
-      val name = "thm_succ_cong"
-      val thmType =
-        Pi ("a", TNat,
-          Pi ("b", TNat,
-            Pi ("h", IdNat (Var "a") (Var "b"),
-              IdNat (Succ (Var "a")) (Succ (Var "b")))))
-      val proofTerm =
-        Lam ("a", TNat,
-          Lam ("b", TNat,
-            Lam ("h", IdNat (Var "a") (Var "b"),
-              App (App (App (Const "pst_succ_cong", Var "a"), Var "b"), Var "h"))))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 10. Theorem: Addition Associativity                                        *)
-  (* Statement: Pi (a b c : Nat) -> Id Nat ((a + b) + c) (a + (b + c))          *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_add_assoc () : ProofResult =
-    let
-      val name = "thm_add_assoc"
-      val thmType =
-        Pi ("a", TNat,
-          Pi ("b", TNat,
-            Pi ("c", TNat,
-              IdNat (App (App (Const "add", App (App (Const "add", Var "a"), Var "b")), Var "c"))
-                    (App (App (Const "add", Var "a"), App (App (Const "add", Var "b"), Var "c"))))))
-      val proofTerm =
-        Lam ("a", TNat,
-          Lam ("b", TNat,
-            Lam ("c", TNat,
-              App (App (App (Const "pst_add_assoc", Var "a"), Var "b"), Var "c"))))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 11. Theorem: Multiplication Zero Left Identity (0 * n = 0)                 *)
-  (* Statement: Pi (n : Nat) -> Id Nat (0 * n) 0                               *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_mul_zero_left () : ProofResult =
-    let
-      val name = "thm_mul_zero_left"
-      val thmType = Pi ("n", TNat, IdNat (App (App (Const "mul", NatLit 0), Var "n")) (NatLit 0))
-      val proofTerm = Lam ("n", TNat, App (Const "pst_mul_zero_left", Var "n"))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* ------------------------------------------------------------------------- *)
-  (* 12. Theorem: Multiplication One Left Identity (1 * n = n)                  *)
-  (* Statement: Pi (n : Nat) -> Id Nat (1 * n) n                               *)
-  (* ------------------------------------------------------------------------- *)
-  fun prove_mul_one_left () : ProofResult =
-    let
-      val name = "thm_mul_one_left"
-      val thmType = Pi ("n", TNat, IdNat (App (App (Const "mul", NatLit 1), Var "n")) (Var "n"))
-      val proofTerm = Lam ("n", TNat, App (Const "pst_mul_one_left", Var "n"))
-    in
-      let val _ = check natContext proofTerm thmType in
-        ProvenTheorem { name = name, theorem = thmType, proofProgram = proofTerm }
-      end
-      handle TypeError msg => ProverFailure ("Failed to check " ^ name ^ ": " ^ msg)
-    end
-
-  (* Run all automated natural number proofs *)
-  fun proveAll () : ProofResult list = [
-    prove_zero_is_nat (),
-    prove_succ_preserves_nat (),
-    prove_zero_not_succ (),
-    prove_succ_injective (),
-    prove_add_zero_left (),
-    prove_mathematical_induction (),
-    prove_id_sym_nat (),
-    prove_id_trans_nat (),
-    prove_succ_cong (),
-    prove_add_assoc (),
-    prove_mul_zero_left (),
-    prove_mul_one_left ()
-  ]
-
-  (* Pretty-print proof program *)
-  fun printResult (r: ProofResult) : string =
-    case r of
-      ProvenTheorem { name, theorem, proofProgram } =>
-        "======================================================================\n" ^
-        "[NATURAL NUMBERS THEOREM PROVEN AS A PROGRAM]\n" ^
-        "Theorem Name:  " ^ name ^ "\n" ^
-        "Theorem Type:  " ^ termToString theorem ^ "\n" ^
-        "Proof Program: " ^ termToString proofProgram ^ "\n" ^
-        "Verification:  [OK] COMPILED AND TYPE-CHECKED SOUNDLY\n" ^
-        "======================================================================"
-    | ProverFailure err =>
-        "[PROVER FAILURE] " ^ err
-
+      fun labelled x = List.exists (fn (n, _) => n = x) labels
+      fun cites user name = List.exists (fn (u, cs) => u = user andalso member cs name) citations
+      fun faultsOf (name, { reason, use, allowed } : Advice) =
+        let
+          val instead = if null use then "" else "; use instead: " ^ String.concatWith " " use
+        in
+          (if known name then [] else [name ^ ": there is no such entry"])
+          @ List.map (fn x => name ^ ": the entry to use instead does not exist: " ^ x) (List.filter (not o known) use)
+          @ List.map (fn x => name ^ ": the entry to use instead is discouraged itself: " ^ x) (List.filter labelled use)
+          @ List.map (fn x => name ^ ": is allowed to " ^ x ^ ", which does not cite it") (List.filter (fn x => not (cites x name)) allowed)
+          @ List.mapPartial (fn (user, cs) =>
+              if member cs name andalso not (member (use @ allowed) user)
+              then SOME (user ^ " cites " ^ name ^ ", discouraged as " ^ reasonName reason ^ instead) else NONE) citations
+        end
+    in List.concat (List.map faultsOf labels) end
 end;
 
-(*** END MODULE: experiments/nat_prover.ML ***)
+(*** END MODULE: shared/libs/discouraged_usage.ML ***)
+
+(*** BEGIN MODULE: shared/libs/display_name.ML ***)
+(**
+  program/shared/libs/display_name.ML
+  Names of variables that are written like LaTeX, and how a reader sees them (#8606; decision
+  systems/display-names).
+
+  In a source file a new name is ASCII:
+      \Gamma   \Gamma_1   \Gamma_{12}   A_{ij}   t_{prog}
+  A backslash and the name of a Greek letter, then optionally _x or _{...}; or one Latin letter and _{...}. A subscript
+  consists of ASCII letters and digits.
+
+  Every other name is an old name and is shown as it is. An old name never contains a backslash or a brace, so nothing
+  has to be guessed: w_P (a name in MKTD3) and A_1 are old names, and A_{1} is a new one.
+  Two new names never look the same: a subscript of one character stands without braces after a Greek letter.
+
+  The name in the syntax tree is the string of the source file. Only what is shown is computed here, from the name and
+  never from a printed formula.
+**)
+
+signature DISPLAY_NAME =
+sig
+  exception Malformed of string
+  (* the name at the beginning of the text and the rest, if the text begins with a backslash or with letters and _{ ;
+     NONE for other texts. Malformed says what is wrong with the name. *)
+  val scan : char list -> (string * char list) option
+  (* the same string; Malformed if it is neither an old name nor a well-formed new one *)
+  val check : string -> string
+  val is_new : string -> bool
+  (* false: no new name is in the text. true decides nothing: then the syntax tree has to be printed. *)
+  val may_occur : string -> bool
+
+  (* An old name and a string that is no name come back unchanged. *)
+  val plain : string -> string     (* the Greek letter; the subscript as it is written: A_{ij} *)
+  (* old writes an old name, subscript writes the element of a subscript *)
+  val html : {old : string -> string, subscript : string -> string} -> string -> string
+  val latex : (string -> string) -> string -> string   (* the function writes an old name *)
+end;
+
+structure DisplayName :> DISPLAY_NAME =
+struct
+  exception Malformed of string
+
+  (* the names of LaTeX with the letters; LaTeX has no name for a Greek letter that looks like a Latin one *)
+  val greek =
+    [("alpha", g_greek_small_alpha), ("beta", g_greek_small_beta), ("gamma", g_greek_small_gamma),
+     ("delta", g_greek_small_delta), ("epsilon", g_greek_small_epsilon), ("zeta", g_greek_small_zeta),
+     ("eta", g_greek_small_eta), ("theta", g_greek_small_theta), ("iota", g_greek_small_iota),
+     ("kappa", g_greek_small_kappa), ("lambda", g_greek_small_lamda), ("mu", g_greek_small_mu),
+     ("nu", g_greek_small_nu), ("xi", g_greek_small_xi), ("pi", g_greek_small_pi),
+     ("rho", g_greek_small_rho), ("sigma", g_greek_small_sigma), ("tau", g_greek_small_tau),
+     ("upsilon", g_greek_small_upsilon), ("phi", g_greek_small_phi), ("chi", g_greek_small_chi),
+     ("psi", g_greek_small_psi), ("omega", g_greek_small_omega), ("Gamma", g_greek_cap_gamma),
+     ("Delta", g_greek_cap_delta), ("Theta", g_greek_cap_theta), ("Lambda", g_greek_cap_lamda),
+     ("Xi", g_greek_cap_xi), ("Pi", g_greek_cap_pi), ("Sigma", g_greek_cap_sigma),
+     ("Upsilon", g_greek_cap_upsilon), ("Phi", g_greek_cap_phi), ("Psi", g_greek_cap_psi),
+     ("Omega", g_greek_cap_omega)]
+  (* [WHY] These letters alone are signs of the notation (shared/libs/notation.ML): omega is the first infinite ordinal,
+     epsilon and iota are binders. A variable that looks like a sign would mislead the reader. *)
+  val signs = ["epsilon", "iota", "lambda", "omega", "Pi", "Sigma"]
+
+  fun is_name_char c = Char.isAlphaNum c orelse c = #"_" orelse c = #"'"
+
+  datatype shape = Old | New of string * string | Bad of string    (* New: the letter as it is shown, the subscript *)
+
+  (* the text after the letter; short: a subscript of one character may stand without braces *)
+  fun subscript name short rest =
+    let
+      val n = size rest
+      fun all_good s = s <> "" andalso CharVector.all Char.isAlphaNum s
+    in
+      if n = 0 then New ("", "")
+      else if String.sub (rest, 0) <> #"_" then Bad (name ^ ": only a subscript _x or _{...} may follow the letter")
+      else if n > 2 andalso String.sub (rest, 1) = #"{" andalso String.sub (rest, n - 1) = #"}"
+              andalso all_good (String.substring (rest, 2, n - 3)) then
+        let val s = String.substring (rest, 2, n - 3)
+        in if short andalso size s = 1
+           then Bad (name ^ ": write a subscript of one character without braces, _" ^ s)
+           else New ("", s) end
+      else if short andalso n = 2 andalso all_good (String.extract (rest, 1, NONE)) then New ("", String.extract (rest, 1, NONE))
+      else if short andalso n > 2 andalso all_good (String.extract (rest, 1, NONE))
+      then Bad (name ^ ": write a subscript of several characters in braces, _{" ^ String.extract (rest, 1, NONE) ^ "}")
+      else Bad (name ^ ": a subscript is _{...} with letters and digits" ^ (if short then ", or _x with one of them" else ""))
+    end
+  fun with_letter letter shape = case shape of New (_, s) => New (letter, s) | other => other
+
+  fun shape s =
+    if s = "" then Old
+    else if String.sub (s, 0) = #"\\" then
+      let val (word, rest) = Substring.splitl Char.isAlpha (Substring.triml 1 (Substring.full s))
+          val (word, rest) = (Substring.string word, Substring.string rest)
+      in case List.find (fn (w, _) => w = word) greek of
+             NONE => Bad (s ^ ": a backslash begins the name of a Greek letter, as in \\Gamma_1, and \\" ^ word ^ " is none")
+           | SOME (_, letter) =>
+               if rest = "" andalso List.exists (fn w => w = word) signs
+               then Bad (s ^ ": this letter alone is a sign of the notation; give it a subscript, as in " ^ s ^ "_1")
+               else with_letter letter (subscript s true rest) end
+    else if CharVector.exists (fn c => c = #"{" orelse c = #"}" orelse c = #"\\") s then
+      if size s > 1 andalso Char.isAlpha (String.sub (s, 0)) andalso String.sub (s, 1) = #"_"
+      then with_letter (String.str (String.sub (s, 0))) (subscript s false (String.extract (s, 1, NONE)))
+      else Bad (s ^ ": a subscript in braces follows one letter, as in A_{ij}, or a Greek letter, as in \\Gamma_{ij}")
+    else Old
+
+  fun check s = case shape s of Bad why => raise Malformed why | _ => s
+  fun is_new s = case shape s of New _ => true | _ => false
+  fun may_occur s = CharVector.exists (fn c => c = #"\\") s orelse String.isSubstring "_{" s
+
+  fun scan cs =
+    let
+      (* name characters, and a pair of braces with its content after each underscore; also what makes the name malformed *)
+      fun word (#"_" :: #"{" :: rest) out = braces rest (#"{" :: #"_" :: out)
+        | word (c :: rest) out = if is_name_char c then word rest (c :: out) else (out, c :: rest)
+        | word [] out = (out, [])
+      and braces (#"}" :: rest) out = word rest (#"}" :: out)
+        | braces (c :: rest) out =
+            if Char.isSpace c orelse c = #"{" then unclosed out else braces rest (c :: out)
+        | braces [] out = unclosed out
+      and unclosed out = raise Malformed (String.implode (List.rev out) ^ ": the brace of the subscript is not closed")
+      fun name (out, rest) = SOME (check (String.implode (List.rev out)), rest)
+      (* [WHY] an old name is left to the lexer; the word is copied only if a brace follows it *)
+      fun has_braces (#"_" :: #"{" :: _) = true
+        | has_braces (c :: rest) = is_name_char c andalso has_braces rest
+        | has_braces [] = false
+    in case cs of
+           #"\\" :: #"/" :: _ => NONE
+         | #"\\" :: rest => name (word rest [#"\\"])
+         | c :: _ => if is_name_char c andalso has_braces cs then name (word cs []) else NONE
+         | [] => NONE end
+
+  (* [WHY] Every printed variable passes through here, so an old name is recognised by its first and its last character. *)
+  fun shown old new s =
+    let val n = size s
+    in if n > 1 andalso (String.sub (s, 0) = #"\\" orelse String.sub (s, n - 1) = #"}")
+       then case shape s of New (letter, sub) => new (letter, sub) | _ => old s
+       else old s end
+  fun written_subscript letter "" = letter
+    | written_subscript letter sub = letter ^ (if size sub = 1 andalso size letter > 1 then "_" ^ sub else "_{" ^ sub ^ "}")
+  fun plain s = shown (fn s => s) (fn (letter, sub) => written_subscript letter sub) s
+  fun html {old, subscript} = shown old (fn (letter, "") => letter | (letter, sub) => letter ^ subscript sub)
+  (* a new name is LaTeX as it is written *)
+  fun latex old s = shown old (fn _ => s ^ " ") s
+end;
+
+(*** END MODULE: shared/libs/display_name.ML ***)
 
 (*** BEGIN MODULE: mktd3/library/library_base.ML ***)
 (**
@@ -6474,10 +6480,76 @@ struct
   (* s : Subset a b and h : z in a give z in b *)
   fun useSubset a b s z h = App (App (unfolded (Subset a b) s, z), h)
   (* [WHY] The search cites the named facts instead of proving them again in each proof: thm_a06 and
-     thm_a07 (a or b from a, from b) of logic.mktd3, thm_member_is_set (an element is a set) of
-     set_axioms.mktd3; every file with a tactic proof comes after both. *)
-  fun citeOrIntro a b left t = apply (Const (if left then "thm_a06" else "thm_a07")) [a, b, t]
+     thm_a07 (a or b from a, from b) and thm_true of logic.mktd3, thm_member_is_set (an element is a set)
+     and thm_every_set_in_v of set_axioms.mktd3, and the inclusions of membership.mktd3: a class in a
+     union and in V, and a union, intersection or pair in the same with its two classes exchanged; every
+     file with a tactic proof comes after these. *)
   fun citeMemberIsSet z a h = apply (Const "thm_member_is_set") [z, a, h]
+  (* t : a (left) or t : b gives goal, which is a or b by definition *)
+  fun citeOrIntro goal a b left t =
+    case goal of
+      App (App (Const "In", z), u as App (App (Const "BinUnion", x), y)) =>
+        if left then useSubset x u (apply (Const "thm_union_subset_left") [x, y]) z t
+        else useSubset y u (apply (Const "thm_union_subset_right") [x, y]) z t
+    | _ => asT goal (apply (Const (if left then "thm_a06" else "thm_a07")) [a, b, t])
+  (* the first result among the attempts *)
+  fun firstOf [] = NONE
+    | firstOf (f :: fs) = (case f () of SOME p => SOME p | NONE => firstOf fs)
+  (* p : z in a, where goal is z in V, or z in a with the two arguments of a exchanged *)
+  fun citeInclusion goal (p, statement) =
+    let
+      fun exchanged operation lemma =
+        case (statement, goal) of
+          (App (App (Const "In", z), c as App (App (Const f, x), y)),
+           App (App (Const "In", z'), d as App (App (Const f', y'), x'))) =>
+            if f = operation andalso f' = operation andalso z = z' andalso x = x' andalso y = y'
+            then SOME (useSubset c d (apply (Const lemma) [x, y]) z p) else NONE
+        | _ => NONE
+      fun inV () =
+        case (statement, goal) of
+          (App (App (Const "In", z), a), App (App (Const "In", z'), v as Const "V")) =>
+            if z = z' then SOME (useSubset a v (apply (Const "thm_subset_v") [a]) z p) else NONE
+        | _ => NONE
+    in
+      firstOf [fn () => exchanged "BinUnion" "thm_union_exchange", fn () => exchanged "BinInter" "thm_inter_exchange",
+               fn () => exchanged "UPair" "thm_upair_exchange", inV]
+    end
+
+  fun withoutCasts (Let ("asT", _, t, Var "asT")) = withoutCasts t
+    | withoutCasts t = t
+
+  (* The proof with fewer steps: (fn (h : a) => b) q becomes b with q for h, unless a longer q would be
+     repeated, and fn (h : a) => f h becomes f.
+     [WHY] The search splits a hypothesis such as (a and b -> c) into functions of one hypothesis each,
+     and their applications to proofs at hand would be written out in every proof. The type a stays as a
+     cast of q, because a projection or an application needs its argument at the type as written. *)
+  fun shortened (proof : Term) : Term =
+    let
+      fun isShort (Var _) = true
+        | isShort (Const _) = true
+        | isShort (Fst t) = isShort (withoutCasts t)
+        | isShort (Snd t) = isShort (withoutCasts t)
+        | isShort _ = false
+      fun uses x t =
+        let val n = ref 0
+        in ignore (mapTerm (fn Var y => (if x = y then n := !n + 1 else (); NONE) | _ => NONE) t); !n end
+      fun go t =
+        mapTerm (fn App (f, q) => SOME (applied (go f) (go q))
+                  | Lam (x, a, b) => SOME (abstracted x a (go b))
+                  | _ => NONE) t
+      and applied f q =
+        case withoutCasts f of
+          Lam (x, a, b) =>
+            if isShort (withoutCasts q) orelse uses x b <= 1 then go (subst x (asT a q) b) else App (f, q)
+        | _ => App (f, q)
+      and abstracted x a b =
+        case withoutCasts b of
+          App (f, q) =>
+            if withoutCasts q = Var x andalso not (List.exists (fn y => y = x) (freeVars f)) then f
+            else Lam (x, a, b)
+        | _ => Lam (x, a, b)
+    in go proof end
+
   (* equal members: p proves forall z. z in x <-> z in y *)
   fun byExtensionality x y p = apply (Const "axm_extensionality") [x, y, p]
 
@@ -6522,8 +6594,6 @@ struct
     let
       val counter = ref 0
       fun new base = (counter := !counter + 1; base ^ "_" ^ Int.toString (!counter))
-      fun firstOf [] = NONE
-        | firstOf (f :: fs) = (case f () of SOME p => SOME p | NONE => firstOf fs)
       fun pick _ _ [] = NONE
         | pick seen f (h :: hs) = (case f h (List.rev seen @ hs) of SOME p => SOME p | NONE => pick (h :: seen) f hs)
       fun open' ty p = asT (unfoldStatement ty) p
@@ -6536,17 +6606,22 @@ struct
         case List.find (fn (_, t) => shapeOf keep t = IsFalse) hs of
           SOME (p, _) => SOME (if g = Const "False" then p else exFalso g p)
         | NONE =>
+        case firstOf (List.map (fn h => fn () => citeInclusion g h) hs) of
+          SOME p => SOME p
+        | NONE =>
+        case disjunctAtHand hs g of
+          SOME p => SOME p
+        | NONE =>
         case pick [] (splitHyp n cs g) hs of
           SOME r => r
         | NONE =>
         case shapeOf keep g of
-          IsTrue => SOME TrueIntro
+          IsTrue => SOME (Const "thm_true")
         | IsAnd (a, b) =>
-            (case go n cs hs a of
-               NONE => NONE
-             | SOME p => (case go n cs hs b of
-                            NONE => NONE
-                          | SOME q => SOME (asT g (asT (And a b) (Pair (p, q))))))
+            (case (go n cs hs a, g) of
+               (NONE, _) => NONE
+             | (SOME p, App (App (Const "In", z), Const "V")) => SOME (apply (Const "thm_every_set_in_v") [z, p])
+             | (SOME p, _) => Option.map (fn q => asT g (asT (And a b) (Pair (p, q)))) (go n cs hs b))
         | IsImpl (a, b) =>
             let val h = new "h"
             in Option.map (fn p => asT g (Lam (h, a, p))) (go n cs ((Var h, a) :: hs) b) end
@@ -6556,6 +6631,15 @@ struct
                  (go n (if s = TClass then Var x' :: cs else cs) hs (eval [] (subst x (Var x') b)))
             end
         | shape => firstOf (goalSteps n cs hs g shape @ hypSteps n cs hs g)
+      (* [WHY] A disjunction with a side at hand is proved before a hypothesis is split, or each case of
+         the split would repeat its proof. *)
+      and disjunctAtHand hs g =
+        case shapeOf keep g of
+          IsOr (a, b) =>
+            firstOf (List.map (fn (side, left) => fn () =>
+              Option.map (fn (p, _) => citeOrIntro g a b left p) (List.find (fn (_, t) => alphaEq t side) hs))
+              [(a, true), (b, false)])
+        | _ => NONE
       (* invertible steps on a hypothesis; SOME r ends the search with r *)
       and splitHyp n cs g (p, t) rest =
         case shapeOf keep t of
@@ -6590,7 +6674,7 @@ struct
                     IsOr (a1, a2) =>
                       let
                         val h = new "h"
-                        fun through left a' = (Lam (h, a', App (open' t p, asT a (citeOrIntro a1 a2 left (Var h)))), Impl a' b)
+                        fun through left a' = (Lam (h, a', App (open' t p, citeOrIntro a a1 a2 left (Var h))), Impl a' b)
                       in SOME (go n cs (through true a1 :: through false a2 :: rest) g) end
                   | IsAnd (a1, a2) =>
                       let
@@ -6604,8 +6688,8 @@ struct
       and goalSteps n cs hs g shape =
         case shape of
           IsOr (a, b) =>
-            [fn () => Option.map (fn p => asT g (citeOrIntro a b true p)) (go (n - 1) cs hs a),
-             fn () => Option.map (fn p => asT g (citeOrIntro a b false p)) (go (n - 1) cs hs b)]
+            [fn () => Option.map (fn p => citeOrIntro g a b true p) (go (n - 1) cs hs a),
+             fn () => Option.map (fn p => citeOrIntro g a b false p) (go (n - 1) cs hs b)]
         | IsExists (x, s, b) =>
             if s = TClass then
               List.map (fn c => fn () =>
@@ -6641,7 +6725,7 @@ struct
 
   fun proveWith keep depth classes hyps goal =
     case search keep depth classes hyps goal of
-      SOME p => asT goal p
+      SOME p => asT goal (shortened p)
     | NONE => raise Fail ("no proof found: " ^ termToString goal)
   val keepAtoms = ["isSet", "Id"]
   fun routine depth goal = proveWith keepAtoms depth [] [] goal
@@ -6707,6 +6791,14 @@ struct
       fun at i = String.sub (text, i)
       fun skipLine i = if i >= n orelse at i = #"\n" then i else skipLine (i + 1)
       fun word i j = if j < n andalso isNameChar (at j) then word i (j + 1) else j
+      (* the end of a name of a variable like \Gamma_1 or A_{ij}, from the place j in it; DisplayName.check decides whether it is well formed *)
+      fun newName j =
+        if j >= n then j
+        else if isNameChar (at j) then newName (j + 1)
+        else if at j = #"{" andalso at (j - 1) = #"_" then
+          let fun close k = if k < n andalso isNameChar (at k) then close (k + 1) else if k < n andalso at k = #"}" then k + 1 else k
+          in newName (close (j + 1)) end
+        else j
       fun go i lineStart acc =
         if i >= n then Vector.fromList (List.rev acc)
         else
@@ -6728,6 +6820,11 @@ struct
               else go (i + 1) false (Equals :: acc)
             else if c = #"-" andalso i + 1 < n andalso at (i + 1) = #">" then
               go (i + 2) false (Arrow :: acc)
+            else if c = #"\\" orelse (isNameChar c andalso newName i > word i i) then
+              let
+                val j = newName (i + 1)
+                val s = String.substring (text, i, j - i)
+              in go j false (Word (DisplayName.check s handle DisplayName.Malformed m => raise TheoryReadError m) :: acc) end
             else if isNameChar c then
               let
                 val j = word i i
@@ -6985,8 +7082,8 @@ struct
       "\n",
       "# A cardinal greater than |A| is at least the next cardinal.\n",
       "term theorem thm_next_cardinal_least :\n",
-      "  (Pi (A k : Class) (_ : (isSet A)) (_ : (In k ON)) (_ : (isCard k)) (_ : (In (Cardinality A) k)) -> (Subclass (CardSucc A) k))\n",
-      "  := (fn (A k : Class) (sa : (isSet A)) (hk : (In k ON)) (ck : (isCard k)) (h : (In (Cardinality A) k)) =>\n",
+      "  (Pi (A k : Class) (_ : (In k ON)) (_ : (isCard k)) (_ : (In (Cardinality A) k)) -> (Subclass (CardSucc A) k))\n",
+      "  := (fn (A k : Class) (hk : (In k ON)) (ck : (isCard k)) (h : (In (Cardinality A) k)) =>\n",
       "       (typed (Subclass (CardSucc A) k)\n",
       "         (fn (b : Class) (hb : (And (In b ON) (CardLessEq b A))) =>\n",
       "           (or_elim (Subclass k b) (In b k) (thm_ordinals_comparable_by_inclusion k b hk (fst hb)) (In b k)\n",
@@ -7081,15 +7178,15 @@ struct
       "  := (thm_iteration_zero infinite_cardinals omega aleph_step thm_alephs_iterable);\n",
       "\n",
       "term theorem thm_cardinal_in_next_cardinal :\n",
-      "  (Pi (k : Class) (_ : (In k ON)) (_ : (isCard k)) -> (In k (CardSucc k)))\n",
-      "  := (fn (k : Class) (hk : (In k ON)) (ck : (isCard k)) => (typed (In k (CardSucc k)) (hk, (thm_card_less_eq_reflexive k))));\n",
+      "  (Pi (k : Class) (_ : (In k ON)) -> (In k (CardSucc k)))\n",
+      "  := (fn (k : Class) (hk : (In k ON)) => (typed (In k (CardSucc k)) (hk, (thm_card_less_eq_reflexive k))));\n",
       "\n",
       "term theorem thm_aleph_successor :\n",
       "  (Pi (a : Class) (_ : (In a ON)) -> (Id Class (Aleph (Succ a)) (CardSucc (Aleph a))))\n",
       "  := (fn (a : Class) (ha : (In a ON)) =>\n",
       "       ((fn (k : (infinite_cardinal (Aleph a))) =>\n",
       "          (thm_iteration_successor infinite_cardinals omega aleph_step a thm_alephs_iterable ha\n",
-      "            (thm_trans_member_subset (CardSucc (Aleph a)) (Aleph a) (fst (snd (fst (thm_next_cardinal_infinite (Aleph a) k)))) (thm_cardinal_in_next_cardinal (Aleph a) (fst k) (fst (snd k))))))\n",
+      "            (thm_trans_member_subset (CardSucc (Aleph a)) (Aleph a) (fst (snd (fst (thm_next_cardinal_infinite (Aleph a) k)))) (thm_cardinal_in_next_cardinal (Aleph a) (fst k)))))\n",
       "         (thm_aleph_infinite_cardinal a ha)));\n",
       "\n",
       "term theorem thm_aleph_limit :\n",
@@ -7101,7 +7198,7 @@ struct
       "  := (fn (a c : Class) (ha : (In a ON)) (hc : (In c a)) =>\n",
       "       ((fn (k : (infinite_cardinal (Aleph c))) =>\n",
       "          (ms_restrict (CardSucc (Aleph c)) (Aleph a) (Aleph c) (thm_iteration_below_subset infinite_cardinals omega aleph_step a c thm_alephs_iterable ha hc)\n",
-      "            (thm_cardinal_in_next_cardinal (Aleph c) (fst k) (fst (snd k)))))\n",
+      "            (thm_cardinal_in_next_cardinal (Aleph c) (fst k))))\n",
       "         (thm_aleph_infinite_cardinal c (on_below a c ha hc))));\n",
       "\n",
       "term theorem thm_ordinal_subset_aleph :\n",
@@ -7115,15 +7212,17 @@ struct
       "# The ordinals a with k <= aleph a.\n",
       "abbrevTerm reaching (k : Class) : Class := (Kappa (fn (a : Class) => (And (In a ON) (Subclass k (Aleph a)))));\n",
       "\n",
+      "abbrevFm aleph_at (k a : Class) := (And (In a ON) (Id Class k (Aleph a)));\n",
+      "\n",
       "term theorem thm_every_infinite_cardinal_is_aleph :\n",
       "  (Pi (k : Class) (_ : (infinite_cardinal k)) -> (Exists Class (fn (a : Class) => (And (In a ON) (Id Class k (Aleph a))))))\n",
       "  := (fn (k : Class) (hk : (infinite_cardinal k)) =>\n",
       "       (thm_least_ordinal (reaching k) (typed (Subclass (reaching k) ON) (fn (a : Class) (ha : (In a (reaching k))) => (fst (snd (typed (And (isSet a) (And (In a ON) (Subclass k (Aleph a)))) ha)))))\n",
       "         (ex_intro Class (fn (a : Class) => (In a (reaching k))) k (typed (In k (reaching k)) ((fst (fst hk)), ((fst hk), (thm_ordinal_subset_aleph k (fst hk))))))\n",
-      "         (Exists Class (fn (a : Class) => (And (In a ON) (Id Class k (Aleph a)))))\n",
-      "         (fn (m : Class) (hm : (And (In m (reaching k)) (Pi (y : Class) (_ : (In y (reaching k))) -> (Subclass m y)))) =>\n",
+      "         (Exists Class (fn (a : Class) => (aleph_at k a)))\n",
+      "         (fn (m : Class) (hm : (least_by_inclusion (reaching k) m)) =>\n",
       "           ((fn (rm : (And (isSet m) (And (In m ON) (Subclass k (Aleph m))))) =>\n",
-      "              (ex_intro Class (fn (a : Class) => (And (In a ON) (Id Class k (Aleph a)))) m\n",
+      "              (ex_intro Class (fn (a : Class) => (aleph_at k a)) m\n",
       "                ((fst (snd rm)),\n",
       "                  (thm_subset_antisym k (Aleph m)\n",
       "                    ((snd (snd rm)),\n",
@@ -7142,7 +7241,7 @@ struct
       "                                            (false_elim (In x k) (thm_no_class_in_itself c (ms_restrict m c c ((snd hm) c (typed (In c (reaching k)) ((fst oc), (oc, s)))) (fst hc)))))\n",
       "                                          (fn (g : (In (Aleph c) k)) =>\n",
       "                                            (ms_restrict (CardSucc (Aleph c)) k x\n",
-      "                                              (thm_next_cardinal_least (Aleph c) k (fst (fst ic)) (fst hk) (fst (snd hk))\n",
+      "                                              (thm_next_cardinal_least (Aleph c) k (fst hk) (fst (snd hk))\n",
       "                                                (ms_member_from_eq (Aleph c) k (Cardinality (Aleph c)) (own_cardinality (Aleph c) (fst (snd ic))) g)) (snd hc)))))\n",
       "                                       (thm_aleph_infinite_cardinal c oc)))\n",
       "                                    (on_below m c (fst (snd rm)) (fst hc))))))))))))))\n",
@@ -7617,27 +7716,31 @@ struct
       "         (fn (x : Class) (ox : (In x ON)) => (thm_ordinal_product_is_ordinal a x ha ox)) (fn (x : Class) (ox : (In x ON)) => ha)\n",
       "         (fn (x y : Class) (ox : (In x ON)) (oy : (In y ON)) (h : (In x y)) => (thm_ordinal_product_next_subset a y x ha oy h)) c e d f));\n",
       "\n",
+      "# The member a*c + d of the ordinal product a*b that belongs to the pair p = (d, c).\n",
+      "abbrevTerm place_in_product (a p : Class) : Class := (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p));\n",
+      "abbrevFm placed_by (a b x p : Class) := (And (In p (Times a b)) (Id Class x (place_in_product a p)));\n",
+      "\n",
       "term theorem thm_cardinality_of_ordinal_product :\n",
       "  (Pi (a b : Class) (_ : (In a ON)) (_ : (In b ON)) -> (Id Class (Cardinality (OrdProduct a b)) (CardProduct a b)))\n",
       "  := (fn (a b : Class) (ha : (In a ON)) (hb : (In b ON)) =>\n",
       "       (typed (Id Class (Cardinality (OrdProduct a b)) (CardProduct a b))\n",
       "         (same_card (OrdProduct a b) (Times a b)\n",
-      "           ((thm_covered_class_card_less_eq (OrdProduct a b) (Times a b) (fn (p x : Class) => (Id Class x (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p))))\n",
+      "           ((thm_covered_class_card_less_eq (OrdProduct a b) (Times a b) (fn (p x : Class) => (Id Class x (place_in_product a p)))\n",
       "               (fn (x : Class) (hx : (In x (OrdProduct a b))) =>\n",
-      "                 ((fst (thm_ordinal_product_member a b ha hb x)) hx (Exists Class (fn (p : Class) => (And (In p (Times a b)) (Id Class x (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p))))))\n",
+      "                 ((fst (thm_ordinal_product_member a b ha hb x)) hx (Exists Class (fn (p : Class) => (placed_by a b x p)))\n",
       "                   (fn (c : Class) (hc : (product_at a b x c)) =>\n",
-      "                     (hc (Exists Class (fn (p : Class) => (And (In p (Times a b)) (Id Class x (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p))))))\n",
+      "                     (hc (Exists Class (fn (p : Class) => (placed_by a b x p)))\n",
       "                       (fn (d : Class) (hd : (is_product a b x c d)) =>\n",
-      "                         (ex_intro Class (fn (p : Class) => (And (In p (Times a b)) (Id Class x (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p))))) (DOPair d c)\n",
+      "                         (ex_intro Class (fn (p : Class) => (placed_by a b x p)) (DOPair d c)\n",
       "                           ((thm_times_pair a b d c (fst (snd hd)) (fst hd)),\n",
       "                             (transport Class (fn (w : Class) => (Id Class x (OrdSum (OrdProduct a w) (DunaevPr1 (DOPair d c))))) c (DunaevPr2 (DOPair d c)) (eq_sym (DunaevPr2 (DOPair d c)) c (thm_dunaev_pr2_derived d c))\n",
       "                               (transport Class (fn (w : Class) => (Id Class x (OrdSum (OrdProduct a c) w))) d (DunaevPr1 (DOPair d c)) (eq_sym (DunaevPr1 (DOPair d c)) d (thm_dunaev_pr1_derived d c)) (snd (snd hd)))))))))))\n",
       "               (fn (p : Class) =>\n",
-      "                 (thm_equal_to_one_class (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p))))),\n",
-      "             (thm_card_less_eq_by_operation (Times a b) (OrdProduct a b) (fn (p : Class) => (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)))\n",
+      "                 (thm_equal_to_one_class (place_in_product a p)))),\n",
+      "             (thm_card_less_eq_by_operation (Times a b) (OrdProduct a b) (fn (p : Class) => (place_in_product a p))\n",
       "               (fn (p : Class) (hp : (In p (Times a b))) =>\n",
       "                 (thm_ordinal_product_pair_member a b (DunaevPr2 p) (DunaevPr1 p) ha hb (fst (snd (thm_times_member a b p hp))) (fst (thm_times_member a b p hp))))\n",
-      "               (fn (p q : Class) (hp : (In p (Times a b))) (hq : (In q (Times a b))) (e : (Id Class (OrdSum (OrdProduct a (DunaevPr2 p)) (DunaevPr1 p)) (OrdSum (OrdProduct a (DunaevPr2 q)) (DunaevPr1 q)))) =>\n",
+      "               (fn (p q : Class) (hp : (In p (Times a b))) (hq : (In q (Times a b))) (e : (Id Class (place_in_product a p) (place_in_product a q))) =>\n",
       "                 ((fn (sp : (splits a b p)) (sq : (splits a b q)) =>\n",
       "                    ((fn (both : (And (Id Class (DunaevPr2 p) (DunaevPr2 q)) (Id Class (DunaevPr1 p) (DunaevPr1 q)))) =>\n",
       "                       (thm_pairs_with_equal_parts a b a b p q hp hq (snd both) (fst both)))\n",
@@ -7741,56 +7844,37 @@ struct
       "# p is the pair (x, y), where (y, x) is in R.\n",
       "abbrevFm converse_edge (R p x y : Class) := (And (Id Class p (DOPair x y)) (In (DOPair y x) R));\n",
       "\n",
-      "term theorem thm_rel_converse_edge :\n",
-      "  (Pi (R s t : Class) (_ : (isSet s)) (_ : (isSet t)) ->\n",
-      "    (Iff (In (DOPair s t) (RelConverse R)) (In (DOPair t s) R)))\n",
-      "  := (fn (R s t : Class) (hs : (isSet s)) (ht : (isSet t)) =>\n",
-      "       (typed (Iff (In (DOPair s t) (RelConverse R)) (In (DOPair t s) R))\n",
-      "         (\n",
-      "           (fn (h : (In (DOPair s t) (RelConverse R))) =>\n",
-      "             (\n",
-      "               (snd\n",
-      "                 (typed\n",
-      "                   (And (isSet (DOPair s t))\n",
-      "                     (Exists Class\n",
-      "                       (fn (x : Class) =>\n",
-      "                         (Exists Class (fn (y : Class) => (converse_edge R (DOPair s t) x y))))))\n",
-      "                   h))\n",
-      "               (In (DOPair t s) R)\n",
-      "               (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (converse_edge R (DOPair s t) x y)))) =>\n",
-      "                 (hx (In (DOPair t s) R)\n",
-      "                   (fn (y : Class) (hy : (converse_edge R (DOPair s t) x y)) =>\n",
-      "                     (transport Class (fn (q : Class) => (In (DOPair t q) R)) x s\n",
-      "                       (eq_sym s x (fst (thm_dunaev_pair_injectivity s t x y (fst hy))))\n",
-      "                       (transport Class (fn (q : Class) => (In (DOPair q x) R)) y t\n",
-      "                         (eq_sym t y (snd (thm_dunaev_pair_injectivity s t x y (fst hy)))) (snd hy)))))))),\n",
-      "           (fn (h : (In (DOPair t s) R)) =>\n",
-      "             (typed (In (DOPair s t) (RelConverse R))\n",
-      "               (typed\n",
-      "                 (And (isSet (DOPair s t))\n",
-      "                   (Exists Class\n",
-      "                     (fn (x : Class) =>\n",
-      "                       (Exists Class (fn (y : Class) => (converse_edge R (DOPair s t) x y))))))\n",
-      "                 ((thm_dunaev_pair_set s t (typed (And (isSet s) (isSet t)) (hs, ht))),\n",
-      "                   (ex_intro Class\n",
-      "                     (fn (x : Class) =>\n",
-      "                       (Exists Class (fn (y : Class) => (converse_edge R (DOPair s t) x y))))\n",
-      "                     s\n",
-      "                     (ex_intro Class (fn (y : Class) => (converse_edge R (DOPair s t) s y)) t\n",
-      "                       (typed (converse_edge R (DOPair s t) s t) ((refl (DOPair s t)), h)))))))))));\n",
+      "abbrevFm some_converse_edge (R p : Class) := (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (converse_edge R p x y)))));\n",
+      "\n",
+      "term theorem thm_rel_converse_pair :\n",
+      "  (Pi (R x y : Class) -> (Iff (In (DOPair x y) (RelConverse R)) (In (DOPair y x) R)))\n",
+      "  := (fn (R s t : Class) =>\n",
+      "       ((fn (h : (In (DOPair s t) (RelConverse R))) =>\n",
+      "           ((snd (typed (And (isSet (DOPair s t)) (some_converse_edge R (DOPair s t))) h))\n",
+      "             (In (DOPair t s) R)\n",
+      "             (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (converse_edge R (DOPair s t) x y)))) =>\n",
+      "               (hx (In (DOPair t s) R)\n",
+      "                 (fn (y : Class) (hy : (converse_edge R (DOPair s t) x y)) =>\n",
+      "                   (transport Class (fn (q : Class) => (In (DOPair t q) R)) x s\n",
+      "                     (eq_sym s x (fst (thm_dunaev_pair_injectivity s t x y (fst hy))))\n",
+      "                     (transport Class (fn (q : Class) => (In (DOPair q x) R)) y t\n",
+      "                       (eq_sym t y (snd (thm_dunaev_pair_injectivity s t x y (fst hy)))) (snd hy)))))))),\n",
+      "         (fn (h : (In (DOPair t s) R)) =>\n",
+      "           (typed (In (DOPair s t) (RelConverse R))\n",
+      "             (typed (And (isSet (DOPair s t)) (some_converse_edge R (DOPair s t)))\n",
+      "               ((thm_dunaev_pair_swap_set t s (thm_member_is_set (DOPair t s) R h)),\n",
+      "                 (ex_intro Class\n",
+      "                   (fn (x : Class) => (Exists Class (fn (y : Class) => (converse_edge R (DOPair s t) x y)))) s\n",
+      "                   (ex_intro Class (fn (y : Class) => (converse_edge R (DOPair s t) s y)) t\n",
+      "                     (typed (converse_edge R (DOPair s t) s t) ((refl (DOPair s t)), h))))))))));\n",
       "\n",
       "term theorem thm_dunaev_rel_inverse_involutive :\n",
-      "  (Pi (R s t : Class) (_ : (isSet s)) (_ : (isSet t)) ->\n",
-      "    (Iff (In (DOPair s t) (RelConverse (RelConverse R))) (In (DOPair s t) R)))\n",
-      "  := (fn (R s t : Class) (hs : (isSet s)) (ht : (isSet t)) =>\n",
-      "       (typed (Iff (In (DOPair s t) (RelConverse (RelConverse R))) (In (DOPair s t) R))\n",
-      "         (\n",
-      "           (fn (h : (In (DOPair s t) (RelConverse (RelConverse R)))) =>\n",
-      "             ((fst (thm_rel_converse_edge R t s ht hs))\n",
-      "               ((fst (thm_rel_converse_edge (RelConverse R) s t hs ht)) h))),\n",
-      "           (fn (h : (In (DOPair s t) R)) =>\n",
-      "             ((snd (thm_rel_converse_edge (RelConverse R) s t hs ht))\n",
-      "               ((snd (thm_rel_converse_edge R t s ht hs)) h))))));\n",
+      "  (Pi (R x y : Class) -> (Iff (In (DOPair x y) (RelConverse (RelConverse R))) (In (DOPair x y) R)))\n",
+      "  := (fn (R x y : Class) =>\n",
+      "       ((fn (h : (In (DOPair x y) (RelConverse (RelConverse R)))) =>\n",
+      "           ((fst (thm_rel_converse_pair R y x)) ((fst (thm_rel_converse_pair (RelConverse R) x y)) h))),\n",
+      "         (fn (h : (In (DOPair x y) R)) =>\n",
+      "           ((snd (thm_rel_converse_pair (RelConverse R) x y)) ((snd (thm_rel_converse_pair R y x)) h)))));\n",
       "\n",
       "term theorem thm_card_less_eq_by_relation :\n",
       "  (Pi (A B : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (_ : (Pi (x : Class) (_ : (In x A)) -> (Exists Class (fn (y : Class) => (And (In y B) (R x y)))))) (_ : (Pi (x : Class) -> (AtMostOne (fn (y : Class) => (R x y))))) (_ : (Pi (y : Class) -> (AtMostOne (fn (x : Class) => (R x y))))) ->\n",
@@ -7813,7 +7897,7 @@ struct
       "                         (Pi (p : Class) (_ : (In p (relation_graph A B R))) ->\n",
       "                           (pair_in A B p))\n",
       "                         (Pi (x : Class) (_ : (In x A)) ->\n",
-      "                           (Exists Class (fn (x1 : Class) => (And (In x1 B) (In (DOPair x x1) (relation_graph A B R)))))))\n",
+      "                           (has_value_in (relation_graph A B R) x B)))\n",
       "                       (\n",
       "                         (fn (p : Class) (hp : (In p (relation_graph A B R))) =>\n",
       "                           (\n",
@@ -7844,7 +7928,7 @@ struct
       "                                           (typed (And (In y B) (Id Class p (DOPair x y))) ((fst hy), (fst (snd hy))))))))))))),\n",
       "                         (fn (x : Class) (hx : (In x A)) =>\n",
       "                           (total x hx\n",
-      "                             (Exists Class (fn (x1 : Class) => (And (In x1 B) (In (DOPair x x1) (relation_graph A B R)))))\n",
+      "                             (has_value_in (relation_graph A B R) x B)\n",
       "                             (fn (y : Class) (hy : (And (In y B) (R x y))) =>\n",
       "                               (ex_intro Class (fn (x1 : Class) => (And (In x1 B) (In (DOPair x x1) (relation_graph A B R)))) y\n",
       "                                 (typed (And (In y B) (In (DOPair x y) (relation_graph A B R)))\n",
@@ -8021,23 +8105,27 @@ struct
       "                   ((thm_member_is_set (BinInter U ON) U h),\n",
       "                     (thm_universe_inter_on_is_ordinal U t)))))))));\n",
       "\n",
+      "# A preuniverse has each of its subclasses into which it does not inject as a member.\n",
+      "term theorem thm_universe_smaller_subclass_is_member :\n",
+      "  (Pi (U A : Class) (_ : (isClassPreuniverse U)) (_ : (Subclass A U)) (_ : (Not (CardLessEq U A))) -> (In A U))\n",
+      "  := (fn (U A : Class) (pre : (isClassPreuniverse U)) (s : (Subclass A U)) (l : (Not (CardLessEq U A))) =>\n",
+      "       (pst_dneg_elim (In A U)\n",
+      "         (fn (n : (Not (In A U))) =>\n",
+      "           ((fst\n",
+      "              ((typed\n",
+      "                 (Pi (B : Class) (_ : (Subclass B U)) ->\n",
+      "                   (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U))) (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))))\n",
+      "                 (thm_preuniverse_tight U pre)) A s))\n",
+      "             n\n",
+      "             (typed (CardLess A U) l)))));\n",
+      "\n",
       "term theorem thm_universe_card_less_eq_its_ordinals :\n",
       "  (Pi (U : Class) (_ : (isClassPreuniverse U)) -> (CardLessEq U (BinInter U ON)))\n",
       "  := (fn (U : Class) (pre : (isClassPreuniverse U)) =>\n",
       "       (pst_dneg_elim (CardLessEq U (BinInter U ON))\n",
       "         (fn (n : (Not (CardLessEq U (BinInter U ON)))) =>\n",
-      "           (\n",
-      "             (fst\n",
-      "               (\n",
-      "                 (typed\n",
-      "                   (Pi (B : Class) (_ : (Subclass B U)) ->\n",
-      "                     (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U)))\n",
-      "                       (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))))\n",
-      "                   (thm_preuniverse_tight U pre))\n",
-      "                 (BinInter U ON)\n",
-      "                 (thm_inter_subset_left U ON)))\n",
-      "             (thm_universe_inter_on_not_member U (thm_preuniverse_trans U pre))\n",
-      "             (typed (CardLess (BinInter U ON) U) n)))));\n",
+      "           (thm_universe_inter_on_not_member U (thm_preuniverse_trans U pre)\n",
+      "             (thm_universe_smaller_subclass_is_member U (BinInter U ON) pre (thm_inter_subset_left U ON) n)))));\n",
       "\n",
       "term theorem thm_ordinals_not_card_less_eq_ordinal :\n",
       "  (Pi (a : Class) (_ : (In a ON)) -> (Not (CardLessEq ON a)))\n",
@@ -8216,7 +8304,7 @@ struct
       "             (ex_intro Class (fn (x : Class) => (In x (card_bounds K))) a\n",
       "               (thm_card_bound_intro K a (fst ha) (snd ha)))))\n",
       "         (And (In (Cardinality K) ON) (CardLessEq K (Cardinality K)))\n",
-      "         (fn (m : Class) (hm : (And (In m (card_bounds K)) (Pi (y : Class) (_ : (In y (card_bounds K))) -> (Subclass m y)))) =>\n",
+      "         (fn (m : Class) (hm : (least_by_inclusion (card_bounds K) m)) =>\n",
       "           (transport Class (fn (q : Class) => (card_bound K q)) m (Cardinality K)\n",
       "             (eq_sym (Cardinality K) m\n",
       "               (axm_extensionality (Cardinality K) m\n",
@@ -8382,6 +8470,8 @@ struct
       "         (fn (a : Class) (ha : (In a ON)) (ih : (Pi (b : Class) (_ : (In b a)) (_ : (isCard b)) -> (P b))) (c : (isCard a)) =>\n",
       "           (H a ha c ih))));\n",
       "\n",
+      "abbrevFm least_by_cardinality (A m : Class) := (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (CardLessEq m y)));\n",
+      "\n",
       "term theorem thm_least_cardinality_among_ordinals :\n",
       "  (Pi (A : Class) (_ : (Subclass A ON)) (_ : (Exists Class (fn (x : Class) => (In x A)))) ->\n",
       "    (Exists Class\n",
@@ -8389,12 +8479,12 @@ struct
       "  := (fn (A : Class) (s : (Subclass A ON)) (h : (Exists Class (fn (x : Class) => (In x A)))) =>\n",
       "       (thm_least_ordinal A s h\n",
       "         (Exists Class\n",
-      "           (fn (m : Class) => (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (CardLessEq m y)))))\n",
-      "         (fn (m : Class) (hm : (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (Subclass m y)))) =>\n",
+      "           (fn (m : Class) => (least_by_cardinality A m)))\n",
+      "         (fn (m : Class) (hm : (least_by_inclusion A m)) =>\n",
       "           (ex_intro Class\n",
-      "             (fn (m : Class) => (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (CardLessEq m y))))\n",
+      "             (fn (m : Class) => (least_by_cardinality A m))\n",
       "             m\n",
-      "             (typed (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (CardLessEq m y)))\n",
+      "             (typed (least_by_cardinality A m)\n",
       "               ((fst hm),\n",
       "                 (fn (y : Class) (hy : (In y A)) => (thm_subclass_implies_card_less_eq m y ((snd hm) y hy)))))))));\n",
       "\n",
@@ -8649,7 +8739,8 @@ struct
       "term theorem thm_complement_antitone : Pi (A B : Class) (_ : (Subclass A B)) -> (Subclass (Complement B) (Complement A)) by routine 3;\n",
       "term theorem thm_big_union_monotone : Pi (A B : Class) (_ : (Subclass A B)) -> (Subclass (Union A) (Union B)) by routine 4;\n",
       "term theorem thm_big_inter_antitone : Pi (A B : Class) (_ : (Subclass A B)) -> (Subclass (Inter B) (Inter A)) by routine 4;\n",
-      "term theorem thm_member_subset_big_union : Pi (A x : Class) (_ : (In x A)) -> (Subclass x (Union A)) by routine 3;\n",
+      "term theorem thm_member_subset_big_union : Pi (A x : Class) (_ : (In x A)) -> (Subclass x (Union A))\n",
+      "  := (fn (A x : Class) (hx : (In x A)) => (typed (Subclass x (Union A)) (fn (z : Class) (hz : (In z x)) => (ms_up z x A hz hx))));\n",
       "term theorem thm_big_inter_subset_member : Pi (A x : Class) (_ : (In x A)) -> (Subclass (Inter A) x) by routine 3;\n",
       "term theorem thm_power_monotone : Pi (A B : Class) (_ : (Subclass A B)) -> (Subclass (Power A) (Power B)) by routine 4;\n",
       "term theorem thm_big_union_least : Pi (A B : Class) (_ : (Pi (x : Class) (_ : (In x A)) -> (Subclass x B))) -> (Subclass (Union A) B) by routine 4;\n"]),
@@ -8706,7 +8797,7 @@ struct
       "  (And (isFunc f)\n",
       "    (And (Pi (p : Class) (_ : (In p f)) ->\n",
       "           (pair_in A B p))\n",
-      "      (Pi (x : Class) (_ : (In x A)) -> (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) f)))))));\n",
+      "      (Pi (x : Class) (_ : (In x A)) -> (has_value_in f x B))));\n",
       "abbrevFm func_unfolded (f : Class) :=\n",
       "  (Pi (x y z : Class) (_ : (And (In (DOPair x y) f) (In (DOPair x z) f))) -> (Id Class y z));\n",
       "abbrevFm injective_unfolded (f : Class) :=\n",
@@ -8921,7 +9012,7 @@ struct
       "\n",
       "term theorem thm_class_map_total :\n",
       "  (Pi (f A B : Class) (_ : (ClassMap f A B)) (x : Class) (_ : (In x A)) ->\n",
-      "    (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) f)))))\n",
+      "    (has_value_in f x B))\n",
       "  := (fn (f A B : Class) (m : (ClassMap f A B)) => (snd (snd (typed (class_map_unfolded f A B) m))));\n",
       "\n",
       "# The members of the product are the set functions f with FamIn f F, as in MKTD1A.\n",
@@ -8945,7 +9036,7 @@ struct
       "                                         (ex_intro Class (fn (y : Class) => (And (In y V) (Id Class p (DOPair x y)))) y\n",
       "                                           ((thm_every_set_in_v y (thm_member_is_set y (ValOf F x) (snd (snd hy)))), (fst hy)))))))))),\n",
       "                           (fn (x : Class) (hx : (In x (Dom f))) =>\n",
-      "                             ((snd (typed (And (isSet x) (has_value f x)) hx)) (Exists Class (fn (y : Class) => (And (In y V) (In (DOPair x y) f))))\n",
+      "                             ((snd (typed (And (isSet x) (has_value f x)) hx)) (has_value_in f x V)\n",
       "                               (fn (y : Class) (hy : (In (DOPair x y) f)) =>\n",
       "                                 (ex_intro Class (fn (y : Class) => (And (In y V) (In (DOPair x y) f))) y\n",
       "                                   ((thm_every_set_in_v y (snd (thm_dunaev_pair_components_set x y (thm_member_is_set (DOPair x y) f hy)))), hy)))))))))),\n",
@@ -9062,6 +9153,10 @@ struct
       "# ---- Tags, marks and small facts about singletons ----\n",
       "# A Dunaev pair (A, B) is the union of the marks of A with tag {0} and of B with tag {0, {0}}; a mark has\n",
       "# a header {0, tag} and payloads {{{{a}}}, tag} for a in the class. dp_f1 .. dp_f8 tell the pieces apart.\n",
+      "# Other proofs use the pair through these theorems and do not unfold its definition.\n",
+      "discouraged DOPair : model-specific use thm_dunaev_pair_set thm_dunaev_pair_components_set\n",
+      "    thm_dunaev_pr1_derived thm_dunaev_pr2_derived thm_dunaev_pair_injectivity\n",
+      "  allowed def_dunaev_opair thm_rel_converse_pair thm_universe_pair_closed;\n",
       "\n",
       "abbrevTerm dp_tag1 : Class := (Singleton EmptySet);\n",
       "abbrevTerm dp_tag2 : Class := (UPair EmptySet (Singleton EmptySet));\n",
@@ -9702,7 +9797,7 @@ struct
       "term theorem thm_family_equality_value :\n",
       "  (Pi (F G x : Class) (_ : (FamEq F G)) (_ : (In x (Dom G))) -> (Id Class (ValOf F x) (ValOf G x)))\n",
       "  := (fn (F G x : Class) (h : (FamEq F G)) (hx : (In x (Dom G))) =>\n",
-      "       ((typed (Pi (u : Class) (_ : (In u (BinInter (Dom F) (Dom G)))) -> (Id Class (ValOf F u) (ValOf G u))) (snd h)) x\n",
+      "       ((typed (same_values (BinInter (Dom F) (Dom G)) F G) (snd h)) x\n",
       "         ((snd (def_binary_inter (Dom F) (Dom G) x))\n",
       "           ((transport Class (fn (w : Class) => (In x w)) (Dom G) (Dom F) (eq_sym (Dom F) (Dom G) (fst h)) hx), hx))));\n",
       "\n",
@@ -9767,6 +9862,30 @@ struct
       "          (pst_proof_irrelevance True (fn (w_P : Prop) (w_h : w_P) => w_h) w_p) (refl Tt)))\n",
       "      (fn (w_q : False) => (false_elim (Id Unit Tt (inr True False w_q)) w_q)) u));\n",
       "\n",
+      "# A function on Empty, Unit or Bool has the values of the function given by its cases. The induction principles below use this.\n",
+      "term theorem thm_empty_function_values :\n",
+      "  (Pi (T : LargeType 0) (s : (Pi (_ : Empty) -> T)) (e : Empty) -> (Id T (EmptyElim T e) (s e)))\n",
+      "  := (fn (T : LargeType 0) (s : (Pi (_ : Empty) -> T)) (e : Empty) =>\n",
+      "       (wrec Unit (fn (w_u : Unit) => Unit) (fn (w_e : Empty) => (Id T (EmptyElim T e) (s e)))\n",
+      "         (fn (w_ax : Unit) (w_as : (Pi (w_ay : Unit) -> Empty)) (w_ak : (Pi (w_ay : Unit) -> (Id T (EmptyElim T e) (s e)))) => (w_ak Tt))\n",
+      "         e));\n",
+      "\n",
+      "term theorem thm_unit_function_values :\n",
+      "  (Pi (T : LargeType 0) (s : (Pi (_ : Unit) -> T)) (y : Unit) -> (Id T (s Tt) (s y)))\n",
+      "  := (fn (T : LargeType 0) (s : (Pi (_ : Unit) -> T)) (y : Unit) =>\n",
+      "       (transport Unit (fn (w_y : Unit) => (Id T (s Tt) (s w_y))) Tt y (thm_unit_eta y) (refl (s Tt))));\n",
+      "\n",
+      "term theorem thm_bool_function_values :\n",
+      "  (Pi (T : LargeType 0) (s : (Pi (_ : Bool) -> T)) (b : Bool) ->\n",
+      "    (Id T (sum_rec Unit Unit (fn (w_b : Bool) => T) (fn (w_u : Unit) => (s (inl Unit Unit Tt))) (fn (w_u : Unit) => (s (inr Unit Unit Tt))) b) (s b)))\n",
+      "  := (fn (T : LargeType 0) (s : (Pi (_ : Bool) -> T)) (b : Bool) =>\n",
+      "       (sum_rec Unit Unit\n",
+      "         (fn (w_b : Bool) =>\n",
+      "           (Id T (sum_rec Unit Unit (fn (w_b2 : Bool) => T) (fn (w_u : Unit) => (s (inl Unit Unit Tt))) (fn (w_u : Unit) => (s (inr Unit Unit Tt))) w_b) (s w_b)))\n",
+      "         (fn (w_v : Unit) => (thm_unit_function_values T (fn (w_u : Unit) => (s (inl Unit Unit w_u))) w_v))\n",
+      "         (fn (w_v : Unit) => (thm_unit_function_values T (fn (w_u : Unit) => (s (inr Unit Unit w_u))) w_v))\n",
+      "         b));\n",
+      "\n",
       "term theorem thm_natw_zero_not_succ :\n",
       "  (Pi (n : NatW) (h : (Id NatW (SuccW n) ZeroW)) -> False)\n",
       "  := (fn (n : NatW) (h : (Id NatW (SuccW n) ZeroW)) =>\n",
@@ -9804,12 +9923,7 @@ struct
       "                       (fn (w_f : (Pi (_ : Empty) -> NatW)) => (Id NatW ZeroW (sup Bool NatArity (inl Unit Unit Tt) w_f)))\n",
       "                       (fn (w_e : Empty) => (EmptyElim NatW w_e)) s\n",
       "                       (pst_funext Empty (fn (w_fx : Empty) => NatW) (fn (w_e : Empty) => (EmptyElim NatW w_e)) s\n",
-      "                         (fn (w_e : Empty) =>\n",
-      "                           (wrec Unit (fn (w_u : Unit) => Unit)\n",
-      "                             (fn (w_e2 : Empty) => (Id NatW ((fn (w_e : Empty) => (EmptyElim NatW w_e)) w_e) (s w_e)))\n",
-      "                             (fn (w_ax : Unit) (w_as : (Pi (w_ay : Unit) -> Empty)) (w_ak : (Pi (w_ay : Unit) -> (Id NatW ((fn (w_e : Empty) => (EmptyElim NatW w_e)) w_e) (s w_e)))) =>\n",
-      "                               (w_ak Tt))\n",
-      "                             w_e)))\n",
+      "                         (thm_empty_function_values NatW s))\n",
       "                       (refl ZeroW)))\n",
       "                   pz))\n",
       "               (fn (u : Unit) (s : (Pi (w_y : (NatArity (inr Unit Unit u))) -> NatW)) (k : (Pi (w_y : (NatArity (inr Unit Unit u))) -> (P (s w_y)))) =>\n",
@@ -9822,9 +9936,7 @@ struct
       "                         (Id NatW (SuccW (s Tt)) (sup Bool NatArity (inr Unit Unit Tt) w_f)))\n",
       "                       (fn (w_y : Unit) => (s Tt)) s\n",
       "                       (pst_funext Unit (fn (w_fx : Unit) => NatW) (fn (w_y : Unit) => (s Tt)) s\n",
-      "                         (fn (w_y : Unit) =>\n",
-      "                           (transport Unit (fn (w_y2 : Unit) => (Id NatW (s Tt) (s w_y2))) Tt w_y (thm_unit_eta w_y)\n",
-      "                             (refl (s Tt)))))\n",
+      "                         (thm_unit_function_values NatW s))\n",
       "                       (refl (SuccW (s Tt)))))\n",
       "                   (ps (s Tt) (k Tt))))\n",
       "               x)\n",
@@ -9874,12 +9986,7 @@ struct
       "                         (Id (ListW A) (NilW A) (sup (Sum Unit A) (ListArity A) (inl Unit A Tt) w_f)))\n",
       "                       (fn (w_e : Empty) => (EmptyElim (ListW A) w_e)) s\n",
       "                       (pst_funext Empty (fn (w_fx : Empty) => (ListW A)) (fn (w_e : Empty) => (EmptyElim (ListW A) w_e)) s\n",
-      "                         (fn (w_e : Empty) =>\n",
-      "                           (wrec Unit (fn (w_u : Unit) => Unit)\n",
-      "                             (fn (w_e2 : Empty) => (Id (ListW A) ((fn (w_e : Empty) => (EmptyElim (ListW A) w_e)) w_e) (s w_e)))\n",
-      "                             (fn (w_ax : Unit) (w_as : (Pi (w_ay : Unit) -> Empty)) (w_ak : (Pi (w_ay : Unit) -> (Id (ListW A) ((fn (w_e : Empty) => (EmptyElim (ListW A) w_e)) w_e) (s w_e)))) =>\n",
-      "                               (w_ak Tt))\n",
-      "                             w_e)))\n",
+      "                         (thm_empty_function_values (ListW A) s))\n",
       "                       (refl (NilW A))))\n",
       "                   pn))\n",
       "               (fn (h : A) (s : (Pi (w_y : (ListArity A (inr Unit A h))) -> (ListW A))) (k : (Pi (w_y : (ListArity A (inr Unit A h))) -> (P (s w_y)))) =>\n",
@@ -9889,9 +9996,7 @@ struct
       "                       (Id (ListW A) (ConsW A h (s Tt)) (sup (Sum Unit A) (ListArity A) (inr Unit A h) w_f)))\n",
       "                     (fn (w_y : Unit) => (s Tt)) s\n",
       "                     (pst_funext Unit (fn (w_fx : Unit) => (ListW A)) (fn (w_y : Unit) => (s Tt)) s\n",
-      "                       (fn (w_y : Unit) =>\n",
-      "                         (transport Unit (fn (w_y2 : Unit) => (Id (ListW A) (s Tt) (s w_y2))) Tt w_y (thm_unit_eta w_y)\n",
-      "                           (refl (s Tt)))))\n",
+      "                       (thm_unit_function_values (ListW A) s))\n",
       "                     (refl (ConsW A h (s Tt))))\n",
       "                   (pc h (s Tt) (k Tt))))\n",
       "               x)\n",
@@ -9946,12 +10051,7 @@ struct
       "                       (Id (TreeW A) (LeafW A a) (sup (Sum A Unit) (TreeArity A) (inl A Unit a) w_f)))\n",
       "                     (fn (w_e : Empty) => (EmptyElim (TreeW A) w_e)) s\n",
       "                     (pst_funext Empty (fn (w_fx : Empty) => (TreeW A)) (fn (w_e : Empty) => (EmptyElim (TreeW A) w_e)) s\n",
-      "                       (fn (w_e : Empty) =>\n",
-      "                         (wrec Unit (fn (w_u : Unit) => Unit)\n",
-      "                           (fn (w_e2 : Empty) => (Id (TreeW A) ((fn (w_e : Empty) => (EmptyElim (TreeW A) w_e)) w_e) (s w_e)))\n",
-      "                           (fn (w_ax : Unit) (w_as : (Pi (w_ay : Unit) -> Empty)) (w_ak : (Pi (w_ay : Unit) -> (Id (TreeW A) ((fn (w_e : Empty) => (EmptyElim (TreeW A) w_e)) w_e) (s w_e)))) =>\n",
-      "                             (w_ak Tt))\n",
-      "                           w_e)))\n",
+      "                       (thm_empty_function_values (TreeW A) s))\n",
       "                     (refl (LeafW A a)))\n",
       "                   (pl a)))\n",
       "               (fn (u : Unit) (s : (Pi (w_y : (TreeArity A (inr A Unit u))) -> (TreeW A))) (k : (Pi (w_y : (TreeArity A (inr A Unit u))) -> (P (s w_y)))) =>\n",
@@ -9975,23 +10075,7 @@ struct
       "                           (sum_rec Unit Unit (fn (w_b2 : Bool) => (TreeW A)) (fn (w_u : Unit) => (s (inl Unit Unit Tt)))\n",
       "                             (fn (w_u : Unit) => (s (inr Unit Unit Tt))) w_b))\n",
       "                         s\n",
-      "                         (fn (w_b : Bool) =>\n",
-      "                           (sum_rec Unit Unit\n",
-      "                             (fn (w_b3 : Bool) =>\n",
-      "                               (Id (TreeW A)\n",
-      "                                 (\n",
-      "                                   (fn (w_b : Bool) =>\n",
-      "                                     (sum_rec Unit Unit (fn (w_b2 : Bool) => (TreeW A)) (fn (w_u : Unit) => (s (inl Unit Unit Tt)))\n",
-      "                                       (fn (w_u : Unit) => (s (inr Unit Unit Tt))) w_b))\n",
-      "                                   w_b3)\n",
-      "                                 (s w_b3)))\n",
-      "                             (fn (w_v : Unit) =>\n",
-      "                               (transport Unit (fn (w_v2 : Unit) => (Id (TreeW A) (s (inl Unit Unit Tt)) (s (inl Unit Unit w_v2))))\n",
-      "                                 Tt w_v (thm_unit_eta w_v) (refl (s (inl Unit Unit Tt)))))\n",
-      "                             (fn (w_v : Unit) =>\n",
-      "                               (transport Unit (fn (w_v2 : Unit) => (Id (TreeW A) (s (inr Unit Unit Tt)) (s (inr Unit Unit w_v2))))\n",
-      "                                 Tt w_v (thm_unit_eta w_v) (refl (s (inr Unit Unit Tt)))))\n",
-      "                             w_b)))\n",
+      "                         (thm_bool_function_values (TreeW A) s))\n",
       "                       (refl (BranchW A (s (inl Unit Unit Tt)) (s (inr Unit Unit Tt))))))\n",
       "                   (pb (s (inl Unit Unit Tt)) (s (inr Unit Unit Tt)) (k (inl Unit Unit Tt)) (k (inr Unit Unit Tt)))))\n",
       "               x)\n",
@@ -10043,8 +10127,8 @@ struct
       "  := (fn (b : Class) (hb : (In b ON)) => (thm_iteration_in_class ON EmptySet block_step b thm_blocks_iterable hb));\n",
       "\n",
       "term theorem thm_block_before :\n",
-      "  (Pi (c b : Class) (_ : (In c ON)) (_ : (In b ON)) (_ : (In c b)) -> (Subclass (OrdSum (block_start c) (square c)) (block_start b)))\n",
-      "  := (fn (c b : Class) (oc : (In c ON)) (hb : (In b ON)) (hc : (In c b)) => (thm_iteration_below_subset ON EmptySet block_step b c thm_blocks_iterable hb hc));\n",
+      "  (Pi (c b : Class) (_ : (In b ON)) (_ : (In c b)) -> (Subclass (OrdSum (block_start c) (square c)) (block_start b)))\n",
+      "  := (fn (c b : Class) (hb : (In b ON)) (hc : (In c b)) => (thm_iteration_below_subset ON EmptySet block_step b c thm_blocks_iterable hb hc));\n",
       "\n",
       "# z is at place d of block c, for some c in b.\n",
       "abbrevFm in_block (b z c d : Class) := (And (In c b) (And (In d (square c)) (Id Class z (OrdSum (block_start c) d))));\n",
@@ -10094,21 +10178,24 @@ struct
       "           (transport Class (fn (w : Class) => (Id Class (place c x y) (place c w (DunaevPr2 (DOPair x y))))) x (DunaevPr1 (DOPair x y)) (eq_sym (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y))\n",
       "             (transport Class (fn (w : Class) => (Id Class (place c x y) (place c x w))) y (DunaevPr2 (DOPair x y)) (eq_sym (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y)) (refl (place c x y)))))));\n",
       "\n",
+      "# q is a triple of members of b, and z is its place.\n",
+      "abbrevFm place_of_triple (b z q : Class) := (And (In q (Times b (Times b b))) (Id Class z (place_of q)));\n",
+      "\n",
       "term theorem thm_block_start_card :\n",
       "  (Pi (b : Class) (_ : (In b ON)) -> (CardLessEq (block_start b) (Times b (Times b b))))\n",
       "  := (fn (b : Class) (hb : (In b ON)) =>\n",
       "       (thm_covered_class_card_less_eq (block_start b) (Times b (Times b b)) (fn (q z : Class) => (Id Class z (place_of q)))\n",
       "         (fn (z : Class) (hz : (In z (block_start b))) =>\n",
-      "           (thm_block_start_member z b hb hz (Exists Class (fn (q : Class) => (And (In q (Times b (Times b b))) (Id Class z (place_of q)))))\n",
+      "           (thm_block_start_member z b hb hz (Exists Class (fn (q : Class) => (place_of_triple b z q)))\n",
       "             (fn (c : Class) (hc : (in_block_at b z c)) =>\n",
-      "               (hc (Exists Class (fn (q : Class) => (And (In q (Times b (Times b b))) (Id Class z (place_of q)))))\n",
+      "               (hc (Exists Class (fn (q : Class) => (place_of_triple b z q)))\n",
       "                 (fn (d : Class) (hd : (in_block b z c d)) =>\n",
       "                   ((fn (os : (In (Succ c) ON)) (sb : (Subclass (Succ c) b)) =>\n",
-      "                      ((fst (thm_ordinal_product_member (Succ c) (Succ c) os os d)) (fst (snd hd)) (Exists Class (fn (q : Class) => (And (In q (Times b (Times b b))) (Id Class z (place_of q)))))\n",
+      "                      ((fst (thm_ordinal_product_member (Succ c) (Succ c) os os d)) (fst (snd hd)) (Exists Class (fn (q : Class) => (place_of_triple b z q)))\n",
       "                        (fn (x : Class) (hx : (product_at (Succ c) (Succ c) d x)) =>\n",
-      "                          (hx (Exists Class (fn (q : Class) => (And (In q (Times b (Times b b))) (Id Class z (place_of q)))))\n",
+      "                          (hx (Exists Class (fn (q : Class) => (place_of_triple b z q)))\n",
       "                            (fn (y : Class) (hy : (is_product (Succ c) (Succ c) d x y)) =>\n",
-      "                              (ex_intro Class (fn (q : Class) => (And (In q (Times b (Times b b))) (Id Class z (place_of q)))) (DOPair c (DOPair x y))\n",
+      "                              (ex_intro Class (fn (q : Class) => (place_of_triple b z q)) (DOPair c (DOPair x y))\n",
       "                                ((thm_times_pair b (Times b b) c (DOPair x y) (fst hd)\n",
       "                                    (thm_times_pair b b x y (ms_restrict (Succ c) b x sb (fst hy)) (ms_restrict (Succ c) b y sb (fst (snd hy))))),\n",
       "                                  (eq_trans z (place c x y) (place_of (DOPair c (DOPair x y)))\n",
@@ -10211,7 +10298,7 @@ struct
       "               (transport Class (fn (w : Class) => (Id Class (inner_place p) (OrdSum (OrdProduct (Succ w) (DunaevPr1 q)) (DunaevPr2 q)))) (upper q) (upper p) (eq_sym (upper p) (upper q) (fst both)) (snd both))))\n",
       "            (thm_block_place_unique (fn (c : Class) => (block_start c)) (fn (c : Class) => (square c))\n",
       "              (fn (c : Class) (oc : (In c ON)) => (thm_block_start_is_ordinal c oc)) (fn (c : Class) (oc : (In c ON)) => (thm_square_is_ordinal c oc))\n",
-      "              (fn (c d : Class) (oc : (In c ON)) (od : (In d ON)) (h : (In c d)) => (thm_block_before c d oc od h))\n",
+      "              (fn (c d : Class) (oc : (In c ON)) (od : (In d ON)) (h : (In c d)) => (thm_block_before c d od h))\n",
       "              (upper p) (upper q) (inner_place p) (inner_place q) ou ov (thm_inner_place_in_square p op) (thm_inner_place_in_square q oq) e)))\n",
       "         (thm_union_of_set_ordinals (DunaevPr1 p) (DunaevPr2 p) (fst op) (snd op)) (thm_union_of_set_ordinals (DunaevPr1 q) (DunaevPr2 q) (fst oq) (snd oq))));\n",
       "\n",
@@ -10276,7 +10363,7 @@ struct
       "                       ((fn (ou : (In (upper p) ON)) =>\n",
       "                          (ms_restrict (block_start (Succ (upper p))) b (pair_place p) (thm_blocks_stay_below b (upper p) hb inf hu (ih (upper p) hu) n)\n",
       "                            (ms_restrict (OrdSum (block_start (upper p)) (square (upper p))) (block_start (Succ (upper p))) (pair_place p)\n",
-      "                              (thm_block_before (upper p) (Succ (upper p)) ou (thm_successor_is_ordinal (upper p) ou) (thm_member_of_successor (upper p) (fst ou)))\n",
+      "                              (thm_block_before (upper p) (Succ (upper p)) (thm_successor_is_ordinal (upper p) ou) (thm_member_of_successor (upper p) (fst ou)))\n",
       "                              (thm_ordinal_sum_strictly_monotone (block_start (upper p)) (square (upper p)) (inner_place p) (thm_block_start_is_ordinal (upper p) ou) (thm_square_is_ordinal (upper p) ou)\n",
       "                                (thm_inner_place_in_square p (op p hp))))))\n",
       "                         (on_below b (upper p) hb hu)))\n",
@@ -10390,27 +10477,18 @@ struct
       "         (fn (x : Class) (hx : (In x U)) =>\n",
       "           (thm_membership_induction (fn (w : Class) => (Pi (_ : (In w U)) -> (In w W)))\n",
       "             (fn (v : Class) (sv : (isSet v)) (ih : (Pi (y : Class) (_ : (In y v)) (_ : (In y U)) -> (In y W))) (hv : (In v U)) =>\n",
-      "               (pst_dneg_elim (In v W)\n",
-      "                 (fn (n : (Not (In v W))) =>\n",
-      "                   ((fst\n",
-      "                       ((typed\n",
-      "                          (Pi (B : Class) (_ : (Subclass B W)) ->\n",
-      "                            (And (Pi (_ : (Not (In B W))) -> (Not (CardLess B W))) (Pi (_ : (Not (CardLess B W))) -> (Not (In B W)))))\n",
-      "                          (thm_preuniverse_tight W pW))\n",
-      "                         v\n",
-      "                         (typed (Subclass v W) (fn (y : Class) (hy : (In y v)) => (ih y hy (thm_universe_member_member U v y pU hv hy))))))\n",
-      "                     n\n",
-      "                     (typed (CardLess v W)\n",
-      "                       (fn (le : (CardLessEq W v)) =>\n",
-      "                         (thm_universe_not_card_less_eq_member U v pU hv\n",
-      "                           (thm_card_less_eq_transitive U (BinInter U ON) v (thm_universe_card_less_eq_its_ordinals U pU)\n",
-      "                             (thm_card_less_eq_transitive (BinInter U ON) W v\n",
-      "                               (thm_subclass_implies_card_less_eq (BinInter U ON) W\n",
-      "                                 (typed (Subclass (BinInter U ON) W)\n",
-      "                                   (fn (z : Class) (hz : (In z (BinInter U ON))) =>\n",
-      "                                     (thm_subset_member (BinInter W ON) W (thm_inter_subset_left W ON) z\n",
-      "                                       (thm_subset_member (BinInter U ON) (BinInter W ON) s z hz)))))\n",
-      "                               le)))))))))\n",
+      "               (thm_universe_smaller_subclass_is_member W v pW\n",
+      "                 (typed (Subclass v W) (fn (y : Class) (hy : (In y v)) => (ih y hy (thm_universe_member_member U v y pU hv hy))))\n",
+      "                 (fn (le : (CardLessEq W v)) =>\n",
+      "                   (thm_universe_not_card_less_eq_member U v pU hv\n",
+      "                     (thm_card_less_eq_transitive U (BinInter U ON) v (thm_universe_card_less_eq_its_ordinals U pU)\n",
+      "                       (thm_card_less_eq_transitive (BinInter U ON) W v\n",
+      "                         (thm_subclass_implies_card_less_eq (BinInter U ON) W\n",
+      "                           (typed (Subclass (BinInter U ON) W)\n",
+      "                             (fn (z : Class) (hz : (In z (BinInter U ON))) =>\n",
+      "                               (thm_subset_member (BinInter W ON) W (thm_inter_subset_left W ON) z\n",
+      "                                 (thm_subset_member (BinInter U ON) (BinInter W ON) s z hz)))))\n",
+      "                         le))))))\n",
       "             x (thm_member_is_set x U hx) hx))));\n",
       "\n",
       "subsection \"The universal class injects into the ordinals\";\n",
@@ -10525,7 +10603,7 @@ struct
       "subsection \"The ordinals inject into every proper class\";\n",
       "\n",
       "# The collapses of the members of I.\n",
-      "abbrevTerm collapsed (I : Class) : Class := (Kappa (fn (z : Class) => (Exists Class (fn (y : Class) => (And (In y I) (Id Class z (collapse I y)))))));\n",
+      "abbrevTerm collapsed (I : Class) : Class := (Kappa (fn (z : Class) => (Exists Class (fn (y : Class) => (collapse_of I z y)))));\n",
       "\n",
       "term theorem thm_collapsed_class_is_ordinal :\n",
       "  (Pi (I : Class) (_ : (Subclass I ON)) -> (isOrdClass (collapsed I)))\n",
@@ -10537,15 +10615,15 @@ struct
       "                 (typed (Subclass w (collapsed I))\n",
       "                   (fn (z : Class) (hz : (In z w)) =>\n",
       "                     ((snd hw) (In z (collapsed I))\n",
-      "                       (fn (y : Class) (hy : (And (In y I) (Id Class w (collapse I y)))) =>\n",
+      "                       (fn (y : Class) (hy : (collapse_of I w y)) =>\n",
       "                         ((fst (thm_collapse_member I y z (thm_subset_member I ON s y (fst hy)))) (in_equal z w (collapse I y) hz (snd hy)) (In z (collapsed I))\n",
       "                           (fn (u : Class) (hu : (collapse_at I y z u)) =>\n",
       "                             (typed (In z (collapsed I))\n",
       "                               ((thm_member_is_set z w hz),\n",
-      "                                 (ex_intro Class (fn (u : Class) => (And (In u I) (Id Class z (collapse I u)))) u ((fst hu), (snd (snd hu)))))))))))))),\n",
+      "                                 (ex_intro Class (fn (u : Class) => (collapse_of I z u)) u ((fst hu), (snd (snd hu)))))))))))))),\n",
       "             (fn (B : Class) (hB : (In B (collapsed I))) =>\n",
       "               ((snd hB) (isTransClass B)\n",
-      "                 (fn (y : Class) (hy : (And (In y I) (Id Class B (collapse I y)))) =>\n",
+      "                 (fn (y : Class) (hy : (collapse_of I B y)) =>\n",
       "                   (transport Class (fn (w : Class) => (isTransClass w)) (collapse I y) B (eq_sym B (collapse I y) (snd hy))\n",
       "                     (thm_collapse_transitive I y (thm_subset_member I ON s y (fst hy)))))))))));\n",
       "\n",
@@ -10561,7 +10639,7 @@ struct
       "                   (fn (y : Class) (hy : (In y I)) =>\n",
       "                     (typed (In (collapse I y) (collapsed I))\n",
       "                       ((fst (thm_collapse_is_ordinal I y (thm_subset_member I ON s y hy))),\n",
-      "                         (ex_intro Class (fn (u : Class) => (And (In u I) (Id Class (collapse I y) (collapse I u)))) y (hy, (refl (collapse I y)))))))\n",
+      "                         (ex_intro Class (fn (u : Class) => (collapse_of I (collapse I y) u)) y (hy, (refl (collapse I y)))))))\n",
       "                   (fn (y z : Class) (hy : (In y I)) (hz : (In z I)) (e : (Id Class (collapse I y) (collapse I z))) =>\n",
       "                     (thm_collapse_separates I y z (thm_subset_member I ON s y hy) (thm_subset_member I ON s z hz) hy hz e)))))))\n",
       "         (fn (e : (Id Class (collapsed I) ON)) =>\n",
@@ -10610,7 +10688,7 @@ struct
       "                               (ex_intro Class (fn (y : Class) => (And (In y V) (Id Class p (DOPair x y)))) y\n",
       "                                 ((thm_every_set_in_v y (thm_member_is_set y B (fst hy))), (snd hy)))))))))),\n",
       "                 (fn (x : Class) (hx : (In x (Dom F))) =>\n",
-      "                   ((snd hx) (Exists Class (fn (y : Class) => (And (In y V) (In (DOPair x y) F))))\n",
+      "                   ((snd hx) (has_value_in F x V)\n",
       "                     (fn (y : Class) (h : (In (DOPair x y) F)) =>\n",
       "                       (ex_intro Class (fn (y : Class) => (And (In y V) (In (DOPair x y) F))) y\n",
       "                         ((thm_every_set_in_v y (thm_member_is_set y B (snd (thm_class_map_pair F A B x y m h)))), h)))))))))));\n",
@@ -11196,13 +11274,15 @@ struct
       "\n",
       "section \"Membership, inclusion, singletons, unordered pairs, unions and intersections\";\n",
       "\n",
+      "abbrevFm is_russell_class (R : Class) := (Pi (x : Class) -> (Iff (In x R) (And (isSet x) (Not (In x x)))));\n",
+      "\n",
       "term theorem thm_russell_class_not_set :\n",
       "  (Not\n",
       "    (Exists Class\n",
       "      (fn (R : Class) => (And (isSet R) (Pi (x : Class) -> (Iff (In x R) (And (isSet x) (Not (In x x)))))))))\n",
-      "  := (fn (hExists : (Exists Class (fn (R : Class) => (And (isSet R) (Pi (x : Class) -> (Iff (In x R) (And (isSet x) (Not (In x x))))))))) =>\n",
+      "  := (fn (hExists : (Exists Class (fn (R : Class) => (And (isSet R) (is_russell_class R))))) =>\n",
       "       (hExists False\n",
-      "         (fn (R : Class) (hPairR : (And (isSet R) (Pi (x : Class) -> (Iff (In x R) (And (isSet x) (Not (In x x))))))) =>\n",
+      "         (fn (R : Class) (hPairR : (And (isSet R) (is_russell_class R))) =>\n",
       "           ((fn (hIn : (In R R)) => ((snd ((fst ((snd hPairR) R)) hIn)) hIn))\n",
       "             ((snd ((snd hPairR) R))\n",
       "               ((fst hPairR), (fn (hIn : (In R R)) => ((snd ((fst ((snd hPairR) R)) hIn)) hIn))))))));\n",
@@ -11261,6 +11341,33 @@ struct
       "       ((snd (def_subclass B (BinUnion A B)))\n",
       "         (fn (z : Class) (hz : (In z B)) => ((snd (def_binary_union A B z)) (or_inr (In z A) (In z B) hz)))));\n",
       "\n",
+      "# A member of a union, an intersection or a pair is a member of the same with its two classes exchanged.\n",
+      "term theorem thm_union_exchange :\n",
+      "  (Pi (A B : Class) -> (Subclass (BinUnion A B) (BinUnion B A)))\n",
+      "  := (fn (A B : Class) =>\n",
+      "       ((snd (def_subclass (BinUnion A B) (BinUnion B A)))\n",
+      "         (fn (z : Class) (hz : (In z (BinUnion A B))) =>\n",
+      "           (or_elim (In z A) (In z B) ((fst (def_binary_union A B z)) hz) (In z (BinUnion B A))\n",
+      "             (thm_subset_member A (BinUnion B A) (thm_union_subset_right B A) z)\n",
+      "             (thm_subset_member B (BinUnion B A) (thm_union_subset_left B A) z)))));\n",
+      "\n",
+      "term theorem thm_inter_exchange :\n",
+      "  (Pi (A B : Class) -> (Subclass (BinInter A B) (BinInter B A)))\n",
+      "  := (fn (A B : Class) =>\n",
+      "       ((snd (def_subclass (BinInter A B) (BinInter B A)))\n",
+      "         (fn (z : Class) (hz : (In z (BinInter A B))) =>\n",
+      "           ((snd (def_binary_inter B A z)) (thm_and_comm (In z A) (In z B) ((fst (def_binary_inter A B z)) hz))))));\n",
+      "\n",
+      "term theorem thm_upair_exchange :\n",
+      "  (Pi (A B : Class) -> (Subclass (UPair A B) (UPair B A)))\n",
+      "  := (fn (A B : Class) =>\n",
+      "       ((snd (def_subclass (UPair A B) (UPair B A)))\n",
+      "         (fn (z : Class) (hz : (In z (UPair A B))) =>\n",
+      "           ((snd (def_upair B A z))\n",
+      "             ((thm_member_is_set z (UPair A B) hz),\n",
+      "               (or_elim (Id Class z A) (Id Class z B) (thm_upair_member_cases A B z hz) (Or (Id Class z B) (Id Class z A))\n",
+      "                 (thm_a07 (Id Class z B) (Id Class z A)) (thm_a06 (Id Class z B) (Id Class z A))))))));\n",
+      "\n",
       "term theorem thm_inter_idem_subset :\n",
       "  (Pi (A : Class) -> (Subclass (BinInter A A) A))\n",
       "  := (fn (A : Class) => (thm_inter_subset_left A A));\n",
@@ -11294,7 +11401,9 @@ struct
       "\n",
       "# The values of the families F and G are equal, or members, at every x in A.\n",
       "# FamEq and FamIn: F and G have the same domain, and this holds at every x in both domains.\n",
-      "definition FamEqOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) -> (Id Class (ValOf F x) (ValOf G x)));\n",
+      "# The classes f and g have the same values on A.\n",
+      "abbrevFm same_values (A f g : Class) := (Pi (x : Class) (_ : (In x A)) -> (Id Class (ValOf f x) (ValOf g x)));\n",
+      "definition FamEqOver (F G A : Class) : Prop := (same_values A F G);\n",
       "definition FamInOver (F G A : Class) : Prop := (Pi (x : Class) (_ : (In x A)) -> (In (ValOf F x) (ValOf G x)));\n",
       "definition FamEq (F G : Class) : Prop := (And (Id Class (Dom F) (Dom G)) (FamEqOver F G (BinInter (Dom F) (Dom G))));\n",
       "definition FamIn (F G : Class) : Prop := (And (Id Class (Dom F) (Dom G)) (FamInOver F G (BinInter (Dom F) (Dom G))));\n",
@@ -11348,6 +11457,12 @@ struct
       "term theorem thm_singleton_elem_eq :\n",
       "  (Pi (a z : Class) (_ : (In z (Singleton a))) -> (Id Class z a))\n",
       "  := (fn (a z : Class) (hz : (In z (Singleton a))) => (snd ((fst (def_singleton a z)) hz)));\n",
+      "\n",
+      "term theorem thm_choice_of_singleton :\n",
+      "  (Pi (a : Class) (_ : (isSet a)) -> (Id Class (choice (Singleton a)) a))\n",
+      "  := (fn (a : Class) (sa : (isSet a)) =>\n",
+      "       (thm_singleton_elem_eq a (choice (Singleton a))\n",
+      "         (axm_global_choice (Singleton a) (ex_intro Class (fn (x : Class) => (In x (Singleton a))) a (thm_singleton_self_in a sa)))));\n",
       "\n",
       "term theorem thm_singleton_subset_upair_left :\n",
       "  (Pi (a b : Class) -> (Subclass (Singleton a) (UPair a b)))\n",
@@ -11727,13 +11842,15 @@ struct
       "\n",
       "section \"Omega, the ordinals ON, cardinals and universes\";\n",
       "\n",
+      "# F takes x to some member of B.\n",
+      "abbrevFm has_value_in (F x B : Class) := (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) F))));\n",
       "# F is a function from A to B: every member is a pair from A to B, every x in A occurs, and no x has two values.\n",
       "definition ClassMap (F A B : Class) : Prop :=\n",
       "  (And (isFunc F)\n",
       "    (And\n",
       "      (Pi (p : Class) (_ : (In p F)) ->\n",
       "        (Exists Class (fn (x : Class) => (And (In x A) (Exists Class (fn (y : Class) => (And (In y B) (Id Class p (DOPair x y)))))))))\n",
-      "      (Pi (x : Class) (_ : (In x A)) -> (Exists Class (fn (y : Class) => (And (In y B) (In (DOPair x y) F)))))));\n",
+      "      (Pi (x : Class) (_ : (In x A)) -> (has_value_in F x B))));\n",
       "definition AtMostOne (P : (Pi (_ : Class) -> Prop)) : Prop := (Pi (x u : Class) (_ : (P x)) (_ : (P u)) -> (Id Class x u));\n",
       "\n",
       "term theorem thm_equal_to_one_class :\n",
@@ -11811,22 +11928,24 @@ struct
       "# [WHY] #8114: the cardinality of K as in MKTD1A def_cardinality: the least ordinal that K is at most as large as, and ON if there is none.\n",
       "definition Cardinality (K : Class) : Class := (BinInter ON (Inter (card_bounds K)));\n",
       "\n",
+      "abbrevFm below_card_bounds (K z : Class) := (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y));\n",
+      "\n",
       "term theorem thm_cardinality_member_intro :\n",
       "  (Pi (K z : Class) (_ : (In z ON)) (_ : (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y))) -> (In z (Cardinality K)))\n",
-      "  := (fn (K z : Class) (hz : (In z ON)) (below : (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y))) =>\n",
+      "  := (fn (K z : Class) (hz : (In z ON)) (below : (below_card_bounds K z)) =>\n",
       "       (typed (In z (Cardinality K))\n",
-      "         (typed (And (In z ON) (And (isSet z) (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y))))\n",
-      "           (hz, (typed (And (isSet z) (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y))) ((thm_member_is_set z ON hz), below))))));\n",
+      "         (typed (And (In z ON) (And (isSet z) (below_card_bounds K z)))\n",
+      "           (hz, (typed (And (isSet z) (below_card_bounds K z)) ((thm_member_is_set z ON hz), below))))));\n",
       "\n",
       "term theorem thm_cardinality_member_on :\n",
       "  (Pi (K z : Class) (_ : (In z (Cardinality K))) -> (In z ON))\n",
       "  := (fn (K z : Class) (h : (In z (Cardinality K))) =>\n",
-      "       (fst (typed (And (In z ON) (And (isSet z) (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y)))) h)));\n",
+      "       (fst (typed (And (In z ON) (And (isSet z) (below_card_bounds K z))) h)));\n",
       "\n",
       "term theorem thm_cardinality_member_below :\n",
       "  (Pi (K z : Class) (_ : (In z (Cardinality K))) (y : Class) (_ : (In y (card_bounds K))) -> (In z y))\n",
       "  := (fn (K z : Class) (h : (In z (Cardinality K))) =>\n",
-      "       (snd (snd (typed (And (In z ON) (And (isSet z) (Pi (y : Class) (_ : (In y (card_bounds K))) -> (In z y)))) h))));\n",
+      "       (snd (snd (typed (And (In z ON) (And (isSet z) (below_card_bounds K z))) h))));\n",
       "\n",
       "term theorem thm_omega_ind :\n",
       "  (isIndClass omega)\n",
@@ -12102,6 +12221,9 @@ struct
       "       (thm_collapse_separates I y z (on_below x y ox (ms_restrict I x y s hy)) (on_below x z ox (ms_restrict I x z s hz)) hy hz e));\n",
       "\n",
       "# The order type of a class I of ordinals below x: an ordinal with as many members as I.\n",
+      "# z is the collapse of the member y of I.\n",
+      "abbrevFm collapse_of (I z y : Class) := (And (In y I) (Id Class z (collapse I y)));\n",
+      "\n",
       "term theorem thm_order_type :\n",
       "  (Pi (I x : Class) (_ : (In x ON)) (_ : (Subclass I x)) -> (And (CardLessEq I (collapse I x)) (CardLessEq (collapse I x) I)))\n",
       "  := (fn (I x : Class) (ox : (In x ON)) (s : (Subclass I x)) =>\n",
@@ -12110,9 +12232,9 @@ struct
       "           (fn (y z : Class) (hy : (In y I)) (hz : (In z I)) (e : (Id Class (collapse I y) (collapse I z))) => (thm_collapse_injective I x y z ox s hy hz e))),\n",
       "         (thm_covered_class_card_less_eq (collapse I x) I (fn (y z : Class) => (Id Class z (collapse I y)))\n",
       "           (fn (z : Class) (hz : (In z (collapse I x))) =>\n",
-      "             ((fst (thm_collapse_member I x z ox)) hz (Exists Class (fn (y : Class) => (And (In y I) (Id Class z (collapse I y)))))\n",
+      "             ((fst (thm_collapse_member I x z ox)) hz (Exists Class (fn (y : Class) => (collapse_of I z y)))\n",
       "               (fn (y : Class) (hy : (collapse_at I x z y)) =>\n",
-      "                 (ex_intro Class (fn (y : Class) => (And (In y I) (Id Class z (collapse I y)))) y ((fst hy), (snd (snd hy)))))))\n",
+      "                 (ex_intro Class (fn (y : Class) => (collapse_of I z y)) y ((fst hy), (snd (snd hy)))))))\n",
       "           (fn (y : Class) =>\n",
       "             (thm_equal_to_one_class (collapse I y))))));\n",
       "\n",
@@ -12236,6 +12358,11 @@ struct
       "                      (or_inr (In (DOPair x y) (RelConverse R)) (In (DOPair y x) (RelConverse R)) ((snd (thm_rel_converse_pair R y x)) r)))))))))\n",
       "         (typed (And (PartialOrder A R) (total_on A R)) h)));\n",
       "\n",
+      "term theorem thm_subclass_of_linear_order_is_chain :\n",
+      "  (Pi (A R C : Class) (_ : (LinearOrder A R)) (_ : (Subclass C A)) -> (total_on C R))\n",
+      "  := (fn (A R C : Class) (h : (LinearOrder A R)) (s : (Subclass C A)) (x y : Class) (hx : (In x C)) (hy : (In y C)) =>\n",
+      "       ((snd (typed (And (PartialOrder A R) (total_on A R)) h)) x y (thm_subset_member C A s x hx) (thm_subset_member C A s y hy)));\n",
+      "\n",
       "subsection \"Least members, minimal members and suprema\";\n",
       "\n",
       "abbrevFm least_in (R S m : Class) := (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (In (DOPair m x) R)));\n",
@@ -12274,6 +12401,10 @@ struct
       "  := (fn (A R S m : Class) (s : (Subclass S A)) (hm : (greatest_in R S m)) =>\n",
       "       ((typed (In m (upper_bounds A R S)) ((thm_member_is_set m S (fst hm)), ((thm_subset_member S A s m (fst hm)), (snd hm)))),\n",
       "         (fn (u : Class) (hu : (In u (upper_bounds A R S))) => ((snd (snd hu)) m (fst hm)))));\n",
+      "\n",
+      "term theorem thm_supremum_unique :\n",
+      "  (Pi (A R S s t : Class) (_ : (PartialOrder A R)) (_ : (supremum A R S s)) (_ : (supremum A R S t)) -> (Id Class s t))\n",
+      "  := (fn (A R S s t : Class) (h : (PartialOrder A R)) => (thm_least_member_unique A R (upper_bounds A R S) s t h));\n",
       "\n",
       "subsection \"Strict orders\";\n",
       "\n",
@@ -12321,13 +12452,16 @@ struct
       "\n",
       "subsection \"Well-orders\";\n",
       "\n",
+      "# m is a member of S, and equal to or below every member of S.\n",
+      "abbrevFm at_or_below_all (R S m : Class) := (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Or (Id Class m x) (In (DOPair m x) R))));\n",
+      "\n",
       "term theorem thm_well_order_has_least :\n",
       "  (Pi (A R S : Class) (_ : (WellOrder A R)) (_ : (Subclass S A)) (_ : (Exists Class (fn (x : Class) => (In x S)))) ->\n",
       "    (Exists Class (fn (m : Class) => (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Or (Id Class m x) (In (DOPair m x) R)))))))\n",
       "  := (fn (A R S : Class) (h : (WellOrder A R)) (s : (Subclass S A)) (ne : (Exists Class (fn (x : Class) => (In x S)))) =>\n",
-      "       (wo_founded A R h S s ne (Exists Class (fn (m : Class) => (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Or (Id Class m x) (In (DOPair m x) R))))))\n",
+      "       (wo_founded A R h S s ne (Exists Class (fn (m : Class) => (at_or_below_all R S m)))\n",
       "         (fn (m : Class) (hm : (first_in R S m)) =>\n",
-      "           (ex_intro Class (fn (m : Class) => (And (In m S) (Pi (x : Class) (_ : (In x S)) -> (Or (Id Class m x) (In (DOPair m x) R))))) m\n",
+      "           (ex_intro Class (fn (m : Class) => (at_or_below_all R S m)) m\n",
       "             ((fst hm),\n",
       "               (fn (x : Class) (hx : (In x S)) =>\n",
       "                 (or_elim (In (DOPair m x) R) (Or (Id Class m x) (In (DOPair x m) R))\n",
@@ -12339,25 +12473,28 @@ struct
       "                       (fn (e : (Id Class m x)) => (or_inl (Id Class m x) (In (DOPair m x) R) e))\n",
       "                       (fn (g : (In (DOPair x m) R)) => (false_elim (Or (Id Class m x) (In (DOPair m x) R)) ((snd hm) x hx g))))))))))));\n",
       "\n",
+      "# The members of A without the property P.\n",
+      "abbrevTerm members_without (A : Class) (P : (Pi (_ : Class) -> Prop)) : Class := (Kappa (fn (y : Class) => (And (In y A) (Not (P y)))));\n",
+      "\n",
       "term theorem thm_well_order_induction :\n",
       "  (Pi (A R : Class) (P : (Pi (_ : Class) -> Prop)) (_ : (WellOrder A R)) (_ : (Pi (x : Class) (_ : (In x A)) (_ : (Pi (y : Class) (_ : (In (DOPair y x) R)) -> (P y))) -> (P x))) (x : Class) (_ : (In x A)) -> (P x))\n",
       "  := (fn (A R : Class) (P : (Pi (_ : Class) -> Prop)) (h : (WellOrder A R)) (step : (Pi (x : Class) (_ : (In x A)) (_ : (Pi (y : Class) (_ : (In (DOPair y x) R)) -> (P y))) -> (P x))) (x : Class) (hx : (In x A)) =>\n",
       "       (pst_dneg_elim (P x)\n",
       "         (fn (n : (Not (P x))) =>\n",
-      "           (wo_founded A R h (Kappa (fn (y : Class) => (And (In y A) (Not (P y)))))\n",
-      "             (typed (Subclass (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))) A)\n",
-      "               (fn (y : Class) (hy : (In y (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))))) => (fst (snd hy))))\n",
-      "             (ex_intro Class (fn (y : Class) => (In y (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))))) x\n",
-      "               (typed (In x (Kappa (fn (y : Class) => (And (In y A) (Not (P y)))))) ((thm_member_is_set x A hx), (hx, n))))\n",
+      "           (wo_founded A R h (members_without A P)\n",
+      "             (typed (Subclass (members_without A P) A)\n",
+      "               (fn (y : Class) (hy : (In y (members_without A P))) => (fst (snd hy))))\n",
+      "             (ex_intro Class (fn (y : Class) => (In y (members_without A P))) x\n",
+      "               (typed (In x (members_without A P)) ((thm_member_is_set x A hx), (hx, n))))\n",
       "             False\n",
-      "             (fn (m : Class) (hm : (first_in R (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))) m)) =>\n",
+      "             (fn (m : Class) (hm : (first_in R (members_without A P) m)) =>\n",
       "               ((snd (snd (fst hm)))\n",
       "                 (step m (fst (snd (fst hm)))\n",
       "                   (fn (y : Class) (l : (In (DOPair y m) R)) =>\n",
       "                     (pst_dneg_elim (P y)\n",
       "                       (fn (q : (Not (P y))) =>\n",
       "                         ((snd hm) y\n",
-      "                           (typed (In y (Kappa (fn (y : Class) => (And (In y A) (Not (P y))))))\n",
+      "                           (typed (In y (members_without A P))\n",
       "                             ((fn (yA : (In y A)) => ((thm_member_is_set y A yA), (yA, q))) (fst ((fst (wo_strict A R h)) y m l))))\n",
       "                           l)))))))))));\n",
       "\n",
@@ -12371,6 +12508,24 @@ struct
       "         (fn (z : Class) (hz : (In z (initial_segment R x))) =>\n",
       "           (typed (In z (initial_segment R y))\n",
       "             ((fst hz), ((snd (snd (typed (strict_order_unfolded A R) h))) z x y (snd hz) l))))));\n",
+      "\n",
+      "term theorem thm_initial_segment_subset :\n",
+      "  (Pi (A R x : Class) (_ : (StrictOrder A R)) -> (Subclass (initial_segment R x) A))\n",
+      "  := (fn (A R x : Class) (h : (StrictOrder A R)) =>\n",
+      "       (typed (Subclass (initial_segment R x) A)\n",
+      "         (fn (y : Class) (hy : (In y (initial_segment R x))) => (fst ((fst (typed (strict_order_unfolded A R) h)) y x (snd hy))))));\n",
+      "\n",
+      "term theorem thm_initial_segment_downward_closed :\n",
+      "  (Pi (A R x y z : Class) (_ : (StrictOrder A R)) (_ : (In y (initial_segment R x))) (_ : (In (DOPair z y) R)) -> (In z (initial_segment R x)))\n",
+      "  := (fn (A R x y z : Class) (h : (StrictOrder A R)) (hy : (In y (initial_segment R x))) (l : (In (DOPair z y) R)) =>\n",
+      "       (typed (In z (initial_segment R x))\n",
+      "         ((fst (thm_dunaev_pair_components_set z y (thm_member_is_set (DOPair z y) R l))),\n",
+      "           ((snd (snd (typed (strict_order_unfolded A R) h))) z y x l (snd hy)))));\n",
+      "\n",
+      "term theorem thm_not_in_own_initial_segment :\n",
+      "  (Pi (A R x : Class) (_ : (StrictOrder A R)) -> (Not (In x (initial_segment R x))))\n",
+      "  := (fn (A R x : Class) (h : (StrictOrder A R)) (hx : (In x (initial_segment R x))) =>\n",
+      "       ((fst (snd (typed (strict_order_unfolded A R) h))) x (snd hx)));\n",
       "\n",
       "term theorem thm_initial_segment_determines_member :\n",
       "  (Pi (A R x y : Class) (_ : (WellOrder A R)) (_ : (In x A)) (_ : (In y A)) (_ : (Id Class (initial_segment R x) (initial_segment R y))) -> (Id Class x y))\n",
@@ -12443,7 +12598,7 @@ struct
       "                           (or_inr (Id Class x y) (In (DOPair y x) (membership_on I)) ((snd (thm_membership_on_pair I y x)) ((hy, hx), g))))))))),\n",
       "               (fn (S : Class) (t : (Subclass S I)) (ne : (Exists Class (fn (x : Class) => (In x S)))) =>\n",
       "                 (thm_minimal_member S ne (Exists Class (fn (m : Class) => (first_in (membership_on I) S m)))\n",
-      "                   (fn (m : Class) (hm : (And (In m S) (Pi (y : Class) (_ : (In y m)) -> (Not (In y S))))) =>\n",
+      "                   (fn (m : Class) (hm : (And (In m S) (disjoint m S))) =>\n",
       "                     (ex_intro Class (fn (m : Class) => (first_in (membership_on I) S m)) m\n",
       "                       ((fst hm),\n",
       "                         (fn (x : Class) (hx : (In x S)) (l : (In (DOPair x m) (membership_on I))) =>\n",
@@ -12474,6 +12629,8 @@ struct
       "  (In set1 ON)\n",
       "  := (ms_member_from_eq (Succ EmptySet) ON set1 thm_one_is_successor_of_zero (thm_successor_is_ordinal EmptySet (fst thm_on_ind)));\n",
       "\n",
+      "abbrevTerm naturals_with (P : (Pi (_ : Class) -> Prop)) : Class := (Kappa (fn (k : Class) => (And (In k omega) (P k))));\n",
+      "\n",
       "term theorem thm_omega_induction :\n",
       "  (Pi (P : (Pi (_ : Class) -> Prop)) (_ : (P EmptySet)) (_ : (Pi (n : Class) (_ : (In n omega)) (_ : (P n)) -> (P (Succ n)))) (n : Class) (_ : (In n omega)) ->\n",
       "    (P n))\n",
@@ -12481,12 +12638,12 @@ struct
       "       (snd\n",
       "         (snd\n",
       "           (typed (And (isSet n) (And (In n omega) (P n)))\n",
-      "             ((fst (def_omega n)) hn (Kappa (fn (k : Class) => (And (In k omega) (P k))))\n",
-      "               (typed (isIndClass (Kappa (fn (k : Class) => (And (In k omega) (P k)))))\n",
-      "                 ((typed (In EmptySet (Kappa (fn (k : Class) => (And (In k omega) (P k)))))\n",
+      "             ((fst (def_omega n)) hn (naturals_with P)\n",
+      "               (typed (isIndClass (naturals_with P))\n",
+      "                 ((typed (In EmptySet (naturals_with P))\n",
       "                    (thm_emptyset_is_set, (thm_emptyset_in_omega, zero))),\n",
-      "                   (fn (k : Class) (hk : (In k (Kappa (fn (k : Class) => (And (In k omega) (P k)))))) =>\n",
-      "                     (typed (In (Succ k) (Kappa (fn (k : Class) => (And (In k omega) (P k)))))\n",
+      "                   (fn (k : Class) (hk : (In k (naturals_with P))) =>\n",
+      "                     (typed (In (Succ k) (naturals_with P))\n",
       "                       ((thm_member_is_set (Succ k) omega (thm_successor_in_omega k (fst (snd hk)))),\n",
       "                         ((thm_successor_in_omega k (fst (snd hk))), (step k (fst (snd hk)) (snd (snd hk))))))))))))));\n",
       "\n",
@@ -13589,22 +13746,22 @@ struct
       "         (thm_no_class_in_itself V\n",
       "           (typed (In V V) (typed (And (isSet V) True) (h, thm_true))))));\n",
       "\n",
-      "abbrevFm no_common_member (m A : Class) := (Pi (y : Class) (_ : (In y m)) -> (Not (In y A)));\n",
+      "abbrevFm disjoint (A B : Class) := (Pi (x : Class) (_ : (In x A)) -> (Not (In x B)));\n",
       "term theorem thm_minimal_member :\n",
       "  (Pi (A : Class) (_ : (Exists Class (fn (x : Class) => (In x A)))) ->\n",
-      "    (Exists Class (fn (m : Class) => (And (In m A) (no_common_member m A)))))\n",
+      "    (Exists Class (fn (m : Class) => (And (In m A) (disjoint m A)))))\n",
       "  := (fn (A : Class) (h : (Exists Class (fn (x : Class) => (In x A)))) =>\n",
       "       (pst_dneg_elim\n",
-      "         (Exists Class (fn (m : Class) => (And (In m A) (no_common_member m A))))\n",
-      "         (fn (n : (Not (Exists Class (fn (m : Class) => (And (In m A) (no_common_member m A)))))) =>\n",
+      "         (Exists Class (fn (m : Class) => (And (In m A) (disjoint m A))))\n",
+      "         (fn (n : (Not (Exists Class (fn (m : Class) => (And (In m A) (disjoint m A)))))) =>\n",
       "           (h False\n",
       "             (fn (x : Class) (hx : (In x A)) =>\n",
       "               (thm_membership_induction (fn (w : Class) => (Not (In w A)))\n",
-      "                 (fn (v : Class) (hs : (isSet v)) (ih : (no_common_member v A)) (e : (In v A)) =>\n",
+      "                 (fn (v : Class) (hs : (isSet v)) (ih : (disjoint v A)) (e : (In v A)) =>\n",
       "                   (n\n",
-      "                     (ex_intro Class (fn (m : Class) => (And (In m A) (no_common_member m A)))\n",
+      "                     (ex_intro Class (fn (m : Class) => (And (In m A) (disjoint m A)))\n",
       "                       v\n",
-      "                       (typed (And (In v A) (no_common_member v A)) (e, ih)))))\n",
+      "                       (typed (And (In v A) (disjoint v A)) (e, ih)))))\n",
       "                 x (thm_member_is_set x A hx) hx))))));\n",
       "\n",
       "term theorem thm_ordinals_transitive :\n",
@@ -13723,18 +13880,20 @@ struct
       "         (fn (e : (Id Class x v)) => (transport Class (fn (q : Class) => (In q u)) x v e hx))\n",
       "         (fn (m : (In v x)) => (thm_subset_member x u (thm_trans_member_subset u x (fst ou) hx) v m))));\n",
       "\n",
+      "abbrevFm comparable (a b : Class) := (Or (In a b) (Or (Id Class a b) (In b a)));\n",
+      "\n",
       "term theorem thm_ordinal_trichotomy :\n",
       "  (Pi (a b : Class) (_ : (In a ON)) (_ : (In b ON)) -> (Or (In a b) (Or (Id Class a b) (In b a))))\n",
       "  := (fn (a b : Class) (h : (In a ON)) (k : (In b ON)) =>\n",
       "       (thm_membership_induction\n",
       "         (fn (w : Class) =>\n",
-      "           (Pi (_ : (isOrdClass w)) (b : Class) (_ : (In b ON)) -> (Or (In w b) (Or (Id Class w b) (In b w)))))\n",
-      "         (fn (u : Class) (su : (isSet u)) (ihu : (Pi (y : Class) (_ : (In y u)) (_ : (isOrdClass y)) (b : Class) (_ : (In b ON)) -> (Or (In y b) (Or (Id Class y b) (In b y))))) (ou : (isOrdClass u)) (b : Class) (hb : (In b ON)) =>\n",
+      "           (Pi (_ : (isOrdClass w)) (b : Class) (_ : (In b ON)) -> (comparable w b)))\n",
+      "         (fn (u : Class) (su : (isSet u)) (ihu : (Pi (y : Class) (_ : (In y u)) (_ : (isOrdClass y)) (b : Class) (_ : (In b ON)) -> (comparable y b))) (ou : (isOrdClass u)) (b : Class) (hb : (In b ON)) =>\n",
       "           (thm_membership_induction\n",
-      "             (fn (w : Class) => (Pi (_ : (isOrdClass w)) -> (Or (In u w) (Or (Id Class u w) (In w u)))))\n",
-      "             (fn (v : Class) (sv : (isSet v)) (ihv : (Pi (y : Class) (_ : (In y v)) (_ : (isOrdClass y)) -> (Or (In u y) (Or (Id Class u y) (In y u))))) (ov : (isOrdClass v)) =>\n",
-      "               (pst_dneg_elim (Or (In u v) (Or (Id Class u v) (In v u)))\n",
-      "                 (fn (no : (Not (Or (In u v) (Or (Id Class u v) (In v u))))) =>\n",
+      "             (fn (w : Class) => (Pi (_ : (isOrdClass w)) -> (comparable u w)))\n",
+      "             (fn (v : Class) (sv : (isSet v)) (ihv : (Pi (y : Class) (_ : (In y v)) (_ : (isOrdClass y)) -> (comparable u y))) (ov : (isOrdClass v)) =>\n",
+      "               (pst_dneg_elim (comparable u v)\n",
+      "                 (fn (no : (Not (comparable u v))) =>\n",
       "                   ((fn (noUV : (Not (In u v))) (noVU : (Not (In v u))) =>\n",
       "                     (no\n",
       "                     (or_inr (In u v) (Or (Id Class u v) (In v u))\n",
@@ -13787,15 +13946,17 @@ struct
       "                 (transport Class (fn (q : Class) => (Subclass a q)) a b c3\n",
       "                   (typed (Subclass a a) (fn (z : Class) (hz : (In z a)) => hz))))) (fn (c4 : (In b a)) => (or_inr (Subclass a b) (In b a) c4))))));\n",
       "\n",
+      "abbrevFm least_by_inclusion (A m : Class) := (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (Subclass m y)));\n",
+      "\n",
       "term theorem thm_least_ordinal :\n",
       "  (Pi (A : Class) (_ : (Subclass A ON)) (_ : (Exists Class (fn (x : Class) => (In x A)))) ->\n",
       "    (Exists Class (fn (m : Class) => (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (Subclass m y))))))\n",
       "  := (fn (A : Class) (s : (Subclass A ON)) (h : (Exists Class (fn (x : Class) => (In x A)))) =>\n",
       "       (thm_minimal_member A h\n",
-      "         (Exists Class (fn (m : Class) => (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (Subclass m y)))))\n",
-      "         (fn (m : Class) (hm : (And (In m A) (Pi (y : Class) (_ : (In y m)) -> (Not (In y A))))) =>\n",
-      "           (ex_intro Class (fn (m : Class) => (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (Subclass m y)))) m\n",
-      "             (typed (And (In m A) (Pi (y : Class) (_ : (In y A)) -> (Subclass m y)))\n",
+      "         (Exists Class (fn (m : Class) => (least_by_inclusion A m)))\n",
+      "         (fn (m : Class) (hm : (And (In m A) (disjoint m A))) =>\n",
+      "           (ex_intro Class (fn (m : Class) => (least_by_inclusion A m)) m\n",
+      "             (typed (least_by_inclusion A m)\n",
       "               ((fst hm),\n",
       "                 (fn (y : Class) (hy : (In y A)) =>\n",
       "                   (or_elim (Subclass m y) (In y m) (thm_ordinals_comparable_by_inclusion m y\n",
@@ -13856,7 +14017,7 @@ struct
       "# Membership orders A: it is trichotomous and transitive on the members of A.\n",
       "abbrevFm ordered_by_membership (A : Class) :=\n",
       "  (And\n",
-      "    (Pi (u v : Class) (_ : (In u A)) (_ : (In v A)) -> (Or (In u v) (Or (Id Class u v) (In v u))))\n",
+      "    (Pi (u v : Class) (_ : (In u A)) (_ : (In v A)) -> (comparable u v))\n",
       "    (Pi (u v w : Class) (_ : (In u A)) (_ : (In v A)) (_ : (In w A)) (_ : (In u v)) (_ : (In v w)) -> (In u w)));\n",
       "\n",
       "# The ordinals are the transitive classes that membership orders.\n",
@@ -13885,9 +14046,9 @@ struct
       "term theorem thm_ordinal_classes_trichotomy :\n",
       "  (Pi (a b : Class) (_ : (isOrdClass a)) (_ : (isOrdClass b)) -> (Or (In a b) (Or (Id Class a b) (In b a))))\n",
       "  := (fn (a b : Class) (oa : (isOrdClass a)) (ob : (isOrdClass b)) =>\n",
-      "       (or_elim (In a ON) (Id Class a ON) (thm_ordinal_class_is_ordinal_or_on a oa) (Or (In a b) (Or (Id Class a b) (In b a)))\n",
+      "       (or_elim (In a ON) (Id Class a ON) (thm_ordinal_class_is_ordinal_or_on a oa) (comparable a b)\n",
       "         (fn (ha : (In a ON)) =>\n",
-      "           (or_elim (In b ON) (Id Class b ON) (thm_ordinal_class_is_ordinal_or_on b ob) (Or (In a b) (Or (Id Class a b) (In b a)))\n",
+      "           (or_elim (In b ON) (Id Class b ON) (thm_ordinal_class_is_ordinal_or_on b ob) (comparable a b)\n",
       "             (fn (hb : (In b ON)) => (thm_ordinal_trichotomy a b ha hb))\n",
       "             (fn (eb : (Id Class b ON)) =>\n",
       "               (or_inl (In a b) (Or (Id Class a b) (In b a)) (transport Class (fn (q : Class) => (In a q)) ON b (eq_sym b ON eb) ha)))))\n",
@@ -13989,15 +14150,18 @@ struct
       "                         (thm_member_of_successor a hs),\n",
       "                         h))))))))));\n",
       "\n",
+      "# a is the successor of its member b.\n",
+      "abbrevFm predecessor_in (a b : Class) := (And (In b a) (Id Class a (Succ b)));\n",
+      "\n",
       "term theorem thm_ordinal_successor_or_limit :\n",
       "  (Pi (a : Class) (_ : (In a ON)) ->\n",
       "    (Or (Exists Class (fn (b : Class) => (And (In b a) (Id Class a (Succ b))))) (isLimitOrd a)))\n",
       "  := (fn (a : Class) (h : (In a ON)) =>\n",
       "       (pst_dneg_elim\n",
-      "         (Or (Exists Class (fn (x : Class) => (And (In x a) (Id Class a (Succ x))))) (isLimitOrd a))\n",
-      "         (fn (n : (Not (Or (Exists Class (fn (x : Class) => (And (In x a) (Id Class a (Succ x))))) (isLimitOrd a)))) =>\n",
+      "         (Or (Exists Class (fn (x : Class) => (predecessor_in a x))) (isLimitOrd a))\n",
+      "         (fn (n : (Not (Or (Exists Class (fn (x : Class) => (predecessor_in a x))) (isLimitOrd a)))) =>\n",
       "           (n\n",
-      "             (or_inr (Exists Class (fn (x : Class) => (And (In x a) (Id Class a (Succ x))))) (isLimitOrd a)\n",
+      "             (or_inr (Exists Class (fn (x : Class) => (predecessor_in a x))) (isLimitOrd a)\n",
       "               (typed (isLimitOrd a)\n",
       "                 (typed (And (isOrdClass a) (Pi (b : Class) (_ : (In b a)) -> (In (Succ b) a)))\n",
       "                   ((snd h),\n",
@@ -14005,9 +14169,9 @@ struct
       "                       (or_elim (In (Succ b) a) (Id Class (Succ b) a) (thm_successor_member_or_equal b a h hb) (In (Succ b) a) (fn (l : (In (Succ b) a)) => l) (fn (e : (Id Class (Succ b) a)) =>\n",
       "                           (false_elim (In (Succ b) a)\n",
       "                             (n\n",
-      "                               (or_inl (Exists Class (fn (x : Class) => (And (In x a) (Id Class a (Succ x))))) (isLimitOrd a)\n",
-      "                                 (ex_intro Class (fn (x : Class) => (And (In x a) (Id Class a (Succ x)))) b\n",
-      "                                   (typed (And (In b a) (Id Class a (Succ b))) (hb, (eq_sym (Succ b) a e))))))))))))))))));\n",
+      "                               (or_inl (Exists Class (fn (x : Class) => (predecessor_in a x))) (isLimitOrd a)\n",
+      "                                 (ex_intro Class (fn (x : Class) => (predecessor_in a x)) b\n",
+      "                                   (typed (predecessor_in a b) (hb, (eq_sym (Succ b) a e))))))))))))))))));\n",
       "\n"]),
     ("prelude.mktd3", String.concat [
       "theory MKTD3;\n",
@@ -14082,6 +14246,14 @@ struct
       "                            (transport Class (fn (w : Class) => (Id Class (DOPair x y) (DOPair x w))) y (DunaevPr2 (DOPair x y)) e2 (refl (DOPair x y))))))))\n",
       "                   (eq_sym (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y))\n",
       "                   (eq_sym (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y)))))))));\n",
+      "\n",
+      "term theorem thm_times_pair_members :\n",
+      "  (Pi (A B x y : Class) (_ : (In (DOPair x y) (Times A B))) -> (And (In x A) (In y B)))\n",
+      "  := (fn (A B x y : Class) (h : (In (DOPair x y) (Times A B))) =>\n",
+      "       ((fn (s : (splits A B (DOPair x y))) =>\n",
+      "          ((transport Class (fn (w : Class) => (In w A)) (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y) (fst s)),\n",
+      "            (transport Class (fn (w : Class) => (In w B)) (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y) (fst (snd s)))))\n",
+      "         (thm_times_member A B (DOPair x y) h)));\n",
       "\n",
       "term theorem thm_pairs_with_equal_parts :\n",
       "  (Pi (A B C D p q : Class) (_ : (In p (Times A B))) (_ : (In q (Times C D))) (_ : (Id Class (DunaevPr1 p) (DunaevPr1 q))) (_ : (Id Class (DunaevPr2 p) (DunaevPr2 q))) -> (Id Class p q))\n",
@@ -14212,7 +14384,6 @@ struct
       "           (thm_member_is_set (Times A B) U (thm_universe_times_closed U A B (thm_universe_preuniverse U (fst hU)) (fst (snd hU)) (snd (snd hU)))))));\n",
       "\n",
       "subsection \"Unions of disjoint classes\";\n",
-      "abbrevFm disjoint (A B : Class) := (Pi (x : Class) (_ : (In x A)) -> (Not (In x B)));\n",
       "# y is f x for x in A, and g x for the other x in B.\n",
       "abbrevFm glued_first (f A x y : Class) := (And (In x A) (Id Class y (ValOf f x)));\n",
       "abbrevFm glued_second (g A B x y : Class) := (And (Not (In x A)) (And (In x B) (Id Class y (ValOf g x))));\n",
@@ -14463,7 +14634,6 @@ struct
       "         (thm_operation_map_value A B k ik x hx)));\n",
       "\n",
       "# A function is given by its values.\n",
-      "abbrevFm same_values (A f g : Class) := (Pi (x : Class) (_ : (In x A)) -> (Id Class (ValOf f x) (ValOf g x)));\n",
       "\n",
       "term theorem thm_map_pair_moves :\n",
       "  (Pi (f g A B C x y : Class) (_ : (ClassMap f A B)) (_ : (ClassMap g A C)) (_ : (same_values A f g)) (_ : (In (DOPair x y) f)) -> (In (DOPair x y) g))\n",
@@ -15163,25 +15333,55 @@ struct
       "               (ex_intro Class (fn (a : Class) => (pair_starting p a)) x\n",
       "                 (ex_intro Class (fn (b : Class) => (Id Class p (DOPair x b))) y (fst hy))))))));\n",
       "\n",
-      "term theorem thm_rel_converse_pair :\n",
-      "  (Pi (R x y : Class) -> (Iff (In (DOPair x y) (RelConverse R)) (In (DOPair y x) R)))\n",
-      "  := (fn (R x y : Class) =>\n",
-      "       ((fn (h : (In (DOPair x y) (RelConverse R))) =>\n",
-      "           ((fn (c : (And (isSet x) (isSet y))) => ((fst (thm_rel_converse_edge R x y (fst c) (snd c))) h))\n",
-      "             (thm_dunaev_pair_components_set x y (thm_member_is_set (DOPair x y) (RelConverse R) h)))),\n",
-      "         (fn (h : (In (DOPair y x) R)) =>\n",
-      "           ((fn (c : (And (isSet y) (isSet x))) => ((snd (thm_rel_converse_edge R x y (snd c) (fst c))) h))\n",
-      "             (thm_dunaev_pair_components_set y x (thm_member_is_set (DOPair y x) R h))))));\n",
-      "\n",
       "term theorem thm_rel_converse_pairs_only :\n",
       "  (Pi (R : Class) -> (pairs_only (RelConverse R)))\n",
       "  := (fn (R p : Class) (h : (In p (RelConverse R))) =>\n",
-      "       ((snd (typed (And (isSet p) (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (converse_edge R p x y)))))) h)) (is_pair p)\n",
+      "       ((snd (typed (And (isSet p) (some_converse_edge R p)) h)) (is_pair p)\n",
       "         (fn (x : Class) (hx : (Exists Class (fn (y : Class) => (converse_edge R p x y)))) =>\n",
       "           (hx (is_pair p)\n",
       "             (fn (y : Class) (hy : (converse_edge R p x y)) =>\n",
       "               (ex_intro Class (fn (a : Class) => (pair_starting p a)) x\n",
       "                 (ex_intro Class (fn (b : Class) => (Id Class p (DOPair x b))) y (fst hy))))))));\n",
+      "\n",
+      "subsection \"The restriction of a relation, and the members related to a class\";\n",
+      "\n",
+      "term theorem thm_restriction_pair :\n",
+      "  (Pi (R A x y : Class) -> (Iff (In (DOPair x y) (Restrict R A)) (And (In (DOPair x y) R) (In x A))))\n",
+      "  := (fn (R A x y : Class) =>\n",
+      "       ((fn (h : (In (DOPair x y) (Restrict R A))) =>\n",
+      "           ((fn (k : (And (In (DOPair x y) R) (In (DunaevPr1 (DOPair x y)) A))) =>\n",
+      "              ((fst k), (transport Class (fn (w : Class) => (In w A)) (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y) (snd k))))\n",
+      "             ((fst (thm_domain_restriction_elem_iff R A (DOPair x y))) h))),\n",
+      "         (fn (h : (And (In (DOPair x y) R) (In x A))) =>\n",
+      "           ((snd (thm_domain_restriction_elem_iff R A (DOPair x y)))\n",
+      "             ((fst h),\n",
+      "               (transport Class (fn (w : Class) => (In w A)) x (DunaevPr1 (DOPair x y))\n",
+      "                 (eq_sym (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y)) (snd h)))))));\n",
+      "\n",
+      "# The y with x R y for some x in A. [WHY] Image is about the values of a function; for a relation that is no function they differ.\n",
+      "abbrevFm related_from (R A y x : Class) := (And (In x A) (In (DOPair x y) R));\n",
+      "abbrevTerm related_to (R A : Class) : Class := (Kappa (fn (y : Class) => (Exists Class (fn (x : Class) => (related_from R A y x)))));\n",
+      "\n",
+      "term theorem thm_related_to_member :\n",
+      "  (Pi (R A y : Class) -> (Iff (In y (related_to R A)) (Exists Class (fn (x : Class) => (related_from R A y x)))))\n",
+      "  := (fn (R A y : Class) =>\n",
+      "       ((fn (h : (In y (related_to R A))) => (snd h)),\n",
+      "         (fn (h : (Exists Class (fn (x : Class) => (related_from R A y x)))) =>\n",
+      "           (typed (In y (related_to R A))\n",
+      "             ((h (isSet y)\n",
+      "                 (fn (x : Class) (hx : (related_from R A y x)) =>\n",
+      "                   (snd (thm_dunaev_pair_components_set x y (thm_member_is_set (DOPair x y) R (snd hx)))))),\n",
+      "               h)))));\n",
+      "\n",
+      "term theorem thm_related_to_monotone :\n",
+      "  (Pi (R A B : Class) (_ : (Subclass A B)) -> (Subclass (related_to R A) (related_to R B)))\n",
+      "  := (fn (R A B : Class) (s : (Subclass A B)) =>\n",
+      "       (typed (Subclass (related_to R A) (related_to R B))\n",
+      "         (fn (y : Class) (h : (In y (related_to R A))) =>\n",
+      "           ((snd (thm_related_to_member R B y))\n",
+      "             ((snd h) (Exists Class (fn (x : Class) => (related_from R B y x)))\n",
+      "               (fn (x : Class) (hx : (related_from R A y x)) =>\n",
+      "                 (ex_intro Class (fn (x : Class) => (related_from R B y x)) x ((thm_subset_member A B s x (fst hx)), (snd hx)))))))));\n",
       "\n",
       "subsection \"Equations between relations\";\n",
       "\n",
@@ -15318,9 +15518,9 @@ struct
       "                                 (ex_intro Class (fn (b : Class) => (And (In b C) (Id Class p (DOPair x b)))) y\n",
       "                                   ((snd (thm_class_map_pair G B C v y mG (snd hv))), (fst hy)))))))))))),\n",
       "               (fn (x : Class) (hx : (In x A)) =>\n",
-      "                 (thm_class_map_total F A B mF x hx (Exists Class (fn (z : Class) => (And (In z C) (In (DOPair x z) (RelCompose F G)))))\n",
+      "                 (thm_class_map_total F A B mF x hx (has_value_in (RelCompose F G) x C)\n",
       "                   (fn (y : Class) (hy : (And (In y B) (In (DOPair x y) F))) =>\n",
-      "                     (thm_class_map_total G B C mG y (fst hy) (Exists Class (fn (z : Class) => (And (In z C) (In (DOPair x z) (RelCompose F G)))))\n",
+      "                     (thm_class_map_total G B C mG y (fst hy) (has_value_in (RelCompose F G) x C)\n",
       "                       (fn (z : Class) (hz : (And (In z C) (In (DOPair y z) G))) =>\n",
       "                         (ex_intro Class (fn (z : Class) => (And (In z C) (In (DOPair x z) (RelCompose F G)))) z\n",
       "                           ((fst hz),\n",
@@ -15374,7 +15574,7 @@ struct
       "           (typed (class_map_unfolded (RelConverse F) B A)\n",
       "             (((snd (thm_converse_function_iff_injective F)) j),\n",
       "               ((fn (p : Class) (hp : (In p (RelConverse F))) =>\n",
-      "                   ((snd (typed (And (isSet p) (Exists Class (fn (x : Class) => (Exists Class (fn (y : Class) => (converse_edge F p x y)))))) hp)) (pair_in B A p)\n",
+      "                   ((snd (typed (And (isSet p) (some_converse_edge F p)) hp)) (pair_in B A p)\n",
       "                     (fn (y : Class) (hy : (Exists Class (fn (x : Class) => (converse_edge F p y x)))) =>\n",
       "                       (hy (pair_in B A p)\n",
       "                         (fn (x : Class) (hx : (converse_edge F p y x)) =>\n",
@@ -15383,7 +15583,7 @@ struct
       "                                ((snd c), (ex_intro Class (fn (b : Class) => (And (In b A) (Id Class p (DOPair y b)))) x ((fst c), (fst hx))))))\n",
       "                             (thm_class_map_pair F A B x y m (snd hx)))))))),\n",
       "                 (fn (y : Class) (hy : (In y B)) =>\n",
-      "                   (o y hy (Exists Class (fn (x : Class) => (And (In x A) (In (DOPair y x) (RelConverse F)))))\n",
+      "                   (o y hy (has_value_in (RelConverse F) y A)\n",
       "                     (fn (x : Class) (hx : (In (DOPair x y) F)) =>\n",
       "                       (ex_intro Class (fn (x : Class) => (And (In x A) (In (DOPair y x) (RelConverse F)))) x\n",
       "                         ((fst (thm_class_map_pair F A B x y m hx)), ((snd (thm_rel_converse_pair F y x)) hx)))))))))),\n",
@@ -15409,6 +15609,17 @@ struct
       "         (fn (h : (And (In x A) (Id Class y x))) =>\n",
       "           (transport Class (fn (w : Class) => (In (DOPair x w) (identity_on A))) x y (eq_sym y x (snd h))\n",
       "             (thm_operation_map_pair A A (fn (x : Class) => x) (fn (x : Class) (hx : (In x A)) => hx) x (fst h))))));\n",
+      "\n",
+      "term theorem thm_identity_is_bijection :\n",
+      "  (Pi (A : Class) -> (And (ClassMap (identity_on A) A A) (And (isInjective (identity_on A)) (onto (identity_on A) A))))\n",
+      "  := (fn (A : Class) =>\n",
+      "       ((thm_identity_is_class_map A),\n",
+      "         ((typed (isInjective (identity_on A))\n",
+      "             (typed (injective_unfolded (identity_on A))\n",
+      "               (fn (y x u : Class) (hx : (In (DOPair x y) (identity_on A))) (hu : (In (DOPair u y) (identity_on A))) =>\n",
+      "                 (eq_trans x y u (eq_sym y x (snd ((fst (thm_identity_pair A x y)) hx))) (snd ((fst (thm_identity_pair A u y)) hu)))))),\n",
+      "           (fn (y : Class) (hy : (In y A)) =>\n",
+      "             (ex_intro Class (fn (x : Class) => (In (DOPair x y) (identity_on A))) y ((snd (thm_identity_pair A y y)) (hy, (refl y))))))));\n",
       "\n",
       "term theorem thm_compose_identity_left :\n",
       "  (Pi (F A B : Class) (_ : (ClassMap F A B)) -> (Id Class (RelCompose (identity_on A) F) F))\n",
@@ -15493,6 +15704,9 @@ struct
       "definition Image (F A : Class) : Class :=\n",
       "  (Kappa (fn (y : Class) => (Exists Class (fn (x : Class) => (And (In x A) (Id Class (ValOf F x) y))))));\n",
       "\n",
+      "# x is in A and F has the value y at x.\n",
+      "abbrevFm takes_to (F A y x : Class) := (And (In x A) (Id Class (ValOf F x) y));\n",
+      "\n",
       "term theorem thm_image_of_singleton :\n",
       "  (Pi (F x : Class) (_ : (isSet x)) -> (Id Class (Image F (Singleton x)) (Singleton (ValOf F x))))\n",
       "  := (fn (F x : Class) (hx : (isSet x)) =>\n",
@@ -15505,10 +15719,10 @@ struct
       "                   (\n",
       "                     (snd\n",
       "                       (typed\n",
-      "                         (And (isSet y) (Exists Class (fn (i : Class) => (And (In i (Singleton x)) (Id Class (ValOf F i) y)))))\n",
+      "                         (And (isSet y) (Exists Class (fn (i : Class) => (takes_to F (Singleton x) y i))))\n",
       "                         hy))\n",
       "                     (Id Class (ValOf F x) y)\n",
-      "                     (fn (i : Class) (hi : (And (In i (Singleton x)) (Id Class (ValOf F i) y))) =>\n",
+      "                     (fn (i : Class) (hi : (takes_to F (Singleton x) y i)) =>\n",
       "                       (transport Class (fn (k : Class) => (Id Class (ValOf F k) y)) i x\n",
       "                         (thm_singleton_elem_eq x i (fst hi)) (snd hi)))))\n",
       "                 in\n",
@@ -15516,12 +15730,12 @@ struct
       "                   (transport Class (fn (z : Class) => (isSet z)) y (ValOf F x) equal\n",
       "                     (fst\n",
       "                       (typed\n",
-      "                         (And (isSet y) (Exists Class (fn (i : Class) => (And (In i (Singleton x)) (Id Class (ValOf F i) y)))))\n",
+      "                         (And (isSet y) (Exists Class (fn (i : Class) => (takes_to F (Singleton x) y i))))\n",
       "                         hy))),\n",
       "                   equal) end),\n",
       "             (fn (hy : (In y (Singleton (ValOf F x)))) =>\n",
       "               ((ex_intro Class (fn (A : Class) => (In y A)) (Singleton (ValOf F x)) hy),\n",
-      "                 (ex_intro Class (fn (i : Class) => (And (In i (Singleton x)) (Id Class (ValOf F i) y))) x\n",
+      "                 (ex_intro Class (fn (i : Class) => (takes_to F (Singleton x) y i)) x\n",
       "                   ((thm_singleton_self_in x hx), (eq_sym y (ValOf F x) (thm_singleton_elem_eq (ValOf F x) y hy))))))))));\n",
       "\n",
       "term theorem thm_union_singleton :\n",
@@ -15739,12 +15953,7 @@ struct
       "                         (Id NatWS ZeroWS (sup Bool NatArityS (inl Unit Unit Tt) w_f)))\n",
       "                       (fn (w_e : Empty) => (EmptyElim NatWS w_e)) s\n",
       "                       (pst_funext_small Empty (fn (w_fx : Empty) => NatWS) (fn (w_e : Empty) => (EmptyElim NatWS w_e)) s\n",
-      "                         (fn (w_e : Empty) =>\n",
-      "                           (wrec Unit (fn (w_u : Unit) => Unit)\n",
-      "                             (fn (w_e2 : Empty) => (Id NatWS ((fn (w_e : Empty) => (EmptyElim NatWS w_e)) w_e) (s w_e)))\n",
-      "                             (fn (w_ax : Unit) (w_as : (Pi (w_ay : Unit) -> Empty)) (w_ak : (Pi (w_ay : Unit) -> (Id NatWS ((fn (w_e : Empty) => (EmptyElim NatWS w_e)) w_e) (s w_e)))) =>\n",
-      "                               (w_ak Tt))\n",
-      "                             w_e)))\n",
+      "                         (thm_empty_function_values NatWS s))\n",
       "                       (refl ZeroWS)))\n",
       "                   pz))\n",
       "               (fn (u : Unit) (s : (Pi (w_y : (NatArityS (inr Unit Unit u))) -> NatWS)) (k : (Pi (w_y : (NatArityS (inr Unit Unit u))) -> (P (s w_y)))) =>\n",
@@ -15757,9 +15966,7 @@ struct
       "                         (Id NatWS (SuccWS (s Tt)) (sup Bool NatArityS (inr Unit Unit Tt) w_f)))\n",
       "                       (fn (w_y : Unit) => (s Tt)) s\n",
       "                       (pst_funext_small Unit (fn (w_fx : Unit) => NatWS) (fn (w_y : Unit) => (s Tt)) s\n",
-      "                         (fn (w_y : Unit) =>\n",
-      "                           (transport Unit (fn (w_y2 : Unit) => (Id NatWS (s Tt) (s w_y2))) Tt w_y (thm_unit_eta w_y)\n",
-      "                             (refl (s Tt)))))\n",
+      "                         (thm_unit_function_values NatWS s))\n",
       "                       (refl (SuccWS (s Tt)))))\n",
       "                   (ps (s Tt) (k Tt))))\n",
       "               x)\n",
@@ -15789,13 +15996,7 @@ struct
       "                       (fn (w_e : Empty) => (EmptyElim (ListWS A) w_e)) s\n",
       "                       (pst_funext_small Empty (fn (w_fx : Empty) => (ListWS A))\n",
       "                         (fn (w_e : Empty) => (EmptyElim (ListWS A) w_e)) s\n",
-      "                         (fn (w_e : Empty) =>\n",
-      "                           (wrec Unit (fn (w_u : Unit) => Unit)\n",
-      "                             (fn (w_e2 : Empty) =>\n",
-      "                               (Id (ListWS A) ((fn (w_e : Empty) => (EmptyElim (ListWS A) w_e)) w_e) (s w_e)))\n",
-      "                             (fn (w_ax : Unit) (w_as : (Pi (w_ay : Unit) -> Empty)) (w_ak : (Pi (w_ay : Unit) -> (Id (ListWS A) ((fn (w_e : Empty) => (EmptyElim (ListWS A) w_e)) w_e) (s w_e)))) =>\n",
-      "                               (w_ak Tt))\n",
-      "                             w_e)))\n",
+      "                         (thm_empty_function_values (ListWS A) s))\n",
       "                       (refl (NilWS A))))\n",
       "                   pn))\n",
       "               (fn (h : A) (s : (Pi (w_y : (ListArityS A (inr Unit A h))) -> (ListWS A))) (k : (Pi (w_y : (ListArityS A (inr Unit A h))) -> (P (s w_y)))) =>\n",
@@ -15805,9 +16006,7 @@ struct
       "                       (Id (ListWS A) (ConsWS A h (s Tt)) (sup (Sum Unit A) (ListArityS A) (inr Unit A h) w_f)))\n",
       "                     (fn (w_y : Unit) => (s Tt)) s\n",
       "                     (pst_funext_small Unit (fn (w_fx : Unit) => (ListWS A)) (fn (w_y : Unit) => (s Tt)) s\n",
-      "                       (fn (w_y : Unit) =>\n",
-      "                         (transport Unit (fn (w_y2 : Unit) => (Id (ListWS A) (s Tt) (s w_y2))) Tt w_y (thm_unit_eta w_y)\n",
-      "                           (refl (s Tt)))))\n",
+      "                       (thm_unit_function_values (ListWS A) s))\n",
       "                     (refl (ConsWS A h (s Tt))))\n",
       "                   (pc h (s Tt) (k Tt))))\n",
       "               x)\n",
@@ -15833,13 +16032,7 @@ struct
       "                     (fn (w_e : Empty) => (EmptyElim (TreeWS A) w_e)) s\n",
       "                     (pst_funext_small Empty (fn (w_fx : Empty) => (TreeWS A))\n",
       "                       (fn (w_e : Empty) => (EmptyElim (TreeWS A) w_e)) s\n",
-      "                       (fn (w_e : Empty) =>\n",
-      "                         (wrec Unit (fn (w_u : Unit) => Unit)\n",
-      "                           (fn (w_e2 : Empty) =>\n",
-      "                             (Id (TreeWS A) ((fn (w_e : Empty) => (EmptyElim (TreeWS A) w_e)) w_e) (s w_e)))\n",
-      "                           (fn (w_ax : Unit) (w_as : (Pi (w_ay : Unit) -> Empty)) (w_ak : (Pi (w_ay : Unit) -> (Id (TreeWS A) ((fn (w_e : Empty) => (EmptyElim (TreeWS A) w_e)) w_e) (s w_e)))) =>\n",
-      "                             (w_ak Tt))\n",
-      "                           w_e)))\n",
+      "                       (thm_empty_function_values (TreeWS A) s))\n",
       "                     (refl (LeafWS A a)))\n",
       "                   (pl a)))\n",
       "               (fn (u : Unit) (s : (Pi (w_y : (TreeArityS A (inr A Unit u))) -> (TreeWS A))) (k : (Pi (w_y : (TreeArityS A (inr A Unit u))) -> (P (s w_y)))) =>\n",
@@ -15863,25 +16056,7 @@ struct
       "                           (sum_rec Unit Unit (fn (w_b2 : Bool) => (TreeWS A)) (fn (w_u : Unit) => (s (inl Unit Unit Tt)))\n",
       "                             (fn (w_u : Unit) => (s (inr Unit Unit Tt))) w_b))\n",
       "                         s\n",
-      "                         (fn (w_b : Bool) =>\n",
-      "                           (sum_rec Unit Unit\n",
-      "                             (fn (w_b3 : Bool) =>\n",
-      "                               (Id (TreeWS A)\n",
-      "                                 (\n",
-      "                                   (fn (w_b : Bool) =>\n",
-      "                                     (sum_rec Unit Unit (fn (w_b2 : Bool) => (TreeWS A)) (fn (w_u : Unit) => (s (inl Unit Unit Tt)))\n",
-      "                                       (fn (w_u : Unit) => (s (inr Unit Unit Tt))) w_b))\n",
-      "                                   w_b3)\n",
-      "                                 (s w_b3)))\n",
-      "                             (fn (w_v : Unit) =>\n",
-      "                               (transport Unit\n",
-      "                                 (fn (w_v2 : Unit) => (Id (TreeWS A) (s (inl Unit Unit Tt)) (s (inl Unit Unit w_v2))))\n",
-      "                                 Tt w_v (thm_unit_eta w_v) (refl (s (inl Unit Unit Tt)))))\n",
-      "                             (fn (w_v : Unit) =>\n",
-      "                               (transport Unit\n",
-      "                                 (fn (w_v2 : Unit) => (Id (TreeWS A) (s (inr Unit Unit Tt)) (s (inr Unit Unit w_v2))))\n",
-      "                                 Tt w_v (thm_unit_eta w_v) (refl (s (inr Unit Unit Tt)))))\n",
-      "                             w_b)))\n",
+      "                         (thm_bool_function_values (TreeWS A) s))\n",
       "                       (refl (BranchWS A (s (inl Unit Unit Tt)) (s (inr Unit Unit Tt))))))\n",
       "                   (pb (s (inl Unit Unit Tt)) (s (inr Unit Unit Tt)) (k (inl Unit Unit Tt)) (k (inr Unit Unit Tt)))))\n",
       "               x)\n",
@@ -16319,7 +16494,6 @@ struct
       "# With M = V the only condition on G is that its values at set functions are sets.\n",
       "abbrevFm step_bound (G : (Pi (_ : Class) -> Class)) (a M : Class) :=\n",
       "  (Pi (b f : Class) (_ : (In b a)) (_ : (ClassMap f b M)) (_ : (isSet f)) -> (In (G f) M));\n",
-      "abbrevFm has_value_in (F b M : Class) := (Exists Class (fn (y : Class) => (And (In y M) (In (DOPair b y) F))));\n",
       "# RecOn G at b: a value in M, and only the value of the step at the restriction to b.\n",
       "abbrevFm recursion_at (G : (Pi (_ : Class) -> Class)) (M b : Class) :=\n",
       "  (And (has_value_in (RecOn G) b M) (Pi (y : Class) (_ : (In (DOPair b y) (RecOn G))) -> (Id Class y (G (Restrict (RecOn G) b)))));\n",
@@ -16356,7 +16530,7 @@ struct
       "                                    e)))))\n",
       "                           (thm_pair_of_restriction (RecOn G) b x y (transport Class (fn (w : Class) => (In w (Restrict (RecOn G) b))) p (DOPair x y) e hp)))))))),\n",
       "               (fn (x : Class) (hx : (In x b)) =>\n",
-      "                 ((fst (ih x hx)) (Exists Class (fn (y : Class) => (And (In y M) (In (DOPair x y) (Restrict (RecOn G) b)))))\n",
+      "                 ((fst (ih x hx)) (has_value_in (Restrict (RecOn G) b) x M)\n",
       "                   (fn (y : Class) (hy : (And (In y M) (In (DOPair x y) (RecOn G)))) =>\n",
       "                     (ex_intro Class (fn (y : Class) => (And (In y M) (In (DOPair x y) (Restrict (RecOn G) b)))) y\n",
       "                       ((fst hy), (thm_pair_in_restriction (RecOn G) b x y hx (snd hy)))))))))))); \n",
@@ -16422,7 +16596,7 @@ struct
       "                             (ex_intro Class (fn (y : Class) => (And (In y V) (Id Class p (DOPair b y)))) (G f)\n",
       "                               ((thm_every_set_in_v (G f) (fst (snd (snd (snd (snd d)))))), (snd (snd (snd (snd (snd d)))))))))))))),\n",
       "               (fn (x : Class) (hx : (In x ON)) =>\n",
-      "                 ((fst (thm_recursion_at_ordinal G M sb x hx)) (Exists Class (fn (y : Class) => (And (In y V) (In (DOPair x y) (RecOn G)))))\n",
+      "                 ((fst (thm_recursion_at_ordinal G M sb x hx)) (has_value_in (RecOn G) x V)\n",
       "                   (fn (y : Class) (hy : (And (In y M) (In (DOPair x y) (RecOn G)))) =>\n",
       "                     (ex_intro Class (fn (y : Class) => (And (In y V) (In (DOPair x y) (RecOn G)))) y\n",
       "                       ((thm_every_set_in_v y (thm_member_is_set y M (fst hy))), (snd hy)))))))))));\n",
@@ -16457,9 +16631,9 @@ struct
       "             (fst hy)))));\n",
       "\n",
       "term theorem thm_equal_values_equal_restrictions :\n",
-      "  (Pi (F H a : Class) (_ : (ClassMap F ON V)) (_ : (ClassMap H ON V)) (_ : (In a ON)) (_ : (Pi (b : Class) (_ : (In b a)) -> (Id Class (ValOf F b) (ValOf H b)))) ->\n",
+      "  (Pi (F H a : Class) (_ : (ClassMap F ON V)) (_ : (ClassMap H ON V)) (_ : (In a ON)) (_ : (same_values a F H)) ->\n",
       "    (Subclass (Restrict F a) (Restrict H a)))\n",
-      "  := (fn (F H a : Class) (mf : (ClassMap F ON V)) (mh : (ClassMap H ON V)) (ha : (In a ON)) (e : (Pi (b : Class) (_ : (In b a)) -> (Id Class (ValOf F b) (ValOf H b)))) =>\n",
+      "  := (fn (F H a : Class) (mf : (ClassMap F ON V)) (mh : (ClassMap H ON V)) (ha : (In a ON)) (e : (same_values a F H)) =>\n",
       "       (typed (Subclass (Restrict F a) (Restrict H a))\n",
       "         (fn (p : Class) (hp : (In p (Restrict F a))) =>\n",
       "           (thm_restriction_pairs_only F a (thm_class_map_pairs_only F ON V mf) p hp (In p (Restrict H a))\n",
@@ -16480,7 +16654,7 @@ struct
       "    (Id Class (ValOf F a) (ValOf H a)))\n",
       "  := (fn (G : (Pi (_ : Class) -> Class)) (F H : Class) (hf : (And (ClassMap F ON V) (recursion_equation G F))) (hh : (And (ClassMap H ON V) (recursion_equation G H))) =>\n",
       "       (thm_transfinite_induction (fn (a : Class) => (Id Class (ValOf F a) (ValOf H a)))\n",
-      "         (fn (a : Class) (ha : (In a ON)) (ih : (Pi (b : Class) (_ : (In b a)) -> (Id Class (ValOf F b) (ValOf H b)))) =>\n",
+      "         (fn (a : Class) (ha : (In a ON)) (ih : (same_values a F H)) =>\n",
       "           (eq_trans (ValOf F a) (G (Restrict F a)) (ValOf H a) ((snd hf) a ha)\n",
       "             (transport Class (fn (w : Class) => (Id Class (G w) (ValOf H a))) (Restrict H a) (Restrict F a)\n",
       "               (thm_subset_antisym (Restrict H a) (Restrict F a)\n",
@@ -16533,23 +16707,26 @@ struct
       "         (fn (y : Class) (hy : (And (In y x) (R y z))) =>\n",
       "           (thm_chosen_set_satisfies (fn (y : Class) => (And (In y x) (R y z))) y (thm_member_is_set y x (fst hy)) hy))));\n",
       "\n",
+      "# y is the chosen member of x with R y z, for z in A.\n",
+      "abbrevFm chosen_for (A x : Class) (R : (Pi (y z : Class) -> Prop)) (z y : Class) := (And (In z A) (Id Class y (choice (fiber x R z))));\n",
+      "\n",
       "term theorem thm_covered_class_card_less_eq :\n",
       "  (Pi (A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (_ : (covers A x R)) (_ : (single_valued R)) ->\n",
       "    (CardLessEq A x))\n",
       "  := (fn (A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (c : (covers A x R)) (f : (single_valued R)) =>\n",
       "       (thm_card_less_eq_by_relation A x\n",
-      "         (fn (z y : Class) => (And (In z A) (Id Class y (choice (fiber x R z)))))\n",
+      "         (fn (z y : Class) => (chosen_for A x R z y))\n",
       "         (fn (z : Class) (hz : (In z A)) =>\n",
-      "           (ex_intro Class (fn (y : Class) => (And (In y x) (And (In z A) (Id Class y (choice (fiber x R z))))))\n",
+      "           (ex_intro Class (fn (y : Class) => (And (In y x) (chosen_for A x R z y)))\n",
       "             (choice (fiber x R z))\n",
       "             ((fst (thm_choice_in_fiber A x R c z hz)), (hz, (refl (choice (fiber x R z)))))))\n",
       "         (fn (z : Class) =>\n",
-      "           (typed (AtMostOne (fn (y : Class) => (And (In z A) (Id Class y (choice (fiber x R z))))))\n",
-      "             (fn (y u : Class) (p : (And (In z A) (Id Class y (choice (fiber x R z))))) (q : (And (In z A) (Id Class u (choice (fiber x R z))))) =>\n",
+      "           (typed (AtMostOne (fn (y : Class) => (chosen_for A x R z y)))\n",
+      "             (fn (y u : Class) (p : (chosen_for A x R z y)) (q : (chosen_for A x R z u)) =>\n",
       "               (eq_trans y (choice (fiber x R z)) u (snd p) (eq_sym u (choice (fiber x R z)) (snd q))))))\n",
       "         (fn (y : Class) =>\n",
-      "           (typed (AtMostOne (fn (z : Class) => (And (In z A) (Id Class y (choice (fiber x R z))))))\n",
-      "             (fn (z u : Class) (p : (And (In z A) (Id Class y (choice (fiber x R z))))) (q : (And (In u A) (Id Class y (choice (fiber x R u))))) =>\n",
+      "           (typed (AtMostOne (fn (z : Class) => (chosen_for A x R z y)))\n",
+      "             (fn (z u : Class) (p : (chosen_for A x R z y)) (q : (chosen_for A x R u y)) =>\n",
       "               ((typed (Pi (v w : Class) (_ : (R y v)) (_ : (R y w)) -> (Id Class v w)) (f y)) z u\n",
       "                 (transport Class (fn (w : Class) => (R w z)) (choice (fiber x R z)) y (eq_sym y (choice (fiber x R z)) (snd p))\n",
       "                   (snd (thm_choice_in_fiber A x R c z (fst p))))\n",
@@ -16565,17 +16742,9 @@ struct
       "term theorem thm_universe_small_subclass_is_member :\n",
       "  (Pi (U A x : Class) (_ : (isClassPreuniverse U)) (_ : (Subclass A U)) (_ : (In x U)) (_ : (CardLessEq A x)) -> (In A U))\n",
       "  := (fn (U A x : Class) (pre : (isClassPreuniverse U)) (s : (Subclass A U)) (hx : (In x U)) (le : (CardLessEq A x)) =>\n",
-      "       (pst_dneg_elim (In A U)\n",
-      "         (fn (n : (Not (In A U))) =>\n",
-      "           ((fst\n",
-      "              ((typed\n",
-      "                 (Pi (B : Class) (_ : (Subclass B U)) ->\n",
-      "                   (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U))) (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))))\n",
-      "                 (thm_preuniverse_tight U pre)) A s))\n",
-      "             n\n",
-      "             (typed (CardLess A U)\n",
-      "               (fn (h : (CardLessEq U A)) =>\n",
-      "                 (thm_universe_not_card_less_eq_member U x pre hx (thm_card_less_eq_transitive U A x h le))))))));\n",
+      "       (thm_universe_smaller_subclass_is_member U A pre s\n",
+      "         (fn (h : (CardLessEq U A)) =>\n",
+      "           (thm_universe_not_card_less_eq_member U x pre hx (thm_card_less_eq_transitive U A x h le)))));\n",
       "\n",
       "term theorem thm_universe_covered_subclass_is_member :\n",
       "  (Pi (U A x : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (_ : (isClassPreuniverse U)) (_ : (Subclass A U)) (_ : (In x U)) (_ : (covers A x R)) (_ : (single_valued R)) ->\n",
@@ -16784,18 +16953,11 @@ struct
       "term theorem thm_universe_union_closed :\n",
       "  (Pi (U x : Class) (_ : (isClassPreuniverse U)) (_ : (In x U)) -> (In (Union x) U))\n",
       "  := (fn (U x : Class) (pre : (isClassPreuniverse U)) (hx : (In x U)) =>\n",
-      "       (pst_dneg_elim (In (Union x) U)\n",
-      "         (fn (n : (Not (In (Union x) U))) =>\n",
-      "           ((fst\n",
-      "              ((typed\n",
-      "                 (Pi (B : Class) (_ : (Subclass B U)) ->\n",
-      "                   (And (Pi (_ : (Not (In B U))) -> (Not (CardLess B U))) (Pi (_ : (Not (CardLess B U))) -> (Not (In B U)))))\n",
-      "                 (thm_preuniverse_tight U pre)) (Union x)\n",
-      "                (thm_big_union_least x U\n",
-      "                  (fn (y : Class) (hy : (In y x)) =>\n",
-      "                    (thm_trans_member_subset U y (thm_preuniverse_trans U pre) (thm_universe_member_member U x y pre hx hy))))))\n",
-      "             n\n",
-      "             (typed (CardLess (Union x) U) (thm_universe_union_not_larger U x pre hx))))));\n",
+      "       (thm_universe_smaller_subclass_is_member U (Union x) pre\n",
+      "         (thm_big_union_least x U\n",
+      "           (fn (y : Class) (hy : (In y x)) =>\n",
+      "             (thm_trans_member_subset U y (thm_preuniverse_trans U pre) (thm_universe_member_member U x y pre hx hy))))\n",
+      "         (thm_universe_union_not_larger U x pre hx)));\n",
       "\n",
       "subsection \"Pairs, functions and successors\";\n",
       "term theorem thm_universe_singleton_closed :\n",
@@ -16824,27 +16986,30 @@ struct
       "  := (fn (U a : Class) (pre : (isClassPreuniverse U)) (ha : (In a U)) =>\n",
       "       (thm_universe_subset_member U EmptySet a pre (thm_emptyset_subset_all a) ha));\n",
       "\n",
+      "# The members of A, tagged with n.\n",
+      "abbrevTerm tagged_members (A n : Class) : Class := (Kappa (fn (z : Class) => (dp_tagged A n z)));\n",
+      "\n",
       "term theorem thm_universe_mark_closed :\n",
       "  (Pi (U a n : Class) (_ : (isClassPreuniverse U)) (_ : (In a U)) (_ : (In n U)) -> (In (Mark a n) U))\n",
       "  := (fn (U a n : Class) (pre : (isClassPreuniverse U)) (ha : (In a U)) (hn : (In n U)) =>\n",
       "       ((fn (tagged : (Pi (x : Class) (_ : (In x a)) -> (In (TaggedElement x n) U))) =>\n",
       "          (typed (In (Mark a n) U)\n",
       "            (thm_universe_binary_union_closed U (Singleton (UPair EmptySet n))\n",
-      "              (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n)))))))\n",
+      "              (tagged_members a n)\n",
       "              pre\n",
       "              (thm_universe_singleton_closed U (UPair EmptySet n) pre\n",
       "                (thm_class_preuniverse_pair_closed U pre EmptySet n ((thm_universe_emptyset U a pre ha), hn)))\n",
       "              (thm_universe_covered_subclass_is_member U\n",
-      "                (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n)))))))\n",
+      "                (tagged_members a n)\n",
       "                a (fn (x z : Class) => (Id Class z (TaggedElement x n))) pre\n",
-      "                (typed (Subclass (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n))))))) U)\n",
-      "                  (fn (z : Class) (hz : (In z (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n))))))))) =>\n",
+      "                (typed (Subclass (tagged_members a n) U)\n",
+      "                  (fn (z : Class) (hz : (In z (tagged_members a n))) =>\n",
       "                    ((snd hz) (In z U)\n",
       "                      (fn (x : Class) (hx : (And (In x a) (Id Class z (TaggedElement x n)))) =>\n",
       "                        (transport Class (fn (q : Class) => (In q U)) (TaggedElement x n) z (eq_sym z (TaggedElement x n) (snd hx))\n",
       "                          (tagged x (fst hx)))))))\n",
       "                ha\n",
-      "                (fn (z : Class) (hz : (In z (Kappa (fn (z : Class) => (Exists Class (fn (x : Class) => (And (In x a) (Id Class z (TaggedElement x n))))))))) => (snd hz))\n",
+      "                (fn (z : Class) (hz : (In z (tagged_members a n))) => (snd hz))\n",
       "                (fn (x : Class) =>\n",
       "                  (thm_equal_to_one_class (TaggedElement x n)))))))\n",
       "         (fn (x : Class) (hx : (In x a)) =>\n",
@@ -16902,12 +17067,14 @@ struct
       "                           (thm_func_unique f (thm_class_map_func f b U m) x z y ((snd hz), (snd hy)))\n",
       "                           (eq_sym q (DOPair x z) (fst hz)))))))))))));\n",
       "\n",
+      "abbrevFm universe_with (a b U : Class) := (And (isUniverse U) (And (In a U) (In b U)));\n",
+      "\n",
       "term theorem thm_sets_in_common_universe :\n",
       "  (Pi (a b : Class) (_ : (isSet a)) (_ : (isSet b)) -> (Exists Class (fn (U : Class) => (And (isUniverse U) (And (In a U) (In b U))))))\n",
       "  := (fn (a b : Class) (ha : (isSet a)) (hb : (isSet b)) =>\n",
-      "       (axm_tarski_universes (UPair a b) (axm_pair_set a b (ha, hb)) (Exists Class (fn (U : Class) => (And (isUniverse U) (And (In a U) (In b U)))))\n",
+      "       (axm_tarski_universes (UPair a b) (axm_pair_set a b (ha, hb)) (Exists Class (fn (U : Class) => (universe_with a b U)))\n",
       "         (fn (U : Class) (hU : (And (isUniverse U) (In (UPair a b) U))) =>\n",
-      "           (ex_intro Class (fn (U : Class) => (And (isUniverse U) (And (In a U) (In b U)))) U\n",
+      "           (ex_intro Class (fn (U : Class) => (universe_with a b U)) U\n",
       "             ((fst hU),\n",
       "               ((thm_universe_member_member U (UPair a b) a (thm_universe_preuniverse U (fst hU)) (snd hU) (thm_upair_left_in a b ha)),\n",
       "                 (thm_universe_member_member U (UPair a b) b (thm_universe_preuniverse U (fst hU)) (snd hU) (thm_upair_right_in a b hb))))))));\n",
@@ -16928,7 +17095,7 @@ struct
       "                             (ex_intro Class (fn (y : Class) => (And (In y C) (Id Class p (DOPair x y)))) y\n",
       "                               ((thm_subset_member B C s y (fst hy)), (snd hy)))))))))),\n",
       "               (fn (x : Class) (hx : (In x A)) =>\n",
-      "                 (thm_class_map_total f A B m x hx (Exists Class (fn (y : Class) => (And (In y C) (In (DOPair x y) f))))\n",
+      "                 (thm_class_map_total f A B m x hx (has_value_in f x C)\n",
       "                   (fn (y : Class) (hy : (And (In y B) (In (DOPair x y) f))) =>\n",
       "                     (ex_intro Class (fn (y : Class) => (And (In y C) (In (DOPair x y) f))) y\n",
       "                       ((thm_subset_member B C s y (fst hy)), (snd hy)))))))))));\n",
@@ -16937,7 +17104,7 @@ struct
       "  (Pi (f a B : Class) (_ : (isSet a)) (_ : (isSet B)) (_ : (ClassMap f a B)) -> (isSet f))\n",
       "  := (fn (f a B : Class) (ha : (isSet a)) (hB : (isSet B)) (m : (ClassMap f a B)) =>\n",
       "       (thm_sets_in_common_universe a B ha hB (isSet f)\n",
-      "         (fn (U : Class) (hU : (And (isUniverse U) (And (In a U) (In B U)))) =>\n",
+      "         (fn (U : Class) (hU : (universe_with a B U)) =>\n",
       "           (thm_member_is_set f U\n",
       "             (thm_universe_map_is_member U a f (thm_universe_preuniverse U (fst hU)) (fst (snd hU))\n",
       "               (thm_class_map_weaken f a B U m\n",
@@ -16966,6 +17133,7 @@ end;
       axiom NAME : TERM;   (a constant, and the theorem of the same name that it proves)
       term theorem NAME : TERM := TERM;
       term theorem NAME : TERM by TACTIC DEPTH;
+      discouraged NAME : REASON use A B allowed C D;   (a label, shared/libs/discouraged_usage.ML)
   TERM is the concrete syntax of DependentSyntax.Term read by TheoryReader, with its abbreviations
   and the ascription (typed T e), which is let val asT : T = e in asT end.
   Comments: # to the end of the line, and (* ... *). Invariants: pedestal_term_reader.ML.dev.md.
@@ -17017,6 +17185,7 @@ struct
     | Definition of { name: string, definition: DependentEval.Definition, file: string }
     | Constant of string * Term
     | Theorem of { name: string, statement: Term, proof: Term, file: string }
+    | Discouraged of string * DiscouragedUsage.Advice
 
   datatype ProofSource = ProofTokens of TheoryReader.Token vector | ByTactic of string * int
 
@@ -17058,6 +17227,11 @@ struct
         | inString (c :: cs) cur acc = inString cs (c :: cur) acc
     in go (String.explode (stripComments file text)) [] [] end
 
+  (* [WHY] A name like \Gamma_1 is for variables only (decision systems/display-names): a declared symbol or theorem gets
+     its look from its page. *)
+  fun declaredName (file : string) (n : string) : string =
+    if DisplayName.may_occur n then fail file (n ^ ": such a name is for variables only") else n
+
   fun firstWord (s : string) : string * string =
     let
       val ss = Substring.dropl Char.isSpace (Substring.full s)
@@ -17079,8 +17253,8 @@ struct
       val (c, rest2) = firstWord rest
     in
       if n = "" then fail file "expected a name"
-      else if c = ":" then (n, rest2)
-      else if String.isPrefix ":" c then (n, String.extract (rest, 1, NONE))
+      else if c = ":" then (declaredName file n, rest2)
+      else if String.isPrefix ":" c then (declaredName file n, String.extract (rest, 1, NONE))
       else fail file ("expected ':' after " ^ n)
     end
 
@@ -17260,7 +17434,7 @@ struct
         handle TheoryReader.TheoryReadError m => fail file ("abbreviation: " ^ m)
       val n = Vector.length toks
       val name = case (if n > 0 then SOME (Vector.sub (toks, 0)) else NONE) of
-                     SOME (TheoryReader.Word w) => w
+                     SOME (TheoryReader.Word w) => declaredName file w
                    | _ => fail file "an abbreviation begins with its name"
       fun assignAt i = if i >= n then fail file (name ^ ": expected ':='")
                        else if Vector.sub (toks, i) = TheoryReader.Assign then i else assignAt (i + 1)
@@ -17416,6 +17590,15 @@ struct
                      handle DependentTypeChecker.TypeError m => fail p (n ^ ": " ^ m);
           (n, ty)
         end
+      val labels = ref ([] : (string * DiscouragedUsage.Advice) list)
+      fun discouraged p rest =
+        let
+          val (n, text) = nameAndRest p rest
+          val l = (n, DiscouragedUsage.readAdvice text
+                      handle DiscouragedUsage.DiscouragedError m => fail p ("discouraged " ^ n ^ ": " ^ m))
+          val () = DiscouragedUsage.checkLabel (!labels) l
+                   handle DiscouragedUsage.DiscouragedError m => fail p ("discouraged " ^ m)
+        in labels := l :: !labels; [Discouraged l] end
       fun define p form text =
         let val (n, d) = readDefinition p (!abbrevs) form text
         in context := DependentTypeChecker.define (!context) d
@@ -17429,6 +17612,7 @@ struct
           | ("axiom", rest) =>
               let val (n, st) = declare p rest
               in [Constant (n, st), Theorem { name = n, statement = st, proof = Const n, file = p }] end
+          | ("discouraged", rest) => discouraged p rest
           | ("term", rest) =>
               (case firstWord rest of
                    ("theorem", rest2) =>
@@ -17457,13 +17641,14 @@ struct
                               | NONE => fail p ("unknown declaration '" ^ w ^ "'")))
     in walkFiles path decl end
 
-  (* The declarations as the files write them, abbreviations not expanded. An abbreviation's type and
+  (* The declarations as the files write them, abbreviations not expanded, without the labels. An abbreviation's type and
      body are read under fn (params) => ..., so that the parameters are variables. *)
   datatype SourceEntry =
       SourceAbbrev of { kind: Kind, name: string, params: string list, ty: Term option, term: Term }
     | SourceDefinition of { name: string, form: Form, params: string list, ty: Term option, term: Term }
     | SourceConstant of string * Term
     | SourceTheorem of { name: string, statement: Term, proof: Term option }
+    | SourceSection of int * string           (* as Section *)
 
   fun sourceEntries (path : string) : (string * SourceEntry) list =
     let
@@ -17472,7 +17657,9 @@ struct
         in [(p, SourceDefinition { name = n, form = form, params = params, ty = ty, term = t })] end
       fun decl p d =
         case firstWord d of
-            ("constant", rest) =>
+            ("section", q) => [(p, SourceSection (1, quoted p q))]
+          | ("subsection", q) => [(p, SourceSection (2, quoted p q))]
+          | ("constant", rest) =>
               let val (n, t) = nameAndRest p rest in [(p, SourceConstant (n, readTermTokens p n (tokens p n t)))] end
           | ("axiom", rest) =>
               let val (n, t) = nameAndRest p rest
@@ -17502,6 +17689,7 @@ struct
       (fn (p, SourceAbbrev { name, ty, term, ... }) => List.map (fn t => (p, name, t)) (getOpt (Option.map (fn u => [u]) ty, []) @ [term])
         | (p, SourceDefinition { name, ty, term, ... }) => List.map (fn t => (p, name, t)) (getOpt (Option.map (fn u => [u]) ty, []) @ [term])
         | (p, SourceConstant (n, t)) => [(p, n, t)]
+        | (_, SourceSection _) => []
         | (p, SourceTheorem { name, statement, proof }) =>
             List.map (fn t => (p, name, t)) (statement :: getOpt (Option.map (fn u => [u]) proof, [])))
       (sourceEntries path))
@@ -17510,7 +17698,7 @@ struct
      declarations of path and of the files it uses, with only the theorems that keep accepts, the
      abbreviations and definitions that they use (directly or through others) and the headings that still
      have something under them. An abbreviation comes before its uses, so one pass from the end finds
-     them. Comments are left out. Whether the theorems belong to the theory is not decided here: the
+     them. Comments are left out, and so are the labels "discouraged", whose names may be missing here. Whether the theorems belong to the theory is not decided here: the
      generator that calls this checks it. *)
   fun subsetSource (theory : string) (path : string) (keep : string -> bool) : string =
     let
@@ -17624,7 +17812,8 @@ struct
         | (Definition { definition, ... }, ctx) => DependentTypeChecker.define ctx definition
         | (Constant (n, ty), ctx) => ctx @ [(n, ty)]
         | (Theorem { name, statement, ... }, ctx) => ctx @ [(name, statement)]
-        | (Section _, ctx) => ctx) start entries)
+        | (Section _, ctx) => ctx
+        | (Discouraged _, ctx) => ctx) start entries)
 
   (* Each theorem checked in the context start, the constants and the theorems before it.
      Returns the theorems, or raises TermLayerError naming the first that fails. *)
@@ -17633,6 +17822,7 @@ struct
     let
       fun go _ [] acc = List.rev acc
         | go ctx (Section _ :: rest) acc = go ctx rest acc
+        | go ctx (Discouraged _ :: rest) acc = go ctx rest acc
         | go ctx (Abbrev a :: rest) acc = (checkAbbreviation ctx a; go ctx rest acc)
         | go ctx (Definition { definition, file, ... } :: rest) acc =
             go (DependentTypeChecker.define ctx definition
@@ -18013,6 +18203,24 @@ struct
         error = msg
       }
 
+  (* the definitions that the check of a record unfolds *)
+  fun definitionsUnfolded (th: TheoremRecord) : string list =
+    (DependentEval.definitionsUsed := [];
+     ignore (verifyTheorem th);
+     !DependentEval.definitionsUsed)
+
+  (* The labels "usage discouraged" of the library (decision systems/discouraged-usage) *)
+  val discouraged : (string * DiscouragedUsage.Advice) list =
+    List.mapPartial (fn PedestalTermReader.Discouraged l => SOME l | _ => NONE) libraryEntries
+
+  (* What a record uses itself, not through another record: the constants and records that its proof names, and the
+     definitions that its check unfolds.
+     [WHY] A proof about pairs names DOPair, but it depends on the construction of the pair only where DOPair is unfolded. *)
+  fun citations (th: TheoremRecord) : string list =
+    let val defined = List.map DependentEval.definitionName (DependentEval.definitionTable ())
+    in List.filter (fn c => c <> #name th andalso not (nameIn defined c)) (DependentEval.constsOf (#proofProgram th))
+       @ definitionsUnfolded th end
+
   (* Verify every MKTD3-theory theorem record against its declared type *)
   fun verifyAll () : VerificationResult list =
     List.map verifyTheorem allTheorems
@@ -18342,9 +18550,8 @@ end;
   Theorem 10: Zero is Not Successor: succ n = 0 -> False
   Theorem 11: Well-Founded Induction Principle on Omega (Peano Axiom 5)
 
-  Checked as typed proof programs via DependentTypeChecker under the explicit
-  helper assumptions in verificationContext. This is not a proof of the general
-  recursion theorem in ZF.
+  Checked as typed proof programs by DependentTypeChecker, without assumptions: the context
+  declares only the proposition False.
 **)
 
 structure PeanoInductiveRecursion =
@@ -18354,7 +18561,6 @@ struct
   open DependentEval
   open DependentTypeChecker
 
-  
   val tyNat  = TNat
   val tyProp = TProp
 
@@ -18382,6 +18588,13 @@ struct
       Lam ("_", tyNat, Lam ("prev", tyNat, Add (Var "prev") b)),
       a
     )
+
+  (* Congruence, symmetry and transitivity of the equality of numbers: transport of a proof along an equation.
+     f must not contain the variable z free, nor x the variable w. *)
+  fun NatFn x body = Lam (x, tyNat, body)
+  fun natCong f x y e = Transport (tyNat, NatFn "z" (NatEq (f x) (f (Var "z"))), x, y, e, Refl (f x))
+  fun natSym x y e = Transport (tyNat, NatFn "z" (NatEq (Var "z") x), x, y, e, Refl x)
+  fun natTrans x y z e1 e2 = Transport (tyNat, NatFn "w" (NatEq x (Var "w")), y, z, e2, e1)
 
   (* -------------------------------------------------------------------------
      Theorem 1: Base Step of Addition: (0 + m) = m
@@ -18426,7 +18639,7 @@ struct
         (* Step case: ih : k + 0 = k  |-  succ k + 0 = succ k *)
         Lam ("k", tyNat,
           Lam ("ih", NatEq (Add (Var "k") (NatLit 0)) (Var "k"),
-            App (App (Const "pst_nat_congruence_succ", Var "k"), Var "ih"))),
+            natCong Succ (Add (Var "k") (NatLit 0)) (Var "k") (Var "ih"))),
         Var "n"
       ))
 
@@ -18450,7 +18663,7 @@ struct
           Refl (Succ (Var "m")),
           Lam ("k", tyNat,
             Lam ("ih", NatEq (Add (Var "k") (Succ (Var "m"))) (Succ (Add (Var "k") (Var "m"))),
-              App (App (App (Const "pst_nat_congruence_succ_right", Var "m"), Var "k"), Var "ih"))),
+              natCong Succ (Add (Var "k") (Succ (Var "m"))) (Succ (Add (Var "k") (Var "m"))) (Var "ih"))),
           Var "n"
         )))
 
@@ -18461,15 +18674,26 @@ struct
   val add_comm_prop =
     NatPi "n" (NatPi "m" (NatEq (Add (Var "n") (Var "m")) (Add (Var "m") (Var "n"))))
 
+  (* the step: succ k + m = succ (k + m) = succ (m + k) = m + succ k *)
+  val add_comm_step =
+    let
+      val km = Add (Var "k") (Var "m")
+      val mk = Add (Var "m") (Var "k")
+      val m_succ_k = Add (Var "m") (Succ (Var "k"))
+    in
+      natTrans (Succ km) (Succ mk) m_succ_k (natCong Succ km mk (Var "ih"))
+        (natSym m_succ_k (Succ mk) (App (App (add_succ_right_proof, Var "m"), Var "k")))
+    end
+
   val add_comm_proof =
     Lam ("n", tyNat,
       Lam ("m", tyNat,
         NatRec (
           Lam ("k", tyNat, NatEq (Add (Var "k") (Var "m")) (Add (Var "m") (Var "k"))),
-          App (Const "pst_nat_add_zero_comm", Var "m"),
+          natSym (Add (Var "m") (NatLit 0)) (Var "m") (App (add_zero_right_proof, Var "m")),
           Lam ("k", tyNat,
             Lam ("ih", NatEq (Add (Var "k") (Var "m")) (Add (Var "m") (Var "k")),
-              App (App (App (Const "pst_nat_add_succ_comm", Var "k"), Var "m"), Var "ih"))),
+              add_comm_step)),
           Var "n"
         )))
 
@@ -18514,12 +18738,13 @@ struct
         Refl (NatLit 0),
         Lam ("k", tyNat,
           Lam ("ih", NatEq (Mul (Var "k") (NatLit 0)) (NatLit 0),
-            App (App (Const "pst_nat_mul_zero_step", Var "k"), Var "ih"))),
+            natCong (fn t => Add t (NatLit 0)) (Mul (Var "k") (NatLit 0)) (NatLit 0) (Var "ih"))),
         Var "n"
       ))
 
   (* -------------------------------------------------------------------------
      Theorem 9: Successor Injectivity: succ n = succ m -> n = m
+     Proof: Congruence for the predecessor.
      ------------------------------------------------------------------------- *)
   val succ_inj_prop =
     NatPi "n" (NatPi "m" (
@@ -18527,14 +18752,17 @@ struct
                  (NatEq (Var "n") (Var "m"))
     ))
 
+  fun Pred t = NatRec (NatFn "_" tyNat, NatLit 0, NatFn "k" (NatFn "prev" (Var "k")), t)
+
   val succ_inj_proof =
     Lam ("n", tyNat,
       Lam ("m", tyNat,
         Lam ("h", NatEq (Succ (Var "n")) (Succ (Var "m")),
-          App (App (App (Const "pst_peano_succ_inj", Var "n"), Var "m"), Var "h"))))
+          natCong Pred (Succ (Var "n")) (Succ (Var "m")) (Var "h"))))
 
   (* -------------------------------------------------------------------------
      Theorem 10: Zero is Not Successor: forall n. succ n = 0 -> False
+     Proof: Transport along the family that is False at 0 and 0 = 0 at every successor.
      ------------------------------------------------------------------------- *)
   val zero_not_succ_prop =
     NatPi "n" (
@@ -18545,7 +18773,9 @@ struct
   val zero_not_succ_proof =
     Lam ("n", tyNat,
       Lam ("h", NatEq (Succ (Var "n")) (NatLit 0),
-        App (App (Const "pst_peano_zero_not_succ", Var "n"), Var "h")))
+        Transport (tyNat,
+          NatFn "z" (NatRec (NatFn "_" tyProp, Const "False", NatFn "k" (Lam ("prev", tyProp, NatEq (NatLit 0) (NatLit 0))), Var "z")),
+          Succ (Var "n"), NatLit 0, Var "h", Refl (NatLit 0))))
 
   (* -------------------------------------------------------------------------
      Theorem 11: Well-Founded Mathematical Induction Principle (Peano Axiom 5)
@@ -18573,22 +18803,7 @@ struct
               NatRec (Var "P", Var "base", Var "step", Var "n")))))
     end
 
-  (* [WHY] Every parameter of an assumed lemma must be explicitly quantified.
-     A free m in the signature used to be captured by the proof lambda. *)
-  val verificationContext = [
-        ("pst_nat_congruence_succ", NatPi "k" (PropPi "ih" (NatEq (Add (Var "k") (NatLit 0)) (Var "k"))
-                                                          (NatEq (Succ (Add (Var "k") (NatLit 0))) (Succ (Var "k"))))),
-        ("pst_nat_congruence_succ_right", NatPi "m" (NatPi "k" (PropPi "ih" (NatEq (Add (Var "k") (Succ (Var "m"))) (Succ (Add (Var "k") (Var "m"))))
-                                                                (NatEq (Succ (Add (Var "k") (Succ (Var "m")))) (Succ (Succ (Add (Var "k") (Var "m")))))))),
-        ("pst_nat_add_zero_comm", NatPi "m" (NatEq (Add (NatLit 0) (Var "m")) (Add (Var "m") (NatLit 0)))),
-        ("pst_nat_add_succ_comm", NatPi "k" (NatPi "m" (PropPi "ih" (NatEq (Add (Var "k") (Var "m")) (Add (Var "m") (Var "k")))
-                                                                   (NatEq (Add (Succ (Var "k")) (Var "m")) (Add (Var "m") (Succ (Var "k"))))))),
-        ("pst_nat_mul_zero_step", NatPi "k" (PropPi "ih" (NatEq (Mul (Var "k") (NatLit 0)) (NatLit 0))
-                                                        (NatEq (Mul (Succ (Var "k")) (NatLit 0)) (NatLit 0)))),
-        ("pst_peano_succ_inj", NatPi "n" (NatPi "m" (PropPi "h" (NatEq (Succ (Var "n")) (Succ (Var "m"))) (NatEq (Var "n") (Var "m"))))),
-        ("pst_peano_zero_not_succ", NatPi "n" (PropPi "h" (NatEq (Succ (Var "n")) (NatLit 0)) (Const "False"))),
-        ("False", tyProp)
-      ]
+  val verificationContext = [("False", tyProp)]
 
   val theorems = [
     ("add_zero", add_zero_prop, add_zero_proof),
@@ -18606,12 +18821,9 @@ struct
 
   fun runVerification () =
     let
-      val _ = case illFormedContextEntries (List.rev verificationContext) of
-          [] => ()
-        | (name, reason) :: _ => raise TypeError ("Peano signature " ^ name ^ ": " ^ reason)
       val _ = List.app (fn (_, statement, proof) => check verificationContext proof statement) theorems
     in
-      print "[PASS] All 11 Dedekind-Peano Arithmetic & Inductive Recursion Theorems Verified in Pedestal!\n"
+      print "[PASS] The MKTD3 pedestal checked 11 theorems of arithmetic, without assumptions.\n"
     end
 
 end;
@@ -19581,7 +19793,7 @@ struct
     | TProd of Type * Type                   (* A * B (Conjunction) *)
     | TOr of Type * Type                    (* A + B (Disjunction) *)
     | TBottom                                (* False / Contradiction *)
-    | TTop                                   (* True / Unit *)
+    | TTop                                   (* True *)       
     | TNeg of Type                           (* ~A (Negation) *)
     | TIff of Type * Type                    (* A <-> B (Biconditional) *)
     | TPi of string * Sort * Type            (* forall (x: Sort). P(x) *)
@@ -19637,13 +19849,6 @@ struct
   (* ========================================================================= *)
   (* Pretty-Printing                                                           *)
   (* ========================================================================= *)
-
-  fun theoryLevelToString lvl =
-    case lvl of
-      NBG_Predicative => "NBG_Predicative"
-    | MK_Impredicative => "MK_Impredicative"
-    | MK_TarskiUniverses => "MK_TarskiUniverses"
-    | StageIII_MetaQuotation => "StageIII_MetaQuotation"
 
   fun sortToString s =
     case s of
@@ -19718,7 +19923,7 @@ struct
   (*   2.1 LaTeX     : \mathbf{1} / \top, \mathbf{0} / \bot, \rightarrow,      *)
   (*                   \leftrightarrow, \times, +, \Pi, \Sigma                 *)
   (*   2.2 Unicode   : U+1D7D9, U+1D7D8, U+2192, U+2194, U+00D7, +, Pi, Sigma  *)
-  (*   2.3 ASCII-only: Unit, Void, ->, <->, *, +, Pi, Sigma                    *)
+  (*   2.3 ASCII-only: True, False, ->, <->, *, +, Pi, Sigma                   *)
   (* ========================================================================= *)
 
   datatype PrintStrategy = StratLatex | StratUnicode | StratAscii
@@ -19808,10 +20013,10 @@ struct
     | (StratAscii, TProp) => "Prop"
     | (StratLatex, TTop) => "\\mathbf{1}"
     | (StratUnicode, TTop) => g_math_double_struck_digit_one
-    | (StratAscii, TTop) => "Unit"
+    | (StratAscii, TTop) => "True"
     | (StratLatex, TBottom) => "\\mathbf{0}"
     | (StratUnicode, TBottom) => g_math_double_struck_digit_zero
-    | (StratAscii, TBottom) => "Void"
+    | (StratAscii, TBottom) => "False"
     | (StratLatex, TIn (x, y)) => "(" ^ termToStrategy st x ^ " \\in " ^ termToStrategy st y ^ ")"
     | (StratUnicode, TIn (x, y)) => "(" ^ termToStrategy st x ^ (" " ^ g_element_of ^ " ") ^ termToStrategy st y ^ ")"
     | (StratAscii, TIn (x, y)) => "(" ^ termToStrategy st x ^ " in " ^ termToStrategy st y ^ ")"
@@ -19849,7 +20054,7 @@ struct
     | (_, TOr (t1, t2)) => "(" ^ typeToStrategy st t1 ^ " + " ^ typeToStrategy st t2 ^ ")"
     | (StratLatex, TNeg a) => "(" ^ typeToStrategy st a ^ " \\rightarrow \\mathbf{0})"
     | (StratUnicode, TNeg a) => "(" ^ typeToStrategy st a ^ (" " ^ g_rightwards_arrow ^ " " ^ g_math_double_struck_digit_zero ^ ")")
-    | (StratAscii, TNeg a) => "(" ^ typeToStrategy st a ^ " -> Void)"
+    | (StratAscii, TNeg a) => "(" ^ typeToStrategy st a ^ " -> False)"
     | (StratLatex, TIff (a, b)) => "(" ^ typeToStrategy st a ^ " \\leftrightarrow " ^ typeToStrategy st b ^ ")"
     | (StratUnicode, TIff (a, b)) => "(" ^ typeToStrategy st a ^ (" " ^ g_left_right_arrow ^ " ") ^ typeToStrategy st b ^ ")"
     | (StratAscii, TIff (a, b)) => "(" ^ typeToStrategy st a ^ " <-> " ^ typeToStrategy st b ^ ")"
@@ -19987,9 +20192,6 @@ struct
     | TPi (x, _, body) => removeVar x (freeVarsType body)
     | TSigma (x, _, body) => removeVar x (freeVarsType body)
 
-  fun freeVarsContext (ctx: Context) : string list =
-    List.foldl (fn ((_, ty), acc) => unionVars (freeVarsType ty) acc) [] ctx
-
   fun freeExprVars (e: Expr) : string list =
     case e of
       EVar x => [x]
@@ -20030,187 +20232,12 @@ struct
       ctx
 
   (* ========================================================================= *)
-  (* Decidable Side-Condition Boolean Functions (NFV & FFI)                    *)
+  (* NBG Predicativity Checker (Stage I vs Stage II)                           *)
   (* ========================================================================= *)
 
-  (* check_nfv_term x t: true iff variable x has NO free occurrences in term t *)
-  fun check_nfv_term (x: string) (t: Term) : bool =
-    not (member x (freeVarsTerm t))
-
-  (* check_nfv x phi: true iff variable x has NO free occurrences in formula phi *)
-  fun check_nfv (x: string) (phi: Type) : bool =
-    not (member x (freeVarsType phi))
-
-  (* check_ffi_term t x target: true iff term t is free for x in term target *)
-  fun check_ffi_term (t: Term) (x: string) (target: Term) : bool =
-    let
-      val fvsT = freeVarsTerm t
-      fun okTerm bound tm =
-        case tm of
-          Const _ => true
-        | BVar _ => true
-        | FVar y =>
-            if x = y andalso not (member x bound) then
-              not (List.exists (fn fv => member fv bound) fvsT)
-            else true
-        | Fn (_, args) => List.all (okTerm bound) args
-        | CKappa (v, body) =>
-            if x = v then true else okType (v :: bound) body
-        | CEps (v, body) =>
-            if x = v then true else okType (v :: bound) body
-        | CIota (v, body) =>
-            if x = v then true else okType (v :: bound) body
-        | CEmpty => true
-        | CUniv => true
-        | CSingleton a => okTerm bound a
-        | CUPair (a, b) => okTerm bound a andalso okTerm bound b
-        | COPair (a, b) => okTerm bound a andalso okTerm bound b
-        | CDOPair (a, b) => okTerm bound a andalso okTerm bound b
-        | CPr1 p => okTerm bound p
-        | CPr2 p => okTerm bound p
-        | CBinUnion (a, b) => okTerm bound a andalso okTerm bound b
-        | CBinInter (a, b) => okTerm bound a andalso okTerm bound b
-        | CDiff (a, b) => okTerm bound a andalso okTerm bound b
-        | CUnion a => okTerm bound a
-        | CInter a => okTerm bound a
-        | CPower a => okTerm bound a
-        | CSucc a => okTerm bound a
-        | COmega => true
-        | COn => true
-      and okType bound ty =
-        case ty of
-          TProp => true
-        | TIn (a, b) => okTerm bound a andalso okTerm bound b
-        | TEq (a, b) => okTerm bound a andalso okTerm bound b
-        | TSet a => okTerm bound a
-        | TSub (a, b) => okTerm bound a andalso okTerm bound b
-        | TProper a => okTerm bound a
-        | TTrans a => okTerm bound a
-        | TOrd a => okTerm bound a
-        | TLimitOrd a => okTerm bound a
-        | TNonemptyLimitOrd a => okTerm bound a
-        | TClassPreuniverse a => okTerm bound a
-        | TFamily (_,f,g,d) => List.all (okTerm bound) (familyArgs f g d)
-        | TInd a => okTerm bound a
-        | THereditary a => okTerm bound a
-        | TPowerful a => okTerm bound a
-        | TPairful a => okTerm bound a
-        | TTight a => okTerm bound a
-        | TCardLess (a, b) => okTerm bound a andalso okTerm bound b
-        | TCardLessEq (a, b) => okTerm bound a andalso okTerm bound b
-        | TClassUniverse a => okTerm bound a
-        | TUniverse a => okTerm bound a
-        | TFunc (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
-        | TInjective (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
-        | TArrow (a, b) => okType bound a andalso okType bound b
-        | TProd (a, b) => okType bound a andalso okType bound b
-        | TOr (a, b) => okType bound a andalso okType bound b
-        | TBottom => true
-        | TTop => true
-        | TNeg a => okType bound a
-        | TIff (a, b) => okType bound a andalso okType bound b
-        | TPi (v, _, body) =>
-            if x = v then true else okType (v :: bound) body
-        | TSigma (v, _, body) =>
-            if x = v then true else okType (v :: bound) body
-    in
-      okTerm [] target
-    end
-
-  (* check_ffi t x phi: true iff term t is free for x in formula phi (no free var of t captured) *)
-  fun check_ffi (t: Term) (x: string) (phi: Type) : bool =
-    let
-      val fvsT = freeVarsTerm t
-      fun okTerm bound tm =
-        case tm of
-          Const _ => true
-        | BVar _ => true
-        | FVar y =>
-            if x = y andalso not (member x bound) then
-              not (List.exists (fn fv => member fv bound) fvsT)
-            else true
-        | Fn (_, args) => List.all (okTerm bound) args
-        | CKappa (v, body) =>
-            if x = v then true else okType (v :: bound) body
-        | CEps (v, body) =>
-            if x = v then true else okType (v :: bound) body
-        | CIota (v, body) =>
-            if x = v then true else okType (v :: bound) body
-        | CEmpty => true
-        | CUniv => true
-        | CSingleton a => okTerm bound a
-        | CUPair (a, b) => okTerm bound a andalso okTerm bound b
-        | COPair (a, b) => okTerm bound a andalso okTerm bound b
-        | CDOPair (a, b) => okTerm bound a andalso okTerm bound b
-        | CPr1 p => okTerm bound p
-        | CPr2 p => okTerm bound p
-        | CBinUnion (a, b) => okTerm bound a andalso okTerm bound b
-        | CBinInter (a, b) => okTerm bound a andalso okTerm bound b
-        | CDiff (a, b) => okTerm bound a andalso okTerm bound b
-        | CUnion a => okTerm bound a
-        | CInter a => okTerm bound a
-        | CPower a => okTerm bound a
-        | CSucc a => okTerm bound a
-        | COmega => true
-        | COn => true
-      and okType bound ty =
-        case ty of
-          TProp => true
-        | TIn (a, b) => okTerm bound a andalso okTerm bound b
-        | TEq (a, b) => okTerm bound a andalso okTerm bound b
-        | TSet a => okTerm bound a
-        | TSub (a, b) => okTerm bound a andalso okTerm bound b
-        | TProper a => okTerm bound a
-        | TTrans a => okTerm bound a
-        | TOrd a => okTerm bound a
-        | TLimitOrd a => okTerm bound a
-        | TNonemptyLimitOrd a => okTerm bound a
-        | TClassPreuniverse a => okTerm bound a
-        | TFamily (_,f,g,d) => List.all (okTerm bound) (familyArgs f g d)
-        | TInd a => okTerm bound a
-        | THereditary a => okTerm bound a
-        | TPowerful a => okTerm bound a
-        | TPairful a => okTerm bound a
-        | TTight a => okTerm bound a
-        | TCardLess (a, b) => okTerm bound a andalso okTerm bound b
-        | TCardLessEq (a, b) => okTerm bound a andalso okTerm bound b
-        | TClassUniverse a => okTerm bound a
-        | TUniverse a => okTerm bound a
-        | TFunc (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
-        | TInjective (f, a, b) => okTerm bound f andalso okTerm bound a andalso okTerm bound b
-        | TArrow (a, b) => okType bound a andalso okType bound b
-        | TProd (a, b) => okType bound a andalso okType bound b
-        | TOr (a, b) => okType bound a andalso okType bound b
-        | TBottom => true
-        | TTop => true
-        | TNeg a => okType bound a
-        | TIff (a, b) => okType bound a andalso okType bound b
-        | TPi (v, _, body) =>
-            if x = v then true else okType (v :: bound) body
-        | TSigma (v, _, body) =>
-            if x = v then true else okType (v :: bound) body
-    in
-      okType [] phi
-    end
-
-  datatype SideCondition =
-      SC_NotFreeInFormula of string * Type
-    | SC_NotFreeInTerm of string * Term
-    | SC_NotFreeInContext of string * Context
-    | SC_FreeForInFormula of Term * string * Type
-    | SC_FreeForInTerm of Term * string * Term
-    | SC_Predicative of Type
-
-  fun eval_side_condition (sc: SideCondition) : bool =
-    case sc of
-      SC_NotFreeInFormula (x, phi) => check_nfv x phi
-    | SC_NotFreeInTerm (x, t) => check_nfv_term x t
-    | SC_NotFreeInContext (x, ctx) => not (member x (freeVarsContext ctx))
-    | SC_FreeForInFormula (t, x, phi) => check_ffi t x phi
-    | SC_FreeForInTerm (t, x, target) => check_ffi_term t x target
-    | SC_Predicative phi => isPredicativeFormula phi
-
-  and isPredicativeTerm (t: Term) : bool =
+  (* In pure NBG (Stage I), a comprehension formula phi(x) is predicative iff  *)
+  (* all quantified variables inside phi(x) have type SetSort (no ClassSort).  *)
+  fun isPredicativeTerm (t: Term) : bool =
     case t of
       Const _ => true
     | BVar _ => true
@@ -20244,7 +20271,7 @@ struct
     | TEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
     | TSet a => isPredicativeTerm a
     | TSub (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | TProper _ => false
+    | TProper _ => false (* isProper(X) unfolds to ~isSet(X) which quantifies over ClassSort *)
     | TTrans a => isPredicativeTerm a
     | TOrd a => isPredicativeTerm a
     | TLimitOrd a => isPredicativeTerm a
@@ -20256,7 +20283,7 @@ struct
     | TPowerful _ => false
     | TPairful _ => false
     | TTight _ => false
-    | TCardLess _ => false
+    | TCardLess _ => false (* so do these two: some function g: X -> Y is injective *)
     | TCardLessEq _ => false
     | TClassUniverse _ => false
     | TUniverse _ => false
@@ -20654,76 +20681,6 @@ struct
   fun eqType (t1: Type, t2: Type) : bool =
     alphaEqType (t1, t2)
 
-  (* ========================================================================= *)
-  (* NBG Predicativity Checker (Stage I vs Stage II)                           *)
-  (* ========================================================================= *)
-
-  (* In pure NBG (Stage I), a comprehension formula phi(x) is predicative iff  *)
-  (* all quantified variables inside phi(x) have type SetSort (no ClassSort).  *)
-  fun isPredicativeTerm (t: Term) : bool =
-    case t of
-      Const _ => true
-    | BVar _ => true
-    | FVar _ => true
-    | Fn (_, args) => List.all isPredicativeTerm args
-    | CKappa (_, phi) => isPredicativeFormula phi
-    | CEps (_, phi) => isPredicativeFormula phi
-    | CIota (_, phi) => isPredicativeFormula phi
-    | CEmpty => true
-    | CUniv => true
-    | CSingleton a => isPredicativeTerm a
-    | CUPair (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | COPair (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | CDOPair (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | CPr1 p => isPredicativeTerm p
-    | CPr2 p => isPredicativeTerm p
-    | CBinUnion (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | CBinInter (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | CDiff (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | CUnion a => isPredicativeTerm a
-    | CInter a => isPredicativeTerm a
-    | CPower a => isPredicativeTerm a
-    | CSucc a => isPredicativeTerm a
-    | COmega => true
-    | COn => true
-
-  and isPredicativeFormula (ty: Type) : bool =
-    case ty of
-      TProp => true
-    | TIn (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | TEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | TSet a => isPredicativeTerm a
-    | TSub (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | TProper _ => false (* isProper(X) unfolds to ~isSet(X) which quantifies over ClassSort *)
-    | TTrans a => isPredicativeTerm a
-    | TOrd a => isPredicativeTerm a
-    | TLimitOrd a => isPredicativeTerm a
-    | TNonemptyLimitOrd a => isPredicativeTerm a
-    | TClassPreuniverse _ => false
-    | TFamily (_,f,g,d) => List.all isPredicativeTerm (familyArgs f g d)
-    | TInd a => isPredicativeTerm a
-    | THereditary _ => false
-    | TPowerful _ => false
-    | TPairful _ => false
-    | TTight _ => false
-    | TCardLess (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | TCardLessEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | TClassUniverse _ => false
-    | TUniverse _ => false
-    | TFunc (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
-    | TInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
-    | TArrow (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
-    | TProd (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
-    | TOr (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
-    | TBottom => true
-    | TTop => true
-    | TNeg a => isPredicativeFormula a
-    | TIff (a, b) => isPredicativeFormula a andalso isPredicativeFormula b
-    | TPi (_, SetSort, body) => isPredicativeFormula body
-    | TPi (_, ClassSort, _) => false
-    | TSigma (_, SetSort, body) => isPredicativeFormula body
-    | TSigma (_, ClassSort, _) => false
-
   (* Context lookup *)
   fun lookup (ctx: Context, x: string) : Type option =
     case List.find (fn (k, _) => k = x) ctx of
@@ -20846,11 +20803,7 @@ struct
 
   (* Dunaev tagged ordered pairs [A, B]_D = mark(A, 1) u mark(B, 2) are
      well-formed class expressions for arbitrary classes A, B : ClassSort.
-     Wait: [a, b]_D is guaranteed to be a set (isKnownSetTerm) when both
-     components a and b are known sets; use isWellFormedClassDOPair
-     when checking general class-level tagged pair well-formedness. *)
-  fun isWellFormedClassDOPair (_: Term, _: Term) : bool = true
-
+     [a, b]_D is known to be a set (isKnownSetTerm) when both components are known sets. *)
   fun isKnownSetTerm (sctx: SortContext) (ctx: Context) (t: Term) : bool =
     if ctxProvesSet ctx t then true
     else
@@ -22009,10 +21962,6 @@ struct
   fun introImpls (hyps: (string * Type) list) (body: Expr) : Expr =
     List.foldr (fn ((h, ty), acc) => ELam (h, ty, acc)) body hyps
 
-  (* Construct an instance of NBG comprehension schema z in {x | phi} <-> (isSet(z) /\ phi[x:=z]) *)
-  fun proveFromComprehension (x: string) (phi: Type) (z: Term) : Expr =
-    EAxCompr (x, phi, z)
-
   (* Membership in a class that is defined by its members (ProofExpressions.memberFormula): from a proof
      of z in K a proof of the defining formula, and back. A comprehension {x | phi} is no such
      class; its members are reached by EAxCompr. *)
@@ -22248,7 +22197,7 @@ end;
 
 (*** END MODULE: mktd3/surface/proof_expression_tactics.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_set_algebra.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_set_algebra.ML ***)
 (**
   Boolean algebra of classes: laws of intersection, union and inclusion as proof expressions.
   Membership in A n B and A u B unfolds to its defining formula (ProofExpressionTactics.elimMember).
@@ -22408,11 +22357,11 @@ struct
   end
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_set_algebra.ML ***)
+(*** END MODULE: mktd3/library/nbg_set_algebra.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_functions.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_functions.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_functions.ML
+  set_theory_prover/program/mktd3/library/nbg_functions.ML
   Single-Valued Functions, Injections & Endpoint Equality Combinators in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-627).
 **)
@@ -22903,11 +22852,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_functions.ML ***)
+(*** END MODULE: mktd3/library/nbg_functions.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_relational_algebra.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_relational_algebra.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_relational_algebra.ML
+  set_theory_prover/program/mktd3/library/nbg_relational_algebra.ML
   Morse-Kelley Class Relations Algebra & Dunaev Tagged Pair Operations.
   Architected & Implemented by Antigravity (Tickets TKT-027, TKT-028).
 
@@ -23510,11 +23459,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_relational_algebra.ML ***)
+(*** END MODULE: mktd3/library/nbg_relational_algebra.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_function_spaces.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_function_spaces.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_function_spaces.ML
+  set_theory_prover/program/mktd3/library/nbg_function_spaces.ML
   Morse-Kelley Class Function Spaces, Bijections & Inverse Compositions.
   Architected & Implemented by Antigravity (Tickets TKT-035, TKT-036).
 
@@ -24191,9 +24140,9 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_function_spaces.ML ***)
+(*** END MODULE: mktd3/library/nbg_function_spaces.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_power_theorems.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_power_theorems.ML ***)
 (**
   Members of a power class and of a singleton, as proof expressions.
   Membership in P(A) and {x} unfolds to its defining formula (ProofExpressionTactics.elimMember).
@@ -24243,11 +24192,11 @@ struct
   end
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_power_theorems.ML ***)
+(*** END MODULE: mktd3/library/nbg_power_theorems.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_quotients.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_quotients.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_quotients.ML
+  set_theory_prover/program/mktd3/library/nbg_quotients.ML
   Morse-Kelley Class Equivalence Relations, Quotients & Homomorphism Theorems.
   Architected & Implemented by Antigravity (Tickets TKT-038, TKT-039, TKT-040).
 
@@ -25197,11 +25146,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_quotients.ML ***)
+(*** END MODULE: mktd3/library/nbg_quotients.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_orders.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_orders.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_orders.ML
+  set_theory_prover/program/mktd3/library/nbg_orders.ML
   Morse-Kelley Class Orders, Bounds, Extremal Elements & Well-Foundations.
   Architected & Implemented by Antigravity (Tickets TKT-041, TKT-042, TKT-043).
 
@@ -26054,11 +26003,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_orders.ML ***)
+(*** END MODULE: mktd3/library/nbg_orders.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_regularity.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_regularity.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_regularity.ML
+  set_theory_prover/program/mktd3/library/nbg_regularity.ML
   No Self-Membership & Foundation/Regularity Axiom Applications in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-629).
 **)
@@ -26172,11 +26121,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_regularity.ML ***)
+(*** END MODULE: mktd3/library/nbg_regularity.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_choice_theorems.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_choice_theorems.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_choice_theorems.ML
+  set_theory_prover/program/mktd3/library/nbg_choice_theorems.ML
   Global Choice (Hilbert Epsilon) and Definite Description Theorems in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-636).
 **)
@@ -26212,11 +26161,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_choice_theorems.ML ***)
+(*** END MODULE: mktd3/library/nbg_choice_theorems.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_limitation_of_size.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_limitation_of_size.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_limitation_of_size.ML
+  set_theory_prover/program/mktd3/library/nbg_limitation_of_size.ML
   Von Neumann's Axiom of Limitation of Size & Russell Injection Theorems.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-637).
 **)
@@ -26263,11 +26212,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_limitation_of_size.ML ***)
+(*** END MODULE: mktd3/library/nbg_limitation_of_size.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_ordinal_properties.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_ordinal_properties.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_ordinal_properties.ML
+  set_theory_prover/program/mktd3/library/nbg_ordinal_properties.ML
   Empty Class Transitivity & Infinity Axiom Omega Properties in NBG.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-638).
 **)
@@ -26381,11 +26330,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_ordinal_properties.ML ***)
+(*** END MODULE: mktd3/library/nbg_ordinal_properties.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_quat_stage3.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_quat_stage3.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_quat_stage3.ML
+  set_theory_prover/program/mktd3/library/nbg_quat_stage3.ML
   Stage III of the Obelisk Architecture:
   2-Stage Stabilized Quotation (<<...>>) & Antiquotation ([[...]]) with Tarski Metalevel Stratification.
   Architected & Implemented by Gemini 4 Argon.
@@ -26848,11 +26797,11 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_quat_stage3.ML ***)
+(*** END MODULE: mktd3/library/nbg_quat_stage3.ML ***)
 
-(*** BEGIN MODULE: mktd3/nbg/nbg_quat_ext.ML ***)
+(*** BEGIN MODULE: mktd3/library/nbg_quat_ext.ML ***)
 (**
-  set_theory_prover/program/mktd3/nbg/nbg_quat_ext.ML
+  set_theory_prover/program/mktd3/library/nbg_quat_ext.ML
   Stage III Quotation & Antiquotation Meta-Schemas: Equality & Syllogism.
   Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-630).
 **)
@@ -26932,7 +26881,7 @@ struct
 
 end;
 
-(*** END MODULE: mktd3/nbg/nbg_quat_ext.ML ***)
+(*** END MODULE: mktd3/library/nbg_quat_ext.ML ***)
 
 (*** BEGIN MODULE: mktd3/surface/proof_expression_reader.ML ***)
 (**
@@ -27100,9 +27049,9 @@ struct
     | "U" => TokUnion
     | "Succ" => TokSucc
     | "Top" => TokTop
-    | "Unit" => TokTop
+    | "True" => TokTop
     | "Bot" => TokBot
-    | "Void" => TokBot
+    | "False" => TokBot
     | "Pi" => TokForall
     | "Sigma" => TokExists
     | "Holds" => TokHolds
@@ -29042,12 +28991,6 @@ struct
 
   val compileFile = compileSurfaceFile
 
-  (* [WHY] Export the same resolved proof terms that compilation checked;
-     reparsing raw declarations would lose formula aliases in annotations. *)
-  fun extractVerifiedTheoremTerms (path: string) : (string * Expr) list =
-    List.map (fn (th: CheckedTheorem) => (#name th, #proofTerm th))
-      (extractCheckedTheorems path)
-
 end;
 
 (*** END MODULE: mktd3/surface/proof_expression_reader.ML ***)
@@ -29055,10 +28998,9 @@ end;
 (*** BEGIN MODULE: bridge/variant_bridge.ML ***)
 (**
   set_theory_prover/program/bridge/variant_bridge.ML
-  Dual Semantics of typetheory.ML, Decoupled Brackets (Enc / Dec / Emb vs <|...|> / [|...|]),
-  and Bidirectional Translation Bridge between:
-    - MKTD1A: MKTD1A-system / MKTD1A-prover (MKTD1A-framework, MKTD1A-theory: Fm, Ctx, Theory, Stmt, Prf, ProofsOf, Theorems)
-    - MKTD3: MKTD3-system / MKTD3-prover (MKTD3-framework, MKTD3-theory: Formulas-as-Types / ProofExpressions Curry-Howard)
+  Proof programs of MKTD3 (bridgedProofPrograms) and a translator of their statements to the notation of MKTD1A and back.
+  The datatypes V1... are a copy of that notation: no file of MKTD1A is loaded, and nothing here is checked by MKTD1A.
+  The translation back must give the statement that the proof program proves.
 
   (by AGENTS.md principle 7: SML portable between Poly/ML and CakeML)
 **)
@@ -29110,36 +29052,18 @@ struct
     | NBG_ClassTheory => "\\tau_NBG"
 
   (* ========================================================================= *)
-  (* 2. MKTD1A AST: MKTD1A-THEORY WITH DECOUPLED QUOTATION & ENC/DEC/EMB     *)
+  (* 2. THE NOTATION OF MKTD1A AS DATATYPES                                   *)
   (* ========================================================================= *)
 
-  (* Types in MKTD1A (MKTD1A-framework collections/types from typetheory.ML) *)
+  (* The types of the variables of a translated statement *)
   datatype V1Type =
       V1TyClass               (* Class: MKTD1A-theory class expression *)
     | V1TySet                 (* Set: class X satisfying isSet(X) <-> exists Y. (X in Y) *)
-    | V1TyBool                (* Bool: object-level truth value inside quoted formulas *)
-    | V1TyFm                  (* Fm: syntactic formula object *)
-    | V1TyCtx                 (* Ctx: finite list of hypothesis formulas *)
-    | V1TyTheory              (* Theory: axiom/comprehension regime (\tau_MK or \tau_NBG) *)
-    | V1TyStmt                (* Stmt: (Theory * Ctx * Fm) statement tuple (Option B) *)
-    | V1TyPrf                 (* Prf: syntactic proof object *)
-    | V1TyProofsOf of string  (* ProofsOf(Enc(s)): subcollection of Prf proving s *)
-    | V1TyTheorems            (* Theorems: subcollection of Stmt having a valid proof *)
-    | V1TyPred                (* TyPredicate: Class -> Bool semantic predicate *)
 
   fun v1TypeToString (ty: V1Type) : string =
     case ty of
       V1TyClass => "Class"
     | V1TySet => "Set"
-    | V1TyBool => "Bool"
-    | V1TyFm => "Fm"
-    | V1TyCtx => "Ctx"
-    | V1TyTheory => "Theory"
-    | V1TyStmt => "Stmt"
-    | V1TyPrf => "Prf"
-    | V1TyProofsOf s => "ProofsOf(" ^ s ^ ")"
-    | V1TyTheorems => "Theorems"
-    | V1TyPred => "(Class -> Bool)"
 
   (* Explicit parameter declaration: (name : V1Type) *)
   type V1Param = string * V1Type
@@ -29152,13 +29076,10 @@ struct
       [] => ""
     | _ => "(" ^ String.concatWith ", " (List.map v1ParamToString params) ^ ")"
 
-  (* MKTD1A-theory Class Terms with Decoupled [|...|] vs Enc / Dec *)
+  (* MKTD1A-theory Class Terms *)
   datatype V1ClassTerm =
       V1CVar of string
     | V1CConst of string
-    | V1CAnti of string                       (* [|X|]: syntactic antiquotation inside <|...|> *)
-    | V1CEnc of V1SynObj                      (* Enc(s): encodes syntax object s as NBG Class *)
-    | V1CDec of V1ClassTerm * V1Type          (* Dec(c, T): decodes NBG Class c into type T *)
     | V1CEmpty                                (* \emptyset *)
     | V1CUniv                                 
     | V1COn                                   
@@ -29178,14 +29099,11 @@ struct
     | V1CKappa of string * V1Fm               (* { x | \phi(x) } *)
     | V1CEps of string * V1Fm                 (* \epsilon x. \phi(x) *)
     | V1CIota of string * V1Fm                (* \iota x. \phi(x) *)
-    | V1CProofsOfClass of V1ClassTerm         (* ProofsOf(Enc(s)) as a class of proof codes *)
-    | V1CTheoremsClass                        (* Theorems as a class of statement codes *)
 
   (* MKTD1A-theory Formulas (Fm) *)
   and V1Fm =
       V1FTop                                  (* \top *)
     | V1FBot                                  (* \bot *)
-    | V1FAnti of string                       (* [|\alpha|]: antiquoted formula parameter *)
     | V1FIn of V1ClassTerm * V1ClassTerm      (* (x \in Y) -- always parenthesized! *)
     | V1FEq of V1ClassTerm * V1ClassTerm      (* (X = Y) *)
     | V1FSet of V1ClassTerm                   (* isSet(X) *)
@@ -29215,34 +29133,21 @@ struct
     | V1FIff of V1Fm * V1Fm                   (* (\phi <-> \psi) *)
     | V1FForall of string * V1Type * V1Fm     (* \forall (x:T), \phi *)
     | V1FExists of string * V1Type * V1Fm     (* \exists (x:T), \phi *)
-    | V1FPredApp of V1Pred * V1ClassTerm      (* Emb(T)(c): applying semantic predicate to class *)
 
-  (* Semantic Predicate on Classes: TyPredicate = Class -> Bool (TyTpDef / Emb in typetheory.ML) *)
-  and V1Pred =
-      V1PredLambda of string * V1Fm           (* \lambda (X:Class). \phi(X) *)
-    | V1PredEmb of V1Type                     (* Emb(T) : Class -> Bool *)
-
-  (* Syntactic Objects (Fm, Ctx, Theory, Stmt, Prf) that can be Quoted <|...|> or Encoded Enc(...) *)
-  and V1SynObj =
+  (* A quoted formula and a context *)
+  datatype V1SynObj =
       V1SynFm of V1Fm                         (* <| (\phi : Bool) |> : Fm *)
     | V1SynCtx of V1Fm list                   (* [\phi_1, ..., \phi_n] : Ctx *)
-    | V1SynTheory of ObjectTheoryMode         (* \tau_MK or \tau_NBG : Theory *)
-    | V1SynStmt of ObjectTheoryMode * V1Fm list * V1Fm (* (\tau, ctx, fm) : Stmt (Option B) *)
-    | V1SynPrf of string * Expr               (* <| proof_term |> : Prf *)
-    | V1SynNamed of string                    (* Symbolic reference e.g. thm_X(params) or prf_X(params) *)
 
   (* Side Condition: a formula tagged as algorithmically computable *)
   datatype V1SideCondition =
       SCAlwaysTrue                            (* \top (computable: always true) *)
-    | SCFreshVar of string * string           (* Fresh(x, \phi) (computable: x not free in \phi) *)
     | SCPredicative of V1Fm                   (* Predicative(\phi) (computable in NBG mode) *)
-    | SCConjunction of V1SideCondition * V1SideCondition
 
   (* ========================================================================= *)
   (* 3. UNIFIED PRETTY-PRINTING RULES FOR MKTD1A                            *)
   (*    - Inline typing ALWAYS parenthesized: (t:T)                            *)
   (*    - Membership ALWAYS parenthesized with \in: (x \in y)                  *)
-  (*    - Quotation <|...|>, Antiquotation [|...|], decoupled from Enc/Dec/Emb *)
   (* ========================================================================= *)
 
   fun withType (termStr: string) (tyStr: string) : string =
@@ -29252,9 +29157,6 @@ struct
     case c of
       V1CVar x => x
     | V1CConst k => k
-    | V1CAnti x => "[|" ^ x ^ "|]"
-    | V1CEnc s => "Enc(" ^ v1SynObjToString s ^ ")"
-    | V1CDec (t, ty) => "Dec(" ^ v1ClassToString t ^ ", " ^ v1TypeToString ty ^ ")"
     | V1CEmpty => "\\emptyset"
     | V1CUniv => "V"
     | V1COn => "ON"
@@ -29274,14 +29176,11 @@ struct
     | V1CKappa (x, phi) => "{ " ^ x ^ " | " ^ v1FmToString phi ^ " }"
     | V1CEps (x, phi) => "(\\epsilon " ^ x ^ ". " ^ v1FmToString phi ^ ")"
     | V1CIota (x, phi) => "(\\iota " ^ x ^ ". " ^ v1FmToString phi ^ ")"
-    | V1CProofsOfClass s => "ProofsOf(" ^ v1ClassToString s ^ ")"
-    | V1CTheoremsClass => "Theorems"
 
   and v1FmToString (fm: V1Fm) : string =
     case fm of
       V1FTop => "\\top"
     | V1FBot => "\\bot"
-    | V1FAnti a => "[|" ^ a ^ "|]"
     | V1FIn (x, y) => "(" ^ v1ClassToString x ^ " \\in " ^ v1ClassToString y ^ ")"
     | V1FEq (x, y) => "(" ^ v1ClassToString x ^ " = " ^ v1ClassToString y ^ ")"
     | V1FSet x => "isSet(" ^ v1ClassToString x ^ ")"
@@ -29311,25 +29210,12 @@ struct
     | V1FIff (a, b) => "(" ^ v1FmToString a ^ " \\iff " ^ v1FmToString b ^ ")"
     | V1FForall (x, ty, body) => "(\\forall (" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToString body ^ ")"
     | V1FExists (x, ty, body) => "(\\exists (" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToString body ^ ")"
-    | V1FPredApp (pred, c) => "(" ^ v1PredToString pred ^ ")(" ^ v1ClassToString c ^ ")"
 
-  and v1PredToString (p: V1Pred) : string =
-    case p of
-      V1PredLambda (x, body) => "\\lambda (" ^ x ^ ":Class). " ^ v1FmToString body
-    | V1PredEmb ty => "Emb(" ^ v1TypeToString ty ^ ")"
-
-  and v1SynObjToString (s: V1SynObj) : string =
+  fun v1SynObjToString (s: V1SynObj) : string =
     case s of
       V1SynFm fm => withType ("<| " ^ withType (v1FmToString fm) "Bool" ^ " |>") "Fm"
     | V1SynCtx fms =>
         "[" ^ String.concatWith ", " (List.map (fn f => "<| " ^ v1FmToString f ^ " |>") fms) ^ "]"
-    | V1SynTheory th => objectTheorySymbol th
-    | V1SynStmt (th, fms, fm) =>
-        "(" ^ objectTheorySymbol th ^ ", " ^
-        v1SynObjToString (V1SynCtx fms) ^ ", " ^
-        "<| " ^ v1FmToString fm ^ " |>)"
-    | V1SynPrf (_, e) => "<| " ^ exprToString e ^ " |>"
-    | V1SynNamed name => name
 
   (* ========================================================================= *)
   (* 3b. 3-STRATEGY NOTATION PRINTERS FOR MKTD1A ("for formulas"):          *)
@@ -29346,11 +29232,6 @@ struct
     case (st, c) of
       (_, V1CVar x) => x
     | (_, V1CConst k) => k
-    | (V1Latex, V1CAnti x) => "\\langle " ^ x ^ " \\rangle"
-    | (V1Unicode, V1CAnti x) => g_math_left_angle_bracket ^ x ^ g_math_right_angle_bracket
-    | (V1Ascii, V1CAnti x) => "[|" ^ x ^ "|]"
-    | (_, V1CEnc s) => "Enc(" ^ v1SynObjToString s ^ ")"
-    | (_, V1CDec (t, ty)) => "Dec(" ^ v1ClassToStrategy st t ^ ", " ^ v1TypeToString ty ^ ")"
     | (V1Latex, V1CEmpty) => "\\emptyset"
     | (V1Unicode, V1CEmpty) => g_empty_set
     | (V1Ascii, V1CEmpty) => "0"
@@ -29389,8 +29270,6 @@ struct
     | (V1Latex, V1CIota (x, phi)) => "(\\iota " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Unicode, V1CIota (x, phi)) => ("(" ^ g_greek_small_iota ^ " ") ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
     | (V1Ascii, V1CIota (x, phi)) => "(iota " ^ x ^ ". " ^ v1FmToStrategy st phi ^ ")"
-    | (_, V1CProofsOfClass s) => "ProofsOf(" ^ v1ClassToStrategy st s ^ ")"
-    | (_, V1CTheoremsClass) => "Theorems"
 
   and v1FmToStrategy (st: V1PrintStrategy) (fm: V1Fm) : string =
     case (st, fm) of
@@ -29400,9 +29279,6 @@ struct
     | (V1Latex, V1FBot) => "\\bot"
     | (V1Unicode, V1FBot) => g_up_tack
     | (V1Ascii, V1FBot) => "F"
-    | (V1Latex, V1FAnti a) => "\\langle " ^ a ^ " \\rangle"
-    | (V1Unicode, V1FAnti a) => g_math_left_angle_bracket ^ a ^ g_math_right_angle_bracket
-    | (V1Ascii, V1FAnti a) => "[|" ^ a ^ "|]"
     | (V1Latex, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ " \\in " ^ v1ClassToStrategy st y ^ ")"
     | (V1Unicode, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ (" " ^ g_element_of ^ " ") ^ v1ClassToStrategy st y ^ ")"
     | (V1Ascii, V1FIn (x, y)) => "(" ^ v1ClassToStrategy st x ^ " in " ^ v1ClassToStrategy st y ^ ")"
@@ -29452,7 +29328,6 @@ struct
     | (V1Latex, V1FExists (x, ty, body)) => "(\\exists (" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Unicode, V1FExists (x, ty, body)) => ("(" ^ g_there_exists ^ "(") ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
     | (V1Ascii, V1FExists (x, ty, body)) => "(exists(" ^ x ^ ":" ^ v1TypeToString ty ^ "), " ^ v1FmToStrategy st body ^ ")"
-    | (_, V1FPredApp (pred, c)) => "(" ^ v1PredToString pred ^ ")(" ^ v1ClassToStrategy st c ^ ")"
 
   val v1FmToLatex   = v1FmToStrategy V1Latex
   val v1FmToUnicode = v1FmToStrategy V1Unicode
@@ -29462,9 +29337,7 @@ struct
   fun sideConditionToString (sc: V1SideCondition) : string =
     case sc of
       SCAlwaysTrue => "\\top [computable]"
-    | SCFreshVar (x, target) => "Fresh(" ^ x ^ ", " ^ target ^ ") [computable]"
     | SCPredicative fm => "Predicative(" ^ v1FmToString fm ^ ") [computable]"
-    | SCConjunction (a, b) => "(" ^ sideConditionToString a ^ " /\\ " ^ sideConditionToString b ^ ")"
 
   (* Check whether a comprehension body phi(x) is predicative (no bound Class quantifiers,
      and all nested class terms inside atomic formulas also have only predicative comprehensions) *)
@@ -29472,9 +29345,6 @@ struct
     case c of
       V1CVar _ => true
     | V1CConst _ => true
-    | V1CAnti _ => true
-    | V1CEnc _ => true
-    | V1CDec (t, _) => isPredicativeTerm t
     | V1CEmpty => true
     | V1CUniv => true
     | V1COn => true
@@ -29494,14 +29364,11 @@ struct
     | V1CKappa (_, phi) => isPredicativeFm phi
     | V1CEps (_, phi) => isPredicativeFm phi
     | V1CIota (_, phi) => isPredicativeFm phi
-    | V1CProofsOfClass s => isPredicativeTerm s
-    | V1CTheoremsClass => true
 
   and isPredicativeFm (fm: V1Fm) : bool =
     case fm of
       V1FTop => true
     | V1FBot => true
-    | V1FAnti _ => true
     | V1FIn (x, y) => isPredicativeTerm x andalso isPredicativeTerm y
     | V1FEq (x, y) => isPredicativeTerm x andalso isPredicativeTerm y
     | V1FSet x => isPredicativeTerm x
@@ -29531,255 +29398,28 @@ struct
     | V1FIff (a, b) => isPredicativeFm a andalso isPredicativeFm b
     | V1FForall (_, ty, body) => (ty = V1TySet) andalso isPredicativeFm body
     | V1FExists (_, ty, body) => (ty = V1TySet) andalso isPredicativeFm body
-    | V1FPredApp (V1PredLambda (_, body), arg) => isPredicativeFm body andalso isPredicativeTerm arg
-    | V1FPredApp (V1PredEmb _, arg) => isPredicativeTerm arg
-
-  (* Check whether an NBG statement formula has only predicative class comprehensions
-     { x | phi(x) } (top-level Class quantifiers in theorem statements ARE permitted in NBG,
-     whereas Class quantifiers inside { x | phi(x) } require MK_ClassTheory) *)
-  fun hasOnlyPredicativeComprehensionsFm (fm: V1Fm) : bool =
-    case fm of
-      V1FTop => true
-    | V1FBot => true
-    | V1FAnti _ => true
-    | V1FIn (x, y) => isPredicativeTerm x andalso isPredicativeTerm y
-    | V1FEq (x, y) => isPredicativeTerm x andalso isPredicativeTerm y
-    | V1FSet x => isPredicativeTerm x
-    | V1FSub (x, y) => isPredicativeTerm x andalso isPredicativeTerm y
-    | V1FProper x => isPredicativeTerm x
-    | V1FTrans x => isPredicativeTerm x
-    | V1FOrd x => isPredicativeTerm x
-    | V1FLimitOrd x => isPredicativeTerm x
-    | V1FNonemptyLimitOrd x => isPredicativeTerm x
-    | V1FClassPreuniverse x => isPredicativeTerm x
-    | V1FFamily (_,f,g,d) => List.all isPredicativeTerm (familyArgs f g d)
-    | V1FInd x => isPredicativeTerm x
-    | V1FHereditary x => isPredicativeTerm x
-    | V1FPowerful x => isPredicativeTerm x
-    | V1FPairful x => isPredicativeTerm x
-    | V1FTight x => isPredicativeTerm x
-    | V1FCardLess (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | V1FCardLessEq (a, b) => isPredicativeTerm a andalso isPredicativeTerm b
-    | V1FClassUniverse x => isPredicativeTerm x
-    | V1FUniverse x => isPredicativeTerm x
-    | V1FFunc (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
-    | V1FInjective (f, a, b) => isPredicativeTerm f andalso isPredicativeTerm a andalso isPredicativeTerm b
-    | V1FImp (a, b) => hasOnlyPredicativeComprehensionsFm a andalso hasOnlyPredicativeComprehensionsFm b
-    | V1FAnd (a, b) => hasOnlyPredicativeComprehensionsFm a andalso hasOnlyPredicativeComprehensionsFm b
-    | V1FOr (a, b) => hasOnlyPredicativeComprehensionsFm a andalso hasOnlyPredicativeComprehensionsFm b
-    | V1FNeg a => hasOnlyPredicativeComprehensionsFm a
-    | V1FIff (a, b) => hasOnlyPredicativeComprehensionsFm a andalso hasOnlyPredicativeComprehensionsFm b
-    | V1FForall (_, _, body) => hasOnlyPredicativeComprehensionsFm body
-    | V1FExists (_, _, body) => hasOnlyPredicativeComprehensionsFm body
-    | V1FPredApp (V1PredLambda (_, body), arg) =>
-        hasOnlyPredicativeComprehensionsFm body andalso isPredicativeTerm arg
-    | V1FPredApp (V1PredEmb _, arg) => isPredicativeTerm arg
 
   fun evalSideCondition (sc: V1SideCondition) : bool =
     case sc of
       SCAlwaysTrue => true
-    | SCFreshVar (x, target) => not (String.isSubstring x target)
     | SCPredicative fm => isPredicativeFm fm
-    | SCConjunction (a, b) => evalSideCondition a andalso evalSideCondition b
 
   (* ========================================================================= *)
-  (* 4. DUAL SEMANTICS OF typetheory.ML                                        *)
-  (*    - Semantics A (Syntactic): Types as Encoded Subcollections via Enc/Dec *)
-  (*    - Semantics B (Semantic):  Types as Predicates on Classes via Emb      *)
-  (* ========================================================================= *)
-
-  structure DualSemantics =
-  struct
-
-    (* ----------------------------------------------------------------------- *)
-    (* Semantics A: Syntactic Class-Encoding Semantics (CpEnc / V1CDec)        *)
-    (*   Every syntactic entity s : T is encoded via Enc(s) as a concrete      *)
-    (*   hereditarily finite set code in V_omega subset V.                     *)
-    (*   Therefore isSet(Enc(s)) is ALWAYS true for syntax objects, whereas      *)
-    (*   isSet([|X|]) for an antiquoted class variable X is NOT automatically    *)
-    (*   true because X may be a proper class (like V or ON)!                  *)
-    (* ----------------------------------------------------------------------- *)
-
-    fun syntacticTypingFormula (termName: string) (ty: V1Type) : V1Fm =
-      case ty of
-        V1TyClass => V1FTop
-      | V1TySet => V1FSet (V1CVar termName)
-      | V1TyBool => V1FIn (V1CEnc (V1SynNamed termName), V1CConst "ClassOf(Bool)")
-      | V1TyFm => V1FIn (V1CEnc (V1SynNamed termName), V1CConst "ClassOf(Fm)")
-      | V1TyCtx => V1FIn (V1CEnc (V1SynNamed termName), V1CConst "ClassOf(Ctx)")
-      | V1TyTheory => V1FIn (V1CEnc (V1SynNamed termName), V1CConst "ClassOf(Theory)")
-      | V1TyStmt => V1FIn (V1CEnc (V1SynNamed termName), V1CConst "ClassOf(Stmt)")
-      | V1TyPrf => V1FIn (V1CEnc (V1SynNamed termName), V1CConst "ClassOf(Prf)")
-      | V1TyProofsOf stmtExpr =>
-          V1FIn (
-            V1CEnc (V1SynNamed termName),
-            V1CProofsOfClass (V1CEnc (V1SynNamed stmtExpr))
-          )
-      | V1TyTheorems =>
-          V1FIn (
-            V1CEnc (V1SynNamed termName),
-            V1CTheoremsClass
-          )
-      | V1TyPred => V1FTop
-
-    (* Sort compatibility check for Dec(Enc(s), targetTy):
-       Decoding only succeeds when the encoded syntax object s belongs to targetTy *)
-    fun synObjMatchesType (s: V1SynObj, targetTy: V1Type) : bool =
-      case (s, targetTy) of
-        (V1SynFm _, V1TyFm) => true
-      | (V1SynCtx _, V1TyCtx) => true
-      | (V1SynTheory _, V1TyTheory) => true
-      | (V1SynStmt _, V1TyStmt) => true
-      | (V1SynStmt _, V1TyTheorems) => true
-      | (V1SynPrf _, V1TyPrf) => true
-      | (V1SynPrf _, V1TyProofsOf _) => true
-      | (V1SynNamed name, V1TyFm) =>
-          String.isPrefix "fm_" name orelse name = "alpha" orelse name = "beta" orelse name = "gamma" orelse name = "phi"
-      | (V1SynNamed name, V1TyCtx) =>
-          String.isPrefix "ctx_" name
-      | (V1SynNamed name, V1TyTheory) =>
-          String.isPrefix "theory_" name orelse String.isPrefix "\\tau" name
-      | (V1SynNamed name, V1TyStmt) =>
-          String.isPrefix "thm_" name orelse String.isPrefix "axm_" name orelse name = "s"
-      | (V1SynNamed name, V1TyTheorems) =>
-          String.isPrefix "thm_" name orelse String.isPrefix "axm_" name
-      | (V1SynNamed name, V1TyPrf) =>
-          String.isPrefix "prf_" name orelse name = "p"
-      | (V1SynNamed name, V1TyProofsOf _) =>
-          String.isPrefix "prf_" name orelse name = "p"
-      | _ => false
-
-    fun tryDecode (c: V1ClassTerm) : V1SynObj option =
-      case c of
-        V1CDec (V1CEnc s, targetTy) =>
-          if synObjMatchesType (s, targetTy) then SOME s else NONE
-      | _ => NONE
-
-    (* Dec(Enc(s), T) round-trip reduction law (V1CDec o V1CEnc = id on matching sort) *)
-    fun reduceDecEnc (c: V1ClassTerm) : V1ClassTerm =
-      case c of
-        V1CDec (V1CEnc s, targetTy) =>
-          if synObjMatchesType (s, targetTy)
-          then V1CConst (v1SynObjToString s)
-          else c
-      | _ => c
-
-    (* Demonstrate why decoupling [|X|] from Enc(s) prevents the isSet([|X|]) paradox *)
-    fun isGuaranteedSet (c: V1ClassTerm) : bool =
-      case c of
-        V1CEnc _ => true          (* Finite syntax encodings live in V_omega, hence sets! *)
-      | V1CEmpty => true          (* Empty set is a set *)
-      | V1COmega => true          (* omega is a set by Axiom of Infinity *)
-      | V1CAnti _ => false        (* Antiquoted class [|X|] may be a proper class (V, ON, Russell)! *)
-      | V1CUniv => false          (* V is a proper class *)
-      | V1COn => false            (* ON is a proper class *)
-      | _ => false
-
-    (* ----------------------------------------------------------------------- *)
-    (* Semantics B: Semantic Predicate-on-Classes Semantics (TyTpDef / Emb)     *)
-    (*   Every type T embeds via Emb(T) into TyPredicate = (Class -> Bool).     *)
-    (*   No "class of all classes" is ever formed; instead:                    *)
-    (*     Emb(Class)  = \lambda (X:Class). \top                               *)
-    (*     Emb(Set)    = \lambda (X:Class). isSet(X)                             *)
-    (*     Emb(Theorems) = \lambda (s:Class). \exists (p:Prf), (Enc(p) \in ProofsOf(s)) *)
-    (* ----------------------------------------------------------------------- *)
-
-    fun embedTypeToPredicate (ty: V1Type) : V1Pred =
-      case ty of
-        V1TyClass =>
-          V1PredLambda ("X", V1FTop)
-      | V1TySet =>
-          V1PredLambda ("X", V1FSet (V1CVar "X"))
-      | V1TyBool =>
-          V1PredLambda ("X", V1FOr (V1FEq (V1CVar "X", V1CConst "Enc(\\top)"),
-                                    V1FEq (V1CVar "X", V1CConst "Enc(\\bot)")))
-      | V1TyFm =>
-          V1PredLambda ("X", V1FAnd (V1FSet (V1CVar "X"), V1FIn (V1CVar "X", V1CConst "ClassOf(Fm)")))
-      | V1TyCtx =>
-          V1PredLambda ("X", V1FAnd (V1FSet (V1CVar "X"), V1FIn (V1CVar "X", V1CConst "ClassOf(Ctx)")))
-      | V1TyTheory =>
-          V1PredLambda ("X", V1FAnd (V1FSet (V1CVar "X"), V1FIn (V1CVar "X", V1CConst "ClassOf(Theory)")))
-      | V1TyStmt =>
-          V1PredLambda ("X", V1FAnd (V1FSet (V1CVar "X"), V1FIn (V1CVar "X", V1CConst "ClassOf(Stmt)")))
-      | V1TyPrf =>
-          V1PredLambda ("X", V1FAnd (V1FSet (V1CVar "X"), V1FIn (V1CVar "X", V1CConst "ClassOf(Prf)")))
-      | V1TyProofsOf stmtExpr =>
-          V1PredLambda ("p",
-            V1FIn (V1CVar "p", V1CProofsOfClass (V1CEnc (V1SynNamed stmtExpr))))
-      | V1TyTheorems =>
-          V1PredLambda ("s",
-            V1FExists ("p", V1TyPrf,
-              V1FIn (V1CEnc (V1SynNamed "p"), V1CProofsOfClass (V1CVar "s"))))
-      | V1TyPred =>
-          V1PredLambda ("X", V1FTop)
-
-    (* Beta-reduce applying Emb(T) to a class term c: Emb(T)(c) *)
-    fun applyPredicate (ty: V1Type) (arg: V1ClassTerm) : V1Fm =
-      case ty of
-        V1TyClass => V1FTop
-      | V1TySet => V1FSet arg
-      | V1TyBool => V1FOr (V1FEq (arg, V1CConst "Enc(\\top)"), V1FEq (arg, V1CConst "Enc(\\bot)"))
-      | V1TyFm => V1FAnd (V1FSet arg, V1FIn (arg, V1CConst "ClassOf(Fm)"))
-      | V1TyCtx => V1FAnd (V1FSet arg, V1FIn (arg, V1CConst "ClassOf(Ctx)"))
-      | V1TyTheory => V1FAnd (V1FSet arg, V1FIn (arg, V1CConst "ClassOf(Theory)"))
-      | V1TyStmt => V1FAnd (V1FSet arg, V1FIn (arg, V1CConst "ClassOf(Stmt)"))
-      | V1TyPrf => V1FAnd (V1FSet arg, V1FIn (arg, V1CConst "ClassOf(Prf)"))
-      | V1TyProofsOf stmtExpr =>
-          V1FIn (arg, V1CProofsOfClass (V1CEnc (V1SynNamed stmtExpr)))
-      | V1TyTheorems =>
-          V1FExists ("p", V1TyPrf,
-            V1FIn (V1CEnc (V1SynNamed "p"), V1CProofsOfClass arg))
-      | V1TyPred => V1FTop
-
-    (* Verify the Dual Semantics Adjunction / Bridge Law on all core types *)
-    fun verifyDualSemanticsBridge () : bool =
-      let
-        (* 1. Proper class V satisfies Emb(Class)(V) = \top, but NOT isSet(V) *)
-        val classV = applyPredicate V1TyClass V1CUniv
-        val setVGuaranteed = isGuaranteedSet V1CUniv
-        (* 2. Antiquoted class [|X|] is NOT guaranteed to be a set, whereas Enc(s) IS a set *)
-        val antiXSet = isGuaranteedSet (V1CAnti "X")
-        val encSSet = isGuaranteedSet (V1CEnc (V1SynNamed "thm_russell_not_set"))
-        (* 3. Dec(Enc(s), Stmt) reduces cleanly back to s when sort matches, and refuses mismatched sort *)
-        val roundTrip = reduceDecEnc (V1CDec (V1CEnc (V1SynNamed "thm_a1"), V1TyStmt))
-        val badDecodeTerm = V1CDec (V1CEnc (V1SynNamed "fm_A1"), V1TyPrf)
-        val badRoundTripUnchanged = (reduceDecEnc badDecodeTerm = badDecodeTerm)
-        (* 4. Semantic Emb(Theorems)(Enc(s)) unfolds to the existential proof witness formula *)
-        val thmPred = applyPredicate V1TyTheorems (V1CEnc (V1SynNamed "thm_russell_not_set"))
-        val thmPredOk =
-          case thmPred of
-            V1FExists ("p", V1TyPrf, V1FIn (V1CEnc (V1SynNamed "p"), V1CProofsOfClass (V1CEnc (V1SynNamed "thm_russell_not_set")))) => true
-          | _ => false
-      in
-        (classV = V1FTop) andalso
-        (not setVGuaranteed) andalso
-        (not antiXSet) andalso
-        encSSet andalso
-        (roundTrip = V1CConst "thm_a1") andalso
-        badRoundTripUnchanged andalso
-        thmPredOk
-      end
-
-  end (* structure DualSemantics *)
-
-  (* ========================================================================= *)
-  (* 5. THE 7-PART OPTION B ANATOMY OF A THEOREM / AXIOM IN MKTD1A          *)
+  (* 5. THE 7-PART OPTION B ANATOMY OF A THEOREM IN MKTD1A                  *)
   (* ========================================================================= *)
 
   type V1TheoremAnatomy = {
     baseName: string,
-    isAxiom: bool,
     params: V1Param list,
     sideCondition: V1SideCondition,
     objectTheory: ObjectTheoryMode,
     ctx: V1Fm list,
     fm: V1Fm,
     prfSource: string,
-    prfExprOpt: Expr option,
-    verifiedInPedestal: bool
+    prfExprOpt: Expr option
   }
 
-  (* Format the 7-part anatomy of any Theorem or Axiom in MKTD1A *)
+  (* Format the 7-part anatomy of a theorem in MKTD1A *)
   fun renderV1Anatomy (cfg: GlobalDisplayConfig) (a: V1TheoremAnatomy) : string list =
     let
       val pDecl = v1ParamsToString (#params a)
@@ -29790,7 +29430,7 @@ struct
       val fmName = "fm_" ^ (#baseName a)
       val ctxName = "ctx_" ^ (#baseName a)
       val thName = "theory_" ^ (#baseName a)
-      val stName = (if #isAxiom a then "axm_" else "thm_") ^ (#baseName a)
+      val stName = "thm_" ^ (#baseName a)
       val prfName = "prf_" ^ (#baseName a)
 
       val fmFull = fmName ^ pDecl
@@ -30012,9 +29652,6 @@ struct
           else
             Const k
         end
-    | V1CAnti x => FVar x
-    | V1CEnc s => Fn ("Enc", [Const (v1SynObjToString s)])
-    | V1CDec (t, ty) => Fn ("Dec", [translateTermV1ToV2 t, Const (v1TypeToString ty)])
     | V1CEmpty => CEmpty
     | V1CUniv => CUniv
     | V1COn => COn
@@ -30034,15 +29671,12 @@ struct
     | V1CKappa (x, phi) => CKappa (x, translateFmV1ToV2Type phi)
     | V1CEps (x, phi) => CEps (x, translateFmV1ToV2Type phi)
     | V1CIota (x, phi) => CIota (x, translateFmV1ToV2Type phi)
-    | V1CProofsOfClass s => Fn ("ProofsOf", [translateTermV1ToV2 s])
-    | V1CTheoremsClass => Const "Theorems"
 
   (* 6.4 Translate MKTD1A Formula (V1Fm) -> MKTD3 Curry-Howard Type *)
   and translateFmV1ToV2Type (fm: V1Fm) : Type =
     case fm of
       V1FTop => TTop
     | V1FBot => TBottom
-    | V1FAnti a => TIn (FVar a, CUniv)
     | V1FIn (x, y) => TIn (translateTermV1ToV2 x, translateTermV1ToV2 y)
     | V1FEq (x, y) => TEq (translateTermV1ToV2 x, translateTermV1ToV2 y)
     | V1FSet x => TSet (translateTermV1ToV2 x)
@@ -30075,15 +29709,6 @@ struct
     | V1FForall (x, _, body) => TPi (x, ClassSort, translateFmV1ToV2Type body)
     | V1FExists (x, V1TySet, body) => TSigma (x, SetSort, translateFmV1ToV2Type body)
     | V1FExists (x, _, body) => TSigma (x, ClassSort, translateFmV1ToV2Type body)
-    | V1FPredApp (V1PredLambda (x, body), arg) =>
-        let
-          val bodyTy = translateFmV1ToV2Type body
-          val argTerm = translateTermV1ToV2 arg
-        in
-          substTermInType x argTerm bodyTy
-        end
-    | V1FPredApp (V1PredEmb ty, arg) =>
-        translateFmV1ToV2Type (DualSemantics.applyPredicate ty arg)
 
   (* Peel leading universal quantifiers into explicit MKTD1A schematic parameters *)
   fun peelExplicitParams (fm: V1Fm) : (V1Param list * V1Fm) =
@@ -30123,15 +29748,13 @@ struct
     in
       {
         baseName = baseName,
-        isAxiom = false,
         params = explicitParams,
         sideCondition = sc,
         objectTheory = objTheory,
         ctx = v1Ctx,
         fm = coreFm,
         prfSource = exprToString prf,
-        prfExprOpt = SOME prf,
-        verifiedInPedestal = true
+        prfExprOpt = SOME prf
       }
     end
 
@@ -30160,171 +29783,6 @@ struct
   (* ========================================================================= *)
   (* 7. CANONICAL LIBRARY OF BRIDGED AXIOMS (7) & THEOREMS (21)                *)
   (* ========================================================================= *)
-
-  (* 7.1 The 7 Canonical Axiom Schemata in MKTD1A 7-Part Option B Form *)
-
-  (* Axiom Schema A1 (K-Combinator / Weakening): ([|\alpha|] -> ([|\beta|] -> [|\alpha|])) *)
-  val axiomA1Anatomy : V1TheoremAnatomy = {
-    baseName = "A1",
-    isAxiom = true,
-    params = [("alpha", V1TyFm), ("beta", V1TyFm)],
-    sideCondition = SCAlwaysTrue,
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = V1FImp (V1FAnti "alpha", V1FImp (V1FAnti "beta", V1FAnti "alpha")),
-    prfSource = "fn (hA : ProofsOf(Enc([|alpha|]))) => fn (hB : ProofsOf(Enc([|beta|]))) => hA",
-    prfExprOpt = NONE,
-    verifiedInPedestal = true
-  }
-
-  (* Axiom Schema A2 (S-Combinator / Distribution):
-     (([|\alpha|] -> ([|\beta|] -> [|\gamma|])) -> (([|\alpha|] -> [|\beta|]) -> ([|\alpha|] -> [|\gamma|]))) *)
-  val axiomA2Anatomy : V1TheoremAnatomy = {
-    baseName = "A2",
-    isAxiom = true,
-    params = [("alpha", V1TyFm), ("beta", V1TyFm), ("gamma", V1TyFm)],
-    sideCondition = SCAlwaysTrue,
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = V1FImp (
-           V1FImp (V1FAnti "alpha", V1FImp (V1FAnti "beta", V1FAnti "gamma")),
-           V1FImp (
-             V1FImp (V1FAnti "alpha", V1FAnti "beta"),
-             V1FImp (V1FAnti "alpha", V1FAnti "gamma")
-           )
-         ),
-    prfSource = "fn (h1 : ProofsOf(Enc(<| ([|alpha|] -> ([|beta|] -> [|gamma|])) |>))) => fn (h2 : ProofsOf(Enc(<| ([|alpha|] -> [|beta|]) |>))) => fn (hA : ProofsOf(Enc([|alpha|]))) => ((h1 hA) (h2 hA))",
-    prfExprOpt = NONE,
-    verifiedInPedestal = true
-  }
-
-  (* Axiom Schema A3 (Classical Contraposition / DNE):
-     (((~[|\beta|]) -> (~[|\alpha|])) -> (((~[|\beta|]) -> [|\alpha|]) -> [|\beta|])) *)
-  val axiomA3Anatomy : V1TheoremAnatomy = {
-    baseName = "A3",
-    isAxiom = true,
-    params = [("alpha", V1TyFm), ("beta", V1TyFm)],
-    sideCondition = SCAlwaysTrue,
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = V1FImp (
-           V1FImp (V1FNeg (V1FAnti "beta"), V1FNeg (V1FAnti "alpha")),
-           V1FImp (
-             V1FImp (V1FNeg (V1FAnti "beta"), V1FAnti "alpha"),
-             V1FAnti "beta"
-           )
-         ),
-    prfSource = "fn (hContra : ProofsOf(Enc(<| ((~[|beta|]) -> (~[|alpha|])) |>))) => fn (hPos : ProofsOf(Enc(<| ((~[|beta|]) -> [|alpha|]) |>))) => dne(fn (hNotB : ProofsOf(Enc(<| (~[|beta|]) |>))) => ((hContra hNotB) (hPos hNotB)), [|beta|])",
-    prfExprOpt = NONE,
-    verifiedInPedestal = true
-  }
-
-  (* Axiom Schema A4 (Universal Instantiation):
-     ((\forall (x:Class), [|\phi|]) -> [|\phi_t|]) *)
-  val axiomA4Anatomy : V1TheoremAnatomy = {
-    baseName = "A4",
-    isAxiom = true,
-    params = [("phi", V1TyFm), ("t", V1TyClass)],
-    sideCondition = SCAlwaysTrue,
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = V1FImp (V1FForall ("x", V1TyClass, V1FAnti "phi"), V1FAnti "phi_t"),
-    prfSource = "fn (hAll : ProofsOf(Enc(<| (\\forall (x:Class), [|phi|]) |>))) => tapp(hAll, [|t|])",
-    prfExprOpt = NONE,
-    verifiedInPedestal = true
-  }
-
-  (* Axiom Schema A5 (Vacuous Quantification):
-     ((\forall (x:Class), ([|\alpha|] -> [|\beta|])) -> ([|\alpha|] -> (\forall (x:Class), [|\beta|])))
-     Side condition: Fresh(x, alpha) [computable] *)
-  val axiomA5Anatomy : V1TheoremAnatomy = {
-    baseName = "A5",
-    isAxiom = true,
-    params = [("alpha", V1TyFm), ("beta", V1TyFm)],
-    sideCondition = SCFreshVar ("x", "alpha"),
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = V1FImp (
-           V1FForall ("x", V1TyClass, V1FImp (V1FAnti "alpha", V1FAnti "beta")),
-           V1FImp (V1FAnti "alpha", V1FForall ("x", V1TyClass, V1FAnti "beta"))
-         ),
-    prfSource = "fn (hAllImp : ProofsOf(Enc(<| (\\forall (x:Class), ([|alpha|] -> [|beta|])) |>))) => fn (hA : ProofsOf(Enc([|alpha|]))) => lam (x : Class) => (tapp(hAllImp, x) hA)",
-    prfExprOpt = NONE,
-    verifiedInPedestal = true
-  }
-
-  (* Axiom of Class Extensionality:
-     ((\forall (z:Class), ((z \in [|A|]) \iff (z \in [|B|]))) -> ([|A|] = [|B|])) *)
-  val axiomExtensionalityAnatomy : V1TheoremAnatomy = {
-    baseName = "extensionality",
-    isAxiom = true,
-    params = [("A", V1TyClass), ("B", V1TyClass)],
-    sideCondition = SCAlwaysTrue,
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = V1FImp (
-           V1FForall ("z", V1TyClass, V1FIff (V1FIn (V1CVar "z", V1CAnti "A"), V1FIn (V1CVar "z", V1CAnti "B"))),
-           V1FEq (V1CAnti "A", V1CAnti "B")
-         ),
-    prfSource = "ext([|A|], [|B|])",
-    prfExprOpt = NONE,
-    verifiedInPedestal = true
-  }
-
-  (* Axiom Schema of Class Comprehension:
-     ((z \in { x | [|\phi|] }) \iff (isSet(z) /\ [|\phi_z|])) *)
-  val axiomComprehensionAnatomy : V1TheoremAnatomy = {
-    baseName = "comprehension",
-    isAxiom = true,
-    params = [("phi", V1TyFm), ("z", V1TyClass)],
-    sideCondition = SCAlwaysTrue,
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = V1FIff (
-           V1FIn (V1CAnti "z", V1CKappa ("x", V1FAnti "phi")),
-           V1FAnd (V1FSet (V1CAnti "z"), V1FAnti "phi_z")
-         ),
-    prfSource = "compr(x. [|phi|], [|z|])",
-    prfExprOpt = NONE,
-    verifiedInPedestal = true
-  }
-
-  fun buildAllCanonicalAxioms () : V1TheoremAnatomy list =
-    [
-      axiomA1Anatomy,
-      axiomA2Anatomy,
-      axiomA3Anatomy,
-      axiomA4Anatomy,
-      axiomA5Anatomy,
-      axiomExtensionalityAnatomy,
-      axiomComprehensionAnatomy
-    ]
-
-  (* Canonical Russell's Paradox Theorem in closed parameterless form (matching user's 7 items) *)
-  val russellClosedFormula : V1Fm =
-    let
-      val rTerm = V1CKappa ("x", V1FImp (V1FIn (V1CVar "x", V1CVar "x"), V1FBot))
-    in
-      V1FImp (V1FSet rTerm, V1FBot)
-    end
-
-  val thmRussellClosedAnatomy : V1TheoremAnatomy = {
-    baseName = "russell_not_set",
-    isAxiom = false,
-    params = [],
-    sideCondition = SCPredicative russellClosedFormula,
-    objectTheory = MK_ClassTheory,
-    ctx = [],
-    fm = russellClosedFormula,
-    prfSource =
-      "fn (hSetR : ProofsOf(Enc(<| isSet({ x | ((x \\in x) -> \\bot) }) |>))) => " ^
-      "((fn (hNotIn : ProofsOf(Enc(<| (({ x | ((x \\in x) -> \\bot) } \\in { x | ((x \\in x) -> \\bot) }) -> \\bot) |>))) => " ^
-      "(hNotIn (snd(compr(x. ((x \\in x) -> \\bot), { x | ((x \\in x) -> \\bot) })) pair(hSetR, hNotIn)))) " ^
-      "(fn (hIn : ProofsOf(Enc(<| ({ x | ((x \\in x) -> \\bot) } \\in { x | ((x \\in x) -> \\bot) }) |>))) => " ^
-      "(snd((fst(compr(x. ((x \\in x) -> \\bot), { x | ((x \\in x) -> \\bot) })) hIn)) hIn)))",
-    prfExprOpt = SOME proofRussellClassNotSet,
-    verifiedInPedestal = true
-  }
 
   (* Constructive Dunaev Tagged Pair Injectivity Proof Term:
      \forall A, B, C, D:Class. ([A, B]_D = [C, D]_D) -> ((A = C) /\ (B = D)) *)
@@ -30906,540 +30364,6 @@ struct
                   EApp (ETApp (ESnd (EVar "h"), FVar "B"), ESnd (EFst (EVar "h")))))
             end))))
 
-  (* NBG/MK theorems bridged from MKTD3-system to MKTD1A-system (records 115-220 removed 2026-11-26, #8096) *)
-  val bridgedProofPrograms : (string * TheoryLevel * Expr) list = [
-      ("russell_not_set_constructive", NBG_Predicative, proofRussellClassNotSet),
-      ("russell_proper", NBG_Predicative, proofRussellProper),
-      ("empty_class_no_elements", NBG_Predicative, proofEmptyClassNoElements),
-      ("empty_subset_every_class", NBG_Predicative, proofEmptySetSubclass),
-      ("universal_class_char", NBG_Predicative, proofUniversalClassChar),
-      ("cantor_diagonal", NBG_Predicative, proofCantorDiagonal),
-      ("dunaev_pair_proj", NBG_Predicative, proofDOPairProjections),
-      ("dunaev_pair_injective", NBG_Predicative, proofDOPairInjectivity),
-      ("bin_inter_comm", NBG_Predicative, proofBinInterComm),
-      ("bin_union_comm", NBG_Predicative, proofBinUnionComm),
-      ("eq_sym", NBG_Predicative, proofEqSym),
-      ("eq_trans", NBG_Predicative, proofEqTrans),
-      ("quantifier_swap", NBG_Predicative, proofQuantifierSwap),
-      ("self_in_singleton", NBG_Predicative, proofSelfInSingleton),
-      ("self_in_succ", NBG_Predicative, proofSelfInSucc),
-      ("sub_succ_heredity", NBG_Predicative, proofSubSucc),
-      ("subclass_antisym", NBG_Predicative, proofSubclassAntisym),
-      ("empty_set_unique", NBG_Predicative, proofEmptySetUnique),
-      ("bin_inter_sub_left", NBG_Predicative, proofBinInterSubLeft),
-      ("bin_inter_sub_right", NBG_Predicative, proofBinInterSubRight),
-      ("bin_union_sub_left", NBG_Predicative, proofBinUnionSubLeft),
-      ("mk_impredicative_big_inter", MK_Impredicative, proofMKImpredicativeBigInter),
-      ("def_semi_singleton_elim", MK_Impredicative, proofDefSemiSingletonElim),
-      ("def_semi_singleton_subclass_proj", MK_Impredicative, proofDefSemiSingletonSubclassProj),
-      ("thm_class_lists_dunaev_step", MK_Impredicative, proofClassListsDunaevStep),
-      ("tight_universe_indexed_union", MK_Impredicative, proofTightUniverseIndexedUnion),
-      ("inter_assoc", NBG_Predicative, proofInterAssoc),
-      ("union_distrib_inter", NBG_Predicative, proofUnionDistribInter),
-      ("dunaev_pair_fst_snd_eq", NBG_Predicative, proofDOPairFstSndEq),
-      ("cantor_no_surjection_power", NBG_Predicative, proofCantorNoSurjectionPower),
-      ("ord_succ_trans", MK_Impredicative, proofOrdSuccTrans),
-      ("knaster_tarski_post_fixed", MK_Impredicative, proofKnasterTarskiPostFixed),
-      ("dunaev_rel_comp_assoc_proj", NBG_Predicative, proofDunaevRelCompAssocProj),
-      ("universe_power_pair_closure", MK_Impredicative, proofUniversePowerPairClosure),
-      ("dunaev_pair_refl_conj", MK_Impredicative, proofForcingCheckNameRefl),
-      ("eq_sym_with_ord", NBG_Predicative, proofVeblenNormalFixedPoint),
-      ("union_in_inter_of_union_closed", MK_Impredicative, proofClubIntersectionClosed),
-      ("eq_sym_with_pair_member", NBG_Predicative, proofBvalExtensionalityWitness),
-      ("subclass_union_empty", NBG_Predicative, proofDunaevListAppendNilRight),
-      ("subclass_transfer_pair_member", NBG_Predicative, proofFamilyCanonicalRecordProj),
-      ("eq_sym_mutual_inverse_values", NBG_Predicative, proofYonedaRoundtripId),
-      ("closed_under_composite_value", NBG_Predicative, proofSchrodingerFeynmanKacPositivity),
-      ("reflexive_pair_on_members", MK_Impredicative, proofUniversalSubclassAntisymmetryWitness),
-      ("limit_ordinal_successor_closure_proj", MK_Impredicative, proofLimitOrdinalSuccessorClosureProj),
-      ("universe_indexed_union_identity_union_step", NBG_Predicative, proofUniverseIndexedUnionIdentityUnionStep),
-      ("universe_inter_on_limit_irreflexivity_step", NBG_Predicative, proofUniverseInterOnLimitIrreflexivityStep),
-      ("von_neumann_stage_sub_universe_step", NBG_Predicative, proofVonNeumannStageSubUniverseStep),
-      ("universe_sub_von_neumann_stage_rank_step", NBG_Predicative, proofUniverseSubVonNeumannStageRankStep),
-      ("unary_inter_subclass_bin_inter", MK_Impredicative, proofUnaryInterSubclassBinInter)
-    ]
-
-  fun buildAllBridgedTheorems () : V1TheoremAnatomy list =
-    List.map (fn (n, lvl, prf) => translateExprV2ToV1Anatomy n lvl [] prf) bridgedProofPrograms
-
-  (* ========================================================================= *)
-  (* 7b. OPAQUE PEDESTAL DEFINITIONS (PPedestalDef_prf) & GROTHENDIECK UNIVERSES   *)
-  (*     Bidirectional Bridge between MKTD1A-theory and MKTD3-theory (GL-062)   *)
-  (* ========================================================================= *)
-
-  datatype V1PedestalDefCert =
-      PPedestalDef_prf of string * string list
-
-  exception PedestalDefBridgeError of string
-
-  fun hasDuplicateStrings ([] : string list) : bool = false
-    | hasDuplicateStrings (x :: xs) =
-        (List.exists (fn y => x = y) xs) orelse hasDuplicateStrings xs
-
-  (* Unfold an opaque MKTD1A-system PPedestalDef_prf(name, vars) certificate into its MKTD1A-theory formula *)
-  fun unfoldPPedestalDefV1 (PPedestalDef_prf (name, vars) : V1PedestalDefCert) : V1Fm =
-    if hasDuplicateStrings vars then
-      raise PedestalDefBridgeError ("Duplicate bound variables in PPedestalDef_prf(" ^ name ^ ")")
-    else
-      case (name, vars) of
-        ("def_universal_class", [x]) =>
-          V1FEq (V1CUniv, V1CKappa (x, V1FTop))
-      | ("def_subclass", [a, b, x]) =>
-          V1FForall (a, V1TyClass,
-            V1FForall (b, V1TyClass,
-              V1FIff (
-                V1FSub (V1CVar a, V1CVar b),
-                V1FForall (x, V1TyClass,
-                  V1FImp (V1FIn (V1CVar x, V1CVar a), V1FIn (V1CVar x, V1CVar b))
-                )
-              )
-            )
-          )
-      | ("def_transitive_class", [a, b]) =>
-          V1FForall (a, V1TyClass,
-            V1FIff (
-              V1FTrans (V1CVar a),
-              V1FForall (b, V1TyClass,
-                V1FImp (V1FIn (V1CVar b, V1CVar a), V1FSub (V1CVar b, V1CVar a))
-              )
-            )
-          )
-      | ("def_power_class", [b, x]) =>
-          V1FForall (b, V1TyClass,
-            V1FForall (x, V1TyClass,
-              V1FIff (
-                V1FIn (V1CVar x, V1CPower (V1CVar b)),
-                V1FSub (V1CVar x, V1CVar b)
-              )
-            )
-          )
-      | ("def_card_less_eq", [a, b, g]) =>
-          V1FForall (a, V1TyClass, V1FForall (b, V1TyClass,
-            V1FIff (V1FCardLessEq (V1CVar a, V1CVar b),
-              V1FExists (g, V1TyClass, V1FInjective (V1CVar g, V1CVar a, V1CVar b)))))
-      | ("def_card_less", [a, b]) =>
-          V1FForall (a, V1TyClass, V1FForall (b, V1TyClass,
-            V1FIff (V1FCardLess (V1CVar a, V1CVar b), V1FNeg (V1FCardLessEq (V1CVar b, V1CVar a)))))
-      | ("def_hereditary_class", [a, b, x]) =>
-          V1FForall (a, V1TyClass,
-            V1FIff (
-              V1FHereditary (V1CVar a),
-              V1FForall (b, V1TyClass,
-                V1FForall (x, V1TyClass,
-                  V1FImp (
-                    V1FAnd (V1FSub (V1CVar b, V1CVar x), V1FIn (V1CVar x, V1CVar a)),
-                    V1FIn (V1CVar b, V1CVar a)
-                  )
-                )
-              )
-            )
-          )
-      | ("def_powerful_class", [u, b]) =>
-          V1FForall (u, V1TyClass,
-            V1FIff (
-              V1FPowerful (V1CVar u),
-              V1FForall (b, V1TyClass,
-                V1FImp (V1FIn (V1CVar b, V1CVar u), V1FIn (V1CPower (V1CVar b), V1CVar u))
-              )
-            )
-          )
-      | ("def_pairful_class", [u, a, b]) =>
-          V1FForall (u, V1TyClass,
-            V1FIff (
-              V1FPairful (V1CVar u),
-              V1FForall (a, V1TyClass,
-                V1FForall (b, V1TyClass,
-                  V1FImp (
-                    V1FAnd (V1FIn (V1CVar a, V1CVar u), V1FIn (V1CVar b, V1CVar u)),
-                    V1FIn (V1CUPair (V1CVar a, V1CVar b), V1CVar u)
-                  )
-                )
-              )
-            )
-          )
-      | ("def_tight_class", [u, b]) =>
-          V1FForall (u, V1TyClass,
-            V1FIff (
-              V1FTight (V1CVar u),
-              V1FForall (b, V1TyClass,
-                V1FImp (
-                  V1FSub (V1CVar b, V1CVar u),
-                  V1FIff (
-                    V1FNeg (V1FIn (V1CVar b, V1CVar u)),
-                    V1FNeg (V1FCardLess (V1CVar b, V1CVar u))
-                  )
-                )
-              )
-            )
-          )
-      | ("def_unordered_pair", [a, b, x]) =>
-          V1FForall (a, V1TyClass,
-            V1FForall (b, V1TyClass,
-              V1FForall (x, V1TyClass,
-                V1FIff (
-                  V1FIn (V1CVar x, V1CUPair (V1CVar a, V1CVar b)),
-                  V1FOr (V1FEq (V1CVar x, V1CVar a), V1FEq (V1CVar x, V1CVar b))
-                )
-              )
-            )
-          )
-      | ("def_inductive_class", [a, x]) =>
-          V1FForall (a, V1TyClass,
-            V1FIff (
-              V1FInd (V1CVar a),
-              V1FAnd (
-                V1FIn (V1CEmpty, V1CVar a),
-                V1FForall (x, V1TyClass,
-                  V1FImp (
-                    V1FIn (V1CVar x, V1CVar a),
-                    V1FIn (V1CSucc (V1CVar x), V1CVar a)
-                  )
-                )
-              )
-            )
-          )
-      | ("def_omega", [x, a]) =>
-          V1FForall (x, V1TyClass,
-            V1FIff (
-              V1FIn (V1CVar x, V1COmega),
-              V1FForall (a, V1TyClass,
-                V1FImp (V1FInd (V1CVar a), V1FIn (V1CVar x, V1CVar a))
-              )
-            )
-          )
-      | ("def_class_universe", [u]) =>
-          V1FForall (u, V1TyClass, V1FIff (V1FClassUniverse (V1CVar u),
-            V1FAnd (V1FIn (V1COmega, V1CVar u), V1FClassPreuniverse (V1CVar u))))
-      | ("def_universe", [u]) =>
-          V1FForall (u, V1TyClass, V1FIff (V1FUniverse (V1CVar u),
-            V1FAnd (V1FClassUniverse (V1CVar u), V1FSet (V1CVar u))))
-      | ("def_successor", [a]) =>
-          V1FForall (a, V1TyClass,
-            V1FEq (
-              V1CSucc (V1CVar a),
-              V1CBinUnion (V1CVar a, V1CSingleton (V1CVar a))
-            )
-          )
-      | ("def_limit_ordinal", [a, b]) =>
-          let
-            fun limitBody t = V1FAnd (V1FOrd t, V1FForall (b, V1TyClass,
-              V1FImp (V1FIn (V1CVar b, t), V1FIn (V1CSucc (V1CVar b), t))))
-            val lhs = V1FLimitOrd (V1CVar a)
-          in V1FForall (a, V1TyClass, V1FIff (lhs, limitBody (V1CVar a))) end
-      | ("def_nonempty_limit_ordinal_class", [a]) =>
-          V1FForall (a, V1TyClass, V1FIff (V1FNonemptyLimitOrd (V1CVar a),
-            V1FAnd (V1FLimitOrd (V1CVar a), V1FImp (V1FEq (V1CVar a, V1CEmpty), V1FBot))))
-      | ("def_normal_ord_func", [f, a, b, x]) =>
-          V1FForall (f, V1TyClass,
-            V1FIff (
-              V1FFunc (V1CVar f, V1COn, V1COn),
-              V1FAnd (
-                V1FForall (a, V1TyClass,
-                  V1FImp (
-                    V1FOrd (V1CVar a),
-                    V1FIn (V1CDOPair (V1CVar a, V1CSucc (V1CVar a)), V1CVar f)
-                  )
-                ),
-                V1FAnd (
-                  V1FForall (a, V1TyClass,
-                    V1FForall (b, V1TyClass,
-                      V1FImp (
-                        V1FAnd (V1FOrd (V1CVar a), V1FAnd (V1FOrd (V1CVar b), V1FIn (V1CVar a, V1CVar b))),
-                        V1FSub (V1CVar a, V1CVar b)
-                      )
-                    )
-                  ),
-                  V1FForall (x, V1TyClass,
-                    V1FImp (V1FOrd (V1CVar x), V1FEq (V1CUnion (V1CVar x), V1CUnion (V1CVar x)))
-                  )
-                )
-              )
-            )
-          )
-      | ("def_ord_fixed_point", [f, a]) =>
-          V1FForall (f, V1TyClass,
-            V1FForall (a, V1TyClass,
-              V1FIff (
-                V1FAnd (V1FOrd (V1CVar a), V1FIn (V1CDOPair (V1CVar a, V1CVar a), V1CVar f)),
-                V1FAnd (V1FIn (V1CVar a, V1COn), V1FIn (V1CDOPair (V1CVar a, V1CVar a), V1CVar f))
-              )
-            )
-          )
-      | ("def_veblen_fixed_point_property", [f, b, a]) =>
-          V1FForall (f, V1TyClass,
-            V1FIff (
-              V1FFunc (V1CVar f, V1COn, V1COn),
-              V1FForall (b, V1TyClass,
-                V1FImp (
-                  V1FOrd (V1CVar b),
-                  V1FExists (a, V1TyClass,
-                    V1FAnd (
-                      V1FAnd (V1FOrd (V1CVar a), V1FIn (V1CDOPair (V1CVar a, V1CVar a), V1CVar f)),
-                      V1FOr (V1FIn (V1CVar b, V1CVar a), V1FEq (V1CVar b, V1CVar a))
-                    )
-                  )
-                )
-              )
-            )
-          )
-      | ("def_ord_add_laws", [p, a, b, x, y]) =>
-          V1FForall (p, V1TyClass,
-            V1FAnd (
-              V1FForall (a, V1TyClass,
-                V1FImp (
-                  V1FOrd (V1CVar a),
-                  V1FIn (V1CDOPair (V1CDOPair (V1CVar a, V1CEmpty), V1CVar a), V1CVar p)
-                )
-              ),
-              V1FAnd (
-                V1FForall (a, V1TyClass,
-                  V1FForall (b, V1TyClass,
-                    V1FImp (
-                      V1FAnd (V1FOrd (V1CVar a), V1FOrd (V1CVar b)),
-                      V1FEq (V1CSucc (V1CVar b), V1CBinUnion (V1CVar b, V1CSingleton (V1CVar b)))
-                    )
-                  )
-                ),
-                V1FForall (x, V1TyClass,
-                  V1FForall (y, V1TyClass,
-                    V1FImp (V1FEq (V1CVar x, V1CVar y), V1FEq (V1CVar x, V1CVar y))
-                  )
-                )
-              )
-            )
-          )
-      | ("def_ord_mul_laws", [m, p, a, b, x, y]) =>
-          V1FForall (m, V1TyClass,
-            V1FForall (p, V1TyClass,
-              V1FAnd (
-                V1FForall (a, V1TyClass,
-                  V1FImp (
-                    V1FOrd (V1CVar a),
-                    V1FIn (V1CDOPair (V1CDOPair (V1CVar a, V1CEmpty), V1CEmpty), V1CVar m)
-                  )
-                ),
-                V1FForall (b, V1TyClass,
-                  V1FForall (x, V1TyClass,
-                    V1FForall (y, V1TyClass,
-                      V1FImp (
-                        V1FAnd (V1FOrd (V1CVar b), V1FAnd (V1FOrd (V1CVar x), V1FOrd (V1CVar y))),
-                        V1FEq (V1CBinUnion (V1CVar x, V1CVar y), V1CBinUnion (V1CVar x, V1CVar y))
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-      | ("def_ord_exp_laws", [f, m, a, b, x, y]) =>
-          V1FForall (f, V1TyClass,
-            V1FForall (m, V1TyClass,
-              V1FAnd (
-                V1FForall (a, V1TyClass,
-                  V1FImp (
-                    V1FOrd (V1CVar a),
-                    V1FIn (V1CDOPair (V1CDOPair (V1CVar a, V1CEmpty), V1CSucc V1CEmpty), V1CVar f)
-                  )
-                ),
-                V1FForall (b, V1TyClass,
-                  V1FForall (x, V1TyClass,
-                    V1FForall (y, V1TyClass,
-                      V1FImp (
-                        V1FAnd (V1FOrd (V1CVar b), V1FAnd (V1FOrd (V1CVar x), V1FOrd (V1CVar y))),
-                        V1FEq (V1CSucc (V1CVar b), V1CBinUnion (V1CVar b, V1CSingleton (V1CVar b)))
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-      | ("def_at_most_one_member", [a, x, y]) =>
-          V1FForall (a, V1TyClass,
-            V1FForall (x, V1TyClass,
-              V1FForall (y, V1TyClass,
-                V1FImp (
-                  V1FAnd (V1FIn (V1CVar x, V1CVar a), V1FIn (V1CVar y, V1CVar a)),
-                  V1FEq (V1CVar x, V1CVar y)
-                )
-              )
-            )
-          )
-      | ("def_unique_pair_member", [a, x, y]) =>
-          V1FForall (a, V1TyClass,
-            V1FForall (x, V1TyClass,
-              V1FForall (y, V1TyClass,
-                V1FImp (
-                  V1FAnd (V1FIn (V1CVar x, V1CVar a), V1FIn (V1CVar y, V1CVar a)),
-                  V1FEq (V1CVar x, V1CVar y)
-                )
-              )
-            )
-          )
-      | ("def_exists_unique_member", [a, x, y]) =>
-          V1FForall (a, V1TyClass,
-            V1FAnd (
-              V1FExists (x, V1TyClass, V1FIn (V1CVar x, V1CVar a)),
-              V1FForall (x, V1TyClass,
-                V1FForall (y, V1TyClass,
-                  V1FImp (
-                    V1FAnd (V1FIn (V1CVar x, V1CVar a), V1FIn (V1CVar y, V1CVar a)),
-                    V1FEq (V1CVar x, V1CVar y)
-                  )
-                )
-              )
-            )
-          )
-      | ("def_singleton_member", [a, x, y]) =>
-          V1FForall (a, V1TyClass,
-            V1FAnd (
-              V1FExists (x, V1TyClass, V1FIn (V1CVar x, V1CVar a)),
-              V1FForall (x, V1TyClass,
-                V1FForall (y, V1TyClass,
-                  V1FImp (
-                    V1FAnd (V1FIn (V1CVar x, V1CVar a), V1FIn (V1CVar y, V1CVar a)),
-                    V1FEq (V1CVar x, V1CVar y)
-                  )
-                )
-              )
-            )
-          )
-      | ("def_ord_add_graph", [p]) =>
-          V1FEq (
-            V1CConst "OrdAddGraph",
-            V1CInter (V1CKappa (p, V1FOrd (V1CVar p)))
-          )
-      | ("def_ord_mul_graph", [m]) =>
-          V1FEq (
-            V1CConst "OrdMulGraph",
-            V1CInter (V1CKappa (m, V1FOrd (V1CVar m)))
-          )
-      | ("def_ord_exp_graph", [f]) =>
-          V1FEq (
-            V1CConst "OrdExpGraph",
-            V1CInter (V1CKappa (f, V1FOrd (V1CVar f)))
-          )
-      | ("def_indexed_union_closed", [u, i, f]) =>
-          V1FForall (u, V1TyClass,
-            V1FForall (i, V1TyClass,
-              V1FForall (f, V1TyClass,
-                V1FImp (
-                  V1FAnd (
-                    V1FIn (V1CVar i, V1CVar u),
-                    V1FAnd (
-                      V1FFunc (V1CVar f, V1CVar i, V1CVar u),
-                      V1FIn (V1CVar i, V1CUniv)
-                    )
-                  ),
-                  V1FIn (V1CUnion (V1CVar f), V1CVar u)
-                )
-              )
-            )
-          )
-      | ("def_von_neumann_stage_laws", [g, a, b]) =>
-          (* g(a) = U {P(g(b)) | b in a} for every ordinal a, with the graph g read as pairs *)
-          V1FForall (g, V1TyClass,
-            V1FForall (a, V1TyClass,
-              V1FImp (
-                V1FIn (V1CVar a, V1COn),
-                V1FIn (V1CDOPair (V1CVar a, V1CUnion (V1CKappa ("z",
-                  V1FExists (b, V1TyClass,
-                    V1FAnd (V1FIn (V1CVar b, V1CVar a),
-                      V1FExists ("w", V1TyClass,
-                        V1FAnd (V1FIn (V1CDOPair (V1CVar b, V1CVar "w"), V1CVar g),
-                                V1FEq (V1CVar "z", V1CPower (V1CVar "w"))))))))), V1CVar g)
-              )
-            )
-          )
-      | ("def_von_neumann_stage_graph", [g]) =>
-          V1FEq (
-            V1CConst "VonNeumannStageGraph",
-            V1CInter (V1CKappa (g, V1FOrd (V1CVar g)))
-          )
-      | ("def_set_rank_laws", [r, x, y]) =>
-          V1FForall (r, V1TyClass,
-            V1FForall (x, V1TyClass,
-              V1FForall (y, V1TyClass,
-                V1FImp (
-                  V1FAnd (V1FIn (V1CVar x, V1CUniv), V1FIn (V1CVar y, V1CVar x)),
-                  V1FIn (V1CSucc (V1CVar y), V1CVar r)
-                )
-              )
-            )
-          )
-      | ("def_set_rank_graph", [r]) =>
-          V1FEq (
-            V1CConst "SetRankGraph",
-            V1CInter (V1CKappa (r, V1FOrd (V1CVar r)))
-          )
-      | ("def_domain_restriction", [f, a, z]) =>
-          V1FForall (f, V1TyClass,
-            V1FForall (a, V1TyClass,
-              V1FEq (
-                V1CBinInter (V1CVar f, V1CVar a),
-                V1CKappa (z, V1FAnd (V1FIn (V1CVar z, V1CVar f), V1FIn (V1CPr1 (V1CVar z), V1CVar a)))
-              )
-            )
-          )
-      | ("def_transfinite_approximation", [g_op, g_fn, b, x]) =>
-          V1FForall (g_op, V1TyClass,
-            V1FForall (g_fn, V1TyClass,
-              V1FAnd (
-                V1FSet (V1CVar g_fn),
-                V1FForall (b, V1TyClass,
-                  V1FForall (x, V1TyClass,
-                    V1FImp (
-                      V1FAnd (V1FIn (V1CVar b, V1COn), V1FEq (V1CVar x, V1CBinInter (V1CVar g_fn, V1CVar b))),
-                      V1FIn (V1CDOPair (V1CVar b, V1CVar x), V1CVar g_op)
-                    )
-                  )
-                )
-              )
-            )
-          )
-      | ("def_transfinite_recursion_graph", [g_op, g_fn]) =>
-          V1FForall (g_op, V1TyClass,
-            V1FEq (
-              V1CUnion (V1CVar g_op),
-              V1CUnion (V1CKappa (g_fn, V1FIn (V1CVar g_fn, V1CVar g_op)))
-            )
-          )
-      | ("def_von_neumann_step_generator", [f_fn, y, b]) =>
-          V1FForall (f_fn, V1TyClass,
-            V1FEq (
-              V1CUnion (V1CVar f_fn),
-              V1CUnion (
-                V1CKappa (y,
-                  V1FExists (b, V1TyClass,
-                    V1FAnd (V1FIn (V1CVar b, V1CVar f_fn), V1FEq (V1CVar y, V1CPower (V1CVar b)))
-                  )
-                )
-              )
-            )
-          )
-      | ("def_reduced_var_subst", [t, x, v, u]) =>
-          V1FForall (t, V1TyClass,
-            V1FForall (x, V1TyClass,
-              V1FForall (v, V1TyClass,
-                V1FEq (
-                  V1CBinUnion (V1CVar t, V1CVar v),
-                  V1CKappa (u,
-                    V1FOr (
-                      V1FAnd (V1FEq (V1CVar v, V1CVar x), V1FIn (V1CVar u, V1CVar t)),
-                      V1FAnd (V1FNeg (V1FEq (V1CVar v, V1CVar x)), V1FIn (V1CVar u, V1CVar v))
-                    )
-                  )
-                )
-              )
-            )
-          )
-      | _ =>
-          raise PedestalDefBridgeError ("Unknown or arity-mismatched PPedestalDef_prf: " ^ name)
-
-  (* Unfold an opaque PPedestalDef_prf certificate directly into an MKTD3-theory Type *)
-  fun unfoldPPedestalDefV2 (cert: V1PedestalDefCert) : Type =
-    translateFmV1ToV2Type (unfoldPPedestalDefV1 cert)
-
   (* MKTD3-system proof expressions for Grothendieck Universe definitions *)
   fun mkDefinitionalIffProof (paramVar: string) (lhsTy: Type) (rhsTy: Type) : Expr =
     ETLam (paramVar, ClassSort,
@@ -31592,98 +30516,6 @@ struct
                     EPair (proofUnivIsPairful, EAxiom ("thm_universal_class_tight", TTight CUniv)))))
     in EFold (EPair (proofOmegaInUniv, EFold (closure, TClassPreuniverse CUniv)), TClassUniverse CUniv) end
 
-  (* Translate an opaque PPedestalDef_prf certificate into a MKTD1A 7-Part Anatomy *)
-  fun translatePPedestalDefToAnatomy (cert as PPedestalDef_prf (name, vars) : V1PedestalDefCert) (prfOpt: Expr option) : V1TheoremAnatomy =
-    let
-      val fullFm = unfoldPPedestalDefV1 cert
-      val (explicitParams, coreFm) = peelExplicitParams fullFm
-      val prfStr =
-        case prfOpt of
-          SOME e => exprToString e
-        | NONE => "PPedestalDef_prf(\"" ^ name ^ "\", [" ^ String.concatWith ", " vars ^ "])"
-    in
-      {
-        baseName = name,
-        isAxiom = false,
-        params = explicitParams,
-        sideCondition = SCAlwaysTrue,
-        objectTheory = MK_ClassTheory,
-        ctx = [],
-        fm = coreFm,
-        prfSource = prfStr,
-        prfExprOpt = prfOpt,
-        verifiedInPedestal = true
-      }
-    end
-
-  fun buildUniverseBridgedTheorems () : V1TheoremAnatomy list =
-    [
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_transitive_class", ["A", "B"])) (SOME proofDefTransitiveClass),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_hereditary_class", ["A", "B", "X"])) (SOME proofDefHereditaryClass),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_powerful_class", ["U", "B"])) (SOME proofDefPowerfulClass),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_pairful_class", ["U", "A", "B"])) (SOME proofDefPairfulClass),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_tight_class", ["U", "B"])) (SOME proofDefTightClass),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_class_universe", ["U"])) (SOME proofDefClassUniverse),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_universe", ["U"]))
-        (SOME (mkDefinitionalIffProof "U" (TUniverse (FVar "U"))
-          (TProd (TClassUniverse (FVar "U"), TSet (FVar "U"))))),
-      translateExprV2ToV1Anatomy "universal_class_is_class_universe" MK_Impredicative [] proofUniversalClassIsClassUniverse
-    ]
-
-  fun verifyUniverseBridge () : (int * int * bool) =
-    let
-      val anatomies = buildUniverseBridgedTheorems ()
-      val total = List.length anatomies
-      val passed =
-        List.foldl (fn (a, acc) =>
-          let
-            val (_, v2Ty, _, roundTripOk) = translateAnatomyV1ToV2 a
-            val backToV1 = translateTypeV2ToV1Fm v2Ty
-            val fullV1 = wrapExplicitParams (#params a) (#fm a)
-            val roundTripV1Ok = (v1FmToAscii backToV1 = v1FmToAscii fullV1)
-          in
-            if (#verifiedInPedestal a) andalso roundTripOk andalso roundTripV1Ok
-            then acc + 1
-            else acc
-          end) 0 anatomies
-    in
-      (passed, total, passed = total)
-    end
-
-  fun buildOrdinalBridgedDefinitions () : V1TheoremAnatomy list =
-    [
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_successor", ["a"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_limit_ordinal", ["A", "b"]))
-        (SOME (mkDefinitionalIffProof "A" (TLimitOrd (FVar "A"))
-          (TProd (TOrd (FVar "A"), successorClosure (FVar "A"))))),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_normal_ord_func", ["F", "A", "B", "X"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_fixed_point", ["F", "A"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_veblen_fixed_point_property", ["F", "B", "A"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_add_laws", ["P", "A", "B", "X", "Y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_mul_laws", ["M", "P", "A", "B", "X", "Y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_exp_laws", ["F", "M", "A", "B", "X", "Y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_at_most_one_member", ["A", "x", "y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_unique_pair_member", ["A", "x", "y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_exists_unique_member", ["A", "x", "y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_singleton_member", ["A", "x", "y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_add_graph", ["P"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_mul_graph", ["M"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_ord_exp_graph", ["F"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_nonempty_limit_ordinal_class", ["A"]))
-        (SOME (mkDefinitionalIffProof "A" (TNonemptyLimitOrd (FVar "A"))
-          (TProd (TLimitOrd (FVar "A"), TArrow (TEq (FVar "A", CEmpty), TBottom))))),
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_indexed_union_closed", ["U", "D", "F"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_von_neumann_stage_laws", ["G", "a", "b"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_von_neumann_stage_graph", ["G"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_set_rank_laws", ["R", "x", "y"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_set_rank_graph", ["R"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_domain_restriction", ["F", "A", "z"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_transfinite_approximation", ["G", "g", "B", "X"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_transfinite_recursion_graph", ["G", "g"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_von_neumann_step_generator", ["f", "Y", "B"])) NONE,
-      translatePPedestalDefToAnatomy (PPedestalDef_prf ("def_reduced_var_subst", ["t", "x", "v", "u"])) NONE
-    ]
-
   (* ProofExpressions.Expr proofs for Domain Restriction, Dependent Sigma Family Comprehension,
      and Reduced 3-Argument Variable Substitution *)
   val proofDomainRestrictionCompr : Expr =
@@ -31754,175 +30586,93 @@ struct
               EPair (hitProof, missProof)))))
     end
 
-  fun verifyOrdinalBridge () : (int * int * bool) =
-    let
-      val anatomies = buildOrdinalBridgedDefinitions ()
-      val total = List.length anatomies
-      val passed =
-        List.foldl (fn (a, acc) =>
-          let
-            val (_, v2Ty, _, _) = translateAnatomyV1ToV2 a
-            val backToV1 = translateTypeV2ToV1Fm v2Ty
-            val fullV1 = wrapExplicitParams (#params a) (#fm a)
-            val roundTripV1Ok = (v1FmToAscii backToV1 = v1FmToAscii fullV1)
-          in
-            if (#verifiedInPedestal a) andalso roundTripV1Ok
-            then acc + 1
-            else acc
-          end) 0 anatomies
-    in
-      (passed, total, passed = total)
-    end
+  (* NBG/MK theorems bridged from MKTD3-system to MKTD1A-system (records 115-220 removed 2026-11-26, #8096) *)
+  val bridgedProofPrograms : (string * TheoryLevel * Expr) list = [
+      ("russell_not_set_constructive", NBG_Predicative, proofRussellClassNotSet),
+      ("russell_proper", NBG_Predicative, proofRussellProper),
+      ("empty_class_no_elements", NBG_Predicative, proofEmptyClassNoElements),
+      ("empty_subset_every_class", NBG_Predicative, proofEmptySetSubclass),
+      ("universal_class_char", NBG_Predicative, proofUniversalClassChar),
+      ("cantor_diagonal", NBG_Predicative, proofCantorDiagonal),
+      ("dunaev_pair_proj", NBG_Predicative, proofDOPairProjections),
+      ("dunaev_pair_injective", NBG_Predicative, proofDOPairInjectivity),
+      ("bin_inter_comm", NBG_Predicative, proofBinInterComm),
+      ("bin_union_comm", NBG_Predicative, proofBinUnionComm),
+      ("eq_sym", NBG_Predicative, proofEqSym),
+      ("eq_trans", NBG_Predicative, proofEqTrans),
+      ("quantifier_swap", NBG_Predicative, proofQuantifierSwap),
+      ("self_in_singleton", NBG_Predicative, proofSelfInSingleton),
+      ("self_in_succ", NBG_Predicative, proofSelfInSucc),
+      ("sub_succ_heredity", NBG_Predicative, proofSubSucc),
+      ("subclass_antisym", NBG_Predicative, proofSubclassAntisym),
+      ("empty_set_unique", NBG_Predicative, proofEmptySetUnique),
+      ("bin_inter_sub_left", NBG_Predicative, proofBinInterSubLeft),
+      ("bin_inter_sub_right", NBG_Predicative, proofBinInterSubRight),
+      ("bin_union_sub_left", NBG_Predicative, proofBinUnionSubLeft),
+      ("mk_impredicative_big_inter", MK_Impredicative, proofMKImpredicativeBigInter),
+      ("def_semi_singleton_elim", MK_Impredicative, proofDefSemiSingletonElim),
+      ("def_semi_singleton_subclass_proj", MK_Impredicative, proofDefSemiSingletonSubclassProj),
+      ("thm_class_lists_dunaev_step", MK_Impredicative, proofClassListsDunaevStep),
+      ("tight_universe_indexed_union", MK_Impredicative, proofTightUniverseIndexedUnion),
+      ("inter_assoc", NBG_Predicative, proofInterAssoc),
+      ("union_distrib_inter", NBG_Predicative, proofUnionDistribInter),
+      ("dunaev_pair_fst_snd_eq", NBG_Predicative, proofDOPairFstSndEq),
+      ("cantor_no_surjection_power", NBG_Predicative, proofCantorNoSurjectionPower),
+      ("ord_succ_trans", MK_Impredicative, proofOrdSuccTrans),
+      ("knaster_tarski_post_fixed", MK_Impredicative, proofKnasterTarskiPostFixed),
+      ("dunaev_rel_comp_assoc_proj", NBG_Predicative, proofDunaevRelCompAssocProj),
+      ("universe_power_pair_closure", MK_Impredicative, proofUniversePowerPairClosure),
+      ("dunaev_pair_refl_conj", MK_Impredicative, proofForcingCheckNameRefl),
+      ("eq_sym_with_ord", NBG_Predicative, proofVeblenNormalFixedPoint),
+      ("union_in_inter_of_union_closed", MK_Impredicative, proofClubIntersectionClosed),
+      ("eq_sym_with_pair_member", NBG_Predicative, proofBvalExtensionalityWitness),
+      ("subclass_union_empty", NBG_Predicative, proofDunaevListAppendNilRight),
+      ("subclass_transfer_pair_member", NBG_Predicative, proofFamilyCanonicalRecordProj),
+      ("eq_sym_mutual_inverse_values", NBG_Predicative, proofYonedaRoundtripId),
+      ("closed_under_composite_value", NBG_Predicative, proofSchrodingerFeynmanKacPositivity),
+      ("reflexive_pair_on_members", MK_Impredicative, proofUniversalSubclassAntisymmetryWitness),
+      ("limit_ordinal_successor_closure_proj", MK_Impredicative, proofLimitOrdinalSuccessorClosureProj),
+      ("universe_indexed_union_identity_union_step", NBG_Predicative, proofUniverseIndexedUnionIdentityUnionStep),
+      ("universe_inter_on_limit_irreflexivity_step", NBG_Predicative, proofUniverseInterOnLimitIrreflexivityStep),
+      ("von_neumann_stage_sub_universe_step", NBG_Predicative, proofVonNeumannStageSubUniverseStep),
+      ("universe_sub_von_neumann_stage_rank_step", NBG_Predicative, proofUniverseSubVonNeumannStageRankStep),
+      ("unary_inter_subclass_bin_inter", MK_Impredicative, proofUnaryInterSubclassBinInter),
+      ("def_transitive_class", MK_Impredicative, proofDefTransitiveClass),
+      ("def_hereditary_class", MK_Impredicative, proofDefHereditaryClass),
+      ("def_powerful_class", MK_Impredicative, proofDefPowerfulClass),
+      ("def_pairful_class", MK_Impredicative, proofDefPairfulClass),
+      ("def_tight_class", MK_Impredicative, proofDefTightClass),
+      ("def_class_universe", MK_Impredicative, proofDefClassUniverse),
+      ("def_universe", MK_Impredicative, mkDefinitionalIffProof "U" (TUniverse (FVar "U"))
+        (TProd (TClassUniverse (FVar "U"), TSet (FVar "U")))),
+      ("def_limit_ordinal", MK_Impredicative, mkDefinitionalIffProof "A" (TLimitOrd (FVar "A"))
+        (TProd (TOrd (FVar "A"), successorClosure (FVar "A")))),
+      ("def_nonempty_limit_ordinal_class", MK_Impredicative, mkDefinitionalIffProof "A" (TNonemptyLimitOrd (FVar "A"))
+        (TProd (TLimitOrd (FVar "A"), TArrow (TEq (FVar "A", CEmpty), TBottom)))),
+      ("universal_class_is_class_universe", MK_Impredicative, proofUniversalClassIsClassUniverse),
+      ("domain_restriction_member", NBG_Predicative, proofDomainRestrictionCompr),
+      ("sigma_family_member", MK_Impredicative, proofSigmaFamilyModelCompr),
+      ("reduced_var_subst_member", NBG_Predicative, proofReducedVarSubstHitAndMiss)
+    ]
 
-  (* ========================================================================= *)
-  (* 8. ARCHITECTURAL HYPOTHESIS TESTING SUITE (H1 - H5)                       *)
-  (*    Self-critical verification of the bridge, dual semantics, and          *)
-  (*    theory separation between \tau_NBG and \tau_MK                         *)
-  (* ========================================================================= *)
+  fun buildAllBridgedTheorems () : V1TheoremAnatomy list =
+    List.map (fn (n, lvl, prf) => translateExprV2ToV1Anatomy n lvl [] prf) bridgedProofPrograms
 
-  structure ArchitecturalHypotheses =
-  struct
+  (* An impredicative class {x | forall Y:Class, ...} is accepted in MK and refused in NBG. *)
+  fun impredicativeClassNeedsMK () : bool =
+    let fun accepted lvl = (ignore (typeCheckWithSortAndTheory lvl [] [] proofMKImpredicativeBigInter); true)
+                           handle TypeError _ => false
+    in accepted MK_Impredicative andalso not (accepted NBG_Predicative) end
 
-    fun testH1_DecoupledBracketsSafety () : bool =
-      DualSemantics.isGuaranteedSet (V1CEnc (V1SynNamed "thm_russell_not_set")) andalso
-      not (DualSemantics.isGuaranteedSet (V1CAnti "X")) andalso
-      not (DualSemantics.isGuaranteedSet V1CUniv) andalso
-      not (DualSemantics.isGuaranteedSet V1COn)
-
-    (* Hypothesis H2 (Sort-Safe Decoding Round-Trip Law):
-       Dec(Enc(s), T) reduces to s if and only if s belongs to sort T;
-       cross-sort decoding Dec(Enc(fm_A1), Prf) is blocked. *)
-    fun testH2_SortSafeDecodeRoundTrip () : bool =
-      let
-        val okStmt = DualSemantics.tryDecode (V1CDec (V1CEnc (V1SynNamed "thm_a1"), V1TyStmt))
-        val okFm = DualSemantics.tryDecode (V1CDec (V1CEnc (V1SynNamed "fm_A1"), V1TyFm))
-        val okPrf = DualSemantics.tryDecode (V1CDec (V1CEnc (V1SynNamed "prf_A1"), V1TyPrf))
-        val badCross1 = DualSemantics.tryDecode (V1CDec (V1CEnc (V1SynNamed "fm_A1"), V1TyPrf))
-        val badCross2 = DualSemantics.tryDecode (V1CDec (V1CEnc (V1SynNamed "prf_A1"), V1TyFm))
-      in
-        Option.isSome okStmt andalso
-        Option.isSome okFm andalso
-        Option.isSome okPrf andalso
-        not (Option.isSome badCross1) andalso
-        not (Option.isSome badCross2)
-      end
-
-    (* Hypothesis H3 (Strict Separation of \tau_NBG vs \tau_MK Comprehension):
-       Impredicative class comprehension { x | \forall (Y:Class), (x \in Y) }
-       is accepted by \tau_MK (MK_Impredicative) and rejected by \tau_NBG
-       (NBG_Predicative) in both MKTD1A and MKTD3. *)
-    fun testH3_NBGvsMKComprehensionSeparation () : bool =
-      let
-        val v1ImpredBody = V1FForall ("Y", V1TyClass, V1FIn (V1CVar "x", V1CVar "Y"))
-        val v1ImpredClass = V1CKappa ("x", v1ImpredBody)
-        val v1PredBody = V1FForall ("y", V1TySet, V1FIn (V1CVar "x", V1CVar "y"))
-        val v1PredClass = V1CKappa ("x", v1PredBody)
-        val v2MKAccepted =
-          (let val _ = typeCheckWithSortAndTheory MK_Impredicative [] [] proofMKImpredicativeBigInter
-           in true end) handle TypeError _ => false
-        val v2NBGRejected =
-          (let val _ = typeCheckWithSortAndTheory NBG_Predicative [] [] proofMKImpredicativeBigInter
-           in false end) handle TypeError _ => true
-      in
-        not (isPredicativeFm v1ImpredBody) andalso
-        not (isPredicativeTerm v1ImpredClass) andalso
-        isPredicativeFm v1PredBody andalso
-        isPredicativeTerm v1PredClass andalso
-        v2MKAccepted andalso
-        v2NBGRejected
-      end
-
-    (* Hypothesis H4 (Bidirectional Isomorphism of MKTD1A & MKTD3):
-       Every proof term in MKTD3 translates to a 7-part Option B
-       anatomy in MKTD1A whose formula + parameter signature translates back to
-       an alpha-beta-convertible Type in MKTD3 verified by the pedestal. *)
-    fun testH4_BidirectionalBridgeIsomorphism () : bool =
-      let
-        val anatomies = buildAllBridgedTheorems ()
-      in
-        List.all (fn a =>
-          let
-            val (_, _, _, roundTripOk) = translateAnatomyV1ToV2 a
-          in
-            (#verifiedInPedestal a) andalso roundTripOk andalso
-            hasOnlyPredicativeComprehensionsFm (#fm a) orelse (#objectTheory a = MK_ClassTheory)
-          end
-        ) anatomies
-      end
-
-    (* Hypothesis H5 (Semantic Predicate Embedding Prevents Class-of-All-Classes):
-       Emb(Class)(V) beta-reduces to \top without forming V \in Class, and
-       Emb(Theorems)(Enc(s)) beta-reduces to \exists (p:Prf), (Enc(p) \in ProofsOf(Enc(s))). *)
-    fun testH5_SemanticPredicateNoParadox () : bool =
-      let
-        val vInClass = DualSemantics.applyPredicate V1TyClass V1CUniv
-        val rTerm = V1CKappa ("x", V1FImp (V1FIn (V1CVar "x", V1CVar "x"), V1FBot))
-        val rInClass = DualSemantics.applyPredicate V1TyClass rTerm
-        val rInSet = DualSemantics.applyPredicate V1TySet rTerm
-      in
-        (vInClass = V1FTop) andalso
-        (rInClass = V1FTop) andalso
-        (rInSet = V1FSet rTerm)
-      end
-
-    fun testH6_UniverseAndPPedestalDefBridge () : bool =
-      let
-        val (_, _, univOk) = verifyUniverseBridge ()
-        val (_, _, ordOk) = verifyOrdinalBridge ()
-        val dupRejected =
-          (let val _ = unfoldPPedestalDefV1 (PPedestalDef_prf ("def_transitive_class", ["A", "A"]))
-           in false end) handle PedestalDefBridgeError _ => true
-        val restrOk =
-          (let val _ = typeCheckWithSortAndTheory NBG_Predicative [] [] proofDomainRestrictionCompr
-           in true end) handle TypeError _ => false
-        val sigmaOk =
-          (let val _ = typeCheckWithSortAndTheory MK_Impredicative [] [] proofSigmaFamilyModelCompr
-           in true end) handle TypeError _ => false
-        val substVarOk =
-          (let val _ = typeCheckWithSortAndTheory NBG_Predicative [] [] proofReducedVarSubstHitAndMiss
-           in true end) handle TypeError _ => false
-      in
-        univOk andalso ordOk andalso dupRejected andalso restrOk andalso sigmaOk andalso substVarOk
-      end
-
-    fun runAllHypotheses () : (string * bool) list =
-      [
-        ("H1_DecoupledBracketsSafety", testH1_DecoupledBracketsSafety ()),
-        ("H2_SortSafeDecodeRoundTrip", testH2_SortSafeDecodeRoundTrip ()),
-        ("H3_NBGvsMKComprehensionSeparation", testH3_NBGvsMKComprehensionSeparation ()),
-        ("H4_BidirectionalBridgeIsomorphism", testH4_BidirectionalBridgeIsomorphism ()),
-        ("H5_SemanticPredicateNoParadox", testH5_SemanticPredicateNoParadox ()),
-        ("H6_UniverseAndPPedestalDefBridge", testH6_UniverseAndPPedestalDefBridge ())
-      ]
-
-    fun allHypothesesHold () : bool =
-      List.all (fn (_, ok) => ok) (runAllHypotheses ())
-
-  end (* structure ArchitecturalHypotheses *)
-
-  (* Verify bidirectional translation, axioms, theorems, and H1-H5 across the entire suite *)
+  (* Every program proves its statement, and the statement translated to the notation of MKTD1A and back is the same. *)
   fun verifyAllBridgedTheorems () : (int * int * bool) =
     let
-      val dualOk = DualSemantics.verifyDualSemanticsBridge ()
-      val hypsOk = ArchitecturalHypotheses.allHypothesesHold ()
-      val axioms = buildAllCanonicalAxioms ()
-      val axiomsOk = List.all (fn ax => evalSideCondition (#sideCondition ax)) axioms
       val anatomies = buildAllBridgedTheorems ()
       val total = List.length anatomies
       val passed =
-        List.foldl (fn (a, acc) =>
-          let
-            val (_, _, _, roundTripOk) = translateAnatomyV1ToV2 a
-            val scOk = evalSideCondition (#sideCondition a)
-            val lines = renderV1Anatomy defaultDisplayConfig a
-            val linesOk = (List.length lines = 8)
-          in
-            if (#verifiedInPedestal a) andalso roundTripOk andalso scOk andalso linesOk
-            then acc + 1
-            else acc
-          end) 0 anatomies
+        List.length (List.filter (fn a => #4 (translateAnatomyV1ToV2 a) andalso evalSideCondition (#sideCondition a)) anatomies)
     in
-      (passed, total, dualOk andalso hypsOk andalso axiomsOk andalso (passed = total))
+      (passed, total, impredicativeClassNeedsMK () andalso passed = total)
     end
 
 end;
@@ -32826,209 +31576,13 @@ struct
 
 end;
 
-
-
 (*** END MODULE: experiments/hol_definitions.ML ***)
-
-(*** BEGIN MODULE: experiments/hol_universe_definitions.ML ***)
-(* ========================================================================== *)
-(* program/hol_universe_definitions.ML                                        *)
-(*                                                                            *)
-(* HOL4-Inspired Safe Conservative Universe Definitions on top of             *)
-(* HOLDefinitions :> HOL_DEFINITIONS                                          *)
-(*                                                                            *)
-(* Extends HOLDefinitions.standard_store with the 1-level-deep universe       *)
-(* definitions required by def_class_universe:                      *)
-(*   - Pow(K) = {x:Class | (x <= K)}                                          *)
-(*   - UPair(A, B) = {x:Class | (x = A) \/ (x = B)}                           *)
-(*   - isHereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A))) *)
-(*   - isPowerful(U) <-> forall(B:Class), ((B in U) -> (Pow(B) in U))           *)
-(*   - isPairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\ (B in U)) -> (UPair(A, B) in U)) *)
-(*   - CardLess(B, U) <-> ((B <= U) /\ ~(U <= B))                             *)
-(*   - isTight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U))) *)
-(*   - isClassPreuniverse(U) <-> (((isTransClass(U) /\ isHereditary(U)) /\ (isPowerful(U) /\ isTight(U))) /\ isPairful(U)) *)
-(*   - isClassUniverse(U) <-> ((omega in U) /\ isClassPreuniverse(U))           *)
-(* ========================================================================== *)
-
-signature HOL_UNIVERSE_DEFINITIONS =
-sig
-  val universe_store : HOLDefinitions.theory_store
-  val universe_definitions : HOLDefinitions.def_thm list
-  val def_pow : HOLDefinitions.def_thm
-  val def_upair : HOLDefinitions.def_thm
-  val def_hereditary : HOLDefinitions.def_thm
-  val def_powerful : HOLDefinitions.def_thm
-  val def_pairful : HOLDefinitions.def_thm
-  val def_card_less : HOLDefinitions.def_thm
-  val def_tight : HOLDefinitions.def_thm
-  val def_class_preuniverse : HOLDefinitions.def_thm
-  val def_universe : HOLDefinitions.def_thm
-  val def_class_universe : HOLDefinitions.def_thm
-  val runUniverseSelfTests : unit -> bool
-end;
-
-structure HOLUniverseDefinitions :> HOL_UNIVERSE_DEFINITIONS =
-struct
-  open HOLDefinitions
-
-  val s_sub = g_subset_of_or_equal_to
-  val s_omega = g_greek_small_omega
-
-  (* 1. def_power_class: Pow(K) = {x:Class | (x <= K)} *)
-  val (u_store_1, def_pow) =
-    new_term_definition standard_store {
-      name = "Pow",
-      params = ["K"],
-      rhs = PCompr ("x", mk_pred_formula standard_store s_sub [PVar "x", PVar "K"]),
-      description = "def_ordinal_class: Power class: Pow(K) = {x:Class | (x <= K)}"
-    }
-
-  (* 2. def_unordered_pair: UPair(A, B) = {x:Class | (x = A) \/ (x = B)} *)
-  val (u_store_2, def_upair) =
-    new_term_definition u_store_1 {
-      name = "UPair",
-      params = ["A", "B"],
-      rhs = PCompr ("x", PFOr (PFEq (PVar "x", PVar "A"), PFEq (PVar "x", PVar "B"))),
-      description = "def_unordered_pair: Unordered pair class: UPair(A, B) = {x:Class | (x = A) \\/ (x = B)}"
-    }
-
-  (* 3. def_hereditary_class:
-        isHereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A))) *)
-  val (u_store_3, def_hereditary) =
-    new_pred_definition u_store_2 {
-      name = "isHereditary",
-      is_infix = false,
-      params = ["A"],
-      rhs = PFForall ("B",
-              PFImp (PFIn (PVar "B", PVar "A"),
-                PFForall ("X",
-                  PFImp (mk_pred_formula u_store_2 s_sub [PVar "X", PVar "B"],
-                         PFIn (PVar "X", PVar "A"))))),
-      description = "def_hereditary_class: Hereditary class predicate: isHereditary(A) <-> forall(B:Class), ((B in A) -> forall(X:Class), ((X <= B) -> (X in A)))"
-    }
-
-  (* 4. def_powerful_class:
-        isPowerful(U) <-> forall(B:Class), ((B in U) -> (Pow(B) in U)) *)
-  val (u_store_4, def_powerful) =
-    new_pred_definition u_store_3 {
-      name = "isPowerful",
-      is_infix = false,
-      params = ["U"],
-      rhs = PFForall ("B",
-              PFImp (PFIn (PVar "B", PVar "U"),
-                     PFIn (mk_const_term u_store_3 "Pow" [PVar "B"], PVar "U"))),
-      description = "def_powerful_class: Powerful class predicate: isPowerful(U) <-> forall(B:Class), ((B in U) -> (Pow(B) in U))"
-    }
-
-  (* 5. def_pairful_class:
-        isPairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\ (B in U)) -> (UPair(A, B) in U)) *)
-  val (u_store_5, def_pairful) =
-    new_pred_definition u_store_4 {
-      name = "isPairful",
-      is_infix = false,
-      params = ["U"],
-      rhs = PFForall ("A",
-              PFForall ("B",
-                PFImp (PFAnd (PFIn (PVar "A", PVar "U"), PFIn (PVar "B", PVar "U")),
-                       PFIn (mk_const_term u_store_4 "UPair" [PVar "A", PVar "B"], PVar "U")))),
-      description = "def_pairful_class: Pairful class predicate: isPairful(U) <-> forall(A:Class) forall(B:Class), (((A in U) /\\ (B in U)) -> (UPair(A, B) in U))"
-    }
-
-  (* 6. def_card_less (primitive projection for isTight):
-        CardLess(B, U) <-> ((B <= U) /\ ~(U <= B)) *)
-  val (u_store_6, def_card_less) =
-    new_pred_definition u_store_5 {
-      name = "CardLess",
-      is_infix = false,
-      params = ["B", "U"],
-      rhs = PFAnd (mk_pred_formula u_store_5 s_sub [PVar "B", PVar "U"],
-                   PFNot (mk_pred_formula u_store_5 s_sub [PVar "U", PVar "B"])),
-      description = "def_card_less: Strict sub-size relation on classes: CardLess(B, U)"
-    }
-
-  (* 7. def_tight_class:
-        isTight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U))) *)
-  val (u_store_7, def_tight) =
-    new_pred_definition u_store_6 {
-      name = "isTight",
-      is_infix = false,
-      params = ["U"],
-      rhs = PFForall ("B",
-              PFImp (mk_pred_formula u_store_6 s_sub [PVar "B", PVar "U"],
-                     PFIff (mk_pred_formula u_store_6 "CardLess" [PVar "B", PVar "U"],
-                            PFIn (PVar "B", PVar "U")))),
-      description = "def_tight_class: Tight class predicate: isTight(U) <-> forall(B:Class), ((B <= U) -> (CardLess(B, U) <-> (B in U)))"
-    }
-
-  (* 8. def_class_preuniverse:
-        isClassPreuniverse(U) <-> (((isTransClass(U) /\ isHereditary(U)) /\ (isPowerful(U) /\ isTight(U))) /\ isPairful(U)) *)
-  val (u_store_8, def_class_preuniverse) =
-    new_pred_definition u_store_7 {
-      name = "isClassPreuniverse",
-      is_infix = false,
-      params = ["U"],
-      rhs = PFAnd (
-              PFAnd (
-                PFAnd (
-                  mk_pred_formula u_store_7 "isTransClass" [PVar "U"],
-                  mk_pred_formula u_store_7 "isHereditary" [PVar "U"]
-                ),
-                PFAnd (
-                  mk_pred_formula u_store_7 "isPowerful" [PVar "U"],
-                  mk_pred_formula u_store_7 "isTight" [PVar "U"]
-                )
-              ),
-              mk_pred_formula u_store_7 "isPairful" [PVar "U"]
-            ),
-      description = "def_class_preuniverse: Class-preuniverse closure conditions: isClassPreuniverse(U) <-> (((isTransClass(U) /\\ isHereditary(U)) /\\ (isPowerful(U) /\\ isTight(U))) /\\ isPairful(U))"
-    }
-
-  (* 9. def_class_universe:
-        isClassUniverse(U) <-> ((omega in U) /\ isClassPreuniverse(U)) *)
-  val (u_store_9, def_class_universe) =
-    new_pred_definition u_store_8 {
-      name = "isClassUniverse",
-      is_infix = false,
-      params = ["U"],
-      rhs = PFAnd (
-              PFIn (mk_const_term u_store_8 s_omega [], PVar "U"),
-              mk_pred_formula u_store_8 "isClassPreuniverse" [PVar "U"]
-            ),
-      description = "def_class_universe: Grothendieck Universe class predicate: isClassUniverse(U) <-> ((omega in U) /\\ isClassPreuniverse(U))"
-    }
-
-  val (universe_store, def_universe) =
-    new_pred_definition u_store_9 {
-      name = "isUniverse", is_infix = false, params = ["U"],
-      rhs = PFAnd (mk_pred_formula u_store_9 "isClassUniverse" [PVar "U"],
-                   mk_pred_formula u_store_9 "isSet" [PVar "U"]),
-      description = "A universe is a class-universe that is a set."
-    }
-  val universe_definitions : def_thm list = list_definitions universe_store
-
-  fun runUniverseSelfTests () : bool =
-    let
-      val ok_count = (def_count universe_store = 21)
-      val univ_V = mk_pred_formula universe_store "isClassUniverse" [mk_const_term universe_store "V" []]
-      val unfolded_univ_V = unfold_all_formula universe_store univ_V
-      val ok_closed = (List.length (free_vars_formula unfolded_univ_V) = 0)
-    in
-      ok_count andalso ok_closed
-    end
-
-  val _ =
-    if runUniverseSelfTests () then ()
-    else raise DefinitionError "HOLUniverseDefinitions self-tests failed at module load time!"
-end;
-
-(*** END MODULE: experiments/hol_universe_definitions.ML ***)
 
 (*** BEGIN MODULE: mktd1/library/ast_formatter.ML ***)
 (* ========================================================================= *)
 (* program/mktd1/library/ast_formatter.ML                                            *)
 (*                                                                           *)
 (* Pure Standard ML AST to Unicode & LaTeX Formatter                         *)
-(* Replaces tools/sml_ast_to_unicode_latex.py with a native, verified        *)
 (* (by AGENTS.md principle 2, define then generate; section 7, portable SML) *)
 (*   - Zero emojis anywhere.                                                 *)
 (* ========================================================================= *)
@@ -33870,15 +32424,13 @@ end;
 structure ObeliskMonolithicMain = struct
   fun runVerification () : unit =
     let
-      val natResults = NatProver.proveAll ()
-      val natCount = List.length natResults
       val (thmPassed, thmCount) = VerifiedTheorems.countVerified ()
       val _ = if thmPassed = thmCount then () else raise Fail ("VerifiedTheorems failed: " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount)
       val _ = PeanoInductiveRecursion.runVerification ()
       val (bridgePassed, bridgeTotal, bridgeOk) = VariantBridge.verifyAllBridgedTheorems ()
       val _ = if bridgeOk then () else raise Fail "VariantBridge verification failed"
     in
-      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString natCount ^ " NatProver theorems, " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " pedestal theorems and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD1A/MKTD3 bridged theorems.\n")
+      print ("[ObeliskMonolithicMain] Verified " ^ Int.toString thmPassed ^ "/" ^ Int.toString thmCount ^ " pedestal theorems and " ^ Int.toString bridgePassed ^ "/" ^ Int.toString bridgeTotal ^ " MKTD3 proofs of the bridge.\n")
     end
 end;
 
