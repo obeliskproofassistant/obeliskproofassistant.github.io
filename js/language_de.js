@@ -137,8 +137,6 @@ siteLanguage.german({
 
   // outlines/index.html, the right side of the portal
   "Outlines — Obelisk Proof Assistant": "Gliederungen — Obelisk Proof Assistant",
-  // Switch on together with the link in index.html:
-  // "Support the author": "Den Autor unterstützen",
   "Hide buttons": "Knöpfe ausblenden",
   "Show buttons": "Knöpfe einblenden",
   "Theory outline": "Gliederung einer Theorie",
