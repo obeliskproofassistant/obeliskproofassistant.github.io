@@ -39,8 +39,10 @@ DATABASES = {"MKTD1A": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3":
 # The system whose derivations js/derivation.js draws from data.
 DERIVATIONS = "MKTD1A"
 # The first word of an outline row, which starts its line.
-ROW_RE = re.compile(r"(Sort|Var|Metavar|Param|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
+ROW_RE = re.compile(r"(Sort|Var|Metavar|Param|TypeDeclaration|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
                     r"( Schema)? +(\S+)")
+# A rule inside a TypeDeclaration, such as Sum.intro.1; a section without a rule has a comment there.
+RULE_RE = re.compile(r"  (([^\s.]+)\.(?:form|intro|elim|comp|uniq)(?:\.\d+)?)  +(?![ #])")
 # A big outline: the title of a part, and the rows of the other parts in the first one.
 PART_RE = re.compile(r"<title>[^<]*, part 1 of (\d+)</title>")
 ROWS_RE = re.compile(r'<script id="outline-rows" type="application/json">(.*?)</script>', re.S)
@@ -126,6 +128,8 @@ def outline_errors(path):
         row = ROW_RE.match(line)
         if row:
             rows.append((row[1] + (row[2] or ""), row[3]))
+        elif RULE_RE.match(line):
+            rows.append(("Rule", RULE_RE.match(line)[1]))
     if not rows or len(rows) != len(parser.entries):
         return [(path.name, f"{len(parser.entries)} HTML names for {len(rows)} outline rows")]
     index = path.parent / "symbols/index.html"
@@ -165,6 +169,10 @@ def outline_errors(path):
             destination = symbols.get(name)
             if href.startswith("#") and href[1:] in ids and destination in hrefs:
                 destination = href
+        elif kind in ("TypeDeclaration", "Rule"):
+            # the types of MKTD2 have the rules, and so the pages, of MKTD3; a type of the pedestal has a symbol page
+            destination = f"../MKTD3/types/{name.partition('.')[0]}.html" + (f"#{name}" if kind == "Rule" else "")
+            destination = symbols.get(name, destination)
         elif kind in ("Notation", "Judgement"):
             prefix = "../MKTD3/symbols/" if system == "MKTD2" else "symbols/"
             destination = prefix + name + ".html"
