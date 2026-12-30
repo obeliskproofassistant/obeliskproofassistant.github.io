@@ -5,6 +5,10 @@
 # block are assumptions; inner_product_space_model.obt checks them for records.
 use "inner_product_space_laws.obt";
 
+# An element E consists of its scalars (field_of E), a ComplexField, the group of its vectors (vectors E), the multiplication by scalars (scale_of E),
+# the inner product (form_of E), the square of the norm (square_of E), and a proof of their laws (space_laws E).
+# Example: R^2 and C^2 with their usual inner products; l^2.
+# Counterexample: R^2 with the norm |x1| + |x2|: it is a normed space, but the norm comes from no inner product.
 Type InnerProductSpace
   Formation
     InnerProductSpace : type ;
@@ -35,58 +39,140 @@ Type InnerProductSpace
     (E : InnerProductSpace) |- (mkInnerProductSpace (field_of E) (vectors E) (scale_of E) (form_of E) (square_of E) (space_laws E)) =COMP= E : InnerProductSpace ;
 End ;
 
+# The signs for an inner product space E. Without a subscript they are for its vectors. C is the group of the complex numbers and
+# R that of the real numbers, so a *_C b and a *_R b are products of numbers; c x is a multiple of a vector, written c \Scaling x
+# where the declared types do not show that c is a number.
+Notation inner_signs (E : InnerProductSpace) ;
+  open groups_signs ;
+  let C := (Cx E) ;
+  let R := (Rx E) ;
+  let Vec := (Vector E) ;
+  let Complex := (el C) ;
+  let Real := (el R) ;
+  # [WHY] 0 is the zero vector below, so the natural number 0 needs a name.
+  let zero := 0 ;
+  let 0 := (gzero (vectors E)) ;
+  let x + y := (gadd (vectors E) x y) ;
+  let - x := (gneg (vectors E) x) ;
+  let x - y := (gadd (vectors E) x (gneg (vectors E) y)) ;
+  let (c : Complex) \Scaling (x : Vec) := (smul E c x) ;
+  let x = y := (Id Vec x y) ;
+  let x ≠ y := (Not (x = y)) ;
+  # the numbers once more, as elements of the ordered field and not of its group: a *_Reals b and a *_R b are equal by computation
+  let Reals := (RealField E) ;
+  let a *_K b := (rmul (ring K) a b) ;
+  let a <=_K b := (fle K a b) ;
+  let a <_K b := (flt K a b) ;
+  let 1_R := (rone (ring (RealField E))) ;
+  let a *_R b := (rtimes E a b) ;
+  let a <=_R b := (le E a b) ;
+  let a *_C b := (ctimes E a b) ;
+  let inner x y := (ip E x y) ;
+  let sqnorm x := (nsq E x) ;
+  let conj a := (cbar E a) ;
+  let sqabs a := (csq E a) ;
+  let complex a := (creal E a) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
 # the groups of the vectors, of the complex and of the real numbers, and the operations, for a space E
-abbrevTerm Cx (E : InnerProductSpace) : AbelianGroup := (additive (cf_ring (field_of E))) ;
-abbrevTerm RealField (E : InnerProductSpace) : OrderedField := (cf_reals (field_of E)) ;
-abbrevTerm Rx (E : InnerProductSpace) : AbelianGroup := (additive (ring (RealField E))) ;
-abbrevType Vector (E : InnerProductSpace) := (el (vectors E)) ;
-abbrevType Operator (E : InnerProductSpace) := (Map (vectors E) (vectors E)) ;
-abbrevTerm smul (E : InnerProductSpace) (c : (el (Cx E))) (x : (Vector E)) : (Vector E) := (((scale_of E) c) x) ;
-# <x, y>, and |x|^2 as a real number
-abbrevTerm ip (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) : (el (Cx E)) := (((form_of E) x) y) ;
-abbrevTerm nsq (E : InnerProductSpace) (x : (Vector E)) : (el (Rx E)) := ((square_of E) x) ;
-# conj(z), |z|^2, and a real number as a complex one
-abbrevTerm cbar (E : InnerProductSpace) (z : (el (Cx E))) : (el (Cx E)) := ((cf_conj (field_of E)) z) ;
-abbrevTerm csq (E : InnerProductSpace) (z : (el (Cx E))) : (el (Rx E)) := ((cf_square (field_of E)) z) ;
-abbrevTerm creal (E : InnerProductSpace) (a : (el (Rx E))) : (el (Cx E)) := ((cf_real (field_of E)) a) ;
-abbrevTerm ctimes (E : InnerProductSpace) (a : (el (Cx E))) (b : (el (Cx E))) : (el (Cx E)) := (rmul (cf_ring (field_of E)) a b) ;
-abbrevTerm rtimes (E : InnerProductSpace) (a : (el (Rx E))) (b : (el (Rx E))) : (el (Rx E)) := (rmul (ring (RealField E)) a b) ;
-abbrevFm le (E : InnerProductSpace) (a : (el (Rx E))) (b : (el (Rx E))) := (fle (RealField E) a b) ;
+# C, the scalars of E as an additive group.
+# Example: for E = C^2 the complex numbers, for E = R^2 the real ones.
+abbrevTerm Cx : AbelianGroup := additive (cf_ring (field_of E)) ;
+
+# The real numbers that belong to the scalars of E, as an ordered field.
+# Example: for E = C^2 the real numbers.
+abbrevTerm RealField : OrderedField := cf_reals (field_of E) ;
+
+# R, the same real numbers as an additive group; the squares of the norms are in it.
+# Example: |x|^2 for a vector x of C^2.
+abbrevTerm Rx : AbelianGroup := additive (ring Reals) ;
+
+# The type of the vectors of E.
+# Example: (1, i) is a vector of E = C^2.
+abbrevType Vector := el (vectors E) ;
+
+# The type of all maps from the vectors of E to themselves; that such a map is linear or bounded is said separately.
+# Example: each matrix with 2 rows and 2 columns on C^2; also x -> x + a, which is not linear.
+abbrevType Operator := Map (vectors E) (vectors E) ;
+
+# The multiple c x of the vector x by the scalar c.
+# Example: i (1, i) = (i, -1) in C^2.
+abbrevTerm smul (c : Complex) (x : Vec) : Vec := ((scale_of E) c) x ;
+
+# The inner product <x, y>, a scalar of E. It is linear in y and conjugate linear in x.
+# Example: in C^2, <(1, i), (i, 1)> = i - i = 0.
+# Defining ip: ip_add_left, ip_add_right, ip_scale_left, ip_scale_right, ip_hermitian, ip_definite
+abbrevTerm ip (x y : Vec) : Complex := ((form_of E) x) y ;
+
+# |x|^2 = <x, x> as a real number.
+# Example: |(1, i)|^2 = 2 in C^2.
+# Defining nsq: square_real, square_nonneg
+abbrevTerm nsq (x : Vec) : Real := (square_of E) x ;
+
+# The conjugate of the scalar z.
+# Example: cbar(2 + 3 i) = 2 - 3 i; it is z itself in a real space.
+# Defining cbar: cbar_real, cbar_add
+abbrevTerm cbar (z : Complex) : Complex := (cf_conj (field_of E)) z ;
+
+# |z|^2 for a scalar z, as a real number.
+# Example: csq(3 + 4 i) = 25.
+# Defining csq: modulus_product, modulus_nonneg
+abbrevTerm csq (z : Complex) : Real := (cf_square (field_of E)) z ;
+
+# The real number a as a scalar of E.
+# Example: in a complex space, 5 as 5 + 0 i.
+# Defining creal: creal_add, creal_mul, creal_injective
+abbrevTerm creal (a : Real) : Complex := (cf_real (field_of E)) a ;
+
+# The product of two scalars of E.
+# Example: i i = -1 in a complex space.
+abbrevTerm ctimes (a b : Complex) : Complex := rmul (cf_ring (field_of E)) a b ;
+
+# The product of two real numbers that belong to E.
+# Example: 2 3 = 6.
+abbrevTerm rtimes (a b : Real) : Real := a *_Reals b ;
+
+# a <= b for two real numbers that belong to E.
+# Example: 1 <= 2.
+# Counterexample: 1 <= 0.
+abbrevFm le (a b : Real) := a <=_Reals b ;
 
 # ---- the laws, by name ----
 
 # of the inner product and of |x|^2
-Schema ip_add_left (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) (z : (Vector E)) : (Id (el (Cx E)) (ip E (gadd (vectors E) x y) z) (gadd (Cx E) (ip E x z) (ip E y z))) :=
-  ((((fst (fst (space_laws E))) x) y) z) ;
-Schema ip_add_right (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) (z : (Vector E)) : (Id (el (Cx E)) (ip E x (gadd (vectors E) y z)) (gadd (Cx E) (ip E x y) (ip E x z))) :=
-  ((((fst (snd (fst (space_laws E)))) x) y) z) ;
-Schema ip_scale_left (E : InnerProductSpace) (c : (el (Cx E))) (x : (Vector E)) (y : (Vector E)) : (Id (el (Cx E)) (ip E (smul E c x) y) (ctimes E (cbar E c) (ip E x y))) :=
-  ((((fst (snd (snd (fst (space_laws E))))) c) x) y) ;
-Schema ip_scale_right (E : InnerProductSpace) (c : (el (Cx E))) (x : (Vector E)) (y : (Vector E)) : (Id (el (Cx E)) (ip E x (smul E c y)) (ctimes E c (ip E x y))) :=
-  ((((fst (snd (snd (snd (fst (space_laws E)))))) c) x) y) ;
-Schema ip_hermitian (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) : (Id (el (Cx E)) (ip E x y) (cbar E (ip E y x))) :=
-  (((fst (snd (snd (snd (snd (fst (space_laws E))))))) x) y) ;
-Schema ip_definite (E : InnerProductSpace) (x : (Vector E)) (e : (Id (el (Cx E)) (ip E x x) (gzero (Cx E)))) : (Id (Vector E) x (gzero (vectors E))) :=
-  (((snd (snd (snd (snd (snd (fst (space_laws E))))))) x) e) ;
-Schema square_real (E : InnerProductSpace) (x : (Vector E)) : (Id (el (Cx E)) (creal E (nsq E x)) (ip E x x)) :=
-  (fst ((snd (space_laws E)) x)) ;
-Schema square_nonneg (E : InnerProductSpace) (x : (Vector E)) : (le E (gzero (Rx E)) (nsq E x)) :=
-  (snd ((snd (space_laws E)) x)) ;
+Schema ip_add_left (x y z : Vec) : inner (x + y) z =_C inner x z +_C inner y z :=
+  (((fst (fst (space_laws E))) x) y) z ;
+Schema ip_add_right (x y z : Vec) : inner x (y + z) =_C inner x y +_C inner x z :=
+  (((fst (snd (fst (space_laws E)))) x) y) z ;
+Schema ip_scale_left (c : Complex) (x y : Vec) : inner (c x) y =_C conj c *_C inner x y :=
+  (((fst (snd (snd (fst (space_laws E))))) c) x) y ;
+Schema ip_scale_right (c : Complex) (x y : Vec) : inner x (c y) =_C c *_C inner x y :=
+  (((fst (snd (snd (snd (fst (space_laws E)))))) c) x) y ;
+Schema ip_hermitian (x y : Vec) : inner x y =_C conj (inner y x) :=
+  ((fst (snd (snd (snd (snd (fst (space_laws E))))))) x) y ;
+Schema ip_definite (x : Vec) (e : inner x x =_C 0_C) : x = 0 :=
+  ((snd (snd (snd (snd (snd (fst (space_laws E))))))) x) e ;
+Schema square_real (x : Vec) : complex (sqnorm x) =_C inner x x := fst ((snd (space_laws E)) x) ;
+Schema square_nonneg (x : Vec) : 0_R <=_R sqnorm x := snd ((snd (space_laws E)) x) ;
 # of the numbers
-Schema creal_add (E : InnerProductSpace) (a : (el (Rx E))) (b : (el (Rx E))) : (Id (el (Cx E)) (creal E (gadd (Rx E) a b)) (gadd (Cx E) (creal E a) (creal E b))) :=
-  (((fst (complex_laws (field_of E))) a) b) ;
-Schema creal_mul (E : InnerProductSpace) (a : (el (Rx E))) (b : (el (Rx E))) : (Id (el (Cx E)) (creal E (rtimes E a b)) (ctimes E (creal E a) (creal E b))) :=
-  (((fst (snd (complex_laws (field_of E)))) a) b) ;
-Schema creal_injective (E : InnerProductSpace) (a : (el (Rx E))) (b : (el (Rx E))) (e : (Id (el (Cx E)) (creal E a) (creal E b))) : (Id (el (Rx E)) a b) :=
-  ((((fst (snd (snd (complex_laws (field_of E))))) a) b) e) ;
-Schema cbar_real (E : InnerProductSpace) (a : (el (Rx E))) : (Id (el (Cx E)) (cbar E (creal E a)) (creal E a)) :=
-  ((fst (snd (snd (snd (complex_laws (field_of E)))))) a) ;
-Schema cbar_add (E : InnerProductSpace) (z : (el (Cx E))) (w : (el (Cx E))) : (Id (el (Cx E)) (cbar E (gadd (Cx E) z w)) (gadd (Cx E) (cbar E z) (cbar E w))) :=
-  (((fst (snd (snd (snd (snd (complex_laws (field_of E))))))) z) w) ;
-Schema modulus_product (E : InnerProductSpace) (z : (el (Cx E))) : (Id (el (Cx E)) (creal E (csq E z)) (ctimes E (cbar E z) z)) :=
-  (fst ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) z)) ;
-Schema modulus_nonneg (E : InnerProductSpace) (z : (el (Cx E))) : (le E (gzero (Rx E)) (csq E z)) :=
-  (snd ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) z)) ;
+Schema creal_add (a b : Real) : complex (a +_R b) =_C complex a +_C complex b :=
+  ((fst (complex_laws (field_of E))) a) b ;
+Schema creal_mul (a b : Real) : complex (a *_R b) =_C complex a *_C complex b :=
+  ((fst (snd (complex_laws (field_of E)))) a) b ;
+Schema creal_injective (a b : Real) (e : complex a =_C complex b) : a =_R b :=
+  (((fst (snd (snd (complex_laws (field_of E))))) a) b) e ;
+Schema cbar_real (a : Real) : conj (complex a) =_C complex a :=
+  (fst (snd (snd (snd (complex_laws (field_of E)))))) a ;
+Schema cbar_add (z w : Complex) : conj (z +_C w) =_C conj z +_C conj w :=
+  ((fst (snd (snd (snd (snd (complex_laws (field_of E))))))) z) w ;
+Schema modulus_product (z : Complex) : complex (sqabs z) =_C conj z *_C z :=
+  fst ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) z) ;
+Schema modulus_nonneg (z : Complex) : 0_R <=_R sqabs z :=
+  snd ((snd (snd (snd (snd (snd (complex_laws (field_of E))))))) z) ;
 # 0 as a complex number is 0
-Schema creal_zero (E : InnerProductSpace) : (Id (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E))) :=
-  (group_hom_zero (Rx E) (Cx E) (a. (creal E a)) (a. b. (creal_add E a b))) ;
+Schema creal_zero : complex 0_R =_C 0_C := group_hom_zero R C (a. complex a) (a. b. creal_add E a b) ;
+
+End ;

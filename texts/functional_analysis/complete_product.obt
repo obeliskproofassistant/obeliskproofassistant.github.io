@@ -11,161 +11,466 @@
 # - reals_complete: with the supremum law K is complete for (x - y)^2. The point is the supremum of the lower bounds of the sets.
 use "real_estimates.obt";
 
-abbrevType SquaredDistance (K : OrderedField) (X : type) := (Pi (x : X) -> (Pi (y : X) -> (rel (ring K)))) ;
-abbrevType SetFamily (K : OrderedField) (X : type) := (Pi (e : (rel (ring K))) -> (Pi (x : X) -> prop)) ;
-abbrevFm EachInhabited (K : OrderedField) (X : type) (A : (SetFamily K X)) :=
-  (Forall (e : (rel (ring K))) -> (Forall (p : (Positive K e)) -> (Exists (x : X) * ((A e) x)))) ;
-abbrevFm EachNested (K : OrderedField) (X : type) (A : (SetFamily K X)) :=
-  (Forall (d : (rel (ring K))) -> (Forall (e : (rel (ring K))) -> (Forall (h : (fle K d e)) -> (Forall (x : X) -> (Forall (a : ((A d) x)) -> ((A e) x)))))) ;
-abbrevFm DiameterLe (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (B : (Pi (x : X) -> prop)) (e : (rel (ring K))) :=
-  (Forall (x : X) -> (Forall (y : X) -> (Forall (a : (B x)) -> (Forall (b : (B y)) -> (fle K ((d x) y) e))))) ;
-abbrevFm SomeSmall (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (A : (SetFamily K X)) :=
-  (Forall (e : (rel (ring K))) -> (Forall (p : (Positive K e)) -> (Exists (c : (rel (ring K))) * (Both (Positive K c) (DiameterLe K X d (A c) e))))) ;
-abbrevFm CauchySets (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (A : (SetFamily K X)) :=
-  (Both (EachInhabited K X A) (Both (EachNested K X A) (SomeSmall K X d A))) ;
-# y is in B, and its squared distance from x is <= e; x is in the closure of B; x is in the closure of every set
-abbrevFm MemberNear (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (B : (Pi (x : X) -> prop)) (x : X) (e : (rel (ring K))) (y : X) :=
-  (Both (B y) (fle K ((d y) x) e)) ;
-abbrevFm InClosure (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (B : (Pi (x : X) -> prop)) (x : X) :=
-  (Forall (e : (rel (ring K))) -> (Forall (p : (Positive K e)) -> (Exists (y : X) * (MemberNear K X d B x e y)))) ;
-abbrevFm InAllClosures (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (A : (SetFamily K X)) (x : X) :=
-  (Forall (e : (rel (ring K))) -> (Forall (p : (Positive K e)) -> (InClosure K X d (A e) x))) ;
-abbrevFm CompleteFor (K : OrderedField) (X : type) (d : (SquaredDistance K X)) :=
-  (Forall (A : (SetFamily K X)) -> (Forall (c : (CauchySets K X d A)) -> (Exists (x : X) * (InAllClosures K X d A x)))) ;
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# The functions that take two elements x and y of the set X to a number of the ordered field K. They stand for |x - y|^2; no law is part of the type.
+# Example: on X = R, (x - y)^2.
+abbrevType SquaredDistance (X : type) := (Pi (x y : X) -> Scalar) ;
+
+# (A e) is a set of elements of X for each number e; it is given as a property.
+# Example: (A e) = the numbers x with x^2 <= e, for X = R.
+abbrevType SetFamily (X : type) := (Pi (e : Scalar) (x : X) -> prop) ;
+
+# (A e) has an element for each e > 0.
+# Example: the numbers x with x^2 <= e, as 0 is one.
+# Counterexample: in R, (A e) = the x with x <= 0 and x >= e.
+abbrevFm EachInhabited (X : type) (A : SetFamily K X) :=
+  (Forall (e : Scalar) (p : Positive K e) -> (Exists (x : X) * (A e) x)) ;
+
+# For a smaller number the set is smaller.
+# Example: the numbers x with x^2 <= e.
+# Counterexample: the numbers x with x^2 >= e.
+abbrevFm EachNested (X : type) (A : SetFamily K X) :=
+  (Forall (d e : Scalar) (h : d <= e) (x : X) (a : (A d) x) -> (A e) x) ;
+
+# Any two elements of the set B have a squared distance of at most e.
+# Example: B = the numbers x with 0 <= x <= 2 in R, with e = 4.
+# Counterexample: the same B with e = 2.
+abbrevFm DiameterLe (X : type) (d : SquaredDistance K X) (B : (Pi (x : X) -> prop)) (e : Scalar) :=
+  (Forall (x y : X) (a : B x) (b : B y) -> (d x) y <= e) ;
+
+# Some set (A c) has a diameter as small as one likes; d is the squared distance of X.
+# Example: in R, (A e) = the numbers x with x^2 <= e.
+# Counterexample: (A e) = R for every e.
+abbrevFm SomeSmall (X : type) (d : SquaredDistance K X) (A : SetFamily K X) :=
+  (Forall (e : Scalar) (p : Positive K e) ->
+    (Exists (c : Scalar) * Both (Positive K c) (DiameterLe K X d (A c) e))) ;
+
+# The sets (A e) are not empty, become smaller with e, and have a diameter as small as one likes.
+# Example: in R, (A e) = the numbers x > 0 with x <= e.
+abbrevFm CauchySets (X : type) (d : SquaredDistance K X) (A : SetFamily K X) :=
+  Both (EachInhabited K X A) (Both (EachNested K X A) (SomeSmall K X d A)) ;
+
+# y is in the set B, and its squared distance from x is at most e.
+# Example: in R, B = the numbers > 0, x = 0, y = 1/10, e = 1/100.
+# Counterexample: the same with y = 0, which is not in B.
+abbrevFm MemberNear (X : type) (d : SquaredDistance K X) (B : (Pi (x : X) -> prop)) (x : X) (e : Scalar) (y : X) :=
+  Both (B y) ((d y) x <= e) ;
+
+# x is in the closure of the set B: B has elements as near to x as one likes.
+# Example: x = 0 for B = the numbers > 0 in R.
+# Counterexample: x = -1 for the same B.
+abbrevFm InClosure (X : type) (d : SquaredDistance K X) (B : (Pi (x : X) -> prop)) (x : X) :=
+  (Forall (e : Scalar) (p : Positive K e) -> (Exists (y : X) * MemberNear K X d B x e y)) ;
+
+# x is in the closure of every set (A e) with e > 0.
+# Example: x = 0 for (A e) = the numbers x > 0 with x <= e in R.
+# Counterexample: x = 1 for the same family.
+abbrevFm InAllClosures (X : type) (d : SquaredDistance K X) (A : SetFamily K X) (x : X) :=
+  (Forall (e : Scalar) (p : Positive K e) -> InClosure K X d (A e) x) ;
+
+# The set X with the squared distance d is complete: each family of nested sets with small diameters closes in on some x.
+# Example: R with (x - y)^2.
+# Counterexample: the numbers x > 0 with (x - y)^2: the sets 0 < x <= e close in on 0, which is missing.
+abbrevFm CompleteFor (X : type) (d : SquaredDistance K X) :=
+  (Forall (A : SetFamily K X) (c : CauchySets K X d A) -> (Exists (x : X) * InAllClosures K X d A x)) ;
 
 # c > 0 is below a and b
-abbrevFm BelowBoth (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) := (Both (Positive K c) (Both (fle K c a) (fle K c b))) ;
+# a, b and c are numbers of K.
+# Example: a = 1, b = 1/2, c = 1/2.
+# Counterexample: a = 1, b = 0: no c > 0 is below b.
+abbrevFm BelowBoth (a b c : Scalar) := Both (Positive K c) (Both (c <= a) (c <= b)) ;
 
-Schema below_both (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (p : (Positive K a)) (q : (Positive K b))
-    : (Exists (c : (rel (ring K))) * (BelowBoth K a b c)) :=
-  (or_elim (fle K a b) (fle K b a) (Exists (c : (rel (ring K))) * (BelowBoth K a b c))
-    (h. (exists_intro (c. (BelowBoth K a b c)) a (both (Positive K a) (Both (fle K a a) (fle K a b)) p (both (fle K a a) (fle K a b) (fle_refl K a) h))))
-    (h. (exists_intro (c. (BelowBoth K a b c)) b (both (Positive K b) (Both (fle K b a) (fle K b b)) q (both (fle K b a) (fle K b b) h (fle_refl K b))))) (fle_total K a b)) ;
+Schema below_both (a b : Scalar) (p : Positive K a) (q : Positive K b) : (Exists (c : Scalar) * BelowBoth K a b c) :=
+  (or_elim (a <= b) (b <= a)
+    (Exists (c : Scalar) * BelowBoth K a b c)
+    (h. (exists_intro (c. BelowBoth K a b c) a
+        (both (Positive K a) (Both (a <= a) (a <= b)) p (both (a <= a) (a <= b) (fle_refl K a) h))))
+    (h. (exists_intro (c. BelowBoth K a b c) b
+        (both (Positive K b) (Both (b <= a) (b <= b)) q (both (b <= a) (b <= b) h (fle_refl K b)))))
+    (fle_total K a b)) ;
 
 # ---- images of a family under a map p : X -> Y that does not increase distances ----
-abbrevTerm ImageSets (K : OrderedField) (X : type) (Y : type) (p : (Pi (x : X) -> Y)) (A : (SetFamily K X)) : (SetFamily K Y) :=
-  (fn (e : (rel (ring K))) => (fn (y : Y) => (Exists (x : X) * (Both ((A e) x) (Id Y (p x) y))))) ;
-abbrevFm NotIncreasing (K : OrderedField) (X : type) (Y : type) (d : (SquaredDistance K X)) (d' : (SquaredDistance K Y)) (p : (Pi (x : X) -> Y)) :=
-  (Forall (x : X) -> (Forall (y : X) -> (fle K ((d' (p x)) (p y)) ((d x) y)))) ;
+# The sets of the values p x for x in (A e); they are sets of elements of Y.
+# Example: for p(x1, x2) = x1 on R^2 and (A e) = the discs |x|^2 <= e, the numbers y with y^2 <= e.
+abbrevTerm ImageSets (X Y : type) (p : (Pi (x : X) -> Y)) (A : SetFamily K X) : SetFamily K Y :=
+  (fn (e : Scalar) (y : Y) => (Exists (x : X) * Both ((A e) x) (Id Y (p x) y))) ;
 
-Schema image_small (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (Y : type) (d' : (SquaredDistance K Y)) (p : (Pi (x : X) -> Y)) (n : (NotIncreasing K X Y d d' p)) (A : (SetFamily K X)) (s : (SomeSmall K X d A))
-    : (SomeSmall K Y d' (ImageSets K X Y p A)) :=
-  (fn (e : (rel (ring K))) => (fn (q : (Positive K e)) => (exists_elim (c. h. (exists_intro (c. (Both (Positive K c) (DiameterLe K Y d' ((ImageSets K X Y p A) c) e))) c (both (Positive K c) (DiameterLe K Y d' ((ImageSets K X Y p A) c) e) (fst h) (fn (y : Y) => (fn (y' : Y) => (fn (a : (((ImageSets K X Y p A) c) y)) => (fn (b : (((ImageSets K X Y p A) c) y')) => (exists_elim (x. u. (exists_elim (x'. v. (fle_eq K ((d' (p x)) (p x')) ((d' y) y') e e (eq_map2 Y Y (rel (ring K)) (r. s'. ((d' r) s')) (p x) y (p x') y' (snd u) (snd v)) (refl e)
-      (fle_trans K ((d' (p x)) (p x')) ((d x) x') e ((n x) x') (((((snd h) x) x') (fst u)) (fst v))))) b)) a)))))))) ((s e) q)))) ;
+# The map p from X to Y makes no distance larger; d is the squared distance of X, d' that of Y.
+# Example: p(x1, x2) = x1 from R^2 to R.
+# Counterexample: p x = 2 x on R.
+abbrevFm NotIncreasing (X Y : type) (d : SquaredDistance K X) (d' : SquaredDistance K Y) (p : (Pi (x : X) -> Y)) :=
+  (Forall (x y : X) -> (d' (p x)) (p y) <= (d x) y) ;
 
-Schema image_cauchy (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (Y : type) (d' : (SquaredDistance K Y)) (p : (Pi (x : X) -> Y)) (n : (NotIncreasing K X Y d d' p)) (A : (SetFamily K X)) (c : (CauchySets K X d A))
-    : (CauchySets K Y d' (ImageSets K X Y p A)) :=
-  (both (EachInhabited K Y (ImageSets K X Y p A)) (Both (EachNested K Y (ImageSets K X Y p A)) (SomeSmall K Y d' (ImageSets K X Y p A))) (fn (e : (rel (ring K))) => (fn (q : (Positive K e)) => (exists_elim (x. a. (exists_intro (y. (((ImageSets K X Y p A) e) y)) (p x) (exists_intro (x'. (Both ((A e) x') (Id Y (p x') (p x)))) x (both ((A e) x) (Id Y (p x) (p x)) a (refl (p x)))))) (((fst c) e) q)))) 
-    (both (EachNested K Y (ImageSets K X Y p A)) (SomeSmall K Y d' (ImageSets K X Y p A)) (fn (d1 : (rel (ring K))) => (fn (e : (rel (ring K))) => (fn (h : (fle K d1 e)) => (fn (y : Y) => (fn (a : (((ImageSets K X Y p A) d1) y)) => (exists_elim (x. u. (exists_intro (x'. (Both ((A e) x') (Id Y (p x') y))) x (both ((A e) x) (Id Y (p x) y) ((((((fst (snd c)) d1) e) h) x) (fst u)) (snd u)))) a)))))) (image_small K X d Y d' p n A (snd (snd c))))) ;
+Schema image_small (X : type) (d : SquaredDistance K X) (Y : type) (d' : SquaredDistance K Y)
+    (p : (Pi (x : X) -> Y)) (n : NotIncreasing K X Y d d' p) (A : SetFamily K X) (s : SomeSmall K X d A)
+    : SomeSmall K Y d' (ImageSets K X Y p A) :=
+  (fn (e : Scalar) (q : Positive K e) =>
+    (exists_elim
+      (c. h. (exists_intro
+          (c. Both (Positive K c) (DiameterLe K Y d' ((ImageSets K X Y p A) c) e))
+          c
+          (both (Positive K c)
+            (DiameterLe K Y d' ((ImageSets K X Y p A) c) e)
+            (fst h)
+            (fn (y y' : Y) (a : ((ImageSets K X Y p A) c) y) (b : ((ImageSets K X Y p A) c) y') =>
+              (exists_elim
+                (x. u. (exists_elim
+                    (x'. v. (fle_eq K ((d' (p x)) (p x')) ((d' y) y') e e
+                        (eq_map2 Y Y Scalar (r. s'. (d' r) s') (p x) y (p x') y' (snd u) (snd v))
+                        (refl e)
+                        (fle_trans K ((d' (p x)) (p x')) ((d x) x') e ((n x) x')
+                          (((((snd h) x) x') (fst u)) (fst v)))))
+                    b))
+                a)))))
+      ((s e) q))) ;
+
+Schema image_cauchy (X : type) (d : SquaredDistance K X) (Y : type) (d' : SquaredDistance K Y)
+    (p : (Pi (x : X) -> Y)) (n : NotIncreasing K X Y d d' p) (A : SetFamily K X) (c : CauchySets K X d A)
+    : CauchySets K Y d' (ImageSets K X Y p A) :=
+  (both
+    (EachInhabited K Y (ImageSets K X Y p A))
+    (Both (EachNested K Y (ImageSets K X Y p A)) (SomeSmall K Y d' (ImageSets K X Y p A)))
+    (fn (e : Scalar) (q : Positive K e) =>
+      (exists_elim
+        (x. a. (exists_intro (y. ((ImageSets K X Y p A) e) y) (p x)
+            (exists_intro
+              (x'. Both ((A e) x') (Id Y (p x') (p x)))
+              x
+              (both ((A e) x) (Id Y (p x) (p x)) a (refl (p x))))))
+        (((fst c) e) q)))
+    (both (EachNested K Y (ImageSets K X Y p A))
+      (SomeSmall K Y d' (ImageSets K X Y p A))
+      (fn (d1 e : Scalar) (h : d1 <= e) (y : Y) (a : ((ImageSets K X Y p A) d1) y) =>
+        (exists_elim
+          (x. u. (exists_intro (x'. Both ((A e) x') (Id Y (p x') y)) x
+              (both ((A e) x) (Id Y (p x) y) ((((((fst (snd c)) d1) e) h) x) (fst u)) (snd u))))
+          a))
+      (image_small K X d Y d' p n A (snd (snd c))))) ;
 
 # a point of A(c) whose image is near p x
-Schema image_near (K : OrderedField) (X : type) (Y : type) (d' : (SquaredDistance K Y)) (p : (Pi (x : X) -> Y)) (A : (SetFamily K X)) (c : (rel (ring K))) (e : (rel (ring K))) (q : (Positive K e)) (x : X) (h : (InClosure K Y d' ((ImageSets K X Y p A) c) (p x)))
-    : (Exists (z : X) * (Both ((A c) z) (fle K ((d' (p z)) (p x)) e))) :=
-  (exists_elim (y'. a. (exists_elim (z. u. (exists_intro (z. (Both ((A c) z) (fle K ((d' (p z)) (p x)) e))) z (both ((A c) z) (fle K ((d' (p z)) (p x)) e) (fst u) (fle_eq K ((d' y') (p x)) ((d' (p z)) (p x)) e e (eq_map Y (rel (ring K)) (h'. ((d' h') (p x))) y' (p z) (eq_sym Y (p z) y' (snd u))) (refl e) (snd a))))) (fst a))) ((h e) q)) ;
+Schema image_near (X Y : type) (d' : SquaredDistance K Y) (p : (Pi (x : X) -> Y)) (A : SetFamily K X) (c e : Scalar)
+    (q : Positive K e) (x : X) (h : InClosure K Y d' ((ImageSets K X Y p A) c) (p x))
+    : (Exists (z : X) * Both ((A c) z) ((d' (p z)) (p x) <= e)) :=
+  (exists_elim
+    (y'. a. (exists_elim
+        (z. u. (exists_intro
+            (z. Both ((A c) z) ((d' (p z)) (p x) <= e))
+            z
+            (both ((A c) z) ((d' (p z)) (p x) <= e) (fst u)
+              (fle_eq K ((d' y') (p x)) ((d' (p z)) (p x)) e e
+                (eq_map Y Scalar (h'. (d' h') (p x)) y' (p z) (eq_sym Y (p z) y' (snd u)))
+                (refl e)
+                (snd a)))))
+        (fst a)))
+    ((h e) q)) ;
 
 # ---- products ----
-abbrevFm NotNegative (K : OrderedField) (Y : type) (d : (SquaredDistance K Y)) := (Forall (x : Y) -> (Forall (y : Y) -> (fle K (rzero (ring K)) ((d x) y)))) ;
+# No squared distance of Y is negative.
+# Example: (x - y)^2 on R.
+# Counterexample: x - y on R.
+abbrevFm NotNegative (Y : type) (d : SquaredDistance K Y) := (Forall (x y : Y) -> 0 <= (d x) y) ;
+
 # distances <= e/4 from x to y and from y to z give a distance <= e from x to z
-abbrevFm QuarterTriangle (K : OrderedField) (Y : type) (d : (SquaredDistance K Y)) :=
-  (Forall (x : Y) -> (Forall (y : Y) -> (Forall (z : Y) -> (Forall (e : (rel (ring K))) ->
-    (Forall (a : (fle K ((d x) y) (fquarter K e))) -> (Forall (b : (fle K ((d y) z) (fquarter K e))) -> (fle K ((d x) z) e))))))) ;
+# The inequality of the triangle for squared distances, as it is used here.
+# Example: (x - y)^2 on R: two numbers that are at most sqrt(e)/2 away from y are at most sqrt(e) away from each other.
+# Counterexample: (x - y)^4 on R: from 0 to 1 and from 1 to 2 it is 1 = e/4 for e = 4, but from 0 to 2 it is 16.
+abbrevFm QuarterTriangle (Y : type) (d : SquaredDistance K Y) :=
+  (Forall (x y z : Y) (e : Scalar) (a : (d x) y <= fquarter K e) (b : (d y) z <= fquarter K e) ->
+    (d x) z <= e) ;
+
 # the squared distance of X is the sum of those of the images under p and q
-abbrevFm SumOfDistances (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (d1 : (SquaredDistance K X)) (d2 : (SquaredDistance K X)) :=
-  (Forall (x : X) -> (Forall (y : X) -> (Id (rel (ring K)) ((d x) y) (radd (ring K) ((d1 x) y) ((d2 x) y))))) ;
-abbrevTerm PulledBack (K : OrderedField) (X : type) (Y : type) (d : (SquaredDistance K Y)) (p : (Pi (x : X) -> Y)) : (SquaredDistance K X) :=
-  (fn (x : X) => (fn (y : X) => ((d (p x)) (p y)))) ;
-abbrevFm DistanceLaws (K : OrderedField) (Y : type) (d : (SquaredDistance K Y)) := (Both (NotNegative K Y d) (QuarterTriangle K Y d)) ;
+# d, d1 and d2 are three functions of two elements of X.
+# Example: on R^2, |x - y|^2 = (x1 - y1)^2 + (x2 - y2)^2.
+# Counterexample: |x - y| on R^2 is not |x1 - y1| + |x2 - y2|.
+abbrevFm SumOfDistances (X : type) (d d1 d2 : SquaredDistance K X) :=
+  (Forall (x y : X) -> (d x) y = (d1 x) y + (d2 x) y) ;
+
+# The squared distance in Y of the images p x and p y.
+# Example: for p(x1, x2) = x1 from R^2 to R it is (x1 - y1)^2.
+abbrevTerm PulledBack (X Y : type) (d : SquaredDistance K Y) (p : (Pi (x : X) -> Y)) : SquaredDistance K X :=
+  (fn (x y : X) => (d (p x)) (p y)) ;
+
+# The two laws NotNegative and QuarterTriangle together, for the squared distance d of Y.
+# Example: (x - y)^2 on R.
+abbrevFm DistanceLaws (Y : type) (d : SquaredDistance K Y) :=
+  Both (NotNegative K Y d) (QuarterTriangle K Y d) ;
+
+End ;
+
 # every pair (y, z) comes from some x
+# p maps X to Y and q maps X to Z; each pair of values is reached at once.
+# Example: X = R^2 with p(x1, x2) = x1 and q(x1, x2) = x2.
+# Counterexample: X = R with p x = q x = x: no x has p x = 0 and q x = 1.
 abbrevFm AllPairs (X : type) (Y : type) (Z : type) (p : (Pi (x : X) -> Y)) (q : (Pi (x : X) -> Z)) :=
   (Forall (y : Y) -> (Forall (z : Z) -> (Exists (x : X) * (Both (Id Y (p x) y) (Id Z (q x) z))))) ;
 
-Schema second_le_sum (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (d1 : (SquaredDistance K X)) (d2 : (SquaredDistance K X)) (s : (SumOfDistances K X d d1 d2)) (n1 : (NotNegative K X d1)) (x : X) (y : X)
-    : (fle K ((d2 x) y) ((d x) y)) :=
-  (fle_eq K ((d2 x) y) ((d2 x) y) (radd (ring K) ((d1 x) y) ((d2 x) y)) ((d x) y) (refl ((d2 x) y)) (eq_sym (rel (ring K)) ((d x) y) (radd (ring K) ((d1 x) y) ((d2 x) y)) ((s x) y)) (fle_of_sub K ((d2 x) y) (radd (ring K) ((d1 x) y) ((d2 x) y))
-    (fle_eq K (rzero (ring K)) (rzero (ring K)) ((d1 x) y) (radd (ring K) (radd (ring K) ((d1 x) y) ((d2 x) y)) (rneg (ring K) ((d2 x) y))) (refl (rzero (ring K)))
-      (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) ((d1 x) y) ((d2 x) y)) (rneg (ring K) ((d2 x) y))) ((d1 x) y) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) ((d1 x) y) ((d2 x) y)) (rneg (ring K) ((d2 x) y))) (radd (ring K) ((d1 x) y) (rzero (ring K))) ((d1 x) y) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) ((d1 x) y) ((d2 x) y)) (rneg (ring K) ((d2 x) y))) (radd (ring K) ((d1 x) y) (radd (ring K) ((d2 x) y) (rneg (ring K) ((d2 x) y)))) (radd (ring K) ((d1 x) y) (rzero (ring K))) (gassoc (additive (ring K)) ((d1 x) y) ((d2 x) y) (rneg (ring K) ((d2 x) y))) (eq_map (rel (ring K)) (rel (ring K)) (h'. (radd (ring K) ((d1 x) y) h')) (radd (ring K) ((d2 x) y) (rneg (ring K) ((d2 x) y))) (rzero (ring K)) (group_neg_right (additive (ring K)) ((d2 x) y)))) (group_zero_right (additive (ring K)) ((d1 x) y))))
-      ((n1 x) y)))) ;
+Section (K : OrderedField) ;
+open scalar_signs K ;
 
-Schema first_le_sum (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (d1 : (SquaredDistance K X)) (d2 : (SquaredDistance K X)) (s : (SumOfDistances K X d d1 d2)) (n2 : (NotNegative K X d2)) (x : X) (y : X)
-    : (fle K ((d1 x) y) ((d x) y)) :=
-  (fle_eq K ((d1 x) y) ((d1 x) y) (radd (ring K) ((d1 x) y) ((d2 x) y)) ((d x) y) (refl ((d1 x) y)) (eq_sym (rel (ring K)) ((d x) y) (radd (ring K) ((d1 x) y) ((d2 x) y)) ((s x) y)) (fle_add_nonneg K ((d1 x) y) ((d2 x) y) ((n2 x) y))) ;
+Schema second_le_sum (X : type) (d d1 d2 : SquaredDistance K X) (s : SumOfDistances K X d d1 d2)
+    (n1 : NotNegative K X d1) (x y : X) : (d2 x) y <= (d x) y :=
+  (fle_eq K ((d2 x) y) ((d2 x) y) ((d1 x) y + (d2 x) y) ((d x) y) (refl ((d2 x) y))
+    (eq_sym Scalar ((d x) y) ((d1 x) y + (d2 x) y) ((s x) y))
+    (fle_of_sub K ((d2 x) y) ((d1 x) y + (d2 x) y)
+      (fle_eq K 0 0 ((d1 x) y) ((d1 x) y + (d2 x) y + (-(d2 x) y)) (refl 0)
+        (eq_sym Scalar ((d1 x) y + (d2 x) y + (-(d2 x) y)) ((d1 x) y)
+          (calc (d1 x) y + (d2 x) y + (-(d2 x) y)
+            = (d1 x) y + 0
+                by (calc (d1 x) y + (d2 x) y + (-(d2 x) y)
+                  = (d1 x) y + ((d2 x) y + (-(d2 x) y))  by gassoc Group ((d1 x) y) ((d2 x) y) (-(d2 x) y)
+                  = (d1 x) y + 0                         by group_neg_right Group ((d2 x) y))
+            = (d1 x) y      by group_zero_right Group ((d1 x) y)))
+        ((n1 x) y)))) ;
 
-Schema fquarter_add (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (e : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (b0 : (fle K (rzero (ring K)) b)) (h : (fle K a (fquarter K e))) (k : (fle K b (fquarter K e)))
-    : (fle K (radd (ring K) a b) e) :=
-  (fquarter_sum K (radd (ring K) a b) a b e (fle_add_both K a (radd (ring K) a a) b (radd (ring K) b b) (fle_add_nonneg K a a a0) (fle_add_nonneg K b b b0)) h k) ;
+Schema first_le_sum (X : type) (d d1 d2 : SquaredDistance K X) (s : SumOfDistances K X d d1 d2)
+    (n2 : NotNegative K X d2) (x y : X) : (d1 x) y <= (d x) y :=
+  (fle_eq K ((d1 x) y) ((d1 x) y) ((d1 x) y + (d2 x) y) ((d x) y) (refl ((d1 x) y))
+    (eq_sym Scalar ((d x) y) ((d1 x) y + (d2 x) y) ((s x) y))
+    (fle_add_nonneg K ((d1 x) y) ((d2 x) y) ((n2 x) y))) ;
 
-Schema joined_common (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (d1 : (SquaredDistance K X)) (d2 : (SquaredDistance K X)) (s : (SumOfDistances K X d d1 d2)) (n1 : (NotNegative K X d1)) (n2 : (NotNegative K X d2)) (t : (QuarterTriangle K X d2)) (A : (SetFamily K X))
-    (c : (CauchySets K X d A)) (x : X) (a1 : (InAllClosures K X d1 A x)) (a2 : (InAllClosures K X d2 A x))
-    : (InAllClosures K X d A x) :=
-  (fn (e : (rel (ring K))) => (fn (q : (Positive K e)) => (fn (e' : (rel (ring K))) => (fn (q' : (Positive K e')) => (exists_elim (g. h. (exists_elim (c0. k. (exists_elim (z. u. (exists_elim (w. v. (exists_intro (y. (MemberNear K X d (A e) x e' y)) z (both ((A e) z) (fle K ((d z) x) e') ((((((fst (snd c)) c0) e) (snd (snd k))) z) (fst u)) (fle_eq K (radd (ring K) ((d1 z) x) ((d2 z) x)) ((d z) x) e' e' (eq_sym (rel (ring K)) ((d z) x) (radd (ring K) ((d1 z) x) ((d2 z) x)) ((s z) x)) (refl e')
-      (fquarter_add K ((d1 z) x) ((d2 z) x) e' ((n1 z) x) ((n2 z) x) (snd u)
-        ((((((t z) w) x) (fquarter K e')) (fle_trans K ((d2 z) w) ((d z) w) (fquarter K (fquarter K e')) (second_le_sum K X d d1 d2 s n1 z w) (((((snd h) z) w) ((((((fst (snd c)) c0) g) (fst (snd k))) z) (fst u))) ((((((fst (snd c)) c0) g) (fst (snd k))) w) (fst v))))) (snd v))))))) ((((a2 c0) (fst k)) (fquarter K (fquarter K e'))) (fquarter_pos K (fquarter K e') (fquarter_pos K e' q'))))) ((((a1 c0) (fst k)) (fquarter K e')) (fquarter_pos K e' q')))) (below_both K g e (fst h) q))) (((snd (snd c)) (fquarter K (fquarter K e'))) (fquarter_pos K (fquarter K e') (fquarter_pos K e' q')))))))) ;
+Schema fquarter_add (a b e : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (h : a <= fquarter K e) (k : b <= fquarter K e)
+    : a + b <= e :=
+  (fquarter_sum K (a + b) a b e
+    (fle_add_both K a (a + a) b (b + b) (fle_add_nonneg K a a a0) (fle_add_nonneg K b b b0))
+    h
+    k) ;
 
-abbrevFm SumOfImages (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (Y : type) (dy : (SquaredDistance K Y)) (p : (Pi (x : X) -> Y)) (Z : type) (dz : (SquaredDistance K Z)) (q : (Pi (x : X) -> Z)) :=
-  (SumOfDistances K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q)) ;
+Schema joined_common (X : type) (d d1 d2 : SquaredDistance K X) (s : SumOfDistances K X d d1 d2)
+    (n1 : NotNegative K X d1) (n2 : NotNegative K X d2) (t : QuarterTriangle K X d2) (A : SetFamily K X)
+    (c : CauchySets K X d A) (x : X) (a1 : InAllClosures K X d1 A x) (a2 : InAllClosures K X d2 A x)
+    : InAllClosures K X d A x :=
+  (fn (e : Scalar) (q : Positive K e) (e' : Scalar) (q' : Positive K e') =>
+    (exists_elim
+      (g. h. (exists_elim
+          (c0. k. (exists_elim
+              (z. u. (exists_elim
+                  (w. v. (exists_intro (y. MemberNear K X d (A e) x e' y) z
+                      (both ((A e) z) ((d z) x <= e')
+                        ((((((fst (snd c)) c0) e) (snd (snd k))) z) (fst u))
+                        (fle_eq K ((d1 z) x + (d2 z) x) ((d z) x) e' e'
+                          (eq_sym Scalar ((d z) x) ((d1 z) x + (d2 z) x) ((s z) x))
+                          (refl e')
+                          (fquarter_add K ((d1 z) x) ((d2 z) x) e' ((n1 z) x) ((n2 z) x) (snd u)
+                            ((((((t z) w) x) (fquarter K e'))
+                               (fle_trans K ((d2 z) w) ((d z) w) (fquarter K (fquarter K e'))
+                                 (second_le_sum K X d d1 d2 s n1 z w)
+                                 (((((snd h) z) w) ((((((fst (snd c)) c0) g) (fst (snd k))) z) (fst u)))
+                                   ((((((fst (snd c)) c0) g) (fst (snd k))) w) (fst v)))))
+                              (snd v)))))))
+                  ((((a2 c0) (fst k)) (fquarter K (fquarter K e')))
+                    (fquarter_pos K (fquarter K e') (fquarter_pos K e' q')))))
+              ((((a1 c0) (fst k)) (fquarter K e')) (fquarter_pos K e' q'))))
+          (below_both K g e (fst h) q)))
+      (((snd (snd c)) (fquarter K (fquarter K e'))) (fquarter_pos K (fquarter K e') (fquarter_pos K e' q'))))) ;
+
+# The squared distance d of X is the sum of dy for the images under p and dz for those under q.
+# Example: X = R^2 with the two coordinates as p and q.
+abbrevFm SumOfImages (X : type) (d : SquaredDistance K X) (Y : type) (dy : SquaredDistance K Y)
+    (p : (Pi (x : X) -> Y)) (Z : type) (dz : SquaredDistance K Z) (q : (Pi (x : X) -> Z)) :=
+  SumOfDistances K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q) ;
 
 # A product of two complete spaces is complete.
-Schema product_complete (K : OrderedField) (X : type) (d : (SquaredDistance K X)) (Y : type) (dy : (SquaredDistance K Y)) (p : (Pi (x : X) -> Y)) (Z : type) (dz : (SquaredDistance K Z)) (q : (Pi (x : X) -> Z))
-    (s : (SumOfImages K X d Y dy p Z dz q)) (ly : (DistanceLaws K Y dy)) (lz : (DistanceLaws K Z dz)) (j : (AllPairs X Y Z p q))
-    (cy : (CompleteFor K Y dy)) (cz : (CompleteFor K Z dz))
-    : (CompleteFor K X d) :=
-  (fn (A : (SetFamily K X)) => (fn (c : (CauchySets K X d A)) => (exists_elim (y. a. (exists_elim (z. b. (exists_elim (x. i. (exists_intro (x. (InAllClosures K X d A x)) x (joined_common K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q) s
-      (fn (x : X) => (fn (y : X) => (((fst ly) (p x)) (p y)))) (fn (x : X) => (fn (y : X) => (((fst lz) (q x)) (q y))))
-      (fn (x : X) => (fn (y : X) => (fn (z : X) => ((((snd lz) (q x)) (q y)) (q z))))) A c x
-      (fn (c0 : (rel (ring K))) => (fn (r : (Positive K c0)) => (fn (e : (rel (ring K))) => (fn (r' : (Positive K e)) => (image_near K X Y dy p A c0 e r' x (transport Y (h'. (InClosure K Y dy ((ImageSets K X Y p A) c0) h')) y (p x) (eq_sym Y (p x) y (fst i)) ((a c0) r)))))))
-      (fn (c0 : (rel (ring K))) => (fn (r : (Positive K c0)) => (fn (e : (rel (ring K))) => (fn (r' : (Positive K e)) => (image_near K X Z dz q A c0 e r' x (transport Z (h'. (InClosure K Z dz ((ImageSets K X Z q A) c0) h')) z (q x) (eq_sym Z (q x) z (snd i)) ((b c0) r)))))))))) ((j y) z))) 
-    ((cz (ImageSets K X Z q A)) (image_cauchy K X d Z dz q (fn (x : X) => (fn (y : X) => (second_le_sum K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q) s (fn (x : X) => (fn (y : X) => (((fst ly) (p x)) (p y)))) x y))) A c)))) 
-    ((cy (ImageSets K X Y p A)) (image_cauchy K X d Y dy p (fn (x : X) => (fn (y : X) => (first_le_sum K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q) s (fn (x : X) => (fn (y : X) => (((fst lz) (q x)) (q y)))) x y))) A c))))) ;
+Schema product_complete (X : type) (d : SquaredDistance K X) (Y : type) (dy : SquaredDistance K Y)
+    (p : (Pi (x : X) -> Y)) (Z : type) (dz : SquaredDistance K Z) (q : (Pi (x : X) -> Z))
+    (s : SumOfImages K X d Y dy p Z dz q) (ly : DistanceLaws K Y dy) (lz : DistanceLaws K Z dz)
+    (j : AllPairs X Y Z p q) (cy : CompleteFor K Y dy) (cz : CompleteFor K Z dz) : CompleteFor K X d :=
+  (fn (A : SetFamily K X) (c : CauchySets K X d A) =>
+    (exists_elim
+      (y. a. (exists_elim
+          (z. b. (exists_elim
+              (x. i. (exists_intro (x. InAllClosures K X d A x) x
+                  (joined_common K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q) s
+                    (fn (x y : X) => ((fst ly) (p x)) (p y))
+                    (fn (x y : X) => ((fst lz) (q x)) (q y))
+                    (fn (x y z : X) => (((snd lz) (q x)) (q y)) (q z))
+                    A
+                    c
+                    x
+                    (fn (c0 : Scalar) (r : Positive K c0) (e : Scalar) (r' : Positive K e) =>
+                      (image_near K X Y dy p A c0 e r' x
+                        (transport Y
+                          (h'. InClosure K Y dy ((ImageSets K X Y p A) c0) h')
+                          y
+                          (p x)
+                          (eq_sym Y (p x) y (fst i))
+                          ((a c0) r))))
+                    (fn (c0 : Scalar) (r : Positive K c0) (e : Scalar) (r' : Positive K e) =>
+                      (image_near K X Z dz q A c0 e r' x
+                        (transport Z
+                          (h'. InClosure K Z dz ((ImageSets K X Z q A) c0) h')
+                          z
+                          (q x)
+                          (eq_sym Z (q x) z (snd i))
+                          ((b c0) r)))))))
+              ((j y) z)))
+          ((cz (ImageSets K X Z q A))
+            (image_cauchy K X d Z dz q
+              (fn (x y : X) =>
+                (second_le_sum K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q) s
+                  (fn (x y : X) => ((fst ly) (p x)) (p y))
+                  x
+                  y))
+              A
+              c))))
+      ((cy (ImageSets K X Y p A))
+        (image_cauchy K X d Y dy p
+          (fn (x y : X) =>
+            (first_le_sum K X d (PulledBack K X Y dy p) (PulledBack K X Z dz q) s
+              (fn (x y : X) => ((fst lz) (q x)) (q y))
+              x
+              y))
+          A
+          c)))) ;
 
 # ---- the real numbers ----
-abbrevTerm realDistance (K : OrderedField) : (SquaredDistance K (rel (ring K))) :=
-  (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (rsquare (ring K) (radd (ring K) x (rneg (ring K) y))))) ;
-# b is a lower bound of one of the sets
-abbrevFm LowerForSome (K : OrderedField) (A : (SetFamily K (rel (ring K)))) (b : (rel (ring K))) :=
-  (Exists (e : (rel (ring K))) * (Both (Positive K e) (Forall (x : (rel (ring K))) -> (Forall (a : ((A e) x)) -> (fle K b x))))) ;
-# r > 0 with r^2 <= e
-abbrevFm RootBelow (K : OrderedField) (e : (rel (ring K))) (r : (rel (ring K))) := (Both (Positive K r) (fle K (rmul (ring K) r r) e)) ;
+# (x - y)^2, the squared distance of two numbers of K.
+# Example: realDistance(5, 3) = 4.
+abbrevTerm realDistance : SquaredDistance K Scalar := (fn (x y : Scalar) => rsquare Ring (x + (-y))) ;
 
-Schema root_below (K : OrderedField) (e : (rel (ring K))) (p : (Positive K e))
-    : (Exists (r : (rel (ring K))) * (RootBelow K e r)) :=
-  (exists_elim (r. h. (exists_intro (r. (RootBelow K e r)) r (both (Positive K r) (fle K (rmul (ring K) r r) e) (fst h) (fle_trans K (rmul (ring K) r r) r e (fle_eq K (rmul (ring K) r r) (rmul (ring K) r r) (rmul (ring K) r (rone (ring K))) r (refl (rmul (ring K) r r)) (ring_one_right (ring K) r) (fmul_le K r (rone (ring K)) r (fst (fst h)) (fst (snd h)))) (snd (snd h)))))) (below_both K (rone (ring K)) e (fzero_lt_one K) p)) ;
+# b is a lower bound of one of the sets
+# A is a family of sets of numbers.
+# Example: b = -1/2 for (A e) = the numbers x with -e <= x <= e, as it is a lower bound of A(1/2).
+# Counterexample: b = 1 for the same family, as 0 is in each set.
+abbrevFm LowerForSome (A : SetFamily K Scalar) (b : Scalar) :=
+  (Exists (e : Scalar) * Both (Positive K e) (Forall (x : Scalar) (a : (A e) x) -> b <= x)) ;
+
+# r > 0 with r^2 <= e
+# e and r are numbers of K.
+# Example: e = 2 and r = 1; r^2 need not be equal to e.
+# Counterexample: e = 2 and r = 3/2, as 9/4 > 2.
+abbrevFm RootBelow (e r : Scalar) := Both (Positive K r) (r * r <= e) ;
+
+Schema root_below (e : Scalar) (p : Positive K e) : (Exists (r : Scalar) * RootBelow K e r) :=
+  (exists_elim
+    (r. h. (exists_intro (r. RootBelow K e r) r
+        (both (Positive K r) (r * r <= e) (fst h)
+          (fle_trans K (r * r) r e
+            (fle_eq K (r * r) (r * r) (r * 1) r (refl (r * r)) (ring_one_right Ring r)
+              (fmul_le K r 1 r (fst (fst h)) (fst (snd h))))
+            (snd (snd h))))))
+    (below_both K 1 e (fzero_lt_one K) p)) ;
 
 # (x - y)^2 <= r^2 if and only if x <= y + r and y - r <= x
-Schema le_of_distance (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (h : (fle K (rmul (ring K) (radd (ring K) x (rneg (ring K) y)) (radd (ring K) x (rneg (ring K) y))) (rmul (ring K) r r)))
-    : (fle K x (radd (ring K) y r)) :=
-  (fle_eq K x x (radd (ring K) r y) (radd (ring K) y r) (refl x) (gcomm (additive (ring K)) r y) (fle_add_of_sub_le K x y r (fle_of_square_le K (radd (ring K) x (rneg (ring K) y)) r r0 h))) ;
+Schema le_of_distance (x y r : Scalar) (r0 : 0 <= r) (h : (x + (-y)) * (x + (-y)) <= r * r) : x <= y + r :=
+  (fle_eq K x x (r + y) (y + r) (refl x) (gcomm Group r y)
+    (fle_add_of_sub_le K x y r (fle_of_square_le K (x + (-y)) r r0 h))) ;
 
-Schema distance_of_le (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (r : (rel (ring K))) (h : (fle K x (radd (ring K) y r))) (k : (fle K y (radd (ring K) x r)))
-    : (fle K (rmul (ring K) (radd (ring K) x (rneg (ring K) y)) (radd (ring K) x (rneg (ring K) y))) (rmul (ring K) r r)) :=
-  (fle_eq K (rmul (ring K) (fabs K (radd (ring K) x (rneg (ring K) y))) (fabs K (radd (ring K) x (rneg (ring K) y)))) (rmul (ring K) (radd (ring K) x (rneg (ring K) y)) (radd (ring K) x (rneg (ring K) y))) (rmul (ring K) r r) (rmul (ring K) r r) (fabs_square K (radd (ring K) x (rneg (ring K) y))) (refl (rmul (ring K) r r))
-    (fsquare_le K (fabs K (radd (ring K) x (rneg (ring K) y))) r (fabs_nonneg K (radd (ring K) x (rneg (ring K) y))) (fabs_le K (radd (ring K) x (rneg (ring K) y)) r (fsub_le_of_le_add K x y r h)
-      (fle_eq K (radd (ring K) y (rneg (ring K) x)) (rneg (ring K) (radd (ring K) x (rneg (ring K) y))) r r (eq_sym (rel (ring K)) (rneg (ring K) (radd (ring K) x (rneg (ring K) y))) (radd (ring K) y (rneg (ring K) x)) (group_neg_sub (additive (ring K)) x y)) (refl r) (fsub_le_of_le_add K y x r k))))) ;
+Schema distance_of_le (x y r : Scalar) (h : x <= y + r) (k : y <= x + r) : (x + (-y)) * (x + (-y)) <= r * r :=
+  (fle_eq K (|x + (-y)| * |x + (-y)|) ((x + (-y)) * (x + (-y))) (r * r) (r * r) (fabs_square K (x + (-y)))
+    (refl (r * r))
+    (fsquare_le K (|x + (-y)|) r (fabs_nonneg K (x + (-y)))
+      (fabs_le K (x + (-y)) r (fsub_le_of_le_add K x y r h)
+        (fle_eq K (y + (-x)) (-(x + (-y))) r r
+          (eq_sym Scalar (-(x + (-y))) (y + (-x)) (group_neg_sub Group x y))
+          (refl r)
+          (fsub_le_of_le_add K y x r k))))) ;
 
 # z is in A(d), which has a squared diameter <= r^2
-abbrevFm MemberOfSmall (K : OrderedField) (A : (SetFamily K (rel (ring K)))) (d : (rel (ring K))) (r : (rel (ring K))) (z : (rel (ring K))) :=
-  (Both (Positive K d) (Both (DiameterLe K (rel (ring K)) (realDistance K) (A d) (rmul (ring K) r r)) ((A d) z))) ;
+# d > 0, and z is a number in the set (A d), whose elements are at most r apart.
+# Example: (A e) = the numbers x with 0 <= x <= e, d = 1/2, r = 1/2, z = 1/4.
+# Counterexample: the same with r = 1/4.
+abbrevFm MemberOfSmall (A : SetFamily K Scalar) (d r z : Scalar) :=
+  Both (Positive K d) (Both (DiameterLe K Scalar (realDistance K) (A d) (r * r)) ((A d) z)) ;
 
 # If A(d) has a squared diameter <= r^2 and z is in A(d), then z - r is a lower bound, and all lower bounds are <= z + r.
-Schema lower_member (K : OrderedField) (A : (SetFamily K (rel (ring K)))) (d : (rel (ring K))) (r : (rel (ring K))) (z : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (m0 : (MemberOfSmall K A d r z))
-    : (LowerForSome K A (radd (ring K) z (rneg (ring K) r))) :=
-  (exists_intro (e. (Both (Positive K e) (Forall (x : (rel (ring K))) -> (Forall (a : ((A e) x)) -> (fle K (radd (ring K) z (rneg (ring K) r)) x))))) d (both (Positive K d) (Forall (x : (rel (ring K))) -> (Forall (a : ((A d) x)) -> (fle K (radd (ring K) z (rneg (ring K) r)) x))) (fst m0) (fn (x : (rel (ring K))) => (fn (b : ((A d) x)) => (fsub_le_of_le_add K z r x (fle_eq K z z (radd (ring K) x r) (radd (ring K) r x) (refl z) (gcomm (additive (ring K)) x r) (le_of_distance K z x r r0 (((((fst (snd m0)) z) x) (snd (snd m0))) b)))))))) ;
+Schema lower_member (A : SetFamily K Scalar) (d r z : Scalar) (r0 : 0 <= r) (m0 : MemberOfSmall K A d r z)
+    : LowerForSome K A (z + (-r)) :=
+  (exists_intro
+    (e. Both (Positive K e) (Forall (x : Scalar) (a : (A e) x) -> z + (-r) <= x))
+    d
+    (both (Positive K d)
+      (Forall (x : Scalar) (a : (A d) x) -> z + (-r) <= x)
+      (fst m0)
+      (fn (x : Scalar) (b : (A d) x) =>
+        (fsub_le_of_le_add K z r x
+          (fle_eq K z z (x + r) (r + x) (refl z) (gcomm Group x r)
+            (le_of_distance K z x r r0 (((((fst (snd m0)) z) x) (snd (snd m0))) b))))))) ;
 
-Schema lower_bounded (K : OrderedField) (A : (SetFamily K (rel (ring K)))) (d : (rel (ring K))) (r : (rel (ring K))) (z : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (m0 : (MemberOfSmall K A d r z))
-    (i : (EachInhabited K (rel (ring K)) A)) (n : (EachNested K (rel (ring K)) A))
-    : (UpperBound K (b. (LowerForSome K A b)) (radd (ring K) z r)) :=
-  (fn (b : (rel (ring K))) => (fn (l : (LowerForSome K A b)) => (exists_elim (e. k. (exists_elim (c. m. (exists_elim (w. u. (fle_trans K b w (radd (ring K) z r) (((snd k) w) (((((n c) e) (snd (snd m))) w) u)) (le_of_distance K w z r r0 (((((fst (snd m0)) w) z) (((((n c) d) (fst (snd m))) w) u)) (snd (snd m0)))))) ((i c) (fst m)))) (below_both K d e (fst m0) (fst k)))) l))) ;
+Schema lower_bounded (A : SetFamily K Scalar) (d r z : Scalar) (r0 : 0 <= r) (m0 : MemberOfSmall K A d r z)
+    (i : EachInhabited K Scalar A) (n : EachNested K Scalar A) : UpperBound K (b. LowerForSome K A b) (z + r) :=
+  (fn (b : Scalar) (l : LowerForSome K A b) =>
+    (exists_elim
+      (e. k. (exists_elim
+          (c. m. (exists_elim
+              (w. u. (fle_trans K b w (z + r)
+                  (((snd k) w) (((((n c) e) (snd (snd m))) w) u))
+                  (le_of_distance K w z r r0
+                    (((((fst (snd m0)) w) z) (((((n c) d) (fst (snd m))) w) u)) (snd (snd m0))))))
+              ((i c) (fst m))))
+          (below_both K d e (fst m0) (fst k))))
+      l)) ;
 
 # the supremum of the lower bounds is in the closure of every set
-Schema supremum_common (K : OrderedField) (A : (SetFamily K (rel (ring K)))) (c : (CauchySets K (rel (ring K)) (realDistance K) A)) (s : (rel (ring K))) (u : (IsSupremum K (b. (LowerForSome K A b)) s))
-    : (InAllClosures K (rel (ring K)) (realDistance K) A s) :=
-  (fn (e : (rel (ring K))) => (fn (q : (Positive K e)) => (fn (e' : (rel (ring K))) => (fn (q' : (Positive K e')) => (exists_elim (r. h. (exists_elim (g. k. (exists_elim (c0. m. (exists_elim (z. a. (exists_intro (y. (MemberNear K (rel (ring K)) (realDistance K) (A e) s e' y)) z (both ((A e) z) (fle K (rmul (ring K) (radd (ring K) z (rneg (ring K) s)) (radd (ring K) z (rneg (ring K) s))) e') ((((((fst (snd c)) c0) e) (snd (snd m))) z) a) (fle_trans K (rmul (ring K) (radd (ring K) z (rneg (ring K) s)) (radd (ring K) z (rneg (ring K) s))) (rmul (ring K) r r) e' (distance_of_le K z s r
-      (fle_add_of_sub_le K z r s (((fst u) (radd (ring K) z (rneg (ring K) r))) (lower_member K A g r z (fst (fst h)) (both (Positive K g) (Both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) r r)) ((A g) z)) (fst k) (both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) r r)) ((A g) z) (snd k) ((((((fst (snd c)) c0) g) (fst (snd m))) z) a))))))
-      (((snd u) (radd (ring K) z r)) (lower_bounded K A g r z (fst (fst h)) (both (Positive K g) (Both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) r r)) ((A g) z)) (fst k) (both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) r r)) ((A g) z) (snd k) ((((((fst (snd c)) c0) g) (fst (snd m))) z) a))) (fst c) (fst (snd c))))) (snd h))))) (((fst c) c0) (fst m)))) (below_both K g e (fst k) q))) (((snd (snd c)) (rmul (ring K) r r)) (fmul_pos K r r (fst h) (fst h))))) (root_below K e' q')))))) ;
+Schema supremum_common (A : SetFamily K Scalar) (c : CauchySets K Scalar (realDistance K) A) (s : Scalar)
+    (u : IsSupremum K (b. LowerForSome K A b) s) : InAllClosures K Scalar (realDistance K) A s :=
+  (fn (e : Scalar) (q : Positive K e) (e' : Scalar) (q' : Positive K e') =>
+    (exists_elim
+      (r. h. (exists_elim
+          (g. k. (exists_elim
+              (c0. m. (exists_elim
+                  (z. a. (exists_intro
+                      (y. MemberNear K Scalar (realDistance K) (A e) s e' y)
+                      z
+                      (both ((A e) z) ((z + (-s)) * (z + (-s)) <= e')
+                        ((((((fst (snd c)) c0) e) (snd (snd m))) z) a)
+                        (fle_trans K ((z + (-s)) * (z + (-s))) (r * r) e'
+                          (distance_of_le K z s r
+                            (fle_add_of_sub_le K z r s
+                              (((fst u) (z + (-r)))
+                                (lower_member K A g r z (fst (fst h))
+                                  (both (Positive K g)
+                                    (Both (DiameterLe K Scalar (realDistance K) (A g) (r * r)) ((A g) z))
+                                    (fst k)
+                                    (both
+                                      (DiameterLe K Scalar (realDistance K) (A g) (r * r))
+                                      ((A g) z)
+                                      (snd k)
+                                      ((((((fst (snd c)) c0) g) (fst (snd m))) z) a))))))
+                            (((snd u) (z + r))
+                              (lower_bounded K A g r z (fst (fst h))
+                                (both (Positive K g)
+                                  (Both (DiameterLe K Scalar (realDistance K) (A g) (r * r)) ((A g) z))
+                                  (fst k)
+                                  (both
+                                    (DiameterLe K Scalar (realDistance K) (A g) (r * r))
+                                    ((A g) z)
+                                    (snd k)
+                                    ((((((fst (snd c)) c0) g) (fst (snd m))) z) a)))
+                                (fst c)
+                                (fst (snd c)))))
+                          (snd h)))))
+                  (((fst c) c0) (fst m))))
+              (below_both K g e (fst k) q)))
+          (((snd (snd c)) (r * r)) (fmul_pos K r r (fst h) (fst h)))))
+      (root_below K e' q'))) ;
 
 # An ordered field with the supremum law is complete.
-Schema reals_complete (K : OrderedField) (sup : (SupremumLaw K))
-    : (CompleteFor K (rel (ring K)) (realDistance K)) :=
-  (fn (A : (SetFamily K (rel (ring K)))) => (fn (c : (CauchySets K (rel (ring K)) (realDistance K) A)) => (exists_elim (s. u. (exists_intro (x. (InAllClosures K (rel (ring K)) (realDistance K) A x)) s (supremum_common K A c s u))) 
-    (exists_elim (g. k. (exists_elim (z. a. (((sup (fn (b : (rel (ring K))) => (LowerForSome K A b)))
-      (exists_intro (b. (LowerForSome K A b)) (radd (ring K) z (rneg (ring K) (rone (ring K)))) (lower_member K A g (rone (ring K)) z (fst (fzero_lt_one K)) (both (Positive K g) (Both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) (rone (ring K)) (rone (ring K)))) ((A g) z)) (fst k) (both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) (rone (ring K)) (rone (ring K)))) ((A g) z) (snd k) a)))))
-      (exists_intro (t. (UpperBound K (b. (LowerForSome K A b)) t)) (radd (ring K) z (rone (ring K))) (lower_bounded K A g (rone (ring K)) z (fst (fzero_lt_one K)) (both (Positive K g) (Both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) (rone (ring K)) (rone (ring K)))) ((A g) z)) (fst k) (both (DiameterLe K (rel (ring K)) (realDistance K) (A g) (rmul (ring K) (rone (ring K)) (rone (ring K)))) ((A g) z) (snd k) a)) (fst c) (fst (snd c)))))) (((fst c) g) (fst k)))) (((snd (snd c)) (rmul (ring K) (rone (ring K)) (rone (ring K)))) (fmul_pos K (rone (ring K)) (rone (ring K)) (fzero_lt_one K) (fzero_lt_one K))))))) ;
+Schema reals_complete (sup : SupremumLaw K) : CompleteFor K Scalar (realDistance K) :=
+  (fn (A : SetFamily K Scalar) (c : CauchySets K Scalar (realDistance K) A) =>
+    (exists_elim
+      (s. u. exists_intro (x. InAllClosures K Scalar (realDistance K) A x) s (supremum_common K A c s u))
+      (exists_elim
+        (g. k. (exists_elim
+            (z. a. (((sup (fn (b : Scalar) => LowerForSome K A b))
+                 (exists_intro (b. LowerForSome K A b) (z + (-1))
+                   (lower_member K A g 1 z (fst (fzero_lt_one K))
+                     (both (Positive K g)
+                       (Both (DiameterLe K Scalar (realDistance K) (A g) (1 * 1)) ((A g) z))
+                       (fst k)
+                       (both (DiameterLe K Scalar (realDistance K) (A g) (1 * 1)) ((A g) z) (snd k) a)))))
+                (exists_intro
+                  (t. UpperBound K (b. LowerForSome K A b) t)
+                  (z + 1)
+                  (lower_bounded K A g 1 z (fst (fzero_lt_one K))
+                    (both (Positive K g)
+                      (Both (DiameterLe K Scalar (realDistance K) (A g) (1 * 1)) ((A g) z))
+                      (fst k)
+                      (both (DiameterLe K Scalar (realDistance K) (A g) (1 * 1)) ((A g) z) (snd k) a))
+                    (fst c)
+                    (fst (snd c))))))
+            (((fst c) g) (fst k))))
+        (((snd (snd c)) (1 * 1)) (fmul_pos K 1 1 (fzero_lt_one K) (fzero_lt_one K)))))) ;
+
+End ;

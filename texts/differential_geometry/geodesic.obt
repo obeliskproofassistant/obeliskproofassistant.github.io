@@ -15,125 +15,413 @@
 #
 # [WHY] The theorems are stated for any smooth A with A(x, sv) = s^2 A(x, v) (IsSpray), because the proofs use nothing else of the connection.
 # The connection of Levi-Civita gives such a G (levi_civita_existence.obt computes it from the metric).
+# Compared with C. Baer, Differential Geometry (lecture notes, version of July 6, 2023): IsGeodesic is Definition 2.6.11 in the coordinates of one chart, where
+# the notes write c''_k + sum_ij G^k_ij(c) c'_i c'_j = 0. geodesic_exists and geodesics_agree are Theorem 2.6.15 for geodesics that stay in one chart, and
+# geodesic_rescaled is Remark 2.6.22. Not here: the metric, geodesics that leave the chart, and Lemma 2.6.13 (g(c', c') is constant).
 use "../analysis/smooth_curve.obt";
 use "../analysis/slower_run.obt";
 
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
 # ---- multiplication by a number is a bounded linear map ----
 
-abbrevTerm homothety (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) : (Fun K E E) := (fn (v : (el (vecs E))) => (scaled E c v)) ;
-Schema homothety_linear (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) : (IsLinear K E E (homothety K E c)) :=
-  (both (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs E)) (scaled E c (gadd (vecs E) x y)) (gadd (vecs E) (scaled E c x) (scaled E c y))))) (Forall (d : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) (scaled E c (scaled E d x)) (scaled E d (scaled E c x)))))
-    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (scaled_add K E c x y))) (fn (d : (rel (ring K))) => (fn (x : (el (vecs E))) => (scaled_exchange K E c d x)))) ;
-Schema homothety_bounded (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) : (Bounded K E E (homothety K E c)) :=
-  (bounded K E E (homothety K E c) (fabs K c) (fn (x : (el (vecs E))) => (fle_of_eq K (norm E (scaled E c x)) (rmul (ring K) (fabs K c) (norm E x)) (norm_scaled K E c x)))) ;
-Schema homothety_bounded_linear (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) : (BoundedLinear K E E (homothety K E c)) := (both (IsLinear K E E (homothety K E c)) (Bounded K E E (homothety K E c)) (homothety_linear K E c) (homothety_bounded K E c)) ;
+abbrevTerm homothety (c : Scalar) : Fun K E E := (fn (v : Vec E) => c v) ;
+Schema homothety_linear (c : Scalar) : IsLinear K E E (homothety K E c) :=
+  (both
+    (Forall (x y : Vec E) -> c (x +_E y) =_E c x +_E c y)
+    (Forall (d : Scalar) (x : Vec E) -> c (d x) =_E d (c x))
+    (fn (x y : Vec E) => scaled_add K E c x y)
+    (fn (d : Scalar) (x : Vec E) => scaled_exchange K E c d x)) ;
+Schema homothety_bounded (c : Scalar) : Bounded K E E (homothety K E c) :=
+  (bounded K E E (homothety K E c) (|c|)
+    (fn (x : Vec E) => fle_of_eq K (|c x|_E) (|c| * |x|_E) (norm_scaled K E c x))) ;
+Schema homothety_bounded_linear (c : Scalar) : BoundedLinear K E E (homothety K E c) :=
+  (both (IsLinear K E E (homothety K E c)) (Bounded K E E (homothety K E c)) (homothety_linear K E c)
+    (homothety_bounded K E c)) ;
 
 # ---- connection maps and their acceleration ----
 
-abbrevTerm ConnectionMap (K : OrderedField) (E : (NormedSpace K)) : (LargeType 0) := (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Fun K E E))) ;
-abbrevTerm withDirection (K : OrderedField) (E : (NormedSpace K)) (G : (ConnectionMap K E)) (v : (el (vecs E))) : (MapField K E E E) := (fn (x : (el (vecs E))) => ((G x) v)) ;
-abbrevTerm ofDirection (K : OrderedField) (E : (NormedSpace K)) (G : (ConnectionMap K E)) (w : (el (vecs E))) : (MapField K E E E) := (fn (x : (el (vecs E))) => (fn (v : (el (vecs E))) => (((G x) v) w))) ;
-abbrevFm IsConnectionMap (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (ConnectionMap K E)) :=
-  (Both (Both (Forall (v : (el (vecs E))) -> (AllLinear K E E E W (withDirection K E G v))) (Forall (w : (el (vecs E))) -> (AllLinear K E E E W (ofDirection K E G w)))) (Forall (v : (el (vecs E))) -> (Forall (w : (el (vecs E))) -> (IsSmooth K E E W (along K E E E (withDirection K E G v) w))))) ;
-abbrevTerm acceleration (K : OrderedField) (E : (NormedSpace K)) (G : (ConnectionMap K E)) : (Fun K (normedProduct K E E) E) := (fn (p : (PairOf K E E)) => (gneg (vecs E) (((G (fst p)) (snd p)) (snd p)))) ;
-abbrevTerm atVelocity (K : OrderedField) (E : (NormedSpace K)) (G : (ConnectionMap K E)) : (MapField K (normedProduct K E E) E E) := (fn (p : (PairOf K E E)) => (fn (v : (el (vecs E))) => (((G (fst p)) v) (snd p)))) ;
-Schema at_velocity_class (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (ConnectionMap K E)) (h : (IsConnectionMap K E W G)) (k : Nat) (v : (el (vecs E))) : (IsC K (normedProduct K E E) E (cylinder K E E W) k (along K (normedProduct K E E) E E (atVelocity K E G) v)) :=
-  (evaluated_class K E E E hE hE W o k (withDirection K E G v) ((fst (fst h)) v) (fn (w : (el (vecs E))) => ((((snd h) v) w) k))) ;
-Schema at_velocity_linear (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (ConnectionMap K E)) (h : (IsConnectionMap K E W G)) : (AllLinear K (normedProduct K E E) E E (cylinder K E E W) (atVelocity K E G)) := (fn (p : (PairOf K E E)) => (fn (w : ((cylinder K E E W) p)) => ((((snd (fst h)) (snd p)) (fst p)) w))) ;
-Schema on_diagonal_class (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (ConnectionMap K E)) (h : (IsConnectionMap K E W G)) (k : Nat) : (IsC K (normedProduct K E E) E (cylinder K E E W) k (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))) :=
-  ((((((((((hE (normedProduct K E E)) E) (cylinder K E E W)) (cylinder_open K E E W o)) k) (atVelocity K E G)) (at_velocity_linear K E W G h)) (fn (v : (el (vecs E))) => (at_velocity_class K E hE W o G h k v)))
-    (secondMap K E E)) (class_linear K (normedProduct K E E) E (cylinder K E E W) k (secondMap K E E) (second_bounded_linear K E E))) ;
-Schema acceleration_same (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (ConnectionMap K E)) : (SameOn K (normedProduct K E E) E (cylinder K E E W) (mapAfter K (normedProduct K E E) E E (homothety K E (rneg (ring K) (rone (ring K)))) (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))) (acceleration K E G)) :=
-  (fn (p : (PairOf K E E)) => (fn (w : ((cylinder K E E W) p)) => (scaled_minus_one K E (((G (fst p)) (snd p)) (snd p))))) ;
-Schema acceleration_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (ConnectionMap K E)) (h : (IsConnectionMap K E W G)) : (IsSmooth K (normedProduct K E E) E (cylinder K E E W) (acceleration K E G)) :=
-  (fn (k : Nat) => (class_same K (normedProduct K E E) E (cylinder K E E W) (cylinder_open K E E W o) k (mapAfter K (normedProduct K E E) E E (homothety K E (rneg (ring K) (rone (ring K)))) (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))) (acceleration K E G) (acceleration_same K E W G)
-    (class_linear_after K (normedProduct K E E) E E (cylinder K E E W) k (homothety K E (rneg (ring K) (rone (ring K)))) (homothety_bounded_linear K E (rneg (ring K) (rone (ring K)))) (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E)) (on_diagonal_class K E hE W o G h k)))) ;
+abbrevTerm ConnectionMap : Large := (Pi (x v : Vec E) -> Fun K E E) ;
+abbrevTerm withDirection (G : ConnectionMap K E) (v : Vec E) : MapField K E E E :=
+  (fn (x : Vec E) => (G x) v) ;
+abbrevTerm ofDirection (G : ConnectionMap K E) (w : Vec E) : MapField K E E E :=
+  (fn (x v : Vec E) => ((G x) v) w) ;
+abbrevFm IsConnectionMap (W : Sets (Vec E)) (G : ConnectionMap K E) :=
+  (Both
+    (Both
+      (Forall (v : Vec E) -> AllLinear K E E E W (withDirection K E G v))
+      (Forall (w : Vec E) -> AllLinear K E E E W (ofDirection K E G w)))
+    (Forall (v w : Vec E) -> IsSmooth K E E W (along K E E E (withDirection K E G v) w))) ;
+abbrevTerm acceleration (G : ConnectionMap K E) : Fun K (normedProduct K E E) E :=
+  (fn (p : PairOf K E E) => -_E ((G (fst p)) (snd p)) (snd p)) ;
+abbrevTerm atVelocity (G : ConnectionMap K E) : MapField K (normedProduct K E E) E E :=
+  (fn (p : PairOf K E E) (v : Vec E) => ((G (fst p)) v) (snd p)) ;
+Schema at_velocity_class (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
+    (h : IsConnectionMap K E W G) (k : Nat) (v : Vec E)
+    : IsC K (normedProduct K E E) E (cylinder K E E W) k (along K (normedProduct K E E) E E (atVelocity K E G) v) :=
+  (evaluated_class K E E E hE hE W o k (withDirection K E G v) ((fst (fst h)) v)
+    (fn (w : Vec E) => (((snd h) v) w) k)) ;
+Schema at_velocity_linear (W : Sets (Vec E)) (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
+    : AllLinear K (normedProduct K E E) E E (cylinder K E E W) (atVelocity K E G) :=
+  (fn (p : PairOf K E E) (w : (cylinder K E E W) p) => (((snd (fst h)) (snd p)) (fst p)) w) ;
+Schema on_diagonal_class (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
+    (h : IsConnectionMap K E W G) (k : Nat)
+    : IsC K (normedProduct K E E) E (cylinder K E E W) k (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E)) :=
+  ((((((((((hE (normedProduct K E E)) E) (cylinder K E E W)) (cylinder_open K E E W o)) k)
+        (atVelocity K E G))
+       (at_velocity_linear K E W G h))
+      (fn (v : Vec E) => at_velocity_class K E hE W o G h k v))
+     (secondMap K E E))
+    (class_linear K (normedProduct K E E) E (cylinder K E E W) k (secondMap K E E)
+      (second_bounded_linear K E E))) ;
+Schema acceleration_same (W : Sets (Vec E)) (G : ConnectionMap K E)
+    : SameOn K (normedProduct K E E) E (cylinder K E E W) (mapAfter K (normedProduct K E E) E E (homothety K E (-1)) (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))) (acceleration K E G) :=
+  (fn (p : PairOf K E E) (w : (cylinder K E E W) p) => scaled_minus_one K E (((G (fst p)) (snd p)) (snd p))) ;
+Schema acceleration_smooth (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
+    : IsSmooth K (normedProduct K E E) E (cylinder K E E W) (acceleration K E G) :=
+  (fn (k : Nat) =>
+    (class_same K (normedProduct K E E) E (cylinder K E E W) (cylinder_open K E E W o) k
+      (mapAfter K (normedProduct K E E) E E (homothety K E (-1))
+        (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E)))
+      (acceleration K E G)
+      (acceleration_same K E W G)
+      (class_linear_after K (normedProduct K E E) E E (cylinder K E E W) k (homothety K E (-1))
+        (homothety_bounded_linear K E (-1))
+        (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))
+        (on_diagonal_class K E hE W o G h k)))) ;
 
-abbrevFm IsSpray (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) := (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (Forall (v : (el (vecs E))) -> (Forall (c : (rel (ring K))) -> (Id (el (vecs E)) (A (vpair K E E x (scaled E c v))) (scaled E c (scaled E c (A (vpair K E E x v))))))))) ;
-Schema square_out (K : OrderedField) (E : (NormedSpace K)) (L : (Pi (v : (el (vecs E))) -> (Fun K E E))) (c : (rel (ring K))) (v : (el (vecs E))) (h : (Forall (w : (el (vecs E))) -> (Id (el (vecs E)) ((L (scaled E c v)) w) (scaled E c ((L v) w))))) (k : (Id (el (vecs E)) ((L v) (scaled E c v)) (scaled E c ((L v) v)))) : (Id (el (vecs E)) (gneg (vecs E) ((L (scaled E c v)) (scaled E c v))) (scaled E c (scaled E c (gneg (vecs E) ((L v) v))))) :=
-  (eq_trans (el (vecs E)) (gneg (vecs E) ((L (scaled E c v)) (scaled E c v))) (gneg (vecs E) (scaled E c (scaled E c ((L v) v)))) (scaled E c (scaled E c (gneg (vecs E) ((L v) v))))
-    (group_neg_eq (vecs E) ((L (scaled E c v)) (scaled E c v)) (scaled E c (scaled E c ((L v) v))) (eq_trans (el (vecs E)) ((L (scaled E c v)) (scaled E c v)) (scaled E c ((L v) (scaled E c v))) (scaled E c (scaled E c ((L v) v))) (h (scaled E c v))
-      (eq_map (el (vecs E)) (el (vecs E)) (z. (scaled E c z)) ((L v) (scaled E c v)) (scaled E c ((L v) v)) k)))
-    (eq_sym (el (vecs E)) (scaled E c (scaled E c (gneg (vecs E) ((L v) v)))) (gneg (vecs E) (scaled E c (scaled E c ((L v) v))))
-      (eq_trans (el (vecs E)) (scaled E c (scaled E c (gneg (vecs E) ((L v) v)))) (scaled E c (gneg (vecs E) (scaled E c ((L v) v)))) (gneg (vecs E) (scaled E c (scaled E c ((L v) v))))
-        (eq_map (el (vecs E)) (el (vecs E)) (z. (scaled E c z)) (scaled E c (gneg (vecs E) ((L v) v))) (gneg (vecs E) (scaled E c ((L v) v))) (scaled_neg K E c ((L v) v))) (scaled_neg K E c (scaled E c ((L v) v)))))) ;
-Schema acceleration_spray (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (ConnectionMap K E)) (h : (IsConnectionMap K E W G)) : (IsSpray K E W (acceleration K E G)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (fn (v : (el (vecs E))) => (fn (c : (rel (ring K))) => (square_out K E (G x) c v (fn (u : (el (vecs E))) => (((snd ((((snd (fst h)) u) x) w)) c) v)) (((snd ((((fst (fst h)) v) x) w)) c) v)))))) ;
+abbrevFm IsSpray (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) :=
+  (Forall (x : Vec E) (w : W x) (v : Vec E) (c : Scalar) ->
+    A (vpair K E E x (c v)) =_E c \Scaling_E (c \Scaling_E A (vpair K E E x v))) ;
+Schema square_out (L : (Pi (v : Vec E) -> Fun K E E)) (c : Scalar) (v : Vec E)
+    (h : (Forall (w : Vec E) -> (L (c v)) w =_E c \Scaling_E (L v) w)) (k : (L v) (c v) =_E c \Scaling_E (L v) v)
+    : -_E (L (c v)) (c v) =_E c \Scaling_E (c \Scaling_E (-_E (L v) v)) :=
+  calc -_E (L (c v)) (c v)
+    =_E -_E (c \Scaling_E (c \Scaling_E (L v) v))
+        by (group_neg_eq (vecs E) ((L (c v)) (c v)) (c \Scaling_E (c \Scaling_E (L v) v))
+          (calc (L (c v)) (c v)
+            =_E c \Scaling_E (L v) (c v)  by h (c v)
+            =_E c \Scaling_E (c \Scaling_E (L v) v)  by k)) at -_E (L (c v)) (c v)
+    =_E c \Scaling_E (c \Scaling_E (-_E (L v) v))
+        by sym (calc c \Scaling_E (c \Scaling_E (-_E (L v) v))
+          =_E c \Scaling_E (-_E (c \Scaling_E (L v) v))  by scaled_neg K E c ((L v) v)
+          =_E -_E (c \Scaling_E (c \Scaling_E (L v) v))  by scaled_neg K E c (c \Scaling_E (L v) v)) ;
+Schema acceleration_spray (W : Sets (Vec E)) (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
+    : IsSpray K E W (acceleration K E G) :=
+  (fn (x : Vec E) (w : W x) (v : Vec E) (c : Scalar) =>
+    (square_out K E (G x) c v
+      (fn (u : Vec E) => ((snd ((((snd (fst h)) u) x) w)) c) v)
+      (((snd ((((fst (fst h)) v) x) w)) c) v))) ;
 
 # ---- geodesics and the field in W x E ----
 
-abbrevTerm sprayField (K : OrderedField) (E : (NormedSpace K)) (A : (Fun K (normedProduct K E E) E)) : (Fun K (normedProduct K E E) (normedProduct K E E)) := (pairMap K (normedProduct K E E) E E (secondMap K E E) A) ;
-Schema spray_field_smooth (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (h : (IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)) : (IsSmooth K (normedProduct K E E) (normedProduct K E E) (cylinder K E E W) (sprayField K E A)) :=
-  (smooth_pair K (normedProduct K E E) E E (cylinder K E E W) (secondMap K E E) A (smooth_linear K (normedProduct K E E) E (cylinder K E E W) (secondMap K E E) (second_bounded_linear K E E)) h) ;
-abbrevFm HasSlopeAt (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (u : (rel (ring K))) (v : (el (vecs E))) := (IsDerivative K (fieldNormed K) E X u (multiples K E v)) ;
-abbrevFm IsGeodesic (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (X : (Path K E)) (V : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) :=
-  (Forall (u : (rel (ring K))) -> (Forall (i : (flt K a u)) -> (Forall (j : (flt K u b)) -> (Both (W (X u)) (Both (HasSlopeAt K E X u (V u)) (HasSlopeAt K E V u (A (vpair K E E (X u) (V u))))))))) ;
-abbrevTerm pathPair (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (V : (Path K E)) : (Path K (normedProduct K E E)) := (pairMap K (fieldNormed K) E E X V) ;
-Schema pair_slope (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (V : (Path K E)) (u : (rel (ring K))) (v : (el (vecs E))) (a : (el (vecs E))) (h : (HasSlopeAt K E X u v)) (k : (HasSlopeAt K E V u a)) : (HasSlopeAt K (normedProduct K E E) (pathPair K E X V) u (vpair K E E v a)) :=
-  (pair_derivative K (fieldNormed K) E E X V u (multiples K E v) (multiples K E a) h k) ;
-Schema linear_slope (K : OrderedField) (E : (NormedSpace K)) (H : (NormedSpace K)) (L : (Fun K E H)) (l : (BoundedLinear K E H L)) (Z : (Path K E)) (u : (rel (ring K))) (z : (el (vecs E))) (h : (HasSlopeAt K E Z u z)) : (HasSlopeAt K H (pathThrough K E H L Z) u (L z)) :=
-  (both (IsLinear K (fieldNormed K) H (multiples K H (L z))) (SmallRemainder K (fieldNormed K) H (pathThrough K E H L Z) u (multiples K H (L z))) (multiples_linear K H (L z))
-    (small_remainder_same K (fieldNormed K) H (pathThrough K E H L Z) u (mapAfter K (fieldNormed K) E H L (multiples K E z)) (multiples K H (L z)) (t. (((snd (fst l)) t) z))
-      (snd (map_derivative_chain K (fieldNormed K) E H L Z u L (multiples K E z) (map_derivative_linear K E H L (fst l) (Z u)) h (snd l) (bounded_on_field K E (multiples K E z) (multiples_linear K E z)))))) ;
-Schema geodesic_is_curve (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (X : (Path K E)) (V : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsGeodesic K E W A X V a b)) : (IsIntegralCurve K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (pathPair K E X V) a b) :=
-  (fn (u : (rel (ring K))) => (fn (i : (flt K a u)) => (fn (j : (flt K u b)) => (both ((cylinder K E E W) ((pathPair K E X V) u)) (HasSlopeAt K (normedProduct K E E) (pathPair K E X V) u ((sprayField K E A) ((pathPair K E X V) u))) (fst (((h u) i) j))
-    (pair_slope K E X V u (V u) (A (vpair K E E (X u) (V u))) (fst (snd (((h u) i) j))) (snd (snd (((h u) i) j)))))))) ;
-Schema pair_of_parts (K : OrderedField) (E : (NormedSpace K)) (z : (PairOf K E E)) : (Id (PairOf K E E) z (vpair K E E (fst z) (snd z))) := (sum_pair_eq (vecs E) (vecs E) z (vpair K E E (fst z) (snd z)) (refl (fst z)) (refl (snd z))) ;
-Schema first_slope (K : OrderedField) (E : (NormedSpace K)) (Z : (Path K (normedProduct K E E))) (u : (rel (ring K))) (v : (el (vecs E))) (a : (el (vecs E))) (h : (HasSlopeAt K (normedProduct K E E) Z u (vpair K E E v a))) : (HasSlopeAt K E (firstTrack K E Z) u v) := (linear_slope K (normedProduct K E E) E (firstMap K E E) (first_bounded_linear K E E) Z u (vpair K E E v a) h) ;
-Schema second_slope (K : OrderedField) (E : (NormedSpace K)) (Z : (Path K (normedProduct K E E))) (u : (rel (ring K))) (v : (el (vecs E))) (a : (el (vecs E))) (h : (HasSlopeAt K (normedProduct K E E) Z u (vpair K E E v a))) : (HasSlopeAt K E (secondTrack K E Z) u a) := (linear_slope K (normedProduct K E E) E (secondMap K E E) (second_bounded_linear K E E) Z u (vpair K E E v a) h) ;
-Schema spray_field_at (K : OrderedField) (E : (NormedSpace K)) (A : (Fun K (normedProduct K E E) E)) (z : (PairOf K E E)) : (Id (PairOf K E E) ((sprayField K E A) z) (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z))))) := (eq_map (PairOf K E E) (PairOf K E E) (y. (vpair K E E (snd z) (A y))) z (vpair K E E (fst z) (snd z)) (pair_of_parts K E z)) ;
-Schema track_slope (K : OrderedField) (E : (NormedSpace K)) (A : (Fun K (normedProduct K E E) E)) (Z : (Path K (normedProduct K E E))) (u : (rel (ring K))) (z : (PairOf K E E)) (h : (HasSlopeAt K (normedProduct K E E) Z u ((sprayField K E A) z))) : (HasSlopeAt K (normedProduct K E E) Z u (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z))))) :=
-  (transport (PairOf K E E) (y. (HasSlopeAt K (normedProduct K E E) Z u y)) ((sprayField K E A) z) (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z)))) (spray_field_at K E A z) h) ;
-Schema track_slopes (K : OrderedField) (E : (NormedSpace K)) (A : (Fun K (normedProduct K E E) E)) (Z : (Path K (normedProduct K E E))) (u : (rel (ring K))) (z : (PairOf K E E)) (h : (HasSlopeAt K (normedProduct K E E) Z u ((sprayField K E A) z))) : (Both (HasSlopeAt K E (firstTrack K E Z) u (snd z)) (HasSlopeAt K E (secondTrack K E Z) u (A (vpair K E E (fst z) (snd z))))) :=
-  (both (HasSlopeAt K E (firstTrack K E Z) u (snd z)) (HasSlopeAt K E (secondTrack K E Z) u (A (vpair K E E (fst z) (snd z))))
-    (first_slope K E Z u (snd z) (A (vpair K E E (fst z) (snd z))) (track_slope K E A Z u z h)) (second_slope K E Z u (snd z) (A (vpair K E E (fst z) (snd z))) (track_slope K E A Z u z h))) ;
-Schema curve_is_geodesic (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (Z : (Path K (normedProduct K E E))) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) Z a b)) : (IsGeodesic K E W A (firstTrack K E Z) (secondTrack K E Z) a b) :=
-  (fn (u : (rel (ring K))) => (fn (i : (flt K a u)) => (fn (j : (flt K u b)) => (both (W (fst (Z u))) (Both (HasSlopeAt K E (firstTrack K E Z) u (snd (Z u))) (HasSlopeAt K E (secondTrack K E Z) u (A (vpair K E E (fst (Z u)) (snd (Z u)))))) (fst (((h u) i) j)) (track_slopes K E A Z u (Z u) (snd (((h u) i) j))))))) ;
+abbrevTerm sprayField (A : Fun K (normedProduct K E E) E) : Fun K (normedProduct K E E) (normedProduct K E E) :=
+  pairMap K (normedProduct K E E) E E (secondMap K E E) A ;
+Schema spray_field_smooth (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
+    (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)
+    : IsSmooth K (normedProduct K E E) (normedProduct K E E) (cylinder K E E W) (sprayField K E A) :=
+  (smooth_pair K (normedProduct K E E) E E (cylinder K E E W) (secondMap K E E) A
+    (smooth_linear K (normedProduct K E E) E (cylinder K E E W) (secondMap K E E)
+      (second_bounded_linear K E E))
+    h) ;
+abbrevFm HasSlopeAt (X : Path K E) (u : Scalar) (v : Vec E) :=
+  IsDerivative K (fieldNormed K) E X u (multiples K E v) ;
+abbrevFm IsGeodesic (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (X V : Path K E) (a b : Scalar) :=
+  (Forall (u : Scalar) (i : a < u) (j : u < b) ->
+    Both (W (X u)) (Both (HasSlopeAt K E X u (V u)) (HasSlopeAt K E V u (A (vpair K E E (X u) (V u)))))) ;
+abbrevTerm pathPair (X V : Path K E) : Path K (normedProduct K E E) := pairMap K (fieldNormed K) E E X V ;
+Schema pair_slope (X V : Path K E) (u : Scalar) (v a : Vec E) (h : HasSlopeAt K E X u v) (k : HasSlopeAt K E V u a)
+    : HasSlopeAt K (normedProduct K E E) (pathPair K E X V) u (vpair K E E v a) :=
+  pair_derivative K (fieldNormed K) E E X V u (multiples K E v) (multiples K E a) h k ;
+Schema linear_slope (H : NormedSpace K) (L : Fun K E H) (l : BoundedLinear K E H L) (Z : Path K E) (u : Scalar)
+    (z : Vec E) (h : HasSlopeAt K E Z u z) : HasSlopeAt K H (pathThrough K E H L Z) u (L z) :=
+  (both
+    (IsLinear K (fieldNormed K) H (multiples K H (L z)))
+    (SmallRemainder K (fieldNormed K) H (pathThrough K E H L Z) u (multiples K H (L z)))
+    (multiples_linear K H (L z))
+    (small_remainder_same K (fieldNormed K) H (pathThrough K E H L Z) u
+      (mapAfter K (fieldNormed K) E H L (multiples K E z))
+      (multiples K H (L z))
+      (t. ((snd (fst l)) t) z)
+      (snd
+        (map_derivative_chain K (fieldNormed K) E H L Z u L (multiples K E z)
+          (map_derivative_linear K E H L (fst l) (Z u))
+          h
+          (snd l)
+          (bounded_on_field K E (multiples K E z) (multiples_linear K E z)))))) ;
+Schema geodesic_is_curve (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (X V : Path K E) (a b : Scalar)
+    (h : IsGeodesic K E W A X V a b)
+    : IsIntegralCurve K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (pathPair K E X V) a b :=
+  (fn (u : Scalar) (i : a < u) (j : u < b) =>
+    (both
+      ((cylinder K E E W) ((pathPair K E X V) u))
+      (HasSlopeAt K (normedProduct K E E) (pathPair K E X V) u ((sprayField K E A) ((pathPair K E X V) u)))
+      (fst (((h u) i) j))
+      (pair_slope K E X V u (V u) (A (vpair K E E (X u) (V u))) (fst (snd (((h u) i) j)))
+        (snd (snd (((h u) i) j)))))) ;
+Schema pair_of_parts (z : PairOf K E E) : Id (PairOf K E E) z (vpair K E E (fst z) (snd z)) :=
+  sum_pair_eq (vecs E) (vecs E) z (vpair K E E (fst z) (snd z)) (refl (fst z)) (refl (snd z)) ;
+Schema first_slope (Z : Path K (normedProduct K E E)) (u : Scalar) (v a : Vec E)
+    (h : HasSlopeAt K (normedProduct K E E) Z u (vpair K E E v a)) : HasSlopeAt K E (firstTrack K E Z) u v :=
+  (linear_slope K (normedProduct K E E) E (firstMap K E E) (first_bounded_linear K E E) Z u
+    (vpair K E E v a)
+    h) ;
+Schema second_slope (Z : Path K (normedProduct K E E)) (u : Scalar) (v a : Vec E)
+    (h : HasSlopeAt K (normedProduct K E E) Z u (vpair K E E v a)) : HasSlopeAt K E (secondTrack K E Z) u a :=
+  (linear_slope K (normedProduct K E E) E (secondMap K E E) (second_bounded_linear K E E) Z u
+    (vpair K E E v a)
+    h) ;
+Schema spray_field_at (A : Fun K (normedProduct K E E) E) (z : PairOf K E E)
+    : Id (PairOf K E E) ((sprayField K E A) z) (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z)))) :=
+  (eq_map (PairOf K E E) (PairOf K E E) (y. vpair K E E (snd z) (A y)) z (vpair K E E (fst z) (snd z))
+    (pair_of_parts K E z)) ;
+Schema track_slope (A : Fun K (normedProduct K E E) E) (Z : Path K (normedProduct K E E)) (u : Scalar)
+    (z : PairOf K E E) (h : HasSlopeAt K (normedProduct K E E) Z u ((sprayField K E A) z))
+    : HasSlopeAt K (normedProduct K E E) Z u (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z)))) :=
+  (transport (PairOf K E E)
+    (y. HasSlopeAt K (normedProduct K E E) Z u y)
+    ((sprayField K E A) z)
+    (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z))))
+    (spray_field_at K E A z)
+    h) ;
+Schema track_slopes (A : Fun K (normedProduct K E E) E) (Z : Path K (normedProduct K E E)) (u : Scalar)
+    (z : PairOf K E E) (h : HasSlopeAt K (normedProduct K E E) Z u ((sprayField K E A) z))
+    : Both (HasSlopeAt K E (firstTrack K E Z) u (snd z)) (HasSlopeAt K E (secondTrack K E Z) u (A (vpair K E E (fst z) (snd z)))) :=
+  (both
+    (HasSlopeAt K E (firstTrack K E Z) u (snd z))
+    (HasSlopeAt K E (secondTrack K E Z) u (A (vpair K E E (fst z) (snd z))))
+    (first_slope K E Z u (snd z) (A (vpair K E E (fst z) (snd z))) (track_slope K E A Z u z h))
+    (second_slope K E Z u (snd z) (A (vpair K E E (fst z) (snd z))) (track_slope K E A Z u z h))) ;
+Schema curve_is_geodesic (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (Z : Path K (normedProduct K E E))
+    (a b : Scalar) (h : IsIntegralCurve K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) Z a b)
+    : IsGeodesic K E W A (firstTrack K E Z) (secondTrack K E Z) a b :=
+  (fn (u : Scalar) (i : a < u) (j : u < b) =>
+    (both (W (fst (Z u)))
+      (Both
+        (HasSlopeAt K E (firstTrack K E Z) u (snd (Z u)))
+        (HasSlopeAt K E (secondTrack K E Z) u (A (vpair K E E (fst (Z u)) (snd (Z u))))))
+      (fst (((h u) i) j))
+      (track_slopes K E A Z u (Z u) (snd (((h u) i) j))))) ;
 
 # ---- existence and uniqueness ----
 
-abbrevFm GeodesicFrom (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (v : (el (vecs E))) (b : (rel (ring K))) (X : (Path K E)) (V : (Path K E)) := (Both (Both (Id (el (vecs E)) (X (rzero (ring K))) p) (Id (el (vecs E)) (V (rzero (ring K))) v)) (IsGeodesic K E W A X V (rneg (ring K) b) b)) ;
-abbrevFm HasGeodesic (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (v : (el (vecs E))) (b : (rel (ring K))) := (Exists (X : (Path K E)) * (Exists (V : (Path K E)) * (GeodesicFrom K E W A p v b X V))) ;
-Schema first_start (K : OrderedField) (E : (NormedSpace K)) (Z : (Path K (normedProduct K E E))) (p : (el (vecs E))) (v : (el (vecs E))) (e : (Id (PairOf K E E) (Z (rzero (ring K))) (vpair K E E p v))) : (Id (el (vecs E)) ((firstTrack K E Z) (rzero (ring K))) p) := (eq_map (PairOf K E E) (el (vecs E)) (z. (fst z)) (Z (rzero (ring K))) (vpair K E E p v) e) ;
-Schema second_start (K : OrderedField) (E : (NormedSpace K)) (Z : (Path K (normedProduct K E E))) (p : (el (vecs E))) (v : (el (vecs E))) (e : (Id (PairOf K E E) (Z (rzero (ring K))) (vpair K E E p v))) : (Id (el (vecs E)) ((secondTrack K E Z) (rzero (ring K))) v) := (eq_map (PairOf K E E) (el (vecs E)) (z. (snd z)) (Z (rzero (ring K))) (vpair K E E p v) e) ;
-Schema geodesic_from (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (v : (el (vecs E))) (b : (rel (ring K))) (X : (Path K E)) (V : (Path K E)) (e : (Id (el (vecs E)) (X (rzero (ring K))) p)) (f : (Id (el (vecs E)) (V (rzero (ring K))) v)) (h : (IsGeodesic K E W A X V (rneg (ring K) b) b)) : (HasGeodesic K E W A p v b) :=
-  (exists_intro (X. (Exists (V : (Path K E)) * (GeodesicFrom K E W A p v b X V))) X (exists_intro (V. (GeodesicFrom K E W A p v b X V)) V
-    (both (Both (Id (el (vecs E)) (X (rzero (ring K))) p) (Id (el (vecs E)) (V (rzero (ring K))) v)) (IsGeodesic K E W A X V (rneg (ring K) b) b) (both (Id (el (vecs E)) (X (rzero (ring K))) p) (Id (el (vecs E)) (V (rzero (ring K))) v) e f) h))) ;
-Schema geodesic_from_curve (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (v : (el (vecs E))) (b : (rel (ring K))) (Z : (Path K (normedProduct K E E))) (h : (CurveThrough K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (vpair K E E p v) b Z)) : (HasGeodesic K E W A p v b) :=
-  (geodesic_from K E W A p v b (firstTrack K E Z) (secondTrack K E Z) (first_start K E Z p v (fst h)) (second_start K E Z p v (fst h)) (curve_is_geodesic K E W A Z (rneg (ring K) b) b (snd h))) ;
-Schema spray_tame (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (A : (Fun K (normedProduct K E E) E)) (h : (IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)) : (LocallyTame K (normedProduct K E E) (cylinder K E E W) (sprayField K E A)) :=
-  (class_tame em K (normedProduct K E E) complete (fst (finite_like_product K E E hE hE)) (cylinder K E E W) (cylinder_open K E E W o) (sprayField K E A) ((spray_field_smooth K E W A h) 1)) ;
-Schema geodesic_exists (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (PairOf K E E))) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (A : (Fun K (normedProduct K E E) E)) (h : (IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)) (p : (el (vecs E))) (w : (W p)) (v : (el (vecs E))) : (Exists (b : (rel (ring K))) * (Both (flt K (rzero (ring K)) b) (HasGeodesic K E W A p v b))) :=
-  (exists_elim (b. i. (exists_elim (Z. j. (exists_intro (b. (Both (flt K (rzero (ring K)) b) (HasGeodesic K E W A p v b))) b (both (flt K (rzero (ring K)) b) (HasGeodesic K E W A p v b) (fst i) (geodesic_from_curve K E W A p v b Z j)))) (snd i)))
-    (integral_curve_exists em K (normedProduct K E E) complete (product_banach K E E B B) uc (cylinder K E E W) (sprayField K E A) (spray_tame em K E complete hE W o A h) (vpair K E E p v) w)) ;
-Schema same_pair (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (e : (Id (el (vecs E)) x y)) (f : (Id (el (vecs E)) v w)) : (Id (PairOf K E E) (vpair K E E x v) (vpair K E E y w)) :=
-  (eq_trans (PairOf K E E) (vpair K E E x v) (vpair K E E y v) (vpair K E E y w) (eq_map (el (vecs E)) (PairOf K E E) (z. (vpair K E E z v)) x y e) (eq_map (el (vecs E)) (PairOf K E E) (z. (vpair K E E y z)) v w f)) ;
-Schema geodesics_agree (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (A : (Fun K (normedProduct K E E) E)) (s : (IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)) (X : (Path K E)) (V : (Path K E)) (Y : (Path K E)) (U : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K)))
-    (h : (IsGeodesic K E W A X V a b)) (k : (IsGeodesic K E W A Y U a b)) (c : (rel (ring K))) (i : (flt K a c)) (i' : (flt K c b)) (e : (Id (el (vecs E)) (X c) (Y c))) (f : (Id (el (vecs E)) (V c) (U c))) (t : (rel (ring K))) (j : (flt K a t)) (j' : (flt K t b)) : (Both (Id (el (vecs E)) (X t) (Y t)) (Id (el (vecs E)) (V t) (U t))) :=
-  (both (Id (el (vecs E)) (X t) (Y t)) (Id (el (vecs E)) (V t) (U t))
-    (eq_map (PairOf K E E) (el (vecs E)) (z. (fst z)) (vpair K E E (X t) (V t)) (vpair K E E (Y t) (U t)) (integral_curves_agree em K (normedProduct K E E) complete (cylinder K E E W) (sprayField K E A) (spray_tame em K E complete hE W o A s) (pathPair K E X V) (pathPair K E Y U) a b (geodesic_is_curve K E W A X V a b h) (geodesic_is_curve K E W A Y U a b k) c i i' (same_pair K E (X c) (Y c) (V c) (U c) e f) t j j'))
-    (eq_map (PairOf K E E) (el (vecs E)) (z. (snd z)) (vpair K E E (X t) (V t)) (vpair K E E (Y t) (U t)) (integral_curves_agree em K (normedProduct K E E) complete (cylinder K E E W) (sprayField K E A) (spray_tame em K E complete hE W o A s) (pathPair K E X V) (pathPair K E Y U) a b (geodesic_is_curve K E W A X V a b h) (geodesic_is_curve K E W A Y U a b k) c i i' (same_pair K E (X c) (Y c) (V c) (U c) e f) t j j'))) ;
-Schema geodesic_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (s : (IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)) (X : (Path K E)) (V : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsGeodesic K E W A X V a b)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (i : (TimesBetween K T a b)) : (IsSmooth K (fieldNormed K) E T X) :=
-  (fn (k : Nat) => (class_first K (fieldNormed K) E E T k (pathPair K E X V) ((curve_smooth K (normedProduct K E E) (snd (snd (finite_like_product K E E hE hE))) (cylinder K E E W) (sprayField K E A) (spray_field_smooth K E W A s) (pathPair K E X V) a b (geodesic_is_curve K E W A X V a b h) T o i) k))) ;
+abbrevFm GeodesicFrom (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (b : Scalar)
+    (X V : Path K E) := Both (Both (X 0 =_E p) (V 0 =_E v)) (IsGeodesic K E W A X V (-b) b) ;
+abbrevFm HasGeodesic (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (b : Scalar) :=
+  (Exists (X V : Path K E) * GeodesicFrom K E W A p v b X V) ;
+Schema first_start (Z : Path K (normedProduct K E E)) (p v : Vec E) (e : Id (PairOf K E E) (Z 0) (vpair K E E p v))
+    : (firstTrack K E Z) 0 =_E p := eq_map (PairOf K E E) (Vec E) (z. fst z) (Z 0) (vpair K E E p v) e ;
+Schema second_start (Z : Path K (normedProduct K E E)) (p v : Vec E) (e : Id (PairOf K E E) (Z 0) (vpair K E E p v))
+    : (secondTrack K E Z) 0 =_E v := eq_map (PairOf K E E) (Vec E) (z. snd z) (Z 0) (vpair K E E p v) e ;
+Schema geodesic_from (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (b : Scalar)
+    (X V : Path K E) (e : X 0 =_E p) (f : V 0 =_E v) (h : IsGeodesic K E W A X V (-b) b)
+    : HasGeodesic K E W A p v b :=
+  (exists_intro
+    (X. (Exists (V : Path K E) * GeodesicFrom K E W A p v b X V))
+    X
+    (exists_intro (V. GeodesicFrom K E W A p v b X V) V
+      (both (Both (X 0 =_E p) (V 0 =_E v)) (IsGeodesic K E W A X V (-b) b)
+        (both (X 0 =_E p) (V 0 =_E v) e f)
+        h))) ;
+Schema geodesic_from_curve (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (b : Scalar)
+    (Z : Path K (normedProduct K E E))
+    (h : CurveThrough K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (vpair K E E p v) b Z)
+    : HasGeodesic K E W A p v b :=
+  (geodesic_from K E W A p v b (firstTrack K E Z) (secondTrack K E Z) (first_start K E Z p v (fst h))
+    (second_start K E Z p v (fst h))
+    (curve_is_geodesic K E W A Z (-b) b (snd h))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema spray_tame (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
+    (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)
+    : LocallyTame K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) :=
+  (class_tame em K (normedProduct K E E) complete (fst (finite_like_product K E E hE hE)) (cylinder K E E W)
+    (cylinder_open K E E W o)
+    (sprayField K E A)
+    ((spray_field_smooth K E W A h) one)) ;
+Schema geodesic_exists (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (uc : UniqueChoice Scalar (PairOf K E E)) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (A : Fun K (normedProduct K E E) E) (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (p : Vec E)
+    (w : W p) (v : Vec E) : (Exists (b : Scalar) * Both (0 < b) (HasGeodesic K E W A p v b)) :=
+  (exists_elim
+    (b. i. (exists_elim
+        (Z. j. (exists_intro
+            (b. Both (0 < b) (HasGeodesic K E W A p v b))
+            b
+            (both (0 < b) (HasGeodesic K E W A p v b) (fst i) (geodesic_from_curve K E W A p v b Z j))))
+        (snd i)))
+    (integral_curve_exists em K (normedProduct K E E) complete (product_banach K E E B B) uc
+      (cylinder K E E W)
+      (sprayField K E A)
+      (spray_tame em K E complete hE W o A h)
+      (vpair K E E p v)
+      w)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema same_pair (x y v w : Vec E) (e : x =_E y) (f : v =_E w)
+    : Id (PairOf K E E) (vpair K E E x v) (vpair K E E y w) :=
+  (eq_trans (PairOf K E E) (vpair K E E x v) (vpair K E E y v) (vpair K E E y w)
+    (eq_map (Vec E) (PairOf K E E) (z. vpair K E E z v) x y e)
+    (eq_map (Vec E) (PairOf K E E) (z. vpair K E E y z) v w f)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema geodesics_agree (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
+    (s : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (X V Y U : Path K E) (a b : Scalar)
+    (h : IsGeodesic K E W A X V a b) (k : IsGeodesic K E W A Y U a b) (c : Scalar) (i : a < c) (i' : c < b)
+    (e : X c =_E Y c) (f : V c =_E U c) (t : Scalar) (j : a < t) (j' : t < b) : Both (X t =_E Y t) (V t =_E U t) :=
+  (both (X t =_E Y t) (V t =_E U t)
+    (eq_map (PairOf K E E) (Vec E) (z. fst z) (vpair K E E (X t) (V t)) (vpair K E E (Y t) (U t))
+      (integral_curves_agree em K (normedProduct K E E) complete (cylinder K E E W) (sprayField K E A)
+        (spray_tame em K E complete hE W o A s)
+        (pathPair K E X V)
+        (pathPair K E Y U)
+        a
+        b
+        (geodesic_is_curve K E W A X V a b h)
+        (geodesic_is_curve K E W A Y U a b k)
+        c
+        i
+        i'
+        (same_pair K E (X c) (Y c) (V c) (U c) e f)
+        t
+        j
+        j'))
+    (eq_map (PairOf K E E) (Vec E) (z. snd z) (vpair K E E (X t) (V t)) (vpair K E E (Y t) (U t))
+      (integral_curves_agree em K (normedProduct K E E) complete (cylinder K E E W) (sprayField K E A)
+        (spray_tame em K E complete hE W o A s)
+        (pathPair K E X V)
+        (pathPair K E Y U)
+        a
+        b
+        (geodesic_is_curve K E W A X V a b h)
+        (geodesic_is_curve K E W A Y U a b k)
+        c
+        i
+        i'
+        (same_pair K E (X c) (Y c) (V c) (U c) e f)
+        t
+        j
+        j'))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema geodesic_smooth (hE : FiniteLike K E) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
+    (s : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (X V : Path K E) (a b : Scalar)
+    (h : IsGeodesic K E W A X V a b) (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T)
+    (i : TimesBetween K T a b) : IsSmooth K (fieldNormed K) E T X :=
+  (fn (k : Nat) =>
+    (class_first K (fieldNormed K) E E T k (pathPair K E X V)
+      ((curve_smooth K (normedProduct K E E)
+         (snd (snd (finite_like_product K E E hE hE)))
+         (cylinder K E E W)
+         (sprayField K E A)
+         (spray_field_smooth K E W A s)
+         (pathPair K E X V)
+         a
+         b
+         (geodesic_is_curve K E W A X V a b h)
+         T
+         o
+         i)
+        k))) ;
+
+End ;
 
 # ---- the curve t |-> X(ct) ----
 
 abbrevTerm timesBy (K : OrderedField) (c : (rel (ring K))) : (Fun K (fieldNormed K) (fieldNormed K)) := (fn (u : (rel (ring K))) => (rmul (ring K) c u)) ;
-Schema multiple_moved (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (t : (rel (ring K))) (v : (el (vecs E))) : (Id (el (vecs E)) (scaled E (rmul (ring K) c t) v) (scaled E t (scaled E c v))) := (eq_sym (el (vecs E)) (scaled E t (scaled E c v)) (scaled E (rmul (ring K) c t) v)
-      (eq_trans (el (vecs E)) (scaled E t (scaled E c v)) (scaled E (rmul (ring K) t c) v) (scaled E (rmul (ring K) c t) v) (eq_sym (el (vecs E)) (scaled E (rmul (ring K) t c) v) (scaled E t (scaled E c v)) (mul_scaled K E t c v)) (eq_map (rel (ring K)) (el (vecs E)) (hole. (scaled E hole v)) (rmul (ring K) t c) (rmul (ring K) c t) (rmul_comm (ring K) t c)))) ;
-Schema rescaled_slope (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (c : (rel (ring K))) (u : (rel (ring K))) (v : (el (vecs E))) (h : (HasSlopeAt K E X (rmul (ring K) c u) v)) : (HasSlopeAt K E (rescaled K E X c) u (scaled E c v)) :=
-  (both (IsLinear K (fieldNormed K) E (multiples K E (scaled E c v))) (SmallRemainder K (fieldNormed K) E (rescaled K E X c) u (multiples K E (scaled E c v))) (multiples_linear K E (scaled E c v))
-    (small_remainder_same K (fieldNormed K) E (rescaled K E X c) u (mapAfter K (fieldNormed K) (fieldNormed K) E (multiples K E v) (timesBy K c)) (multiples K E (scaled E c v)) (t. (multiple_moved K E c t v))
-      (snd (map_derivative_chain K (fieldNormed K) (fieldNormed K) E X (timesBy K c) u (multiples K E v) (timesBy K c) h (map_derivative_linear K (fieldNormed K) (fieldNormed K) (timesBy K c) (homothety_linear K (fieldNormed K) c) u)
-        (bounded_on_field K E (multiples K E v) (multiples_linear K E v)) (homothety_bounded K (fieldNormed K) c))))) ;
-Schema velocity_slope (K : OrderedField) (E : (NormedSpace K)) (V : (Path K E)) (c : (rel (ring K))) (u : (rel (ring K))) (a : (el (vecs E))) (h : (HasSlopeAt K E V (rmul (ring K) c u) a)) : (HasSlopeAt K E (rescaledVelocity K E V c) u (scaled E c (scaled E c a))) :=
-  (linear_slope K E E (homothety K E c) (homothety_bounded_linear K E c) (rescaled K E V c) u (scaled E c a) (rescaled_slope K E V c u a h)) ;
-abbrevFm TimesInto (K : OrderedField) (c : (rel (ring K))) (a' : (rel (ring K))) (b' : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) := (Forall (u : (rel (ring K))) -> (Forall (i : (flt K a' u)) -> (Forall (j : (flt K u b')) -> (Both (flt K a (rmul (ring K) c u)) (flt K (rmul (ring K) c u) b))))) ;
-Schema rescaled_at (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (s : (IsSpray K E W A)) (X : (Path K E)) (V : (Path K E)) (c : (rel (ring K))) (u : (rel (ring K))) (x : (el (vecs E))) (w : (W x)) (v : (el (vecs E))) (h : (HasSlopeAt K E X (rmul (ring K) c u) v)) (k : (HasSlopeAt K E V (rmul (ring K) c u) (A (vpair K E E x v))))
-    : (Both (HasSlopeAt K E (rescaled K E X c) u (scaled E c v)) (HasSlopeAt K E (rescaledVelocity K E V c) u (A (vpair K E E x (scaled E c v))))) :=
-  (both (HasSlopeAt K E (rescaled K E X c) u (scaled E c v)) (HasSlopeAt K E (rescaledVelocity K E V c) u (A (vpair K E E x (scaled E c v)))) (rescaled_slope K E X c u v h)
-    (transport (el (vecs E)) (z. (HasSlopeAt K E (rescaledVelocity K E V c) u z)) (scaled E c (scaled E c (A (vpair K E E x v)))) (A (vpair K E E x (scaled E c v)))
-      (eq_sym (el (vecs E)) (A (vpair K E E x (scaled E c v))) (scaled E c (scaled E c (A (vpair K E E x v)))) ((((s x) w) v) c)) (velocity_slope K E V c u (A (vpair K E E x v)) k))) ;
-Schema geodesic_rescaled (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (s : (IsSpray K E W A)) (X : (Path K E)) (V : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsGeodesic K E W A X V a b)) (c : (rel (ring K))) (a' : (rel (ring K))) (b' : (rel (ring K))) (m : (TimesInto K c a' b' a b)) : (IsGeodesic K E W A (rescaled K E X c) (rescaledVelocity K E V c) a' b') :=
-  (fn (u : (rel (ring K))) => (fn (i : (flt K a' u)) => (fn (j : (flt K u b')) => (both (W (X (rmul (ring K) c u))) (Both (HasSlopeAt K E (rescaled K E X c) u (scaled E c (V (rmul (ring K) c u)))) (HasSlopeAt K E (rescaledVelocity K E V c) u (A (vpair K E E (X (rmul (ring K) c u)) (scaled E c (V (rmul (ring K) c u))))))) (fst (((h (rmul (ring K) c u)) (fst (((m u) i) j))) (snd (((m u) i) j))))
-    (rescaled_at K E W A s X V c u (X (rmul (ring K) c u)) (fst (((h (rmul (ring K) c u)) (fst (((m u) i) j))) (snd (((m u) i) j)))) (V (rmul (ring K) c u)) (fst (snd (((h (rmul (ring K) c u)) (fst (((m u) i) j))) (snd (((m u) i) j))))) (snd (snd (((h (rmul (ring K) c u)) (fst (((m u) i) j))) (snd (((m u) i) j)))))))))) ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema multiple_moved (c t : Scalar) (v : Vec E) : (c * t) v =_E t (c v) :=
+  (eq_sym (Vec E) (t (c v)) ((c * t) v)
+    (calc t (c v)
+      =_E (t * c) v  by sym mul_scaled K E t c v
+      =_E (c * t) v  by rmul_comm Ring t c in Scalar)) ;
+Schema rescaled_slope (X : Path K E) (c u : Scalar) (v : Vec E) (h : HasSlopeAt K E X (c * u) v)
+    : HasSlopeAt K E (rescaled K E X c) u (c v) :=
+  (both
+    (IsLinear K (fieldNormed K) E (multiples K E (c v)))
+    (SmallRemainder K (fieldNormed K) E (rescaled K E X c) u (multiples K E (c v)))
+    (multiples_linear K E (c v))
+    (small_remainder_same K (fieldNormed K) E (rescaled K E X c) u
+      (mapAfter K (fieldNormed K) (fieldNormed K) E (multiples K E v) (timesBy K c))
+      (multiples K E (c v))
+      (t. multiple_moved K E c t v)
+      (snd
+        (map_derivative_chain K (fieldNormed K) (fieldNormed K) E X (timesBy K c) u (multiples K E v)
+          (timesBy K c)
+          h
+          (map_derivative_linear K (fieldNormed K) (fieldNormed K) (timesBy K c)
+            (homothety_linear K (fieldNormed K) c)
+            u)
+          (bounded_on_field K E (multiples K E v) (multiples_linear K E v))
+          (homothety_bounded K (fieldNormed K) c))))) ;
+Schema velocity_slope (V : Path K E) (c u : Scalar) (a : Vec E) (h : HasSlopeAt K E V (c * u) a)
+    : HasSlopeAt K E (rescaledVelocity K E V c) u (c (c a)) :=
+  (linear_slope K E E (homothety K E c) (homothety_bounded_linear K E c) (rescaled K E V c) u (c a)
+    (rescaled_slope K E V c u a h)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+abbrevFm TimesInto (c a' b' a b : Scalar) :=
+  (Forall (u : Scalar) (i : a' < u) (j : u < b') -> Both (a < c * u) (c * u < b)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema rescaled_at (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (X V : Path K E)
+    (c u : Scalar) (x : Vec E) (w : W x) (v : Vec E) (h : HasSlopeAt K E X (c * u) v)
+    (k : HasSlopeAt K E V (c * u) (A (vpair K E E x v)))
+    : Both (HasSlopeAt K E (rescaled K E X c) u (c v)) (HasSlopeAt K E (rescaledVelocity K E V c) u (A (vpair K E E x (c v)))) :=
+  (both
+    (HasSlopeAt K E (rescaled K E X c) u (c v))
+    (HasSlopeAt K E (rescaledVelocity K E V c) u (A (vpair K E E x (c v))))
+    (rescaled_slope K E X c u v h)
+    (transport (Vec E)
+      (z. HasSlopeAt K E (rescaledVelocity K E V c) u z)
+      (c \Scaling_E (c \Scaling_E A (vpair K E E x v)))
+      (A (vpair K E E x (c v)))
+      (eq_sym (Vec E) (A (vpair K E E x (c v))) (c \Scaling_E (c \Scaling_E A (vpair K E E x v))) ((((s x) w) v) c))
+      (velocity_slope K E V c u (A (vpair K E E x v)) k))) ;
+Schema geodesic_rescaled (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A)
+    (X V : Path K E) (a b : Scalar) (h : IsGeodesic K E W A X V a b) (c a' b' : Scalar)
+    (m : TimesInto K c a' b' a b) : IsGeodesic K E W A (rescaled K E X c) (rescaledVelocity K E V c) a' b' :=
+  (fn (u : Scalar) (i : a' < u) (j : u < b') =>
+    (both (W (X (c * u)))
+      (Both
+        (HasSlopeAt K E (rescaled K E X c) u (c \Scaling_E V (c * u)))
+        (HasSlopeAt K E (rescaledVelocity K E V c) u (A (vpair K E E (X (c * u)) (c \Scaling_E V (c * u))))))
+      (fst (((h (c * u)) (fst (((m u) i) j))) (snd (((m u) i) j))))
+      (rescaled_at K E W A s X V c u (X (c * u))
+        (fst (((h (c * u)) (fst (((m u) i) j))) (snd (((m u) i) j))))
+        (V (c * u))
+        (fst (snd (((h (c * u)) (fst (((m u) i) j))) (snd (((m u) i) j)))))
+        (snd (snd (((h (c * u)) (fst (((m u) i) j))) (snd (((m u) i) j)))))))) ;
+
+End ;

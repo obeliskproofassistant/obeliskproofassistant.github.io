@@ -1,0 +1,31 @@
+# texts/common/dependent_choice.obt
+# The axiom of dependent choice as a premise, and the form in which it is used here: a relation that also depends on the number of the step.
+#
+# [WHY] CountableChoice (classical.obt) chooses x_n for each n on its own. In the proof of the open mapping theorem each choice depends on the one before, and
+# this is dependent choice. It is a premise of the theorems that use it, not an axiom of the library.
+use "nat_addition.obt";
+use "classical.obt";
+
+# For the type A and each relation R on A: if for every x there is a y with R(x, y), then for each a there is a sequence a = u(0), u(1), ... with
+# R(u(n), u(n + 1)) for all n.
+# Example: A the real numbers, R(x, y) for 0 < y < x / 2 or x <= 0: from a = 1 the sequence may be u(n) = 3^(-n). Each choice depends on the one before.
+abbrevFm DependentChoice (A : type) :=
+  (Forall (R : (Pi (x : A) -> (Pi (y : A) -> prop))) -> (Forall (h : (Forall (x : A) -> (Exists (y : A) * ((R x) y)))) -> (Forall (a : A) -> (Exists (u : (Pi (n : Nat) -> A)) * (Both (Id A (u 0) a) (Forall (n : Nat) -> ((R (u n)) (u (succ n))))))))) ;
+
+# NumberedOf(V) is the type of the pairs of a natural number n and an element v of the type V. A relation on these pairs may depend on the number n of a
+# step.
+# Example: the pair (3, v), read as: v is chosen in step 3.
+abbrevType NumberedOf (V : type) := (Sigma (n : Nat) * V) ;
+
+# The pair b = (m, w) can follow the pair a = (n, v): m = n + 1, and Q(n, v, w) holds. Q is a relation between two elements v and w of the type V that
+# depends on n.
+# Example: V the real numbers and Q(n, v, w) for |w - v| < 2^(-n): (1, 0.4) can follow (0, 0).
+# Counterexample: (2, 0) cannot follow (0, 0), as the numbers of the steps are 0 and 2.
+abbrevFm NumberedStep (V : type) (Q(n : Nat) (v : V) (w : V) : prop) (a : (NumberedOf V)) (b : (NumberedOf V)) :=
+  (Both (Id Nat (fst b) (succ (fst a))) (Q (fst a) (snd a) (snd b))) ;
+Schema same_number (V : type) (a : (NumberedOf V)) (b : (NumberedOf V)) (e : (Id (NumberedOf V) a b)) : (Id Nat (fst a) (fst b)) :=
+  (eq_map (NumberedOf V) Nat (z. (fst z)) a b e) ;
+Schema same_value (V : type) (a : (NumberedOf V)) (b : (NumberedOf V)) (e : (Id (NumberedOf V) a b)) : (Id V (snd a) (snd b)) :=
+  (eq_map (NumberedOf V) V (z. (snd z)) a b e) ;
+Schema numbered_choice (V : type) (dc : (DependentChoice (NumberedOf V))) (Q(n : Nat) (v : V) (w : V) : prop) (h : (Forall (n : Nat) -> (Forall (v : V) -> (Exists (w : V) * (Q n v w))))) (v0 : V) : (Exists (s : (Pi (n : Nat) -> V)) * (Both (Id V (s 0) v0) (Forall (n : Nat) -> (Q n (s n) (s (succ n)))))) :=
+  (exists_elim (u. k. ((fn (number : (Forall (n : Nat) -> (Id Nat (fst (u n)) n))) => (exists_intro (s. (Both (Id V (s 0) v0) (Forall (n : Nat) -> (Q n (s n) (s (succ n)))))) (fn (n : Nat) => (snd (u n))) (both (Id V ((fn (n : Nat) => (snd (u n))) 0) v0) (Forall (n : Nat) -> (Q n ((fn (n : Nat) => (snd (u n))) n) ((fn (n : Nat) => (snd (u n))) (succ n)))) (same_value V (u 0) (pair (n. V) 0 v0) (fst k)) (fn (n : Nat) => (transport Nat (z. (Q z (snd (u n)) (snd (u (succ n))))) (fst (u n)) n (number n) (snd ((snd k) n))))))) (fn (n : Nat) => (nat_rec (n. (Id Nat (fst (u n)) n)) (same_number V (u 0) (pair (n. V) 0 v0) (fst k)) (n. g. (eq_trans Nat (fst (u (succ n))) (succ (fst (u n))) (succ n) (fst ((snd k) n)) (eq_map Nat Nat (z. (succ z)) (fst (u n)) n g))) n)))) (((dc (fn (a : (NumberedOf V)) => (fn (b : (NumberedOf V)) => (NumberedStep V (n. v. w. (Q n v w)) a b)))) (fn (a : (NumberedOf V)) => (exists_elim (w. g. (exists_intro (y. (((fn (a : (NumberedOf V)) => (fn (b : (NumberedOf V)) => (NumberedStep V (n. v. w. (Q n v w)) a b))) a) y)) (pair (n. V) (succ (fst a)) w) (both (Id Nat (fst (pair (n. V) (succ (fst a)) w)) (succ (fst a))) (Q (fst a) (snd a) (snd (pair (n. V) (succ (fst a)) w))) (refl (fst (pair (n. V) (succ (fst a)) w))) g))) ((h (fst a)) (snd a))))) (pair (n. V) 0 v0))) ;

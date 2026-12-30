@@ -6,7 +6,14 @@
 # That the rational numbers are not complete, and that they lie in every ordered field, is not treated here.
 use "rationals.obt";
 
+# The fraction d of integers is not negative: its numerator is not negative. Its denominator is always positive.
+# Example: 0/5 and 2/3.
+# Counterexample: -1/2.
 abbrevFm QuotientNonneg (d : (Fraction intRing)) := (IntNonneg (fst d)) ;
+
+# The rational number q is not negative: the numerator of its fraction is not.
+# Example: q = 2/3.
+# Counterexample: q = -1/2.
 abbrevFm RatNonneg (q : Rat) := (QuotientNonneg (ratFraction q)) ;
 
 # ---- the signs of integers, in the notation of the ring intRing ----
@@ -142,15 +149,24 @@ Thm rat_cone
       (fn (x : Rat) => (fn (h : (RatNonneg x)) => (fn (k : (RatNonneg (ratNeg x))) => (rat_nonneg_pointed x h k))))
       (fn (x : Rat) => (rat_nonneg_total x)))) ;
 
-# x <= y for rational numbers, and the laws of the order
+# x <= y for the rational numbers x and y: y - x is not negative.
+# Example: 1/3 <= 1/2, as 1/2 - 1/3 = 1/6.
+# Counterexample: 1/2 <= 1/3.
 abbrevFm ratLe (x : Rat) (y : Rat) := (coneLe ratRing (x. (RatNonneg x)) x y) ;
 Thm rat_order_laws : (OrderLaws ratRing (x. y. (ratLe x y))) := (cone_order_laws ratRing (x. (RatNonneg x)) rat_cone) ;
 
 # ---- the maximum ----
 
-# x if z is negative, else y; the larger of x and y is this for the numerator z of y - x
+# x if the integer z is negative, else y. For the numerator z of y - x this is the larger of x and y.
+# Example: z = -1 gives x; z = 0 and z = 3 give y.
 abbrevTerm ratBySign (z : Int) (x : Rat) (y : Rat) : Rat := (sum_rec (w. Rat) (n. y) (n. x) z) ;
+
+# x if the rational number q is negative, else y.
+# Example: q = -1/2 gives x, and q = 1/2 gives y.
 abbrevTerm ratChoice (q : Rat) (x : Rat) (y : Rat) : Rat := (ratBySign (fst (ratFraction q)) x y) ;
+
+# The larger of the rational numbers x and y: x if y - x is negative, else y.
+# Example: the larger of 1/2 and 1/3 is 1/2.
 abbrevTerm ratMax (x : Rat) (y : Rat) : Rat := (ratChoice (rsub ratRing y x) x y) ;
 
 Schema by_sign_nonneg (z : Int) (x : Rat) (y : Rat) (h : (IntNonneg z))
@@ -196,11 +212,15 @@ Schema rat_max_right (x : Rat) (y : Rat) (h : (ratLe x y))
 
 # ---- the inverse ----
 
-# the inverse of a/(n + 1): (n + 1)/a for a > 0, (-(n + 1))/(-a) for a < 0, and 0 for a = 0
+# The inverse of the fraction a/(n + 1): (n + 1)/a for a > 0, (-(n + 1))/(-a) for a < 0, and 0 for a = 0.
+# Example: 2/3 gives 3/2, and -2/3 gives -3/2.
 abbrevTerm quotientInv (a : Int) (n : Nat) : (Fraction intRing) :=
   (sum_rec (w. (Fraction intRing))
     (k. (nat_rec (w. (Fraction intRing)) (fractionZero intRing) (k. i. (fraction intRing (zDen n) k)) k))
     (k. (fraction intRing (rneg intRing (zDen n)) k)) a) ;
+
+# The inverse of the rational number x, and 0 for x = 0.
+# Example: x = 2/3 gives 3/2.
 abbrevTerm ratInv (x : Rat) : Rat := (ratOf (quotientInv (fst (ratFraction x)) (snd (ratFraction x)))) ;
 
 # (n + 1) (k + 1) as the denominator of a product
@@ -226,9 +246,13 @@ Schema quotient_inverse_neg (k : Nat) (n : Nat)
       (ring_neg_mul_neg intRing (zDen n) (zDen k))
       (denominators_cross k n))) ;
 
-# (quotientInv a n) is the inverse of a/(n + 1)
+# The product of quotientInv(a, n) and the fraction a/(n + 1) has the value 1.
+# Example: a = 2 and n = 2: 3/2 * 2/3 = 6/6.
+# Counterexample: a = 0, as the product is 0.
 abbrevFm InverseLaw (a : Int) (n : Nat) := (SameQuotient (quotientMul (quotientInv a n) (fraction intRing a n)) (fractionOne intRing)) ;
 
+# If the integer a is not 0, then InverseLaw(a, n) holds: a fraction whose numerator is not 0 has an inverse.
+# Example: a = 2, by its inverse; a = 0 too, as nothing is claimed then.
 abbrevFm NonzeroInverse (a : Int) (n : Nat) := (Forall (h : (Not (Id Int a intZero))) -> (InverseLaw a n)) ;
 
 Schema nonzero_inverse_zero (n : Nat)
@@ -281,5 +305,6 @@ Thm rat_field_laws
     rat_one_ne_zero
     (fn (x : Rat) => (fn (h : (Not (Id Rat x ratZero))) => (rat_inverse x h)))) ;
 
-# the rational numbers as an ordered field
+# The ordered field of the rational numbers, with their order, the larger of two numbers and the inverse.
+# Example: in it 1/3 < 1/2. It is not complete: the x with x^2 <= 2 have no supremum.
 abbrevTerm ratField : OrderedField := (mkOrderedField ratRing (x. y. (ratLe x y)) (x. y. (ratMax x y)) (x. (ratInv x)) rat_field_laws) ;

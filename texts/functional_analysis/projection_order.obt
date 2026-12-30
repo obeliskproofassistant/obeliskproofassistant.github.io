@@ -9,104 +9,139 @@
 use "cauchy_schwarz.obt";
 use "projection.obt";
 
-abbrevFm RangeOrthogonalToKernel (E : InnerProductSpace) (P : (Operator E)) :=
-  (Forall (x : (Vector E)) -> (Forall (w : (Vector E)) -> (Forall (e : (Id (Vector E) (P w) (gzero (vectors E)))) -> (Id (el (Cx E)) (ip E (P x) w) (gzero (Cx E)))))) ;
-abbrevFm OrthogonalProjection (E : InnerProductSpace) (P : (Operator E)) :=
-  (And (a : (Additive (vectors E) (vectors E) P)) * (And (i : (Idempotent (vectors E) P)) * (RangeOrthogonalToKernel E P))) ;
-# (i) in terms of the vectors that P and Q fix, (iii), (vi) and (v)
-abbrevFm SmallerRange (E : InnerProductSpace) (P : (Operator E)) (Q : (Operator E)) :=
-  (Forall (x : (Vector E)) -> (Forall (e : (Id (Vector E) (P x) x)) -> (Id (Vector E) (Q x) x))) ;
-abbrevFm Absorbs (E : InnerProductSpace) (P : (Operator E)) (Q : (Operator E)) := (Forall (x : (Vector E)) -> (Id (Vector E) (P (Q x)) (P x))) ;
-abbrevFm SmallerSquares (E : InnerProductSpace) (P : (Operator E)) (Q : (Operator E)) := (Forall (x : (Vector E)) -> (le E (nsq E (P x)) (nsq E (Q x)))) ;
-abbrevFm SmallerForm (E : InnerProductSpace) (P : (Operator E)) (Q : (Operator E)) :=
-  (Forall (x : (Vector E)) -> (Forall (a : (el (Rx E))) -> (Forall (b : (el (Rx E))) ->
-    (Forall (p : (Id (el (Cx E)) (creal E a) (ip E (P x) x))) -> (Forall (q : (Id (el (Cx E)) (creal E b) (ip E (Q x) x))) -> (le E a b)))))) ;
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# <P x, w> = 0 for each x and each w with P w = 0; P is a map of E into itself.
+# Example: P(x1, x2) = (x1, 0) on R^2, whose kernel is the second axis.
+# Counterexample: P(x1, x2) = (x1 + x2, 0): its kernel contains w = (1, -1), and <(1, 0), w> = 1.
+abbrevFm RangeOrthogonalToKernel (P : Operator E) :=
+  (Forall (x w : Vec) (e : P w = 0) -> inner (P x) w =_C 0_C) ;
+
+# P is additive, P(P x) = P x, and its range is orthogonal to its kernel.
+# Example: P(x1, x2) = (x1, 0) on R^2; the identity; 0.
+# Counterexample: P(x1, x2) = (x1 + x2, 0), a projection that is not orthogonal.
+abbrevFm OrthogonalProjection (P : Operator E) :=
+  (And (a : Additive (vectors E) (vectors E) P) (i : Idempotent (vectors E) P) *
+    RangeOrthogonalToKernel E P) ;
+
+# (i) in terms of the vectors that P and Q fix: each x with P x = x has Q x = x. For projections this says that the range of P is in that of Q.
+# Example: on R^3, P the projection onto the first axis and Q that onto the plane x3 = 0.
+# Counterexample: the same with P and Q exchanged.
+abbrevFm SmallerRange (P Q : Operator E) := (Forall (x : Vec) (e : P x = x) -> Q x = x) ;
+
+# (iii) P Q = P.
+# Example: the same P and Q as in SmallerRange.
+# Counterexample: P and Q exchanged: Q P = P, which is not Q.
+abbrevFm Absorbs (P Q : Operator E) := (Forall (x : Vec) -> P (Q x) = P x) ;
+
+# (vi) |P x|^2 <= |Q x|^2 for each x.
+# Example: the same P and Q as in SmallerRange: x1^2 <= x1^2 + x2^2.
+# Counterexample: P and Q exchanged, for x = (0, 1, 0).
+abbrevFm SmallerSquares (P Q : Operator E) := (Forall (x : Vec) -> sqnorm (P x) <=_R sqnorm (Q x)) ;
+
+# (v) <P x, x> <= <Q x, x> for each x; a and b are these numbers as real ones.
+# Example: the same P and Q as in SmallerRange.
+# Counterexample: P and Q exchanged, for x = (0, 1, 0).
+abbrevFm SmallerForm (P Q : Operator E) :=
+  (Forall (x : Vec) (a b : Real) (p : complex a =_C inner (P x) x) (q : complex b =_C inner (Q x) x) ->
+    a <=_R b) ;
 
 # <P x, x> = |P x|^2
-Schema projection_form (E : InnerProductSpace) (P : (Operator E)) (Pp : (OrthogonalProjection E P)) (x : (Vector E))
-    : (Id (el (Cx E)) (ip E (P x) x) (creal E (nsq E (P x)))) :=
-  (eq_trans (el (Cx E)) (ip E (P x) x) (ip E (P x) (P x)) (creal E (nsq E (P x)))
-    (projection_left (vectors E) (Cx E) (fn (r : (el (vectors E))) => (fn (s : (el (vectors E))) => (ip E r s))) (fst (snd (fst (space_laws E)))) P (both (Additive (vectors E) (vectors E) P) (Idempotent (vectors E) P) (fst Pp) (fst (snd Pp))) (r. s. h. ((((snd (snd Pp)) r) s) h)) x x)
-    (eq_sym (el (Cx E)) (creal E (nsq E (P x))) (ip E (P x) (P x)) (square_real E (P x)))) ;
+Schema projection_form (P : Operator E) (Pp : OrthogonalProjection E P) (x : Vec)
+    : inner (P x) x =_C complex (sqnorm (P x)) :=
+  calc inner (P x) x
+    =_C inner (P x) (P x)
+        by (projection_left (vectors E) C
+          (fn (r s : el (vectors E)) => inner r s)
+          (fst (snd (fst (space_laws E))))
+          P
+          (both (Additive (vectors E) (vectors E) P) (Idempotent (vectors E) P) (fst Pp) (fst (snd Pp)))
+          (r. s. h. (((snd (snd Pp)) r) s) h)
+          x
+          x) at inner (P x) x
+    =_C complex (sqnorm (P x))  by sym square_real E (P x) ;
 
 # |x|^2 = |P x|^2 + |x - P x|^2, so |P x|^2 <= |x|^2.
-Schema projection_split (E : InnerProductSpace) (P : (Operator E)) (Pp : (OrthogonalProjection E P)) (x : (Vector E))
-    : (Id (el (Rx E)) (nsq E x) (gadd (Rx E) (nsq E (P x)) (nsq E (gadd (vectors E) x (gneg (vectors E) (P x)))))) :=
-  (eq_trans (el (Rx E)) (nsq E x) (nsq E (gadd (vectors E) (P x) (gadd (vectors E) x (gneg (vectors E) (P x))))) (gadd (Rx E) (nsq E (P x)) (nsq E (gadd (vectors E) x (gneg (vectors E) (P x)))))
-    (eq_map (el (vectors E)) (el (Rx E)) (t. (nsq E t)) x (gadd (vectors E) (P x) (gadd (vectors E) x (gneg (vectors E) (P x))))
-      (eq_sym (el (vectors E)) (gadd (vectors E) (P x) (gadd (vectors E) x (gneg (vectors E) (P x)))) x
-        (group_add_sub (vectors E) (P x) x)))
-    (square_pythagoras E (P x) (gadd (vectors E) x (gneg (vectors E) (P x))) ((((snd (snd Pp)) x) (gadd (vectors E) x (gneg (vectors E) (P x)))) (projection_kernel (vectors E) P (both (Additive (vectors E) (vectors E) P) (Idempotent (vectors E) P) (fst Pp) (fst (snd Pp))) x)))) ;
-Schema projection_contracts (E : InnerProductSpace) (P : (Operator E)) (Pp : (OrthogonalProjection E P)) (x : (Vector E))
-    : (le E (nsq E (P x)) (nsq E x)) :=
-  (fle_eq (RealField E) (nsq E (P x)) (nsq E (P x)) (gadd (Rx E) (nsq E (P x)) (nsq E (gadd (vectors E) x (gneg (vectors E) (P x))))) (nsq E x)
-    (refl (nsq E (P x)))
-    (eq_sym (el (Rx E)) (nsq E x) (gadd (Rx E) (nsq E (P x)) (nsq E (gadd (vectors E) x (gneg (vectors E) (P x)))))
-      (projection_split E P Pp x))
-    (fle_add_nonneg (RealField E) (nsq E (P x)) (nsq E (gadd (vectors E) x (gneg (vectors E) (P x)))) (square_nonneg E (gadd (vectors E) x (gneg (vectors E) (P x)))))) ;
+Schema projection_split (P : Operator E) (Pp : OrthogonalProjection E P) (x : Vec)
+    : sqnorm x =_R sqnorm (P x) +_R sqnorm (x - P x) :=
+  calc sqnorm x
+    =_R sqnorm (P x + (x - P x))           by sym group_add_sub (vectors E) (P x) x in el (vectors E)
+    =_R sqnorm (P x) +_R sqnorm (x - P x)
+        by (square_pythagoras E (P x) (x - P x)
+          ((((snd (snd Pp)) x) (x - P x))
+            (projection_kernel (vectors E) P
+              (both (Additive (vectors E) (vectors E) P) (Idempotent (vectors E) P) (fst Pp) (fst (snd Pp)))
+              x))) ;
+Schema projection_contracts (P : Operator E) (Pp : OrthogonalProjection E P) (x : Vec)
+    : sqnorm (P x) <=_R sqnorm x :=
+  (fle_eq Reals (sqnorm (P x)) (sqnorm (P x)) (sqnorm (P x) +_R sqnorm (x - P x)) (sqnorm x)
+    (refl (sqnorm (P x)))
+    (eq_sym Real (sqnorm x) (sqnorm (P x) +_R sqnorm (x - P x)) (projection_split E P Pp x))
+    (fle_add_nonneg Reals (sqnorm (P x)) (sqnorm (x - P x)) (square_nonneg E (x - P x)))) ;
 
 # (iii) => (vi): P Q = P gives |P x|^2 <= |Q x|^2.
-Schema squares_from_product (E : InnerProductSpace) (P : (Operator E)) (Pp : (OrthogonalProjection E P)) (Q : (Operator E))
-    (e : (Absorbs E P Q))
-    : (SmallerSquares E P Q) :=
-  (fn (x : (Vector E)) =>
-    (fle_eq (RealField E) (nsq E (P (Q x))) (nsq E (P x)) (nsq E (Q x)) (nsq E (Q x))
-      (eq_map (el (vectors E)) (el (Rx E)) (t. (nsq E t)) (P (Q x)) (P x) (e x))
-      (refl (nsq E (Q x)))
+Schema squares_from_product (P : Operator E) (Pp : OrthogonalProjection E P) (Q : Operator E) (e : Absorbs E P Q)
+    : SmallerSquares E P Q :=
+  (fn (x : Vec) =>
+    (fle_eq Reals (sqnorm (P (Q x))) (sqnorm (P x)) (sqnorm (Q x)) (sqnorm (Q x))
+      (eq_map (el (vectors E)) Real (t. sqnorm t) (P (Q x)) (P x) (e x))
+      (refl (sqnorm (Q x)))
       (projection_contracts E P Pp (Q x)))) ;
 
 # (vi) => (i): if P x = x, then |x|^2 <= |Q x|^2, and so |x - Q x|^2 = 0.
-Schema range_from_squares (E : InnerProductSpace) (P : (Operator E)) (Q : (Operator E)) (Qp : (OrthogonalProjection E Q))
-    (h : (SmallerSquares E P Q))
-    : (SmallerRange E P Q) :=
-  (fn (x : (Vector E)) => (fn (e : (Id (el (vectors E)) (P x) x)) =>
+Schema range_from_squares (P Q : Operator E) (Qp : OrthogonalProjection E Q) (h : SmallerSquares E P Q)
+    : SmallerRange E P Q :=
+  (fn (x : Vec) (e : Id (el (vectors E)) (P x) x) =>
     (eq_sym (el (vectors E)) x (Q x)
       (group_sub_zero (vectors E) x (Q x)
-        (square_definite E (gadd (vectors E) x (gneg (vectors E) (Q x)))
-          (fle_antisym (RealField E) (nsq E (gadd (vectors E) x (gneg (vectors E) (Q x)))) (gzero (Rx E))
-            (fle_add_cancel (RealField E) (nsq E (gadd (vectors E) x (gneg (vectors E) (Q x)))) (gzero (Rx E)) (nsq E (Q x))
-              (fle_eq (RealField E) (nsq E x) (gadd (Rx E) (nsq E (gadd (vectors E) x (gneg (vectors E) (Q x)))) (nsq E (Q x))) (nsq E (Q x)) (gadd (Rx E) (gzero (Rx E)) (nsq E (Q x)))
-                (eq_trans (el (Rx E)) (nsq E x) (gadd (Rx E) (nsq E (Q x)) (nsq E (gadd (vectors E) x (gneg (vectors E) (Q x))))) (gadd (Rx E) (nsq E (gadd (vectors E) x (gneg (vectors E) (Q x)))) (nsq E (Q x)))
-                  (projection_split E Q Qp x)
-                  (gcomm (Rx E) (nsq E (Q x)) (nsq E (gadd (vectors E) x (gneg (vectors E) (Q x))))))
-                (eq_sym (el (Rx E)) (gadd (Rx E) (gzero (Rx E)) (nsq E (Q x))) (nsq E (Q x)) (gzero_left (Rx E) (nsq E (Q x))))
-                (fle_eq (RealField E) (nsq E (P x)) (nsq E x) (nsq E (Q x)) (nsq E (Q x)) (eq_map (el (vectors E)) (el (Rx E)) (t. (nsq E t)) (P x) x e) (refl (nsq E (Q x))) (h x))))
-            (square_nonneg E (gadd (vectors E) x (gneg (vectors E) (Q x)))))))))) ;
+        (square_definite E (x - Q x)
+          (fle_antisym Reals (sqnorm (x - Q x)) 0_R
+            (fle_add_cancel Reals (sqnorm (x - Q x)) 0_R (sqnorm (Q x))
+              (fle_eq Reals (sqnorm x) (sqnorm (x - Q x) +_R sqnorm (Q x)) (sqnorm (Q x))
+                (0_R +_R sqnorm (Q x))
+                (calc sqnorm x
+                  =_R sqnorm (Q x) +_R sqnorm (x - Q x)  by projection_split E Q Qp x
+                  =_R sqnorm (x - Q x) +_R sqnorm (Q x)  by gcomm R (sqnorm (Q x)) (sqnorm (x - Q x)))
+                (eq_sym Real (0_R +_R sqnorm (Q x)) (sqnorm (Q x)) (gzero_left R (sqnorm (Q x))))
+                (fle_eq Reals (sqnorm (P x)) (sqnorm x) (sqnorm (Q x)) (sqnorm (Q x))
+                  (eq_map (el (vectors E)) Real (t. sqnorm t) (P x) x e)
+                  (refl (sqnorm (Q x)))
+                  (h x))))
+            (square_nonneg E (x - Q x))))))) ;
 
 # (v) <=> (vi)
-Schema form_from_squares (E : InnerProductSpace) (P : (Operator E)) (Pp : (OrthogonalProjection E P)) (Q : (Operator E))
-    (Qp : (OrthogonalProjection E Q)) (h : (SmallerSquares E P Q))
-    : (SmallerForm E P Q) :=
-  (fn (x : (Vector E)) => (fn (a : (el (Rx E))) => (fn (b : (el (Rx E))) => (fn (p : (Id (el (Cx E)) (creal E a) (ip E (P x) x))) => (fn (q : (Id (el (Cx E)) (creal E b) (ip E (Q x) x))) =>
-    (fle_eq (RealField E) (nsq E (P x)) a (nsq E (Q x)) b
-      (creal_injective E (nsq E (P x)) a (eq_trans (el (Cx E)) (creal E (nsq E (P x))) (ip E (P x) x) (creal E a)
-          (eq_sym (el (Cx E)) (ip E (P x) x) (creal E (nsq E (P x))) (projection_form E P Pp x))
-          (eq_sym (el (Cx E)) (creal E a) (ip E (P x) x) p)))
-      (creal_injective E (nsq E (Q x)) b (eq_trans (el (Cx E)) (creal E (nsq E (Q x))) (ip E (Q x) x) (creal E b)
-          (eq_sym (el (Cx E)) (ip E (Q x) x) (creal E (nsq E (Q x))) (projection_form E Q Qp x))
-          (eq_sym (el (Cx E)) (creal E b) (ip E (Q x) x) q)))
-      (h x))))))) ;
-Schema squares_from_form (E : InnerProductSpace) (P : (Operator E)) (Pp : (OrthogonalProjection E P)) (Q : (Operator E))
-    (Qp : (OrthogonalProjection E Q)) (h : (SmallerForm E P Q))
-    : (SmallerSquares E P Q) :=
-  (fn (x : (Vector E)) =>
-    (((((h x) (nsq E (P x))) (nsq E (Q x)))
-      (eq_sym (el (Cx E)) (ip E (P x) x) (creal E (nsq E (P x))) (projection_form E P Pp x)))
-      (eq_sym (el (Cx E)) (ip E (Q x) x) (creal E (nsq E (Q x))) (projection_form E Q Qp x)))) ;
+Schema form_from_squares (P : Operator E) (Pp : OrthogonalProjection E P) (Q : Operator E)
+    (Qp : OrthogonalProjection E Q) (h : SmallerSquares E P Q) : SmallerForm E P Q :=
+  (fn (x : Vec) (a b : Real) (p : complex a =_C inner (P x) x) (q : complex b =_C inner (Q x) x) =>
+    (fle_eq Reals (sqnorm (P x)) a (sqnorm (Q x)) b
+      (creal_injective E (sqnorm (P x)) a
+        (calc complex (sqnorm (P x))
+          =_C inner (P x) x  by sym projection_form E P Pp x
+          =_C complex a      by sym p))
+      (creal_injective E (sqnorm (Q x)) b
+        (calc complex (sqnorm (Q x))
+          =_C inner (Q x) x  by sym projection_form E Q Qp x
+          =_C complex b      by sym q))
+      (h x))) ;
+Schema squares_from_form (P : Operator E) (Pp : OrthogonalProjection E P) (Q : Operator E)
+    (Qp : OrthogonalProjection E Q) (h : SmallerForm E P Q) : SmallerSquares E P Q :=
+  (fn (x : Vec) =>
+    (((((h x) (sqnorm (P x))) (sqnorm (Q x)))
+       (eq_sym Complex (inner (P x) x) (complex (sqnorm (P x))) (projection_form E P Pp x)))
+      (eq_sym Complex (inner (Q x) x) (complex (sqnorm (Q x))) (projection_form E Q Qp x)))) ;
 
 # |x| <= |y| if and only if |x|^2 <= |y|^2
-Schema norm_le_of_square (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E))
-    (y : (Vector E)) (h : (le E (nsq E x) (nsq E y)))
-    : (le E (n x) (n y)) :=
-  (fle_of_square_le (RealField E) (n x) (n y) (snd (nq y))
-    (fle_eq (RealField E) (nsq E x) (rtimes E (n x) (n x)) (nsq E y) (rtimes E (n y) (n y))
-      (eq_sym (el (Rx E)) (rtimes E (n x) (n x)) (nsq E x) (fst (nq x)))
-      (eq_sym (el (Rx E)) (rtimes E (n y) (n y)) (nsq E y) (fst (nq y)))
+Schema norm_le_of_square (n : Map (vectors E) R) (nq : NormOf E n) (x y : Vec) (h : sqnorm x <=_R sqnorm y)
+    : n x <=_R n y :=
+  (fle_of_square_le Reals (n x) (n y) (snd (nq y))
+    (fle_eq Reals (sqnorm x) (n x *_R n x) (sqnorm y) (n y *_R n y)
+      (eq_sym Real (n x *_R n x) (sqnorm x) (fst (nq x)))
+      (eq_sym Real (n y *_R n y) (sqnorm y) (fst (nq y)))
       h)) ;
-Schema square_le_of_norm (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E))
-    (y : (Vector E)) (h : (le E (n x) (n y)))
-    : (le E (nsq E x) (nsq E y)) :=
-  (fle_eq (RealField E) (rtimes E (n x) (n x)) (nsq E x) (rtimes E (n y) (n y)) (nsq E y)
-    (fst (nq x))
-    (fst (nq y))
-    (fsquare_le (RealField E) (n x) (n y) (snd (nq x)) h)) ;
+Schema square_le_of_norm (n : Map (vectors E) R) (nq : NormOf E n) (x y : Vec) (h : n x <=_R n y)
+    : sqnorm x <=_R sqnorm y :=
+  (fle_eq Reals (n x *_R n x) (sqnorm x) (n y *_R n y) (sqnorm y) (fst (nq x)) (fst (nq y))
+    (fsquare_le Reals (n x) (n y) (snd (nq x)) h)) ;
+
+End ;

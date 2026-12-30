@@ -1,7 +1,7 @@
 # program/obt/programs/compile.obt
 # The translation of theory files to Standard ML as a program: it reads a theory file and prints the structure
 # Extracted, as `./obelisk extract FILE.obt -o FILE.sml` writes it. It does not check the file: check.obt does.
-# Nor does it look for the rules that obt_left_sides.ML refuses.
+# It refuses the rules that obt_left_sides.ML refuses, with a line `error: FUNCTION: PROBLEM` for each.
 #   ./obelisk compile program/obt/programs/compile.obt -o compile
 #   ./compile < FILE.obt
 use "obt_type_checker.obt";
@@ -14,14 +14,35 @@ Const outMessage (m : String) |- (outMessage m) : String ;
     (m : String) |- (outMessage m) =COMP= (cat outError (cat m "\n")) : String ;
 End ;
 
-Const outProgram (r : (Result String)) |- (outProgram r) : String ;
+Const outMessages (ms : (List String)) |- (outMessages ms) : String ;
   Computation
-    (text : String) |- (outProgram (ok String text)) =COMP= text : String ;
-    (m : String) |- (outProgram (err String m)) =COMP= (outMessage m) : String ;
+    (outMessages (nil String)) =COMP= "" : String ;
+    (m : String) (ms : (List String)) |- (outMessages (cons String m ms)) =COMP= (cat (outMessage m) (outMessages ms)) : String ;
+End ;
+
+# the program, unless a left side has a problem
+Const outChecked (text : String) (a : Ans) |- (outChecked text a) : String ;
+  Computation
+    (text : String) |- (outChecked text (ansProblems (nil String))) =COMP= text : String ;
+    (text : String) (m : String) (ms : (List String)) |- (outChecked text (ansProblems (cons String m ms))) =COMP= (outMessages (cons String m ms)) : String ;
+    (text : String) (e : Err) (s : State) |- (outChecked text (ansErr e s)) =COMP= (outMessage (errMessage e)) : String ;
+End ;
+
+# the program of the blocks. [WHY] The search looks at a file that the extractor accepts, as in tools/file_commands.py.
+Const outProgram (bs : (List Block)) (r : (Result String)) |- (outProgram bs r) : String ;
+  Computation
+    (bs : (List Block)) (text : String) |- (outProgram bs (ok String text)) =COMP= (outChecked text (leftProblems bs)) : String ;
+    (bs : (List Block)) (m : String) |- (outProgram bs (err String m)) =COMP= (outMessage m) : String ;
+End ;
+
+Const outBlocks (r : (Result (List Block))) |- (outBlocks r) : String ;
+  Computation
+    (bs : (List Block)) |- (outBlocks (ok (List Block) bs)) =COMP= (outProgram bs (extract outName (ok (List Block) bs) (nil (Prod String Tm)))) : String ;
+    (m : String) |- (outBlocks (err (List Block) m)) =COMP= (outMessage m) : String ;
 End ;
 
 # the text that is typed and the text that is printed are strings (program/obt/obt_console.ML)
 Const main (input : String) |- (main input) : String ;
   Computation
-    (input : String) |- (main input) =COMP= (outProgram (extract outName (read input) (nil (Prod String Tm)))) : String ;
+    (input : String) |- (main input) =COMP= (outBlocks (read input)) : String ;
 End ;

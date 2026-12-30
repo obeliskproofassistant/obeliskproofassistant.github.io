@@ -12,11 +12,13 @@ use "order_topology.obt";
 
 # ---- estimates ----
 
-# |x| + 1 is positive
+# |x| + 1 in the ordered field K, which is positive and larger than |x|. The estimate for products divides by it.
+# Example: x = -2 gives 3.
 abbrevTerm larger (K : OrderedField) (x : (rel (ring K))) : (rel (ring K)) := (radd (ring K) (fabs K x) (rone (ring K))) ;
 Schema larger_pos (K : OrderedField) (x : (rel (ring K))) : (flt K (rzero (ring K)) (larger K x)) := (fsuccessor_pos K (fabs K x) (fabs_nonneg K x)) ;
 
-# (e/2)/(|x| + 1)
+# (e/2) / (|x| + 1) in the ordered field K. If |y - y'| is less than it, then |x y - x y'| < e/2.
+# Example: x = 3 and e = 1: 1/8.
 abbrevTerm radius (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (finv K (larger K x)) (rmul (ring K) (fhalf K) e)) ;
 Schema radius_pos (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (flt K (rzero (ring K)) (radius K x e)) :=
   (fquotient_pos K (larger K x) (rmul (ring K) (fhalf K) e) (larger_pos K x) (fhalf_of_pos K e h)) ;
@@ -68,8 +70,16 @@ Schema distance_product (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring 
 
 # ---- the operations of K are continuous ----
 
+# The sum as a map (x, y) -> x + y from K × K to K, for the ordered field K with its order topology.
+# Example: (1, 2) goes to 3.
 abbrevTerm sumMap (K : OrderedField) : (SpaceMap (product (orderSpace K) (orderSpace K)) (orderSpace K)) := (fn (p : (Pairs (orderSpace K) (orderSpace K))) => (radd (ring K) (fst p) (snd p))) ;
+
+# The product as a map (x, y) -> x y from K × K to K, for the ordered field K with its order topology.
+# Example: (2, 3) goes to 6.
 abbrevTerm productMap (K : OrderedField) : (SpaceMap (product (orderSpace K) (orderSpace K)) (orderSpace K)) := (fn (p : (Pairs (orderSpace K) (orderSpace K))) => (rmul (ring K) (fst p) (snd p))) ;
+
+# The map x -> -x from K to K, for the ordered field K with its order topology.
+# Example: 2 goes to -2.
 abbrevTerm negation (K : OrderedField) : (SpaceMap (orderSpace K) (orderSpace K)) := (fn (x : (rel (ring K))) => (rneg (ring K) x)) ;
 
 Schema continuous_sum_map (K : OrderedField) : (Continuous (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K)) :=
@@ -113,8 +123,16 @@ Schema continuous_product_map (K : OrderedField) : (Continuous (product (orderSp
 
 # ---- continuous functions on a space, with values in K ----
 
+# The function x -> f(x) + g(x) on the space T, for two functions f and g with values in the ordered field K.
+# Example: f(x) = x^2 and g(x) = 1 on the real line: x^2 + 1.
 abbrevTerm sumOf (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (g : (SpaceMap T (orderSpace K))) : (SpaceMap T (orderSpace K)) := (fn (x : (pt T)) => (radd (ring K) (f x) (g x))) ;
+
+# The function x -> f(x) g(x) on the space T, for two functions f and g with values in the ordered field K.
+# Example: f(x) = x and g(x) = sin(x) on the real line: x sin(x).
 abbrevTerm productOf (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (g : (SpaceMap T (orderSpace K))) : (SpaceMap T (orderSpace K)) := (fn (x : (pt T)) => (rmul (ring K) (f x) (g x))) ;
+
+# The function x -> -f(x) on the space T, for a function f with values in the ordered field K.
+# Example: f(x) = x^2 on the real line: -x^2.
 abbrevTerm negationOf (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) : (SpaceMap T (orderSpace K)) := (fn (x : (pt T)) => (rneg (ring K) (f x))) ;
 
 Schema continuous_sum (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (g : (SpaceMap T (orderSpace K))) (cf : (Continuous T (orderSpace K) f)) (cg : (Continuous T (orderSpace K) g))
@@ -130,24 +148,35 @@ Schema continuous_negation_of (T : TopSpace) (K : OrderedField) (f : (SpaceMap T
 
 # ---- K^n ----
 
+# The space K^n with the product topology, for the ordered field K. K^0 has one point, and K^(n+1) = K^n × K.
+# Example: K the real numbers and n = 3: the space R^3.
 abbrevTerm coordinateSpace (K : OrderedField) (n : Nat) : TopSpace := (power (orderSpace K) n) ;
 
 Schema coordinate_space_hausdorff (K : OrderedField) (n : Nat) : (Hausdorff (coordinateSpace K n)) :=
   (hausdorff_power (orderSpace K) (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (feq_or_ne K x y))) (hausdorff_order K) n) ;
 
-# (p, q) -> p + q on K^n: the sum of the first n coordinates, and that of the last ones
+# The sum on S × K, from a sum s on S: (p, x) + (q, y) = (s(p, q), x + y). With it the sum of K^(n+1) is made from that of K^n.
+# Example: S the real line with its sum: (1, 2) + (3, 4) = (4, 6) in the plane.
 abbrevTerm sumStep (K : OrderedField) (S : TopSpace) (s : (SpaceMap (product S S) S)) : (SpaceMap (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K))) :=
   (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) =>
     (pairOf S (orderSpace K) (s (pairOf S S (fst (fst p)) (fst (snd p)))) (radd (ring K) (snd (fst p)) (snd (snd p))))) ;
+
+# The sum (p, q) -> p + q of the vectors of K^n, coordinate by coordinate, as a map from K^n × K^n to K^n.
+# Example: n = 2: (1, 2) + (3, 4) = (4, 6).
 abbrevTerm vectorSum (K : OrderedField) (n : Nat) : (SpaceMap (product (coordinateSpace K n) (coordinateSpace K n)) (coordinateSpace K n)) :=
   (nat_rec (k. (SpaceMap (product (coordinateSpace K k) (coordinateSpace K k)) (coordinateSpace K k)))
     (fn (p : (Pairs (coordinateSpace K 0) (coordinateSpace K 0))) => (nil False))
     (k. s. (sumStep K (coordinateSpace K k) s)) n) ;
 
-# (c, p) -> c p on K^n
+# The multiples on S × K, from a multiplication s of S by numbers: c (p, x) = (s(c, p), c x). With it the multiples in K^(n+1) are made from those in
+# K^n.
+# Example: S the real line with its product: 3 (1, 2) = (3, 6) in the plane.
 abbrevTerm scaleStep (K : OrderedField) (S : TopSpace) (s : (SpaceMap (product (orderSpace K) S) S)) : (SpaceMap (product (orderSpace K) (product S (orderSpace K))) (product S (orderSpace K))) :=
   (fn (p : (Pairs (orderSpace K) (product S (orderSpace K)))) =>
     (pairOf S (orderSpace K) (s (pairOf (orderSpace K) S (fst p) (fst (snd p)))) (rmul (ring K) (fst p) (snd (snd p))))) ;
+
+# The multiple (c, p) -> c p of a vector p of K^n by a number c, as a map from K × K^n to K^n.
+# Example: n = 2: 3 (1, 2) = (3, 6).
 abbrevTerm vectorScale (K : OrderedField) (n : Nat) : (SpaceMap (product (orderSpace K) (coordinateSpace K n)) (coordinateSpace K n)) :=
   (nat_rec (k. (SpaceMap (product (orderSpace K) (coordinateSpace K k)) (coordinateSpace K k)))
     (fn (p : (Pairs (orderSpace K) (coordinateSpace K 0))) => (nil False))

@@ -7,13 +7,26 @@
 use "cut_arithmetic.obt";
 use "../common/classical.obt";
 
+# The ordered field K is Archimedean: each x in K is below some natural number 1 + 1 + ... + 1.
+# Example: the rational numbers and the real numbers.
+# Counterexample: the rational functions, ordered by their values for large t: t is above all natural numbers.
 abbrevFm Archimedean (K : OrderedField) := (Forall (x : (rel (ring K))) -> (BelowNatural K x)) ;
 
 # ---- a gap of every size ----
 
+# s is an element of the cut x, and s + e is none: x ends between them.
+# Example: x the cut of 1, e = 0.1 and s = 0.95.
+# Counterexample: the same x and e with s = 0.5.
 abbrevFm GapAt (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) (s : (rel (ring K))) := (Both (Mem K T x s) (Not (Mem K T x (radd (ring K) s e)))) ;
+
+# Some element s of the cut x has s + e not in x. In an Archimedean field each cut has this property for each e > 0.
+# Example: x the cut of 1 and e = 0.1, with s = 0.95.
+# Counterexample: e = 0, as s + 0 is in x with s.
 abbrevFm HasGap (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) := (Exists (s : (rel (ring K))) * (GapAt K T x e s)) ;
-# x has s + e for each s that it has
+
+# With each s the cut x also has s + e. For e > 0 no cut of an Archimedean field has this property, as x would have no upper bound.
+# Example: e = 0.
+# Counterexample: x the cut of 1 and e = 0.1, as 0.95 is in x and 1.05 is not.
 abbrevFm ClosedUnder (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) := (Forall (s : (rel (ring K))) -> (Forall (i : (Mem K T x s)) -> (Mem K T x (radd (ring K) s e)))) ;
 
 Schema closed_of_no_gap (em : ExcludedMiddle) (K : OrderedField) (T : prop) (x : (Cut K T)) (e : (rel (ring K))) (no : (Not (HasGap K T x e)))
@@ -107,10 +120,23 @@ Schema cut_sum_zero (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x 
 
 # ---- the difference ----
 
+# 0 <= r, and r is not in the cut x: r is at least the number of x.
+# Example: x the cut of 2 and r = 2, or r = 5.
+# Counterexample: x the cut of 2 and r = 1; also r = -1, as r must not be negative.
 abbrevFm Outside (K : OrderedField) (T : prop) (x : (Cut K T)) (r : (rel (ring K))) := (Both (fle K (rzero (ring K)) r) (Not (Mem K T x r))) ;
-# q + r is in x for some r >= 0 that is not in y
+
+# q + r is in the cut x for some r >= 0 that is not in the cut y: so q is less than the difference of x and y.
+# Example: x and y the cuts of 5 and 2, q = 2.5 with r = 2.2.
+# Counterexample: the same x and y with q = 3, as r >= 2 gives q + r >= 5.
 abbrevFm SubWitness (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) := (Exists (r : (rel (ring K))) * (Both (Outside K T y r) (Mem K T x (radd (ring K) q r)))) ;
+
+# q is an element of the cut x - y: 0 <= q, and q = 0 or q + r is in x for some r that is not in y.
+# Example: x and y the cuts of 5 and 2, and q = 2.5.
+# Counterexample: the same x and y with q = 3.
 abbrevFm SubMember (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) := (Both (fle K (rzero (ring K)) q) (Or (Id (rel (ring K)) q (rzero (ring K))) (SubWitness K T x y q))) ;
+
+# The set of the elements of the cut x - y.
+# Example: x and y the cuts of 5 and 2: the q with 0 <= q < 3.
 abbrevTerm SubValues (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) : (Predicate (rel (ring K))) := (fn (q : (rel (ring K))) => (SubMember K T x y q)) ;
 
 Schema sub_down (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (p : (rel (ring K))) (s : (SubMember K T x y q)) (n : (fle K (rzero (ring K)) p)) (k : (fle K p q))
@@ -160,6 +186,8 @@ Schema sub_laws (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T))
     (fn (q : (rel (ring K))) => (fn (p : (rel (ring K))) => (fn (s : (SubMember K T x y q)) => (fn (n : (fle K (rzero (ring K)) p)) => (fn (k : (fle K p q)) => (sub_down K T x y q p s n k))))))
     (fn (q : (rel (ring K))) => (fn (s : (SubMember K T x y q)) => (fn (p : (flt K (rzero (ring K)) q)) => (sub_open K T x y q s p)))) (sub_bounded K T x y)) ;
 
+# The difference x - y of the cuts x and y if y <= x, and the cut of 0 otherwise.
+# Example: the cuts of 5 and 2 give the cut of 3, those of 2 and 5 the cut of 0.
 abbrevTerm cutSub (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) : (Cut K T) := (cutOf K T h (SubValues K T x y) (sub_laws K T x y)) ;
 
 Schema in_sub (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (r : (rel (ring K))) (n : (fle K (rzero (ring K)) q)) (w : (Both (Outside K T y r) (Mem K T x (radd (ring K) q r))))

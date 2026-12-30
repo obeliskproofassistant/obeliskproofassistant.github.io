@@ -9,79 +9,200 @@
 use "../analysis/normed_limits.obt";
 use "../common/classical.obt";
 
-abbrevTerm OperatorSequence (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (LargeType 0) := (Pi (n : Nat) -> (Fun K E F)) ;
-abbrevFm OperatorsNear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (e : (rel (ring K))) (S : (Fun K E F)) (T : (Fun K E F)) := (BoundedBy K E F (mapDifference K E F S T) e) ;
-abbrevFm IsOperatorCauchy (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) :=
-  (Forall (e : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) e)) -> (Exists (N : Nat) * (Forall (k : Nat) -> (Forall (l : Nat) -> (OperatorsNear K E F e (T (nadd N k)) (T (nadd N l)))))))) ;
-abbrevFm HasOperatorLimit (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (S : (Fun K E F)) := (Forall (e : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) e)) -> (Eventually (n. (OperatorsNear K E F e (T n) S))))) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+# A sequence T(0), T(1), ... of maps from E to F, given as a function of n.
+# Example: T(n) x = x/(n + 1).
+abbrevTerm OperatorSequence : Large := (Pi (n : Nat) -> Fun K E F) ;
+
+# |S x - T x| <= e |x| for all x: the norm of the difference of S and T is at most e.
+# Example: S x = 2 x and T x = 2.1 x on R with e = 0.1.
+# Counterexample: the same maps with e = 0.01.
+abbrevFm OperatorsNear (e : Scalar) (S T : Fun K E F) := BoundedBy K E F (mapDifference K E F S T) e ;
+
+# For each e > 0 the maps T(m) and T(n) are near each other for all large m and n.
+# Example: T(n) x = x/(n + 1) on R.
+# Counterexample: T(n) x = n x on R.
+abbrevFm IsOperatorCauchy (T : OperatorSequence K E F) :=
+  (Forall (e : Scalar) (p : 0 < e) ->
+    (Exists (N : Nat) * (Forall (k l : Nat) -> OperatorsNear K E F e (T (nadd N k)) (T (nadd N l))))) ;
+
+# The norms |T(n) - S| go to 0.
+# Example: T(n) x = x/(n + 1) with S = 0.
+# Counterexample: on l^2 let T(n) take x to its coordinate number n, times the first unit vector: T(n) x goes to 0 for each x, but |T(n) - 0| = 1 for
+# each n.
+abbrevFm HasOperatorLimit (T : OperatorSequence K E F) (S : Fun K E F) :=
+  (Forall (e : Scalar) (p : 0 < e) -> Eventually (n. OperatorsNear K E F e (T n) S)) ;
 
 # n -> T(n) x
-abbrevTerm valuesAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (x : (el (vecs E))) : (NormSequence K F) := (fn (n : Nat) => ((T n) x)) ;
-Schema values_cauchy (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (c : (IsOperatorCauchy K E F T)) (x : (el (vecs E))) : (IsNormCauchy K F (valuesAt K E F T x)) :=
-  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (N. i.
-    (exists_intro (N. (Forall (k : Nat) -> (Forall (l : Nat) -> (IsNear K F e ((T (nadd N k)) x) ((T (nadd N l)) x))))) N (fn (k : Nat) => (fn (l : Nat) =>
-      (fle_trans K (norm F (nsub K F ((T (nadd N k)) x) ((T (nadd N l)) x))) (rmul (ring K) (shareOf K (norm E x) e) (norm E x)) e (((i k) l) x) (share_times K (norm E x) e (norm_nonneg K E x) p))))))
-    ((c (shareOf K (norm E x) e)) (share_pos K (norm E x) e (norm_nonneg K E x) p))))) ;
+# The sequence of the vectors T(n) x of F, for one x.
+# Example: for T(n) x = x/(n + 1) and x = 1 it is 1, 1/2, 1/3, ...
+abbrevTerm valuesAt (T : OperatorSequence K E F) (x : Vec E) : NormSequence K F := (fn (n : Nat) => (T n) x) ;
+Schema values_cauchy (T : OperatorSequence K E F) (c : IsOperatorCauchy K E F T) (x : Vec E)
+    : IsNormCauchy K F (valuesAt K E F T x) :=
+  (fn (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (N. i. (exists_intro
+          (N. (Forall (k l : Nat) -> IsNear K F e ((T (nadd N k)) x) ((T (nadd N l)) x)))
+          N
+          (fn (k l : Nat) =>
+            (fle_trans K
+              (|(T (nadd N k)) x -_F (T (nadd N l)) x|_F)
+              (shareOf K (|x|_E) e * |x|_E)
+              e
+              (((i k) l) x)
+              (share_times K (|x|_E) e (norm_nonneg K E x) p)))))
+      ((c (shareOf K (|x|_E) e)) (share_pos K (|x|_E) e (norm_nonneg K E x) p)))) ;
 
 # S x is the limit of the T(n) x, for each x
-abbrevFm IsPointwiseLimit (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (S : (Fun K E F)) := (Forall (x : (el (vecs E))) -> (HasLimit K F (valuesAt K E F T x) (S x))) ;
-Schema pointwise_limit (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (uc : (UniqueChoice (el (vecs E)) (el (vecs F)))) (b : (IsBanach K F)) (T : (OperatorSequence K E F)) (c : (IsOperatorCauchy K E F T)) : (Exists (S : (Fun K E F)) * (IsPointwiseLimit K E F T S)) :=
-  ((uc (fn (x : (el (vecs E))) => (fn (y : (el (vecs F))) => (HasLimit K F (valuesAt K E F T x) y)))) (fn (x : (el (vecs E))) => (exists_elim (y. h.
-    (exists_intro (y. (Both (HasLimit K F (valuesAt K E F T x) y) (Forall (z : (el (vecs F))) -> (Forall (k : (HasLimit K F (valuesAt K E F T x) z)) -> (Id (el (vecs F)) z y))))) y
-      (both (HasLimit K F (valuesAt K E F T x) y) (Forall (z : (el (vecs F))) -> (Forall (k : (HasLimit K F (valuesAt K E F T x) z)) -> (Id (el (vecs F)) z y))) h
-        (fn (z : (el (vecs F))) => (fn (k : (HasLimit K F (valuesAt K E F T x) z)) => (limit_is_unique K F (valuesAt K E F T x) z y k h))))))
-    ((b (valuesAt K E F T x)) (values_cauchy K E F T c x))))) ;
+# T(n) x goes to S x for each x, perhaps more slowly for some x of norm 1 than for others.
+# Example: S = 0 for the maps T(n) of the counterexample to HasOperatorLimit.
+# Counterexample: T(n) x = n x on R has no pointwise limit.
+abbrevFm IsPointwiseLimit (T : OperatorSequence K E F) (S : Fun K E F) :=
+  (Forall (x : Vec E) -> HasLimit K F (valuesAt K E F T x) (S x)) ;
+Schema pointwise_limit (uc : UniqueChoice (Vec E) (Vec F)) (b : IsBanach K F) (T : OperatorSequence K E F)
+    (c : IsOperatorCauchy K E F T) : (Exists (S : Fun K E F) * IsPointwiseLimit K E F T S) :=
+  ((uc (fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y))
+    (fn (x : Vec E) =>
+      (exists_elim
+        (y. h. (exists_intro
+            (y. (Both (HasLimit K F (valuesAt K E F T x) y)
+                (Forall (z : Vec F) (k : HasLimit K F (valuesAt K E F T x) z) -> z =_F y)))
+            y
+            (both (HasLimit K F (valuesAt K E F T x) y)
+              (Forall (z : Vec F) (k : HasLimit K F (valuesAt K E F T x) z) -> z =_F y)
+              h
+              (fn (z : Vec F) (k : HasLimit K F (valuesAt K E F T x) z) =>
+                limit_is_unique K F (valuesAt K E F T x) z y k h))))
+        ((b (valuesAt K E F T x)) (values_cauchy K E F T c x))))) ;
 
-Schema limit_same_values (K : OrderedField) (E : (NormedSpace K)) (u : (NormSequence K E)) (v : (NormSequence K E)) (x : (el (vecs E))) (same(n : Nat) : (Id (el (vecs E)) (u n) (v n))) (h : (HasLimit K E u x)) : (HasLimit K E v x) :=
-  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (eventually_map (n. (IsNear K E e (u n) x)) (n. (IsNear K E e (v n) x)) (n. i. (transport (el (vecs E)) (z. (IsNear K E e z x)) (u n) (v n) (same n) i)) ((h e) p)))) ;
+End ;
 
-abbrevFm AllLinearOperators (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) := (Forall (n : Nat) -> (IsLinear K E F (T n))) ;
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema limit_same_values (u v : NormSequence K E) (x : Vec E) (same(n : Nat) : u n =_E v n) (h : HasLimit K E u x)
+    : HasLimit K E v x :=
+  (fn (e : Scalar) (p : 0 < e) =>
+    (eventually_map (n. IsNear K E e (u n) x) (n. IsNear K E e (v n) x)
+      (n. i. transport (Vec E) (z. IsNear K E e z x) (u n) (v n) (same n) i)
+      ((h e) p))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+# Each T(n) is linear.
+# Example: T(n) x = n x.
+# Counterexample: T(n) x = x + n, which is linear only for n = 0.
+abbrevFm AllLinearOperators (T : OperatorSequence K E F) := (Forall (n : Nat) -> IsLinear K E F (T n)) ;
 # S(x + y) and S x + S y are limits of the same sequence, as are S(c x) and c S x
-Schema limit_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (l : (AllLinearOperators K E F T)) (S : (Fun K E F)) (h : (IsPointwiseLimit K E F T S)) : (IsLinear K E F S) :=
-  (both (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs F)) (S (gadd (vecs E) x y)) (gadd (vecs F) (S x) (S y))))) (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs F)) (S (scaled E c x)) (scaled F c (S x)))))
-    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (limit_is_unique K F (fn (n : Nat) => (gadd (vecs F) ((T n) x) ((T n) y))) (S (gadd (vecs E) x y)) (gadd (vecs F) (S x) (S y))
-      (limit_same_values K F (valuesAt K E F T (gadd (vecs E) x y)) (fn (n : Nat) => (gadd (vecs F) ((T n) x) ((T n) y))) (S (gadd (vecs E) x y)) (n. (((fst (l n)) x) y)) (h (gadd (vecs E) x y)))
-      (limit_of_sum K F (valuesAt K E F T x) (valuesAt K E F T y) (S x) (S y) (h x) (h y)))))
-    (fn (c : (rel (ring K))) => (fn (x : (el (vecs E))) => (limit_is_unique K F (fn (n : Nat) => (scaled F c ((T n) x))) (S (scaled E c x)) (scaled F c (S x))
-      (limit_same_values K F (valuesAt K E F T (scaled E c x)) (fn (n : Nat) => (scaled F c ((T n) x))) (S (scaled E c x)) (n. (((snd (l n)) c) x)) (h (scaled E c x)))
-      (limit_of_scaled K F c (valuesAt K E F T x) (S x) (h x)))))) ;
+Schema limit_linear (T : OperatorSequence K E F) (l : AllLinearOperators K E F T) (S : Fun K E F)
+    (h : IsPointwiseLimit K E F T S) : IsLinear K E F S :=
+  (both
+    (Forall (x y : Vec E) -> S (x +_E y) =_F S x +_F S y)
+    (Forall (c : Scalar) (x : Vec E) -> S (c x) =_F c \Scaling_F S x)
+    (fn (x y : Vec E) =>
+      (limit_is_unique K F (fn (n : Nat) => (T n) x +_F (T n) y) (S (x +_E y)) (S x +_F S y)
+        (limit_same_values K F (valuesAt K E F T (x +_E y)) (fn (n : Nat) => (T n) x +_F (T n) y)
+          (S (x +_E y))
+          (n. ((fst (l n)) x) y)
+          (h (x +_E y)))
+        (limit_of_sum K F (valuesAt K E F T x) (valuesAt K E F T y) (S x) (S y) (h x) (h y))))
+    (fn (c : Scalar) (x : Vec E) =>
+      (limit_is_unique K F (fn (n : Nat) => c \Scaling_F (T n) x) (S (c x)) (c \Scaling_F S x)
+        (limit_same_values K F (valuesAt K E F T (c x)) (fn (n : Nat) => c \Scaling_F (T n) x) (S (c x))
+          (n. ((snd (l n)) c) x)
+          (h (c x)))
+        (limit_of_scaled K F c (valuesAt K E F T x) (S x) (h x))))) ;
 
 # |T(N + k) x - S x| <= |T(N + k) x - T(n) x| + |T(n) x - S x| <= e |x| + d, for large n and every d > 0
-Schema limit_near (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (S : (Fun K E F)) (h : (IsPointwiseLimit K E F T S)) (e : (rel (ring K))) (N : Nat) (i : (Forall (k : Nat) -> (Forall (l : Nat) -> (OperatorsNear K E F e (T (nadd N k)) (T (nadd N l)))))) (k : Nat)
-    : (OperatorsNear K E F e (T (nadd N k)) S) :=
-  (fn (x : (el (vecs E))) => (fle_with_room K (norm F (nsub K F ((T (nadd N k)) x) (S x))) (rmul (ring K) e (norm E x)) (fn (d : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) d)) =>
-    (eventually_true (IsNear K F (radd (ring K) (rmul (ring K) e (norm E x)) d) ((T (nadd N k)) x) (S x))
-      (eventually_map (n. (Both (IsNear K F (rmul (ring K) e (norm E x)) ((T (nadd N k)) x) ((T n) x)) (IsNear K F d ((T n) x) (S x)))) (n. (IsNear K F (radd (ring K) (rmul (ring K) e (norm E x)) d) ((T (nadd N k)) x) (S x)))
-        (n. b. (near_trans K F (rmul (ring K) e (norm E x)) d ((T (nadd N k)) x) ((T n) x) (S x) (fst b) (snd b)))
-        (eventually_both (n. (IsNear K F (rmul (ring K) e (norm E x)) ((T (nadd N k)) x) ((T n) x))) (n. (IsNear K F d ((T n) x) (S x)))
-          (exists_intro (M. (Forall (l : Nat) -> (IsNear K F (rmul (ring K) e (norm E x)) ((T (nadd N k)) x) ((T (nadd M l)) x)))) N (fn (l : Nat) => (((i k) l) x)))
-          (((h x) d) p)))))))) ;
+Schema limit_near (T : OperatorSequence K E F) (S : Fun K E F) (h : IsPointwiseLimit K E F T S) (e : Scalar)
+    (N : Nat) (i : (Forall (k l : Nat) -> OperatorsNear K E F e (T (nadd N k)) (T (nadd N l)))) (k : Nat)
+    : OperatorsNear K E F e (T (nadd N k)) S :=
+  (fn (x : Vec E) =>
+    (fle_with_room K (|(T (nadd N k)) x -_F S x|_F) (e * |x|_E)
+      (fn (d : Scalar) (p : 0 < d) =>
+        (eventually_true
+          (IsNear K F (e * |x|_E + d) ((T (nadd N k)) x) (S x))
+          (eventually_map
+            (n. Both (IsNear K F (e * |x|_E) ((T (nadd N k)) x) ((T n) x)) (IsNear K F d ((T n) x) (S x)))
+            (n. IsNear K F (e * |x|_E + d) ((T (nadd N k)) x) (S x))
+            (n. b. near_trans K F (e * |x|_E) d ((T (nadd N k)) x) ((T n) x) (S x) (fst b) (snd b))
+            (eventually_both
+              (n. IsNear K F (e * |x|_E) ((T (nadd N k)) x) ((T n) x))
+              (n. IsNear K F d ((T n) x) (S x))
+              (exists_intro
+                (M. (Forall (l : Nat) -> IsNear K F (e * |x|_E) ((T (nadd N k)) x) ((T (nadd M l)) x)))
+                N
+                (fn (l : Nat) => ((i k) l) x))
+              (((h x) d) p))))))) ;
 
-Schema limit_in_operator_norm (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (c : (IsOperatorCauchy K E F T)) (S : (Fun K E F)) (h : (IsPointwiseLimit K E F T S)) : (HasOperatorLimit K E F T S) :=
-  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (N. i. (exists_intro (N. (Forall (k : Nat) -> (OperatorsNear K E F e (T (nadd N k)) S))) N (fn (k : Nat) => (limit_near K E F T S h e N i k)))) ((c e) p)))) ;
+Schema limit_in_operator_norm (T : OperatorSequence K E F) (c : IsOperatorCauchy K E F T) (S : Fun K E F)
+    (h : IsPointwiseLimit K E F T S) : HasOperatorLimit K E F T S :=
+  (fn (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (N. i. (exists_intro
+          (N. (Forall (k : Nat) -> OperatorsNear K E F e (T (nadd N k)) S))
+          N
+          (fn (k : Nat) => limit_near K E F T S h e N i k)))
+      ((c e) p))) ;
 
 # |S x| <= |S x - R x| + |R x| <= (e + C) |x|
-Schema bounded_near (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (R : (Fun K E F)) (S : (Fun K E F)) (b : (Bounded K E F R)) (e : (rel (ring K))) (h : (OperatorsNear K E F e R S)) : (Bounded K E F S) :=
-  (exists_elim (C. i. (bounded K E F S (radd (ring K) e C) (fn (x : (el (vecs E))) =>
-    (fle_trans K (norm F (S x)) (radd (ring K) (norm F (nsub K F (S x) (R x))) (norm F (R x))) (rmul (ring K) (radd (ring K) e C) (norm E x))
-      (fle_eq K (norm F (gadd (vecs F) (nsub K F (S x) (R x)) (R x))) (norm F (S x)) (radd (ring K) (norm F (nsub K F (S x) (R x))) (norm F (R x))) (radd (ring K) (norm F (nsub K F (S x) (R x))) (norm F (R x)))
-        (norm_eq K F (gadd (vecs F) (nsub K F (S x) (R x)) (R x)) (S x) (group_sub_add (vecs F) (S x) (R x))) (refl (radd (ring K) (norm F (nsub K F (S x) (R x))) (norm F (R x)))) (norm_triangle K F (nsub K F (S x) (R x)) (R x)))
-      (fle_eq K (radd (ring K) (norm F (nsub K F (S x) (R x))) (norm F (R x))) (radd (ring K) (norm F (nsub K F (S x) (R x))) (norm F (R x))) (radd (ring K) (rmul (ring K) e (norm E x)) (rmul (ring K) C (norm E x))) (rmul (ring K) (radd (ring K) e C) (norm E x))
-        (refl (radd (ring K) (norm F (nsub K F (S x) (R x))) (norm F (R x)))) (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) e C) (norm E x)) (radd (ring K) (rmul (ring K) e (norm E x)) (rmul (ring K) C (norm E x))) (ring_distrib_right (ring K) e C (norm E x)))
-        (fle_add_both K (norm F (nsub K F (S x) (R x))) (rmul (ring K) e (norm E x)) (norm F (R x)) (rmul (ring K) C (norm E x)) (near_flip K F (rmul (ring K) e (norm E x)) (R x) (S x) (h x)) ((snd i) x))))))) b) ;
+Schema bounded_near (R S : Fun K E F) (b : Bounded K E F R) (e : Scalar) (h : OperatorsNear K E F e R S)
+    : Bounded K E F S :=
+  (exists_elim
+    (C. i. (bounded K E F S (e + C)
+        (fn (x : Vec E) =>
+          (fle_trans K (|S x|_F) (|S x -_F R x|_F + |R x|_F) ((e + C) * |x|_E)
+            (fle_eq K (|S x -_F R x +_F R x|_F) (|S x|_F) (|S x -_F R x|_F + |R x|_F)
+              (|S x -_F R x|_F + |R x|_F)
+              (norm_eq K F (S x -_F R x +_F R x) (S x) (group_sub_add (vecs F) (S x) (R x)))
+              (refl (|S x -_F R x|_F + |R x|_F))
+              (norm_triangle K F (S x -_F R x) (R x)))
+            (fle_eq K (|S x -_F R x|_F + |R x|_F) (|S x -_F R x|_F + |R x|_F) (e * |x|_E + C * |x|_E)
+              ((e + C) * |x|_E)
+              (refl (|S x -_F R x|_F + |R x|_F))
+              (eq_sym Scalar ((e + C) * |x|_E) (e * |x|_E + C * |x|_E) (ring_distrib_right Ring e C (|x|_E)))
+              (fle_add_both K (|S x -_F R x|_F) (e * |x|_E) (|R x|_F) (C * |x|_E)
+                (near_flip K F (e * |x|_E) (R x) (S x) (h x))
+                ((snd i) x)))))))
+    b) ;
 
 # Theorem 3.2.6 (b): a Cauchy sequence of bounded linear operators has a limit, which is bounded and linear
-abbrevFm IsLimitOperator (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (S : (Fun K E F)) := (Both (IsLinear K E F S) (Both (Bounded K E F S) (HasOperatorLimit K E F T S))) ;
-Schema operators_complete (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (uc : (UniqueChoice (el (vecs E)) (el (vecs F)))) (b : (IsBanach K F)) (T : (OperatorSequence K E F)) (l : (AllLinearOperators K E F T)) (m : (Forall (n : Nat) -> (Bounded K E F (T n)))) (c : (IsOperatorCauchy K E F T))
-    : (Exists (S : (Fun K E F)) * (IsLimitOperator K E F T S)) :=
-  (exists_elim (S. h. (exists_intro (S. (IsLimitOperator K E F T S)) S (both (IsLinear K E F S) (Both (Bounded K E F S) (HasOperatorLimit K E F T S)) (limit_linear K E F T l S h)
-    (both (Bounded K E F S) (HasOperatorLimit K E F T S)
-      (exists_elim (N. i. (bounded_near K E F (T (nadd N 0)) S (m (nadd N 0)) (rone (ring K)) (i 0))) (((limit_in_operator_norm K E F T c S h) (rone (ring K))) (fzero_lt_one K)))
-      (limit_in_operator_norm K E F T c S h))))) (pointwise_limit K E F uc b T c)) ;
-Schema limit_of_values (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (S : (Fun K E F)) (h : (HasOperatorLimit K E F T S)) (x : (el (vecs E))) : (HasLimit K F (valuesAt K E F T x) (S x)) :=
-  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (eventually_map (n. (OperatorsNear K E F (shareOf K (norm E x) e) (T n) S)) (n. (IsNear K F e ((T n) x) (S x)))
-    (n. i. (fle_trans K (norm F (nsub K F ((T n) x) (S x))) (rmul (ring K) (shareOf K (norm E x) e) (norm E x)) e (i x) (share_times K (norm E x) e (norm_nonneg K E x) p)))
-    ((h (shareOf K (norm E x) e)) (share_pos K (norm E x) e (norm_nonneg K E x) p))))) ;
+# S is linear and bounded, and the T(n) go to S in the norm of operators.
+# Example: T(n) x = 2 x + x/(n + 1) and S x = 2 x on R.
+abbrevFm IsLimitOperator (T : OperatorSequence K E F) (S : Fun K E F) :=
+  Both (IsLinear K E F S) (Both (Bounded K E F S) (HasOperatorLimit K E F T S)) ;
+Schema operators_complete (uc : UniqueChoice (Vec E) (Vec F)) (b : IsBanach K F) (T : OperatorSequence K E F)
+    (l : AllLinearOperators K E F T) (m : (Forall (n : Nat) -> Bounded K E F (T n))) (c : IsOperatorCauchy K E F T)
+    : (Exists (S : Fun K E F) * IsLimitOperator K E F T S) :=
+  (exists_elim
+    (S. h. (exists_intro (S. IsLimitOperator K E F T S) S
+        (both (IsLinear K E F S)
+          (Both (Bounded K E F S) (HasOperatorLimit K E F T S))
+          (limit_linear K E F T l S h)
+          (both (Bounded K E F S) (HasOperatorLimit K E F T S)
+            (exists_elim
+              (N. i. bounded_near K E F (T (nadd N zero)) S (m (nadd N zero)) 1 (i zero))
+              (((limit_in_operator_norm K E F T c S h) 1) (fzero_lt_one K)))
+            (limit_in_operator_norm K E F T c S h)))))
+    (pointwise_limit K E F uc b T c)) ;
+Schema limit_of_values (T : OperatorSequence K E F) (S : Fun K E F) (h : HasOperatorLimit K E F T S) (x : Vec E)
+    : HasLimit K F (valuesAt K E F T x) (S x) :=
+  (fn (e : Scalar) (p : 0 < e) =>
+    (eventually_map
+      (n. OperatorsNear K E F (shareOf K (|x|_E) e) (T n) S)
+      (n. IsNear K F e ((T n) x) (S x))
+      (n. i. (fle_trans K (|(T n) x -_F S x|_F) (shareOf K (|x|_E) e * |x|_E) e (i x)
+          (share_times K (|x|_E) e (norm_nonneg K E x) p)))
+      ((h (shareOf K (|x|_E) e)) (share_pos K (|x|_E) e (norm_nonneg K E x) p)))) ;
 # there is only one: two limits have the same values
-Schema operator_limit_unique (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (OperatorSequence K E F)) (S : (Fun K E F)) (S' : (Fun K E F)) (h : (HasOperatorLimit K E F T S)) (k : (HasOperatorLimit K E F T S')) (x : (el (vecs E))) : (Id (el (vecs F)) (S x) (S' x)) :=
-  (limit_is_unique K F (valuesAt K E F T x) (S x) (S' x) (limit_of_values K E F T S h x) (limit_of_values K E F T S' k x)) ;
+Schema operator_limit_unique (T : OperatorSequence K E F) (S S' : Fun K E F) (h : HasOperatorLimit K E F T S)
+    (k : HasOperatorLimit K E F T S') (x : Vec E) : S x =_F S' x :=
+  (limit_is_unique K F (valuesAt K E F T x) (S x) (S' x) (limit_of_values K E F T S h x)
+    (limit_of_values K E F T S' k x)) ;
+
+End ;

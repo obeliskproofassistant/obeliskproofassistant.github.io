@@ -5,53 +5,194 @@
 #   (HasFormNear), and field_smooth_from_charts proves that then X is a smooth field.
 # The form in another chart c(b) is y |-> D(h(y))(F(h(y))): h is the change of coordinates from c(b) to c(a), and D(x) is the derivative at x
 # of the change H from c(a) to c(b).
+# Compared with C. Baer, Differential Geometry (lecture notes, version of July 6, 2023): a supplement to Remark 1.5.4, which has the coefficient functions
+# in one chart. In the notes this statement is a case of the definition of a smooth map M -> TM, which does not depend on the charts.
 use "vector_field.obt";
 use "../analysis/inverse_class.obt";
 
-abbrevTerm carriedField (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (F : (Fun K E E)) (h : (Fun K E E)) : (Fun K E E) := (mapAfter K E E E (applyTo K E E E D F) h) ;
-Schema fields_linear (K : OrderedField) (E : (NormedSpace K)) (U : (Sets (el (vecs E)))) (H : (Fun K E E)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E U H D)) (Z : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) Z U)) : (AllLinear K E E E Z D) :=
-  (fn (x : (el (vecs E))) => (fn (z : (Z x)) => (fst (fst ((d x) ((s x) z)))))) ;
-Schema applied_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (U : (Sets (el (vecs E)))) (o : (IsNormOpen K E U)) (H : (Fun K E E)) (g : (IsSmooth K E E U H)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E U H D)) (F : (Fun K E E)) (f : (IsSmooth K E E U F)) : (IsSmooth K E E U (applyTo K E E E D F)) :=
-  (fn (k : Nat) => (applied_class K E E E hE U o k D (fields_linear K E U H D d U (fn (x : (el (vecs E))) => (fn (u : (U x)) => u))) (smooth_field K E E U o H g D d k) F (f k))) ;
-Schema carried_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (Z : (Sets (el (vecs E)))) (o : (IsNormOpen K E Z)) (H : (Fun K E E)) (g : (IsSmooth K E E Z H)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E Z H D)) (F : (Fun K E E)) (f : (IsSmooth K E E Z F)) (V : (Sets (el (vecs E)))) (o' : (IsNormOpen K E V)) (h : (Fun K E E)) (i : (IsSmooth K E E V h)) : (IsSmooth K E E (partSentInto K E E V h Z) (carriedField K E D F h)) :=
-  (fn (k : Nat) => (class_compose K E E E (partSentInto K E E V h Z) Z ((((hE E) E) (partSentInto K E E V h Z)) (part_sent_open K E E V o' h (smooth_continuous_on K E E V h i) Z o)) k (applyTo K E E E D F) h (fn (x : (el (vecs E))) => (fn (w : ((partSentInto K E E V h Z) x)) => (snd w)))
-    ((applied_smooth K E hE Z o H g D d F f) k) ((smooth_restrict K E E (partSentInto K E E V h Z) V (fn (x : (el (vecs E))) => (fn (w : ((partSentInto K E E V h Z) x)) => (fst w))) h i) k))) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+abbrevTerm carriedField (E : NormedSpace K) (D : MapField K E E E) (F h : Fun K E E) : Fun K E E :=
+  mapAfter K E E E (applyTo K E E E D F) h ;
+Schema fields_linear (E : NormedSpace K) (U : Sets (Vec E)) (H : Fun K E E) (D : MapField K E E E)
+    (d : IsDerivativeField K E E U H D) (Z : Sets (Vec E)) (s : Within (Vec E) Z U) : AllLinear K E E E Z D :=
+  (fn (x : Vec E) (z : Z x) => fst (fst ((d x) ((s x) z)))) ;
+Schema applied_smooth (E : NormedSpace K) (hE : AlwaysApplies K E) (U : Sets (Vec E)) (o : IsNormOpen K E U)
+    (H : Fun K E E) (g : IsSmooth K E E U H) (D : MapField K E E E) (d : IsDerivativeField K E E U H D)
+    (F : Fun K E E) (f : IsSmooth K E E U F) : IsSmooth K E E U (applyTo K E E E D F) :=
+  (fn (k : Nat) =>
+    (applied_class K E E E hE U o k D
+      (fields_linear K E U H D d U (fn (x : Vec E) (u : U x) => u))
+      (smooth_field K E E U o H g D d k)
+      F
+      (f k))) ;
+Schema carried_smooth (E : NormedSpace K) (hE : AlwaysApplies K E) (Z : Sets (Vec E)) (o : IsNormOpen K E Z)
+    (H : Fun K E E) (g : IsSmooth K E E Z H) (D : MapField K E E E) (d : IsDerivativeField K E E Z H D)
+    (F : Fun K E E) (f : IsSmooth K E E Z F) (V : Sets (Vec E)) (o' : IsNormOpen K E V) (h : Fun K E E)
+    (i : IsSmooth K E E V h) : IsSmooth K E E (partSentInto K E E V h Z) (carriedField K E D F h) :=
+  (fn (k : Nat) =>
+    (class_compose K E E E (partSentInto K E E V h Z) Z
+      ((((hE E) E) (partSentInto K E E V h Z))
+        (part_sent_open K E E V o' h (smooth_continuous_on K E E V h i) Z o))
+      k
+      (applyTo K E E E D F)
+      h
+      (fn (x : Vec E) (w : (partSentInto K E E V h Z) x) => snd w)
+      ((applied_smooth K E hE Z o H g D d F f) k)
+      ((smooth_restrict K E E (partSentInto K E E V h Z) V
+         (fn (x : Vec E) (w : (partSentInto K E E V h Z) x) => fst w)
+         h
+         i)
+        k))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
 
 # ---- the value in the chart c(b) ----
 
-abbrevFm ChangeForm (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (a : A) (b : A) (s : (Part M (domainOf (c a)))) (U : (Sets (el (vecs E)))) (H : (Fun K E E)) := (IsLocalForm K M E (domainOf (c a)) (reading K M E (c a)) M E (domainOf (c b)) (reading K M E (c b)) (x. x) s U H) ;
+abbrevFm ChangeForm (a b : A) (s : Part M (domainOf (c a))) (U : Sets (Vec E)) (H : Fun K E E) :=
+  (IsLocalForm K M E (domainOf (c a)) (reading K M E (c a)) M E (domainOf (c b)) (reading K M E (c b))
+    (x. x)
+    s
+    U
+    H) ;
 # a form of a change is a form at each point with coordinates in its set
-Schema change_form_moved (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (a : A) (b : A) (s : (Part M (domainOf (c a)))) (U : (Sets (el (vecs E)))) (H : (Fun K E E)) (i : (ChangeForm K M E A c a b s U H)) (t : (Part M (domainOf (c a)))) (u : (U (coordinatesOf K M E A c a t))) : (ChangeForm K M E A c a b t U H) :=
-  (both (Both (IsNormOpen K E U) (U ((reading K M E (c a)) t))) (Both (IsSmooth K E E U H) (ReadsAs K M E (domainOf (c a)) (reading K M E (c a)) M E (domainOf (c b)) (reading K M E (c b)) (x. x) U H)) (both (IsNormOpen K E U) (U ((reading K M E (c a)) t)) (fst (fst i)) u) (snd i)) ;
-Schema value_in_other_chart (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (hX : (IsVectorField K M E A c X)) (a : A) (b : A) (s : (Part M (domainOf (c a)))) (U : (Sets (el (vecs E)))) (H : (Fun K E E)) (i : (ChangeForm K M E A c a b s U H)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E U H D)) (m : M) (k : ((domainOf (c a)) m)) (l : ((domainOf (c b)) m)) (u : (U (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))))
-    : (Id (el (vecs E)) ((D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) ((X m) (pair (a. ((domainOf (c a)) m)) a k))) ((X m) (pair (a. ((domainOf (c a)) m)) b l))) :=
-  (((((hX m) (pair (a. ((domainOf (c a)) m)) a k)) (pair (a. ((domainOf (c a)) m)) b l)) (D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))))
-    (has_derivative_at K M E (c a) M E (c b) (x. x) (part M (domainOf (c a)) m k) U H (D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) (change_form_moved K M E A c a b s U H i (part M (domainOf (c a)) m k) u) ((d (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) u))) ;
-Schema carried_value_at (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (hX : (IsVectorField K M E A c X)) (a : A) (b : A) (s : (Part M (domainOf (c a)))) (U : (Sets (el (vecs E)))) (H : (Fun K E E)) (i : (ChangeForm K M E A c a b s U H)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E U H D)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (q : (GivesValues K M E A c X a W F))
-    (m : M) (k : ((domainOf (c a)) m)) (l : ((domainOf (c b)) m)) (z : (el (vecs E))) (e : (Id (el (vecs E)) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))) (u : (U z)) (w : (W z)) : (Id (el (vecs E)) ((D z) (F z)) ((X m) (pair (a. ((domainOf (c a)) m)) b l))) :=
-  (transport (el (vecs E)) (z. (Id (el (vecs E)) ((D z) (F z)) ((X m) (pair (a. ((domainOf (c a)) m)) b l)))) (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) z (eq_sym (el (vecs E)) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) e)
-    (eq_trans (el (vecs E)) ((D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) (F (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))) ((D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) ((X m) (pair (a. ((domainOf (c a)) m)) a k))) ((X m) (pair (a. ((domainOf (c a)) m)) b l))
-      (eq_map (el (vecs E)) (el (vecs E)) (v. ((D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) v)) (F (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) ((X m) (pair (a. ((domainOf (c a)) m)) a k)) ((q (part M (domainOf (c a)) m k)) (transport (el (vecs E)) (z. (W z)) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) e w)))
-      (value_in_other_chart K M E A c X hX a b s U H i D d m k l (transport (el (vecs E)) (z. (U z)) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) e u)))) ;
-Schema carried_gives_values (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (hX : (IsVectorField K M E A c X)) (a : A) (b : A) (s : (Part M (domainOf (c a)))) (U : (Sets (el (vecs E)))) (H : (Fun K E E)) (i : (ChangeForm K M E A c a b s U H)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E U H D)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (q : (GivesValues K M E A c X a W F))
-    (r : (Part M (domainOf (c b)))) (V : (Sets (el (vecs E)))) (h : (Fun K E E)) (j : (ChangeForm K M E A c b a r V h)) : (GivesValues K M E A c X b (partSentInto K E E V h (meet (el (vecs E)) U W)) (carriedField K E D F h)) :=
-  (fn (t : (Part M (domainOf (c b)))) => (fn (w : ((partSentInto K E E V h (meet (el (vecs E)) U W)) (coordinatesOf K M E A c b t))) => (exists_elim (k. e. (carried_value_at K M E A c X hX a b s U H i D d W F q (fst t) k (snd t) (h (coordinatesOf K M E A c b t)) e (fst (snd w)) (snd (snd w)))) (((snd (snd j)) t) (fst w))))) ;
+Schema change_form_moved (a b : A) (s : Part M (domainOf (c a))) (U : Sets (Vec E)) (H : Fun K E E)
+    (i : ChangeForm K M E A c a b s U H) (t : Part M (domainOf (c a))) (u : U (coordinatesOf K M E A c a t))
+    : ChangeForm K M E A c a b t U H :=
+  (both
+    (Both (IsNormOpen K E U) (U ((reading K M E (c a)) t)))
+    (Both (IsSmooth K E E U H)
+      (ReadsAs K M E (domainOf (c a)) (reading K M E (c a)) M E (domainOf (c b)) (reading K M E (c b))
+        (x. x)
+        U
+        H))
+    (both (IsNormOpen K E U) (U ((reading K M E (c a)) t)) (fst (fst i)) u)
+    (snd i)) ;
+Schema value_in_other_chart (X : FieldFamily K M E A c) (hX : IsVectorField K M E A c X) (a b : A)
+    (s : Part M (domainOf (c a))) (U : Sets (Vec E)) (H : Fun K E E) (i : ChangeForm K M E A c a b s U H)
+    (D : MapField K E E E) (d : IsDerivativeField K E E U H D) (m : M) (k : (domainOf (c a)) m)
+    (l : (domainOf (c b)) m) (u : U (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))
+    : (D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) ((X m) (pair (a. (domainOf (c a)) m) a k)) =_E (X m) (pair (a. (domainOf (c a)) m) b l) :=
+  (((((hX m) (pair (a. (domainOf (c a)) m) a k)) (pair (a. (domainOf (c a)) m) b l))
+     (D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))))
+    (has_derivative_at K M E (c a) M E (c b) (x. x) (part M (domainOf (c a)) m k) U H
+      (D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))
+      (change_form_moved K M E A c a b s U H i (part M (domainOf (c a)) m k) u)
+      ((d (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) u))) ;
+Schema carried_value_at (X : FieldFamily K M E A c) (hX : IsVectorField K M E A c X) (a b : A)
+    (s : Part M (domainOf (c a))) (U : Sets (Vec E)) (H : Fun K E E) (i : ChangeForm K M E A c a b s U H)
+    (D : MapField K E E E) (d : IsDerivativeField K E E U H D) (W : Sets (Vec E)) (F : Fun K E E)
+    (q : GivesValues K M E A c X a W F) (m : M) (k : (domainOf (c a)) m) (l : (domainOf (c b)) m) (z : Vec E)
+    (e : z =_E coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) (u : U z) (w : W z)
+    : (D z) (F z) =_E (X m) (pair (a. (domainOf (c a)) m) b l) :=
+  (transport (Vec E)
+    (z. (D z) (F z) =_E (X m) (pair (a. (domainOf (c a)) m) b l))
+    (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))
+    z
+    (eq_sym (Vec E) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) e)
+    (calc (D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) (F (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))
+      =_E (D (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) ((X m) (pair (a. (domainOf (c a)) m) a k))
+          by ((q (part M (domainOf (c a)) m k))
+            (transport (Vec E) (z. W z) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) e w))
+      =_E (X m) (pair (a. (domainOf (c a)) m) b l)
+          by (value_in_other_chart K M E A c X hX a b s U H i D d m k l
+            (transport (Vec E) (z. U z) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) e u)))) ;
+Schema carried_gives_values (X : FieldFamily K M E A c) (hX : IsVectorField K M E A c X) (a b : A)
+    (s : Part M (domainOf (c a))) (U : Sets (Vec E)) (H : Fun K E E) (i : ChangeForm K M E A c a b s U H)
+    (D : MapField K E E E) (d : IsDerivativeField K E E U H D) (W : Sets (Vec E)) (F : Fun K E E)
+    (q : GivesValues K M E A c X a W F) (r : Part M (domainOf (c b))) (V : Sets (Vec E)) (h : Fun K E E)
+    (j : ChangeForm K M E A c b a r V h)
+    : GivesValues K M E A c X b (partSentInto K E E V h (meet (Vec E) U W)) (carriedField K E D F h) :=
+  (fn (t : Part M (domainOf (c b))) (w : (partSentInto K E E V h (meet (Vec E) U W)) (coordinatesOf K M E A c b t)) =>
+    (exists_elim
+      (k. e. (carried_value_at K M E A c X hX a b s U H i D d W F q (fst t) k (snd t)
+          (h (coordinatesOf K M E A c b t))
+          e
+          (fst (snd w))
+          (snd (snd w))))
+      (((snd (snd j)) t) (fst w)))) ;
 
 # ---- one chart around each point is enough ----
 
-Schema form_in_other_chart (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (hE : (AlwaysApplies K E)) (X : (FieldFamily K M E A c)) (hX : (IsVectorField K M E A c X)) (a : A) (b : A) (m : M) (k : ((domainOf (c a)) m)) (l : ((domainOf (c b)) m)) (U : (Sets (el (vecs E)))) (H : (Fun K E E)) (i : (ChangeForm K M E A c a b (part M (domainOf (c a)) m k) U H)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E U H D)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (f : (IsFieldForm K M E A c X a (part M (domainOf (c a)) m k) W F))
-    (V : (Sets (el (vecs E)))) (h : (Fun K E E)) (j : (ChangeForm K M E A c b a (part M (domainOf (c b)) m l) V h)) (e : (Id (el (vecs E)) (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l))) (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))) : (HasFieldForm K M E A c X b (part M (domainOf (c b)) m l)) :=
-  (field_form K M E A c X b (part M (domainOf (c b)) m l) (partSentInto K E E V h (meet (el (vecs E)) U W)) (carriedField K E D F h)
-    (part_sent_open K E E V (fst (fst j)) h (smooth_continuous_on K E E V h (fst (snd j))) (meet (el (vecs E)) U W) (open_meet (normSpace K E) U W (fst (fst i)) (fst (fst f))))
-    (both (V (coordinatesOf K M E A c b (part M (domainOf (c b)) m l))) ((meet (el (vecs E)) U W) (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l)))) (snd (fst j))
-      (transport (el (vecs E)) (z. ((meet (el (vecs E)) U W) z)) (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l))) (eq_sym (el (vecs E)) (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l))) (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)) e)
-        (both (U (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) (W (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) (snd (fst i)) (snd (fst f)))))
-    (carried_smooth K E hE (meet (el (vecs E)) U W) (open_meet (normSpace K E) U W (fst (fst i)) (fst (fst f))) H (smooth_restrict K E E (meet (el (vecs E)) U W) U (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) U W) x)) => (fst w))) H (fst (snd i)))
-      D (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) U W) x)) => ((d x) (fst w)))) F (smooth_restrict K E E (meet (el (vecs E)) U W) W (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) U W) x)) => (snd w))) F (fst (snd f))) V (fst (fst j)) h (fst (snd j)))
-    (carried_gives_values K M E A c X hX a b (part M (domainOf (c a)) m k) U H i D d W F (snd (snd f)) (part M (domainOf (c b)) m l) V h j)) ;
-abbrevFm HasFormNear (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (m : M) := (Exists (a : A) * (Exists (k : ((domainOf (c a)) m)) * (HasFieldForm K M E A c X a (part M (domainOf (c a)) m k)))) ;
-Schema form_value_moved (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (a : A) (m : M) (k : ((domainOf (c a)) m)) (k' : ((domainOf (c a)) m)) (z : (el (vecs E))) (e : (Id (el (vecs E)) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k')))) : (Id (el (vecs E)) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))) :=
-  (transport ((domainOf (c a)) m) (r. (Id (el (vecs E)) z (coordinatesOf K M E A c a (part M (domainOf (c a)) m r)))) k' k (((irr ((domainOf (c a)) m)) k') k) e) ;
+Schema form_in_other_chart (hE : AlwaysApplies K E) (X : FieldFamily K M E A c) (hX : IsVectorField K M E A c X)
+    (a b : A) (m : M) (k : (domainOf (c a)) m) (l : (domainOf (c b)) m) (U : Sets (Vec E)) (H : Fun K E E)
+    (i : ChangeForm K M E A c a b (part M (domainOf (c a)) m k) U H) (D : MapField K E E E)
+    (d : IsDerivativeField K E E U H D) (W : Sets (Vec E)) (F : Fun K E E)
+    (f : IsFieldForm K M E A c X a (part M (domainOf (c a)) m k) W F) (V : Sets (Vec E)) (h : Fun K E E)
+    (j : ChangeForm K M E A c b a (part M (domainOf (c b)) m l) V h)
+    (e : h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l)) =_E coordinatesOf K M E A c a (part M (domainOf (c a)) m k))
+    : HasFieldForm K M E A c X b (part M (domainOf (c b)) m l) :=
+  (field_form K M E A c X b (part M (domainOf (c b)) m l)
+    (partSentInto K E E V h (meet (Vec E) U W))
+    (carriedField K E D F h)
+    (part_sent_open K E E V (fst (fst j)) h
+      (smooth_continuous_on K E E V h (fst (snd j)))
+      (meet (Vec E) U W)
+      (open_meet (normSpace K E) U W (fst (fst i)) (fst (fst f))))
+    (both
+      (V (coordinatesOf K M E A c b (part M (domainOf (c b)) m l)))
+      ((meet (Vec E) U W) (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l))))
+      (snd (fst j))
+      (transport (Vec E) (z. (meet (Vec E) U W) z)
+        (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))
+        (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l)))
+        (eq_sym (Vec E)
+          (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l)))
+          (coordinatesOf K M E A c a (part M (domainOf (c a)) m k))
+          e)
+        (both
+          (U (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))
+          (W (coordinatesOf K M E A c a (part M (domainOf (c a)) m k)))
+          (snd (fst i))
+          (snd (fst f)))))
+    (carried_smooth K E hE (meet (Vec E) U W)
+      (open_meet (normSpace K E) U W (fst (fst i)) (fst (fst f)))
+      H
+      (smooth_restrict K E E (meet (Vec E) U W) U
+        (fn (x : Vec E) (w : (meet (Vec E) U W) x) => fst w)
+        H
+        (fst (snd i)))
+      D
+      (fn (x : Vec E) (w : (meet (Vec E) U W) x) => (d x) (fst w))
+      F
+      (smooth_restrict K E E (meet (Vec E) U W) W
+        (fn (x : Vec E) (w : (meet (Vec E) U W) x) => snd w)
+        F
+        (fst (snd f)))
+      V
+      (fst (fst j))
+      h
+      (fst (snd j)))
+    (carried_gives_values K M E A c X hX a b (part M (domainOf (c a)) m k) U H i D d W F (snd (snd f))
+      (part M (domainOf (c b)) m l)
+      V
+      h
+      j)) ;
+abbrevFm HasFormNear (X : FieldFamily K M E A c) (m : M) :=
+  (Exists (a : A) (k : (domainOf (c a)) m) * HasFieldForm K M E A c X a (part M (domainOf (c a)) m k)) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema form_value_moved (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E)) (a : A)
+    (m : M) (k k' : (domainOf (c a)) m) (z : Vec E)
+    (e : z =_E coordinatesOf K M E A c a (part M (domainOf (c a)) m k'))
+    : z =_E coordinatesOf K M E A c a (part M (domainOf (c a)) m k) :=
+  (transport ((domainOf (c a)) m)
+    (r. z =_E coordinatesOf K M E A c a (part M (domainOf (c a)) m r))
+    k'
+    k
+    (((irr ((domainOf (c a)) m)) k') k)
+    e) ;
+
+End ;
+
 Schema field_smooth_at (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (hE : (AlwaysApplies K E)) (at : (SmoothChartAtlas K M E A c)) (X : (FieldFamily K M E A c)) (hX : (IsVectorField K M E A c X)) (b : A) (m : M) (l : ((domainOf (c b)) m)) (n : (HasFormNear K M E A c X m)) : (HasFieldForm K M E A c X b (part M (domainOf (c b)) m l)) :=
   (exists_elim (a. n. (exists_elim (k. n. (exists_elim (W. n. (exists_elim (F. f. (exists_elim (U. i. (exists_elim (H. i. (exists_elim (D. d. (exists_elim (V. j. (exists_elim (h. j. (exists_elim (k'. e.
     (form_in_other_chart K M E A c hE X hX a b m k l U H i D (fst d) W F f V h j (form_value_moved irr K M E A c a m k k' (h (coordinatesOf K M E A c b (part M (domainOf (c b)) m l))) e)))

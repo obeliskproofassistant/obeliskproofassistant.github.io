@@ -13,23 +13,55 @@
 use "../common/equality.obt";
 use "../common/logic.obt";
 
+# Sets(X) is the type of the sets of elements of X. A set U is given by a property: U(x) says that x is in U.
+# Example: X the real numbers: the set of the x with 0 < x < 1.
 abbrevTerm Sets (X : (LargeType 0)) : (LargeType 0) := (Pi (x : X) -> prop) ;
+
+# The set U is a subset of the set W: each x in U is in W. Both are sets of elements of X.
+# Example: the interval from 0 to 1 within the interval from -1 to 2.
+# Counterexample: the interval from 0 to 1 is not within the set of the rational numbers.
 abbrevFm Within (X : (LargeType 0)) (U : (Sets X)) (W : (Sets X)) := (Forall (x : X) -> (Forall (h : (U x)) -> (W x))) ;
+
+# meet(X, U, V) is the intersection of the sets U and V: the x in both.
+# Example: the intervals from 0 to 2 and from 1 to 3 meet in the interval from 1 to 2.
 abbrevTerm meet (X : (LargeType 0)) (U : (Sets X)) (V : (Sets X)) : (Sets X) := (fn (x : X) => (Both (U x) (V x))) ;
 
-# x lies in a set of the system O that is a subset of W
+# The point x lies in a set V of the system O that is a subset of W. If O holds the open sets, this says that W is a neighbourhood of x.
+# Example: O the open sets of the real numbers, W the x with 0 <= x <= 1, x = 1/2: V may be the x with 0 < x < 1.
+# Counterexample: the same O and W with x = 0, as each open set around 0 has negative numbers.
 abbrevFm Inside (X : (LargeType 0)) (O : (Sets (Sets X))) (W : (Sets X)) (x : X) :=
   (Exists (V : (Sets X)) * (Both (O V) (Both (V x) (Within X V W)))) ;
 
+# A set U that contains every x in X belongs to the system O. It is the first law of open sets.
+# Example: O the open sets of the real numbers.
+# Counterexample: O the bounded sets of real numbers.
 abbrevFm WholeLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
   (Forall (U : (Sets X)) -> (Forall (h : (Forall (x : X) -> (U x))) -> (O U))) ;
+
+# If U and V belong to the system O, so does their intersection. It is the second law of open sets.
+# Example: O the open sets of the real numbers.
+# Counterexample: O the sets of numbers with exactly two elements: {0, 1} and {1, 2} meet in {1}.
 abbrevFm MeetLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
   (Forall (U : (Sets X)) -> (Forall (V : (Sets X)) -> (Forall (h : (O U)) -> (Forall (k : (O V)) -> (O (meet X U V)))))) ;
+
+# A set W belongs to the system O if each point of W lies in a set of O that is a subset of W. It is the third law of open sets, and says that unions of
+# sets of O belong to O.
+# Example: O the open sets of the real numbers: the union of the intervals from n to n + 1 is open.
+# Counterexample: O the finite sets of natural numbers: each point n of the set of all numbers lies in the finite set {n}, but the whole set is not
+# finite.
 abbrevFm LocalLaw (X : (LargeType 0)) (O : (Sets (Sets X))) :=
   (Forall (W : (Sets X)) -> (Forall (h : (Forall (x : X) -> (Forall (k : (W x)) -> (Inside X O W x)))) -> (O W))) ;
+
+# The system O of sets of points of X is a topology: WholeLaw, MeetLaw and LocalLaw hold. That the empty set belongs to O follows from the third law.
+# Example: the open sets of the real numbers; also the system of all sets of points.
+# Counterexample: the closed sets of the real numbers: the union of the points 1, 1/2, 1/3, ... is not closed.
 abbrevFm IsTopology (X : (LargeType 0)) (O : (Sets (Sets X))) :=
   (Both (WholeLaw X O) (Both (MeetLaw X O) (LocalLaw X O))) ;
 
+# Defining opens: open_whole, open_meet, open_local
+# The type of all topological spaces. A space T consists of the type pt(T) of its points and the system opens(T) of its open sets, with the laws
+# IsTopology.
+# Example: the real numbers with their usual open sets.
 Type TopSpace
   Formation
     TopSpace : type ;
@@ -50,6 +82,9 @@ Type TopSpace
     (T : TopSpace) |- (mkTopSpace (pt T) (opens T) (topology T)) =COMP= T : TopSpace ;
 End ;
 
+# Open(T, U) says that the set U of points of the space T is open.
+# Example: on the real numbers, the set of the x with 0 < x < 1.
+# Counterexample: on the real numbers, the set of the x with 0 <= x < 1, as no interval around 0 is a subset of it.
 abbrevFm Open (T : TopSpace) (U : (Sets (pt T))) := ((opens T) U) ;
 
 # V witnesses that x lies inside W
@@ -69,7 +104,8 @@ Schema open_local (T : TopSpace) (W : (Sets (pt T))) (h(x : (pt T)) (k : (W x)) 
 
 # ---- the usual laws ----
 
-# the union of a system of sets
+# union(X, F) is the union of the system F of sets: the x that lie in some set of F.
+# Example: the union of the intervals from -n to n, for all natural numbers n, is the set of all real numbers.
 abbrevTerm union (X : (LargeType 0)) (F : (Sets (Sets X))) : (Sets X) :=
   (fn (x : X) => (Exists (U : (Sets X)) * (Both (F U) (U x)))) ;
 
@@ -110,12 +146,28 @@ Schema topology_from_unions (X : (LargeType 0)) (O : (Sets (Sets X)))
 
 # ---- continuous maps ----
 
+# SpaceMap(T, S) is the type of all functions from the points of the space T to those of the space S, continuous or not.
+# Example: x -> x^2 on the real numbers; also the function that is 0 for x < 0 and 1 for x >= 0.
 abbrevTerm SpaceMap (T : TopSpace) (S : TopSpace) : (LargeType 0) := (Pi (x : (pt T)) -> (pt S)) ;
+
+# The preimage of the set V under the map f from T to S: the points x of T with f(x) in V.
+# Example: f(x) = x^2 on the real numbers and V the x with 1 < x < 4: the x with 1 < x < 2 or -2 < x < -1.
 abbrevTerm preimage (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (V : (Sets (pt S))) : (Sets (pt T)) :=
   (fn (x : (pt T)) => (V (f x))) ;
+
+# The map f from the space T to the space S is continuous: the preimage of each open set of S is open in T.
+# Example: f(x) = x^2 on the real numbers.
+# Counterexample: the function that is 0 for x < 0 and 1 for x >= 0: the preimage of the y with 1/2 < y < 2 is the set of the x with x >= 0, which is
+# not open.
 abbrevFm Continuous (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) :=
   (Forall (V : (Sets (pt S))) -> (Forall (o : (Open S V)) -> (Open T (preimage T S f V)))) ;
+
+# The map from the space T to itself that sends each point x to x.
+# Example: on the real numbers, 3 goes to 3.
 abbrevTerm identity (T : TopSpace) : (SpaceMap T T) := (fn (x : (pt T)) => x) ;
+
+# compose(T, S, R, g, f) is the map x -> g(f(x)) from T to R, for f from T to S and g from S to R.
+# Example: f(x) = x + 1 and g(y) = y^2 on the real numbers give x -> (x + 1)^2.
 abbrevTerm compose (T : TopSpace) (S : TopSpace) (R : TopSpace) (g : (SpaceMap S R)) (f : (SpaceMap T S)) : (SpaceMap T R) :=
   (fn (x : (pt T)) => (g (f x))) ;
 
@@ -129,12 +181,21 @@ Schema continuous_compose (T : TopSpace) (S : TopSpace) (R : TopSpace) (g : (Spa
 
 # ---- homeomorphisms ----
 
-# g is a left inverse of f
+# g(f(x)) = x for all points x of T: the map g from S to T undoes the map f from T to S.
+# Example: f(x) = 2 x and g(y) = y / 2 on the real numbers.
+# Counterexample: f(x) = x^2 and g(y) the square root of |y|: for x = -1 one gets 1.
 abbrevFm Undoes (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (g : (SpaceMap S T)) :=
   (Forall (x : (pt T)) -> (Id (pt T) (g (f x)) x)) ;
-# f and g are continuous and inverse to each other
+
+# f from T to S and g from S to T are continuous, and each undoes the other.
+# Example: f(x) = x^3 and g(y) the cube root of y on the real numbers.
+# Counterexample: f(x) = x from the discrete space on the real numbers to the real line, with g(y) = y: f is continuous, g is not.
 abbrevFm Homeomorphism (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (g : (SpaceMap S T)) :=
   (Both (Both (Continuous T S f) (Continuous S T g)) (Both (Undoes T S f g) (Undoes S T g f))) ;
+
+# There is a homeomorphism between the spaces T and S: as spaces they are the same up to names.
+# Example: the real line and its open interval from -1 to 1, by x -> x / (1 + |x|).
+# Counterexample: the real line and the closed interval from 0 to 1.
 abbrevFm Homeomorphic (T : TopSpace) (S : TopSpace) :=
   (Exists (f : (SpaceMap T S)) * (Exists (g : (SpaceMap S T)) * (Homeomorphism T S f g))) ;
 
@@ -175,13 +236,27 @@ Schema homeomorphic_trans (T : TopSpace) (S : TopSpace) (R : TopSpace) (h : (Hom
 
 # ---- Hausdorff spaces, discrete spaces ----
 
+# The sets U and V have no common element.
+# Example: the x with x < 0 and the x with x > 0.
+# Counterexample: the x with x <= 0 and the x with x >= 0, as both contain 0.
 abbrevFm Disjoint (X : (LargeType 0)) (U : (Sets X)) (V : (Sets X)) :=
   (Forall (x : X) -> (Forall (h : (U x)) -> (Forall (k : (V x)) -> False))) ;
-# U and V are open and disjoint, x is in U and y in V
+
+# The open sets U and V of the space T separate the points x and y: x is in U, y is in V, and the sets are disjoint.
+# Example: on the real numbers x = 0, y = 1, U the numbers below 1/2 and V those above 1/2.
+# Counterexample: x = 0, y = 1, U the numbers below 1 and V those above 0, as both contain 1/2.
 abbrevFm Separates (T : TopSpace) (x : (pt T)) (y : (pt T)) (U : (Sets (pt T))) (V : (Sets (pt T))) :=
   (Both (Both (Open T U) (Open T V)) (Both (Both (U x) (V y)) (Disjoint (pt T) U V))) ;
+
+# The points x and y of the space T have disjoint open sets around them.
+# Example: any two different real numbers.
+# Counterexample: a point x is not separated from itself.
 abbrevFm Separated (T : TopSpace) (x : (pt T)) (y : (pt T)) :=
   (Exists (U : (Sets (pt T))) * (Exists (V : (Sets (pt T))) * (Separates T x y U V))) ;
+
+# Any two different points of the space T have disjoint open sets around them.
+# Example: the real line, and R^n.
+# Counterexample: a space with two points in which only the empty set and the whole space are open.
 abbrevFm Hausdorff (T : TopSpace) :=
   (Forall (x : (pt T)) -> (Forall (y : (pt T)) -> (Forall (n : (Not (Id (pt T) x y))) -> (Separated T x y)))) ;
 
@@ -214,8 +289,13 @@ Schema hausdorff_injective (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (c
     (separated_preimage T S f cf x y
       (((h (f x)) (f y)) (fn (e : (Id (pt S) (f x) (f y))) => (n (inj x y e)))))))) ;
 
-# every set of points is open
+# Every set of points of the space T is open.
+# Example: the integers as a subspace of the real line, as each point n is the trace of the interval from n - 1 to n + 1.
+# Counterexample: the real line, as the set {0} is not open.
 abbrevFm Discrete (T : TopSpace) := (Forall (U : (Sets (pt T))) -> (Open T U)) ;
+
+# singleton(X, a) is the set {a} with the one element a.
+# Example: X the real numbers and a = 0: the set {0}.
 abbrevTerm singleton (X : (LargeType 0)) (a : X) : (Sets X) := (fn (x : X) => (Id X a x)) ;
 
 Schema discrete_from_singletons (T : TopSpace) (h(a : (pt T)) : (Open T (singleton (pt T) a))) : (Discrete T) :=

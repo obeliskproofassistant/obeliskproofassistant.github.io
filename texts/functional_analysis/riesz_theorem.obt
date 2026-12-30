@@ -14,135 +14,302 @@
 use "projection_theorem.obt";
 use "riesz.obt";
 
-abbrevFm IsFunctional (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) := (LinearFunctional (vectors E) (Cx E) (scale_of E) (RingMul (cf_ring (field_of E))) f) ;
-abbrevTerm KernelOf (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) : (Subset (vectors E)) := (Kernel (vectors E) (Cx E) f) ;
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# f is linear: a map from the vectors of E to its scalars that keeps sums and multiples.
+# Example: f(x1, x2) = x1 + 2 x2 on R^2.
+# Counterexample: f x = |x|^2.
+abbrevFm IsFunctional (f : Map (vectors E) C) :=
+  LinearFunctional (vectors E) C (scale_of E) (RingMul (cf_ring (field_of E))) f ;
+
+# The vectors x with f x = 0.
+# Example: for f(x1, x2) = x1 + 2 x2 on R^2 the line of the multiples of (2, -1).
+abbrevTerm KernelOf (f : Map (vectors E) C) : Subset (vectors E) := Kernel (vectors E) C f ;
+
 # |f x|^2 <= c |x|^2, and c is not negative
-abbrevFm BoundedBy (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (c : (el (Rx E))) :=
-  (Both (le E (gzero (Rx E)) c) (Forall (x : (Vector E)) -> (le E (csq E (f x)) (rtimes E c (nsq E x))))) ;
+# f is a map from the vectors of E to its scalars; c is the square of a bound in the usual sense.
+# Example: f(x1, x2) = 3 x1 on R^2 with c = 9.
+# Counterexample: the same f with c = 3; on the finite sequences in l^2, f x = x_0 + x_1 + ..., for every c.
+abbrevFm BoundedBy (f : Map (vectors E) C) (c : Real) :=
+  Both (0_R <=_R c) (Forall (x : Vec) -> sqabs (f x) <=_R c *_R sqnorm x) ;
+
 # f x = <y, x> for all x
-abbrevFm RepresentedBy (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (y : (Vector E)) := (Represents (vectors E) (Cx E) (form_of E) y f) ;
+# y is a vector of E, f a map to its scalars.
+# Example: f(x1, x2) = x1 + 2 x2 on R^2 and y = (1, 2).
+# Counterexample: the same f with y = (2, 1).
+abbrevFm RepresentedBy (f : Map (vectors E) C) (y : Vec) := Represents (vectors E) C (form_of E) y f ;
 
 # ---- the kernel ----
 
 # f y = 0 gives f (x - y) = f x
-Schema functional_shift (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (x : (Vector E)) (y : (Vector E)) (k : ((KernelOf E f) y))
-    : (Id (el (Cx E)) (f (vsub E x y)) (f x)) :=
-  (eq_trans (el (Cx E)) (f (vsub E x y)) (gadd (Cx E) (f x) (gneg (Cx E) (f y))) (f x) (group_hom_sub (vectors E) (Cx E) (r. (f r)) (r. s. (((fst l) r) s)) x y) (eq_trans (el (Cx E)) (gadd (Cx E) (f x) (gneg (Cx E) (f y))) (gadd (Cx E) (f x) (gneg (Cx E) (gzero (Cx E)))) (f x) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (f x) (gneg (Cx E) h'))) (f y) (gzero (Cx E)) k) (ring_sub_zero (cf_ring (field_of E)) (f x)))) ;
+Schema functional_shift (f : Map (vectors E) C) (l : IsFunctional E f) (x y : Vec) (k : (KernelOf E f) y)
+    : f (vsub E x y) =_C f x :=
+  calc f (vsub E x y)
+    =_C f x -_C f y  by group_hom_sub (vectors E) C (r. f r) (r. s. ((fst l) r) s) x y
+    =_C f x -_C 0_C  by k
+    =_C f x          by ring_sub_zero (cf_ring (field_of E)) (f x) ;
 
-Schema kernel_subspace (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f))
-    : (SubspaceOf E (KernelOf E f)) :=
-  (pair (z. (And (d : (ClosedSub (vectors E) (KernelOf E f))) * (Forall (c : (el (Cx E))) -> (Forall (x : (Vector E)) -> (Forall (p : ((KernelOf E f) x)) -> ((KernelOf E f) (smul E c x))))))) (group_hom_zero (vectors E) (Cx E) (r. (f r)) (r. s. (((fst l) r) s)))
-    (pair (d. (Forall (c : (el (Cx E))) -> (Forall (x : (Vector E)) -> (Forall (p : ((KernelOf E f) x)) -> ((KernelOf E f) (smul E c x))))))
-      (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (p : ((KernelOf E f) x)) => (fn (k : ((KernelOf E f) y)) => (eq_trans (el (Cx E)) (f (vsub E x y)) (f x) (gzero (Cx E)) (functional_shift E f l x y k) p)))))
-      (fn (c : (el (Cx E))) => (fn (x : (Vector E)) => (fn (p : ((KernelOf E f) x)) => (eq_trans (el (Cx E)) (f (smul E c x)) (ctimes E c (f x)) (gzero (Cx E)) (((snd l) c) x) (eq_trans (el (Cx E)) (ctimes E c (f x)) (ctimes E c (gzero (Cx E))) (gzero (Cx E)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E c h')) (f x) (gzero (Cx E)) p) (ring_mul_zero (cf_ring (field_of E)) c)))))))) ;
+Schema kernel_subspace (f : Map (vectors E) C) (l : IsFunctional E f) : SubspaceOf E (KernelOf E f) :=
+  (pair
+    (z. (And (d : ClosedSub (vectors E) (KernelOf E f)) *
+        (Forall (c : Complex) (x : Vec) (p : (KernelOf E f) x) -> (KernelOf E f) (c x))))
+    (group_hom_zero (vectors E) C (r. f r) (r. s. ((fst l) r) s))
+    (pair
+      (d. (Forall (c : Complex) (x : Vec) (p : (KernelOf E f) x) -> (KernelOf E f) (c x)))
+      (fn (x y : Vec) (p : (KernelOf E f) x) (k : (KernelOf E f) y) =>
+        (calc f (vsub E x y)
+          =_C f x  by functional_shift E f l x y k at f (vsub E x y)
+          =_C 0_C  by p))
+      (fn (c : Complex) (x : Vec) (p : (KernelOf E f) x) =>
+        (calc f (c x)
+          =_C c *_C f x  by ((snd l) c) x
+          =_C c *_C 0_C  by p
+          =_C 0_C        by ring_mul_zero (cf_ring (field_of E)) c)))) ;
 
 # 1 (f x) = f x, for the real number 1; so |f x|^2 = 0 gives f x = 0
-Schema functional_one (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (x : (Vector E))
-    : (Id (el (Cx E)) (ctimes E (creal E (rone (ring (RealField E)))) (f x)) (f x)) :=
-  (eq_trans (el (Cx E)) (ctimes E (creal E (rone (ring (RealField E)))) (f x)) (f (smul E (creal E (rone (ring (RealField E)))) x)) (f x) (eq_sym (el (Cx E)) (f (smul E (creal E (rone (ring (RealField E)))) x)) (ctimes E (creal E (rone (ring (RealField E)))) (f x)) (((snd l) (creal E (rone (ring (RealField E))))) x)) (eq_map (Vector E) (el (Cx E)) (h'. (f h')) (smul E (creal E (rone (ring (RealField E)))) x) x (scale_one E x))) ;
+Schema functional_one (f : Map (vectors E) C) (l : IsFunctional E f) (x : Vec) : complex 1_R *_C f x =_C f x :=
+  calc complex 1_R *_C f x
+    =_C f (complex 1_R \Scaling x)  by sym ((snd l) (complex 1_R)) x
+    =_C f x                  by scale_one E x in Vec ;
 
-Schema functional_zero (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (x : (Vector E)) (q : (Id (el (Rx E)) (csq E (f x)) (gzero (Rx E))))
-    : ((KernelOf E f) x) :=
-  (or_elim (Id (el (Rx E)) (nsq E x) (gzero (Rx E))) (Not (Id (el (Rx E)) (nsq E x) (gzero (Rx E)))) ((KernelOf E f) x)
-    (e. (eq_trans (el (Cx E)) (f x) (f (gzero (vectors E))) (gzero (Cx E)) (eq_map (Vector E) (el (Cx E)) (h'. (f h')) x (gzero (vectors E)) (square_definite E x e)) (group_hom_zero (vectors E) (Cx E) (r. (f r)) (r. s. (((fst l) r) s)))))
-    (d. (scalar_zero E (f x) x q (functional_one E f l x) d)) (feq_or_ne (RealField E) (nsq E x) (gzero (Rx E)))) ;
+Schema functional_zero (f : Map (vectors E) C) (l : IsFunctional E f) (x : Vec) (q : sqabs (f x) =_R 0_R)
+    : (KernelOf E f) x :=
+  (or_elim (sqnorm x =_R 0_R) (sqnorm x ≠_R 0_R) ((KernelOf E f) x)
+    (e. (calc f x
+        =_C f 0  by square_definite E x e in Vec
+        =_C 0_C  by group_hom_zero (vectors E) C (r. f r) (r. s. ((fst l) r) s)))
+    (d. scalar_zero E (f x) x q (functional_one E f l x) d)
+    (feq_or_ne Reals (sqnorm x) 0_R)) ;
 
 # f x = f (x - y) is small if y is near x and f y = 0
-Schema bounded_kernel_near (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (c : (el (Rx E))) (b : (BoundedBy E f c)) (x : (Vector E)) (y : (Vector E)) (k : ((KernelOf E f) y)) (d : (el (Rx E))) (e : (el (Rx E))) (n : (le E (dsq E y x) d)) (m : (le E (rtimes E d c) e))
-    : (le E (csq E (f x)) e) :=
-  (fle_trans (RealField E) (csq E (f x)) (rtimes E c (dsq E x y)) e
-    (fle_eq (RealField E) (csq E (f (vsub E x y))) (csq E (f x)) (rtimes E c (dsq E x y)) (rtimes E c (dsq E x y)) (eq_map (el (Cx E)) (el (Rx E)) (h'. (csq E h')) (f (vsub E x y)) (f x) (functional_shift E f l x y k)) (refl (rtimes E c (dsq E x y))) ((snd b) (vsub E x y)))
-    (fle_trans (RealField E) (rtimes E c (dsq E x y)) (rtimes E c d) e (fmul_le (RealField E) (dsq E x y) d c (fst b) (dsq_near_flip E y x d n)) (fle_eq (RealField E) (rtimes E d c) (rtimes E c d) e e (rmul_comm (ring (RealField E)) d c) (refl e) m))) ;
+Schema bounded_kernel_near (f : Map (vectors E) C) (l : IsFunctional E f) (c : Real) (b : BoundedBy E f c)
+    (x y : Vec) (k : (KernelOf E f) y) (d e : Real) (n : dsq E y x <=_R d) (m : d *_R c <=_R e)
+    : sqabs (f x) <=_R e :=
+  (fle_trans Reals (sqabs (f x)) (c *_R dsq E x y) e
+    (fle_eq Reals (sqabs (f (vsub E x y))) (sqabs (f x)) (c *_R dsq E x y) (c *_R dsq E x y)
+      (eq_map Complex Real (h'. sqabs h') (f (vsub E x y)) (f x) (functional_shift E f l x y k))
+      (refl (c *_R dsq E x y))
+      ((snd b) (vsub E x y)))
+    (fle_trans Reals (c *_R dsq E x y) (c *_R d) e
+      (fmul_le Reals (dsq E x y) d c (fst b) (dsq_near_flip E y x d n))
+      (fle_eq Reals (d *_R c) (c *_R d) e e (rmul_comm (ring Reals) d c) (refl e) m))) ;
 
 # The kernel of a bounded functional is closed.
-Schema bounded_kernel_closed (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (c : (el (Rx E))) (b : (BoundedBy E f c))
-    : (ClosedSet E (KernelOf E f)) :=
-  (fn (x : (Vector E)) => (fn (a : ((Closure E (KernelOf E f)) x)) => (functional_zero E f l x (fzero_of_small (RealField E) (csq E (f x)) (modulus_nonneg E (f x)) (e. p.
-    (exists_elim (d. s. (exists_elim (y. k. (bounded_kernel_near E f l c b x y (fst k) d e (snd k) (snd (snd s)))) ((a d) (fst s)))) (small_factor (RealField E) c e (fst b) p))))))) ;
+Schema bounded_kernel_closed (f : Map (vectors E) C) (l : IsFunctional E f) (c : Real) (b : BoundedBy E f c)
+    : ClosedSet E (KernelOf E f) :=
+  (fn (x : Vec) (a : (Closure E (KernelOf E f)) x) =>
+    (functional_zero E f l x
+      (fzero_of_small Reals (sqabs (f x)) (modulus_nonneg E (f x))
+        (e. p. (exists_elim
+            (d. s. (exists_elim
+                (y. k. bounded_kernel_near E f l c b x y (fst k) d e (snd k) (snd (snd s)))
+                ((a d) (fst s))))
+            (small_factor Reals c e (fst b) p)))))) ;
 
 # ---- the vector y ----
 # z is orthogonal to the kernel of f, and f z is not 0
-abbrevFm NormalOf (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (z : (Vector E)) :=
-  (Both (KernelNormal (vectors E) (Cx E) (form_of E) f z) (Not (Id (el (Cx E)) (f z) (gzero (Cx E))))) ;
+# f is a map from the vectors of E to its scalars.
+# Example: f(x1, x2) = x1 + 2 x2 on R^2 and z = (1, 2).
+# Counterexample: z = 0, as f 0 = 0; f = 0 has no such z.
+abbrevFm NormalOf (f : Map (vectors E) C) (z : Vec) :=
+  Both (KernelNormal (vectors E) C (form_of E) f z) (f z ≠_C 0_C) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # a vector on which f is not 0, minus its part in the kernel
-Schema normal_exists (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (cl : (ClosedSet E (KernelOf E f))) (x : (Vector E)) (n : (Not (Id (el (Cx E)) (f x) (gzero (Cx E)))))
-    : (Exists (z : (Vector E)) * (NormalOf E f z)) :=
-  (exists_elim (u. a. (exists_intro (z. (NormalOf E f z)) (vsub E x u) (both (KernelNormal (vectors E) (Cx E) (form_of E) f (vsub E x u)) (Not (Id (el (Cx E)) (f (vsub E x u)) (gzero (Cx E)))) (snd a) (fn (e : (Id (el (Cx E)) (f (vsub E x u)) (gzero (Cx E)))) => (n (eq_trans (el (Cx E)) (f x) (f (vsub E x u)) (gzero (Cx E)) (eq_sym (el (Cx E)) (f (vsub E x u)) (f x) (functional_shift E f l x u (fst a))) e)))))) 
+Schema normal_exists (h : HilbertSpace E) (f : Map (vectors E) C) (l : IsFunctional E f)
+    (cl : ClosedSet E (KernelOf E f)) (x : Vec) (n : f x ≠_C 0_C) : (Exists (z : Vec) * NormalOf E f z) :=
+  (exists_elim
+    (u. a. (exists_intro (z. NormalOf E f z) (vsub E x u)
+        (both
+          (KernelNormal (vectors E) C (form_of E) f (vsub E x u))
+          (f (vsub E x u) ≠_C 0_C)
+          (snd a)
+          (fn (e : f (vsub E x u) =_C 0_C) =>
+            (n
+              (calc f x
+                =_C f (vsub E x u)  by sym functional_shift E f l x u (fst a) at f x
+                =_C 0_C             by e))))))
     (part_exists em E h (KernelOf E f) cl (kernel_subspace E f l) x)) ;
 
-# <b, z> z for b = f(z) z / |z|^4
-abbrevTerm inverseSquare (E : InnerProductSpace) (z : (Vector E)) : (el (Cx E)) := (creal E (finv (RealField E) (nsq E z))) ;
-abbrevTerm normalMultiple (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (z : (Vector E)) : (Vector E) :=
-  (smul E (inverseSquare E z) (smul E (inverseSquare E z) (smul E (f z) z))) ;
-abbrevTerm normalVector (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (z : (Vector E)) : (Vector E) :=
-  (smul E (ip E (normalMultiple E f z) z) z) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# 1/|z|^2 as a scalar of E, for a vector z that is not 0.
+# Example: 1/5 for z = (1, 2) in R^2.
+abbrevTerm inverseSquare (z : Vec) : Complex := complex (finv Reals (sqnorm z)) ;
+
+# f(z) z / |z|^4, the vector b that makes <b, z> = conj(f z)/|z|^2.
+# Example: for f(x1, x2) = x1 + 2 x2 and z = (1, 2) it is 5 z/25 = z/5.
+abbrevTerm normalMultiple (f : Map (vectors E) C) (z : Vec) : Vec :=
+  inverseSquare E z \Scaling (inverseSquare E z \Scaling (f z \Scaling z)) ;
+
+# <b, z> z for this b: the vector that represents f, if z is as in NormalOf.
+# Example: for the same f and z, <z/5, z> z = z = (1, 2).
+abbrevTerm normalVector (f : Map (vectors E) C) (z : Vec) : Vec := inner (normalMultiple E f z) z \Scaling z ;
 
 # (1/|z|^2) <z, z> = 1
-Schema inverse_square (E : InnerProductSpace) (z : (Vector E)) (d : (Not (Id (el (Rx E)) (nsq E z) (gzero (Rx E)))))
-    : (Id (el (Cx E)) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z z)) (creal E (rone (ring (RealField E))))) :=
-  (eq_trans (el (Cx E)) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z z)) (ctimes E (creal E (finv (RealField E) (nsq E z))) (creal E (nsq E z))) (creal E (rone (ring (RealField E)))) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E (creal E (finv (RealField E) (nsq E z))) h')) (ip E z z) (creal E (nsq E z)) (eq_sym (el (Cx E)) (creal E (nsq E z)) (ip E z z) (square_real E z))) (eq_trans (el (Cx E)) (ctimes E (creal E (finv (RealField E) (nsq E z))) (creal E (nsq E z))) (creal E (rtimes E (finv (RealField E) (nsq E z)) (nsq E z))) (creal E (rone (ring (RealField E)))) (eq_sym (el (Cx E)) (creal E (rtimes E (finv (RealField E) (nsq E z)) (nsq E z))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (creal E (nsq E z))) (creal_mul E (finv (RealField E) (nsq E z)) (nsq E z))) (eq_map (el (Rx E)) (el (Cx E)) (h'. (creal E h')) (rtimes E (finv (RealField E) (nsq E z)) (nsq E z)) (rone (ring (RealField E))) (finv_left (RealField E) (nsq E z) d)))) ;
+Schema inverse_square (z : Vec) (d : sqnorm z ≠_R 0_R)
+    : complex (finv Reals (sqnorm z)) *_C inner z z =_C complex 1_R :=
+  calc complex (finv Reals (sqnorm z)) *_C inner z z
+    =_C complex (finv Reals (sqnorm z)) *_C complex (sqnorm z)  by sym square_real E z
+    =_C complex (finv Reals (sqnorm z) *_R sqnorm z)
+        by sym creal_mul E (finv Reals (sqnorm z)) (sqnorm z)
+    =_C complex 1_R                                             by finv_left Reals (sqnorm z) d in Real ;
 
 # (1/|z|^2) (f x <z, z>) = f x
-Schema functional_inverse_square (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (z : (Vector E)) (d : (Not (Id (el (Rx E)) (nsq E z) (gzero (Rx E))))) (x : (Vector E))
-    : (Id (el (Cx E)) (ctimes E (inverseSquare E z) (ctimes E (f x) (ip E z z))) (f x)) :=
-  (eq_trans (el (Cx E)) (ctimes E (inverseSquare E z) (ctimes E (f x) (ip E z z))) (ctimes E (f x) (ctimes E (inverseSquare E z) (ip E z z))) (f x)
-      (ring_mul_left_comm (cf_ring (field_of E)) (inverseSquare E z) (f x) (ip E z z))
-      (eq_trans (el (Cx E)) (ctimes E (f x) (ctimes E (inverseSquare E z) (ip E z z))) (ctimes E (f x) (creal E (rone (ring (RealField E))))) (f x)
-      (eq_map (el (Cx E)) (el (Cx E)) (u. (ctimes E (f x) u)) (ctimes E (inverseSquare E z) (ip E z z)) (creal E (rone (ring (RealField E)))) (inverse_square E z d))
-      (eq_trans (el (Cx E)) (ctimes E (f x) (creal E (rone (ring (RealField E))))) (ctimes E (creal E (rone (ring (RealField E)))) (f x)) (f x)
-      (rmul_comm (cf_ring (field_of E)) (f x) (creal E (rone (ring (RealField E)))))
-      (functional_one E f l x)))) ;
+Schema functional_inverse_square (f : Map (vectors E) C) (l : IsFunctional E f) (z : Vec) (d : sqnorm z ≠_R 0_R)
+    (x : Vec) : inverseSquare E z *_C (f x *_C inner z z) =_C f x :=
+  calc inverseSquare E z *_C (f x *_C inner z z)
+    =_C f x *_C (inverseSquare E z *_C inner z z)
+        by ring_mul_left_comm (cf_ring (field_of E)) (inverseSquare E z) (f x) (inner z z)
+    =_C f x *_C complex 1_R                        by inverse_square E z d
+    =_C complex 1_R *_C f x                        by rmul_comm (cf_ring (field_of E)) (f x) (complex 1_R)
+    =_C f x                                        by functional_one E f l x ;
 
 # then f x = <y, x> for y = <b, z> z
-Schema normal_represents (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (z : (Vector E)) (p : (KernelNormal (vectors E) (Cx E) (form_of E) f z)) (d : (Not (Id (el (Rx E)) (nsq E z) (gzero (Rx E)))))
-    : (RepresentedBy E f (normalVector E f z)) :=
-  (fn (x : (Vector E)) => (eq_sym (el (Cx E)) (ip E (normalVector E f z) x) (f x) (eq_trans (el (Cx E)) (ip E (normalVector E f z) x) (ctimes E (cbar E (ip E (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z))) z)) (ip E z x)) (f x) (ip_scale_left E (ip E (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z))) z) z x) (eq_trans (el (Cx E)) (ctimes E (cbar E (ip E (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z))) z)) (ip E z x)) (ctimes E (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (ip E z x)) (f x) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E h' (ip E z x))) (cbar E (ip E (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z))) z)) (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (eq_sym (el (Cx E)) (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (cbar E (ip E (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z))) z)) (ip_hermitian E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))))) (eq_trans (el (Cx E)) (ctimes E (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (ip E z x)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (ip E z x)) (f x) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E h' (ip E z x))) (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (ip_scale_right E (creal E (finv (RealField E) (nsq E z))) z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (eq_trans (el (Cx E)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z)))) (ip E z x)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z (smul E (f z) z)))) (ip E z x)) (f x) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) h') (ip E z x))) (ip E z (smul E (creal E (finv (RealField E) (nsq E z))) (smul E (f z) z))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z (smul E (f z) z))) (ip_scale_right E (creal E (finv (RealField E) (nsq E z))) z (smul E (f z) z))) (eq_trans (el (Cx E)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ip E z (smul E (f z) z)))) (ip E z x)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (f z) (ip E z z)))) (ip E z x)) (f x) (eq_map (el (Cx E)) (el (Cx E)) (h'. (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (creal E (finv (RealField E) (nsq E z))) h')) (ip E z x))) (ip E z (smul E (f z) z)) (ctimes E (f z) (ip E z z)) (ip_scale_right E (f z) z z)) (eq_trans (el (Cx E)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (f z) (ip E z z)))) (ip E z x)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (f z)) (ip E z x)) (f x)
-      (eq_map (el (Cx E)) (el (Cx E)) (u. (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) u) (ip E z x))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (f z) (ip E z z))) (f z) (functional_inverse_square E f l z d z))
-      (eq_trans (el (Cx E)) (ctimes E (ctimes E (creal E (finv (RealField E) (nsq E z))) (f z)) (ip E z x)) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (f z) (ip E z x))) (f x)
-      (rmul_assoc (cf_ring (field_of E)) (creal E (finv (RealField E) (nsq E z))) (f z) (ip E z x))
-      (eq_trans (el (Cx E)) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (f z) (ip E z x))) (ctimes E (creal E (finv (RealField E) (nsq E z))) (ctimes E (f x) (ip E z z))) (f x)
-      (eq_map (el (Cx E)) (el (Cx E)) (u. (ctimes E (creal E (finv (RealField E) (nsq E z))) u)) (ctimes E (f z) (ip E z x)) (ctimes E (f x) (ip E z z)) (eq_sym (el (Cx E)) (ctimes E (f x) (ip E z z)) (ctimes E (f z) (ip E z x)) (riesz_ratio (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (fn (a : (el (Cx E))) => (fn (b : (el (Cx E))) => (rmul_comm (cf_ring (field_of E)) a b))) f l z p x)))
-      (functional_inverse_square E f l z d x))))))))))) ;
+Schema normal_represents (f : Map (vectors E) C) (l : IsFunctional E f) (z : Vec)
+    (p : KernelNormal (vectors E) C (form_of E) f z) (d : sqnorm z ≠_R 0_R)
+    : RepresentedBy E f (normalVector E f z) :=
+  (fn (x : Vec) =>
+    (eq_sym Complex (inner (normalVector E f z) x) (f x)
+      (calc inner (normalVector E f z) x
+        =_C conj (inner (complex (finv Reals (sqnorm z)) \Scaling (complex (finv Reals (sqnorm z)) \Scaling (f z \Scaling z))) z) *_C inner z x
+            by (ip_scale_left E
+              (inner (complex (finv Reals (sqnorm z)) \Scaling (complex (finv Reals (sqnorm z)) \Scaling (f z \Scaling z))) z)
+              z
+              x)
+        =_C inner z (complex (finv Reals (sqnorm z)) \Scaling (complex (finv Reals (sqnorm z)) \Scaling (f z \Scaling z))) *_C inner z x
+            by sym (ip_hermitian E z
+              (complex (finv Reals (sqnorm z)) \Scaling (complex (finv Reals (sqnorm z)) \Scaling (f z \Scaling z))))
+        =_C complex (finv Reals (sqnorm z)) *_C inner z (complex (finv Reals (sqnorm z)) \Scaling (f z \Scaling z)) *_C inner z x
+            by (ip_scale_right E (complex (finv Reals (sqnorm z))) z
+              (complex (finv Reals (sqnorm z)) \Scaling (f z \Scaling z)))
+        =_C complex (finv Reals (sqnorm z)) *_C (complex (finv Reals (sqnorm z)) *_C inner z (f z \Scaling z)) *_C inner z x
+            by ip_scale_right E (complex (finv Reals (sqnorm z))) z (f z \Scaling z)
+        =_C complex (finv Reals (sqnorm z)) *_C (complex (finv Reals (sqnorm z)) *_C (f z *_C inner z z)) *_C inner z x  by ip_scale_right E (f z) z z
+        =_C complex (finv Reals (sqnorm z)) *_C f z *_C inner z x         by functional_inverse_square E f l z d z
+        =_C complex (finv Reals (sqnorm z)) *_C (f z *_C inner z x)
+            by rmul_assoc (cf_ring (field_of E)) (complex (finv Reals (sqnorm z))) (f z) (inner z x)
+        =_C complex (finv Reals (sqnorm z)) *_C (f x *_C inner z z)
+            by sym (riesz_ratio (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
+              (form_of E)
+              (fst (space_laws E))
+              (fn (a b : Complex) => rmul_comm (cf_ring (field_of E)) a b)
+              f
+              l
+              z
+              p
+              x)
+        =_C f x                                                           by functional_inverse_square E f l z d x))) ;
 
-Schema normal_not_zero (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (z : (Vector E)) (n : (Not (Id (el (Cx E)) (f z) (gzero (Cx E)))))
-    : (Not (Id (el (Rx E)) (nsq E z) (gzero (Rx E)))) :=
-  (fn (e : (Id (el (Rx E)) (nsq E z) (gzero (Rx E)))) => (n (eq_trans (el (Cx E)) (f z) (f (gzero (vectors E))) (gzero (Cx E)) (eq_map (Vector E) (el (Cx E)) (h'. (f h')) z (gzero (vectors E)) (square_definite E z e)) (group_hom_zero (vectors E) (Cx E) (r. (f r)) (r. s. (((fst l) r) s)))))) ;
+Schema normal_not_zero (f : Map (vectors E) C) (l : IsFunctional E f) (z : Vec) (n : f z ≠_C 0_C)
+    : sqnorm z ≠_R 0_R :=
+  (fn (e : sqnorm z =_R 0_R) =>
+    (n
+      (calc f z
+        =_C f 0  by square_definite E z e in Vec
+        =_C 0_C  by group_hom_zero (vectors E) C (r. f r) (r. s. ((fst l) r) s)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # ---- Theorem 7.3.1 ----
 
 # if f is 0 everywhere, then f x = <0, x>
-Schema zero_represents (em : ExcludedMiddle) (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (n : (Not (Exists (x : (Vector E)) * (Not (Id (el (Cx E)) (f x) (gzero (Cx E)))))))
-    : (RepresentedBy E f (gzero (vectors E))) :=
-  (fn (x : (Vector E)) => (eq_trans (el (Cx E)) (f x) (gzero (Cx E)) (ip E (gzero (vectors E)) x)
-    (by_contradiction em (Id (el (Cx E)) (f x) (gzero (Cx E))) (d. (n (exists_intro (x. (Not (Id (el (Cx E)) (f x) (gzero (Cx E))))) x d))))
-    (eq_sym (el (Cx E)) (ip E (gzero (vectors E)) x) (gzero (Cx E)) (group_hom_zero (vectors E) (Cx E) (r. (ip E r x)) (r. s. (ip_add_left E r s x)) )))) ;
+Schema zero_represents (f : Map (vectors E) C) (n : Not (Exists (x : Vec) * f x ≠_C 0_C)) : RepresentedBy E f 0 :=
+  (fn (x : Vec) =>
+    (calc f x
+      =_C 0_C        by by_contradiction em (f x =_C 0_C) (d. n (exists_intro (x. f x ≠_C 0_C) x d))
+      =_C inner 0 x  by sym group_hom_zero (vectors E) C (r. inner r x) (r. s. ip_add_left E r s x))) ;
 
-Schema representing_vector (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (cl : (ClosedSet E (KernelOf E f)))
-    : (Exists (y : (Vector E)) * (RepresentedBy E f y)) :=
-  (or_elim (Exists (x : (Vector E)) * (Not (Id (el (Cx E)) (f x) (gzero (Cx E))))) (Not (Exists (x : (Vector E)) * (Not (Id (el (Cx E)) (f x) (gzero (Cx E)))))) (Exists (y : (Vector E)) * (RepresentedBy E f y))
-    (a. (exists_elim (x. n. (exists_elim (z. k. (exists_intro (y. (RepresentedBy E f y)) (normalVector E f z) (normal_represents E f l z (fst k) (normal_not_zero E f l z (snd k))))) (normal_exists em E h f l cl x n))) a))
-    (n. (exists_intro (y. (RepresentedBy E f y)) (gzero (vectors E)) (zero_represents em E f n))) (em (Exists (x : (Vector E)) * (Not (Id (el (Cx E)) (f x) (gzero (Cx E))))))) ;
+Schema representing_vector (h : HilbertSpace E) (f : Map (vectors E) C) (l : IsFunctional E f)
+    (cl : ClosedSet E (KernelOf E f)) : (Exists (y : Vec) * RepresentedBy E f y) :=
+  (or_elim (Exists (x : Vec) * f x ≠_C 0_C) (Not (Exists (x : Vec) * f x ≠_C 0_C))
+    (Exists (y : Vec) * RepresentedBy E f y)
+    (a. (exists_elim
+        (x. n. (exists_elim
+            (z. k. (exists_intro (y. RepresentedBy E f y) (normalVector E f z)
+                (normal_represents E f l z (fst k) (normal_not_zero E f l z (snd k)))))
+            (normal_exists em E h f l cl x n)))
+        a))
+    (n. exists_intro (y. RepresentedBy E f y) 0 (zero_represents em E f n))
+    (em (Exists (x : Vec) * f x ≠_C 0_C))) ;
 
 # a linear functional with a closed kernel is x -> <y, x> for exactly one y
-Schema riesz_closed_kernel (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (cl : (ClosedSet E (KernelOf E f)))
-    : (Exists (y : (Vector E)) * (OnlyOne E (z. (RepresentedBy E f z)) y)) :=
-  (exists_elim (y. a. (exists_intro (y. (OnlyOne E (z. (RepresentedBy E f z)) y)) y (both (RepresentedBy E f y) (Forall (z : (Vector E)) -> (Forall (h : (RepresentedBy E f z)) -> (Id (Vector E) z y))) a (fn (z : (Vector E)) => (fn (b : (RepresentedBy E f z)) => (riesz_unique (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) f z b y a)))))) (representing_vector em E h f l cl)) ;
+Schema riesz_closed_kernel (h : HilbertSpace E) (f : Map (vectors E) C) (l : IsFunctional E f)
+    (cl : ClosedSet E (KernelOf E f)) : (Exists (y : Vec) * OnlyOne E (z. RepresentedBy E f z) y) :=
+  (exists_elim
+    (y. a. (exists_intro
+        (y. OnlyOne E (z. RepresentedBy E f z) y)
+        y
+        (both (RepresentedBy E f y)
+          (Forall (z : Vec) (h : RepresentedBy E f z) -> z = y)
+          a
+          (fn (z : Vec) (b : RepresentedBy E f z) =>
+            (riesz_unique (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
+              (form_of E)
+              (fst (space_laws E))
+              f
+              z
+              b
+              y
+              a)))))
+    (representing_vector em E h f l cl)) ;
 
 # Theorem 7.3.1: the same for a bounded linear functional
-Schema riesz_theorem (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (f : (Map (vectors E) (Cx E))) (l : (IsFunctional E f)) (c : (el (Rx E))) (b : (BoundedBy E f c))
-    : (Exists (y : (Vector E)) * (OnlyOne E (z. (RepresentedBy E f z)) y)) :=
-  (riesz_closed_kernel em E h f l (bounded_kernel_closed E f l c b)) ;
+Schema riesz_theorem (h : HilbertSpace E) (f : Map (vectors E) C) (l : IsFunctional E f) (c : Real)
+    (b : BoundedBy E f c) : (Exists (y : Vec) * OnlyOne E (z. RepresentedBy E f z) y) :=
+  riesz_closed_kernel em E h f l (bounded_kernel_closed E f l c b) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # |f|^2 = |y|^2: f is bounded by |y|^2, and by no smaller number.
-Schema represented_bound (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (y : (Vector E)) (a : (RepresentedBy E f y))
-    : (BoundedBy E f (nsq E y)) :=
-  (both (le E (gzero (Rx E)) (nsq E y)) (Forall (x : (Vector E)) -> (le E (csq E (f x)) (rtimes E (nsq E y) (nsq E x)))) (square_nonneg E y) (fn (x : (Vector E)) => (fle_eq (RealField E) (csq E (ip E y x)) (csq E (f x)) (rtimes E (nsq E y) (nsq E x)) (rtimes E (nsq E y) (nsq E x)) (eq_map (el (Cx E)) (el (Rx E)) (h'. (csq E h')) (ip E y x) (f x) (eq_sym (el (Cx E)) (f x) (ip E y x) (a x))) (refl (rtimes E (nsq E y) (nsq E x))) (cauchy_schwarz E y x)))) ;
+Schema represented_bound (f : Map (vectors E) C) (y : Vec) (a : RepresentedBy E f y) : BoundedBy E f (sqnorm y) :=
+  (both (0_R <=_R sqnorm y)
+    (Forall (x : Vec) -> sqabs (f x) <=_R sqnorm y *_R sqnorm x)
+    (square_nonneg E y)
+    (fn (x : Vec) =>
+      (fle_eq Reals (sqabs (inner y x)) (sqabs (f x)) (sqnorm y *_R sqnorm x) (sqnorm y *_R sqnorm x)
+        (eq_map Complex Real (h'. sqabs h') (inner y x) (f x) (eq_sym Complex (f x) (inner y x) (a x)))
+        (refl (sqnorm y *_R sqnorm x))
+        (cauchy_schwarz E y x)))) ;
 
-Schema represented_norm (E : InnerProductSpace) (f : (Map (vectors E) (Cx E))) (y : (Vector E)) (a : (RepresentedBy E f y)) (c : (el (Rx E))) (b : (BoundedBy E f c))
-    : (le E (nsq E y) c) :=
-  (or_elim (Id (el (Rx E)) (nsq E y) (gzero (Rx E))) (Not (Id (el (Rx E)) (nsq E y) (gzero (Rx E)))) (le E (nsq E y) c)
-    (e. (fle_eq (RealField E) (gzero (Rx E)) (nsq E y) c c (eq_sym (el (Rx E)) (nsq E y) (gzero (Rx E)) e) (refl c) (fst b)))
-    (d. (fle_of_sub (RealField E) (nsq E y) c (fnonneg_of_mul_pos (RealField E) (gadd (Rx E) c (gneg (Rx E) (nsq E y))) (nsq E y) (fpos_of_nonneg (RealField E) (nsq E y) (square_nonneg E y) d)
-      (fle_eq (RealField E) (gzero (Rx E)) (gzero (Rx E)) (gadd (Rx E) (rtimes E c (nsq E y)) (gneg (Rx E) (rtimes E (nsq E y) (nsq E y)))) (rtimes E (gadd (Rx E) c (gneg (Rx E) (nsq E y))) (nsq E y)) (refl (gzero (Rx E))) (eq_sym (el (Rx E)) (rtimes E (gadd (Rx E) c (gneg (Rx E) (nsq E y))) (nsq E y)) (gadd (Rx E) (rtimes E c (nsq E y)) (gneg (Rx E) (rtimes E (nsq E y) (nsq E y)))) (ring_sub_mul (ring (RealField E)) c (nsq E y) (nsq E y))) (fsub_nonneg (RealField E) (rtimes E (nsq E y) (nsq E y)) (rtimes E c (nsq E y)) (fle_eq (RealField E) (csq E (f y)) (rtimes E (nsq E y) (nsq E y)) (rtimes E c (nsq E y)) (rtimes E c (nsq E y)) (eq_trans (el (Rx E)) (csq E (f y)) (csq E (creal E (nsq E y))) (rtimes E (nsq E y) (nsq E y)) (eq_map (el (Cx E)) (el (Rx E)) (h'. (csq E h')) (f y) (creal E (nsq E y)) (eq_trans (el (Cx E)) (f y) (ip E y y) (creal E (nsq E y)) (a y) (eq_sym (el (Cx E)) (creal E (nsq E y)) (ip E y y) (square_real E y)))) (modulus_of_real E (nsq E y))) (refl (rtimes E c (nsq E y))) ((snd b) y)))))))
-    (feq_or_ne (RealField E) (nsq E y) (gzero (Rx E)))) ;
+Schema represented_norm (f : Map (vectors E) C) (y : Vec) (a : RepresentedBy E f y) (c : Real) (b : BoundedBy E f c)
+    : sqnorm y <=_R c :=
+  (or_elim (sqnorm y =_R 0_R) (sqnorm y ≠_R 0_R) (sqnorm y <=_R c)
+    (e. fle_eq Reals 0_R (sqnorm y) c c (eq_sym Real (sqnorm y) 0_R e) (refl c) (fst b))
+    (d. (fle_of_sub Reals (sqnorm y) c
+        (fnonneg_of_mul_pos Reals (c -_R sqnorm y) (sqnorm y)
+          (fpos_of_nonneg Reals (sqnorm y) (square_nonneg E y) d)
+          (fle_eq Reals 0_R 0_R
+            (c *_R sqnorm y -_R sqnorm y *_R sqnorm y)
+            ((c -_R sqnorm y) *_R sqnorm y)
+            (refl 0_R)
+            (eq_sym Real ((c -_R sqnorm y) *_R sqnorm y)
+              (c *_R sqnorm y -_R sqnorm y *_R sqnorm y)
+              (ring_sub_mul (ring Reals) c (sqnorm y) (sqnorm y)))
+            (fsub_nonneg Reals (sqnorm y *_R sqnorm y) (c *_R sqnorm y)
+              (fle_eq Reals (sqabs (f y)) (sqnorm y *_R sqnorm y) (c *_R sqnorm y) (c *_R sqnorm y)
+                (calc sqabs (f y)
+                  =_R sqabs (complex (sqnorm y))
+                      by (calc f y
+                        =_C inner y y           by a y
+                        =_C complex (sqnorm y)  by sym square_real E y) in Complex
+                  =_R sqnorm y *_R sqnorm y       by modulus_of_real E (sqnorm y))
+                (refl (c *_R sqnorm y))
+                ((snd b) y)))))))
+    (feq_or_ne Reals (sqnorm y) 0_R)) ;
+
+End ;

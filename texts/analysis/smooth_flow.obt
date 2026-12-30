@@ -15,146 +15,693 @@ use "flow_smooth.obt";
 use "long_solution.obt";
 use "local_class.obt";
 
-abbrevFm StepOn (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (x : (el (vecs E))) (y : (el (vecs E))) (d : (rel (ring K))) (r : (rel (ring K))) (g : (Fun K E E)) := (Both (Both (flt K (rzero (ring K)) r) (IsC K E E (normBall K E x r) k g)) (Both (Id (el (vecs E)) (g x) y) (Forall (p : (el (vecs E))) -> (Forall (n : ((normBall K E x r) p)) -> (Runs K E W F (rzero (ring K)) d p (g p)))))) ;
-abbrevFm ClassStep (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (x : (el (vecs E))) (y : (el (vecs E))) (d : (rel (ring K))) := (Exists (r : (rel (ring K))) * (Exists (g : (Fun K E E)) * (StepOn K E W F k x y d r g))) ;
-Schema class_step (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (x : (el (vecs E))) (y : (el (vecs E))) (d : (rel (ring K))) (r : (rel (ring K))) (g : (Fun K E E)) (r0 : (flt K (rzero (ring K)) r)) (c : (IsC K E E (normBall K E x r) k g)) (e : (Id (el (vecs E)) (g x) y)) (h : (Forall (p : (el (vecs E))) -> (Forall (n : ((normBall K E x r) p)) -> (Runs K E W F (rzero (ring K)) d p (g p))))) : (ClassStep K E W F k x y d) :=
-  (exists_intro (r. (Exists (g : (Fun K E E)) * (StepOn K E W F k x y d r g))) r (exists_intro (g. (StepOn K E W F k x y d r g)) g
-    (both (Both (flt K (rzero (ring K)) r) (IsC K E E (normBall K E x r) k g)) (Both (Id (el (vecs E)) (g x) y) (Forall (p : (el (vecs E))) -> (Forall (n : ((normBall K E x r) p)) -> (Runs K E W F (rzero (ring K)) d p (g p))))) (both (flt K (rzero (ring K)) r) (IsC K E E (normBall K E x r) k g) r0 c)
-      (both (Id (el (vecs E)) (g x) y) (Forall (p : (el (vecs E))) -> (Forall (n : ((normBall K E x r) p)) -> (Runs K E W F (rzero (ring K)) d p (g p)))) e h)))) ;
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# g is of class C^k on the ball of radius r > 0 around x, g(x) = y, and from each p in this ball a run of the length d leads to g(p).
+# Example: F(p) = p, W = R, x = 1, y = e, d = 1, r = 1 and g(p) = e p.
+# Counterexample: the same with g(p) = p + e - 1.
+abbrevFm StepOn (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (x y : Vec E) (d r : Scalar) (g : Fun K E E) :=
+  (Both
+    (Both (0 < r) (IsC K E E (normBall K E x r) k g))
+    (Both (g x =_E y) (Forall (p : Vec E) (n : (normBall K E x r) p) -> Runs K E W F 0 d p (g p)))) ;
+
+# A run of the length d leads from x to y, and near x the end point is a C^k map g of the start point.
+# Example: F(p) = p, W = R, x = 1, y = e and d = 1, with g(p) = e p.
+# Counterexample: the same with y = 2.
+abbrevFm ClassStep (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (x y : Vec E) (d : Scalar) :=
+  (Exists (r : Scalar) (g : Fun K E E) * StepOn K E W F k x y d r g) ;
+Schema class_step (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (x y : Vec E) (d r : Scalar) (g : Fun K E E)
+    (r0 : 0 < r) (c : IsC K E E (normBall K E x r) k g) (e : g x =_E y)
+    (h : (Forall (p : Vec E) (n : (normBall K E x r) p) -> Runs K E W F 0 d p (g p))) : ClassStep K E W F k x y d :=
+  (exists_intro
+    (r. (Exists (g : Fun K E E) * StepOn K E W F k x y d r g))
+    r
+    (exists_intro (g. StepOn K E W F k x y d r g) g
+      (both
+        (Both (0 < r) (IsC K E E (normBall K E x r) k g))
+        (Both (g x =_E y) (Forall (p : Vec E) (n : (normBall K E x r) p) -> Runs K E W F 0 d p (g p)))
+        (both (0 < r) (IsC K E E (normBall K E x r) k g) r0 c)
+        (both (g x =_E y) (Forall (p : Vec E) (n : (normBall K E x r) p) -> Runs K E W F 0 d p (g p)) e h)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- joining ----
 
-Schema sum_minus_first (K : OrderedField) (d : (rel (ring K))) (e : (rel (ring K))) : (Id (rel (ring K)) e (rsub (ring K) (radd (ring K) d e) d)) := (eq_sym (rel (ring K)) (rsub (ring K) (radd (ring K) d e) d) e
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) d e) (rneg (ring K) d)) (radd (ring K) d (radd (ring K) e (rneg (ring K) d))) e (gassoc (additive (ring K)) d e (rneg (ring K) d))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) e (rneg (ring K) d))) (radd (ring K) d (radd (ring K) (rneg (ring K) d) e)) e (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (radd (ring K) e (rneg (ring K) d)) (radd (ring K) (rneg (ring K) d) e) (gcomm (additive (ring K)) e (rneg (ring K) d)))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rneg (ring K) d) e)) (radd (ring K) (radd (ring K) d (rneg (ring K) d)) e) e (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) d (rneg (ring K) d)) e) (radd (ring K) d (radd (ring K) (rneg (ring K) d) e)) (gassoc (additive (ring K)) d (rneg (ring K) d) e))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) d (rneg (ring K) d)) e) (radd (ring K) (rzero (ring K)) e) e (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole e)) (radd (ring K) d (rneg (ring K) d)) (rzero (ring K)) (group_neg_right (additive (ring K)) d)) (gzero_left (additive (ring K)) e)))))) ;
-Schema runs_in_turn (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (p : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs E))) (h : (Runs K E W F (rzero (ring K)) d p q)) (k : (Runs K E W F (rzero (ring K)) e q r)) : (Runs K E W F (rzero (ring K)) (radd (ring K) d e) p r) :=
-  (runs_join K E W F (rzero (ring K)) d (radd (ring K) d e) d0 (fle_add_nonneg K d e e0) p q r h (runs_later K E W F d (radd (ring K) d e) q r (transport (rel (ring K)) (z. (Runs K E W F (rzero (ring K)) z q r)) e (rsub (ring K) (radd (ring K) d e) d) (sum_minus_first K d e) k))) ;
-Schema steps_composed (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (x : (el (vecs E))) (y : (el (vecs E))) (z : (el (vecs E))) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (r : (rel (ring K))) (g : (Fun K E E)) (h : (StepOn K E W F k x y d r g)) (r' : (rel (ring K))) (g' : (Fun K E E)) (h' : (StepOn K E W F k y z e r' g')) (m : (rel (ring K))) (m0 : (flt K (rzero (ring K)) m)) (l : (fle K m r))
-    (i : (Forall (p : (el (vecs E))) -> (Forall (n : ((normBall K E x m) p)) -> ((normBall K E y r') (g p))))) : (ClassStep K E W F k x z (radd (ring K) d e)) :=
-  (class_step K E W F k x z (radd (ring K) d e) m (mapAfter K E E E g' g) m0
-    (class_compose K E E E (normBall K E x m) (normBall K E y r') (((((snd (snd hE)) E) E) (normBall K E x m)) (norm_ball_open K E x m)) k g' g i (snd (fst h')) (((class_restrict K E E (normBall K E x m) (normBall K E x r) (ball_in_larger K E x m r l) k) g) (snd (fst h))))
-    (eq_trans (el (vecs E)) (g' (g x)) (g' y) z (eq_map (el (vecs E)) (el (vecs E)) (z. (g' z)) (g x) y (fst (snd h))) (fst (snd h')))
-    (fn (p : (el (vecs E))) => (fn (n : ((normBall K E x m) p)) => (runs_in_turn K E W F d d0 e e0 p (g p) (g' (g p)) (((snd (snd h)) p) (((ball_in_larger K E x m r l) p) n)) (((snd (snd h')) (g p)) ((i p) n)))))) ;
-Schema step_join (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (x : (el (vecs E))) (y : (el (vecs E))) (z : (el (vecs E))) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (h : (ClassStep K E W F k x y d)) (h' : (ClassStep K E W F k y z e)) : (ClassStep K E W F k x z (radd (ring K) d e)) :=
-  (exists_elim (r. i1. (exists_elim (g. i. (exists_elim (r'. j1. (exists_elim (g'. j. (exists_elim (s. c. (exists_elim (m. n. (steps_composed K E hE W F k x y z d d0 e e0 r g i r' g' j m (fst n) (fst (snd n))
-      (fn (p : (el (vecs E))) => (fn (n' : ((normBall K E x m) p)) => (transport (el (vecs E)) (z. (flt K (norm E (nsub K E (g p) z)) r')) (g x) y (fst (snd i)) (((snd c) p) (((ball_in_larger K E x m s (snd (snd n))) p) n')))))))
-    (smaller_above K r s (rzero (ring K)) (fst (fst i)) (fst c))))
-    (((((class_continuous K E E (normBall K E x r) k g (snd (fst i))) x) (norm_ball_center K E x r (fst (fst i)))) r') (fst (fst j))))) j1)) h')) i1)) h) ;
+Schema sum_minus_first (d e : Scalar) : e = d + e - d :=
+  (eq_sym Scalar (d + e - d) e
+    (calc d + e + (-d)
+      = d + (e + (-d))  by gassoc Group d e (-d)
+      = d + (-d + e)    by gcomm Group e (-d)
+      = d + (-d) + e    by sym gassoc Group d (-d) e
+      = 0 + e           by group_neg_right Group d
+      = e               by gzero_left Group e)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema runs_in_turn (W : Sets (Vec E)) (F : Fun K E E) (d : Scalar) (d0 : 0 <= d) (e : Scalar) (e0 : 0 <= e)
+    (p q r : Vec E) (h : Runs K E W F 0 d p q) (k : Runs K E W F 0 e q r) : Runs K E W F 0 (d + e) p r :=
+  (runs_join K E W F 0 d (d + e) d0 (fle_add_nonneg K d e e0) p q r h
+    (runs_later K E W F d (d + e) q r
+      (transport Scalar (z. Runs K E W F 0 z q r) e (d + e - d) (sum_minus_first K d e) k))) ;
+Schema steps_composed (hE : FiniteLike K E) (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (x y z : Vec E)
+    (d : Scalar) (d0 : 0 <= d) (e : Scalar) (e0 : 0 <= e) (r : Scalar) (g : Fun K E E)
+    (h : StepOn K E W F k x y d r g) (r' : Scalar) (g' : Fun K E E) (h' : StepOn K E W F k y z e r' g') (m : Scalar)
+    (m0 : 0 < m) (l : m <= r) (i : (Forall (p : Vec E) (n : (normBall K E x m) p) -> (normBall K E y r') (g p)))
+    : ClassStep K E W F k x z (d + e) :=
+  (class_step K E W F k x z (d + e) m (mapAfter K E E E g' g) m0
+    (class_compose K E E E (normBall K E x m) (normBall K E y r')
+      (((((snd (snd hE)) E) E) (normBall K E x m)) (norm_ball_open K E x m))
+      k
+      g'
+      g
+      i
+      (snd (fst h'))
+      (((class_restrict K E E (normBall K E x m) (normBall K E x r) (ball_in_larger K E x m r l) k) g)
+        (snd (fst h))))
+    (calc g' (g x)
+      =_E g' y  by fst (snd h)
+      =_E z     by fst (snd h'))
+    (fn (p : Vec E) (n : (normBall K E x m) p) =>
+      (runs_in_turn K E W F d d0 e e0 p (g p) (g' (g p))
+        (((snd (snd h)) p) (((ball_in_larger K E x m r l) p) n))
+        (((snd (snd h')) (g p)) ((i p) n))))) ;
+Schema step_join (hE : FiniteLike K E) (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (x y z : Vec E) (d : Scalar)
+    (d0 : 0 <= d) (e : Scalar) (e0 : 0 <= e) (h : ClassStep K E W F k x y d) (h' : ClassStep K E W F k y z e)
+    : ClassStep K E W F k x z (d + e) :=
+  (exists_elim
+    (r. i1. (exists_elim
+        (g. i. (exists_elim
+            (r'. j1. (exists_elim
+                (g'. j. (exists_elim
+                    (s. c. (exists_elim
+                        (m. n. (steps_composed K E hE W F k x y z d d0 e e0 r g i r' g' j m (fst n) (fst (snd n))
+                            (fn (p : Vec E) (n' : (normBall K E x m) p) =>
+                              (transport (Vec E) (z. |g p -_E z|_E < r') (g x) y (fst (snd i))
+                                (((snd c) p) (((ball_in_larger K E x m s (snd (snd n))) p) n'))))))
+                        (smaller_above K r s 0 (fst (fst i)) (fst c))))
+                    (((((class_continuous K E E (normBall K E x r) k g (snd (fst i))) x)
+                        (norm_ball_center K E x r (fst (fst i))))
+                       r')
+                      (fst (fst j)))))
+                j1))
+            h'))
+        i1))
+    h) ;
 
 # ---- runs of a short length ----
 
-Schema closed_in_larger (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (l : (fle K r s)) : (Within (el (vecs E)) (closedBall K E a r) (closedBall K E a s)) := (fn (x : (el (vecs E))) => (fn (h : ((closedBall K E a r) x)) => (fle_trans K (norm E (nsub K E x a)) r s h l))) ;
-Schema tame_smaller (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F a r M L)) (r' : (rel (ring K))) (p : (flt K (rzero (ring K)) r')) (l : (fle K r' r)) : (TameBall K E W F a r' M L) :=
-  (both (Both (flt K (rzero (ring K)) r') (Within (el (vecs E)) (closedBall K E a r') W)) (Both (Both (fle K (rzero (ring K)) M) (fle K (rzero (ring K)) L)) (TameOn K E F (closedBall K E a r') M L)) (both (flt K (rzero (ring K)) r') (Within (el (vecs E)) (closedBall K E a r') W) p (fn (x : (el (vecs E))) => (fn (i : ((closedBall K E a r') x)) => (((snd (fst h)) x) (((closed_in_larger K E a r' r l) x) i)))))
-    (both (Both (fle K (rzero (ring K)) M) (fle K (rzero (ring K)) L)) (TameOn K E F (closedBall K E a r') M L) (fst (snd h)) (both (Forall (x : (el (vecs E))) -> (Forall (i : ((closedBall K E a r') x)) -> (fle K (norm E (F x)) M))) (LipschitzOn K E E F (closedBall K E a r') L)
-      (fn (x : (el (vecs E))) => (fn (i : ((closedBall K E a r') x)) => (((fst (snd (snd h))) x) (((closed_in_larger K E a r' r l) x) i))))
-      (fn (x : (el (vecs E))) => (fn (i : ((closedBall K E a r') x)) => (fn (y : (el (vecs E))) => (fn (j : ((closedBall K E a r') y)) => ((((snd (snd (snd h))) x) (((closed_in_larger K E a r' r l) x) i)) y (((closed_in_larger K E a r' r l) y) j))))))))) ;
-Schema short_run (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F a r M L)) (d : (rel (ring K))) (t : (ShortTime K r M L d)) (p : (el (vecs E))) (n : ((normBall K E a (rmul (ring K) (fhalf K) r)) p)) : (Exists (q : (el (vecs E))) * (Runs K E (closedBall K E a r) F (rzero (ring K)) d p q)) :=
-  (exists_elim (Z. g. (exists_intro (q. (Runs K E (closedBall K E a r) F (rzero (ring K)) d p q)) (Z d) (runs_by K E (closedBall K E a r) F (rzero (ring K)) d p (Z d) Z (rmul (ring K) L M) (rmul (ring K) L M) (is_run K E (closedBall K E a r) F (rzero (ring K)) d p (Z d) Z (rmul (ring K) L M) (rmul (ring K) L M)
-      (is_transport K E (fixedMaps K E F) (rzero (ring K)) d p (Z d) Z (rmul (ring K) L M) (rmul (ring K) L M) (solution_start K E F Z p d M (rmul (ring K) L M) g) (refl (Z d)) (fmul_nonneg K L M (snd (fst (snd h))) (fst (fst (snd h)))) (fmul_nonneg K L M (snd (fst (snd h))) (fst (fst (snd h)))) (solution_has_velocity K E F Z p d M (rmul (ring K) L M) g) (solution_field_speed K E F a r M (fst (fst (snd h))) L (snd (fst (snd h))) (snd (snd h)) Z p d (room_near K E a r M d (snd (snd t)) p n) g))
-      (good_in_ball K E F a r M (fst (fst (snd h))) Z p d (rmul (ring K) L M) (rzero (ring K)) (room_near K E a r M d (snd (snd t)) p n) g)))))
-    (solution_exists em K E complete B uc F a r M L (fst (fst (snd h))) (snd (fst (snd h))) (snd (snd h)) p d (fst t) (room_near K E a r M d (snd (snd t)) p n) (fst (snd t)))) ;
-Schema runs_within (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (W' : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) W W')) (a : (rel (ring K))) (b : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (h : (Runs K E W F a b p q)) : (Runs K E W' F a b p q) :=
-  (exists_elim (V. i. (exists_elim (C. j. (exists_elim (N. k. (runs_by K E W' F a b p q V C N (is_run K E W' F a b p q V C N (fst k) (fn (u : (rel (ring K))) => (fn (l : (fle K a u)) => (fn (l' : (fle K u b)) => ((s (V u)) (((snd k) u) l l')))))))) j)) i)) h) ;
-Schema runs_flow_value (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (d : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (h : (Runs K E W F (rzero (ring K)) d p q)) : (FlowValue K E F W d p q) :=
-  (exists_elim (V. i. (exists_elim (C. j. (exists_elim (N. k. (flow_value K E F W d p q V C (both (Both (Id (el (vecs E)) (V (rzero (ring K))) p) (Id (el (vecs E)) (V d) q)) (Both (StaysIn K E W V d) (Both (fle K (rzero (ring K)) C) (HasVelocity K E V (alongPath K E F V) (rzero (ring K)) d C))) (fst (fst k))
-    (both (StaysIn K E W V d) (Both (fle K (rzero (ring K)) C) (HasVelocity K E V (alongPath K E F V) (rzero (ring K)) d C)) (snd k) (both (fle K (rzero (ring K)) C) (HasVelocity K E V (alongPath K E F V) (rzero (ring K)) d C) (fst (fst (snd (fst k)))) (run_velocity K E W F (rzero (ring K)) d p q V C N k)))))) j)) i)) h) ;
-abbrevFm EndMap (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (P : (Sets (el (vecs E)))) (d : (rel (ring K))) (g : (Fun K E E)) := (Forall (p : (el (vecs E))) -> (Forall (n : (P p)) -> (Runs K E W F (rzero (ring K)) d p (g p)))) ;
-Schema end_map_exists (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (uc : (UniqueChoice (el (vecs E)) (el (vecs E)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (S : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) S W)) (P : (Sets (el (vecs E)))) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (h : (Forall (p : (el (vecs E))) -> (Forall (n : (P p)) -> (Exists (q : (el (vecs E))) * (Runs K E S F (rzero (ring K)) d p q))))) : (Exists (g : (Fun K E E)) * (EndMap K E S F P d g)) :=
-  (choice_on_set em (el (vecs E)) (el (vecs E)) uc (p. (P p)) (p. q. (Runs K E S F (rzero (ring K)) d p q)) (gzero (vecs E)) (p. n. (exists_elim (q. i. (one_related (el (vecs E)) (el (vecs E)) (p. q. (Runs K E S F (rzero (ring K)) d p q)) p q i (z. k. (runs_unique em K E complete W F tame (rzero (ring K)) d d0 p z q (runs_within K E S F W s (rzero (ring K)) d p z k) (runs_within K E S F W s (rzero (ring K)) d p q i))))) ((h p) n)))) ;
-Schema radii_end_map (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (AllUniqueChoice K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (k : Nat) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) (r' : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F a r' M L)) (l : (fle K r' r)) (c : (rel (ring K))) (c1 : (fle K c s)) (c2 : (fle K c (rmul (ring K) (fhalf K) r'))) (d : (rel (ring K))) (st : (ShortTime K r' M L d)) (l' : (fle K d t)) : (Exists (g : (Fun K E E)) * (Both (IsC K E E (normBall K E a c) k g) (EndMap K E W F (normBall K E a c) d g))) :=
-  (exists_elim (g. i. (exists_intro (g. (Both (IsC K E E (normBall K E a c) k g) (EndMap K E W F (normBall K E a c) d g))) g (both (IsC K E E (normBall K E a c) k g) (EndMap K E W F (normBall K E a c) d g)
-      (((((radii_maps K E k W F a r s t j d (fst st) l') (normBall K E a c)) (norm_ball_open K E a c)) (ball_in_larger K E a c s c1)) g (fn (p : (el (vecs E))) => (fn (n : ((normBall K E a c) p)) => (flow_value_within K E F (closedBall K E a r') (closedBall K E a r) (closed_in_larger K E a r' r l) d p (g p) (runs_flow_value K E (closedBall K E a r') F d p (g p) ((i p) n))))))
-      (fn (p : (el (vecs E))) => (fn (n : ((normBall K E a c) p)) => (runs_within K E (closedBall K E a r') F W (snd (fst h)) (rzero (ring K)) d p (g p) ((i p) n)))))))
-    (end_map_exists em K E complete ((uc E) E) W F tame (closedBall K E a r') (snd (fst h)) (normBall K E a c) d (fst st) (fn (p : (el (vecs E))) => (fn (n : ((normBall K E a c) p)) => (short_run em K E complete B ((uc (fieldNormed K)) E) W F a r' M L h d st p (((ball_in_larger K E a c (rmul (ring K) (fhalf K) r') c2) p) n)))))) ;
-Schema step_from_map (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (k : Nat) (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (g : (Fun K E E)) (c : (IsC K E E P k g)) (h : (EndMap K E W F P d g)) (x : (el (vecs E))) (n : (P x)) (y : (el (vecs E))) (r : (Runs K E W F (rzero (ring K)) d x y)) : (ClassStep K E W F k x y d) :=
-  (exists_elim (s. i. (class_step K E W F k x y d s g (fst i) (((class_restrict K E E (normBall K E x s) P (snd i) k) g) c) (runs_unique em K E complete W F tame (rzero (ring K)) d d0 x (g x) y ((h x) n) r) (fn (p : (el (vecs E))) => (fn (m : ((normBall K E x s) p)) => ((h p) (((snd i) p) m)))))) ((o x) n)) ;
-abbrevFm StepsNear (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (a : (el (vecs E))) (c : (rel (ring K))) (t : (rel (ring K))) := (Both (Both (flt K (rzero (ring K)) c) (flt K (rzero (ring K)) t)) (Forall (x : (el (vecs E))) -> (Forall (n : ((normBall K E a c) x)) -> (Forall (d : (rel (ring K))) -> (Forall (d0 : (fle K (rzero (ring K)) d)) -> (Forall (l : (fle K d t)) -> (Forall (y : (el (vecs E))) -> (Forall (r : (Runs K E W F (rzero (ring K)) d x y)) -> (ClassStep K E W F k x y d))))))))) ;
-abbrevFm HasStepsNear (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (a : (el (vecs E))) := (Exists (c : (rel (ring K))) * (Exists (t : (rel (ring K))) * (StepsNear K E W F k a c t))) ;
-Schema steps_near (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (a : (el (vecs E))) (c : (rel (ring K))) (t : (rel (ring K))) (c0 : (flt K (rzero (ring K)) c)) (t0 : (flt K (rzero (ring K)) t)) (h : (Forall (x : (el (vecs E))) -> (Forall (n : ((normBall K E a c) x)) -> (Forall (d : (rel (ring K))) -> (Forall (d0 : (fle K (rzero (ring K)) d)) -> (Forall (l : (fle K d t)) -> (Forall (y : (el (vecs E))) -> (Forall (r : (Runs K E W F (rzero (ring K)) d x y)) -> (ClassStep K E W F k x y d))))))))) : (HasStepsNear K E W F k a) :=
-  (exists_intro (c. (Exists (t : (rel (ring K))) * (StepsNear K E W F k a c t))) c (exists_intro (t. (StepsNear K E W F k a c t)) t (both (Both (flt K (rzero (ring K)) c) (flt K (rzero (ring K)) t)) (Forall (x : (el (vecs E))) -> (Forall (n : ((normBall K E a c) x)) -> (Forall (d : (rel (ring K))) -> (Forall (d0 : (fle K (rzero (ring K)) d)) -> (Forall (l : (fle K d t)) -> (Forall (y : (el (vecs E))) -> (Forall (r : (Runs K E W F (rzero (ring K)) d x y)) -> (ClassStep K E W F k x y d)))))))) (both (flt K (rzero (ring K)) c) (flt K (rzero (ring K)) t) c0 t0) h))) ;
-Schema radii_steps (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (AllUniqueChoice K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (k : Nat) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) (r' : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F a r' M L)) (l : (fle K r' r)) : (HasStepsNear K E W F k a) :=
-  (exists_elim (t2. st. (exists_elim (c. m. (exists_elim (u. n. (steps_near K E W F k a c u (fst m) (fst n) (fn (x : (el (vecs E))) => (fn (i : ((normBall K E a c) x)) => (fn (d : (rel (ring K))) => (fn (d0 : (fle K (rzero (ring K)) d)) => (fn (l' : (fle K d u)) => (fn (y : (el (vecs E))) => (fn (q : (Runs K E W F (rzero (ring K)) d x y)) =>
-      (exists_elim (g. e. (step_from_map em K E complete W F tame k (normBall K E a c) (norm_ball_open K E a c) d d0 g (fst e) (snd e) x i y q))
-        (radii_end_map em K E complete B uc W F tame k a r s t j r' M L h l c (fst (snd m)) (snd (snd m)) d ((((snd st) d) d0) (fle_trans K d u t2 l' (fst (snd n)))) (fle_trans K d u t l' (snd (snd n))))))))))))))
-    (smaller_above K t2 t (rzero (ring K)) (fst st) (radii_time K E k W F a r s t j))))
-    (smaller_above K s (rmul (ring K) (fhalf K) r') (rzero (ring K)) (radii_start K E k W F a r s t j) (fhalf_of_pos K r' (fst (fst h))))))
+Schema closed_in_larger (a : Vec E) (r s : Scalar) (l : r <= s)
+    : Within (Vec E) (closedBall K E a r) (closedBall K E a s) :=
+  (fn (x : Vec E) (h : (closedBall K E a r) x) => fle_trans K (|x -_E a|_E) r s h l) ;
+Schema tame_smaller (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r M L : Scalar) (h : TameBall K E W F a r M L)
+    (r' : Scalar) (p : 0 < r') (l : r' <= r) : TameBall K E W F a r' M L :=
+  (both
+    (Both (0 < r') (Within (Vec E) (closedBall K E a r') W))
+    (Both (Both (0 <= M) (0 <= L)) (TameOn K E F (closedBall K E a r') M L))
+    (both (0 < r')
+      (Within (Vec E) (closedBall K E a r') W)
+      p
+      (fn (x : Vec E) (i : (closedBall K E a r') x) =>
+        ((snd (fst h)) x) (((closed_in_larger K E a r' r l) x) i)))
+    (both (Both (0 <= M) (0 <= L))
+      (TameOn K E F (closedBall K E a r') M L)
+      (fst (snd h))
+      (both
+        (Forall (x : Vec E) (i : (closedBall K E a r') x) -> |F x|_E <= M)
+        (LipschitzOn K E E F (closedBall K E a r') L)
+        (fn (x : Vec E) (i : (closedBall K E a r') x) =>
+          ((fst (snd (snd h))) x) (((closed_in_larger K E a r' r l) x) i))
+        (fn (x : Vec E) (i : (closedBall K E a r') x) (y : Vec E) (j : (closedBall K E a r') y) =>
+          ((((snd (snd (snd h))) x) (((closed_in_larger K E a r' r l) x) i)) y
+            (((closed_in_larger K E a r' r l) y) j)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema short_run (complete : SupremumLaw K) (B : IsBanach K E) (uc : UniqueChoice Scalar (Vec E)) (W : Sets (Vec E))
+    (F : Fun K E E) (a : Vec E) (r M L : Scalar) (h : TameBall K E W F a r M L) (d : Scalar)
+    (t : ShortTime K r M L d) (p : Vec E) (n : (normBall K E a (half * r)) p)
+    : (Exists (q : Vec E) * Runs K E (closedBall K E a r) F 0 d p q) :=
+  (exists_elim
+    (Z. g. (exists_intro
+        (q. Runs K E (closedBall K E a r) F 0 d p q)
+        (Z d)
+        (runs_by K E (closedBall K E a r) F 0 d p (Z d) Z (L * M) (L * M)
+          (is_run K E (closedBall K E a r) F 0 d p (Z d) Z (L * M) (L * M)
+            (is_transport K E (fixedMaps K E F) 0 d p (Z d) Z (L * M) (L * M)
+              (solution_start K E F Z p d M (L * M) g)
+              (refl (Z d))
+              (fmul_nonneg K L M (snd (fst (snd h))) (fst (fst (snd h))))
+              (fmul_nonneg K L M (snd (fst (snd h))) (fst (fst (snd h))))
+              (solution_has_velocity K E F Z p d M (L * M) g)
+              (solution_field_speed K E F a r M (fst (fst (snd h))) L (snd (fst (snd h))) (snd (snd h)) Z p
+                d
+                (room_near K E a r M d (snd (snd t)) p n)
+                g))
+            (good_in_ball K E F a r M (fst (fst (snd h))) Z p d (L * M) 0
+              (room_near K E a r M d (snd (snd t)) p n)
+              g)))))
+    (solution_exists em K E complete B uc F a r M L (fst (fst (snd h))) (snd (fst (snd h))) (snd (snd h)) p
+      d
+      (fst t)
+      (room_near K E a r M d (snd (snd t)) p n)
+      (fst (snd t)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema runs_within (W : Sets (Vec E)) (F : Fun K E E) (W' : Sets (Vec E)) (s : Within (Vec E) W W') (a b : Scalar)
+    (p q : Vec E) (h : Runs K E W F a b p q) : Runs K E W' F a b p q :=
+  (exists_elim
+    (V. i. (exists_elim
+        (C. j. (exists_elim
+            (N. k. (runs_by K E W' F a b p q V C N
+                (is_run K E W' F a b p q V C N (fst k)
+                  (fn (u : Scalar) (l : a <= u) (l' : u <= b) => (s (V u)) (((snd k) u) l l')))))
+            j))
+        i))
+    h) ;
+Schema runs_flow_value (W : Sets (Vec E)) (F : Fun K E E) (d : Scalar) (p q : Vec E) (h : Runs K E W F 0 d p q)
+    : FlowValue K E F W d p q :=
+  (exists_elim
+    (V. i. (exists_elim
+        (C. j. (exists_elim
+            (N. k. (flow_value K E F W d p q V C
+                (both (Both (V 0 =_E p) (V d =_E q))
+                  (Both (StaysIn K E W V d) (Both (0 <= C) (HasVelocity K E V (alongPath K E F V) 0 d C)))
+                  (fst (fst k))
+                  (both (StaysIn K E W V d)
+                    (Both (0 <= C) (HasVelocity K E V (alongPath K E F V) 0 d C))
+                    (snd k)
+                    (both (0 <= C)
+                      (HasVelocity K E V (alongPath K E F V) 0 d C)
+                      (fst (fst (snd (fst k))))
+                      (run_velocity K E W F 0 d p q V C N k))))))
+            j))
+        i))
+    h) ;
+
+# For each p in P a run of the length d leads from p to g(p).
+# Example: F(p) = p, W = P = R, d = 1 and g(p) = e p.
+# Counterexample: the same with g(p) = 2 p.
+abbrevFm EndMap (W : Sets (Vec E)) (F : Fun K E E) (P : Sets (Vec E)) (d : Scalar) (g : Fun K E E) :=
+  (Forall (p : Vec E) (n : P p) -> Runs K E W F 0 d p (g p)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema end_map_exists (complete : SupremumLaw K) (uc : UniqueChoice (Vec E) (Vec E)) (W : Sets (Vec E))
+    (F : Fun K E E) (tame : LocallyTame K E W F) (S : Sets (Vec E)) (s : Within (Vec E) S W) (P : Sets (Vec E))
+    (d : Scalar) (d0 : 0 <= d) (h : (Forall (p : Vec E) (n : P p) -> (Exists (q : Vec E) * Runs K E S F 0 d p q)))
+    : (Exists (g : Fun K E E) * EndMap K E S F P d g) :=
+  (choice_on_set em (Vec E) (Vec E) uc (p. P p) (p. q. Runs K E S F 0 d p q) 0_E
+    (p. n. (exists_elim
+        (q. i. (one_related (Vec E) (Vec E) (p. q. Runs K E S F 0 d p q) p q i
+            (z. k. (runs_unique em K E complete W F tame 0 d d0 p z q (runs_within K E S F W s 0 d p z k)
+                (runs_within K E S F W s 0 d p q i)))))
+        ((h p) n)))) ;
+Schema radii_end_map (complete : SupremumLaw K) (B : IsBanach K E) (uc : AllUniqueChoice K) (W : Sets (Vec E))
+    (F : Fun K E E) (tame : LocallyTame K E W F) (k : Nat) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) (r' M L : Scalar) (h : TameBall K E W F a r' M L) (l : r' <= r) (c : Scalar)
+    (c1 : c <= s) (c2 : c <= half * r') (d : Scalar) (st : ShortTime K r' M L d) (l' : d <= t)
+    : (Exists (g : Fun K E E) * Both (IsC K E E (normBall K E a c) k g) (EndMap K E W F (normBall K E a c) d g)) :=
+  (exists_elim
+    (g. i. (exists_intro
+        (g. Both (IsC K E E (normBall K E a c) k g) (EndMap K E W F (normBall K E a c) d g))
+        g
+        (both (IsC K E E (normBall K E a c) k g) (EndMap K E W F (normBall K E a c) d g)
+          (((((radii_maps K E k W F a r s t j d (fst st) l') (normBall K E a c)) (norm_ball_open K E a c))
+             (ball_in_larger K E a c s c1))
+            g
+            (fn (p : Vec E) (n : (normBall K E a c) p) =>
+              (flow_value_within K E F (closedBall K E a r') (closedBall K E a r)
+                (closed_in_larger K E a r' r l)
+                d
+                p
+                (g p)
+                (runs_flow_value K E (closedBall K E a r') F d p (g p) ((i p) n)))))
+          (fn (p : Vec E) (n : (normBall K E a c) p) =>
+            runs_within K E (closedBall K E a r') F W (snd (fst h)) 0 d p (g p) ((i p) n)))))
+    (end_map_exists em K E complete ((uc E) E) W F tame (closedBall K E a r') (snd (fst h))
+      (normBall K E a c)
+      d
+      (fst st)
+      (fn (p : Vec E) (n : (normBall K E a c) p) =>
+        (short_run em K E complete B ((uc (fieldNormed K)) E) W F a r' M L h d st p
+          (((ball_in_larger K E a c (half * r') c2) p) n))))) ;
+Schema step_from_map (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E) (tame : LocallyTame K E W F)
+    (k : Nat) (P : Sets (Vec E)) (o : IsNormOpen K E P) (d : Scalar) (d0 : 0 <= d) (g : Fun K E E)
+    (c : IsC K E E P k g) (h : EndMap K E W F P d g) (x : Vec E) (n : P x) (y : Vec E) (r : Runs K E W F 0 d x y)
+    : ClassStep K E W F k x y d :=
+  (exists_elim
+    (s. i. (class_step K E W F k x y d s g (fst i)
+        (((class_restrict K E E (normBall K E x s) P (snd i) k) g) c)
+        (runs_unique em K E complete W F tame 0 d d0 x (g x) y ((h x) n) r)
+        (fn (p : Vec E) (m : (normBall K E x s) p) => (h p) (((snd i) p) m))))
+    ((o x) n)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# c > 0, t > 0, and from each point x with |x - a| < c, each run of a length 0 <= d <= t is a step as in ClassStep.
+# Example: F(p) = p and W = R, for all c, t > 0.
+abbrevFm StepsNear (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (a : Vec E) (c t : Scalar) :=
+  (Both (Both (0 < c) (0 < t))
+    (Forall (x : Vec E) (n : (normBall K E a c) x) (d : Scalar) (d0 : 0 <= d) (l : d <= t) (y : Vec E) (r : Runs K E W F 0 d x y) ->
+      ClassStep K E W F k x y d)) ;
+
+# There are c and t with the property StepsNear for the point a. It is proved for smooth F and each a in the open set W.
+# Example: F(p) = p^2 and W = R, at each a.
+abbrevFm HasStepsNear (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (a : Vec E) :=
+  (Exists (c t : Scalar) * StepsNear K E W F k a c t) ;
+Schema steps_near (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (a : Vec E) (c t : Scalar) (c0 : 0 < c) (t0 : 0 < t)
+    (h : (Forall (x : Vec E) (n : (normBall K E a c) x) (d : Scalar) (d0 : 0 <= d) (l : d <= t) (y : Vec E) (r : Runs K E W F 0 d x y) -> ClassStep K E W F k x y d))
+    : HasStepsNear K E W F k a :=
+  (exists_intro
+    (c. (Exists (t : Scalar) * StepsNear K E W F k a c t))
+    c
+    (exists_intro (t. StepsNear K E W F k a c t) t
+      (both (Both (0 < c) (0 < t))
+        (Forall (x : Vec E) (n : (normBall K E a c) x) (d : Scalar) (d0 : 0 <= d) (l : d <= t) (y : Vec E) (r : Runs K E W F 0 d x y) ->
+          ClassStep K E W F k x y d)
+        (both (0 < c) (0 < t) c0 t0)
+        h))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema radii_steps (complete : SupremumLaw K) (B : IsBanach K E) (uc : AllUniqueChoice K) (W : Sets (Vec E))
+    (F : Fun K E E) (tame : LocallyTame K E W F) (k : Nat) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) (r' M L : Scalar) (h : TameBall K E W F a r' M L) (l : r' <= r)
+    : HasStepsNear K E W F k a :=
+  (exists_elim
+    (t2. st. (exists_elim
+        (c. m. (exists_elim
+            (u. n. (steps_near K E W F k a c u (fst m) (fst n)
+                (fn (x : Vec E) (i : (normBall K E a c) x) (d : Scalar) (d0 : 0 <= d) (l' : d <= u) (y : Vec E) (q : Runs K E W F 0 d x y) =>
+                  (exists_elim
+                    (g. e. (step_from_map em K E complete W F tame k (normBall K E a c) (norm_ball_open K E a c)
+                        d
+                        d0
+                        g
+                        (fst e)
+                        (snd e)
+                        x
+                        i
+                        y
+                        q))
+                    (radii_end_map em K E complete B uc W F tame k a r s t j r' M L h l c (fst (snd m))
+                      (snd (snd m))
+                      d
+                      ((((snd st) d) d0) (fle_trans K d u t2 l' (fst (snd n))))
+                      (fle_trans K d u t l' (snd (snd n))))))))
+            (smaller_above K t2 t 0 (fst st) (radii_time K E k W F a r s t j))))
+        (smaller_above K s (half * r') 0 (radii_start K E k W F a r s t j) (fhalf_of_pos K r' (fst (fst h))))))
     (short_times K r' (fst (fst h)) M (fst (fst (snd h))) L (snd (fst (snd h))))) ;
-Schema short_steps (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (AllUniqueChoice K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (tame : (LocallyTame K E W F)) (k : Nat) (a : (el (vecs E))) (w : (W a)) : (HasStepsNear K E W F k a) :=
-  (exists_elim (r. i1. (exists_elim (s. i2. (exists_elim (t. j. (exists_elim (r2. j1. (exists_elim (M. j2. (exists_elim (L. g. (exists_elim (r'. m. (radii_steps em K E complete B uc W F tame k a r s t j r' M L (tame_smaller K E W F a r2 M L g r' (fst m) (snd (snd m))) (fst (snd m))))
-    (smaller_above K r r2 (rzero (ring K)) (radii_radius K E k W F a r s t j) (fst (fst g))))) j2)) j1)) ((tame a) w))) i2)) i1)) ((((((((((flow_class em K complete uc k) E) hE) B) W) o) F) h) a) w)) ;
+Schema short_steps (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E) (uc : AllUniqueChoice K)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F) (tame : LocallyTame K E W F)
+    (k : Nat) (a : Vec E) (w : W a) : HasStepsNear K E W F k a :=
+  (exists_elim
+    (r. i1. (exists_elim
+        (s. i2. (exists_elim
+            (t. j. (exists_elim
+                (r2. j1. (exists_elim
+                    (M. j2. (exists_elim
+                        (L. g. (exists_elim
+                            (r'. m. (radii_steps em K E complete B uc W F tame k a r s t j r' M L
+                                (tame_smaller K E W F a r2 M L g r' (fst m) (snd (snd m)))
+                                (fst (snd m))))
+                            (smaller_above K r r2 0 (radii_radius K E k W F a r s t j) (fst (fst g)))))
+                        j2))
+                    j1))
+                ((tame a) w)))
+            i2))
+        i1))
+    ((((((((((flow_class em K complete uc k) E) hE) B) W) o) F) h) a) w)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- runs of any length ----
 
-Schema run_part (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (rel (ring K))) (b : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (V : (Path K E)) (C : (rel (ring K))) (N : (rel (ring K))) (h : (IsRun K E W F a b p q V C N)) (u : (rel (ring K))) (v : (rel (ring K))) (i : (fle K a u)) (j : (fle K v b)) : (Runs K E W F (rzero (ring K)) (rsub (ring K) v u) (V u) (V v)) :=
-  (runs_by K E W F (rzero (ring K)) (rsub (ring K) v u) (V u) (V v) (startedAt K E u V) C N (is_run K E W F (rzero (ring K)) (rsub (ring K) v u) (V u) (V v) (startedAt K E u V) C N
-    (is_transport K E (fixedMaps K E F) (rzero (ring K)) (rsub (ring K) v u) (V u) (V v) (startedAt K E u V) C N (eq_map (rel (ring K)) (el (vecs E)) (z. (V z)) (radd (ring K) u (rzero (ring K))) u (started_first K u)) (eq_map (rel (ring K)) (el (vecs E)) (z. (V z)) (radd (ring K) u (rsub (ring K) v u)) v (started_last K u v)) (fst (fst (snd (fst h)))) (snd (fst (snd (fst h))))
-      (started_velocity K E V (alongPath K E F V) u v C (velocity_part K E V (alongPath K E F V) a b C (run_velocity K E W F a b p q V C N h) u v i j))
-      (started_times K (d. s. t. (fle K (norm E (nsub K E (F (V t)) (F (V s)))) (rmul (ring K) N d))) u v (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i' : (fle K u s)) => (fn (l : (fle K s t)) => (fn (j' : (fle K t v)) => ((((((snd (snd (snd (fst h)))) s) t) (fle_trans K a u s i i')) l) (fle_trans K t v b j' j)))))))))
-    (fn (s : (rel (ring K))) => (fn (i' : (fle K (rzero (ring K)) s)) => (fn (j' : (fle K s (rsub (ring K) v u))) => (((snd h) (radd (ring K) u s)) (fle_eq K a a (radd (ring K) a (radd (ring K) (rsub (ring K) u a) s)) (radd (ring K) u s) (refl a)
-      (eq_trans (rel (ring K)) (radd (ring K) a (radd (ring K) (rsub (ring K) u a) s)) (radd (ring K) s u) (radd (ring K) u s)
-      (eq_trans (rel (ring K)) (radd (ring K) a (radd (ring K) (rsub (ring K) u a) s)) (radd (ring K) a (radd (ring K) (rneg (ring K) a) (radd (ring K) s u))) (radd (ring K) s u) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) a hole)) (radd (ring K) (rsub (ring K) u a) s) (radd (ring K) (rneg (ring K) a) (radd (ring K) s u))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) u a) s) (radd (ring K) (radd (ring K) (rneg (ring K) a) u) s) (radd (ring K) (rneg (ring K) a) (radd (ring K) s u)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole s)) (rsub (ring K) u a) (radd (ring K) (rneg (ring K) a) u) (gcomm (additive (ring K)) u (rneg (ring K) a)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) a) u) s) (radd (ring K) (rneg (ring K) a) (radd (ring K) u s)) (radd (ring K) (rneg (ring K) a) (radd (ring K) s u)) (gassoc (additive (ring K)) (rneg (ring K) a) u s) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) a) hole)) (radd (ring K) u s) (radd (ring K) s u) (gcomm (additive (ring K)) u s)))))
-      (eq_trans (rel (ring K)) (radd (ring K) a (radd (ring K) (rneg (ring K) a) (radd (ring K) s u))) (radd (ring K) (radd (ring K) a (rneg (ring K) a)) (radd (ring K) s u)) (radd (ring K) s u) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) a (rneg (ring K) a)) (radd (ring K) s u)) (radd (ring K) a (radd (ring K) (rneg (ring K) a) (radd (ring K) s u))) (gassoc (additive (ring K)) a (rneg (ring K) a) (radd (ring K) s u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a (rneg (ring K) a)) (radd (ring K) s u)) (radd (ring K) (rzero (ring K)) (radd (ring K) s u)) (radd (ring K) s u) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) s u))) (radd (ring K) a (rneg (ring K) a)) (rzero (ring K)) (group_neg_right (additive (ring K)) a)) (gzero_left (additive (ring K)) (radd (ring K) s u))))) (eq_sym (rel (ring K)) (radd (ring K) u s) (radd (ring K) s u) (gcomm (additive (ring K)) u s))) (fle_add_nonneg K a (radd (ring K) (rsub (ring K) u a) s) (fadd_nonneg K (rsub (ring K) u a) s (fsub_nonneg K a u i) i'))) (fle_eq K (radd (ring K) u s) (radd (ring K) u s) (radd (ring K) (radd (ring K) u s) (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v))) b (refl (radd (ring K) u s))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) u s) (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v))) (radd (ring K) (radd (ring K) s u) (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v))) b (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v)))) (radd (ring K) u s) (radd (ring K) s u) (gcomm (additive (ring K)) u s))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s u) (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v))) (radd (ring K) (radd (ring K) s u) (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))) b (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) s u) hole)) (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v)) (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v)) (radd (ring K) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v)) (rsub (ring K) b v)) (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rsub (ring K) b v))) (rsub (ring K) (rsub (ring K) v u) s) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) v u) (rneg (ring K) s)) (radd (ring K) (radd (ring K) (rneg (ring K) u) v) (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) s))) (rsub (ring K) v u) (radd (ring K) (rneg (ring K) u) v) (gcomm (additive (ring K)) v (rneg (ring K) u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) u) v) (rneg (ring K) s)) (radd (ring K) (rneg (ring K) u) (radd (ring K) v (rneg (ring K) s))) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v)) (gassoc (additive (ring K)) (rneg (ring K) u) v (rneg (ring K) s))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) u) (radd (ring K) v (rneg (ring K) s))) (radd (ring K) (rneg (ring K) u) (radd (ring K) (rneg (ring K) s) v)) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) u) hole)) (radd (ring K) v (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) v) (gcomm (additive (ring K)) v (rneg (ring K) s))) (ring_add_left_comm (ring K) (rneg (ring K) u) (rneg (ring K) s) v)))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) b (rneg (ring K) v))) (radd (ring K) (rneg (ring K) s) (radd (ring K) (radd (ring K) (rneg (ring K) u) v) (radd (ring K) b (rneg (ring K) v)))) (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (gassoc (additive (ring K)) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v) (radd (ring K) b (rneg (ring K) v)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) (radd (ring K) (rneg (ring K) u) v) (radd (ring K) b (rneg (ring K) v)))) (radd (ring K) (rneg (ring K) s) (radd (ring K) b (rneg (ring K) u))) (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) (radd (ring K) (rneg (ring K) u) v) (radd (ring K) b (rneg (ring K) v))) (radd (ring K) b (rneg (ring K) u))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) u) v) (radd (ring K) b (rneg (ring K) v))) (radd (ring K) (rneg (ring K) u) (radd (ring K) v (radd (ring K) b (rneg (ring K) v)))) (radd (ring K) b (rneg (ring K) u)) (gassoc (additive (ring K)) (rneg (ring K) u) v (radd (ring K) b (rneg (ring K) v)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) u) (radd (ring K) v (radd (ring K) b (rneg (ring K) v)))) (radd (ring K) (rneg (ring K) u) b) (radd (ring K) b (rneg (ring K) u)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) u) hole)) (radd (ring K) v (radd (ring K) b (rneg (ring K) v))) b
-      (eq_trans (rel (ring K)) (radd (ring K) v (radd (ring K) b (rneg (ring K) v))) (radd (ring K) b (radd (ring K) v (rneg (ring K) v))) b (ring_add_left_comm (ring K) v b (rneg (ring K) v))
-      (eq_trans (rel (ring K)) (radd (ring K) b (radd (ring K) v (rneg (ring K) v))) (radd (ring K) b (rzero (ring K))) b (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) b hole)) (radd (ring K) v (rneg (ring K) v)) (rzero (ring K)) (group_neg_right (additive (ring K)) v)) (group_zero_right (additive (ring K)) b)))) (gcomm (additive (ring K)) (rneg (ring K) u) b)))) (ring_add_left_comm (ring K) (rneg (ring K) s) b (rneg (ring K) u))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s u) (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))) (radd (ring K) s (radd (ring K) u (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))))) b (gassoc (additive (ring K)) s u (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) u (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))))) (radd (ring K) s (radd (ring K) b (rneg (ring K) s))) b (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (radd (ring K) u (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))) (radd (ring K) b (rneg (ring K) s))
-      (eq_trans (rel (ring K)) (radd (ring K) u (radd (ring K) b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))) (radd (ring K) b (radd (ring K) u (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))) (radd (ring K) b (rneg (ring K) s)) (ring_add_left_comm (ring K) u b (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) b hole)) (radd (ring K) u (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (rneg (ring K) s)
-      (eq_trans (rel (ring K)) (radd (ring K) u (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (radd (ring K) (rneg (ring K) s) (radd (ring K) u (rneg (ring K) u))) (rneg (ring K) s) (ring_add_left_comm (ring K) u (rneg (ring K) s) (rneg (ring K) u))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) u (rneg (ring K) u))) (radd (ring K) (rneg (ring K) s) (rzero (ring K))) (rneg (ring K) s) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) u (rneg (ring K) u)) (rzero (ring K)) (group_neg_right (additive (ring K)) u)) (group_zero_right (additive (ring K)) (rneg (ring K) s)))))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) b (rneg (ring K) s))) (radd (ring K) b (radd (ring K) s (rneg (ring K) s))) b (ring_add_left_comm (ring K) s b (rneg (ring K) s))
-      (eq_trans (rel (ring K)) (radd (ring K) b (radd (ring K) s (rneg (ring K) s))) (radd (ring K) b (rzero (ring K))) b (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) b hole)) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (group_neg_right (additive (ring K)) s)) (group_zero_right (additive (ring K)) b))))))) (fle_add_nonneg K (radd (ring K) u s) (radd (ring K) (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v)) (fadd_nonneg K (rsub (ring K) (rsub (ring K) v u) s) (rsub (ring K) b v) (fsub_nonneg K s (rsub (ring K) v u) j') (fsub_nonneg K v b j)))))))))) ;
-abbrevFm StepsAlong (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (V : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (u : (rel (ring K))) (v : (rel (ring K))) := (Both (fle K u v) (Forall (i : (fle K a u)) -> (Forall (j : (fle K v b)) -> (ClassStep K E W F k (V u) (V v) (rsub (ring K) v u))))) ;
-Schema steps_along (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (V : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (u : (rel (ring K))) (v : (rel (ring K))) (l : (fle K u v)) (h : (Forall (i : (fle K a u)) -> (Forall (j : (fle K v b)) -> (ClassStep K E W F k (V u) (V v) (rsub (ring K) v u))))) : (StepsAlong K E W F k V a b u v) := (both (fle K u v) (Forall (i : (fle K a u)) -> (Forall (j : (fle K v b)) -> (ClassStep K E W F k (V u) (V v) (rsub (ring K) v u)))) l h) ;
-Schema durations_add (K : OrderedField) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) (rsub (ring K) s r) (rsub (ring K) t s)) (rsub (ring K) t r)) := (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) s r) (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) r) t) (rsub (ring K) t r)
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) s r) (rsub (ring K) t s)) (radd (ring K) (radd (ring K) (rneg (ring K) r) s) (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) r) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rsub (ring K) t s))) (rsub (ring K) s r) (radd (ring K) (rneg (ring K) r) s) (gcomm (additive (ring K)) s (rneg (ring K) r)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) r) s) (rsub (ring K) t s)) (radd (ring K) (radd (ring K) (rneg (ring K) r) s) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) r) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rneg (ring K) r) s) hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) r) s) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) r) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t))) (radd (ring K) (rneg (ring K) r) t) (gassoc (additive (ring K)) (rneg (ring K) r) s (radd (ring K) (rneg (ring K) s) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) r) hole)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) t
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) t (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (gassoc (additive (ring K)) s (rneg (ring K) s) t))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) (rzero (ring K)) t) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole t)) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (group_neg_right (additive (ring K)) s)) (gzero_left (additive (ring K)) t))))))) (eq_sym (rel (ring K)) (rsub (ring K) t r) (radd (ring K) (rneg (ring K) r) t) (gcomm (additive (ring K)) t (rneg (ring K) r)))) ;
-Schema steps_along_transitive (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (V : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) : (TransitiveRelation K (u. v. (StepsAlong K E W F k V a b u v))) :=
-  (fn (r : (rel (ring K))) => (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (h : (StepsAlong K E W F k V a b r s)) => (fn (h' : (StepsAlong K E W F k V a b s t)) => (steps_along K E W F k V a b r t (fle_trans K r s t (fst h) (fst h')) (fn (i : (fle K a r)) => (fn (j : (fle K t b)) =>
-    (transport (rel (ring K)) (z. (ClassStep K E W F k (V r) (V t) z)) (radd (ring K) (rsub (ring K) s r) (rsub (ring K) t s)) (rsub (ring K) t r) (durations_add K r s t) (step_join K E hE W F k (V r) (V s) (V t) (rsub (ring K) s r) (fsub_nonneg K r s (fst h)) (rsub (ring K) t s) (fsub_nonneg K s t (fst h')) (((snd h) i) (fle_trans K s t b (fst h') j)) (((snd h') (fle_trans K a r s i (fst h))) j)))))))))))  ;
-Schema steps_at_time (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (k : Nat) (a : (rel (ring K))) (b : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (V : (Path K E)) (C : (rel (ring K))) (N : (rel (ring K))) (h : (IsRun K E W F a b p q V C N)) (ab : (fle K a b)) (s : (rel (ring K))) (i : (fle K a s)) (j : (fle K s b)) (c : (rel (ring K))) (t : (rel (ring K))) (g : (StepsNear K E W F k (V s) c t)) : (LocallyRelated K (u. v. (StepsAlong K E W F k V a b u v)) s) :=
-  (exists_elim (m. n. (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RelatedWithin K (u. v. (StepsAlong K E W F k V a b u v)) s d))) m (both (flt K (rzero (ring K)) m) (RelatedWithin K (u. v. (StepsAlong K E W F k V a b u v)) s m) (fst n) (fn (v : (rel (ring K))) => (fn (e : (flt K (fabs K (rsub (ring K) v s)) m)) =>
-      (both (Forall (l : (fle K s v)) -> (StepsAlong K E W F k V a b s v)) (Forall (l : (fle K v s)) -> (StepsAlong K E W F k V a b v s))
-        (fn (l : (fle K s v)) => (steps_along K E W F k V a b s v l (fn (i' : (fle K a s)) => (fn (j' : (fle K v b)) => ((((((((snd g) (V s)) (norm_ball_center K E (V s) c (fst (fst g)))) (rsub (ring K) v s)) (fsub_nonneg K s v l)) (fle_trans K (rsub (ring K) v s) m t (fle_trans K (rsub (ring K) v s) (fabs K (rsub (ring K) v s)) m (fle_abs K (rsub (ring K) v s)) (fst e)) (snd (snd n)))) (V v)) (run_part K E W F a b p q V C N h s v i' j'))))))
-        (fn (l : (fle K v s)) => (steps_along K E W F k V a b v s l (fn (i' : (fle K a v)) => (fn (j' : (fle K s b)) => ((((((((snd g) (V v)) (fle_lt_trans K (norm E (nsub K E (V v) (V s))) (rmul (ring K) (fhalf K) c) c (near_flip K E (rmul (ring K) (fhalf K) c) (V s) (V v) (speed_close K E V a b (runSpeed K E F (V a) C N (rsub (ring K) b a)) (run_speed_nonneg K E W F a b p q V C N h ab) (run_speed K E W F a b p q V C N h ab) (rmul (ring K) (fhalf K) c) (fhalf_of_pos K c (fst (fst g))) v s i' l j' (fle_trans K (rsub (ring K) s v) m (shareOf K (runSpeed K E F (V a) C N (rsub (ring K) b a)) (rmul (ring K) (fhalf K) c)) (fle_trans K (rsub (ring K) s v) (fabs K (rsub (ring K) v s)) m (negative_below_abs K v s) (fst e)) (fst (snd n))))) (fhalf_less K c (fst (fst g))))) (rsub (ring K) s v)) (fsub_nonneg K v s l)) (fle_trans K (rsub (ring K) s v) m t (fle_trans K (rsub (ring K) s v) (fabs K (rsub (ring K) v s)) m (negative_below_abs K v s) (fst e)) (snd (snd n)))) (V s)) (run_part K E W F a b p q V C N h v s i' j'))))))))))))
-    (smaller_above K (shareOf K (runSpeed K E F (V a) C N (rsub (ring K) b a)) (rmul (ring K) (fhalf K) c)) t (rzero (ring K)) (share_pos K (runSpeed K E F (V a) C N (rsub (ring K) b a)) (rmul (ring K) (fhalf K) c) (run_speed_nonneg K E W F a b p q V C N h ab) (fhalf_of_pos K c (fst (fst g)))) (snd (fst g)))) ;
-Schema from_time_zero (K : OrderedField) (d : (rel (ring K))) : (Id (rel (ring K)) (rsub (ring K) d (rzero (ring K))) d) := (eq_trans (rel (ring K)) (radd (ring K) d (rneg (ring K) (rzero (ring K)))) (radd (ring K) d (rzero (ring K))) d (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (ring_neg_zero (ring K))) (group_zero_right (additive (ring K)) d)) ;
-Schema run_is_step (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (AllUniqueChoice K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (k : Nat) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (p : (el (vecs E))) (q : (el (vecs E))) (r : (Runs K E W F (rzero (ring K)) d p q)) : (ClassStep K E W F k p q d) :=
-  (exists_elim (V. i. (exists_elim (C. j. (exists_elim (N. g. (transport (rel (ring K)) (z. (ClassStep K E W F k p q z)) (rsub (ring K) d (rzero (ring K))) d (from_time_zero K d) (transport (el (vecs E)) (z. (ClassStep K E W F k z q (rsub (ring K) d (rzero (ring K))))) (V (rzero (ring K))) p (fst (fst (fst g))) (transport (el (vecs E)) (z. (ClassStep K E W F k (V (rzero (ring K))) z (rsub (ring K) d (rzero (ring K))))) (V d) q (snd (fst (fst g)))
-    (((snd (interval_chain em K complete (u. v. (StepsAlong K E W F k V (rzero (ring K)) d u v)) (rzero (ring K)) d d0 (steps_along_transitive K E hE W F k V (rzero (ring K)) d) (fn (s : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) s)) => (fn (j : (fle K s d)) =>
-      (exists_elim (c. m. (exists_elim (t. n. (steps_at_time K E W F k (rzero (ring K)) d p q V C N g d0 s i j c t n)) m)) (short_steps em K E complete hE B uc W o F h (class_tame em K E complete (fst hE) W o F (h 1)) k (V s) (((snd g) s) i j)))))))) (fle_refl K (rzero (ring K)))) (fle_refl K d)))))) j)) i)) r) ;
-Schema ends_open (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (AllUniqueChoice K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) : (IsNormOpen K E (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q)))) :=
-  (fn (p : (el (vecs E))) => (fn (n : (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) => (exists_elim (q. r. (exists_elim (s. i. (exists_elim (g. j. (exists_intro (s. (Both (flt K (rzero (ring K)) s) (Within (el (vecs E)) (normBall K E p s) (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q)))))) s
-    (both (flt K (rzero (ring K)) s) (Within (el (vecs E)) (normBall K E p s) (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q)))) (fst (fst j)) (fn (x : (el (vecs E))) => (fn (m : ((normBall K E p s) x)) => (exists_intro (q. (Runs K E W F (rzero (ring K)) d x q)) (g x) (((snd (snd j)) x) m))))))) i))
-    (run_is_step em K E complete hE B uc W o F h 0 d d0 p q r))) n))) ;
-Schema end_map_near (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (g : (Fun K E E)) (e : (EndMap K E W F P d g)) (k : Nat) (a : (el (vecs E))) (w : (P a)) (h : (ClassStep K E W F k a (g a) d)) : (HasClassNear K E E k g a) :=
-  (exists_elim (s. i. (exists_elim (g'. j. (exists_elim (r. l. (exists_elim (m. n. (exists_intro (r. (Both (flt K (rzero (ring K)) r) (IsC K E E (normBall K E a r) k g))) m (both (flt K (rzero (ring K)) m) (IsC K E E (normBall K E a m) k g) (fst n)
-      (class_same K E E (normBall K E a m) (norm_ball_open K E a m) k g' g (fn (x : (el (vecs E))) => (fn (b : ((normBall K E a m) x)) => (runs_unique em K E complete W F tame (rzero (ring K)) d d0 x (g' x) (g x) (((snd (snd j)) x) (((ball_in_larger K E a m s (fst (snd n))) x) b)) ((e x) (((snd l) x) (((ball_in_larger K E a m r (snd (snd n))) x) b))))))
-        (((class_restrict K E E (normBall K E a m) (normBall K E a s) (ball_in_larger K E a m s (fst (snd n))) k) g') (snd (fst j)))))))
-    (smaller_above K s r (rzero (ring K)) (fst (fst j)) (fst l)))) ((o a) w))) i)) h) ;
-Schema flow_smooth (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (AllUniqueChoice K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (P : (Sets (el (vecs E)))) (o' : (IsNormOpen K E P)) (g : (Fun K E E)) (e : (EndMap K E W F P d g)) : (IsSmooth K E E P g) :=
-  (fn (k : Nat) => (((class_from_balls em K E E ((uc (normedProduct K E E)) E) P o' k) g) (fn (a : (el (vecs E))) => (fn (w : (P a)) => (end_map_near em K E complete W F (class_tame em K E complete (fst hE) W o F (h 1)) d d0 P o' g e k a w (run_is_step em K E complete hE B uc W o F h k d d0 a (g a) ((e a) w))))))) ;
-Schema flow_exists_smooth (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (AllUniqueChoice K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) : (Exists (g : (Fun K E E)) * (Both (EndMap K E W F (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) d g) (IsSmooth K E E (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) g))) :=
-  (exists_elim (g. e. (exists_intro (g. (Both (EndMap K E W F (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) d g) (IsSmooth K E E (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) g))) g (both (EndMap K E W F (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) d g) (IsSmooth K E E (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) g) e (flow_smooth em K E complete hE B uc W o F h d d0 (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) (ends_open em K E complete hE B uc W o F h d d0) g e))))
-    (end_map_exists em K E complete ((uc E) E) W F (class_tame em K E complete (fst hE) W o F (h 1)) W (fn (x : (el (vecs E))) => (fn (w : (W x)) => w)) (fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) d d0 (fn (p : (el (vecs E))) => (fn (n : ((fn (p : (el (vecs E))) => (Exists (q : (el (vecs E))) * (Runs K E W F (rzero (ring K)) d p q))) p)) => n)))) ;
-Schema flow_exists_smooth_coordinates (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (uc : (AllUniqueChoice K)) (n : Nat) (W : (Sets (el (vecs (normedPower K n))))) (o : (IsNormOpen K (normedPower K n) W)) (F : (Fun K (normedPower K n) (normedPower K n))) (h : (IsSmooth K (normedPower K n) (normedPower K n) W F)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d))
-    : (Exists (g : (Fun K (normedPower K n) (normedPower K n))) * (Both (EndMap K (normedPower K n) W F (fn (p : (el (vecs (normedPower K n)))) => (Exists (q : (el (vecs (normedPower K n)))) * (Runs K (normedPower K n) W F (rzero (ring K)) d p q))) d g) (IsSmooth K (normedPower K n) (normedPower K n) (fn (p : (el (vecs (normedPower K n)))) => (Exists (q : (el (vecs (normedPower K n)))) * (Runs K (normedPower K n) W F (rzero (ring K)) d p q))) g))) :=
-  (flow_exists_smooth em K (normedPower K n) complete (finite_like_power K n) (power_banach K complete n) uc W o F h d d0) ;
+Schema run_part (W : Sets (Vec E)) (F : Fun K E E) (a b : Scalar) (p q : Vec E) (V : Path K E) (C N : Scalar)
+    (h : IsRun K E W F a b p q V C N) (u v : Scalar) (i : a <= u) (j : v <= b)
+    : Runs K E W F 0 (v - u) (V u) (V v) :=
+  (runs_by K E W F 0 (v - u) (V u) (V v) (startedAt K E u V) C N
+    (is_run K E W F 0 (v - u) (V u) (V v) (startedAt K E u V) C N
+      (is_transport K E (fixedMaps K E F) 0 (v - u) (V u) (V v) (startedAt K E u V) C N
+        (eq_map Scalar (Vec E) (z. V z) (u + 0) u (started_first K u))
+        (eq_map Scalar (Vec E) (z. V z) (u + (v - u)) v (started_last K u v))
+        (fst (fst (snd (fst h))))
+        (snd (fst (snd (fst h))))
+        (started_velocity K E V (alongPath K E F V) u v C
+          (velocity_part K E V (alongPath K E F V) a b C (run_velocity K E W F a b p q V C N h) u v i j))
+        (started_times K
+          (d. s. t. |F (V t) -_E F (V s)|_E <= N * d)
+          u
+          v
+          (fn (s t : Scalar) (i' : u <= s) (l : s <= t) (j' : t <= v) =>
+            (((((snd (snd (snd (fst h)))) s) t) (fle_trans K a u s i i')) l) (fle_trans K t v b j' j))))
+      (fn (s : Scalar) (i' : 0 <= s) (j' : s <= v - u) =>
+        (((snd h) (u + s))
+          (fle_eq K a a (a + (u - a + s)) (u + s) (refl a)
+            (calc a + (u - a + s)
+              = s + u
+                  by (calc a + (u - a + s)
+                    = a + (-a + (s + u))
+                        by (calc u - a + s
+                          = -a + u + s    by gcomm Group u (-a)
+                          = -a + (u + s)  by gassoc Group (-a) u s
+                          = -a + (s + u)  by gcomm Group u s)
+                    = a + (-a) + (s + u)  by sym gassoc Group a (-a) (s + u)
+                    = 0 + (s + u)
+                        by eq_map Scalar Scalar (hole. hole + (s + u)) (a + (-a)) 0 (group_neg_right Group a) at a + (-a) + (s + u)
+                    = s + u               by gzero_left Group (s + u))
+              = u + s  by sym gcomm Group u s)
+            (fle_add_nonneg K a (u - a + s) (fadd_nonneg K (u - a) s (fsub_nonneg K a u i) i')))
+          (fle_eq K (u + s) (u + s) (u + s + (v - u - s + (b - v))) b (refl (u + s))
+            (calc u + s + (v - u - s + (b - v))
+              = s + u + (v - u - s + (b - v))
+                  by (eq_map Scalar Scalar (hole. hole + (v - u - s + (b - v))) (u + s) (s + u)
+                    (gcomm Group u s)) at u + s + (v - u - s + (b - v))
+              = s + u + (b + (-s + (-u)))
+                  by (eq_map Scalar Scalar (hole. s + u + hole) (v - u - s + (b - v)) (b + (-s + (-u)))
+                    (calc v - u - s + (b - v)
+                      = -s + (-u + v) + (b - v)
+                          by (calc v - u + (-s)
+                            = -u + v + (-s)    by gcomm Group v (-u)
+                            = -u + (v + (-s))  by gassoc Group (-u) v (-s)
+                            = -u + (-s + v)
+                                by (eq_map Scalar Scalar (hole. -u + hole) (v + (-s)) (-s + v)
+                                  (gcomm Group v (-s))) at -u + (v + (-s))
+                            = -s + (-u + v)    by ring_add_left_comm Ring (-u) (-s) v)
+                      = b + (-s + (-u))
+                          by (calc -s + (-u + v) + (b + (-v))
+                            = -s + (-u + v + (b + (-v)))  by gassoc Group (-s) (-u + v) (b + (-v))
+                            = -s + (b + (-u))
+                                by (calc -u + v + (b + (-v))
+                                  = -u + (v + (b + (-v)))  by gassoc Group (-u) v (b + (-v))
+                                  = -u + b
+                                      by (eq_map Scalar Scalar (hole. -u + hole) (v + (b + (-v))) b
+                                        (calc v + (b + (-v))
+                                          = b + (v + (-v))  by ring_add_left_comm Ring v b (-v)
+                                          = b + 0           by group_neg_right Group v
+                                          = b               by group_zero_right Group b))
+                                      at -u + (v + (b + (-v)))
+                                  = b + (-u)               by gcomm Group (-u) b)
+                            = b + (-s + (-u))             by ring_add_left_comm Ring (-s) b (-u))))
+                  at s + u + (v - u - s + (b - v))
+              = s + (u + (b + (-s + (-u))))    by gassoc Group s u (b + (-s + (-u)))
+              = s + (b + (-s))
+                  by (calc u + (b + (-s + (-u)))
+                    = b + (u + (-s + (-u)))  by ring_add_left_comm Ring u b (-s + (-u))
+                    = b + (-s)
+                        by (calc u + (-s + (-u))
+                          = -s + (u + (-u))  by ring_add_left_comm Ring u (-s) (-u)
+                          = -s + 0           by group_neg_right Group u
+                          = -s               by group_zero_right Group (-s)))
+              = b + (s + (-s))                 by ring_add_left_comm Ring s b (-s)
+              = b + 0                          by group_neg_right Group s
+              = b                              by group_zero_right Group b)
+            (fle_add_nonneg K (u + s) (v - u - s + (b - v))
+              (fadd_nonneg K (v - u - s) (b - v) (fsub_nonneg K s (v - u) j') (fsub_nonneg K v b j)))))))) ;
+
+# u <= v, and if u and v are between a and b, then V(u) to V(v) is a step of the length v - u as in ClassStep.
+# Example: F(p) = p, W = R and V(u) = e^u, for all times u <= v.
+abbrevFm StepsAlong (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (V : Path K E) (a b u v : Scalar) :=
+  Both (u <= v) (Forall (i : a <= u) (j : v <= b) -> ClassStep K E W F k (V u) (V v) (v - u)) ;
+Schema steps_along (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (V : Path K E) (a b u v : Scalar) (l : u <= v)
+    (h : (Forall (i : a <= u) (j : v <= b) -> ClassStep K E W F k (V u) (V v) (v - u)))
+    : StepsAlong K E W F k V a b u v :=
+  both (u <= v) (Forall (i : a <= u) (j : v <= b) -> ClassStep K E W F k (V u) (V v) (v - u)) l h ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema durations_add (r s t : Scalar) : s - r + (t - s) = t - r :=
+  calc s - r + (t - s)
+    = -r + t
+        by (calc s - r + (t - s)
+          = -r + s + (t - s)     by gcomm Group s (-r)
+          = -r + s + (-s + t)    by gcomm Group t (-s)
+          = -r + (s + (-s + t))  by gassoc Group (-r) s (-s + t)
+          = -r + t
+              by (calc s + (-s + t)
+                = s + (-s) + t  by sym gassoc Group s (-s) t
+                = 0 + t         by group_neg_right Group s
+                = t             by gzero_left Group t))
+    = t - r   by sym gcomm Group t (-r) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema steps_along_transitive (hE : FiniteLike K E) (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (V : Path K E)
+    (a b : Scalar) : TransitiveRelation K (u. v. StepsAlong K E W F k V a b u v) :=
+  (fn (r s t : Scalar) (h : StepsAlong K E W F k V a b r s) (h' : StepsAlong K E W F k V a b s t) =>
+    (steps_along K E W F k V a b r t (fle_trans K r s t (fst h) (fst h'))
+      (fn (i : a <= r) (j : t <= b) =>
+        (transport Scalar (z. ClassStep K E W F k (V r) (V t) z) (s - r + (t - s)) (t - r)
+          (durations_add K r s t)
+          (step_join K E hE W F k (V r) (V s) (V t) (s - r) (fsub_nonneg K r s (fst h)) (t - s)
+            (fsub_nonneg K s t (fst h'))
+            (((snd h) i) (fle_trans K s t b (fst h') j))
+            (((snd h') (fle_trans K a r s i (fst h))) j)))))) ;
+Schema steps_at_time (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (a b : Scalar) (p q : Vec E) (V : Path K E)
+    (C N : Scalar) (h : IsRun K E W F a b p q V C N) (ab : a <= b) (s : Scalar) (i : a <= s) (j : s <= b)
+    (c t : Scalar) (g : StepsNear K E W F k (V s) c t) : LocallyRelated K (u. v. StepsAlong K E W F k V a b u v) s :=
+  (exists_elim
+    (m. n. (exists_intro
+        (d. Both (0 < d) (RelatedWithin K (u. v. StepsAlong K E W F k V a b u v) s d))
+        m
+        (both (0 < m)
+          (RelatedWithin K (u. v. StepsAlong K E W F k V a b u v) s m)
+          (fst n)
+          (fn (v : Scalar) (e : |v - s| < m) =>
+            (both
+              (Forall (l : s <= v) -> StepsAlong K E W F k V a b s v)
+              (Forall (l : v <= s) -> StepsAlong K E W F k V a b v s)
+              (fn (l : s <= v) =>
+                (steps_along K E W F k V a b s v l
+                  (fn (i' : a <= s) (j' : v <= b) =>
+                    ((((((((snd g) (V s)) (norm_ball_center K E (V s) c (fst (fst g)))) (v - s))
+                         (fsub_nonneg K s v l))
+                        (fle_trans K (v - s) m t
+                          (fle_trans K (v - s) (|v - s|) m (fle_abs K (v - s)) (fst e))
+                          (snd (snd n))))
+                       (V v))
+                      (run_part K E W F a b p q V C N h s v i' j')))))
+              (fn (l : v <= s) =>
+                (steps_along K E W F k V a b v s l
+                  (fn (i' : a <= v) (j' : s <= b) =>
+                    ((((((((snd g) (V v))
+                           (fle_lt_trans K (|V v -_E V s|_E) (half * c) c
+                             (near_flip K E (half * c) (V s) (V v)
+                               (speed_close K E V a b (runSpeed K E F (V a) C N (b - a))
+                                 (run_speed_nonneg K E W F a b p q V C N h ab)
+                                 (run_speed K E W F a b p q V C N h ab)
+                                 (half * c)
+                                 (fhalf_of_pos K c (fst (fst g)))
+                                 v
+                                 s
+                                 i'
+                                 l
+                                 j'
+                                 (fle_trans K (s - v) m
+                                   (shareOf K (runSpeed K E F (V a) C N (b - a)) (half * c))
+                                   (fle_trans K (s - v) (|v - s|) m (negative_below_abs K v s) (fst e))
+                                   (fst (snd n)))))
+                             (fhalf_less K c (fst (fst g)))))
+                          (s - v))
+                         (fsub_nonneg K v s l))
+                        (fle_trans K (s - v) m t
+                          (fle_trans K (s - v) (|v - s|) m (negative_below_abs K v s) (fst e))
+                          (snd (snd n))))
+                       (V s))
+                      (run_part K E W F a b p q V C N h v s i' j'))))))))))
+    (smaller_above K
+      (shareOf K (runSpeed K E F (V a) C N (b - a)) (half * c))
+      t
+      0
+      (share_pos K (runSpeed K E F (V a) C N (b - a)) (half * c)
+        (run_speed_nonneg K E W F a b p q V C N h ab)
+        (fhalf_of_pos K c (fst (fst g))))
+      (snd (fst g)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema from_time_zero (d : Scalar) : d - 0 = d :=
+  calc d + (-0)
+    = d + 0  by ring_neg_zero Ring
+    = d      by group_zero_right Group d ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema run_is_step (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E) (uc : AllUniqueChoice K)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F) (k : Nat) (d : Scalar)
+    (d0 : 0 <= d) (p q : Vec E) (r : Runs K E W F 0 d p q) : ClassStep K E W F k p q d :=
+  (exists_elim
+    (V. i. (exists_elim
+        (C. j. (exists_elim
+            (N. g. (transport Scalar (z. ClassStep K E W F k p q z) (d - 0) d (from_time_zero K d)
+                (transport (Vec E) (z. ClassStep K E W F k z q (d - 0)) (V 0) p (fst (fst (fst g)))
+                  (transport (Vec E)
+                    (z. ClassStep K E W F k (V 0) z (d - 0))
+                    (V d)
+                    q
+                    (snd (fst (fst g)))
+                    (((snd
+                        (interval_chain em K complete (u. v. StepsAlong K E W F k V 0 d u v) 0 d d0
+                          (steps_along_transitive K E hE W F k V 0 d)
+                          (fn (s : Scalar) (i : 0 <= s) (j : s <= d) =>
+                            (exists_elim
+                              (c. m. exists_elim (t. n. steps_at_time K E W F k 0 d p q V C N g d0 s i j c t n) m)
+                              (short_steps em K E complete hE B uc W o F h
+                                (class_tame em K E complete (fst hE) W o F (h one))
+                                k
+                                (V s)
+                                (((snd g) s) i j))))))
+                       (fle_refl K 0))
+                      (fle_refl K d))))))
+            j))
+        i))
+    r) ;
+Schema ends_open (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E) (uc : AllUniqueChoice K)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F) (d : Scalar) (d0 : 0 <= d)
+    : IsNormOpen K E (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) :=
+  (fn (p : Vec E) (n : (Exists (q : Vec E) * Runs K E W F 0 d p q)) =>
+    (exists_elim
+      (q. r. (exists_elim
+          (s. i. (exists_elim
+              (g. j. (exists_intro
+                  (s. (Both (0 < s)
+                      (Within (Vec E) (normBall K E p s)
+                        (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)))))
+                  s
+                  (both (0 < s)
+                    (Within (Vec E) (normBall K E p s)
+                      (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)))
+                    (fst (fst j))
+                    (fn (x : Vec E) (m : (normBall K E p s) x) =>
+                      exists_intro (q. Runs K E W F 0 d x q) (g x) (((snd (snd j)) x) m)))))
+              i))
+          (run_is_step em K E complete hE B uc W o F h zero d d0 p q r)))
+      n)) ;
+Schema end_map_near (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E) (tame : LocallyTame K E W F)
+    (d : Scalar) (d0 : 0 <= d) (P : Sets (Vec E)) (o : IsNormOpen K E P) (g : Fun K E E) (e : EndMap K E W F P d g)
+    (k : Nat) (a : Vec E) (w : P a) (h : ClassStep K E W F k a (g a) d) : HasClassNear K E E k g a :=
+  (exists_elim
+    (s. i. (exists_elim
+        (g'. j. (exists_elim
+            (r. l. (exists_elim
+                (m. n. (exists_intro
+                    (r. Both (0 < r) (IsC K E E (normBall K E a r) k g))
+                    m
+                    (both (0 < m) (IsC K E E (normBall K E a m) k g) (fst n)
+                      (class_same K E E (normBall K E a m) (norm_ball_open K E a m) k g' g
+                        (fn (x : Vec E) (b : (normBall K E a m) x) =>
+                          (runs_unique em K E complete W F tame 0 d d0 x (g' x) (g x)
+                            (((snd (snd j)) x) (((ball_in_larger K E a m s (fst (snd n))) x) b))
+                            ((e x) (((snd l) x) (((ball_in_larger K E a m r (snd (snd n))) x) b)))))
+                        (((class_restrict K E E (normBall K E a m) (normBall K E a s)
+                            (ball_in_larger K E a m s (fst (snd n)))
+                            k)
+                           g')
+                          (snd (fst j)))))))
+                (smaller_above K s r 0 (fst (fst j)) (fst l))))
+            ((o a) w)))
+        i))
+    h) ;
+Schema flow_smooth (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E) (uc : AllUniqueChoice K)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F) (d : Scalar) (d0 : 0 <= d)
+    (P : Sets (Vec E)) (o' : IsNormOpen K E P) (g : Fun K E E) (e : EndMap K E W F P d g) : IsSmooth K E E P g :=
+  (fn (k : Nat) =>
+    (((class_from_balls em K E E ((uc (normedProduct K E E)) E) P o' k) g)
+      (fn (a : Vec E) (w : P a) =>
+        (end_map_near em K E complete W F
+          (class_tame em K E complete (fst hE) W o F (h one))
+          d
+          d0
+          P
+          o'
+          g
+          e
+          k
+          a
+          w
+          (run_is_step em K E complete hE B uc W o F h k d d0 a (g a) ((e a) w)))))) ;
+Schema flow_exists_smooth (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (uc : AllUniqueChoice K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F)
+    (d : Scalar) (d0 : 0 <= d)
+    : (Exists (g : Fun K E E) * Both (EndMap K E W F (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) d g) (IsSmooth K E E (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) g)) :=
+  (exists_elim
+    (g. e. (exists_intro
+        (g. (Both
+            (EndMap K E W F (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) d g)
+            (IsSmooth K E E (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) g)))
+        g
+        (both
+          (EndMap K E W F (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) d g)
+          (IsSmooth K E E (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) g)
+          e
+          (flow_smooth em K E complete hE B uc W o F h d d0
+            (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q))
+            (ends_open em K E complete hE B uc W o F h d d0)
+            g
+            e))))
+    (end_map_exists em K E complete ((uc E) E) W F
+      (class_tame em K E complete (fst hE) W o F (h one))
+      W
+      (fn (x : Vec E) (w : W x) => w)
+      (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q))
+      d
+      d0
+      (fn (p : Vec E) (n : (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) p) => n))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema flow_exists_smooth_coordinates (complete : SupremumLaw K) (uc : AllUniqueChoice K) (n : Nat)
+    (W : Sets (Vec (normedPower K n))) (o : IsNormOpen K (normedPower K n) W)
+    (F : Fun K (normedPower K n) (normedPower K n)) (h : IsSmooth K (normedPower K n) (normedPower K n) W F)
+    (d : Scalar) (d0 : 0 <= d)
+    : (Exists (g : Fun K (normedPower K n) (normedPower K n)) * Both (EndMap K (normedPower K n) W F (fn (p : Vec (normedPower K n)) => (Exists (q : Vec (normedPower K n)) * Runs K (normedPower K n) W F 0 d p q)) d g) (IsSmooth K (normedPower K n) (normedPower K n) (fn (p : Vec (normedPower K n)) => (Exists (q : Vec (normedPower K n)) * Runs K (normedPower K n) W F 0 d p q)) g)) :=
+  (flow_exists_smooth em K (normedPower K n) complete (finite_like_power K n) (power_banach K complete n) uc
+    W
+    o
+    F
+    h
+    d
+    d0) ;
+
+End ;

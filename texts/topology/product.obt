@@ -3,23 +3,41 @@
 #
 # A set W of pairs is open if around each of its points there is an open box U x V that is a subset of W. These are the unions of
 # open boxes, the product topology.
-# [WHY] The Hausdorff property needs a case distinction: from (x, y) /= (x', y') one gets x /= x' or y /= y' only if x = x'
+# [WHY] The Hausdorff property needs a case distinction: from (x, y) ≠ (x', y') one gets x ≠ x' or y ≠ y' only if x = x'
 # can be decided. The rules have no classical logic, so it is a parameter (Decidable). Classical logic gives it for every type,
 # ordered_field.obt for the elements of an ordered field, and decidable_power for the points of the powers.
 use "topological_space.obt";
 
 # ---- the product topology ----
 
+# The type of the pairs (x, y) of a point x of the space T and a point y of the space S.
+# Example: T and S the real line: the points (x, y) of the plane.
 abbrevTerm Pairs (T : TopSpace) (S : TopSpace) : (LargeType 0) := (Sigma (x : (pt T)) * (pt S)) ;
+
+# The pair (x, y) of the point x of T and the point y of S.
+# Example: (1, 2) in the plane.
 abbrevTerm pairOf (T : TopSpace) (S : TopSpace) (x : (pt T)) (y : (pt S)) : (Pairs T S) := (pair (x. (pt S)) x y) ;
-# U x V
+
+# The set U × V of the pairs (x, y) with x in U and y in V, for a set U of points of T and a set V of points of S.
+# Example: U the x with 0 < x < 1 and V the y with 0 < y < 2: the inside of a rectangle.
 abbrevTerm box (T : TopSpace) (S : TopSpace) (U : (Sets (pt T))) (V : (Sets (pt S))) : (Sets (Pairs T S)) :=
   (fn (p : (Pairs T S)) => (Both (U (fst p)) (V (snd p)))) ;
-# U x V is an open box around p and a subset of W
+
+# U × V is an open box around the pair p and a subset of W: U and V are open, p is in U × V, and U × V is a subset of W.
+# Example: in the plane, W the disc x^2 + y^2 < 1, p = (0, 0), U and V the numbers between -1/2 and 1/2.
+# Counterexample: the same with the numbers between -1 and 1, as (0.9, 0.9) is in the box and not in the disc.
 abbrevFm BoxAround (T : TopSpace) (S : TopSpace) (W : (Sets (Pairs T S))) (p : (Pairs T S)) (U : (Sets (pt T))) (V : (Sets (pt S))) :=
   (Both (Both (Open T U) (Open S V)) (Both ((box T S U V) p) (Within (Pairs T S) (box T S U V) W))) ;
+
+# Some open box around the pair p is a subset of W, a set of pairs of points of T and S.
+# Example: in the plane, W the disc x^2 + y^2 < 1 and any p in it.
+# Counterexample: W the disc x^2 + y^2 <= 1 and p = (1, 0) on its edge.
 abbrevFm InBox (T : TopSpace) (S : TopSpace) (W : (Sets (Pairs T S))) (p : (Pairs T S)) :=
   (Exists (U : (Sets (pt T))) * (Exists (V : (Sets (pt S))) * (BoxAround T S W p U V))) ;
+
+# The open sets of the product of T and S: the sets W of pairs with an open box around each of their points that is a subset of W.
+# Example: in the plane, the disc x^2 + y^2 < 1.
+# Counterexample: the line y = 0, as no box is a subset of it.
 abbrevTerm productOpens (T : TopSpace) (S : TopSpace) : (Sets (Sets (Pairs T S))) :=
   (fn (W : (Sets (Pairs T S))) => (Forall (p : (Pairs T S)) -> (Forall (h : (W p)) -> (InBox T S W p)))) ;
 
@@ -69,12 +87,22 @@ Schema product_topology (T : TopSpace) (S : TopSpace) : (IsTopology (Pairs T S) 
     (product_whole T S)
     (both (MeetLaw (Pairs T S) (productOpens T S)) (LocalLaw (Pairs T S) (productOpens T S)) (product_meet T S) (product_local T S))) ;
 
+# The product T × S of two topological spaces: the pairs of their points, with the unions of open boxes as open sets.
+# Example: the product of the real line with itself is the plane.
 abbrevTerm product (T : TopSpace) (S : TopSpace) : TopSpace := (mkTopSpace (Pairs T S) (productOpens T S) (product_topology T S)) ;
 
 # ---- maps from and into a product ----
 
+# The projection (x, y) -> x from T × S to T. It is continuous.
+# Example: (1, 2) goes to 1.
 abbrevTerm firstOf (T : TopSpace) (S : TopSpace) : (SpaceMap (product T S) T) := (fn (p : (Pairs T S)) => (fst p)) ;
+
+# The projection (x, y) -> y from T × S to S. It is continuous.
+# Example: (1, 2) goes to 2.
 abbrevTerm secondOf (T : TopSpace) (S : TopSpace) : (SpaceMap (product T S) S) := (fn (p : (Pairs T S)) => (snd p)) ;
+
+# The map r -> (f(r), g(r)) from the space R to T × S, for f from R to T and g from R to S.
+# Example: f = cos and g = sin on the real line: the map runs around the unit circle of the plane.
 abbrevTerm pairing (R : TopSpace) (T : TopSpace) (S : TopSpace) (f : (SpaceMap R T)) (g : (SpaceMap R S)) : (SpaceMap R (product T S)) :=
   (fn (r : (pt R)) => (pairOf T S (f r) (g r))) ;
 
@@ -104,6 +132,8 @@ Schema continuous_pairing (R : TopSpace) (T : TopSpace) (S : TopSpace) (f : (Spa
 
 # ---- equality of pairs, the Hausdorff property ----
 
+# For any two elements x and y of the type X: x = y or x ≠ y. With classical logic every type has this property.
+# Example: the elements of an ordered field, by the laws of its order.
 abbrevFm Decidable (X : (LargeType 0)) := (Forall (x : X) -> (Forall (y : X) -> (Or (Id X x y) (Not (Id X x y))))) ;
 
 Schema pair_eq (T : TopSpace) (S : TopSpace) (p : (Pairs T S)) (q : (Pairs T S))
@@ -135,7 +165,11 @@ Schema hausdorff_product (T : TopSpace) (S : TopSpace) (d : (Decidable (pt T))) 
 # ---- the space with one point ----
 
 # [WHY] Its point is the empty list over False: list_rec proves that there is no other list, without proof irrelevance.
+# Example: the point of R^0: a vector without coordinates.
 abbrevTerm OnePoint : (LargeType 0) := (List False) ;
+
+# The system of all sets of elements of X.
+# Example: X the numbers 0 and 1: the four sets {}, {0}, {1} and {0, 1}.
 abbrevTerm allSets (X : (LargeType 0)) : (Sets (Sets X)) := (fn (U : (Sets X)) => (Id (Sets X) U U)) ;
 
 Schema all_sets_topology (X : (LargeType 0)) : (IsTopology X (allSets X)) :=
@@ -145,7 +179,8 @@ Schema all_sets_topology (X : (LargeType 0)) : (IsTopology X (allSets X)) :=
       (fn (U : (Sets X)) => (fn (V : (Sets X)) => (fn (h : ((allSets X) U)) => (fn (k : ((allSets X) V)) => (refl (meet X U V))))))
       (fn (W : (Sets X)) => (fn (h : (Forall (x : X) -> (Forall (k : (W x)) -> (Inside X (allSets X) W x)))) => (refl W))))) ;
 
-# the discrete topology on X
+# The discrete space on the type X: every set of points is open.
+# Example: on the integers it is the topology that they have as a subspace of the real line.
 abbrevTerm discreteSpace (X : (LargeType 0)) : TopSpace := (mkTopSpace X (allSets X) (all_sets_topology X)) ;
 
 Schema discrete_space (X : (LargeType 0)) : (Discrete (discreteSpace X)) := (fn (U : (Sets X)) => (refl U)) ;
@@ -159,7 +194,9 @@ Schema decidable_one_point (x : OnePoint) (y : OnePoint) : (Or (Id OnePoint x y)
 
 # ---- the powers of a space ----
 
-# T^0 has one point, and T^(n+1) = T^n x T. The coordinates of a point p of T^(n+1) are those of (fst p), and (snd p).
+# T^n, the n-th power of the space T: T^0 has one point, and T^(n+1) = T^n × T. A point p of T^(n+1) is a pair: fst(p) has the first n coordinates, and
+# snd(p) is the last one.
+# Example: T the real line and n = 3: the point (1, 2, 5) is the pair of (1, 2) and 5.
 abbrevTerm power (T : TopSpace) (n : Nat) : TopSpace :=
   (nat_rec (k. TopSpace) (discreteSpace OnePoint) (k. P. (product P T)) n) ;
 

@@ -7,30 +7,46 @@
 use "../common/equality.obt";
 use "../common/logic.obt";
 
+# If E(d, e), then E(e, d). E is a relation on the type D.
+# Example: "a + b' = a' + b" between the pairs (a, b) and (a', b') of natural numbers.
+# Counterexample: "d <= e" on the natural numbers.
 abbrevFm SymmetricRelation (D : type) (E(d : D) (e : D) : prop) := (Forall (d : D) -> (Forall (e : D) -> (Forall (h : (E d e)) -> (E e d)))) ;
+
+# If E(d, e) and E(e, f), then E(d, f). E is a relation on the type D.
+# Example: "d <= e" on the natural numbers.
+# Counterexample: "|d - e| <= 1" on the integers: it holds for 0, 1 and for 1, 2, but not for 0, 2.
 abbrevFm TransitiveRelation (D : type) (E(d : D) (e : D) : prop) :=
   (Forall (d : D) -> (Forall (e : D) -> (Forall (f : D) -> (Forall (h : (E d e)) -> (Forall (k : (E e f)) -> (E d f)))))) ;
 
-# E is an equivalence, (mk d) is an element with a representative equivalent to d, and only one element has such a representative
+# The type C has exactly one element for each class of the equivalence E on D. val(x) is the representative of x in D, mk(d) the element for d:
+# val(mk(d)) is equivalent to d, and x = y if val(x) and val(y) are equivalent.
+# Example: D the pairs of natural numbers, read as differences, and C the integers: mk(2, 5) = -3, and val(-3) = (0, 3).
+# Counterexample: C = D the same pairs with val(x) = x and mk(d) = d: (0, 3) and (2, 5) are equivalent, but not equal.
 abbrevFm Representatives (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x : C) : D) (mk(d : D) : C) :=
   (Both (Both (SymmetricRelation D E) (TransitiveRelation D E))
     (Both (Forall (d : D) -> (E (val (mk d)) d)) (Forall (x : C) -> (Forall (y : C) -> (Forall (h : (E (val x) (val y))) -> (Id C x y)))))) ;
 
-# the operation of D is commutative, and equivalent arguments give equivalent values
+# The operation op on D is commutative up to the equivalence E, and equivalent arguments give equivalent values.
+# Example: the sum (a, b) + (c, d) = (a + c, b + d) of pairs that stand for differences.
+# Counterexample: op((a, b), (c, d)) = (a c, b d) on these pairs: (0, 1) and (1, 2) both stand for -1, but times (1, 0) they give (0, 0) and (1, 0).
 abbrevFm Congruent (D : type) (E(d : D) (e : D) : prop) (op(d : D) (e : D) : D) :=
   (Both (Forall (d : D) -> (Forall (e : D) -> (E (op d e) (op e d))))
     (Forall (d : D) -> (Forall (d' : D) -> (Forall (e : D) -> (Forall (h : (E d d')) -> (E (op d e) (op d' e))))))) ;
 
-# the operation of D is associative up to E
+# op(op(d, e), f) and op(d, op(e, f)) are equivalent for E, for all d, e and f in D.
+# Example: the product of fractions, up to the equality of their values.
 abbrevFm AssociativeUpTo (D : type) (E(d : D) (e : D) : prop) (op(d : D) (e : D) : D) :=
   (Forall (d : D) -> (Forall (e : D) -> (Forall (f : D) -> (E (op (op d e) f) (op d (op e f)))))) ;
 
-# add and mul respect the equivalence, and d (e + f) is d e + d f up to E
+# add and mul respect the equivalence E on D, and mul(d, add(e, f)) is equivalent to add(mul(d, e), mul(d, f)).
+# Example: the sum and the product of fractions. The two sides may be different fractions of the same value: 1/2 (1/2 + 1/2) = 4/8, but 1/2 1/2 + 1/2
+# 1/2 = 8/16.
 abbrevFm DistributiveUpTo (D : type) (E(d : D) (e : D) : prop) (add(d : D) (e : D) : D) (mul(d : D) (e : D) : D) :=
   (Both (Both (Congruent D E add) (Congruent D E mul))
     (Forall (d : D) -> (Forall (e : D) -> (Forall (f : D) -> (E (mul d (add e f)) (add (mul d e) (mul d f))))))) ;
 
-# the operation on C
+# The operation of C that belongs to op on D: x and y are replaced by their representatives, op is applied, and mk gives the element for the result.
+# Example: for the integers as differences: (-3) + 2 is mk((0, 3) + (2, 0)) = mk(2, 3) = -1.
 abbrevTerm lifted (D : type) (C : type) (val(x : C) : D) (mk(d : D) : C) (op(d : D) (e : D) : D) (x : C) (y : C) : C := (mk (op (val x) (val y))) ;
 
 # equivalent d and e give the same element
@@ -97,7 +113,8 @@ Schema rep_lifted_inverse (D : type) (E(d : D) (e : D) : prop) (C : type) (val(x
     (rep_lifted_left D E C val mk r op c (neg (val x)) x)
     (rep_mk_eq D E C val mk r (op (neg (val x)) (val x)) u (inverse (val x)))) ;
 
-# x (y + z) = x y + x z for the operations on C
+# x (y + z) = x y + x z for the operations on C that belong to add and mul on D. It holds if add and mul are distributive up to the equivalence.
+# Example: the integers, with the sum and the product of pairs.
 abbrevFm LiftedDistributive (D : type) (C : type) (val(x : C) : D) (mk(d : D) : C) (add(d : D) (e : D) : D) (mul(d : D) (e : D) : D) (x : C) (y : C) (z : C) :=
   (Id C (lifted D C val mk mul x (lifted D C val mk add y z)) (lifted D C val mk add (lifted D C val mk mul x y) (lifted D C val mk mul x z))) ;
 

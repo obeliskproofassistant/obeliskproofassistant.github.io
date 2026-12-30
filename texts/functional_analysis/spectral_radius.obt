@@ -1,0 +1,710 @@
+# texts/functional_analysis/spectral_radius.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), chapter 6: a bounded operator T has exactly
+# one spectral radius (spectral_radius_exists, spectral_radius_unique). That it is the radius of the spectrum is in spectral_radius_theorem.obt.
+#
+# How to read the names:
+#   powered K q 1 n           q^n (contraction.obt); operatorPower K E T n: the operator T^n
+#   BelowPowerBounds K E T t  0 <= t, and t^n <= C for each bound C of T^n, for all n >= 1. So t^n <= |T^n|.
+#   IsSpectralRadius K E T r  r is BelowPowerBounds, and for each q > r the operator T^n has the bound q^n for all large n
+#   trickNorm K E T t j x     t^(j-1) |x| + t^(j-2) |T x| + ... + |T^(j-1) x|
+#
+# [WHY] The notes define r as the limit of the roots |T^n|^(1/n). The definition here says the same without roots: r <= |T^n|^(1/n) for all n >= 1, and
+# |T^n|^(1/n) <= q for each q > r and all large n. There are no roots of order n in these files, and bounds C need no function T -> |T|.
+# [WHY] r is the supremum of the numbers t that are BelowPowerBounds. It is one of them, because c < r^n gives a t < r with c <= t^n (power_from_below).
+# If q > t > r, then t is not one of them, so |T^p| <= t^p for some p >= 1. With this p the trickNorm N satisfies N(T x) <= t N(x) (trick_step), so
+# |T^n x| <= G t^n |x| for all n (powers_grow), and G t^n <= q^n for large n. The notes divide n by p with a remainder instead.
+# Compared with the notes: Definition 6.2.4 and Corollary 6.2.3 (the limit exists and is the infimum, by the lemma of Fekete). Lemma 6.2.5 (r <= |T|) is
+# spectral_radius_below_bound. E need not be complete and T need not be linear here.
+# Premises: em (excluded middle) and complete (the law of the supremum). No choice is used.
+use "operator_norm.obt";
+use "../analysis/contraction.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- powers of numbers ----
+
+Schema power_nonneg (q : Scalar) (q0 : 0 <= q) (n : Nat) : 0 <= powered K q 1 n :=
+  (nat_rec (n. 0 <= powered K q 1 n) (fst (fzero_lt_one K))
+    (n. h. fmul_nonneg K q (nat_rec (j. Scalar) 1 (j. h. q * h) n) q0 h)
+    n) ;
+Schema power_pos (q : Scalar) (q0 : 0 < q) (n : Nat) : 0 < powered K q 1 n :=
+  (nat_rec (n. 0 < powered K q 1 n) (fzero_lt_one K)
+    (n. h. fmul_pos K q (nat_rec (j. Scalar) 1 (j. h. q * h) n) q0 h)
+    n) ;
+Schema powers_ordered (a b : Scalar) (a0 : 0 <= a) (h : a <= b) (n : Nat) : powered K a 1 n <= powered K b 1 n :=
+  (nat_rec (n. powered K a 1 n <= powered K b 1 n) (fle_refl K 1)
+    (n. j. (fmul_le_both K a b (nat_rec (j. Scalar) 1 (j. h. a * h) n) (nat_rec (j. Scalar) 1 (j. h. b * h) n) a0
+        h
+        (power_nonneg K a a0 n)
+        j))
+    n) ;
+Schema between_two (x y : Scalar) (h : x < y) : (Exists (c : Scalar) * Both (x < c) (c < y)) :=
+  (exists_intro (c. Both (x < c) (c < y)) (fmid K x y)
+    (both (x < fmid K x y) (fmid K x y < y) (fmid_above K x y h) (fmid_below K x y h))) ;
+Schema powers_strict (a b : Scalar) (a0 : 0 <= a) (h : a < b) (n : Nat)
+    : powered K a 1 (succ n) < powered K b 1 (succ n) :=
+  ((fn (b0 : 0 < b) => fle_lt_trans K (powered K a 1 (succ n)) (a * powered K b 1 n) (powered K b 1 (succ n)) (fmul_le K (nat_rec (j. Scalar) 1 (j. h. a * h) n) (powered K b 1 n) a a0 (powers_ordered K a b a0 (fst h) n)) (flt_eq K (powered K b 1 n * a) (a * powered K b 1 n) (powered K b 1 n * b) (powered K b 1 (succ n)) (rmul_comm Ring (powered K b 1 n) a) (rmul_comm Ring (powered K b 1 n) b) (fmul_lt_left K a b (powered K b 1 n) (power_pos K b b0 n) h)))
+    (fle_lt_trans K 0 a b a0 h)) ;
+Schema quotient_back (c y : Scalar) (y0 : 0 < y) : y * (c * inv y) = c :=
+  calc y * (c * inv y)
+    = c * (inv y * y)
+        by (calc y * (c * inv y)
+          = inv y * (c * y)
+              by (calc y * (c * inv y)
+                = y * (inv y * c)  by rmul_comm Ring c (inv y)
+                = inv y * (y * c)  by ring_mul_left_comm Ring y (inv y) c
+                = inv y * (c * y)  by rmul_comm Ring y c)
+          = c * (inv y * y)  by sym ring_mul_left_comm Ring c (inv y) y)
+    = c * 1
+        by eq_map (el Group) (el Group) (z. c * z) (inv y * y) 1 (finv_left K y (fpos_ne_zero K y y0))
+        at c * (inv y * y)
+    = c                by ring_one_right Ring c ;
+# c < y x gives c / y < x
+Schema quotient_lt (c y : Scalar) (y0 : 0 < y) (x : Scalar) (h : c < y * x) : c * inv y < x :=
+  (or_elim (x <= c * inv y) (c * inv y < x) (c * inv y < x)
+    (i. (false_elim (c * inv y < x)
+        (flt_not_le K c (y * x) h
+          (fle_eq K (y * x) (y * x) (y * (c * inv y)) c (refl (y * x)) (quotient_back K c y y0)
+            (fmul_le K x (c * inv y) y (fst y0) i)))))
+    (i. i)
+    (fle_or_lt K x (c * inv y))) ;
+Schema quotient_pos (c : Scalar) (c0 : 0 < c) (y : Scalar) (y0 : 0 < y) : 0 < c * inv y :=
+  fmul_pos K c (inv y) c0 (finv_pos K y y0) ;
+
+# Each c < r^n lies below t^n for some t with 0 <= t < r.
+# Example: r = 1 and n = 2: for c = 1/4 take t = 1/2.
+# Counterexample: r = 0, as there is no t with 0 <= t < 0.
+abbrevFm PowerFromBelow (r : Scalar) (n : Nat) :=
+  (Forall (c : Scalar) (p : c < powered K r 1 n) ->
+    (Exists (t : Scalar) * Both (Both (0 <= t) (t < r)) (c <= powered K t 1 n))) ;
+Schema larger_of_two_power (r : Scalar) (n : Nat) (c d : Scalar) (d0 : 0 < d) (e : Scalar) (e0 : 0 <= e)
+    (er : e < r) (q : d * e = c) (t : Scalar) (t0 : 0 <= t) (tr' : t < r) (h : d <= powered K t 1 n)
+    : (Exists (t : Scalar) * Both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n))) :=
+  (or_elim (t <= e) (e <= t)
+    (Exists (t : Scalar) * Both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n)))
+    (i. (exists_intro
+        (t. Both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n)))
+        e
+        (both (Both (0 <= e) (e < r)) (c <= powered K e 1 (succ n)) (both (0 <= e) (e < r) e0 er)
+          (fle_eq K (e * d) c (powered K e 1 (succ n)) (powered K e 1 (succ n))
+            (calc e * d
+              = d * e  by rmul_comm Ring e d
+              = c      by q)
+            (refl (powered K e 1 (succ n)))
+            (fmul_le K d (nat_rec (j. Scalar) 1 (j. h. e * h) n) e e0
+              (fle_trans K d (powered K t 1 n) (nat_rec (j. Scalar) 1 (j. h. e * h) n) h
+                (powers_ordered K t e t0 i n)))))))
+    (i. (exists_intro
+        (t. Both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n)))
+        t
+        (both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n)) (both (0 <= t) (t < r) t0 tr')
+          (fle_eq K (e * d) c (powered K t 1 (succ n)) (powered K t 1 (succ n))
+            (calc e * d
+              = d * e  by rmul_comm Ring e d
+              = c      by q)
+            (refl (powered K t 1 (succ n)))
+            (fmul_le_both K e t d (nat_rec (j. Scalar) 1 (j. h. t * h) n) e0 i (fst d0) h)))))
+    (fle_total K t e)) ;
+Schema power_from_below_step (r : Scalar) (r0 : 0 < r) (n : Nat) (h : PowerFromBelow K r n) (c : Scalar)
+    (c0 : 0 < c) (p : c < powered K r 1 (succ n))
+    : (Exists (t : Scalar) * Both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n))) :=
+  (exists_elim
+    (d. k. ((fn (d0 : 0 < d) => (fn (er : c * inv d < r) => exists_elim (t. j. larger_of_two_power K r n c d d0 (c * inv d) (fst (quotient_pos K c c0 d d0)) er (quotient_back K c d d0) t (fst (fst j)) (snd (fst j)) (snd j)) ((h d) (snd k))) (quotient_lt K c d d0 r (flt_eq K (r * (c * inv r)) c (r * d) (d * r) (quotient_back K c r r0) (rmul_comm Ring r d) (fmul_lt_left K (c * inv r) d r r0 (fst k)))))
+        (fle_lt_trans K 0 (c * inv r) d (fst (quotient_pos K c c0 r r0)) (fst k))))
+    (between_two K (c * inv r) (powered K r 1 n) (quotient_lt K c r r0 (powered K r 1 n) p))) ;
+# c < r^n gives a t < r with c <= t^n
+Schema power_from_below (r : Scalar) (r0 : 0 < r) (n : Nat) : PowerFromBelow K r n :=
+  (nat_rec (n. PowerFromBelow K r n)
+    (fn (c : Scalar) (p : c < powered K r 1 zero) =>
+      (exists_intro
+        (t. Both (Both (0 <= t) (t < r)) (c <= powered K t 1 zero))
+        0
+        (both (Both (0 <= 0) (0 < r)) (c <= powered K 0 1 zero)
+          (both (0 <= 0) (0 < r) (fle_refl K 0) r0)
+          (fst p))))
+    (n. h. (fn (c : Scalar) (p : c < powered K r 1 (succ n)) =>
+        (or_elim (c <= 0) (0 < c)
+          (Exists (t : Scalar) * Both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n)))
+          (i. (exists_intro
+              (t. Both (Both (0 <= t) (t < r)) (c <= powered K t 1 (succ n)))
+              0
+              (both (Both (0 <= 0) (0 < r)) (c <= powered K 0 1 (succ n))
+                (both (0 <= 0) (0 < r) (fle_refl K 0) r0)
+                (fle_trans K c 0 (powered K 0 1 (succ n)) i (power_nonneg K 0 (fle_refl K 0) (succ n))))))
+          (i. power_from_below_step K r r0 n h c i p)
+          (fle_or_lt K c 0))))
+    n) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- powers of an operator ----
+
+# T^n: the map T applied n times.
+# Example: for T x = 2 x and n = 3 it is x -> 8 x.
+abbrevTerm operatorPower (T : Fun K E E) (n : Nat) : Fun K E E := (fn (x : Vec E) => (iterates K E T x) n) ;
+
+# |T^n x| <= C |x| for all x.
+# Example: T x = 2 x with n = 3 and C = 8.
+# Counterexample: T x = 2 x with n = 3 and C = 4.
+abbrevFm PowerBound (T : Fun K E E) (n : Nat) (C : Scalar) := BoundedBy K E E (operatorPower K E T n) C ;
+
+# t >= 0, and t^n is at most as large as each bound of T^n, for n >= 1.
+# Example: T x = 2 x on R with t = 1 or t = 2.
+# Counterexample: T x = 2 x on R with t = 3.
+abbrevFm BelowPowerBounds (T : Fun K E E) (t : Scalar) :=
+  (Both (0 <= t)
+    (Forall (n : Nat) (C : Scalar) (h : 0 <= C) (b : PowerBound K E T (succ n) C) ->
+      powered K t 1 (succ n) <= C)) ;
+
+# T^n has the bound q^n for all large n.
+# Example: T x = 2 x on R with q = 2; T(x1, x2) = (x2, 0) on R^2 with q = 0, as T^2 = 0.
+# Counterexample: T x = 2 x on R with q = 1.
+abbrevFm PowersBelow (T : Fun K E E) (q : Scalar) := Eventually (n. PowerBound K E T n (powered K q 1 n)) ;
+
+# r is the number to which |T^n|^(1/n) goes.
+# Example: T x = 2 x on R with r = 2; T(x1, x2) = (x2, 0) on R^2 with r = 0, though |T| = 1.
+# Counterexample: the second T with r = 1.
+abbrevFm IsSpectralRadius (T : Fun K E E) (r : Scalar) :=
+  Both (BelowPowerBounds K E T r) (Forall (q : Scalar) (h : r < q) -> PowersBelow K E T q) ;
+Schema power_shift (T : Fun K E E) (x : Vec E) (n : Nat) : (iterates K E T (T x)) n =_E T ((iterates K E T x) n) :=
+  (nat_rec
+    (n. (iterates K E T (T x)) n =_E T ((iterates K E T x) n))
+    (refl (T x))
+    (n. h. (eq_map (Vec E) (Vec E) (y. T y)
+        (nat_rec (j. Vec E) (T x) (j. y. T y) n)
+        ((iterates K E T x) (succ n))
+        h))
+    n) ;
+Schema power_bounded (T : Fun K E E) (M : Scalar) (M0 : 0 <= M) (b : BoundedBy K E E T M) (n : Nat)
+    : PowerBound K E T n (powered K M 1 n) :=
+  (nat_rec
+    (n. PowerBound K E T n (powered K M 1 n))
+    (fn (x : Vec E) =>
+      (fle_of_eq K (|(operatorPower K E T zero) x|_E) (powered K M 1 zero * |x|_E)
+        (eq_sym Scalar (powered K M 1 zero * |x|_E) (|(operatorPower K E T zero) x|_E)
+          (rone_left Ring (|x|_E)))))
+    (n. h. (fn (x : Vec E) =>
+        (fle_trans K (|(operatorPower K E T (succ n)) x|_E) (M * |(iterates K E T x) n|_E)
+          (powered K M 1 (succ n) * |x|_E)
+          (b ((iterates K E T x) n))
+          (fle_eq K (M * |(iterates K E T x) n|_E) (M * |(iterates K E T x) n|_E)
+            (M * (powered K M 1 n * |x|_E))
+            (powered K M 1 (succ n) * |x|_E)
+            (refl (M * |(iterates K E T x) n|_E))
+            (eq_sym Scalar (powered K M 1 (succ n) * |x|_E) (M * (powered K M 1 n * |x|_E))
+              (rmul_assoc Ring M (powered K M 1 n) (|x|_E)))
+            (fmul_le K (|(iterates K E T x) n|_E) (powered K M 1 n * |x|_E) M M0 (h x))))))
+    n) ;
+
+# ---- the numbers t with t^n <= |T^n| ----
+
+Schema zero_below_power_bounds (T : Fun K E E) : BelowPowerBounds K E T 0 :=
+  (both (0 <= 0)
+    (Forall (n : Nat) (C : Scalar) (h : 0 <= C) (b : PowerBound K E T (succ n) C) ->
+      powered K 0 1 (succ n) <= C)
+    (fle_refl K 0)
+    (fn (n : Nat) (C : Scalar) (h : 0 <= C) (b : PowerBound K E T (succ n) C) =>
+      (fle_eq K 0 (powered K 0 1 (succ n)) C C
+        (eq_sym Scalar (0 * powered K 0 1 n) 0 (ring_zero_mul Ring (powered K 0 1 n)))
+        (refl C)
+        h))) ;
+Schema bounds_bounded (T : Fun K E E) (M : Scalar) (M0 : 0 <= M) (b : BoundedBy K E E T M) (t : Scalar)
+    (h : BelowPowerBounds K E T t) : t <= M :=
+  fle_eq K (t * 1) t M M (ring_one_right Ring t) (refl M) (((((snd h) zero) M) M0) b) ;
+Schema supremum_power_below (T : Fun K E E) (r : Scalar) (r0 : 0 < r)
+    (s : IsSupremum K (t. BelowPowerBounds K E T t) r) (n : Nat) (C : Scalar) (C0 : 0 <= C)
+    (b : PowerBound K E T (succ n) C) (p : C < powered K r 1 (succ n)) : False :=
+  (exists_elim
+    (c. k. (exists_elim
+        (t. j. ((below_supremum K (t. BelowPowerBounds K E T t) r t s (snd (fst j)))
+            (fn (u : Scalar) (i : BelowPowerBounds K E T u) =>
+              (fle_of_not_lt K u t
+                (fn (l : t < u) =>
+                  (flt_not_le K C c (fst k)
+                    (fle_trans K c (powered K t 1 (succ n)) C (snd j)
+                      (fle_trans K (powered K t 1 (succ n)) (powered K u 1 (succ n)) C
+                        (powers_ordered K t u (fst (fst j)) (fst l) (succ n))
+                        (((((snd i) n) C) C0) b)))))))))
+        (((power_from_below K r r0 (succ n)) c) (snd k))))
+    (between_two K C (powered K r 1 (succ n)) p)) ;
+Schema supremum_below_bounds (T : Fun K E E) (r : Scalar) (s : IsSupremum K (t. BelowPowerBounds K E T t) r)
+    : BelowPowerBounds K E T r :=
+  ((fn (r0 : 0 <= r) => both (0 <= r) (Forall (n : Nat) (C : Scalar) (h : 0 <= C) (b : PowerBound K E T (succ n) C) -> powered K r 1 (succ n) <= C) r0 (fn (n : Nat) (C : Scalar) (C0 : 0 <= C) (b : PowerBound K E T (succ n) C) => or_elim (r <= 0) (0 < r) (powered K r 1 (succ n) <= C) (i. fle_trans K (powered K r 1 (succ n)) 0 C (fle_eq K (powered K r 1 (succ n)) (powered K r 1 (succ n)) (0 * powered K r 1 n) 0 (refl (powered K r 1 (succ n))) (ring_zero_mul Ring (powered K r 1 n)) (fmul_le_right K r 0 (powered K r 1 n) (power_nonneg K r r0 n) i)) C0) (i. fle_of_not_lt K (powered K r 1 (succ n)) C (fn (p : C < powered K r 1 (succ n)) => supremum_power_below K E T r i s n C C0 b p)) (fle_or_lt K r 0)))
+    (((fst s) 0) (zero_below_power_bounds K E T))) ;
+
+# ---- |T^p| <= t^p for one p >= 1 gives |T^n| <= G t^n for all n ----
+
+# t^(j-1) |x| + t^(j-2) |T x| + ... + |T^(j-1) x|, for a number t.
+# Example: for T x = 2 x on R, t = 1, j = 2 and x = 1 it is 1 + 2 = 3.
+abbrevTerm trickNorm (T : Fun K E E) (t : Scalar) (j : Nat) (x : Vec E) : Scalar :=
+  nat_rec (j. Scalar) 0 (j. h. t * h + |(iterates K E T x) j|_E) j ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+
+Schema trick_ring (t a b p x : F) : t * a + b + t * p * x = t * (a + p * x) + b :=
+  calc t * a + b + t * p * x
+    = a * t + (b + p * (t * x))
+        by (calc t * a + b + t * p * x
+          = a * t + b + p * (t * x)
+              by (calc t * a + b + t * p * x
+                = a * t + b + t * p * x    by eq_map F F (z. z + b) (t * a) (a * t) (rmul_comm R t a) at t * a + b
+                = a * t + b + p * (t * x)
+                    by (calc t * p * x
+                      = p * t * x    by rmul_comm R t p
+                      = p * (t * x)  by rmul_assoc R p t x))
+          = a * t + (b + p * (t * x))  by gassoc G (a * t) b (p * (t * x)))
+    = t * (a + p * x) + b
+        by sym (calc t * (a + p * x) + b
+          = a * t + p * (t * x) + b
+              by (calc t * (a + p * x)
+                = t * a + t * (p * x)  by rdistrib R t a (p * x)
+                = a * t + t * (p * x)  by rmul_comm R t a
+                = a * t + p * (t * x)  by ring_mul_left_comm R t p x)
+          = a * t + (p * (t * x) + b)  by gassoc G (a * t) (p * (t * x)) b
+          = a * t + (b + p * (t * x))  by gcomm G (p * (t * x)) b) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema trick_identity (T : Fun K E E) (t : Scalar) (x : Vec E) (j : Nat)
+    : trickNorm K E T t j (T x) + powered K t 1 j * |x|_E = t * trickNorm K E T t j x + |(iterates K E T x) j|_E :=
+  (nat_rec
+    (j. trickNorm K E T t j (T x) + powered K t 1 j * |x|_E = t * trickNorm K E T t j x + |(iterates K E T x) j|_E)
+    (calc 0 + 1 * |x|_E
+      = |x|_E
+          by (calc 0 + 1 * |x|_E
+            = 0 + |x|_E  by rone_left Ring (|x|_E)
+            = |x|_E      by gzero_left Group (|x|_E))
+      = t * 0 + |x|_E
+          by sym (calc t * 0 + |x|_E
+            = 0 + |x|_E  by ring_mul_zero Ring t
+            = |x|_E      by gzero_left Group (|x|_E)))
+    (j. h. (calc trickNorm K E T t (succ j) (T x) + powered K t 1 (succ j) * |x|_E
+        = t * (trickNorm K E T t j (T x) + powered K t 1 j * |x|_E) + |(iterates K E T (T x)) j|_E
+            by (trick_ring Ring t (trickNorm K E T t j (T x)) (|(iterates K E T (T x)) j|_E) (powered K t 1 j)
+              (|x|_E))
+        = t * (t * trickNorm K E T t j x + |(iterates K E T x) j|_E) + |(iterates K E T (T x)) j|_E  by h in el Group
+        = t * trickNorm K E T t (succ j) x + |(iterates K E T x) (succ j)|_E
+            by (eq_map Scalar Scalar
+              (z. t * (t * trickNorm K E T t j x + |(iterates K E T x) j|_E) + z)
+              (|(iterates K E T (T x)) j|_E)
+              (|(iterates K E T x) (succ j)|_E)
+              (norm_eq K E ((iterates K E T (T x)) j) ((iterates K E T x) (succ j)) (power_shift K E T x j)))))
+    j) ;
+Schema trick_step (T : Fun K E E) (t : Scalar) (p : Nat) (b : PowerBound K E T p (powered K t 1 p)) (x : Vec E)
+    : trickNorm K E T t p (T x) <= t * trickNorm K E T t p x :=
+  (fle_add_cancel K (trickNorm K E T t p (T x)) (t * trickNorm K E T t p x) (powered K t 1 p * |x|_E)
+    (fle_eq K
+      (t * trickNorm K E T t p x + |(iterates K E T x) p|_E)
+      (trickNorm K E T t p (T x) + powered K t 1 p * |x|_E)
+      (t * trickNorm K E T t p x + powered K t 1 p * |x|_E)
+      (t * trickNorm K E T t p x + powered K t 1 p * |x|_E)
+      (eq_sym Scalar
+        (trickNorm K E T t p (T x) + powered K t 1 p * |x|_E)
+        (t * trickNorm K E T t p x + |(iterates K E T x) p|_E)
+        (trick_identity K E T t x p))
+      (refl (t * trickNorm K E T t p x + powered K t 1 p * |x|_E))
+      (fle_add_both K (t * trickNorm K E T t p x) (t * trickNorm K E T t p x) (|(iterates K E T x) p|_E)
+        (powered K t 1 p * |x|_E)
+        (fle_refl K (t * trickNorm K E T t p x))
+        (b x)))) ;
+Schema trick_steps (T : Fun K E E) (t : Scalar) (t0 : 0 <= t) (p : Nat) (b : PowerBound K E T p (powered K t 1 p))
+    (x : Vec E) (n : Nat) : trickNorm K E T t p ((iterates K E T x) n) <= powered K t 1 n * trickNorm K E T t p x :=
+  (nat_rec
+    (n. trickNorm K E T t p ((iterates K E T x) n) <= powered K t 1 n * trickNorm K E T t p x)
+    (fle_of_eq K
+      (trickNorm K E T t p ((iterates K E T x) zero))
+      (powered K t 1 zero * trickNorm K E T t p x)
+      (eq_sym Scalar
+        (powered K t 1 zero * trickNorm K E T t p x)
+        (trickNorm K E T t p ((iterates K E T x) zero))
+        (rone_left Ring (trickNorm K E T t p x))))
+    (n. h. (fle_trans K
+        (trickNorm K E T t p ((iterates K E T x) (succ n)))
+        (t * trickNorm K E T t p ((iterates K E T x) n))
+        (powered K t 1 (succ n) * trickNorm K E T t p x)
+        (trick_step K E T t p b ((iterates K E T x) n))
+        (fle_eq K
+          (t * trickNorm K E T t p ((iterates K E T x) n))
+          (t * trickNorm K E T t p ((iterates K E T x) n))
+          (t * (powered K t 1 n * trickNorm K E T t p x))
+          (powered K t 1 (succ n) * trickNorm K E T t p x)
+          (refl (t * trickNorm K E T t p ((iterates K E T x) n)))
+          (eq_sym Scalar
+            (powered K t 1 (succ n) * trickNorm K E T t p x)
+            (t * (powered K t 1 n * trickNorm K E T t p x))
+            (rmul_assoc Ring t (powered K t 1 n) (trickNorm K E T t p x)))
+          (fmul_le K
+            (trickNorm K E T t p ((iterates K E T x) n))
+            (powered K t 1 n * trickNorm K E T t p x)
+            t
+            t0
+            h))))
+    n) ;
+Schema trick_lower (T : Fun K E E) (t : Scalar) (t0 : 0 <= t) (x : Vec E) (i : Nat)
+    : powered K t 1 i * |x|_E <= trickNorm K E T t (succ i) x :=
+  (nat_rec
+    (i. powered K t 1 i * |x|_E <= trickNorm K E T t (succ i) x)
+    (fle_of_eq K (powered K t 1 zero * |x|_E) (trickNorm K E T t (succ zero) x)
+      (calc 1 * |x|_E
+        = |x|_E          by rone_left Ring (|x|_E)
+        = t * 0 + |x|_E
+            by sym (calc t * 0 + |x|_E
+              = 0 + |x|_E  by ring_mul_zero Ring t
+              = |x|_E      by gzero_left Group (|x|_E))))
+    (i. h. (fle_trans K (powered K t 1 (succ i) * |x|_E) (t * trickNorm K E T t (succ i) x)
+        (trickNorm K E T t (succ (succ i)) x)
+        (fle_eq K (t * (powered K t 1 i * |x|_E)) (powered K t 1 (succ i) * |x|_E)
+          (t * trickNorm K E T t (succ i) x)
+          (t * trickNorm K E T t (succ i) x)
+          (eq_sym Scalar (powered K t 1 (succ i) * |x|_E) (t * (powered K t 1 i * |x|_E))
+            (rmul_assoc Ring t (powered K t 1 i) (|x|_E)))
+          (refl (t * trickNorm K E T t (succ i) x))
+          (fmul_le K (powered K t 1 i * |x|_E) (trickNorm K E T t (succ i) x) t t0 h))
+        (fle_add_nonneg K (t * trickNorm K E T t (succ i) x) (|(iterates K E T x) (succ i)|_E)
+          (norm_nonneg K E ((iterates K E T x) (succ i))))))
+    i) ;
+
+# This sum is at most D |x| for all x, and D >= 0.
+# Example: T x = 2 x on R, t = 1, j = 2, D = 3.
+# Counterexample: the same with D = 2.
+abbrevFm TrickBound (T : Fun K E E) (t : Scalar) (j : Nat) (D : Scalar) :=
+  Both (0 <= D) (Forall (x : Vec E) -> trickNorm K E T t j x <= D * |x|_E) ;
+Schema trick_upper (T : Fun K E E) (M : Scalar) (M0 : 0 <= M) (b : BoundedBy K E E T M) (t : Scalar) (t0 : 0 <= t)
+    (j : Nat) : (Exists (D : Scalar) * TrickBound K E T t j D) :=
+  (nat_rec
+    (j. (Exists (D : Scalar) * TrickBound K E T t j D))
+    (exists_intro (D. TrickBound K E T t zero D) 0
+      (both (0 <= 0)
+        (Forall (x : Vec E) -> trickNorm K E T t zero x <= 0 * |x|_E)
+        (fle_refl K 0)
+        (fn (x : Vec E) =>
+          (fle_of_eq K (trickNorm K E T t zero x) (0 * |x|_E)
+            (eq_sym Scalar (0 * |x|_E) 0 (ring_zero_mul Ring (|x|_E)))))))
+    (j. h. (exists_elim
+        (D. i. (exists_intro (D. TrickBound K E T t (succ j) D) (t * D + powered K M 1 j)
+            (both (0 <= t * D + powered K M 1 j)
+              (Forall (x : Vec E) -> trickNorm K E T t (succ j) x <= (t * D + powered K M 1 j) * |x|_E)
+              (fadd_nonneg K (t * D) (powered K M 1 j) (fmul_nonneg K t D t0 (fst i))
+                (power_nonneg K M M0 j))
+              (fn (x : Vec E) =>
+                (fle_eq K (trickNorm K E T t (succ j) x) (trickNorm K E T t (succ j) x)
+                  (t * (D * |x|_E) + powered K M 1 j * |x|_E)
+                  ((t * D + powered K M 1 j) * |x|_E)
+                  (refl (trickNorm K E T t (succ j) x))
+                  (calc t * (D * |x|_E) + powered K M 1 j * |x|_E
+                    = |x|_E * powered K M 1 j + |x|_E * (D * t)
+                        by (calc t * (D * |x|_E) + powered K M 1 j * |x|_E
+                          = |x|_E * (D * t) + |x|_E * powered K M 1 j
+                              by (calc t * (D * |x|_E) + powered K M 1 j * |x|_E
+                                = |x|_E * (D * t) + powered K M 1 j * |x|_E
+                                    by (calc t * (D * |x|_E)
+                                      = t * (|x|_E * D)  by rmul_comm Ring D (|x|_E)
+                                      = |x|_E * (t * D)  by ring_mul_left_comm Ring t (|x|_E) D
+                                      = |x|_E * (D * t)  by rmul_comm Ring t D)
+                                = |x|_E * (D * t) + |x|_E * powered K M 1 j
+                                    by rmul_comm Ring (powered K M 1 j) (|x|_E))
+                          = |x|_E * powered K M 1 j + |x|_E * (D * t)
+                              by gcomm Group (|x|_E * (D * t)) (|x|_E * powered K M 1 j))
+                    = (t * D + powered K M 1 j) * |x|_E
+                        by sym (calc (t * D + powered K M 1 j) * |x|_E
+                          = (powered K M 1 j + D * t) * |x|_E
+                              by (calc t * D + powered K M 1 j
+                                = D * t + powered K M 1 j  by rmul_comm Ring t D
+                                = powered K M 1 j + D * t  by gcomm Group (D * t) (powered K M 1 j))
+                          = powered K M 1 j * |x|_E + D * t * |x|_E
+                              by ring_distrib_right Ring (powered K M 1 j) (D * t) (|x|_E)
+                          = |x|_E * powered K M 1 j + D * t * |x|_E    by rmul_comm Ring (powered K M 1 j) (|x|_E)
+                          = |x|_E * powered K M 1 j + |x|_E * (D * t)
+                              by (calc D * t * |x|_E
+                                = D * (t * |x|_E)  by rmul_assoc Ring D t (|x|_E)
+                                = D * (|x|_E * t)  by rmul_comm Ring t (|x|_E)
+                                = |x|_E * (D * t)  by ring_mul_left_comm Ring D (|x|_E) t)))
+                  (fle_add_both K
+                    (t * nat_rec (j. Scalar) 0 (j. h. t * h + |(iterates K E T x) j|_E) j)
+                    (t * (D * |x|_E))
+                    (|(iterates K E T x) j|_E)
+                    (powered K M 1 j * |x|_E)
+                    (fmul_le K
+                      (nat_rec (j. Scalar) 0 (j. h. t * h + |(iterates K E T x) j|_E) j)
+                      (D * |x|_E)
+                      t
+                      t0
+                      ((snd i) x))
+                    ((power_bounded K E T M M0 b j) x)))))))
+        h))
+    j) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema cancel_factor (p : Scalar) (p0 : 0 < p) (y a : Scalar) (h : p * y <= a) : y <= inv p * a :=
+  (fle_eq K (inv p * (p * y)) y (inv p * a) (inv p * a)
+    (calc inv p * (p * y)
+      = inv p * p * y  by sym rmul_assoc Ring (inv p) p y
+      = 1 * y
+          by eq_map (el Group) (el Group) (z. z * y) (inv p * p) 1 (finv_left K p (fpos_ne_zero K p p0)) at inv p * p * y
+      = y              by rone_left Ring y)
+    (refl (inv p * a))
+    (fmul_le K (p * y) a (inv p) (fst (finv_pos K p p0)) h)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema powers_grow (T : Fun K E E) (M : Scalar) (M0 : 0 <= M) (b : BoundedBy K E E T M) (t : Scalar) (t0 : 0 < t)
+    (i : Nat) (h : PowerBound K E T (succ i) (powered K t 1 (succ i)))
+    : (Exists (G : Scalar) * Both (0 <= G) (Forall (n : Nat) -> PowerBound K E T n (G * powered K t 1 n))) :=
+  (exists_elim
+    (D. d. (exists_intro
+        (G. Both (0 <= G) (Forall (n : Nat) -> PowerBound K E T n (G * powered K t 1 n)))
+        (inv (powered K t 1 i) * D)
+        (both (0 <= inv (powered K t 1 i) * D)
+          (Forall (n : Nat) -> PowerBound K E T n (inv (powered K t 1 i) * D * powered K t 1 n))
+          (fmul_nonneg K (inv (powered K t 1 i)) D
+            (fst (finv_pos K (powered K t 1 i) (power_pos K t t0 i)))
+            (fst d))
+          (fn (n : Nat) (x : Vec E) =>
+            (fle_eq K (|(operatorPower K E T n) x|_E) (|(operatorPower K E T n) x|_E)
+              (inv (powered K t 1 i) * (powered K t 1 n * (D * |x|_E)))
+              (inv (powered K t 1 i) * D * powered K t 1 n * |x|_E)
+              (refl (|(operatorPower K E T n) x|_E))
+              (calc inv (powered K t 1 i) * (powered K t 1 n * (D * |x|_E))
+                = inv (powered K t 1 i) * (|x|_E * (powered K t 1 n * D))
+                    by (calc powered K t 1 n * (D * |x|_E)
+                      = powered K t 1 n * (|x|_E * D)  by rmul_comm Ring D (|x|_E)
+                      = |x|_E * (powered K t 1 n * D)  by ring_mul_left_comm Ring (powered K t 1 n) (|x|_E) D)
+                = inv (powered K t 1 i) * D * powered K t 1 n * |x|_E
+                    by sym (calc inv (powered K t 1 i) * D * powered K t 1 n * |x|_E
+                      = inv (powered K t 1 i) * (powered K t 1 n * D) * |x|_E
+                          by (calc inv (powered K t 1 i) * D * powered K t 1 n
+                            = inv (powered K t 1 i) * (D * powered K t 1 n)
+                                by rmul_assoc Ring (inv (powered K t 1 i)) D (powered K t 1 n)
+                            = inv (powered K t 1 i) * (powered K t 1 n * D)  by rmul_comm Ring D (powered K t 1 n))
+                      = inv (powered K t 1 i) * (powered K t 1 n * D * |x|_E)
+                          by rmul_assoc Ring (inv (powered K t 1 i)) (powered K t 1 n * D) (|x|_E)
+                      = inv (powered K t 1 i) * (|x|_E * (powered K t 1 n * D))
+                          by (calc powered K t 1 n * D * |x|_E
+                            = powered K t 1 n * (D * |x|_E)  by rmul_assoc Ring (powered K t 1 n) D (|x|_E)
+                            = powered K t 1 n * (|x|_E * D)  by rmul_comm Ring D (|x|_E)
+                            = |x|_E * (powered K t 1 n * D)  by ring_mul_left_comm Ring (powered K t 1 n) (|x|_E) D)))
+              (cancel_factor K (powered K t 1 i) (power_pos K t t0 i) (|(operatorPower K E T n) x|_E)
+                (powered K t 1 n * (D * |x|_E))
+                (fle_trans K
+                  (powered K t 1 i * |(operatorPower K E T n) x|_E)
+                  (trickNorm K E T t (succ i) ((iterates K E T x) n))
+                  (powered K t 1 n * (D * |x|_E))
+                  (trick_lower K E T t (fst t0) ((iterates K E T x) n) i)
+                  (fle_trans K
+                    (trickNorm K E T t (succ i) ((iterates K E T x) n))
+                    (powered K t 1 n * trickNorm K E T t (succ i) x)
+                    (powered K t 1 n * (D * |x|_E))
+                    (trick_steps K E T t (fst t0) (succ i) h x n)
+                    (fmul_le K (trickNorm K E T t (succ i) x) (D * |x|_E) (powered K t 1 n)
+                      (power_nonneg K t (fst t0) n)
+                      ((snd d) x))))))))))
+    (trick_upper K E T M M0 b t (fst t0) (succ i))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- G t^n <= q^n for large n, if t < q ----
+
+Schema quotient_powers (t q : Scalar) (q0 : 0 < q) (G : Scalar) (n : Nat)
+    : powered K (t * inv q) G n * powered K q 1 n = G * powered K t 1 n :=
+  (nat_rec
+    (n. powered K (t * inv q) G n * powered K q 1 n = G * powered K t 1 n)
+    (refl (G * 1))
+    (n. h. (calc powered K (t * inv q) G (succ n) * powered K q 1 (succ n)
+        = q * (t * inv q) * (powered K (t * inv q) G n * powered K q 1 n)
+            by (calc t * inv q * powered K (t * inv q) G n * (q * powered K q 1 n)
+              = inv q * (powered K (t * inv q) G n * (powered K q 1 n * (q * t)))
+                  by (calc t * inv q * powered K (t * inv q) G n * (q * powered K q 1 n)
+                    = inv q * (powered K (t * inv q) G n * t) * (powered K q 1 n * q)
+                        by (calc t * inv q * powered K (t * inv q) G n * (q * powered K q 1 n)
+                          = inv q * (powered K (t * inv q) G n * t) * (q * powered K q 1 n)
+                              by (calc t * inv q * powered K (t * inv q) G n
+                                = inv q * t * powered K (t * inv q) G n    by rmul_comm Ring t (inv q)
+                                = inv q * (t * powered K (t * inv q) G n)
+                                    by rmul_assoc Ring (inv q) t (powered K (t * inv q) G n)
+                                = inv q * (powered K (t * inv q) G n * t)
+                                    by rmul_comm Ring t (powered K (t * inv q) G n))
+                          = inv q * (powered K (t * inv q) G n * t) * (powered K q 1 n * q)
+                              by rmul_comm Ring q (powered K q 1 n))
+                    = inv q * (powered K (t * inv q) G n * t * (powered K q 1 n * q))
+                        by rmul_assoc Ring (inv q) (powered K (t * inv q) G n * t) (powered K q 1 n * q)
+                    = inv q * (powered K (t * inv q) G n * (powered K q 1 n * (q * t)))
+                        by (calc powered K (t * inv q) G n * t * (powered K q 1 n * q)
+                          = powered K (t * inv q) G n * (t * (powered K q 1 n * q))
+                              by rmul_assoc Ring (powered K (t * inv q) G n) t (powered K q 1 n * q)
+                          = powered K (t * inv q) G n * (powered K q 1 n * (q * t))
+                              by (calc t * (powered K q 1 n * q)
+                                = powered K q 1 n * (t * q)  by ring_mul_left_comm Ring t (powered K q 1 n) q
+                                = powered K q 1 n * (q * t)  by rmul_comm Ring t q)))
+              = q * (t * inv q) * (powered K (t * inv q) G n * powered K q 1 n)
+                  by sym (calc q * (t * inv q) * (powered K (t * inv q) G n * powered K q 1 n)
+                    = inv q * (q * t) * (powered K (t * inv q) G n * powered K q 1 n)
+                        by (calc q * (t * inv q)
+                          = q * (inv q * t)  by rmul_comm Ring t (inv q)
+                          = inv q * (q * t)  by ring_mul_left_comm Ring q (inv q) t)
+                    = inv q * (q * t * (powered K (t * inv q) G n * powered K q 1 n))
+                        by rmul_assoc Ring (inv q) (q * t) (powered K (t * inv q) G n * powered K q 1 n)
+                    = inv q * (powered K (t * inv q) G n * (powered K q 1 n * (q * t)))
+                        by (calc q * t * (powered K (t * inv q) G n * powered K q 1 n)
+                          = q * (t * (powered K (t * inv q) G n * powered K q 1 n))
+                              by rmul_assoc Ring q t (powered K (t * inv q) G n * powered K q 1 n)
+                          = q * (powered K (t * inv q) G n * (powered K q 1 n * t))
+                              by (calc t * (powered K (t * inv q) G n * powered K q 1 n)
+                                = powered K (t * inv q) G n * (t * powered K q 1 n)
+                                    by ring_mul_left_comm Ring t (powered K (t * inv q) G n) (powered K q 1 n)
+                                = powered K (t * inv q) G n * (powered K q 1 n * t)
+                                    by rmul_comm Ring t (powered K q 1 n))
+                          = powered K (t * inv q) G n * (q * (powered K q 1 n * t))
+                              by ring_mul_left_comm Ring q (powered K (t * inv q) G n) (powered K q 1 n * t)
+                          = powered K (t * inv q) G n * (powered K q 1 n * (q * t))
+                              by ring_mul_left_comm Ring q (powered K q 1 n) t)))
+        = t * (powered K (t * inv q) G n * powered K q 1 n)
+            by (eq_map (el Group) (el Group)
+              (z. z * (powered K (t * inv q) G n * powered K q 1 n))
+              (q * (t * inv q))
+              t
+              (quotient_back K t q q0)) at q * (t * inv q) * (powered K (t * inv q) G n * powered K q 1 n)
+        = t * (G * powered K t 1 n)
+            by (eq_map (el Group) (el Group) (z. t * z)
+              (powered K (t * inv q) G n * powered K q 1 n)
+              (G * powered K t 1 n)
+              h) at t * (powered K (t * inv q) G n * powered K q 1 n)
+        = G * powered K t 1 (succ n)
+            by (calc t * (G * powered K t 1 n)
+              = powered K t 1 n * (G * t)
+                  by (calc t * (G * powered K t 1 n)
+                    = t * (powered K t 1 n * G)  by rmul_comm Ring G (powered K t 1 n)
+                    = powered K t 1 n * (t * G)  by ring_mul_left_comm Ring t (powered K t 1 n) G
+                    = powered K t 1 n * (G * t)  by rmul_comm Ring t G)
+              = G * (t * powered K t 1 n)
+                  by sym (calc G * (t * powered K t 1 n)
+                    = G * (powered K t 1 n * t)  by rmul_comm Ring t (powered K t 1 n)
+                    = powered K t 1 n * (G * t)  by ring_mul_left_comm Ring G (powered K t 1 n) t))))
+    n) ;
+Schema quotient_factor (t : Scalar) (t0 : 0 <= t) (q : Scalar) (q0 : 0 < q) (h : t < q) : IsFactor K (t * inv q) :=
+  (both (0 <= t * inv q) (0 < 1 - t * inv q)
+    (fmul_nonneg K t (inv q) t0 (fst (finv_pos K q q0)))
+    (fsub_pos K (t * inv q) 1
+      (quotient_lt K t q q0 1
+        (flt_eq K t t q (q * 1) (refl t) (eq_sym Scalar (q * 1) q (ring_one_right Ring q)) h)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema powers_overtaken (complete : SupremumLaw K) (t : Scalar) (t0 : 0 <= t) (q : Scalar) (h : t < q) (G : Scalar)
+    (G0 : 0 <= G) (e : Scalar) (e0 : 0 < e) : Eventually (n. G * powered K t 1 n <= e * powered K q 1 n) :=
+  ((fn (q0 : 0 < q) => (fn (f : IsFactor K (t * inv q)) => exists_elim (N. l. exists_intro (N. (Forall (k : Nat) -> G * powered K t 1 (nadd N k) <= e * powered K q 1 (nadd N k))) N (fn (k : Nat) => fle_eq K (powered K (t * inv q) G (nadd N k) * powered K q 1 (nadd N k)) (G * powered K t 1 (nadd N k)) (e * powered K q 1 (nadd N k)) (e * powered K q 1 (nadd N k)) (quotient_powers K t q q0 G (nadd N k)) (refl (e * powered K q 1 (nadd N k))) (fmul_le_right K (powered K (t * inv q) G (nadd N k)) e (powered K q 1 (nadd N k)) (power_nonneg K q (fst q0) (nadd N k)) (fle_trans K (powered K (t * inv q) G (nadd N k)) (powered K (t * inv q) G N) e (powered_decreases K (t * inv q) f G G0 N k) l)))) (powered_small em K complete (t * inv q) f G G0 e e0)) (quotient_factor K t t0 q q0 h))
+    (fle_lt_trans K 0 t q t0 h)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- the spectral radius ----
+
+Schema some_power_below (T : Fun K E E) (r : Scalar) (r0 : 0 <= r)
+    (s : UpperBound K (t. BelowPowerBounds K E T t) r) (t : Scalar) (h : r < t)
+    : (Exists (i : Nat) * PowerBound K E T (succ i) (powered K t 1 (succ i))) :=
+  (by_contradiction em
+    (Exists (i : Nat) * PowerBound K E T (succ i) (powered K t 1 (succ i)))
+    (no. (flt_not_le K r t h
+        ((s t)
+          (both (0 <= t)
+            (Forall (n : Nat) (C : Scalar) (h : 0 <= C) (b : PowerBound K E T (succ n) C) ->
+              powered K t 1 (succ n) <= C)
+            (fle_trans K 0 r t r0 (fst h))
+            (fn (n : Nat) (C : Scalar) (C0 : 0 <= C) (b : PowerBound K E T (succ n) C) =>
+              (fle_of_not_lt K (powered K t 1 (succ n)) C
+                (fn (p : C < powered K t 1 (succ n)) =>
+                  (no
+                    (exists_intro
+                      (i. PowerBound K E T (succ i) (powered K t 1 (succ i)))
+                      n
+                      (larger_bound K E E (operatorPower K E T (succ n)) C (powered K t 1 (succ n)) (fst p)
+                        b))))))))))) ;
+Schema powers_below_of_growth (complete : SupremumLaw K) (T : Fun K E E) (t : Scalar) (t0 : 0 <= t) (q : Scalar)
+    (h : t < q) (G : Scalar) (G0 : 0 <= G) (g : (Forall (n : Nat) -> PowerBound K E T n (G * powered K t 1 n)))
+    : PowersBelow K E T q :=
+  (exists_elim
+    (N. l. (exists_intro
+        (N. (Forall (k : Nat) -> PowerBound K E T (nadd N k) (powered K q 1 (nadd N k))))
+        N
+        (fn (k : Nat) =>
+          (larger_bound K E E (operatorPower K E T (nadd N k)) (G * powered K t 1 (nadd N k))
+            (powered K q 1 (nadd N k))
+            (fle_eq K (G * powered K t 1 (nadd N k)) (G * powered K t 1 (nadd N k))
+              (1 * powered K q 1 (nadd N k))
+              (powered K q 1 (nadd N k))
+              (refl (G * powered K t 1 (nadd N k)))
+              (rone_left Ring (powered K q 1 (nadd N k)))
+              (l k))
+            (g (nadd N k))))))
+    (powers_overtaken em K complete t t0 q h G G0 1 (fzero_lt_one K))) ;
+Schema supremum_is_radius (complete : SupremumLaw K) (T : Fun K E E) (M : Scalar) (M0 : 0 <= M)
+    (b : BoundedBy K E E T M) (r : Scalar) (s : IsSupremum K (t. BelowPowerBounds K E T t) r)
+    : IsSpectralRadius K E T r :=
+  ((fn (a : BelowPowerBounds K E T r) => both (BelowPowerBounds K E T r) (Forall (q : Scalar) (h : r < q) -> PowersBelow K E T q) a (fn (q : Scalar) (h : r < q) => exists_elim (t. j. (fn (t0 : 0 < t) => exists_elim (i. p. exists_elim (G. g. powers_below_of_growth em K E complete T t (fst t0) q (snd j) G (fst g) (snd g)) (powers_grow K E T M M0 b t t0 i p)) (some_power_below em K E T r (fst a) (fst s) t (fst j))) (fle_lt_trans K 0 r t (fst a) (fst j))) (between_two K r q h)))
+    (supremum_below_bounds K E T r s)) ;
+Schema spectral_radius_exists (complete : SupremumLaw K) (T : Fun K E E) (B : Bounded K E E T)
+    : (Exists (r : Scalar) * IsSpectralRadius K E T r) :=
+  (exists_elim
+    (M. b. (exists_elim
+        (r. s. (exists_intro (r. IsSpectralRadius K E T r) r
+            (supremum_is_radius em K E complete T M (fst (fst b)) (snd b) r s)))
+        (((complete (fn (t : Scalar) => BelowPowerBounds K E T t))
+           (exists_intro
+             (x. (fn (t : Scalar) => BelowPowerBounds K E T t) x)
+             0
+             (zero_below_power_bounds K E T)))
+          (exists_intro
+            (b. UpperBound K (x. (fn (t : Scalar) => BelowPowerBounds K E T t) x) b)
+            M
+            (fn (t : Scalar) (h : (fn (t : Scalar) => BelowPowerBounds K E T t) t) =>
+              bounds_bounded K E T M (fst (fst b)) (snd b) t h)))))
+    B) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema radius_not_smaller (T : Fun K E E) (r r' : Scalar) (h : IsSpectralRadius K E T r)
+    (h' : BelowPowerBounds K E T r') : r' <= r :=
+  (fle_of_not_lt K r' r
+    (fn (l : r < r') =>
+      (exists_elim
+        (q. j. (exists_elim
+            (N. b. ((fn (q0 : 0 <= q) => flt_not_le K (powered K q 1 (succ N)) (powered K r' 1 (succ N)) (powers_strict K q r' q0 (snd j) N) (((((snd h') N) (powered K q 1 (succ N))) (power_nonneg K q q0 (succ N))) (b (succ zero))))
+                (fle_trans K 0 r q (fst (fst h)) (fst (fst j)))))
+            (((snd h) q) (fst j))))
+        (between_two K r r' l)))) ;
+Schema spectral_radius_unique (T : Fun K E E) (r r' : Scalar) (h : IsSpectralRadius K E T r)
+    (h' : IsSpectralRadius K E T r') : r = r' :=
+  fle_antisym K r r' (radius_not_smaller K E T r' r h' (fst h)) (radius_not_smaller K E T r r' h (fst h')) ;
+# r^n <= C for each bound C of T^n; for n = 1: the spectral radius is at most each bound of T
+Schema spectral_radius_below_bound (T : Fun K E E) (r : Scalar) (h : IsSpectralRadius K E T r) (C : Scalar)
+    (C0 : 0 <= C) (b : BoundedBy K E E T C) : r <= C := bounds_bounded K E T C C0 b r (fst h) ;
+
+End ;

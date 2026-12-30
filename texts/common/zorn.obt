@@ -1,0 +1,48 @@
+# texts/common/zorn.obt
+# The lemma of Zorn as a premise, and the case of relations ordered by inclusion.
+#
+# How to read the names:
+#   IsChain R C      any two elements of C are comparable for R
+#   ZornLaw A        if each chain in a set P with a reflexive and transitive relation R has an upper bound in P, then P has a maximal element m: every b in P with
+#                    R m b also has R b m
+#   Holds B C        the pairs that are in a relation of the set C: the union of C
+#
+# [WHY] The lemma is equivalent to the axiom of choice, so it is a premise of the theorems that use it, not an axiom of the library. R does not have to be
+# antisymmetric, because two relations with the same pairs are not proved to be equal here; for an antisymmetric R this is the usual lemma.
+use "classical.obt";
+
+# The set C of elements of the type A is a chain for the relation R: any two elements a and b of C have R(a, b) or R(b, a).
+# Example: A the natural numbers, R(a, b) for "a divides b", C the powers of 2.
+# Counterexample: the set of 2 and 3 for the same relation.
+abbrevFm IsChain (A : (LargeType 0)) (R : (Pi (a : A) -> (Pi (b : A) -> prop))) (C : (Pi (a : A) -> prop)) :=
+  (Forall (a : A) -> (Forall (b : A) -> (Forall (h : (C a)) -> (Forall (k : (C b)) -> (Or ((R a) b) ((R b) a)))))) ;
+
+# The set C has an upper bound in the set P: some b in P has R(a, b) for all a in C. C and P are sets of elements of the type A, R is a relation on A.
+# Example: P the numbers from 1 to 10, R(a, b) for "a divides b", C the set of 2 and 4: b = 8, or b = 4.
+# Counterexample: the same P and R with C the set of 4 and 6, as 12 is not in P.
+abbrevFm UpperBoundIn (A : (LargeType 0)) (P : (Pi (a : A) -> prop)) (R : (Pi (a : A) -> (Pi (b : A) -> prop))) (C : (Pi (a : A) -> prop)) :=
+  (Exists (b : A) * (Both (P b) (Forall (a : A) -> (Forall (h : (C a)) -> ((R a) b))))) ;
+
+# Each chain in the set P has an upper bound in P, for the relation R on the type A.
+# Example: P the subsets of a set, R the inclusion: the union of a chain is an upper bound.
+# Counterexample: P the natural numbers with the usual order, as the chain of all of them has no upper bound.
+abbrevFm ChainsBounded (A : (LargeType 0)) (P : (Pi (a : A) -> prop)) (R : (Pi (a : A) -> (Pi (b : A) -> prop))) :=
+  (Forall (C : (Pi (a : A) -> prop)) -> (Forall (h : (Forall (a : A) -> (Forall (c : (C a)) -> (P a)))) -> (Forall (k : (IsChain A R C)) -> (UpperBoundIn A P R C)))) ;
+
+# m is a maximal element of the set P for the relation R on the type A: m is in P, and each b in P with R(m, b) also has R(b, m).
+# Example: P the numbers from 1 to 10, R(a, b) for "a divides b": 6, 7, 8, 9 and 10 are maximal.
+# Counterexample: 4 for the same P and R, as 4 divides 8, but 8 does not divide 4.
+abbrevFm IsMaximal (A : (LargeType 0)) (P : (Pi (a : A) -> prop)) (R : (Pi (a : A) -> (Pi (b : A) -> prop))) (m : A) :=
+  (Both (P m) (Forall (b : A) -> (Forall (p : (P b)) -> (Forall (h : ((R m) b)) -> ((R b) m))))) ;
+
+# The relation R on the type A is reflexive and transitive: R(a, a), and R(a, b) and R(b, c) give R(a, c).
+# Example: "a divides b" on the integers. It need not be antisymmetric: 1 and -1 divide each other.
+# Counterexample: "a < b" on the integers, as a < a is false.
+abbrevFm IsPreorder (A : (LargeType 0)) (R : (Pi (a : A) -> (Pi (b : A) -> prop))) :=
+  (Both (Forall (a : A) -> ((R a) a)) (Forall (a : A) -> (Forall (b : A) -> (Forall (c : A) -> (Forall (h : ((R a) b)) -> (Forall (k : ((R b) c)) -> ((R a) c))))))) ;
+
+# The lemma of Zorn for the type A: if R is reflexive and transitive and each chain in a set P has an upper bound in P, then P has a maximal element.
+# Example: with it one shows that each vector space has a basis: P the linearly independent sets of vectors, R the inclusion. A maximal such set is a
+# basis.
+abbrevFm ZornLaw (A : (LargeType 0)) :=
+  (Forall (P : (Pi (a : A) -> prop)) -> (Forall (R : (Pi (a : A) -> (Pi (b : A) -> prop))) -> (Forall (o : (IsPreorder A R)) -> (Forall (h : (ChainsBounded A P R)) -> (Exists (m : A) * (IsMaximal A P R m)))))) ;

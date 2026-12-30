@@ -22,150 +22,373 @@ use "chart_topology.obt";
 # ---- one map in one pair of charts ----
 
 abbrevTerm Reading (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) : (LargeType 0) := (Pi (s : (Part M U)) -> (el (vecs E))) ;
-# y(phi(t)) = h(x(t)) for the t in U with x(t) in W
-abbrevFm ReadsAs (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (F : (NormedSpace K)) (U' : (Sets N)) (y : (Reading K N F U')) (phi(m : M) : N) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) :=
-  (Forall (t : (Part M U)) -> (Forall (w : (W (x t))) -> (Exists (k : (U' (phi (fst t)))) * (Id (el (vecs F)) (h (x t)) (y (part N U' (phi (fst t)) k)))))) ;
-abbrevFm IsLocalForm (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (F : (NormedSpace K)) (U' : (Sets N)) (y : (Reading K N F U')) (phi(m : M) : N) (s : (Part M U)) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) :=
-  (Both (Both (IsNormOpen K E W) (W (x s))) (Both (IsSmooth K E F W h) (ReadsAs K M E U x N F U' y phi W h))) ;
-abbrevFm FormOn (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (F : (NormedSpace K)) (U' : (Sets N)) (y : (Reading K N F U')) (phi(m : M) : N) (s : (Part M U)) (W : (Sets (el (vecs E)))) := (Exists (h : (Fun K E F)) * (IsLocalForm K M E U x N F U' y phi s W h)) ;
-abbrevFm HasLocalForm (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (F : (NormedSpace K)) (U' : (Sets N)) (y : (Reading K N F U')) (phi(m : M) : N) (s : (Part M U)) := (Exists (W : (Sets (el (vecs E)))) * (FormOn K M E U x N F U' y phi s W)) ;
 
-Schema local_form (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (F : (NormedSpace K)) (U' : (Sets N)) (y : (Reading K N F U')) (phi(m : M) : N) (s : (Part M U)) (W : (Sets (el (vecs E)))) (h : (Fun K E F))
-    (o : (IsNormOpen K E W)) (w : (W (x s))) (c : (IsSmooth K E F W h)) (r : (ReadsAs K M E U x N F U' y phi W h)) : (HasLocalForm K M E U x N F U' y phi s) :=
-  (exists_intro (W. (FormOn K M E U x N F U' y phi s W)) W (exists_intro (h. (IsLocalForm K M E U x N F U' y phi s W h)) h
-    (both (Both (IsNormOpen K E W) (W (x s))) (Both (IsSmooth K E F W h) (ReadsAs K M E U x N F U' y phi W h)) (both (IsNormOpen K E W) (W (x s)) o w)
-      (both (IsSmooth K E F W h) (ReadsAs K M E U x N F U' y phi W h) c r)))) ;
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (F : (NormedSpace K)) (U' : (Sets N)) (y : (Reading K N F U')) (phi(m : M) : N) ;
+open normed_signs K ;
+
+# y(phi(t)) = h(x(t)) for the t in U with x(t) in W
+abbrevFm ReadsAs (W : Sets (Vec E)) (h : Fun K E F) :=
+  (Forall (t : Part M U) (w : W (x t)) ->
+    (Exists (k : U' (phi (fst t))) * h (x t) =_F y (part N U' (phi (fst t)) k))) ;
+abbrevFm IsLocalForm (s : Part M U) (W : Sets (Vec E)) (h : Fun K E F) :=
+  Both (Both (IsNormOpen K E W) (W (x s))) (Both (IsSmooth K E F W h) (ReadsAs K M E U x N F U' y phi W h)) ;
+abbrevFm FormOn (s : Part M U) (W : Sets (Vec E)) :=
+  (Exists (h : Fun K E F) * IsLocalForm K M E U x N F U' y phi s W h) ;
+abbrevFm HasLocalForm (s : Part M U) := (Exists (W : Sets (Vec E)) * FormOn K M E U x N F U' y phi s W) ;
+
+Schema local_form (s : Part M U) (W : Sets (Vec E)) (h : Fun K E F) (o : IsNormOpen K E W) (w : W (x s))
+    (c : IsSmooth K E F W h) (r : ReadsAs K M E U x N F U' y phi W h) : HasLocalForm K M E U x N F U' y phi s :=
+  (exists_intro (W. FormOn K M E U x N F U' y phi s W) W
+    (exists_intro
+      (h. IsLocalForm K M E U x N F U' y phi s W h)
+      h
+      (both (Both (IsNormOpen K E W) (W (x s)))
+        (Both (IsSmooth K E F W h) (ReadsAs K M E U x N F U' y phi W h))
+        (both (IsNormOpen K E W) (W (x s)) o w)
+        (both (IsSmooth K E F W h) (ReadsAs K M E U x N F U' y phi W h) c r)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- the part of W that h sends into W' ----
 
-abbrevTerm partSentInto (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) (W' : (Sets (el (vecs F)))) : (Sets (el (vecs E))) := (meet (el (vecs E)) W (fn (e : (el (vecs E))) => (W' (h e)))) ;
-Schema part_sent_open (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (h : (Fun K E F)) (c : (ContinuousOn K E F W h)) (W' : (Sets (el (vecs F)))) (o' : (IsNormOpen K F W')) : (IsNormOpen K E (partSentInto K E F W h W')) :=
-  (fn (a : (el (vecs E))) => (fn (w : ((partSentInto K E F W h W') a)) => (exists_elim (e. i. (exists_elim (d. j. (exists_elim (r. l. (exists_elim (m. q.
-    (has_norm_ball K E (partSentInto K E F W h W') a m (fst q) (fn (b : (el (vecs E))) => (fn (t : ((normBall K E a m) b)) =>
-      (both (W b) (W' (h b)) (((snd l) b) (flt_le_trans K (norm E (nsub K E b a)) m r t (snd (snd q))))
-        (((snd i) (h b)) (((snd j) b) (flt_le_trans K (norm E (nsub K E b a)) m d t (fst (snd q))))))))))
-    (smaller_above K d r (rzero (ring K)) (fst j) (fst l)))) ((o a) (fst w)))) ((((c a) (fst w)) e) (fst i)))) ((o' (h a)) (snd w))))) ;
-Schema smooth_continuous_on (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (h : (Fun K E F)) (c : (IsSmooth K E F W h)) : (ContinuousOn K E F W h) := (c 0) ;
+abbrevTerm partSentInto (E F : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E F) (W' : Sets (Vec F))
+    : Sets (Vec E) := meet (Vec E) W (fn (e : Vec E) => W' (h e)) ;
+Schema part_sent_open (E F : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (h : Fun K E F)
+    (c : ContinuousOn K E F W h) (W' : Sets (Vec F)) (o' : IsNormOpen K F W')
+    : IsNormOpen K E (partSentInto K E F W h W') :=
+  (fn (a : Vec E) (w : (partSentInto K E F W h W') a) =>
+    (exists_elim
+      (e. i. (exists_elim
+          (d. j. (exists_elim
+              (r. l. (exists_elim
+                  (m. q. (has_norm_ball K E (partSentInto K E F W h W') a m (fst q)
+                      (fn (b : Vec E) (t : (normBall K E a m) b) =>
+                        (both (W b) (W' (h b))
+                          (((snd l) b) (flt_le_trans K (|b -_E a|_E) m r t (snd (snd q))))
+                          (((snd i) (h b)) (((snd j) b) (flt_le_trans K (|b -_E a|_E) m d t (fst (snd q)))))))))
+                  (smaller_above K d r 0 (fst j) (fst l))))
+              ((o a) (fst w))))
+          ((((c a) (fst w)) e) (fst i))))
+      ((o' (h a)) (snd w)))) ;
+Schema smooth_continuous_on (E F : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E F) (c : IsSmooth K E F W h)
+    : ContinuousOn K E F W h := c zero ;
+
+End ;
 
 # ---- composition ----
 
 abbrevTerm setAfter (M : (LargeType 0)) (N : (LargeType 0)) (P : (LargeType 0)) (psi(q : N) : P) (phi(m : M) : N) (m : M) : P := (psi (phi m)) ;
-Schema reads_after (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (n : Nat) (U' : (Sets N)) (y : (Reading K N (normedPower K n) U')) (P : (LargeType 0)) (G : (NormedSpace K)) (U'' : (Sets P)) (z : (Reading K P G U'')) (phi(m : M) : N) (psi(q : N) : P) (W : (Sets (el (vecs E)))) (h : (Fun K E (normedPower K n))) (W' : (Sets (el (vecs (normedPower K n))))) (h' : (Fun K (normedPower K n) G))
-    (r : (ReadsAs K M E U x N (normedPower K n) U' y phi W h)) (r' : (ReadsAs K N (normedPower K n) U' y P G U'' z psi W' h'))
-    : (ReadsAs K M E U x P G U'' z (m. (setAfter M N P psi phi m)) (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h)) :=
-  (fn (t : (Part M U)) => (fn (w : ((partSentInto K E (normedPower K n) W h W') (x t))) => (exists_elim (k. e. (exists_elim (k'. e'.
-    (exists_intro (k'. (Id (el (vecs G)) (h' (h (x t))) (z (part P U'' (psi (phi (fst t))) k')))) k'
-      (eq_trans (el (vecs G)) (h' (h (x t))) (h' (y (part N U' (phi (fst t)) k))) (z (part P U'' (psi (phi (fst t))) k')) (eq_map (el (vecs (normedPower K n))) (el (vecs G)) (v. (h' v)) (h (x t)) (y (part N U' (phi (fst t)) k)) e) e')))
-    ((r' (part N U' (phi (fst t)) k)) (transport (el (vecs (normedPower K n))) (v. (W' v)) (h (x t)) (y (part N U' (phi (fst t)) k)) e (snd w))))) ((r t) (fst w))))) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema reads_after (M : Large) (E : NormedSpace K) (U : Sets M) (x : Reading K M E U) (N : Large) (n : Nat)
+    (U' : Sets N) (y : Reading K N (normedPower K n) U') (P : Large) (G : NormedSpace K) (U'' : Sets P)
+    (z : Reading K P G U'') (phi(m : M) : N) (psi(q : N) : P) (W : Sets (Vec E)) (h : Fun K E (normedPower K n))
+    (W' : Sets (Vec (normedPower K n))) (h' : Fun K (normedPower K n) G)
+    (r : ReadsAs K M E U x N (normedPower K n) U' y phi W h)
+    (r' : ReadsAs K N (normedPower K n) U' y P G U'' z psi W' h')
+    : ReadsAs K M E U x P G U'' z (m. setAfter M N P psi phi m) (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h) :=
+  (fn (t : Part M U) (w : (partSentInto K E (normedPower K n) W h W') (x t)) =>
+    (exists_elim
+      (k. e. (exists_elim
+          (k'. e'. (exists_intro
+              (k'. h' (h (x t)) =_G z (part P U'' (psi (phi (fst t))) k'))
+              k'
+              (calc h' (h (x t))
+                =_G h' (y (part N U' (phi (fst t)) k))     by e in Vec (normedPower K n)
+                =_G z (part P U'' (psi (phi (fst t))) k')  by e')))
+          ((r' (part N U' (phi (fst t)) k))
+            (transport (Vec (normedPower K n)) (v. W' v) (h (x t)) (y (part N U' (phi (fst t)) k)) e (snd w)))))
+      ((r t) (fst w)))) ;
 # the composition of two local forms
 # k: phi(s) in U', and h(x(s)) = y(phi(s))
-Schema form_after (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (n : Nat) (U' : (Sets N)) (y : (Reading K N (normedPower K n) U')) (P : (LargeType 0)) (G : (NormedSpace K)) (U'' : (Sets P)) (z : (Reading K P G U'')) (phi(m : M) : N) (psi(q : N) : P) (s : (Part M U)) (W : (Sets (el (vecs E)))) (h : (Fun K E (normedPower K n)))
-    (i : (IsLocalForm K M E U x N (normedPower K n) U' y phi s W h)) (k : (U' (phi (fst s)))) (e : (Id (el (vecs (normedPower K n))) (h (x s)) (y (part N U' (phi (fst s)) k)))) (W' : (Sets (el (vecs (normedPower K n))))) (h' : (Fun K (normedPower K n) G))
-    (j : (IsLocalForm K N (normedPower K n) U' y P G U'' z psi (part N U' (phi (fst s)) k) W' h')) : (IsLocalForm K M E U x P G U'' z (m. (setAfter M N P psi phi m)) s (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h)) :=
-  (both (Both (IsNormOpen K E (partSentInto K E (normedPower K n) W h W')) ((partSentInto K E (normedPower K n) W h W') (x s))) (Both (IsSmooth K E G (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h)) (ReadsAs K M E U x P G U'' z (m. (setAfter M N P psi phi m)) (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h)))
-    (both (IsNormOpen K E (partSentInto K E (normedPower K n) W h W')) ((partSentInto K E (normedPower K n) W h W') (x s))
-      (part_sent_open K E (normedPower K n) W (fst (fst i)) h (smooth_continuous_on K E (normedPower K n) W h (fst (snd i))) W' (fst (fst j)))
-      (both (W (x s)) (W' (h (x s))) (snd (fst i)) (transport (el (vecs (normedPower K n))) (v. (W' v)) (y (part N U' (phi (fst s)) k)) (h (x s)) (eq_sym (el (vecs (normedPower K n))) (h (x s)) (y (part N U' (phi (fst s)) k)) e) (snd (fst j)))))
-    (both (IsSmooth K E G (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h)) (ReadsAs K M E U x P G U'' z (m. (setAfter M N P psi phi m)) (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h))
-      (smooth_compose_power K E G n (partSentInto K E (normedPower K n) W h W') (part_sent_open K E (normedPower K n) W (fst (fst i)) h (smooth_continuous_on K E (normedPower K n) W h (fst (snd i))) W' (fst (fst j))) W' h' h
-        (fn (v : (el (vecs E))) => (fn (w : ((partSentInto K E (normedPower K n) W h W') v)) => (snd w))) (fst (snd j))
-        (smooth_restrict K E (normedPower K n) (partSentInto K E (normedPower K n) W h W') W (fn (v : (el (vecs E))) => (fn (w : ((partSentInto K E (normedPower K n) W h W') v)) => (fst w))) h (fst (snd i))))
+Schema form_after (M : Large) (E : NormedSpace K) (U : Sets M) (x : Reading K M E U) (N : Large) (n : Nat)
+    (U' : Sets N) (y : Reading K N (normedPower K n) U') (P : Large) (G : NormedSpace K) (U'' : Sets P)
+    (z : Reading K P G U'') (phi(m : M) : N) (psi(q : N) : P) (s : Part M U) (W : Sets (Vec E))
+    (h : Fun K E (normedPower K n)) (i : IsLocalForm K M E U x N (normedPower K n) U' y phi s W h)
+    (k : U' (phi (fst s))) (e : Id (Vec (normedPower K n)) (h (x s)) (y (part N U' (phi (fst s)) k)))
+    (W' : Sets (Vec (normedPower K n))) (h' : Fun K (normedPower K n) G)
+    (j : IsLocalForm K N (normedPower K n) U' y P G U'' z psi (part N U' (phi (fst s)) k) W' h')
+    : IsLocalForm K M E U x P G U'' z (m. setAfter M N P psi phi m) s (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h) :=
+  (both
+    (Both
+      (IsNormOpen K E (partSentInto K E (normedPower K n) W h W'))
+      ((partSentInto K E (normedPower K n) W h W') (x s)))
+    (Both
+      (IsSmooth K E G (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h))
+      (ReadsAs K M E U x P G U'' z (m. setAfter M N P psi phi m)
+        (partSentInto K E (normedPower K n) W h W')
+        (mapAfter K E (normedPower K n) G h' h)))
+    (both
+      (IsNormOpen K E (partSentInto K E (normedPower K n) W h W'))
+      ((partSentInto K E (normedPower K n) W h W') (x s))
+      (part_sent_open K E (normedPower K n) W (fst (fst i)) h
+        (smooth_continuous_on K E (normedPower K n) W h (fst (snd i)))
+        W'
+        (fst (fst j)))
+      (both (W (x s)) (W' (h (x s))) (snd (fst i))
+        (transport (Vec (normedPower K n)) (v. W' v) (y (part N U' (phi (fst s)) k)) (h (x s))
+          (eq_sym (Vec (normedPower K n)) (h (x s)) (y (part N U' (phi (fst s)) k)) e)
+          (snd (fst j)))))
+    (both
+      (IsSmooth K E G (partSentInto K E (normedPower K n) W h W') (mapAfter K E (normedPower K n) G h' h))
+      (ReadsAs K M E U x P G U'' z (m. setAfter M N P psi phi m)
+        (partSentInto K E (normedPower K n) W h W')
+        (mapAfter K E (normedPower K n) G h' h))
+      (smooth_compose_power K E G n
+        (partSentInto K E (normedPower K n) W h W')
+        (part_sent_open K E (normedPower K n) W (fst (fst i)) h
+          (smooth_continuous_on K E (normedPower K n) W h (fst (snd i)))
+          W'
+          (fst (fst j)))
+        W'
+        h'
+        h
+        (fn (v : Vec E) (w : (partSentInto K E (normedPower K n) W h W') v) => snd w)
+        (fst (snd j))
+        (smooth_restrict K E (normedPower K n)
+          (partSentInto K E (normedPower K n) W h W')
+          W
+          (fn (v : Vec E) (w : (partSentInto K E (normedPower K n) W h W') v) => fst w)
+          h
+          (fst (snd i))))
       (reads_after K M E U x N n U' y P G U'' z phi psi W h W' h' (snd (snd i)) (snd (snd j))))) ;
-Schema local_form_after (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (U : (Sets M)) (x : (Reading K M E U)) (N : (LargeType 0)) (n : Nat) (U' : (Sets N)) (y : (Reading K N (normedPower K n) U')) (P : (LargeType 0)) (G : (NormedSpace K)) (U'' : (Sets P)) (z : (Reading K P G U'')) (phi(m : M) : N) (psi(q : N) : P) (s : (Part M U)) (W : (Sets (el (vecs E)))) (h : (Fun K E (normedPower K n)))
-    (i : (IsLocalForm K M E U x N (normedPower K n) U' y phi s W h)) (k : (U' (phi (fst s)))) (e : (Id (el (vecs (normedPower K n))) (h (x s)) (y (part N U' (phi (fst s)) k))))
-    (l : (HasLocalForm K N (normedPower K n) U' y P G U'' z psi (part N U' (phi (fst s)) k))) : (HasLocalForm K M E U x P G U'' z (m. (setAfter M N P psi phi m)) s) :=
-  (exists_elim (W'. l'. (exists_elim (h'. j.
-    (exists_intro (V. (FormOn K M E U x P G U'' z (m. (setAfter M N P psi phi m)) s V)) (partSentInto K E (normedPower K n) W h W')
-      (exists_intro (g. (IsLocalForm K M E U x P G U'' z (m. (setAfter M N P psi phi m)) s (partSentInto K E (normedPower K n) W h W') g)) (mapAfter K E (normedPower K n) G h' h)
-        (form_after K M E U x N n U' y P G U'' z phi psi s W h i k e W' h' j)))) l')) l) ;
+Schema local_form_after (M : Large) (E : NormedSpace K) (U : Sets M) (x : Reading K M E U) (N : Large) (n : Nat)
+    (U' : Sets N) (y : Reading K N (normedPower K n) U') (P : Large) (G : NormedSpace K) (U'' : Sets P)
+    (z : Reading K P G U'') (phi(m : M) : N) (psi(q : N) : P) (s : Part M U) (W : Sets (Vec E))
+    (h : Fun K E (normedPower K n)) (i : IsLocalForm K M E U x N (normedPower K n) U' y phi s W h)
+    (k : U' (phi (fst s))) (e : Id (Vec (normedPower K n)) (h (x s)) (y (part N U' (phi (fst s)) k)))
+    (l : HasLocalForm K N (normedPower K n) U' y P G U'' z psi (part N U' (phi (fst s)) k))
+    : HasLocalForm K M E U x P G U'' z (m. setAfter M N P psi phi m) s :=
+  (exists_elim
+    (W'. l'. (exists_elim
+        (h'. j. (exists_intro
+            (V. FormOn K M E U x P G U'' z (m. setAfter M N P psi phi m) s V)
+            (partSentInto K E (normedPower K n) W h W')
+            (exists_intro
+              (g. (IsLocalForm K M E U x P G U'' z (m. setAfter M N P psi phi m) s
+                  (partSentInto K E (normedPower K n) W h W')
+                  g))
+              (mapAfter K E (normedPower K n) G h' h)
+              (form_after K M E U x N n U' y P G U'' z phi psi s W h i k e W' h' j))))
+        l'))
+    l) ;
+
+End ;
 
 # ---- smooth maps, in all charts ----
 
 abbrevFm Covers (M : (LargeType 0)) (A : type) (U(a : A) : (Sets M)) := (Forall (m : M) -> (Exists (a : A) * ((U a) m))) ;
-abbrevFm SmoothBetween (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (N : (LargeType 0)) (F : (NormedSpace K)) (B : type) (U'(b : B) : (Sets N)) (y(b : B) : (Reading K N F (U' b))) (phi(m : M) : N) :=
-  (Forall (a : A) -> (Forall (b : B) -> (Forall (s : (Part M (U a))) -> (Forall (k : ((U' b) (phi (fst s)))) -> (HasLocalForm K M E (U a) (x a) N F (U' b) (y b) (m. (phi m)) s))))) ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) ;
+open normed_signs K ;
+
+abbrevFm SmoothBetween (N : Large) (F : NormedSpace K) (B : type) (U'(b : B) : Sets N)
+    (y(b : B) : Reading K N F (U' b)) (phi(m : M) : N) :=
+  (Forall (a : A) (b : B) (s : Part M (U a)) (k : (U' b) (phi (fst s))) ->
+    HasLocalForm K M E (U a) (x a) N F (U' b) (y b) (m. phi m) s) ;
 
 # psi o phi is smooth if phi and psi are, and the charts of N cover N.
-Schema smooth_between_after (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (N : (LargeType 0)) (n : Nat) (B : type) (U'(b : B) : (Sets N)) (y(b : B) : (Reading K N (normedPower K n) (U' b))) (P : (LargeType 0)) (G : (NormedSpace K)) (C : type) (U''(c : C) : (Sets P)) (z(c : C) : (Reading K P G (U'' c)))
-    (cover : (Covers N B U')) (phi(m : M) : N) (psi(q : N) : P) (h : (SmoothBetween K M E A U x N (normedPower K n) B U' y phi)) (h' : (SmoothBetween K N (normedPower K n) B U' y P G C U'' z psi))
-    : (SmoothBetween K M E A U x P G C U'' z (m. (setAfter M N P psi phi m))) :=
-  (fn (a : A) => (fn (c : C) => (fn (s : (Part M (U a))) => (fn (k : ((U'' c) (psi (phi (fst s))))) => (exists_elim (b. u. (exists_elim (W. i. (exists_elim (g. j. (exists_elim (v. e.
-    (local_form_after K M E (U a) (x a) N n (U' b) (y b) P G (U'' c) (z c) phi psi s W g j v e ((((h' b) c) (part N (U' b) (phi (fst s)) v)) k)))
-    (((snd (snd j)) s) (snd (fst j))))) i)) ((((h a) b) s) u))) (cover (phi (fst s)))))))) ;
+Schema smooth_between_after (N : Large) (n : Nat) (B : type) (U'(b : B) : Sets N)
+    (y(b : B) : Reading K N (normedPower K n) (U' b)) (P : Large) (G : NormedSpace K) (C : type)
+    (U''(c : C) : Sets P) (z(c : C) : Reading K P G (U'' c)) (cover : Covers N B U') (phi(m : M) : N)
+    (psi(q : N) : P) (h : SmoothBetween K M E A U x N (normedPower K n) B U' y phi)
+    (h' : SmoothBetween K N (normedPower K n) B U' y P G C U'' z psi)
+    : SmoothBetween K M E A U x P G C U'' z (m. setAfter M N P psi phi m) :=
+  (fn (a : A) (c : C) (s : Part M (U a)) (k : (U'' c) (psi (phi (fst s)))) =>
+    (exists_elim
+      (b. u. (exists_elim
+          (W. i. (exists_elim
+              (g. j. (exists_elim
+                  (v. e. (local_form_after K M E (U a) (x a) N n (U' b) (y b) P G (U'' c) (z c) phi psi s W g j v
+                      e
+                      ((((h' b) c) (part N (U' b) (phi (fst s)) v)) k)))
+                  (((snd (snd j)) s) (snd (fst j)))))
+              i))
+          ((((h a) b) s) u)))
+      (cover (phi (fst s))))) ;
 
-Schema smooth_between_constant (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (N : (LargeType 0)) (F : (NormedSpace K)) (B : type) (U'(b : B) : (Sets N)) (y(b : B) : (Reading K N F (U' b))) (q : N) : (SmoothBetween K M E A U x N F B U' y (m. q)) :=
-  (fn (a : A) => (fn (b : B) => (fn (s : (Part M (U a))) => (fn (k : ((U' b) q)) =>
-    (local_form K M E (U a) (x a) N F (U' b) (y b) (m. q) s (fn (e : (el (vecs E))) => (Id (el (vecs E)) e e)) (constantMap K E F ((y b) (part N (U' b) q k)))
-      (open_whole (normSpace K E) (fn (e : (el (vecs E))) => (Id (el (vecs E)) e e)) (e. (refl e))) (refl ((x a) s)) (smooth_constant K E F (fn (e : (el (vecs E))) => (Id (el (vecs E)) e e)) ((y b) (part N (U' b) q k)))
-      (fn (t : (Part M (U a))) => (fn (w : (Id (el (vecs E)) ((x a) t) ((x a) t))) => (exists_intro (k'. (Id (el (vecs F)) ((y b) (part N (U' b) q k)) ((y b) (part N (U' b) q k')))) k (refl ((y b) (part N (U' b) q k)))))))))))  ;
+Schema smooth_between_constant (N : Large) (F : NormedSpace K) (B : type) (U'(b : B) : Sets N)
+    (y(b : B) : Reading K N F (U' b)) (q : N) : SmoothBetween K M E A U x N F B U' y (m. q) :=
+  (fn (a : A) (b : B) (s : Part M (U a)) (k : (U' b) q) =>
+    (local_form K M E (U a) (x a) N F (U' b) (y b) (m. q) s (fn (e : Vec E) => e =_E e)
+      (constantMap K E F ((y b) (part N (U' b) q k)))
+      (open_whole (normSpace K E) (fn (e : Vec E) => e =_E e) (e. refl e))
+      (refl ((x a) s))
+      (smooth_constant K E F (fn (e : Vec E) => e =_E e) ((y b) (part N (U' b) q k)))
+      (fn (t : Part M (U a)) (w : (x a) t =_E (x a) t) =>
+        (exists_intro
+          (k'. (y b) (part N (U' b) q k) =_F (y b) (part N (U' b) q k'))
+          k
+          (refl ((y b) (part N (U' b) q k))))))) ;
 
 # ---- smooth atlases ----
 
-abbrevFm SmoothAtlas (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) := (Both (Covers M A U) (SmoothBetween K M E A U x M E A U x (m. m))) ;
+abbrevFm SmoothAtlas := Both (Covers M A U) (SmoothBetween K M E A U x M E A U x (m. m)) ;
 # two families of charts of the same set M: the identity is smooth in both directions
-abbrevFm SameSmoothness (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (F : (NormedSpace K)) (B : type) (U'(b : B) : (Sets M)) (y(b : B) : (Reading K M F (U' b))) :=
-  (Both (SmoothBetween K M E A U x M F B U' y (m. m)) (SmoothBetween K M F B U' y M E A U x (m. m))) ;
+abbrevFm SameSmoothness (F : NormedSpace K) (B : type) (U'(b : B) : Sets M) (y(b : B) : Reading K M F (U' b)) :=
+  Both (SmoothBetween K M E A U x M F B U' y (m. m)) (SmoothBetween K M F B U' y M E A U x (m. m)) ;
 
-Schema same_smoothness_refl (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (h : (SmoothAtlas K M E A U x)) : (SameSmoothness K M E A U x E A U x) :=
-  (both (SmoothBetween K M E A U x M E A U x (m. m)) (SmoothBetween K M E A U x M E A U x (m. m)) (snd h) (snd h)) ;
-Schema same_smoothness_sym (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (F : (NormedSpace K)) (B : type) (U'(b : B) : (Sets M)) (y(b : B) : (Reading K M F (U' b)))
-    (h : (SameSmoothness K M E A U x F B U' y)) : (SameSmoothness K M F B U' y E A U x) :=
-  (both (SmoothBetween K M F B U' y M E A U x (m. m)) (SmoothBetween K M E A U x M F B U' y (m. m)) (snd h) (fst h)) ;
-Schema same_smoothness_trans (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (n : Nat) (B : type) (U'(b : B) : (Sets M)) (y(b : B) : (Reading K M (normedPower K n) (U' b)))
-    (G : (NormedSpace K)) (C : type) (U''(c : C) : (Sets M)) (z(c : C) : (Reading K M G (U'' c))) (cover : (Covers M B U'))
-    (h : (SameSmoothness K M E A U x (normedPower K n) B U' y)) (l : (SameSmoothness K M (normedPower K n) B U' y G C U'' z)) : (SameSmoothness K M E A U x G C U'' z) :=
-  (both (SmoothBetween K M E A U x M G C U'' z (m. m)) (SmoothBetween K M G C U'' z M E A U x (m. m))
+Schema same_smoothness_refl (h : SmoothAtlas K M E A U x) : SameSmoothness K M E A U x E A U x :=
+  (both
+    (SmoothBetween K M E A U x M E A U x (m. m))
+    (SmoothBetween K M E A U x M E A U x (m. m))
+    (snd h)
+    (snd h)) ;
+Schema same_smoothness_sym (F : NormedSpace K) (B : type) (U'(b : B) : Sets M) (y(b : B) : Reading K M F (U' b))
+    (h : SameSmoothness K M E A U x F B U' y) : SameSmoothness K M F B U' y E A U x :=
+  (both
+    (SmoothBetween K M F B U' y M E A U x (m. m))
+    (SmoothBetween K M E A U x M F B U' y (m. m))
+    (snd h)
+    (fst h)) ;
+Schema same_smoothness_trans (n : Nat) (B : type) (U'(b : B) : Sets M)
+    (y(b : B) : Reading K M (normedPower K n) (U' b)) (G : NormedSpace K) (C : type) (U''(c : C) : Sets M)
+    (z(c : C) : Reading K M G (U'' c)) (cover : Covers M B U')
+    (h : SameSmoothness K M E A U x (normedPower K n) B U' y)
+    (l : SameSmoothness K M (normedPower K n) B U' y G C U'' z) : SameSmoothness K M E A U x G C U'' z :=
+  (both
+    (SmoothBetween K M E A U x M G C U'' z (m. m))
+    (SmoothBetween K M G C U'' z M E A U x (m. m))
     (smooth_between_after K M E A U x M n B U' y M G C U'' z cover (m. m) (m. m) (fst h) (fst l))
     (smooth_between_after K M G C U'' z M n B U' y M E A U x cover (m. m) (m. m) (snd l) (snd h))) ;
 
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # Whether phi is smooth does not change if the atlases of M and N are replaced by atlases with the same smooth maps.
-Schema smooth_in_other_charts (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M (normedPower K n) (U a))) (E' : (NormedSpace K)) (A' : type) (V(a : A') : (Sets M)) (x'(a : A') : (Reading K M E' (V a)))
-    (N : (LargeType 0)) (m : Nat) (B : type) (U'(b : B) : (Sets N)) (y(b : B) : (Reading K N (normedPower K m) (U' b))) (F' : (NormedSpace K)) (B' : type) (V'(b : B') : (Sets N)) (y'(b : B') : (Reading K N F' (V' b)))
-    (cover : (Covers M A U)) (cover' : (Covers N B U')) (l : (SameSmoothness K M (normedPower K n) A U x E' A' V x')) (l' : (SameSmoothness K N (normedPower K m) B U' y F' B' V' y'))
-    (phi(p : M) : N) (h : (SmoothBetween K M (normedPower K n) A U x N (normedPower K m) B U' y phi)) : (SmoothBetween K M E' A' V x' N F' B' V' y' phi) :=
+Schema smooth_in_other_charts (M : Large) (n : Nat) (A : type) (U(a : A) : Sets M)
+    (x(a : A) : Reading K M (normedPower K n) (U a)) (E' : NormedSpace K) (A' : type) (V(a : A') : Sets M)
+    (x'(a : A') : Reading K M E' (V a)) (N : Large) (m : Nat) (B : type) (U'(b : B) : Sets N)
+    (y(b : B) : Reading K N (normedPower K m) (U' b)) (F' : NormedSpace K) (B' : type) (V'(b : B') : Sets N)
+    (y'(b : B') : Reading K N F' (V' b)) (cover : Covers M A U) (cover' : Covers N B U')
+    (l : SameSmoothness K M (normedPower K n) A U x E' A' V x')
+    (l' : SameSmoothness K N (normedPower K m) B U' y F' B' V' y') (phi(p : M) : N)
+    (h : SmoothBetween K M (normedPower K n) A U x N (normedPower K m) B U' y phi)
+    : SmoothBetween K M E' A' V x' N F' B' V' y' phi :=
   (smooth_between_after K M E' A' V x' N m B U' y N F' B' V' y' cover' phi (q. q)
-    (smooth_between_after K M E' A' V x' M n A U x N (normedPower K m) B U' y cover (p. p) phi (snd l) h) (fst l')) ;
+    (smooth_between_after K M E' A' V x' M n A U x N (normedPower K m) B U' y cover (p. p) phi (snd l) h)
+    (fst l')) ;
+
+End ;
 
 # ---- diffeomorphisms ----
 
 abbrevFm SetInverse (M : (LargeType 0)) (N : (LargeType 0)) (phi(m : M) : N) (psi(q : N) : M) := (Both (Forall (m : M) -> (Id M (psi (phi m)) m)) (Forall (q : N) -> (Id N (phi (psi q)) q))) ;
-abbrevFm Diffeomorphism (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (N : (LargeType 0)) (F : (NormedSpace K)) (B : type) (U'(b : B) : (Sets N)) (y(b : B) : (Reading K N F (U' b))) (phi(m : M) : N) (psi(q : N) : M) :=
-  (Both (SetInverse M N phi psi) (Both (SmoothBetween K M E A U x N F B U' y phi) (SmoothBetween K N F B U' y M E A U x psi))) ;
-Schema diffeomorphism_refl (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (h : (SmoothAtlas K M E A U x)) : (Diffeomorphism K M E A U x M E A U x (m. m) (m. m)) :=
-  (both (SetInverse M M (m. m) (m. m)) (Both (SmoothBetween K M E A U x M E A U x (m. m)) (SmoothBetween K M E A U x M E A U x (m. m)))
-    (both (Forall (m : M) -> (Id M m m)) (Forall (m : M) -> (Id M m m)) (fn (m : M) => (refl m)) (fn (m : M) => (refl m)))
-    (both (SmoothBetween K M E A U x M E A U x (m. m)) (SmoothBetween K M E A U x M E A U x (m. m)) (snd h) (snd h))) ;
-Schema diffeomorphism_sym (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (N : (LargeType 0)) (F : (NormedSpace K)) (B : type) (U'(b : B) : (Sets N)) (y(b : B) : (Reading K N F (U' b))) (phi(m : M) : N) (psi(q : N) : M) (h : (Diffeomorphism K M E A U x N F B U' y phi psi)) : (Diffeomorphism K N F B U' y M E A U x psi phi) :=
-  (both (SetInverse N M psi phi) (Both (SmoothBetween K N F B U' y M E A U x psi) (SmoothBetween K M E A U x N F B U' y phi))
-    (both (Forall (q : N) -> (Id N (phi (psi q)) q)) (Forall (m : M) -> (Id M (psi (phi m)) m)) (snd (fst h)) (fst (fst h)))
-    (both (SmoothBetween K N F B U' y M E A U x psi) (SmoothBetween K M E A U x N F B U' y phi) (snd (snd h)) (fst (snd h)))) ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) ;
+open normed_signs K ;
+
+abbrevFm Diffeomorphism (N : Large) (F : NormedSpace K) (B : type) (U'(b : B) : Sets N)
+    (y(b : B) : Reading K N F (U' b)) (phi(m : M) : N) (psi(q : N) : M) :=
+  (Both (SetInverse M N phi psi)
+    (Both (SmoothBetween K M E A U x N F B U' y phi) (SmoothBetween K N F B U' y M E A U x psi))) ;
+Schema diffeomorphism_refl (h : SmoothAtlas K M E A U x) : Diffeomorphism K M E A U x M E A U x (m. m) (m. m) :=
+  (both (SetInverse M M (m. m) (m. m))
+    (Both (SmoothBetween K M E A U x M E A U x (m. m)) (SmoothBetween K M E A U x M E A U x (m. m)))
+    (both (Forall (m : M) -> Id M m m) (Forall (m : M) -> Id M m m) (fn (m : M) => refl m)
+      (fn (m : M) => refl m))
+    (both
+      (SmoothBetween K M E A U x M E A U x (m. m))
+      (SmoothBetween K M E A U x M E A U x (m. m))
+      (snd h)
+      (snd h))) ;
+Schema diffeomorphism_sym (N : Large) (F : NormedSpace K) (B : type) (U'(b : B) : Sets N)
+    (y(b : B) : Reading K N F (U' b)) (phi(m : M) : N) (psi(q : N) : M)
+    (h : Diffeomorphism K M E A U x N F B U' y phi psi) : Diffeomorphism K N F B U' y M E A U x psi phi :=
+  (both (SetInverse N M psi phi)
+    (Both (SmoothBetween K N F B U' y M E A U x psi) (SmoothBetween K M E A U x N F B U' y phi))
+    (both
+      (Forall (q : N) -> Id N (phi (psi q)) q)
+      (Forall (m : M) -> Id M (psi (phi m)) m)
+      (snd (fst h))
+      (fst (fst h)))
+    (both
+      (SmoothBetween K N F B U' y M E A U x psi)
+      (SmoothBetween K M E A U x N F B U' y phi)
+      (snd (snd h))
+      (fst (snd h)))) ;
+
+End ;
+
 Schema set_inverse_after (M : (LargeType 0)) (N : (LargeType 0)) (P : (LargeType 0)) (phi(m : M) : N) (psi(q : N) : M) (phi'(q : N) : P) (psi'(p : P) : N) (h : (SetInverse M N phi psi)) (l : (SetInverse N P phi' psi'))
     : (SetInverse M P (m. (setAfter M N P phi' phi m)) (p. (setAfter P N M psi psi' p))) :=
   (both (Forall (m : M) -> (Id M (psi (psi' (phi' (phi m)))) m)) (Forall (p : P) -> (Id P (phi' (phi (psi (psi' p)))) p))
     (fn (m : M) => (eq_trans M (psi (psi' (phi' (phi m)))) (psi (phi m)) m (eq_map N M (q. (psi q)) (psi' (phi' (phi m))) (phi m) ((fst l) (phi m))) ((fst h) m)))
     (fn (p : P) => (eq_trans P (phi' (phi (psi (psi' p)))) (phi' (psi' p)) p (eq_map N P (q. (phi' q)) (phi (psi (psi' p))) (psi' p) ((snd h) (psi' p))) ((snd l) p)))) ;
-Schema diffeomorphism_trans (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) (N : (LargeType 0)) (n : Nat) (B : type) (U'(b : B) : (Sets N)) (y(b : B) : (Reading K N (normedPower K n) (U' b))) (P : (LargeType 0)) (G : (NormedSpace K)) (C : type) (U''(c : C) : (Sets P)) (z(c : C) : (Reading K P G (U'' c)))
-    (cover : (Covers N B U')) (phi(m : M) : N) (psi(q : N) : M) (phi'(q : N) : P) (psi'(p : P) : N)
-    (h : (Diffeomorphism K M E A U x N (normedPower K n) B U' y phi psi)) (l : (Diffeomorphism K N (normedPower K n) B U' y P G C U'' z phi' psi')) : (Diffeomorphism K M E A U x P G C U'' z (m. (setAfter M N P phi' phi m)) (p. (setAfter P N M psi psi' p))) :=
-  (both (SetInverse M P (m. (setAfter M N P phi' phi m)) (p. (setAfter P N M psi psi' p))) (Both (SmoothBetween K M E A U x P G C U'' z (m. (setAfter M N P phi' phi m))) (SmoothBetween K P G C U'' z M E A U x (p. (setAfter P N M psi psi' p))))
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (U(a : A) : (Sets M)) (x(a : A) : (Reading K M E (U a))) ;
+open normed_signs K ;
+
+Schema diffeomorphism_trans (N : Large) (n : Nat) (B : type) (U'(b : B) : Sets N)
+    (y(b : B) : Reading K N (normedPower K n) (U' b)) (P : Large) (G : NormedSpace K) (C : type)
+    (U''(c : C) : Sets P) (z(c : C) : Reading K P G (U'' c)) (cover : Covers N B U') (phi(m : M) : N)
+    (psi(q : N) : M) (phi'(q : N) : P) (psi'(p : P) : N)
+    (h : Diffeomorphism K M E A U x N (normedPower K n) B U' y phi psi)
+    (l : Diffeomorphism K N (normedPower K n) B U' y P G C U'' z phi' psi')
+    : Diffeomorphism K M E A U x P G C U'' z (m. setAfter M N P phi' phi m) (p. setAfter P N M psi psi' p) :=
+  (both
+    (SetInverse M P (m. setAfter M N P phi' phi m) (p. setAfter P N M psi psi' p))
+    (Both
+      (SmoothBetween K M E A U x P G C U'' z (m. setAfter M N P phi' phi m))
+      (SmoothBetween K P G C U'' z M E A U x (p. setAfter P N M psi psi' p)))
     (set_inverse_after M N P phi psi phi' psi' (fst h) (fst l))
-    (both (SmoothBetween K M E A U x P G C U'' z (m. (setAfter M N P phi' phi m))) (SmoothBetween K P G C U'' z M E A U x (p. (setAfter P N M psi psi' p)))
+    (both
+      (SmoothBetween K M E A U x P G C U'' z (m. setAfter M N P phi' phi m))
+      (SmoothBetween K P G C U'' z M E A U x (p. setAfter P N M psi psi' p))
       (smooth_between_after K M E A U x N n B U' y P G C U'' z cover phi phi' (fst (snd h)) (fst (snd l)))
       (smooth_between_after K P G C U'' z N n B U' y M E A U x cover psi' psi (snd (snd l)) (snd (snd h))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- the manifold K^n ----
 
 # one chart, the identity
-abbrevTerm wholeDomain (K : OrderedField) (E : (NormedSpace K)) (a : OnePoint) : (Sets (el (vecs E))) := (fn (e : (el (vecs E))) => (Id (el (vecs E)) e e)) ;
-abbrevTerm wholeChart (K : OrderedField) (E : (NormedSpace K)) (a : OnePoint) : (Reading K (el (vecs E)) E (wholeDomain K E a)) := (fn (s : (Part (el (vecs E)) (wholeDomain K E a))) => (fst s)) ;
-Schema whole_covers (K : OrderedField) (E : (NormedSpace K)) : (Covers (el (vecs E)) OnePoint (a. (wholeDomain K E a))) := (fn (e : (el (vecs E))) => (exists_intro (a. ((wholeDomain K E a) e)) (nil False) (refl e))) ;
+abbrevTerm wholeDomain (E : NormedSpace K) (a : OnePoint) : Sets (Vec E) := (fn (e : Vec E) => e =_E e) ;
+abbrevTerm wholeChart (E : NormedSpace K) (a : OnePoint) : Reading K (Vec E) E (wholeDomain K E a) :=
+  (fn (s : Part (Vec E) (wholeDomain K E a)) => fst s) ;
+Schema whole_covers (E : NormedSpace K) : Covers (Vec E) OnePoint (a. wholeDomain K E a) :=
+  (fn (e : Vec E) => exists_intro (a. (wholeDomain K E a) e) (nil False) (refl e)) ;
 # a map that is smooth on the whole of E is smooth between these charts
-Schema smooth_between_spaces (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (h : (IsSmooth K E F (fn (e : (el (vecs E))) => (Id (el (vecs E)) e e)) f))
-    : (SmoothBetween K (el (vecs E)) E OnePoint (a. (wholeDomain K E a)) (a. (wholeChart K E a)) (el (vecs F)) F OnePoint (a. (wholeDomain K F a)) (a. (wholeChart K F a)) (e. (f e))) :=
-  (fn (a : OnePoint) => (fn (b : OnePoint) => (fn (s : (Part (el (vecs E)) (wholeDomain K E a))) => (fn (k : (Id (el (vecs F)) (f (fst s)) (f (fst s)))) =>
-    (local_form K (el (vecs E)) E (wholeDomain K E a) (wholeChart K E a) (el (vecs F)) F (wholeDomain K F b) (wholeChart K F b) (e. (f e)) s (fn (e : (el (vecs E))) => (Id (el (vecs E)) e e)) f
-      (open_whole (normSpace K E) (fn (e : (el (vecs E))) => (Id (el (vecs E)) e e)) (e. (refl e))) (refl (fst s)) h
-      (fn (t : (Part (el (vecs E)) (wholeDomain K E a))) => (fn (w : (Id (el (vecs E)) (fst t) (fst t))) => (exists_intro (k'. (Id (el (vecs F)) (f (fst t)) (f (fst t)))) (refl (f (fst t))) (refl (f (fst t))))))))))) ;
-Schema coordinates_smooth_atlas (K : OrderedField) (n : Nat) : (SmoothAtlas K (el (vecs (normedPower K n))) (normedPower K n) OnePoint (a. (wholeDomain K (normedPower K n) a)) (a. (wholeChart K (normedPower K n) a))) :=
-  (both (Covers (el (vecs (normedPower K n))) OnePoint (a. (wholeDomain K (normedPower K n) a))) (SmoothBetween K (el (vecs (normedPower K n))) (normedPower K n) OnePoint (a. (wholeDomain K (normedPower K n) a)) (a. (wholeChart K (normedPower K n) a)) (el (vecs (normedPower K n))) (normedPower K n) OnePoint (a. (wholeDomain K (normedPower K n) a)) (a. (wholeChart K (normedPower K n) a)) (m. m))
-    (whole_covers K (normedPower K n)) (smooth_between_spaces K (normedPower K n) (normedPower K n) (fn (e : (el (vecs (normedPower K n)))) => e) (smooth_identity K n (fn (e : (el (vecs (normedPower K n)))) => (Id (el (vecs (normedPower K n))) e e))))) ;
+Schema smooth_between_spaces (E F : NormedSpace K) (f : Fun K E F)
+    (h : IsSmooth K E F (fn (e : Vec E) => e =_E e) f)
+    : SmoothBetween K (Vec E) E OnePoint (a. wholeDomain K E a) (a. wholeChart K E a) (Vec F) F OnePoint (a. wholeDomain K F a) (a. wholeChart K F a) (e. f e) :=
+  (fn (a b : OnePoint) (s : Part (Vec E) (wholeDomain K E a)) (k : f (fst s) =_F f (fst s)) =>
+    (local_form K (Vec E) E (wholeDomain K E a) (wholeChart K E a) (Vec F) F (wholeDomain K F b)
+      (wholeChart K F b)
+      (e. f e)
+      s
+      (fn (e : Vec E) => e =_E e)
+      f
+      (open_whole (normSpace K E) (fn (e : Vec E) => e =_E e) (e. refl e))
+      (refl (fst s))
+      h
+      (fn (t : Part (Vec E) (wholeDomain K E a)) (w : fst t =_E fst t) =>
+        exists_intro (k'. f (fst t) =_F f (fst t)) (refl (f (fst t))) (refl (f (fst t)))))) ;
+Schema coordinates_smooth_atlas (n : Nat)
+    : SmoothAtlas K (Vec (normedPower K n)) (normedPower K n) OnePoint (a. wholeDomain K (normedPower K n) a) (a. wholeChart K (normedPower K n) a) :=
+  (both
+    (Covers (Vec (normedPower K n)) OnePoint (a. wholeDomain K (normedPower K n) a))
+    (SmoothBetween K (Vec (normedPower K n)) (normedPower K n) OnePoint
+      (a. wholeDomain K (normedPower K n) a)
+      (a. wholeChart K (normedPower K n) a)
+      (Vec (normedPower K n))
+      (normedPower K n)
+      OnePoint
+      (a. wholeDomain K (normedPower K n) a)
+      (a. wholeChart K (normedPower K n) a)
+      (m. m))
+    (whole_covers K (normedPower K n))
+    (smooth_between_spaces K (normedPower K n) (normedPower K n) (fn (e : Vec (normedPower K n)) => e)
+      (smooth_identity K n (fn (e : Vec (normedPower K n)) => Id (Vec (normedPower K n)) e e)))) ;
+
+End ;

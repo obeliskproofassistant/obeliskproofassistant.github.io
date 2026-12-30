@@ -9,251 +9,759 @@
 # [WHY] The bound comes from halving a first bound again and again, so neither the exponential function nor a supremum of |X - Y| is needed.
 use "approximate_solution.obt";
 
-Schema halved_times (K : OrderedField) (q : (rel (ring K))) (b : (rel (ring K))) (n : Nat) : (Id (rel (ring K)) (halved K (rmul (ring K) q b) n) (rmul (ring K) q (halved K b n))) :=
-  (nat_rec (j. (Id (rel (ring K)) (halved K (rmul (ring K) q b) j) (rmul (ring K) q (halved K b j)))) (refl (rmul (ring K) q b)) (j. h. (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (halved K (rmul (ring K) q b) j)) (rmul (ring K) (fhalf K) (rmul (ring K) q (halved K b j))) (rmul (ring K) q (rmul (ring K) (fhalf K) (halved K b j))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (fhalf K) z)) (halved K (rmul (ring K) q b) j) (rmul (ring K) q (halved K b j)) h) (ring_mul_left_comm (ring K) (fhalf K) q (halved K b j)))) n) ;
-Schema below_halved (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (x : (rel (ring K))) (c : (rel (ring K))) (q : (rel (ring K))) (b : (rel (ring K))) (q0 : (fle K (rzero (ring K)) q)) (b0 : (fle K (rzero (ring K)) b)) (h(n : Nat) : (fle K x (radd (ring K) c (rmul (ring K) q (halved K b n))))) : (fle K x c) :=
-  (fle_with_room K x c (fn (d : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) d)) => (exists_elim (n. i. (fle_trans K x (radd (ring K) c (rmul (ring K) q (halved K b n))) (radd (ring K) c d) (h n) (fle_add_both K c c (rmul (ring K) q (halved K b n)) d (fle_refl K c)
-    (fle_eq K (halved K (rmul (ring K) q b) n) (rmul (ring K) q (halved K b n)) d d (halved_times K q b n) (refl d) i)))) (halved_small em K complete (rmul (ring K) q b) (fmul_nonneg K q b q0 b0) d p))))) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema halved_times (q b : Scalar) (n : Nat) : halved K (q * b) n = q * halved K b n :=
+  (nat_rec
+    (j. halved K (q * b) j = q * halved K b j)
+    (refl (q * b))
+    (j. h. (calc half * halved K (q * b) j
+        = half * (q * halved K b j)  by h
+        = q * (half * halved K b j)  by ring_mul_left_comm Ring half q (halved K b j)))
+    n) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema below_halved (complete : SupremumLaw K) (x c q b : Scalar) (q0 : 0 <= q) (b0 : 0 <= b)
+    (h(n : Nat) : x <= c + q * halved K b n) : x <= c :=
+  (fle_with_room K x c
+    (fn (d : Scalar) (p : 0 < d) =>
+      (exists_elim
+        (n. i. (fle_trans K x (c + q * halved K b n) (c + d) (h n)
+            (fle_add_both K c c (q * halved K b n) d (fle_refl K c)
+              (fle_eq K (halved K (q * b) n) (q * halved K b n) d d (halved_times K q b n) (refl d) i))))
+        (halved_small em K complete (q * b) (fmul_nonneg K q b q0 b0) d p)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- a better bound for the speed ----
 
-abbrevFm RoughSpeed (K : OrderedField) (E : (NormedSpace K)) (Z : (Path K E)) (A : (rel (ring K))) (B : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (n : Nat) := (OnTimes K (s. t. (fle K (norm E (nsub K E (Z t) (Z s))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) n)))))) a b) ;
-abbrevTerm middle (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) : (rel (ring K)) := (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))) ;
-Schema middle_after (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) : (Id (rel (ring K)) (rsub (ring K) (middle K s t) s) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) := (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (rmul (ring K) (fhalf K) (rsub (ring K) t s))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (rneg (ring K) s)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s)) (rneg (ring K) s)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) s))) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s))
-      (eq_trans (rel (ring K)) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (radd (ring K) s (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) (fhalf K) hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (rdistrib (ring K) (fhalf K) (rneg (ring K) s) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (fhalf K) t))) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (ring_mul_neg (ring K) (fhalf K) s)))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) s (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s)) (ring_add_left_comm (ring K) s (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) hole)) (radd (ring K) s (rmul (ring K) (fhalf K) t)) (radd (ring K) (rmul (ring K) (fhalf K) t) s) (gcomm (additive (ring K)) s (rmul (ring K) (fhalf K) t))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s)) (rneg (ring K) s)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s) (rneg (ring K) s))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (gassoc (additive (ring K)) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s) (rneg (ring K) s)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s) (rneg (ring K) s)) (rmul (ring K) (fhalf K) t)
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s) (rneg (ring K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) (radd (ring K) s (rneg (ring K) s))) (rmul (ring K) (fhalf K) t) (gassoc (additive (ring K)) (rmul (ring K) (fhalf K) t) s (rneg (ring K) s))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) t) (radd (ring K) s (rneg (ring K) s))) (radd (ring K) (rmul (ring K) (fhalf K) t) (rzero (ring K))) (rmul (ring K) (fhalf K) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) t) hole)) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (group_neg_right (additive (ring K)) s)) (group_zero_right (additive (ring K)) (rmul (ring K) (fhalf K) t))))))) (eq_sym (rel (ring K)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) (fhalf K) hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (rdistrib (ring K) (fhalf K) (rneg (ring K) s) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (fhalf K) t))) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (ring_mul_neg (ring K) (fhalf K) s)))))) ;
-Schema middle_before (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) : (Id (rel (ring K)) (rsub (ring K) t (middle K s t)) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) := (group_sub_zero (additive (ring K)) (rsub (ring K) t (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (rmul (ring K) (fhalf K) (rsub (ring K) t s))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) t (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (rneg (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (rneg (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s))))) (rsub (ring K) t (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)))
-      (eq_trans (rel (ring K)) (radd (ring K) t (rneg (ring K) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))))) (radd (ring K) t (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) t hole)) (rneg (ring K) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (rneg (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rneg (ring K) hole)) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s))
-      (eq_trans (rel (ring K)) (radd (ring K) s (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (radd (ring K) s (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) (fhalf K) hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (rdistrib (ring K) (fhalf K) (rneg (ring K) s) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (fhalf K) t))) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (ring_mul_neg (ring K) (fhalf K) s)))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) s (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s)) (ring_add_left_comm (ring K) s (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) hole)) (radd (ring K) s (rmul (ring K) (fhalf K) t)) (radd (ring K) (rmul (ring K) (fhalf K) t) s) (gcomm (additive (ring K)) s (rmul (ring K) (fhalf K) t))))))
-      (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s))) (radd (ring K) (rneg (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s))) (rneg (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s))) (group_neg_add (additive (ring K)) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (radd (ring K) (rmul (ring K) (fhalf K) t) s))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s))) (rneg (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s)))) (rneg (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s))) (rmul (ring K) (fhalf K) s) (group_neg_neg (additive (ring K)) (rmul (ring K) (fhalf K) s))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) s) hole)) (rneg (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) s)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s)) (group_neg_add (additive (ring K)) (rmul (ring K) (fhalf K) t) s))))))
-      (eq_trans (rel (ring K)) (radd (ring K) t (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) t (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (ring_add_left_comm (ring K) t (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) s) hole)) (radd (ring K) t (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))
-      (eq_trans (rel (ring K)) (radd (ring K) t (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) t (rneg (ring K) s))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)) (ring_add_left_comm (ring K) t (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) s)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) hole)) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (rneg (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)))) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) hole)) (rneg (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))
-      (eq_trans (rel (ring K)) (rneg (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (rneg (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rneg (ring K) hole)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) (fhalf K) hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (rdistrib (ring K) (fhalf K) (rneg (ring K) s) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (fhalf K) t))) (rmul (ring K) (fhalf K) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (ring_mul_neg (ring K) (fhalf K) s)))))
-      (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s))) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (group_neg_add (additive (ring K)) (rneg (ring K) (rmul (ring K) (fhalf K) s)) (rmul (ring K) (fhalf K) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (rneg (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) s))) (rmul (ring K) (fhalf K) s) (group_neg_neg (additive (ring K)) (rmul (ring K) (fhalf K) s))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))) (rzero (ring K)) (gassoc (additive (ring K)) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) s))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) s) hole)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) s))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) s)) (gassoc (additive (ring K)) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) s)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) hole)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (gassoc (additive (ring K)) (rneg (ring K) s) t (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))))) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) t (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t))
-      (eq_trans (rel (ring K)) (radd (ring K) t (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) t (rneg (ring K) (rmul (ring K) (fhalf K) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t)) (ring_add_left_comm (ring K) t (rmul (ring K) (fhalf K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) s) hole)) (radd (ring K) t (rneg (ring K) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t) (gcomm (additive (ring K)) t (rneg (ring K) (rmul (ring K) (fhalf K) t))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (ring_add_left_comm (ring K) (rneg (ring K) s) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) s) hole)) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)) (ring_add_left_comm (ring K) (rneg (ring K) s) (rneg (ring K) (rmul (ring K) (fhalf K) t)) t))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) s)) (ring_add_left_comm (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rmul (ring K) (fhalf K) s) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) s) hole)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (rneg (ring K) s)
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) s) t)) (rneg (ring K) s) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t))) (gassoc (additive (ring K)) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rneg (ring K) s) t)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) t) (radd (ring K) (rneg (ring K) s) t)) (rneg (ring K) s) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) (rneg (ring K) s) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (rneg (ring K) t)
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (rneg (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) (rmul (ring K) (fhalf K) t))) (rneg (ring K) t) (eq_sym (rel (ring K)) (rneg (ring K) (radd (ring K) (rmul (ring K) (fhalf K) t) (rmul (ring K) (fhalf K) t))) (radd (ring K) (rneg (ring K) (rmul (ring K) (fhalf K) t)) (rneg (ring K) (rmul (ring K) (fhalf K) t))) (group_neg_add (additive (ring K)) (rmul (ring K) (fhalf K) t) (rmul (ring K) (fhalf K) t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rneg (ring K) hole)) (radd (ring K) (rmul (ring K) (fhalf K) t) (rmul (ring K) (fhalf K) t)) t (fhalf_sum K t))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) t) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) t) t)) (rneg (ring K) s) (ring_add_left_comm (ring K) (rneg (ring K) t) (rneg (ring K) s) t)
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) t) t)) (radd (ring K) (rneg (ring K) s) (rzero (ring K))) (rneg (ring K) s) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) (rneg (ring K) t) t) (rzero (ring K)) (gneg_left (additive (ring K)) t)) (group_zero_right (additive (ring K)) (rneg (ring K) s)))))))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) s))) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)) (rneg (ring K) s)) (rzero (ring K)) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)) (rneg (ring K) s)) (radd (ring K) (rmul (ring K) (fhalf K) s) (radd (ring K) (rmul (ring K) (fhalf K) s) (rneg (ring K) s))) (gassoc (additive (ring K)) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s) (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)) (rneg (ring K) s)) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) s))) (radd (ring K) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)) s (fhalf_sum K s)) (group_neg_right (additive (ring K)) s)))))))) ;
-Schema half_time_nonneg (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) (j : (fle K s t)) : (fle K (rzero (ring K)) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) := (fmul_nonneg K (fhalf K) (rsub (ring K) t s) (fst (fhalf_pos K)) (fsub_nonneg K s t j)) ;
-Schema middle_above (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) (j : (fle K s t)) : (fle K s (middle K s t)) := (fle_add_nonneg K s (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (half_time_nonneg K s t j)) ;
-Schema middle_below (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) (j : (fle K s t)) : (fle K (middle K s t) t) := (fle_of_sub K (middle K s t) t (fle_eq K (rzero (ring K)) (rzero (ring K)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rsub (ring K) t (middle K s t)) (refl (rzero (ring K))) (eq_sym (rel (ring K)) (rsub (ring K) t (middle K s t)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (middle_before K s t)) (half_time_nonneg K s t j))) ;
-Schema rough_speed_half (K : OrderedField) (E : (NormedSpace K)) (Z : (Path K E)) (A : (rel (ring K))) (B : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (d : (rel (ring K))) (n : Nat) (e : (Id (rel (ring K)) (rsub (ring K) t s) (rmul (ring K) (fhalf K) d))) (h : (fle K (norm E (nsub K E (Z t) (Z s))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) n)))))) : (fle K (norm E (nsub K E (Z t) (Z s))) (rmul (ring K) (rmul (ring K) (fhalf K) d) (radd (ring K) A (rmul (ring K) B (halved K d (succ n)))))) :=
-  (transport (rel (ring K)) (z. (fle K (norm E (nsub K E (Z t) (Z s))) (rmul (ring K) (rmul (ring K) (fhalf K) d) (radd (ring K) A (rmul (ring K) B z))))) (halved K (rmul (ring K) (fhalf K) d) n) (rmul (ring K) (fhalf K) (halved K d n)) (halved_of_half K d n) (transport (rel (ring K)) (z. (fle K (norm E (nsub K E (Z t) (Z s))) (rmul (ring K) z (radd (ring K) A (rmul (ring K) B (halved K z n)))))) (rsub (ring K) t s) (rmul (ring K) (fhalf K) d) e h)) ;
-Schema rough_speed_next (K : OrderedField) (E : (NormedSpace K)) (Z : (Path K E)) (A : (rel (ring K))) (B : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (n : Nat) (h : (RoughSpeed K E Z A B a b n)) : (RoughSpeed K E Z A B a b (succ n)) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (k : (fle K t b)) => (norm_through K E (Z t) (Z (middle K s t)) (Z s) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n))))) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))
-    (rough_speed_half K E Z A B (middle K s t) t (rsub (ring K) t s) n (middle_before K s t) (((((h (middle K s t)) t) (fle_trans K a s (middle K s t) i (middle_above K s t j))) (middle_below K s t j)) k))
-    (rough_speed_half K E Z A B s (middle K s t) (rsub (ring K) t s) n (middle_after K s t) (((((h s) (middle K s t)) i) (middle_above K s t j)) (fle_trans K (middle K s t) t b (middle_below K s t j) k)))
-    (fle_of_eq K (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n))))) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n))))) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))) (rmul (ring K) (radd (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))
-        (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n))))) (radd (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n))))) (rmul (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))) (ring_distrib_right (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) z (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) (succ n)))))) (radd (ring K) (rmul (ring K) (fhalf K) (rsub (ring K) t s)) (rmul (ring K) (fhalf K) (rsub (ring K) t s))) (rsub (ring K) t s) (fhalf_sum K (rsub (ring K) t s))))))))))) ;
-Schema rough_bound (K : OrderedField) (d : (rel (ring K))) (A : (rel (ring K))) (B : (rel (ring K))) (h : (rel (ring K))) : (Id (rel (ring K)) (rmul (ring K) d (radd (ring K) A (rmul (ring K) B h))) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) (rmul (ring K) d B) h))) := (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) A (rmul (ring K) B h))) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) B (rmul (ring K) d h))) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) (rmul (ring K) d B) h))
-      (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) A (rmul (ring K) B h))) (radd (ring K) (rmul (ring K) d A) (rmul (ring K) d (rmul (ring K) B h))) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) B (rmul (ring K) d h))) (rdistrib (ring K) d A (rmul (ring K) B h))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) d A) (rmul (ring K) d (rmul (ring K) B h))) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) d (rmul (ring K) B h))) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) B (rmul (ring K) d h))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) d (rmul (ring K) B h)))) (rmul (ring K) d A) (rmul (ring K) A d) (rmul_comm (ring K) d A)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) A d) hole)) (rmul (ring K) d (rmul (ring K) B h)) (rmul (ring K) B (rmul (ring K) d h)) (ring_mul_left_comm (ring K) d B h)))) (eq_sym (rel (ring K)) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) (rmul (ring K) d B) h)) (radd (ring K) (rmul (ring K) A d) (rmul (ring K) B (rmul (ring K) d h))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) A d) hole)) (rmul (ring K) (rmul (ring K) d B) h) (rmul (ring K) B (rmul (ring K) d h))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) d B) h) (rmul (ring K) (rmul (ring K) B d) h) (rmul (ring K) B (rmul (ring K) d h)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) hole h)) (rmul (ring K) d B) (rmul (ring K) B d) (rmul_comm (ring K) d B)) (rmul_assoc (ring K) B d h))))) ;
-Schema speed_refined (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (Z : (Path K E)) (A : (rel (ring K))) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (RoughSpeed K E Z A B a b 0)) : (SpeedBelow K E Z a b A) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (k : (fle K t b)) => (below_halved em K complete (norm E (nsub K E (Z t) (Z s))) (rmul (ring K) A (rsub (ring K) t s)) (rmul (ring K) (rsub (ring K) t s) B) (rsub (ring K) t s) (fmul_nonneg K (rsub (ring K) t s) B (fsub_nonneg K s t j) B0) (fsub_nonneg K s t j)
-    (n. (fle_eq K (norm E (nsub K E (Z t) (Z s))) (norm E (nsub K E (Z t) (Z s))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) A (rmul (ring K) B (halved K (rsub (ring K) t s) n)))) (radd (ring K) (rmul (ring K) A (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) (rsub (ring K) t s) B) (halved K (rsub (ring K) t s) n))) (refl (norm E (nsub K E (Z t) (Z s)))) (rough_bound K (rsub (ring K) t s) A B (halved K (rsub (ring K) t s) n))
-      ((((((nat_rec (m. (RoughSpeed K E Z A B a b m)) h (m. g. (rough_speed_next K E Z A B a b m g)) n) s) t) i) j) k))))))))) ;
+# |Z(t) - Z(s)| <= (t - s) (A + B (t - s)/2^n) for a <= s <= t <= b: the speed is at most A up to a part that is small for large n.
+# Example: Z(t) = t^2, a = 0, b = 1, A = 2 and B = 1, for each n.
+abbrevFm RoughSpeed (E : NormedSpace K) (Z : Path K E) (A B a b : Scalar) (n : Nat) :=
+  OnTimes K (s. t. |Z t -_E Z s|_E <= (t - s) * (A + B * halved K (t - s) n)) a b ;
+
+# The time s + (t - s)/2 in the middle between s and t.
+# Example: s = 1 and t = 2: 1.5.
+abbrevTerm middle (s t : Scalar) : Scalar := s + half * (t - s) ;
+Schema middle_after (s t : Scalar) : middle K s t - s = half * (t - s) :=
+  calc s + half * (t - s) - s
+    = -(half * s) + half * t
+        by (calc s + half * (t - s) + (-s)
+          = -(half * s) + (half * t + s) + (-s)
+              by (calc s + half * (t - s)
+                = s + (-(half * s) + half * t)
+                    by (calc half * (t - s)
+                      = half * (-s + t)         by gcomm Group t (-s)
+                      = half * (-s) + half * t  by rdistrib Ring half (-s) t
+                      = -(half * s) + half * t  by ring_mul_neg Ring half s)
+                = -(half * s) + (s + half * t)  by ring_add_left_comm Ring s (-(half * s)) (half * t)
+                = -(half * s) + (half * t + s)  by gcomm Group s (half * t))
+          = -(half * s) + (half * t + s + (-s))  by gassoc Group (-(half * s)) (half * t + s) (-s)
+          = -(half * s) + half * t
+              by (calc half * t + s + (-s)
+                = half * t + (s + (-s))  by gassoc Group (half * t) s (-s)
+                = half * t + 0           by group_neg_right Group s
+                = half * t               by group_zero_right Group (half * t)))
+    = half * (t - s)
+        by sym (calc half * (t - s)
+          = half * (-s + t)         by gcomm Group t (-s)
+          = half * (-s) + half * t  by rdistrib Ring half (-s) t
+          = -(half * s) + half * t  by ring_mul_neg Ring half s) ;
+Schema middle_before (s t : Scalar) : t - middle K s t = half * (t - s) :=
+  (group_sub_zero Group (t - (s + half * (t - s))) (half * (t - s))
+    (calc t - (s + half * (t - s)) + (-(half * (t - s)))
+      = half * s + (-(half * t) + (-s + t)) + (-(half * (t - s)))
+          by (calc t + (-(s + half * (t - s)))
+            = t + (half * s + (-(half * t) + (-s)))
+                by (calc -(s + half * (t - s))
+                  = -(-(half * s) + (half * t + s))
+                      by (calc s + half * (t - s)
+                        = s + (-(half * s) + half * t)
+                            by (calc half * (t - s)
+                              = half * (-s + t)         by gcomm Group t (-s)
+                              = half * (-s) + half * t  by rdistrib Ring half (-s) t
+                              = -(half * s) + half * t  by ring_mul_neg Ring half s)
+                        = -(half * s) + (s + half * t)  by ring_add_left_comm Ring s (-(half * s)) (half * t)
+                        = -(half * s) + (half * t + s)  by gcomm Group s (half * t))
+                  = -(-(half * s)) + (-(half * t + s))  by group_neg_add Group (-(half * s)) (half * t + s)
+                  = half * s + (-(half * t + s))        by group_neg_neg Group (half * s)
+                  = half * s + (-(half * t) + (-s))     by group_neg_add Group (half * t) s)
+            = half * s + (t + (-(half * t) + (-s)))  by ring_add_left_comm Ring t (half * s) (-(half * t) + (-s))
+            = half * s + (-(half * t) + (-s + t))
+                by (calc t + (-(half * t) + (-s))
+                  = -(half * t) + (t + (-s))  by ring_add_left_comm Ring t (-(half * t)) (-s)
+                  = -(half * t) + (-s + t)    by gcomm Group t (-s)))
+      = half * s + (-(half * t) + (-s + t)) + (half * s + (-(half * t)))
+          by (calc -(half * (t - s))
+            = -(-(half * s) + half * t)
+                by (calc half * (t - s)
+                  = half * (-s + t)         by gcomm Group t (-s)
+                  = half * (-s) + half * t  by rdistrib Ring half (-s) t
+                  = -(half * s) + half * t  by ring_mul_neg Ring half s)
+            = -(-(half * s)) + (-(half * t))  by group_neg_add Group (-(half * s)) (half * t)
+            = half * s + (-(half * t))        by group_neg_neg Group (half * s))
+      = half * s + (-(half * t) + (-s + t) + (half * s + (-(half * t))))
+          by gassoc Group (half * s) (-(half * t) + (-s + t)) (half * s + (-(half * t)))
+      = half * s + (half * s + (-s))
+          by (calc -(half * t) + (-s + t) + (half * s + (-(half * t)))
+            = -(half * t) + (-s + t + (half * s + (-(half * t))))
+                by gassoc Group (-(half * t)) (-s + t) (half * s + (-(half * t)))
+            = -(half * t) + (half * s + (-(half * t) + (-s + t)))
+                by (calc -s + t + (half * s + (-(half * t)))
+                  = -s + (t + (half * s + (-(half * t))))  by gassoc Group (-s) t (half * s + (-(half * t)))
+                  = -s + (half * s + (-(half * t) + t))
+                      by (calc t + (half * s + (-(half * t)))
+                        = half * s + (t + (-(half * t)))  by ring_add_left_comm Ring t (half * s) (-(half * t))
+                        = half * s + (-(half * t) + t)    by gcomm Group t (-(half * t)))
+                  = half * s + (-s + (-(half * t) + t))
+                      by ring_add_left_comm Ring (-s) (half * s) (-(half * t) + t)
+                  = half * s + (-(half * t) + (-s + t))    by ring_add_left_comm Ring (-s) (-(half * t)) t)
+            = half * s + (-(half * t) + (-(half * t) + (-s + t)))
+                by ring_add_left_comm Ring (-(half * t)) (half * s) (-(half * t) + (-s + t))
+            = half * s + (-s)
+                by (calc -(half * t) + (-(half * t) + (-s + t))
+                  = -(half * t) + (-(half * t)) + (-s + t)  by sym gassoc Group (-(half * t)) (-(half * t)) (-s + t)
+                  = -t + (-s + t)
+                      by (calc -(half * t) + (-(half * t))
+                        = -(half * t + half * t)  by sym group_neg_add Group (half * t) (half * t)
+                        = -t                      by fhalf_sum K t)
+                  = -s + (-t + t)                           by ring_add_left_comm Ring (-t) (-s) t
+                  = -s + 0                                  by gneg_left Group t
+                  = -s                                      by group_zero_right Group (-s)))
+      = half * s + half * s + (-s)
+          by sym gassoc Group (half * s) (half * s) (-s)
+      = s + (-s)                                                        by fhalf_sum K s
+      = 0                                                               by group_neg_right Group s)) ;
+Schema half_time_nonneg (s t : Scalar) (j : s <= t) : 0 <= half * (t - s) :=
+  fmul_nonneg K half (t - s) (fst (fhalf_pos K)) (fsub_nonneg K s t j) ;
+Schema middle_above (s t : Scalar) (j : s <= t) : s <= middle K s t :=
+  fle_add_nonneg K s (half * (t - s)) (half_time_nonneg K s t j) ;
+Schema middle_below (s t : Scalar) (j : s <= t) : middle K s t <= t :=
+  (fle_of_sub K (middle K s t) t
+    (fle_eq K 0 0 (half * (t - s)) (t - middle K s t) (refl 0)
+      (eq_sym Scalar (t - middle K s t) (half * (t - s)) (middle_before K s t))
+      (half_time_nonneg K s t j))) ;
+Schema rough_speed_half (E : NormedSpace K) (Z : Path K E) (A B s t d : Scalar) (n : Nat) (e : t - s = half * d)
+    (h : |Z t -_E Z s|_E <= (t - s) * (A + B * halved K (t - s) n))
+    : |Z t -_E Z s|_E <= half * d * (A + B * halved K d (succ n)) :=
+  (transport Scalar
+    (z. |Z t -_E Z s|_E <= half * d * (A + B * z))
+    (halved K (half * d) n)
+    (half * halved K d n)
+    (halved_of_half K d n)
+    (transport Scalar (z. |Z t -_E Z s|_E <= z * (A + B * halved K z n)) (t - s) (half * d) e h)) ;
+Schema rough_speed_next (E : NormedSpace K) (Z : Path K E) (A B a b : Scalar) (n : Nat)
+    (h : RoughSpeed K E Z A B a b n) : RoughSpeed K E Z A B a b (succ n) :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
+    (norm_through K E (Z t) (Z (middle K s t)) (Z s)
+      (half * (t - s) * (A + B * halved K (t - s) (succ n)))
+      (half * (t - s) * (A + B * halved K (t - s) (succ n)))
+      ((t - s) * (A + B * halved K (t - s) (succ n)))
+      (rough_speed_half K E Z A B (middle K s t) t (t - s) n (middle_before K s t)
+        (((((h (middle K s t)) t) (fle_trans K a s (middle K s t) i (middle_above K s t j)))
+           (middle_below K s t j))
+          k))
+      (rough_speed_half K E Z A B s (middle K s t) (t - s) n (middle_after K s t)
+        (((((h s) (middle K s t)) i) (middle_above K s t j))
+          (fle_trans K (middle K s t) t b (middle_below K s t j) k)))
+      (fle_of_eq K
+        (half * (t - s) * (A + B * halved K (t - s) (succ n)) + half * (t - s) * (A + B * halved K (t - s) (succ n)))
+        ((t - s) * (A + B * halved K (t - s) (succ n)))
+        (calc half * (t - s) * (A + B * halved K (t - s) (succ n)) + half * (t - s) * (A + B * halved K (t - s) (succ n))
+          = (half * (t - s) + half * (t - s)) * (A + B * halved K (t - s) (succ n))
+              by sym ring_distrib_right Ring (half * (t - s)) (half * (t - s)) (A + B * halved K (t - s) (succ n))
+          = (t - s) * (A + B * halved K (t - s) (succ n))                   by fhalf_sum K (t - s))))) ;
+Schema rough_bound (d A B h : Scalar) : d * (A + B * h) = A * d + d * B * h :=
+  calc d * (A + B * h)
+    = A * d + B * (d * h)
+        by (calc d * (A + B * h)
+          = d * A + d * (B * h)  by rdistrib Ring d A (B * h)
+          = A * d + d * (B * h)  by rmul_comm Ring d A
+          = A * d + B * (d * h)  by ring_mul_left_comm Ring d B h)
+    = A * d + d * B * h
+        by sym (eq_map Scalar Scalar (hole. A * d + hole) (d * B * h) (B * (d * h))
+          (calc d * B * h
+            = B * d * h    by rmul_comm Ring d B
+            = B * (d * h)  by rmul_assoc Ring B d h)) at A * d + B * (d * h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema speed_refined (E : NormedSpace K) (complete : SupremumLaw K) (Z : Path K E) (A B : Scalar) (B0 : 0 <= B)
+    (a b : Scalar) (h : RoughSpeed K E Z A B a b zero) : SpeedBelow K E Z a b A :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
+    (below_halved em K complete (|Z t -_E Z s|_E) (A * (t - s)) ((t - s) * B) (t - s)
+      (fmul_nonneg K (t - s) B (fsub_nonneg K s t j) B0)
+      (fsub_nonneg K s t j)
+      (n. (fle_eq K (|Z t -_E Z s|_E) (|Z t -_E Z s|_E)
+          ((t - s) * (A + B * halved K (t - s) n))
+          (A * (t - s) + (t - s) * B * halved K (t - s) n)
+          (refl (|Z t -_E Z s|_E))
+          (rough_bound K (t - s) A B (halved K (t - s) n))
+          ((((((nat_rec (m. RoughSpeed K E Z A B a b m) h (m. g. rough_speed_next K E Z A B a b m g) n) s) t)
+              i)
+             j)
+            k))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- the difference of two paths ----
 
-abbrevTerm pathDifference (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) : (Path K E) := (fn (u : (rel (ring K))) => (nsub K E (X u) (Y u))) ;
-abbrevFm CloseUntil (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) (b : (rel (ring K))) (m : (rel (ring K))) := (Forall (u : (rel (ring K))) -> (Forall (i : (fle K (rzero (ring K)) u)) -> (Forall (j : (fle K u b)) -> (fle K (norm E (nsub K E (X u) (Y u))) m)))) ;
+# The path u -> X(u) - Y(u).
+# Example: X(u) = u^2 and Y(u) = u: u -> u^2 - u.
+abbrevTerm pathDifference (E : NormedSpace K) (X Y : Path K E) : Path K E := (fn (u : Scalar) => X u -_E Y u) ;
+
+# |X(u) - Y(u)| <= m for all times 0 <= u <= b.
+# Example: X(u) = u, Y(u) = u^2, b = 1 and m = 1/4.
+# Counterexample: the same with b = 2 and m = 1, as 4 - 2 = 2.
+abbrevFm CloseUntil (E : NormedSpace K) (X Y : Path K E) (b m : Scalar) :=
+  (Forall (u : Scalar) (i : 0 <= u) (j : u <= b) -> |X u -_E Y u|_E <= m) ;
 # x, y at the time s, x', y' at the time t, u = F(x), v = F(y), d = t - s
-Schema difference_step (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (x' : (el (vecs E))) (y : (el (vecs E))) (y' : (el (vecs E))) (u : (el (vecs E))) (v : (el (vecs E))) (d : (rel (ring K))) : (Id (el (vecs E)) (gadd (vecs E) (nsub K E (nsub K E (nsub K E x' x) (scaled E d u)) (nsub K E (nsub K E y' y) (scaled E d v))) (scaled E d (nsub K E u v))) (nsub K E (nsub K E x' y') (nsub K E x y))) :=
-  (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E (nsub K E (nsub K E x' x) (scaled E d u)) (nsub K E (nsub K E y' y) (scaled E d v))) (scaled E d (nsub K E u v))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (nsub K E (nsub K E x' y') (nsub K E x y))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E (nsub K E (nsub K E x' x) (scaled E d u)) (nsub K E (nsub K E y' y) (scaled E d v))) (scaled E d (nsub K E u v))) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (scaled E d (nsub K E u v))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (scaled E d (nsub K E u v)))) (nsub K E (nsub K E (nsub K E x' x) (scaled E d u)) (nsub K E (nsub K E y' y) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E (nsub K E x' x) (scaled E d u)) (gneg (vecs E) (nsub K E (nsub K E y' y) (scaled E d v)))) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) (gneg (vecs E) (nsub K E (nsub K E y' y) (scaled E d v)))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (gneg (vecs E) (nsub K E (nsub K E y' y) (scaled E d v))))) (nsub K E (nsub K E x' x) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x'))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E x' x) (gneg (vecs E) (scaled E d u))) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) x') (gneg (vecs E) (scaled E d u))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (gneg (vecs E) (scaled E d u)))) (nsub K E x' x) (gadd (vecs E) (gneg (vecs E) x) x') (gcomm (vecs E) x' (gneg (vecs E) x)))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) x') (gneg (vecs E) (scaled E d u))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gneg (vecs E) (scaled E d u)))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) (gassoc (vecs E) (gneg (vecs E) x) x' (gneg (vecs E) (scaled E d u)))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gneg (vecs E) (scaled E d u)))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) x')) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) x) hole)) (gadd (vecs E) x' (gneg (vecs E) (scaled E d u))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) x') (gcomm (vecs E) x' (gneg (vecs E) (scaled E d u)))) (vector_left_comm K E (gneg (vecs E) x) (gneg (vecs E) (scaled E d u)) x')))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) (gneg (vecs E) (nsub K E (nsub K E y' y) (scaled E d v)))) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) hole)) (gneg (vecs E) (nsub K E (nsub K E y' y) (scaled E d v))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))
-      (eq_trans (el (vecs E)) (gneg (vecs E) (nsub K E (nsub K E y' y) (scaled E d v))) (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) y) y'))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y'))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gneg (vecs E) hole)) (nsub K E (nsub K E y' y) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) y) y'))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E y' y) (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) y) y') (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) y) y')) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (gneg (vecs E) (scaled E d v)))) (nsub K E y' y) (gadd (vecs E) (gneg (vecs E) y) y') (gcomm (vecs E) y' (gneg (vecs E) y)))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) y) y') (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) y) (gadd (vecs E) y' (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) y) y')) (gassoc (vecs E) (gneg (vecs E) y) y' (gneg (vecs E) (scaled E d v)))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) y) (gadd (vecs E) y' (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (gneg (vecs E) y) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) y')) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) y) y')) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) y) hole)) (gadd (vecs E) y' (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) y') (gcomm (vecs E) y' (gneg (vecs E) (scaled E d v)))) (vector_left_comm K E (gneg (vecs E) y) (gneg (vecs E) (scaled E d v)) y')))))
-      (eq_trans (el (vecs E)) (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) y) y'))) (gadd (vecs E) (gneg (vecs E) (gneg (vecs E) (scaled E d v))) (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) y) y'))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y'))) (group_neg_add (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) y) y'))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) (gneg (vecs E) (scaled E d v))) (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) y) y'))) (gadd (vecs E) (scaled E d v) (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) y) y'))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y'))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) y) y')))) (gneg (vecs E) (gneg (vecs E) (scaled E d v))) (scaled E d v) (group_neg_neg (vecs E) (scaled E d v))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d v) hole)) (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) y) y')) (gadd (vecs E) y (gneg (vecs E) y'))
-      (eq_trans (el (vecs E)) (gneg (vecs E) (gadd (vecs E) (gneg (vecs E) y) y')) (gadd (vecs E) (gneg (vecs E) (gneg (vecs E) y)) (gneg (vecs E) y')) (gadd (vecs E) y (gneg (vecs E) y')) (group_neg_add (vecs E) (gneg (vecs E) y) y') (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (gneg (vecs E) y'))) (gneg (vecs E) (gneg (vecs E) y)) y (group_neg_neg (vecs E) y))))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x')) (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) x') (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gassoc (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) x') (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) (scaled E d u)) hole)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) x') (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) x') (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gassoc (vecs E) (gneg (vecs E) x) x' (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y'))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (scaled E d v) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) x) hole)) (gadd (vecs E) x' (gadd (vecs E) (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (vector_left_comm K E x' (scaled E d v) (gadd (vecs E) y (gneg (vecs E) y')))) (vector_left_comm K E (gneg (vecs E) x) (scaled E d v) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (scaled E d (nsub K E u v))) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) hole)) (scaled E d (nsub K E u v)) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))
-      (eq_trans (el (vecs E)) (scaled E d (gadd (vecs E) u (gneg (vecs E) v))) (gadd (vecs E) (scaled E d u) (scaled E d (gneg (vecs E) v))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))) (scaled_add K E d u (gneg (vecs E) v)) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d u) hole)) (scaled E d (gneg (vecs E) v)) (gneg (vecs E) (scaled E d v)) (scaled_neg K E d v))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (gassoc (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) (scaled E d u)) hole)) (gadd (vecs E) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gassoc (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d v) hole)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gassoc (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) x) hole)) (gadd (vecs E) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) x' (gadd (vecs E) (gadd (vecs E) y (gneg (vecs E) y')) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gassoc (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) x' (gadd (vecs E) (gadd (vecs E) y (gneg (vecs E) y')) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) x' (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) x' hole)) (gadd (vecs E) (gadd (vecs E) y (gneg (vecs E) y')) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y'))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) y (gneg (vecs E) y')) (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) y (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y')))) (gassoc (vecs E) y (gneg (vecs E) y') (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) y (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v))))) (gadd (vecs E) y (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) y hole)) (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y')))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (scaled E d u) (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) y') (gneg (vecs E) (scaled E d v)))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y'))) (vector_left_comm K E (gneg (vecs E) y') (scaled E d u) (gneg (vecs E) (scaled E d v))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d u) hole)) (gadd (vecs E) (gneg (vecs E) y') (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y')) (gcomm (vecs E) (gneg (vecs E) y') (gneg (vecs E) (scaled E d v))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) y (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) y (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y')))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y')))) (vector_left_comm K E y (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y'))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d u) hole)) (gadd (vecs E) y (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y'))) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y'))) (vector_left_comm K E y (gneg (vecs E) (scaled E d v)) (gneg (vecs E) y')))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) x' (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) x' (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (vector_left_comm K E x' (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d u) hole)) (gadd (vecs E) x' (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (vector_left_comm K E x' (gneg (vecs E) (scaled E d v)) (gadd (vecs E) y (gneg (vecs E) y'))))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (vector_left_comm K E (gneg (vecs E) x) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d u) hole)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (vector_left_comm K E (gneg (vecs E) x) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (vector_left_comm K E (scaled E d v) (scaled E d u) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (scaled E d u) hole)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (gadd (vecs E) (scaled E d v) (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_sym (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (scaled E d v) (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (scaled E d v) (gadd (vecs E) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gassoc (vecs E) (scaled E d v) (gneg (vecs E) (scaled E d v)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (scaled E d v) (gneg (vecs E) (scaled E d v))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gzero (vecs E)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (scaled E d v) (gneg (vecs E) (scaled E d v))) (gzero (vecs E)) (group_neg_right (vecs E) (scaled E d v))) (gzero_left (vecs E) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_sym (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (gadd (vecs E) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gassoc (vecs E) (gneg (vecs E) (scaled E d u)) (scaled E d u) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (scaled E d u)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gzero (vecs E)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) hole (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))))) (gadd (vecs E) (gneg (vecs E) (scaled E d u)) (scaled E d u)) (gzero (vecs E)) (gneg_left (vecs E) (scaled E d u))) (gzero_left (vecs E) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))))))))) (eq_sym (el (vecs E)) (nsub K E (nsub K E x' y') (nsub K E x y)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y'))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E x' y') (gneg (vecs E) (nsub K E x y))) (gadd (vecs E) (gadd (vecs E) x' (gneg (vecs E) y')) (gadd (vecs E) (gneg (vecs E) x) y)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gadd (vecs E) x' (gneg (vecs E) y')) hole)) (gneg (vecs E) (nsub K E x y)) (gadd (vecs E) (gneg (vecs E) x) y)
-      (eq_trans (el (vecs E)) (gneg (vecs E) (gadd (vecs E) x (gneg (vecs E) y))) (gadd (vecs E) (gneg (vecs E) x) (gneg (vecs E) (gneg (vecs E) y))) (gadd (vecs E) (gneg (vecs E) x) y) (group_neg_add (vecs E) x (gneg (vecs E) y)) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) x) hole)) (gneg (vecs E) (gneg (vecs E) y)) y (group_neg_neg (vecs E) y))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) x' (gneg (vecs E) y')) (gadd (vecs E) (gneg (vecs E) x) y)) (gadd (vecs E) x' (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (gneg (vecs E) x) y))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (gassoc (vecs E) x' (gneg (vecs E) y') (gadd (vecs E) (gneg (vecs E) x) y))
-      (eq_trans (el (vecs E)) (gadd (vecs E) x' (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (gneg (vecs E) x) y))) (gadd (vecs E) x' (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) y (gneg (vecs E) y')))) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) x' (gadd (vecs E) y (gneg (vecs E) y')))) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) x' hole)) (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (gneg (vecs E) x) y)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) y (gneg (vecs E) y')))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (gneg (vecs E) y') (gadd (vecs E) (gneg (vecs E) x) y)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) (gneg (vecs E) y') y)) (gadd (vecs E) (gneg (vecs E) x) (gadd (vecs E) y (gneg (vecs E) y'))) (vector_left_comm K E (gneg (vecs E) y') (gneg (vecs E) x) y) (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) (gneg (vecs E) x) hole)) (gadd (vecs E) (gneg (vecs E) y') y) (gadd (vecs E) y (gneg (vecs E) y')) (gcomm (vecs E) (gneg (vecs E) y') y)))) (vector_left_comm K E x' (gneg (vecs E) x) (gadd (vecs E) y (gneg (vecs E) y')))))))) ;
-Schema difference_error (K : OrderedField) (d : (rel (ring K))) (C : (rel (ring K))) (e : (rel (ring K))) (l : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e))) (rmul (ring K) d l)) (rmul (ring K) d (radd (ring K) (radd (ring K) l (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) d)))) := (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e))) (rmul (ring K) d l)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))) (rmul (ring K) d (radd (ring K) (radd (ring K) l (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) d)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e))) (rmul (ring K) d l)) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)))) (rmul (ring K) d l)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) d l))) (radd (ring K) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e))) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)))) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e))
-      (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (radd (ring K) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) d e)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)) (rdistrib (ring K) d (rmul (ring K) C d) e) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) d e))) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) C (rmul (ring K) d d)) (ring_mul_left_comm (ring K) d C d))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e))) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)) hole)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e))
-      (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) e)) (radd (ring K) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) d e)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)) (rdistrib (ring K) d (rmul (ring K) C d) e) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) d e))) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) C (rmul (ring K) d d)) (ring_mul_left_comm (ring K) d C d))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)))) (gassoc (additive (ring K)) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) hole)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e))) (ring_add_left_comm (ring K) (rmul (ring K) d e) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d e)))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)))) (rmul (ring K) d l)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e))) (rmul (ring K) d l))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))) (gassoc (additive (ring K)) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e))) (rmul (ring K) d l)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e))) (rmul (ring K) d l)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e))) (rmul (ring K) d l)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)) (rmul (ring K) d l))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l)))) (gassoc (additive (ring K)) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)) (rmul (ring K) d l)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d e)) (rmul (ring K) d l)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))) (gassoc (additive (ring K)) (rmul (ring K) d e) (rmul (ring K) d e) (rmul (ring K) d l))))))) (eq_sym (rel (ring K)) (rmul (ring K) d (radd (ring K) (radd (ring K) l (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) d))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l)))))
-      (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) (radd (ring K) l (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) d))) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) d hole)) (radd (ring K) (radd (ring K) l (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) d)) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) l (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) d)) (radd (ring K) (radd (ring K) e (radd (ring K) e l)) (rmul (ring K) (radd (ring K) C C) d)) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (radd (ring K) C C) d))) (radd (ring K) l (radd (ring K) e e)) (radd (ring K) e (radd (ring K) e l))
-      (eq_trans (rel (ring K)) (radd (ring K) l (radd (ring K) e e)) (radd (ring K) e (radd (ring K) l e)) (radd (ring K) e (radd (ring K) e l)) (ring_add_left_comm (ring K) l e e) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) e hole)) (radd (ring K) l e) (radd (ring K) e l) (gcomm (additive (ring K)) l e))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) e (radd (ring K) e l)) (rmul (ring K) (radd (ring K) C C) d)) (radd (ring K) (radd (ring K) e (radd (ring K) e l)) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) e (radd (ring K) e l)) hole)) (rmul (ring K) (radd (ring K) C C) d) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d)) (ring_distrib_right (ring K) C C d))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) e (radd (ring K) e l)) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d))) (radd (ring K) e (radd (ring K) (radd (ring K) e l) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d)))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))) (gassoc (additive (ring K)) e (radd (ring K) e l) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d)))
-      (eq_trans (rel (ring K)) (radd (ring K) e (radd (ring K) (radd (ring K) e l) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d)))) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) e hole)) (radd (ring K) (radd (ring K) e l) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) e l) (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d))) (radd (ring K) e (radd (ring K) l (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d)))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l))) (gassoc (additive (ring K)) e l (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d)))
-      (eq_trans (rel (ring K)) (radd (ring K) e (radd (ring K) l (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d)))) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) l))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) e hole)) (radd (ring K) l (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) l))
-      (eq_trans (rel (ring K)) (radd (ring K) l (radd (ring K) (rmul (ring K) C d) (rmul (ring K) C d))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) l (rmul (ring K) C d))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) l)) (ring_add_left_comm (ring K) l (rmul (ring K) C d) (rmul (ring K) C d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C d) hole)) (radd (ring K) l (rmul (ring K) C d)) (radd (ring K) (rmul (ring K) C d) l) (gcomm (additive (ring K)) l (rmul (ring K) C d)))))
-      (eq_trans (rel (ring K)) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) l))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) l))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l))) (ring_add_left_comm (ring K) e (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) l)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C d) hole)) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) l)) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l)) (ring_add_left_comm (ring K) e (rmul (ring K) C d) l))))))
-      (eq_trans (rel (ring K)) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))) (ring_add_left_comm (ring K) e (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C d) hole)) (radd (ring K) e (radd (ring K) (rmul (ring K) C d) (radd (ring K) e l))) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))) (ring_add_left_comm (ring K) e (rmul (ring K) C d) (radd (ring K) e l)))))))))
-      (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))))) (radd (ring K) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))) (rdistrib (ring K) d (rmul (ring K) C d) (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l))))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))))) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) C (rmul (ring K) d d)) (ring_mul_left_comm (ring K) d C d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) hole)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))))
-      (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) d (radd (ring K) e (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l)))) (rdistrib (ring K) d (rmul (ring K) C d) (radd (ring K) e (radd (ring K) e l)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) d (radd (ring K) e (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (rmul (ring K) d (radd (ring K) e (radd (ring K) e l)))) (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) d (radd (ring K) e (radd (ring K) e l))))) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) C (rmul (ring K) d d)) (ring_mul_left_comm (ring K) d C d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) C (rmul (ring K) d d)) hole)) (rmul (ring K) d (radd (ring K) e (radd (ring K) e l))) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l)))
-      (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) e (radd (ring K) e l))) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d (radd (ring K) e l))) (radd (ring K) (rmul (ring K) d e) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l))) (rdistrib (ring K) d e (radd (ring K) e l)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) d e) hole)) (rmul (ring K) d (radd (ring K) e l)) (radd (ring K) (rmul (ring K) d e) (rmul (ring K) d l)) (rdistrib (ring K) d e l)))))))))))) ;
-Schema norm_difference_below (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (d : (rel (ring K))) (e : (rel (ring K))) (h : (fle K (norm E x) d)) (k : (fle K (norm E y) e)) : (fle K (norm E (nsub K E x y)) (radd (ring K) d e)) := (fle_trans K (norm E (nsub K E x y)) (radd (ring K) (norm E x) (norm E y)) (radd (ring K) d e) (norm_sub_le K E x y) (fle_add_both K (norm E x) d (norm E y) e h k)) ;
-abbrevFm PathInBall (K : OrderedField) (E : (NormedSpace K)) (o : (el (vecs E))) (r : (rel (ring K))) (X : (Path K E)) (b : (rel (ring K))) := (Forall (u : (rel (ring K))) -> (Forall (i : (fle K (rzero (ring K)) u)) -> (Forall (j : (fle K u b)) -> ((closedBall K E o r) (X u))))) ;
-Schema difference_rough (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (o : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (L0 : (fle K (rzero (ring K)) L)) (tm : (TameOn K E F (closedBall K E o r) M L)) (X : (Path K E)) (Y : (Path K E)) (b : (rel (ring K))) (C : (rel (ring K))) (e : (rel (ring K))) (f : (Follows K E F X (rzero (ring K)) b C e)) (f' : (Follows K E F Y (rzero (ring K)) b C e)) (S : (PathInBall K E o r X b)) (S' : (PathInBall K E o r Y b)) (m : (rel (ring K))) (h : (CloseUntil K E X Y b m)) : (RoughSpeed K E (pathDifference K E X Y) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) (radd (ring K) C C) (rzero (ring K)) b 0) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) s)) => (fn (j : (fle K s t)) => (fn (k : (fle K t b)) => (norm_same_below K E (gadd (vecs E) (nsub K E (drift K E F X s t) (drift K E F Y s t)) (scaled E (rsub (ring K) t s) (nsub K E (F (X s)) (F (Y s))))) (nsub K E (nsub K E (X t) (Y t)) (nsub K E (X s) (Y s)))
-    (radd (ring K) (radd (ring K) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e)) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e))) (rmul (ring K) (rsub (ring K) t s) (rmul (ring K) L m))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) (rsub (ring K) t s)))) (difference_step K E (X s) (X t) (Y s) (Y t) (F (X s)) (F (Y s)) (rsub (ring K) t s))
-    (norm_sum_below K E (nsub K E (drift K E F X s t) (drift K E F Y s t)) (scaled E (rsub (ring K) t s) (nsub K E (F (X s)) (F (Y s)))) (radd (ring K) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e)) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e))) (rmul (ring K) (rsub (ring K) t s) (rmul (ring K) L m))
-      (norm_difference_below K E (drift K E F X s t) (drift K E F Y s t) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e)) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e)) (((((f s) t) i) j) k) (((((f' s) t) i) j) k))
-      (norm_scaled_below K E (rsub (ring K) t s) (nsub K E (F (X s)) (F (Y s))) (rmul (ring K) L m) (fsub_nonneg K s t j) (fle_trans K (norm E (nsub K E (F (X s)) (F (Y s)))) (rmul (ring K) L (norm E (nsub K E (X s) (Y s)))) (rmul (ring K) L m)
-        (((((snd tm) (X s)) (((S s) i) (fle_trans K s t b j k))) (Y s)) (((S' s) i) (fle_trans K s t b j k))) (fmul_le K (norm E (nsub K E (X s) (Y s))) m L L0 (((h s) i) (fle_trans K s t b j k))))))
-    (fle_of_eq K (radd (ring K) (radd (ring K) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e)) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) e))) (rmul (ring K) (rsub (ring K) t s) (rmul (ring K) L m))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) (rmul (ring K) (radd (ring K) C C) (rsub (ring K) t s)))) (difference_error K (rsub (ring K) t s) C e (rmul (ring K) L m))))))))) ;
+Schema difference_step (E : NormedSpace K) (x x' y y' u v : Vec E) (d : Scalar)
+    : x' -_E x -_E d u -_E (y' -_E y -_E d v) +_E d (u -_E v) =_E x' -_E y' -_E (x -_E y) :=
+  calc x' -_E x -_E d u -_E (y' -_E y -_E d v) +_E d (u -_E v)
+    =_E -_E x +_E (x' +_E (y +_E (-_E y')))
+        by (calc x' -_E x -_E d u -_E (y' -_E y -_E d v) +_E d (u -_E v)
+          =_E -_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))) +_E d (u -_E v)
+              by (eq_map (Vec E) (Vec E) (hole. hole +_E d (u -_E v))
+                (x' -_E x -_E d u -_E (y' -_E y -_E d v))
+                (-_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))))
+                (calc x' -_E x -_E d u +_E (-_E (y' -_E y -_E d v))
+                  =_E -_E (d u) +_E (-_E x +_E x') +_E (-_E (y' -_E y -_E d v))
+                      by (calc x' -_E x +_E (-_E (d u))
+                        =_E -_E x +_E x' +_E (-_E (d u))
+                            by (eq_map (Vec E) (Vec E) (hole. hole +_E (-_E (d u))) (x' -_E x)
+                              (-_E x +_E x')
+                              (gcomm (vecs E) x' (-_E x))) at x' -_E x +_E (-_E (d u))
+                        =_E -_E x +_E (x' +_E (-_E (d u)))  by gassoc (vecs E) (-_E x) x' (-_E (d u))
+                        =_E -_E x +_E (-_E (d u) +_E x')    by gcomm (vecs E) x' (-_E (d u))
+                        =_E -_E (d u) +_E (-_E x +_E x')    by vector_left_comm K E (-_E x) (-_E (d u)) x')
+                  =_E -_E (d u) +_E (-_E x +_E x') +_E (d v +_E (y +_E (-_E y')))
+                      by (eq_map (Vec E) (Vec E)
+                        (hole. -_E (d u) +_E (-_E x +_E x') +_E hole)
+                        (-_E (y' -_E y -_E d v))
+                        (d v +_E (y +_E (-_E y')))
+                        (calc -_E (y' -_E y -_E d v)
+                          =_E -_E (-_E (d v) +_E (-_E y +_E y'))
+                              by (calc y' -_E y +_E (-_E (d v))
+                                =_E -_E y +_E y' +_E (-_E (d v))    by gcomm (vecs E) y' (-_E y)
+                                =_E -_E y +_E (y' +_E (-_E (d v)))
+                                    by gassoc (vecs E) (-_E y) y' (-_E (d v))
+                                =_E -_E y +_E (-_E (d v) +_E y')    by gcomm (vecs E) y' (-_E (d v))
+                                =_E -_E (d v) +_E (-_E y +_E y')
+                                    by vector_left_comm K E (-_E y) (-_E (d v)) y')
+                          =_E -_E (-_E (d v)) +_E (-_E (-_E y +_E y'))
+                              by group_neg_add (vecs E) (-_E (d v)) (-_E y +_E y')
+                          =_E d v +_E (-_E (-_E y +_E y'))              by group_neg_neg (vecs E) (d v)
+                          =_E d v +_E (y +_E (-_E y'))
+                              by (calc -_E (-_E y +_E y')
+                                =_E -_E (-_E y) +_E (-_E y')  by group_neg_add (vecs E) (-_E y) y'
+                                =_E y +_E (-_E y')            by group_neg_neg (vecs E) y)))
+                      at -_E (d u) +_E (-_E x +_E x') +_E (-_E (y' -_E y -_E d v))
+                  =_E -_E (d u) +_E (-_E x +_E x' +_E (d v +_E (y +_E (-_E y'))))
+                      by gassoc (vecs E) (-_E (d u)) (-_E x +_E x') (d v +_E (y +_E (-_E y')))
+                  =_E -_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                      by (eq_map (Vec E) (Vec E) (hole. -_E (d u) +_E hole)
+                        (-_E x +_E x' +_E (d v +_E (y +_E (-_E y'))))
+                        (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                        (calc -_E x +_E x' +_E (d v +_E (y +_E (-_E y')))
+                          =_E -_E x +_E (x' +_E (d v +_E (y +_E (-_E y'))))
+                              by gassoc (vecs E) (-_E x) x' (d v +_E (y +_E (-_E y')))
+                          =_E -_E x +_E (d v +_E (x' +_E (y +_E (-_E y'))))
+                              by vector_left_comm K E x' (d v) (y +_E (-_E y'))
+                          =_E d v +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))
+                              by vector_left_comm K E (-_E x) (d v) (x' +_E (y +_E (-_E y')))))
+                      at -_E (d u) +_E (-_E x +_E x' +_E (d v +_E (y +_E (-_E y'))))))
+              at x' -_E x -_E d u -_E (y' -_E y -_E d v) +_E d (u -_E v)
+          =_E -_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))) +_E (d u +_E (-_E (d v)))
+              by (eq_map (Vec E) (Vec E)
+                (hole. -_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))) +_E hole)
+                (d (u -_E v))
+                (d u +_E (-_E (d v)))
+                (calc d (u +_E (-_E v))
+                  =_E d u +_E d (-_E v)    by scaled_add K E d u (-_E v)
+                  =_E d u +_E (-_E (d v))
+                      by (eq_map (Vec E) (Vec E) (hole. d u +_E hole) (d (-_E v)) (-_E (d v))
+                        (scaled_neg K E d v)) at d u +_E d (-_E v)))
+              at -_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))) +_E d (u -_E v)
+          =_E -_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y')))) +_E (d u +_E (-_E (d v))))
+              by (gassoc (vecs E) (-_E (d u))
+                (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                (d u +_E (-_E (d v))))
+          =_E -_E (d u) +_E (d u +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+              by (eq_map (Vec E) (Vec E) (hole. -_E (d u) +_E hole)
+                (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y')))) +_E (d u +_E (-_E (d v))))
+                (d u +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                (calc d v +_E (-_E x +_E (x' +_E (y +_E (-_E y')))) +_E (d u +_E (-_E (d v)))
+                  =_E d v +_E (-_E x +_E (x' +_E (y +_E (-_E y'))) +_E (d u +_E (-_E (d v))))
+                      by (gassoc (vecs E) (d v) (-_E x +_E (x' +_E (y +_E (-_E y'))))
+                        (d u +_E (-_E (d v))))
+                  =_E d v +_E (d u +_E (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))))
+                      by (calc -_E x +_E (x' +_E (y +_E (-_E y'))) +_E (d u +_E (-_E (d v)))
+                        =_E -_E x +_E (x' +_E (y +_E (-_E y')) +_E (d u +_E (-_E (d v))))
+                            by gassoc (vecs E) (-_E x) (x' +_E (y +_E (-_E y'))) (d u +_E (-_E (d v)))
+                        =_E -_E x +_E (d u +_E (-_E (d v) +_E (x' +_E (y +_E (-_E y')))))
+                            by (calc x' +_E (y +_E (-_E y')) +_E (d u +_E (-_E (d v)))
+                              =_E x' +_E (y +_E (-_E y') +_E (d u +_E (-_E (d v))))
+                                  by gassoc (vecs E) x' (y +_E (-_E y')) (d u +_E (-_E (d v)))
+                              =_E x' +_E (d u +_E (-_E (d v) +_E (y +_E (-_E y'))))
+                                  by (calc y +_E (-_E y') +_E (d u +_E (-_E (d v)))
+                                    =_E y +_E (-_E y' +_E (d u +_E (-_E (d v))))
+                                        by gassoc (vecs E) y (-_E y') (d u +_E (-_E (d v)))
+                                    =_E y +_E (d u +_E (-_E (d v) +_E (-_E y')))
+                                        by (calc -_E y' +_E (d u +_E (-_E (d v)))
+                                          =_E d u +_E (-_E y' +_E (-_E (d v)))
+                                              by vector_left_comm K E (-_E y') (d u) (-_E (d v))
+                                          =_E d u +_E (-_E (d v) +_E (-_E y'))
+                                              by (eq_map (Vec E) (Vec E) (hole. d u +_E hole)
+                                                (-_E y' +_E (-_E (d v)))
+                                                (-_E (d v) +_E (-_E y'))
+                                                (gcomm (vecs E) (-_E y') (-_E (d v))))
+                                              at d u +_E (-_E y' +_E (-_E (d v))))
+                                    =_E d u +_E (y +_E (-_E (d v) +_E (-_E y')))
+                                        by vector_left_comm K E y (d u) (-_E (d v) +_E (-_E y'))
+                                    =_E d u +_E (-_E (d v) +_E (y +_E (-_E y')))
+                                        by (eq_map (Vec E) (Vec E) (hole. d u +_E hole)
+                                          (y +_E (-_E (d v) +_E (-_E y')))
+                                          (-_E (d v) +_E (y +_E (-_E y')))
+                                          (vector_left_comm K E y (-_E (d v)) (-_E y')))
+                                        at d u +_E (y +_E (-_E (d v) +_E (-_E y'))))
+                              =_E d u +_E (x' +_E (-_E (d v) +_E (y +_E (-_E y'))))
+                                  by vector_left_comm K E x' (d u) (-_E (d v) +_E (y +_E (-_E y')))
+                              =_E d u +_E (-_E (d v) +_E (x' +_E (y +_E (-_E y'))))
+                                  by (eq_map (Vec E) (Vec E) (hole. d u +_E hole)
+                                    (x' +_E (-_E (d v) +_E (y +_E (-_E y'))))
+                                    (-_E (d v) +_E (x' +_E (y +_E (-_E y'))))
+                                    (vector_left_comm K E x' (-_E (d v)) (y +_E (-_E y'))))
+                                  at d u +_E (x' +_E (-_E (d v) +_E (y +_E (-_E y')))))
+                        =_E d u +_E (-_E x +_E (-_E (d v) +_E (x' +_E (y +_E (-_E y')))))
+                            by (vector_left_comm K E (-_E x) (d u)
+                              (-_E (d v) +_E (x' +_E (y +_E (-_E y')))))
+                        =_E d u +_E (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                            by (eq_map (Vec E) (Vec E) (hole. d u +_E hole)
+                              (-_E x +_E (-_E (d v) +_E (x' +_E (y +_E (-_E y')))))
+                              (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                              (vector_left_comm K E (-_E x) (-_E (d v)) (x' +_E (y +_E (-_E y')))))
+                            at d u +_E (-_E x +_E (-_E (d v) +_E (x' +_E (y +_E (-_E y'))))))
+                  =_E d u +_E (d v +_E (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))))
+                      by (vector_left_comm K E (d v) (d u)
+                        (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))))
+                  =_E d u +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))
+                      by (eq_map (Vec E) (Vec E) (hole. d u +_E hole)
+                        (d v +_E (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))))
+                        (-_E x +_E (x' +_E (y +_E (-_E y'))))
+                        (calc d v +_E (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                          =_E d v +_E (-_E (d v)) +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))
+                              by sym (gassoc (vecs E) (d v) (-_E (d v))
+                                (-_E x +_E (x' +_E (y +_E (-_E y')))))
+                          =_E 0_E +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))
+                              by group_neg_right (vecs E) (d v)
+                          =_E -_E x +_E (x' +_E (y +_E (-_E y')))
+                              by gzero_left (vecs E) (-_E x +_E (x' +_E (y +_E (-_E y'))))))
+                      at d u +_E (d v +_E (-_E (d v) +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))))))
+              at -_E (d u) +_E (d v +_E (-_E x +_E (x' +_E (y +_E (-_E y')))) +_E (d u +_E (-_E (d v))))
+          =_E -_E (d u) +_E d u +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))
+              by sym gassoc (vecs E) (-_E (d u)) (d u) (-_E x +_E (x' +_E (y +_E (-_E y'))))
+          =_E 0_E +_E (-_E x +_E (x' +_E (y +_E (-_E y'))))                 by gneg_left (vecs E) (d u)
+          =_E -_E x +_E (x' +_E (y +_E (-_E y')))
+              by gzero_left (vecs E) (-_E x +_E (x' +_E (y +_E (-_E y')))))
+    =_E x' -_E y' -_E (x -_E y)
+        by sym (calc x' -_E y' +_E (-_E (x -_E y))
+          =_E x' +_E (-_E y') +_E (-_E x +_E y)
+              by (eq_map (Vec E) (Vec E) (hole. x' +_E (-_E y') +_E hole) (-_E (x -_E y)) (-_E x +_E y)
+                (calc -_E (x +_E (-_E y))
+                  =_E -_E x +_E (-_E (-_E y))  by group_neg_add (vecs E) x (-_E y)
+                  =_E -_E x +_E y              by group_neg_neg (vecs E) y))
+          =_E x' +_E (-_E y' +_E (-_E x +_E y))    by gassoc (vecs E) x' (-_E y') (-_E x +_E y)
+          =_E x' +_E (-_E x +_E (y +_E (-_E y')))
+              by (calc -_E y' +_E (-_E x +_E y)
+                =_E -_E x +_E (-_E y' +_E y)    by vector_left_comm K E (-_E y') (-_E x) y
+                =_E -_E x +_E (y +_E (-_E y'))  by gcomm (vecs E) (-_E y') y)
+          =_E -_E x +_E (x' +_E (y +_E (-_E y')))  by vector_left_comm K E x' (-_E x) (y +_E (-_E y'))) ;
+Schema difference_error (d C e l : Scalar)
+    : d * (C * d + e) + d * (C * d + e) + d * l = d * (l + (e + e) + (C + C) * d) :=
+  calc d * (C * d + e) + d * (C * d + e) + d * l
+    = C * (d * d) + (C * (d * d) + (d * e + (d * e + d * l)))
+        by (calc d * (C * d + e) + d * (C * d + e) + d * l
+          = C * (d * d) + (C * (d * d) + (d * e + d * e)) + d * l
+              by (calc d * (C * d + e) + d * (C * d + e)
+                = C * (d * d) + d * e + d * (C * d + e)
+                    by (calc d * (C * d + e)
+                      = d * (C * d) + d * e  by rdistrib Ring d (C * d) e
+                      = C * (d * d) + d * e  by ring_mul_left_comm Ring d C d)
+                = C * (d * d) + d * e + (C * (d * d) + d * e)
+                    by (calc d * (C * d + e)
+                      = d * (C * d) + d * e  by rdistrib Ring d (C * d) e
+                      = C * (d * d) + d * e  by ring_mul_left_comm Ring d C d)
+                = C * (d * d) + (d * e + (C * (d * d) + d * e))
+                    by gassoc Group (C * (d * d)) (d * e) (C * (d * d) + d * e)
+                = C * (d * d) + (C * (d * d) + (d * e + d * e))
+                    by ring_add_left_comm Ring (d * e) (C * (d * d)) (d * e))
+          = C * (d * d) + (C * (d * d) + (d * e + d * e) + d * l)
+              by gassoc Group (C * (d * d)) (C * (d * d) + (d * e + d * e)) (d * l)
+          = C * (d * d) + (C * (d * d) + (d * e + (d * e + d * l)))
+              by (calc C * (d * d) + (d * e + d * e) + d * l
+                = C * (d * d) + (d * e + d * e + d * l)    by gassoc Group (C * (d * d)) (d * e + d * e) (d * l)
+                = C * (d * d) + (d * e + (d * e + d * l))  by gassoc Group (d * e) (d * e) (d * l)))
+    = d * (l + (e + e) + (C + C) * d)
+        by sym (calc d * (l + (e + e) + (C + C) * d)
+          = d * (C * d + (C * d + (e + (e + l))))
+              by (calc l + (e + e) + (C + C) * d
+                = e + (e + l) + (C + C) * d
+                    by (calc l + (e + e)
+                      = e + (l + e)  by ring_add_left_comm Ring l e e
+                      = e + (e + l)  by gcomm Group l e)
+                = e + (e + l) + (C * d + C * d)    by ring_distrib_right Ring C C d
+                = e + (e + l + (C * d + C * d))    by gassoc Group e (e + l) (C * d + C * d)
+                = e + (C * d + (C * d + (e + l)))
+                    by (calc e + l + (C * d + C * d)
+                      = e + (l + (C * d + C * d))  by gassoc Group e l (C * d + C * d)
+                      = e + (C * d + (C * d + l))
+                          by (calc l + (C * d + C * d)
+                            = C * d + (l + C * d)  by ring_add_left_comm Ring l (C * d) (C * d)
+                            = C * d + (C * d + l)  by gcomm Group l (C * d))
+                      = C * d + (e + (C * d + l))  by ring_add_left_comm Ring e (C * d) (C * d + l)
+                      = C * d + (C * d + (e + l))  by ring_add_left_comm Ring e (C * d) l)
+                = C * d + (e + (C * d + (e + l)))  by ring_add_left_comm Ring e (C * d) (C * d + (e + l))
+                = C * d + (C * d + (e + (e + l)))  by ring_add_left_comm Ring e (C * d) (e + l))
+          = d * (C * d) + d * (C * d + (e + (e + l)))
+              by rdistrib Ring d (C * d) (C * d + (e + (e + l)))
+          = C * (d * d) + d * (C * d + (e + (e + l)))                by ring_mul_left_comm Ring d C d
+          = C * (d * d) + (C * (d * d) + (d * e + (d * e + d * l)))
+              by (calc d * (C * d + (e + (e + l)))
+                = d * (C * d) + d * (e + (e + l))          by rdistrib Ring d (C * d) (e + (e + l))
+                = C * (d * d) + d * (e + (e + l))          by ring_mul_left_comm Ring d C d
+                = C * (d * d) + (d * e + (d * e + d * l))
+                    by (calc d * (e + (e + l))
+                      = d * e + d * (e + l)      by rdistrib Ring d e (e + l)
+                      = d * e + (d * e + d * l)  by rdistrib Ring d e l))) ;
+Schema norm_difference_below (E : NormedSpace K) (x y : Vec E) (d e : Scalar) (h : |x|_E <= d) (k : |y|_E <= e)
+    : |x -_E y|_E <= d + e :=
+  (fle_trans K (|x -_E y|_E) (|x|_E + |y|_E) (d + e) (norm_sub_le K E x y)
+    (fle_add_both K (|x|_E) d (|y|_E) e h k)) ;
+
+# X(u) is in the closed ball of radius r around o for all times 0 <= u <= b.
+# Example: X(u) = u, o = 0, r = 1 and b = 1.
+# Counterexample: the same with b = 2.
+abbrevFm PathInBall (E : NormedSpace K) (o : Vec E) (r : Scalar) (X : Path K E) (b : Scalar) :=
+  (Forall (u : Scalar) (i : 0 <= u) (j : u <= b) -> (closedBall K E o r) (X u)) ;
+Schema difference_rough (E : NormedSpace K) (F : Fun K E E) (o : Vec E) (r M L : Scalar) (M0 : 0 <= M) (L0 : 0 <= L)
+    (tm : TameOn K E F (closedBall K E o r) M L) (X Y : Path K E) (b C e : Scalar) (f : Follows K E F X 0 b C e)
+    (f' : Follows K E F Y 0 b C e) (S : PathInBall K E o r X b) (S' : PathInBall K E o r Y b) (m : Scalar)
+    (h : CloseUntil K E X Y b m) : RoughSpeed K E (pathDifference K E X Y) (L * m + (e + e)) (C + C) 0 b zero :=
+  (fn (s t : Scalar) (i : 0 <= s) (j : s <= t) (k : t <= b) =>
+    (norm_same_below K E
+      (drift K E F X s t -_E drift K E F Y s t +_E (t - s) \Scaling_E (F (X s) -_E F (Y s)))
+      (X t -_E Y t -_E (X s -_E Y s))
+      ((t - s) * (C * (t - s) + e) + (t - s) * (C * (t - s) + e) + (t - s) * (L * m))
+      ((t - s) * (L * m + (e + e) + (C + C) * (t - s)))
+      (difference_step K E (X s) (X t) (Y s) (Y t) (F (X s)) (F (Y s)) (t - s))
+      (norm_sum_below K E
+        (drift K E F X s t -_E drift K E F Y s t)
+        ((t - s) \Scaling_E (F (X s) -_E F (Y s)))
+        ((t - s) * (C * (t - s) + e) + (t - s) * (C * (t - s) + e))
+        ((t - s) * (L * m))
+        (norm_difference_below K E (drift K E F X s t) (drift K E F Y s t) ((t - s) * (C * (t - s) + e))
+          ((t - s) * (C * (t - s) + e))
+          (((((f s) t) i) j) k)
+          (((((f' s) t) i) j) k))
+        (norm_scaled_below K E (t - s) (F (X s) -_E F (Y s)) (L * m) (fsub_nonneg K s t j)
+          (fle_trans K (|F (X s) -_E F (Y s)|_E) (L * |X s -_E Y s|_E) (L * m)
+            (((((snd tm) (X s)) (((S s) i) (fle_trans K s t b j k))) (Y s))
+              (((S' s) i) (fle_trans K s t b j k)))
+            (fmul_le K (|X s -_E Y s|_E) m L L0 (((h s) i) (fle_trans K s t b j k))))))
+      (fle_of_eq K
+        ((t - s) * (C * (t - s) + e) + (t - s) * (C * (t - s) + e) + (t - s) * (L * m))
+        ((t - s) * (L * m + (e + e) + (C + C) * (t - s)))
+        (difference_error K (t - s) C e (L * m))))) ;
 
 # ---- halving the bound ----
 
 # a bound m for |X - Y| gives the bound D + m/2, D = d + 2 e b
-Schema close_error_same (K : OrderedField) (L : (rel (ring K))) (m : (rel (ring K))) (e : (rel (ring K))) (b : (rel (ring K))) (d : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (rmul (ring K) L b) m)) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) d)) := (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (rmul (ring K) L b) m)) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) d)
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (rmul (ring K) L b) m)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (rmul (ring K) (rmul (ring K) L b) m)) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (rmul (ring K) L b) m))) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))
-      (eq_trans (rel (ring K)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))
-      (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (ring_distrib_right (ring K) e e b)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) e b))) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)))))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (ring_add_left_comm (ring K) d (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (rmul (ring K) b e)) (radd (ring K) (rmul (ring K) b e) d) (gcomm (additive (ring K)) d (rmul (ring K) b e))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (rmul (ring K) (rmul (ring K) L b) m)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (rmul (ring K) L (rmul (ring K) b m))) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) hole)) (rmul (ring K) (rmul (ring K) L b) m) (rmul (ring K) L (rmul (ring K) b m)) (rmul_assoc (ring K) L b m))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (rmul (ring K) L (rmul (ring K) b m))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (rmul (ring K) L (rmul (ring K) b m)))) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (gassoc (additive (ring K)) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d) (rmul (ring K) L (rmul (ring K) b m)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (rmul (ring K) L (rmul (ring K) b m)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (rmul (ring K) L (rmul (ring K) b m))) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) d))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (rmul (ring K) L (rmul (ring K) b m))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (rmul (ring K) L (rmul (ring K) b m)))) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) d)) (gassoc (additive (ring K)) (rmul (ring K) b e) d (rmul (ring K) L (rmul (ring K) b m)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (rmul (ring K) L (rmul (ring K) b m)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) d)) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (rmul (ring K) L (rmul (ring K) b m))) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) d) (gcomm (additive (ring K)) d (rmul (ring K) L (rmul (ring K) b m)))) (ring_add_left_comm (ring K) (rmul (ring K) b e) (rmul (ring K) L (rmul (ring K) b m)) d)))) (ring_add_left_comm (ring K) (rmul (ring K) b e) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) d)))))) (eq_sym (rel (ring K)) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) d) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) d) (radd (ring K) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) d) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole d)) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) (radd (ring K) (rmul (ring K) (rmul (ring K) L m) b) (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (ring_distrib_right (ring K) (rmul (ring K) L m) (radd (ring K) e e) b)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) L m) b) (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (radd (ring K) e e) b))) (rmul (ring K) (rmul (ring K) L m) b) (rmul (ring K) L (rmul (ring K) b m))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) L m) b) (rmul (ring K) L (rmul (ring K) m b)) (rmul (ring K) L (rmul (ring K) b m)) (rmul_assoc (ring K) L m b) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) L hole)) (rmul (ring K) m b) (rmul (ring K) b m) (rmul_comm (ring K) m b)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) hole)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))
-      (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (ring_distrib_right (ring K) e e b)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) e b))) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b))))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) d) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) d)) (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (gassoc (additive (ring K)) (rmul (ring K) L (rmul (ring K) b m)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) d) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) L (rmul (ring K) b m)) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (gassoc (additive (ring K)) (rmul (ring K) b e) (rmul (ring K) b e) d)))))) ;
-Schema close_error (K : OrderedField) (L : (rel (ring K))) (b : (rel (ring K))) (l : (fle K (rmul (ring K) L b) (fhalf K))) (b0 : (fle K (rzero (ring K)) b)) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (m : (rel (ring K))) (m0 : (fle K (rzero (ring K)) m)) (u : (rel (ring K))) (u0 : (fle K (rzero (ring K)) u)) (j : (fle K u b)) (L0 : (fle K (rzero (ring K)) L)) (d : (rel (ring K))) : (fle K (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) d) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) m))) :=
-  (fle_trans K (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) d) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) d) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) m))
-    (fle_add_both K (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) d d (fmul_le K u b (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) (fadd_nonneg K (rmul (ring K) L m) (radd (ring K) e e) (fmul_nonneg K L m L0 m0) (fadd_nonneg K e e e0 e0)) j) (fle_refl K d))
-    (fle_eq K (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (rmul (ring K) L b) m)) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) b) d) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) m)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) m)) (close_error_same K L m e b d) (refl (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) m)))
-      (fle_add_both K (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (rmul (ring K) L b) m) (rmul (ring K) (fhalf K) m) (fle_refl K (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (fmul_le_right K (rmul (ring K) L b) (fhalf K) m m0 l)))) ;
-Schema vector_sub_add (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) : (Id (el (vecs E)) (gadd (vecs E) (nsub K E x y) y) x) := (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) x (gneg (vecs E) y)) y) (gadd (vecs E) x (gadd (vecs E) (gneg (vecs E) y) y)) x (gassoc (vecs E) x (gneg (vecs E) y) y)
-      (eq_trans (el (vecs E)) (gadd (vecs E) x (gadd (vecs E) (gneg (vecs E) y) y)) (gadd (vecs E) x (gzero (vecs E))) x (eq_map (el (vecs E)) (el (vecs E)) (hole. (gadd (vecs E) x hole)) (gadd (vecs E) (gneg (vecs E) y) y) (gzero (vecs E)) (gneg_left (vecs E) y)) (group_zero_right (vecs E) x))) ;
-Schema close_better (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (o : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (L0 : (fle K (rzero (ring K)) L)) (tm : (TameOn K E F (closedBall K E o r) M L)) (X : (Path K E)) (Y : (Path K E)) (b : (rel (ring K))) (C : (rel (ring K))) (e : (rel (ring K))) (f : (Follows K E F X (rzero (ring K)) b C e)) (f' : (Follows K E F Y (rzero (ring K)) b C e)) (S : (PathInBall K E o r X b)) (S' : (PathInBall K E o r Y b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (b0 : (fle K (rzero (ring K)) b)) (C0 : (fle K (rzero (ring K)) C)) (e0 : (fle K (rzero (ring K)) e)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (s : (fle K (norm E (nsub K E (X (rzero (ring K))) (Y (rzero (ring K))))) d)) (m : (rel (ring K))) (m0 : (fle K (rzero (ring K)) m)) (h : (CloseUntil K E X Y b m)) : (CloseUntil K E X Y b (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) m))) :=
-  (fn (u : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (j : (fle K u b)) => (fle_trans K (norm E (nsub K E (X u) (Y u))) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) d) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) m))
-    (fle_eq K (norm E (gadd (vecs E) (nsub K E (nsub K E (X u) (Y u)) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K))))) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K)))))) (norm E (nsub K E (X u) (Y u))) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) d) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) d) (norm_eq K E (gadd (vecs E) (nsub K E (nsub K E (X u) (Y u)) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K))))) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K))))) (nsub K E (X u) (Y u)) (vector_sub_add K E (nsub K E (X u) (Y u)) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K)))))) (refl (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) d))
-      (norm_sum_below K E (nsub K E (nsub K E (X u) (Y u)) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K))))) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K)))) (rmul (ring K) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) u) d
-        (speed_from_start K E (pathDifference K E X Y) (nsub K E (X (rzero (ring K))) (Y (rzero (ring K)))) (refl (nsub K E (X (rzero (ring K))) (Y (rzero (ring K))))) b (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) (speed_refined em K E complete (pathDifference K E X Y) (radd (ring K) (rmul (ring K) L m) (radd (ring K) e e)) (radd (ring K) C C) (fadd_nonneg K C C C0 C0) (rzero (ring K)) b (difference_rough K E F o r M L M0 L0 tm X Y b C e f f' S S' m h)) u i j) s))
-    (close_error K L b l b0 e e0 m m0 u i j L0 d))))) ;
-Schema close_step (K : OrderedField) (D : (rel (ring K))) (h : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) D (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) D D) h))) (radd (ring K) (radd (ring K) D D) (rmul (ring K) (fhalf K) h))) := (eq_trans (rel (ring K)) (radd (ring K) D (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) D D) h))) (radd (ring K) (rmul (ring K) (fhalf K) h) (radd (ring K) D D)) (radd (ring K) (radd (ring K) D D) (rmul (ring K) (fhalf K) h))
-      (eq_trans (rel (ring K)) (radd (ring K) D (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) D D) h))) (radd (ring K) D (radd (ring K) (rmul (ring K) (fhalf K) h) D)) (radd (ring K) (rmul (ring K) (fhalf K) h) (radd (ring K) D D)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) D hole)) (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) D D) h)) (radd (ring K) (rmul (ring K) (fhalf K) h) D)
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) D D) h)) (rmul (ring K) (fhalf K) (radd (ring K) D (radd (ring K) D h))) (radd (ring K) (rmul (ring K) (fhalf K) h) D) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) (fhalf K) hole)) (radd (ring K) (radd (ring K) D D) h) (radd (ring K) D (radd (ring K) D h)) (gassoc (additive (ring K)) D D h))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) D (radd (ring K) D h))) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) (radd (ring K) D h))) (radd (ring K) (rmul (ring K) (fhalf K) h) D) (rdistrib (ring K) (fhalf K) D (radd (ring K) D h))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) (radd (ring K) D h))) (radd (ring K) (rmul (ring K) (fhalf K) D) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) h))) (radd (ring K) (rmul (ring K) (fhalf K) h) D) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) D) hole)) (rmul (ring K) (fhalf K) (radd (ring K) D h)) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) h)) (rdistrib (ring K) (fhalf K) D h))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) D) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) h))) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) D)) (rmul (ring K) (fhalf K) h)) (radd (ring K) (rmul (ring K) (fhalf K) h) D) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) D)) (rmul (ring K) (fhalf K) h)) (radd (ring K) (rmul (ring K) (fhalf K) D) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) h))) (gassoc (additive (ring K)) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) h)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) D)) (rmul (ring K) (fhalf K) h)) (radd (ring K) D (rmul (ring K) (fhalf K) h)) (radd (ring K) (rmul (ring K) (fhalf K) h) D) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (fhalf K) h))) (radd (ring K) (rmul (ring K) (fhalf K) D) (rmul (ring K) (fhalf K) D)) D (fhalf_sum K D)) (gcomm (additive (ring K)) D (rmul (ring K) (fhalf K) h)))))))) (ring_add_left_comm (ring K) D (rmul (ring K) (fhalf K) h) D)) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) D D) (rmul (ring K) (fhalf K) h)) (radd (ring K) (rmul (ring K) (fhalf K) h) (radd (ring K) D D))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) D D) (rmul (ring K) (fhalf K) h)) (radd (ring K) D (radd (ring K) D (rmul (ring K) (fhalf K) h))) (radd (ring K) (rmul (ring K) (fhalf K) h) (radd (ring K) D D)) (gassoc (additive (ring K)) D D (rmul (ring K) (fhalf K) h))
-      (eq_trans (rel (ring K)) (radd (ring K) D (radd (ring K) D (rmul (ring K) (fhalf K) h))) (radd (ring K) D (radd (ring K) (rmul (ring K) (fhalf K) h) D)) (radd (ring K) (rmul (ring K) (fhalf K) h) (radd (ring K) D D)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) D hole)) (radd (ring K) D (rmul (ring K) (fhalf K) h)) (radd (ring K) (rmul (ring K) (fhalf K) h) D) (gcomm (additive (ring K)) D (rmul (ring K) (fhalf K) h))) (ring_add_left_comm (ring K) D (rmul (ring K) (fhalf K) h) D))))) ;
-Schema paths_close (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (o : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (L0 : (fle K (rzero (ring K)) L)) (tm : (TameOn K E F (closedBall K E o r) M L)) (X : (Path K E)) (Y : (Path K E)) (b : (rel (ring K))) (C : (rel (ring K))) (e : (rel (ring K))) (f : (Follows K E F X (rzero (ring K)) b C e)) (f' : (Follows K E F Y (rzero (ring K)) b C e)) (S : (PathInBall K E o r X b)) (S' : (PathInBall K E o r Y b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (b0 : (fle K (rzero (ring K)) b)) (C0 : (fle K (rzero (ring K)) C)) (e0 : (fle K (rzero (ring K)) e)) (d : (rel (ring K))) (d0 : (fle K (rzero (ring K)) d)) (s : (fle K (norm E (nsub K E (X (rzero (ring K))) (Y (rzero (ring K))))) d)) (m : (rel (ring K))) (m0 : (fle K (rzero (ring K)) m)) (h : (CloseUntil K E X Y b m)) : (CloseUntil K E X Y b (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)))) :=
-  (fn (u : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (j : (fle K u b)) => (below_halved em K complete (norm E (nsub K E (X u) (Y u))) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (rone (ring K)) m (fst (fzero_lt_one K)) m0
-    (n. (transport (rel (ring K)) (z. (fle K (norm E (nsub K E (X u) (Y u))) (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) z))) (halved K m n) (rmul (ring K) (rone (ring K)) (halved K m n)) (eq_sym (rel (ring K)) (rmul (ring K) (rone (ring K)) (halved K m n)) (halved K m n) (rone_left (ring K) (halved K m n)))
-      ((((nat_rec (k. (CloseUntil K E X Y b (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (halved K m k))))
-          (fn (v : (rel (ring K))) => (fn (i' : (fle K (rzero (ring K)) v)) => (fn (j' : (fle K v b)) => (fle_trans K (norm E (nsub K E (X v) (Y v))) m (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) m) (((h v) i') j') (fle_eq K m m (radd (ring K) m (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)))) (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) m) (refl m)
-      (eq_trans (rel (ring K)) (radd (ring K) m (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))))) (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) m)
-      (eq_trans (rel (ring K)) (radd (ring K) m (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)))) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) m hole)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)))) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))
-      (eq_trans (rel (ring K)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))
-      (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (ring_distrib_right (ring K) e e b)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) e b))) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)))))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (ring_add_left_comm (ring K) d (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (rmul (ring K) b e)) (radd (ring K) (rmul (ring K) b e) d) (gcomm (additive (ring K)) d (rmul (ring K) b e))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) hole)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))
-      (eq_trans (rel (ring K)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))
-      (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (ring_distrib_right (ring K) e e b)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) e b))) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)))))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (ring_add_left_comm (ring K) d (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (rmul (ring K) b e)) (radd (ring K) (rmul (ring K) b e) d) (gcomm (additive (ring K)) d (rmul (ring K) b e))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (gassoc (additive (ring K)) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) (gassoc (additive (ring K)) (rmul (ring K) b e) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) (ring_add_left_comm (ring K) d (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)) (ring_add_left_comm (ring K) d (rmul (ring K) b e) d))))))))))
-      (eq_trans (rel (ring K)) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))))) (ring_add_left_comm (ring K) m (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))))
-      (eq_trans (rel (ring K)) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m))))) (ring_add_left_comm (ring K) m (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m))))
-      (eq_trans (rel (ring K)) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))) (ring_add_left_comm (ring K) m (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))
-      (eq_trans (rel (ring K)) (radd (ring K) m (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) m (radd (ring K) d d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m))) (ring_add_left_comm (ring K) m (rmul (ring K) b e) (radd (ring K) d d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) m (radd (ring K) d d)) (radd (ring K) d (radd (ring K) d m))
-      (eq_trans (rel (ring K)) (radd (ring K) m (radd (ring K) d d)) (radd (ring K) d (radd (ring K) m d)) (radd (ring K) d (radd (ring K) d m)) (ring_add_left_comm (ring K) m d d) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (radd (ring K) m d) (radd (ring K) d m) (gcomm (additive (ring K)) m d)))))))))))) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) m) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole m)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)))) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))
-      (eq_trans (rel (ring K)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))
-      (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (ring_distrib_right (ring K) e e b)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) e b))) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)))))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (ring_add_left_comm (ring K) d (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (rmul (ring K) b e)) (radd (ring K) (rmul (ring K) b e) d) (gcomm (additive (ring K)) d (rmul (ring K) b e))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) hole)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))
-      (eq_trans (rel (ring K)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) d hole)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))
-      (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) e e) b) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (ring_distrib_right (ring K) e e b)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e b) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) e b)) (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) e b))) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (rmul (ring K) e b) (rmul (ring K) b e) (rmul_comm (ring K) e b)))))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (rmul (ring K) b e))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (ring_add_left_comm (ring K) d (rmul (ring K) b e) (rmul (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (rmul (ring K) b e)) (radd (ring K) (rmul (ring K) b e) d) (gcomm (additive (ring K)) d (rmul (ring K) b e))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) (gassoc (additive (ring K)) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) d) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) (gassoc (additive (ring K)) (rmul (ring K) b e) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))
-      (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) d))) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) (ring_add_left_comm (ring K) d (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) d)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) d (radd (ring K) (rmul (ring K) b e) d)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)) (ring_add_left_comm (ring K) d (rmul (ring K) b e) d))))))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))))) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))))) (gassoc (additive (ring K)) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) m) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)))) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m))))) (gassoc (additive (ring K)) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) m) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d))) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)) m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))) (gassoc (additive (ring K)) (rmul (ring K) b e) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)) m) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d d)) m) (radd (ring K) (rmul (ring K) b e) (radd (ring K) (radd (ring K) d d) m)) (radd (ring K) (rmul (ring K) b e) (radd (ring K) d (radd (ring K) d m))) (gassoc (additive (ring K)) (rmul (ring K) b e) (radd (ring K) d d) m) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) b e) hole)) (radd (ring K) (radd (ring K) d d) m) (radd (ring K) d (radd (ring K) d m)) (gassoc (additive (ring K)) d d m)))))))))))) (fle_add_nonneg K m (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (fadd_nonneg K (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (fadd_nonneg K d (rmul (ring K) (radd (ring K) e e) b) d0 (fmul_nonneg K (radd (ring K) e e) b (fadd_nonneg K e e e0 e0) b0)) (fadd_nonneg K d (rmul (ring K) (radd (ring K) e e) b) d0 (fmul_nonneg K (radd (ring K) e e) b (fadd_nonneg K e e e0 e0) b0)))))))))
-          (k. g. (transport (rel (ring K)) (z. (CloseUntil K E X Y b z)) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (rmul (ring K) (fhalf K) (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (halved K m k)))) (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (rmul (ring K) (fhalf K) (halved K m k))) (close_step K (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (halved K m k))
-            (close_better em K E complete F o r M L M0 L0 tm X Y b C e f f' S S' l b0 C0 e0 d d0 s (radd (ring K) (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (halved K m k)) (fadd_nonneg K (radd (ring K) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b))) (halved K m k) (fadd_nonneg K (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (radd (ring K) d (rmul (ring K) (radd (ring K) e e) b)) (fadd_nonneg K d (rmul (ring K) (radd (ring K) e e) b) d0 (fmul_nonneg K (radd (ring K) e e) b (fadd_nonneg K e e e0 e0) b0)) (fadd_nonneg K d (rmul (ring K) (radd (ring K) e e) b) d0 (fmul_nonneg K (radd (ring K) e e) b (fadd_nonneg K e e e0 e0) b0))) (halved_nonneg K m m0 k)) g))) n) u) i) j))))))) ;
+Schema close_error_same (L m e b d : Scalar) : d + (e + e) * b + L * b * m = (L * m + (e + e)) * b + d :=
+  calc d + (e + e) * b + L * b * m
+    = L * (b * m) + (b * e + (b * e + d))
+        by (calc d + (e + e) * b + L * b * m
+          = b * e + (b * e + d) + L * b * m
+              by (calc d + (e + e) * b
+                = d + (b * e + b * e)
+                    by (calc (e + e) * b
+                      = e * b + e * b  by ring_distrib_right Ring e e b
+                      = b * e + e * b  by rmul_comm Ring e b
+                      = b * e + b * e  by rmul_comm Ring e b)
+                = b * e + (d + b * e)  by ring_add_left_comm Ring d (b * e) (b * e)
+                = b * e + (b * e + d)  by gcomm Group d (b * e))
+          = b * e + (b * e + d) + L * (b * m)    by rmul_assoc Ring L b m
+          = b * e + (b * e + d + L * (b * m))    by gassoc Group (b * e) (b * e + d) (L * (b * m))
+          = b * e + (L * (b * m) + (b * e + d))
+              by (calc b * e + d + L * (b * m)
+                = b * e + (d + L * (b * m))  by gassoc Group (b * e) d (L * (b * m))
+                = b * e + (L * (b * m) + d)  by gcomm Group d (L * (b * m))
+                = L * (b * m) + (b * e + d)  by ring_add_left_comm Ring (b * e) (L * (b * m)) d)
+          = L * (b * m) + (b * e + (b * e + d))  by ring_add_left_comm Ring (b * e) (L * (b * m)) (b * e + d))
+    = (L * m + (e + e)) * b + d
+        by sym (calc (L * m + (e + e)) * b + d
+          = L * (b * m) + (b * e + b * e) + d
+              by (calc (L * m + (e + e)) * b
+                = L * m * b + (e + e) * b        by ring_distrib_right Ring (L * m) (e + e) b
+                = L * (b * m) + (e + e) * b
+                    by (calc L * m * b
+                      = L * (m * b)  by rmul_assoc Ring L m b
+                      = L * (b * m)  by rmul_comm Ring m b)
+                = L * (b * m) + (b * e + b * e)
+                    by (calc (e + e) * b
+                      = e * b + e * b  by ring_distrib_right Ring e e b
+                      = b * e + e * b  by rmul_comm Ring e b
+                      = b * e + b * e  by rmul_comm Ring e b))
+          = L * (b * m) + (b * e + b * e + d)    by gassoc Group (L * (b * m)) (b * e + b * e) d
+          = L * (b * m) + (b * e + (b * e + d))  by gassoc Group (b * e) (b * e) d) ;
+Schema close_error (L b : Scalar) (l : L * b <= half) (b0 : 0 <= b) (e : Scalar) (e0 : 0 <= e) (m : Scalar)
+    (m0 : 0 <= m) (u : Scalar) (u0 : 0 <= u) (j : u <= b) (L0 : 0 <= L) (d : Scalar)
+    : (L * m + (e + e)) * u + d <= d + (e + e) * b + half * m :=
+  (fle_trans K ((L * m + (e + e)) * u + d) ((L * m + (e + e)) * b + d) (d + (e + e) * b + half * m)
+    (fle_add_both K ((L * m + (e + e)) * u) ((L * m + (e + e)) * b) d d
+      (fmul_le K u b (L * m + (e + e))
+        (fadd_nonneg K (L * m) (e + e) (fmul_nonneg K L m L0 m0) (fadd_nonneg K e e e0 e0))
+        j)
+      (fle_refl K d))
+    (fle_eq K (d + (e + e) * b + L * b * m) ((L * m + (e + e)) * b + d) (d + (e + e) * b + half * m)
+      (d + (e + e) * b + half * m)
+      (close_error_same K L m e b d)
+      (refl (d + (e + e) * b + half * m))
+      (fle_add_both K (d + (e + e) * b) (d + (e + e) * b) (L * b * m) (half * m)
+        (fle_refl K (d + (e + e) * b))
+        (fmul_le_right K (L * b) half m m0 l)))) ;
+Schema vector_sub_add (E : NormedSpace K) (x y : Vec E) : x -_E y +_E y =_E x :=
+  calc x +_E (-_E y) +_E y
+    =_E x +_E (-_E y +_E y)  by gassoc (vecs E) x (-_E y) y
+    =_E x +_E 0_E            by gneg_left (vecs E) y
+    =_E x                    by group_zero_right (vecs E) x ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema close_better (E : NormedSpace K) (complete : SupremumLaw K) (F : Fun K E E) (o : Vec E) (r M L : Scalar)
+    (M0 : 0 <= M) (L0 : 0 <= L) (tm : TameOn K E F (closedBall K E o r) M L) (X Y : Path K E) (b C e : Scalar)
+    (f : Follows K E F X 0 b C e) (f' : Follows K E F Y 0 b C e) (S : PathInBall K E o r X b)
+    (S' : PathInBall K E o r Y b) (l : L * b <= half) (b0 : 0 <= b) (C0 : 0 <= C) (e0 : 0 <= e) (d : Scalar)
+    (d0 : 0 <= d) (s : |X 0 -_E Y 0|_E <= d) (m : Scalar) (m0 : 0 <= m) (h : CloseUntil K E X Y b m)
+    : CloseUntil K E X Y b (d + (e + e) * b + half * m) :=
+  (fn (u : Scalar) (i : 0 <= u) (j : u <= b) =>
+    (fle_trans K (|X u -_E Y u|_E) ((L * m + (e + e)) * u + d) (d + (e + e) * b + half * m)
+      (fle_eq K
+        (|X u -_E Y u -_E (X 0 -_E Y 0) +_E (X 0 -_E Y 0)|_E)
+        (|X u -_E Y u|_E)
+        ((L * m + (e + e)) * u + d)
+        ((L * m + (e + e)) * u + d)
+        (norm_eq K E
+          (X u -_E Y u -_E (X 0 -_E Y 0) +_E (X 0 -_E Y 0))
+          (X u -_E Y u)
+          (vector_sub_add K E (X u -_E Y u) (X 0 -_E Y 0)))
+        (refl ((L * m + (e + e)) * u + d))
+        (norm_sum_below K E (X u -_E Y u -_E (X 0 -_E Y 0)) (X 0 -_E Y 0) ((L * m + (e + e)) * u) d
+          (speed_from_start K E (pathDifference K E X Y) (X 0 -_E Y 0) (refl (X 0 -_E Y 0)) b
+            (L * m + (e + e))
+            (speed_refined em K E complete (pathDifference K E X Y) (L * m + (e + e)) (C + C)
+              (fadd_nonneg K C C C0 C0)
+              0
+              b
+              (difference_rough K E F o r M L M0 L0 tm X Y b C e f f' S S' m h))
+            u
+            i
+            j)
+          s))
+      (close_error K L b l b0 e e0 m m0 u i j L0 d))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema close_step (D h : Scalar) : D + half * (D + D + h) = D + D + half * h :=
+  calc D + half * (D + D + h)
+    = half * h + (D + D)
+        by (calc D + half * (D + D + h)
+          = D + (half * h + D)
+              by (calc half * (D + D + h)
+                = half * (D + (D + h))              by gassoc Group D D h
+                = half * D + half * (D + h)         by rdistrib Ring half D (D + h)
+                = half * D + (half * D + half * h)  by rdistrib Ring half D h
+                = half * D + half * D + half * h    by sym gassoc Group (half * D) (half * D) (half * h)
+                = D + half * h                      by fhalf_sum K D
+                = half * h + D                      by gcomm Group D (half * h))
+          = half * h + (D + D)  by ring_add_left_comm Ring D (half * h) D)
+    = D + D + half * h
+        by sym (calc D + D + half * h
+          = D + (D + half * h)  by gassoc Group D D (half * h)
+          = D + (half * h + D)  by gcomm Group D (half * h)
+          = half * h + (D + D)  by ring_add_left_comm Ring D (half * h) D) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema paths_close (E : NormedSpace K) (complete : SupremumLaw K) (F : Fun K E E) (o : Vec E) (r M L : Scalar)
+    (M0 : 0 <= M) (L0 : 0 <= L) (tm : TameOn K E F (closedBall K E o r) M L) (X Y : Path K E) (b C e : Scalar)
+    (f : Follows K E F X 0 b C e) (f' : Follows K E F Y 0 b C e) (S : PathInBall K E o r X b)
+    (S' : PathInBall K E o r Y b) (l : L * b <= half) (b0 : 0 <= b) (C0 : 0 <= C) (e0 : 0 <= e) (d : Scalar)
+    (d0 : 0 <= d) (s : |X 0 -_E Y 0|_E <= d) (m : Scalar) (m0 : 0 <= m) (h : CloseUntil K E X Y b m)
+    : CloseUntil K E X Y b (d + (e + e) * b + (d + (e + e) * b)) :=
+  (fn (u : Scalar) (i : 0 <= u) (j : u <= b) =>
+    (below_halved em K complete (|X u -_E Y u|_E) (d + (e + e) * b + (d + (e + e) * b)) 1 m
+      (fst (fzero_lt_one K))
+      m0
+      (n. (transport Scalar
+          (z. |X u -_E Y u|_E <= d + (e + e) * b + (d + (e + e) * b) + z)
+          (halved K m n)
+          (1 * halved K m n)
+          (eq_sym Scalar (1 * halved K m n) (halved K m n) (rone_left Ring (halved K m n)))
+          ((((nat_rec
+               (k. CloseUntil K E X Y b (d + (e + e) * b + (d + (e + e) * b) + halved K m k))
+               (fn (v : Scalar) (i' : 0 <= v) (j' : v <= b) =>
+                 (fle_trans K (|X v -_E Y v|_E) m
+                   (d + (e + e) * b + (d + (e + e) * b) + m)
+                   (((h v) i') j')
+                   (fle_eq K m m
+                     (m + (d + (e + e) * b + (d + (e + e) * b)))
+                     (d + (e + e) * b + (d + (e + e) * b) + m)
+                     (refl m)
+                     (calc m + (d + (e + e) * b + (d + (e + e) * b))
+                       = b * e + (b * e + (b * e + (b * e + (d + (d + m)))))
+                           by (calc m + (d + (e + e) * b + (d + (e + e) * b))
+                             = m + (b * e + (b * e + (b * e + (b * e + (d + d)))))
+                                 by (calc d + (e + e) * b + (d + (e + e) * b)
+                                   = b * e + (b * e + d) + (d + (e + e) * b)
+                                       by (calc d + (e + e) * b
+                                         = d + (b * e + b * e)
+                                             by (calc (e + e) * b
+                                               = e * b + e * b  by ring_distrib_right Ring e e b
+                                               = b * e + e * b  by rmul_comm Ring e b
+                                               = b * e + b * e  by rmul_comm Ring e b)
+                                         = b * e + (d + b * e)  by ring_add_left_comm Ring d (b * e) (b * e)
+                                         = b * e + (b * e + d)  by gcomm Group d (b * e))
+                                   = b * e + (b * e + d) + (b * e + (b * e + d))
+                                       by (calc d + (e + e) * b
+                                         = d + (b * e + b * e)
+                                             by (calc (e + e) * b
+                                               = e * b + e * b  by ring_distrib_right Ring e e b
+                                               = b * e + e * b  by rmul_comm Ring e b
+                                               = b * e + b * e  by rmul_comm Ring e b)
+                                         = b * e + (d + b * e)  by ring_add_left_comm Ring d (b * e) (b * e)
+                                         = b * e + (b * e + d)  by gcomm Group d (b * e))
+                                   = b * e + (b * e + d + (b * e + (b * e + d)))
+                                       by gassoc Group (b * e) (b * e + d) (b * e + (b * e + d))
+                                   = b * e + (b * e + (b * e + (b * e + (d + d))))
+                                       by (calc b * e + d + (b * e + (b * e + d))
+                                         = b * e + (d + (b * e + (b * e + d)))
+                                             by gassoc Group (b * e) d (b * e + (b * e + d))
+                                         = b * e + (b * e + (b * e + (d + d)))
+                                             by (calc d + (b * e + (b * e + d))
+                                               = b * e + (d + (b * e + d))
+                                                   by ring_add_left_comm Ring d (b * e) (b * e + d)
+                                               = b * e + (b * e + (d + d))  by ring_add_left_comm Ring d (b * e) d)))
+                             = b * e + (m + (b * e + (b * e + (b * e + (d + d)))))
+                                 by ring_add_left_comm Ring m (b * e) (b * e + (b * e + (b * e + (d + d))))
+                             = b * e + (b * e + (b * e + (b * e + (d + (d + m)))))
+                                 by (calc m + (b * e + (b * e + (b * e + (d + d))))
+                                   = b * e + (m + (b * e + (b * e + (d + d))))
+                                       by ring_add_left_comm Ring m (b * e) (b * e + (b * e + (d + d)))
+                                   = b * e + (b * e + (b * e + (d + (d + m))))
+                                       by (calc m + (b * e + (b * e + (d + d)))
+                                         = b * e + (m + (b * e + (d + d)))
+                                             by ring_add_left_comm Ring m (b * e) (b * e + (d + d))
+                                         = b * e + (b * e + (d + (d + m)))
+                                             by (calc m + (b * e + (d + d))
+                                               = b * e + (m + (d + d))  by ring_add_left_comm Ring m (b * e) (d + d)
+                                               = b * e + (d + (d + m))
+                                                   by (calc m + (d + d)
+                                                     = d + (m + d)  by ring_add_left_comm Ring m d d
+                                                     = d + (d + m)  by gcomm Group m d)))))
+                       = d + (e + e) * b + (d + (e + e) * b) + m
+                           by sym (calc d + (e + e) * b + (d + (e + e) * b) + m
+                             = b * e + (b * e + (b * e + (b * e + (d + d)))) + m
+                                 by (calc d + (e + e) * b + (d + (e + e) * b)
+                                   = b * e + (b * e + d) + (d + (e + e) * b)
+                                       by (calc d + (e + e) * b
+                                         = d + (b * e + b * e)
+                                             by (calc (e + e) * b
+                                               = e * b + e * b  by ring_distrib_right Ring e e b
+                                               = b * e + e * b  by rmul_comm Ring e b
+                                               = b * e + b * e  by rmul_comm Ring e b)
+                                         = b * e + (d + b * e)  by ring_add_left_comm Ring d (b * e) (b * e)
+                                         = b * e + (b * e + d)  by gcomm Group d (b * e))
+                                   = b * e + (b * e + d) + (b * e + (b * e + d))
+                                       by (calc d + (e + e) * b
+                                         = d + (b * e + b * e)
+                                             by (calc (e + e) * b
+                                               = e * b + e * b  by ring_distrib_right Ring e e b
+                                               = b * e + e * b  by rmul_comm Ring e b
+                                               = b * e + b * e  by rmul_comm Ring e b)
+                                         = b * e + (d + b * e)  by ring_add_left_comm Ring d (b * e) (b * e)
+                                         = b * e + (b * e + d)  by gcomm Group d (b * e))
+                                   = b * e + (b * e + d + (b * e + (b * e + d)))
+                                       by gassoc Group (b * e) (b * e + d) (b * e + (b * e + d))
+                                   = b * e + (b * e + (b * e + (b * e + (d + d))))
+                                       by (calc b * e + d + (b * e + (b * e + d))
+                                         = b * e + (d + (b * e + (b * e + d)))
+                                             by gassoc Group (b * e) d (b * e + (b * e + d))
+                                         = b * e + (b * e + (b * e + (d + d)))
+                                             by (calc d + (b * e + (b * e + d))
+                                               = b * e + (d + (b * e + d))
+                                                   by ring_add_left_comm Ring d (b * e) (b * e + d)
+                                               = b * e + (b * e + (d + d))  by ring_add_left_comm Ring d (b * e) d)))
+                             = b * e + (b * e + (b * e + (b * e + (d + d))) + m)
+                                 by gassoc Group (b * e) (b * e + (b * e + (b * e + (d + d)))) m
+                             = b * e + (b * e + (b * e + (b * e + (d + (d + m)))))
+                                 by (calc b * e + (b * e + (b * e + (d + d))) + m
+                                   = b * e + (b * e + (b * e + (d + d)) + m)
+                                       by gassoc Group (b * e) (b * e + (b * e + (d + d))) m
+                                   = b * e + (b * e + (b * e + (d + (d + m))))
+                                       by (calc b * e + (b * e + (d + d)) + m
+                                         = b * e + (b * e + (d + d) + m)
+                                             by gassoc Group (b * e) (b * e + (d + d)) m
+                                         = b * e + (b * e + (d + (d + m)))
+                                             by (calc b * e + (d + d) + m
+                                               = b * e + (d + d + m)    by gassoc Group (b * e) (d + d) m
+                                               = b * e + (d + (d + m))  by gassoc Group d d m)))))
+                     (fle_add_nonneg K m (d + (e + e) * b + (d + (e + e) * b))
+                       (fadd_nonneg K (d + (e + e) * b) (d + (e + e) * b)
+                         (fadd_nonneg K d ((e + e) * b) d0
+                           (fmul_nonneg K (e + e) b (fadd_nonneg K e e e0 e0) b0))
+                         (fadd_nonneg K d ((e + e) * b) d0
+                           (fmul_nonneg K (e + e) b (fadd_nonneg K e e e0 e0) b0)))))))
+               (k. g. (transport Scalar (z. CloseUntil K E X Y b z)
+                   (d + (e + e) * b + half * (d + (e + e) * b + (d + (e + e) * b) + halved K m k))
+                   (d + (e + e) * b + (d + (e + e) * b) + half * halved K m k)
+                   (close_step K (d + (e + e) * b) (halved K m k))
+                   (close_better em K E complete F o r M L M0 L0 tm X Y b C e f f' S S' l b0 C0 e0 d d0 s
+                     (d + (e + e) * b + (d + (e + e) * b) + halved K m k)
+                     (fadd_nonneg K (d + (e + e) * b + (d + (e + e) * b)) (halved K m k)
+                       (fadd_nonneg K (d + (e + e) * b) (d + (e + e) * b)
+                         (fadd_nonneg K d ((e + e) * b) d0
+                           (fmul_nonneg K (e + e) b (fadd_nonneg K e e e0 e0) b0))
+                         (fadd_nonneg K d ((e + e) * b) d0
+                           (fmul_nonneg K (e + e) b (fadd_nonneg K e e e0 e0) b0)))
+                       (halved_nonneg K m m0 k))
+                     g)))
+               n)
+              u)
+             i)
+            j))))) ;
+
+End ;

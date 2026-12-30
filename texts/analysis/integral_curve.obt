@@ -15,248 +15,859 @@ use "two_sided_solution.obt";
 use "regular_near.obt";
 use "local_class.obt";
 
-abbrevFm IsIntegralCurve (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) := (Forall (u : (rel (ring K))) -> (Forall (i : (flt K a u)) -> (Forall (j : (flt K u b)) -> (Both (W (X u)) (IsDerivative K (fieldNormed K) E X u (multiples K E (F (X u)))))))) ;
-abbrevFm TameBall (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (o : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) := (Both (Both (flt K (rzero (ring K)) r) (Within (el (vecs E)) (closedBall K E o r) W)) (Both (Both (fle K (rzero (ring K)) M) (fle K (rzero (ring K)) L)) (TameOn K E F (closedBall K E o r) M L))) ;
-abbrevFm LocallyTame (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) := (Forall (o : (el (vecs E))) -> (Forall (w : (W o)) -> (Exists (r : (rel (ring K))) * (Exists (M : (rel (ring K))) * (Exists (L : (rel (ring K))) * (TameBall K E W F o r M L)))))) ;
-Schema locally_tame (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (o : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F o r M L)) : (Exists (r : (rel (ring K))) * (Exists (M : (rel (ring K))) * (Exists (L : (rel (ring K))) * (TameBall K E W F o r M L)))) :=
-  (exists_intro (r. (Exists (M : (rel (ring K))) * (Exists (L : (rel (ring K))) * (TameBall K E W F o r M L)))) r (exists_intro (M. (Exists (L : (rel (ring K))) * (TameBall K E W F o r M L))) M (exists_intro (L. (TameBall K E W F o r M L)) L h))) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# For each time a < u < b the point X(u) is in W, and X has the derivative t -> t F(X(u)) at u: X solves X' = F(X) on the open interval.
+# Example: F(x) = x^2, W = R, X(u) = 1/(1 - u), a = -1 and b = 1.
+# Counterexample: F(x) = x^2, W = R, a = 0, b = 2 and X(u) = 1/(1 - u) for u ≠ 1: whatever X(1) is, X is not continuous there.
+abbrevFm IsIntegralCurve (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (X : Path K E) (a b : Scalar) :=
+  (Forall (u : Scalar) (i : a < u) (j : u < b) ->
+    Both (W (X u)) (IsDerivative K (fieldNormed K) E X u (multiples K E (F (X u))))) ;
+
+# The closed ball of radius r > 0 around o is a subset of W, and on it |F| <= M and F has the Lipschitz constant L, where M and L are not negative.
+# Example: F(x) = x^2 and W = R, o = 0, r = 1, M = 1 and L = 2.
+# Counterexample: the same with L = 1.
+abbrevFm TameBall (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (o : Vec E) (r M L : Scalar) :=
+  (Both
+    (Both (0 < r) (Within (Vec E) (closedBall K E o r) W))
+    (Both (Both (0 <= M) (0 <= L)) (TameOn K E F (closedBall K E o r) M L))) ;
+
+# Each point of W is the centre of a closed ball in W on which F is bounded and has a Lipschitz constant.
+# Example: F(x) = x^2 on R.
+# Counterexample: F(x) the square root of |x| on R, at the point 0. There X' = F(X) has several solutions with X(0) = 0.
+abbrevFm LocallyTame (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) :=
+  (Forall (o : Vec E) (w : W o) -> (Exists (r M L : Scalar) * TameBall K E W F o r M L)) ;
+Schema locally_tame (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (o : Vec E) (r M L : Scalar)
+    (h : TameBall K E W F o r M L) : (Exists (r M L : Scalar) * TameBall K E W F o r M L) :=
+  (exists_intro
+    (r. (Exists (M L : Scalar) * TameBall K E W F o r M L))
+    r
+    (exists_intro
+      (M. (Exists (L : Scalar) * TameBall K E W F o r M L))
+      M
+      (exists_intro (L. TameBall K E W F o r M L) L h))) ;
 
 # ---- fields of class C^1 ----
 
-Schema half_ball_inside (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (p : (flt K (rzero (ring K)) r)) : (Within (el (vecs E)) (closedBall K E a (rmul (ring K) (fhalf K) r)) (normBall K E a r)) := (half_ball_within K E (normBall K E a r) a r p (fn (x : (el (vecs E))) => (fn (h : ((normBall K E a r) x)) => h))) ;
-Schema bounded_near (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (p : (flt K (rzero (ring K)) r)) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (lip : (LipschitzOn K E E F (normBall K E a r) L)) (x : (el (vecs E))) (h : ((closedBall K E a (rmul (ring K) (fhalf K) r)) x)) : (fle K (norm E (F x)) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a)))) :=
-  (norm_same_below K E (gadd (vecs E) (nsub K E (F x) (F a)) (F a)) (F x) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a))) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a))) (vector_sub_add K E (F x) (F a))
-    (norm_sum_below K E (nsub K E (F x) (F a)) (F a) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a)) (fle_trans K (norm E (nsub K E (F x) (F a))) (rmul (ring K) L (norm E (nsub K E x a))) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) ((((lip x) (((half_ball_inside K E a r p) x) h)) a) (norm_ball_center K E a r p)) (fmul_le K (norm E (nsub K E x a)) (rmul (ring K) (fhalf K) r) L L0 h)) (fle_refl K (norm E (F a))))
-    (fle_refl K (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a))))) ;
-Schema lipschitz_tame (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (p : (flt K (rzero (ring K)) r)) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (w : (Within (el (vecs E)) (normBall K E a r) W)) (lip : (LipschitzOn K E E F (normBall K E a r) L)) : (TameBall K E W F a (rmul (ring K) (fhalf K) r) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a))) L) :=
-  (both (Both (flt K (rzero (ring K)) (rmul (ring K) (fhalf K) r)) (Within (el (vecs E)) (closedBall K E a (rmul (ring K) (fhalf K) r)) W)) (Both (Both (fle K (rzero (ring K)) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a)))) (fle K (rzero (ring K)) L)) (TameOn K E F (closedBall K E a (rmul (ring K) (fhalf K) r)) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a))) L))
-    (both (flt K (rzero (ring K)) (rmul (ring K) (fhalf K) r)) (Within (el (vecs E)) (closedBall K E a (rmul (ring K) (fhalf K) r)) W) (fhalf_of_pos K r p) (fn (x : (el (vecs E))) => (fn (h : ((closedBall K E a (rmul (ring K) (fhalf K) r)) x)) => ((w x) (((half_ball_inside K E a r p) x) h)))))
-    (both (Both (fle K (rzero (ring K)) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a)))) (fle K (rzero (ring K)) L)) (TameOn K E F (closedBall K E a (rmul (ring K) (fhalf K) r)) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a))) L)
-      (both (fle K (rzero (ring K)) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a)))) (fle K (rzero (ring K)) L) (fadd_nonneg K (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a)) (fmul_nonneg K L (rmul (ring K) (fhalf K) r) L0 (fst (fhalf_of_pos K r p))) (norm_nonneg K E (F a))) L0)
-      (both (Forall (x : (el (vecs E))) -> (Forall (i : ((closedBall K E a (rmul (ring K) (fhalf K) r)) x)) -> (fle K (norm E (F x)) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a)))))) (LipschitzOn K E E F (closedBall K E a (rmul (ring K) (fhalf K) r)) L)
-        (fn (x : (el (vecs E))) => (fn (h : ((closedBall K E a (rmul (ring K) (fhalf K) r)) x)) => (bounded_near K E F a r p L L0 lip x h)))
-        (fn (x : (el (vecs E))) => (fn (h : ((closedBall K E a (rmul (ring K) (fhalf K) r)) x)) => (fn (y : (el (vecs E))) => (fn (k : ((closedBall K E a (rmul (ring K) (fhalf K) r)) y)) => ((((lip x) (((half_ball_inside K E a r p) x) h)) y) (((half_ball_inside K E a r p) y) k))))))))) ;
-Schema class_tame (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (u : (AlwaysUniform K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsC K E E W 1 F)) : (LocallyTame K E W F) :=
-  (fn (a : (el (vecs E))) => (fn (w : (W a)) => (exists_elim (D. d. (exists_elim (r. i. (exists_elim (L. g. (locally_tame K E W F a (rmul (ring K) (fhalf K) r) (radd (ring K) (rmul (ring K) L (rmul (ring K) (fhalf K) r)) (norm E (F a))) L
-    (lipschitz_tame K E W F a r (fst (fst g)) L (fst (snd (fst g))) (ball_within K E E W F D a r L g) (ball_lipschitz K E E W F D a r L g)))) i)) (lipschitz_near em K E E complete u W o F D (fst d) (snd d) a w))) (class_field K E E W F h)))) ;
+Schema half_ball_inside (E : NormedSpace K) (a : Vec E) (r : Scalar) (p : 0 < r)
+    : Within (Vec E) (closedBall K E a (half * r)) (normBall K E a r) :=
+  half_ball_within K E (normBall K E a r) a r p (fn (x : Vec E) (h : (normBall K E a r) x) => h) ;
+Schema bounded_near (E : NormedSpace K) (F : Fun K E E) (a : Vec E) (r : Scalar) (p : 0 < r) (L : Scalar)
+    (L0 : 0 <= L) (lip : LipschitzOn K E E F (normBall K E a r) L) (x : Vec E) (h : (closedBall K E a (half * r)) x)
+    : |F x|_E <= L * (half * r) + |F a|_E :=
+  (norm_same_below K E (F x -_E F a +_E F a) (F x) (L * (half * r) + |F a|_E) (L * (half * r) + |F a|_E)
+    (vector_sub_add K E (F x) (F a))
+    (norm_sum_below K E (F x -_E F a) (F a) (L * (half * r)) (|F a|_E)
+      (fle_trans K (|F x -_E F a|_E) (L * |x -_E a|_E) (L * (half * r))
+        ((((lip x) (((half_ball_inside K E a r p) x) h)) a) (norm_ball_center K E a r p))
+        (fmul_le K (|x -_E a|_E) (half * r) L L0 h))
+      (fle_refl K (|F a|_E)))
+    (fle_refl K (L * (half * r) + |F a|_E))) ;
+Schema lipschitz_tame (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r : Scalar) (p : 0 < r)
+    (L : Scalar) (L0 : 0 <= L) (w : Within (Vec E) (normBall K E a r) W)
+    (lip : LipschitzOn K E E F (normBall K E a r) L) : TameBall K E W F a (half * r) (L * (half * r) + |F a|_E) L :=
+  (both
+    (Both (0 < half * r) (Within (Vec E) (closedBall K E a (half * r)) W))
+    (Both
+      (Both (0 <= L * (half * r) + |F a|_E) (0 <= L))
+      (TameOn K E F (closedBall K E a (half * r)) (L * (half * r) + |F a|_E) L))
+    (both (0 < half * r)
+      (Within (Vec E) (closedBall K E a (half * r)) W)
+      (fhalf_of_pos K r p)
+      (fn (x : Vec E) (h : (closedBall K E a (half * r)) x) => (w x) (((half_ball_inside K E a r p) x) h)))
+    (both
+      (Both (0 <= L * (half * r) + |F a|_E) (0 <= L))
+      (TameOn K E F (closedBall K E a (half * r)) (L * (half * r) + |F a|_E) L)
+      (both (0 <= L * (half * r) + |F a|_E) (0 <= L)
+        (fadd_nonneg K (L * (half * r)) (|F a|_E)
+          (fmul_nonneg K L (half * r) L0 (fst (fhalf_of_pos K r p)))
+          (norm_nonneg K E (F a)))
+        L0)
+      (both
+        (Forall (x : Vec E) (i : (closedBall K E a (half * r)) x) -> |F x|_E <= L * (half * r) + |F a|_E)
+        (LipschitzOn K E E F (closedBall K E a (half * r)) L)
+        (fn (x : Vec E) (h : (closedBall K E a (half * r)) x) => bounded_near K E F a r p L L0 lip x h)
+        (fn (x : Vec E) (h : (closedBall K E a (half * r)) x) (y : Vec E) (k : (closedBall K E a (half * r)) y) =>
+          (((lip x) (((half_ball_inside K E a r p) x) h)) y) (((half_ball_inside K E a r p) y) k))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema class_tame (E : NormedSpace K) (complete : SupremumLaw K) (u : AlwaysUniform K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (F : Fun K E E) (h : IsC K E E W one F) : LocallyTame K E W F :=
+  (fn (a : Vec E) (w : W a) =>
+    (exists_elim
+      (D. d. (exists_elim
+          (r. i. (exists_elim
+              (L. g. (locally_tame K E W F a (half * r) (L * (half * r) + |F a|_E) L
+                  (lipschitz_tame K E W F a r (fst (fst g)) L (fst (snd (fst g)))
+                    (ball_within K E E W F D a r L g)
+                    (ball_lipschitz K E E W F D a r L g))))
+              i))
+          (lipschitz_near em K E E complete u W o F D (fst d) (snd d) a w)))
+      (class_field K E E W F h))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- existence ----
 
-abbrevFm StaysBetween (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) := (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (S (X u))))) ;
-Schema speed_of_field (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (lip : (LipschitzOn K E E F S L)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (st : (StaysBetween K E S X a b)) (M : (rel (ring K))) (sp : (SpeedBelow K E X a b M)) : (SpeedBelow K E (alongPath K E F X) a b (rmul (ring K) L M)) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (l : (fle K t b)) => (fle_trans K (norm E (nsub K E (F (X t)) (F (X s)))) (rmul (ring K) L (norm E (nsub K E (X t) (X s)))) (rmul (ring K) (rmul (ring K) L M) (rsub (ring K) t s))
-    ((((lip (X t)) (((st t) (fle_trans K a s t i j)) l)) (X s)) (((st s) i) (fle_trans K s t b j l)))
-    (fle_eq K (rmul (ring K) L (norm E (nsub K E (X t) (X s)))) (rmul (ring K) L (norm E (nsub K E (X t) (X s)))) (rmul (ring K) L (rmul (ring K) M (rsub (ring K) t s))) (rmul (ring K) (rmul (ring K) L M) (rsub (ring K) t s)) (refl (rmul (ring K) L (norm E (nsub K E (X t) (X s))))) (eq_trans (rel (ring K)) (rmul (ring K) L (rmul (ring K) M (rsub (ring K) t s))) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t))) (rmul (ring K) (rmul (ring K) L M) (rsub (ring K) t s))
-      (eq_trans (rel (ring K)) (rmul (ring K) L (rmul (ring K) M (rsub (ring K) t s))) (rmul (ring K) L (radd (ring K) (rneg (ring K) (rmul (ring K) M s)) (rmul (ring K) M t))) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) L hole)) (rmul (ring K) M (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) (rmul (ring K) M s)) (rmul (ring K) M t))
-      (eq_trans (rel (ring K)) (rmul (ring K) M (rsub (ring K) t s)) (rmul (ring K) M (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) M s)) (rmul (ring K) M t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) M hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (rmul (ring K) M (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) M (rneg (ring K) s)) (rmul (ring K) M t)) (radd (ring K) (rneg (ring K) (rmul (ring K) M s)) (rmul (ring K) M t)) (rdistrib (ring K) M (rneg (ring K) s) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) M t))) (rmul (ring K) M (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) M s)) (ring_mul_neg (ring K) M s)))))
-      (eq_trans (rel (ring K)) (rmul (ring K) L (radd (ring K) (rneg (ring K) (rmul (ring K) M s)) (rmul (ring K) M t))) (radd (ring K) (rmul (ring K) L (rneg (ring K) (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t))) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t))) (rdistrib (ring K) L (rneg (ring K) (rmul (ring K) M s)) (rmul (ring K) M t)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) L (rmul (ring K) M t)))) (rmul (ring K) L (rneg (ring K) (rmul (ring K) M s))) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (ring_mul_neg (ring K) L (rmul (ring K) M s))))) (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) L M) (rsub (ring K) t s)) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) L M) (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) L M) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) (rmul (ring K) L M) hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) L M) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (rmul (ring K) L M) (rneg (ring K) s)) (rmul (ring K) (rmul (ring K) L M) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t))) (rdistrib (ring K) (rmul (ring K) L M) (rneg (ring K) s) t)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) L M) (rneg (ring K) s)) (rmul (ring K) (rmul (ring K) L M) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) (rmul (ring K) L M) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (rmul (ring K) L (rmul (ring K) M t))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (rmul (ring K) L M) t))) (rmul (ring K) (rmul (ring K) L M) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) L M) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) (rmul (ring K) L M) s)) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) (ring_mul_neg (ring K) (rmul (ring K) L M) s) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rneg (ring K) hole)) (rmul (ring K) (rmul (ring K) L M) s) (rmul (ring K) L (rmul (ring K) M s)) (rmul_assoc (ring K) L M s)))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) (rmul (ring K) L (rmul (ring K) M s))) hole)) (rmul (ring K) (rmul (ring K) L M) t) (rmul (ring K) L (rmul (ring K) M t)) (rmul_assoc (ring K) L M t)))))))
-      (fmul_le K (norm E (nsub K E (X t) (X s))) (rmul (ring K) M (rsub (ring K) t s)) L L0 (((((sp s) t) i) j) l))))))))) ;
-Schema stays_near_start (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (sp : (SpeedBelow K E X (rneg (ring K) b) b M)) (r : (rel (ring K))) (q : (fle K (rmul (ring K) M b) r)) : (StaysBetween K E (closedBall K E (X (rzero (ring K))) r) X (rneg (ring K) b) b) :=
-  (fn (u : (rel (ring K))) => (fn (i : (fle K (rneg (ring K) b) u)) => (fn (j : (fle K u b)) => (or_elim (fle K (rzero (ring K)) u) (fle K u (rzero (ring K))) ((closedBall K E (X (rzero (ring K))) r) (X u))
-    (k. (fle_trans K (norm E (nsub K E (X u) (X (rzero (ring K))))) (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))) r (((((sp (rzero (ring K))) u) (fle_eq K (rneg (ring K) b) (rneg (ring K) b) (radd (ring K) (rneg (ring K) b) b) (rzero (ring K)) (refl (rneg (ring K) b)) (gneg_left (additive (ring K)) b) (fle_add_nonneg K (rneg (ring K) b) b b0))) k) j) (fle_eq K (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))) (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))) (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b)))) r (refl (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))) (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b)))) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b)))) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b))))) (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))) (rmul (ring K) M u) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) M hole)) (rsub (ring K) u (rzero (ring K))) u
-      (eq_trans (rel (ring K)) (radd (ring K) u (rneg (ring K) (rzero (ring K)))) (radd (ring K) u (rzero (ring K))) u (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) u hole)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (ring_neg_zero (ring K))) (group_zero_right (additive (ring K)) u))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b)))) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) M u) hole)) (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u))) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rsub (ring K) r (rmul (ring K) M b)))) (rmul (ring K) M (rsub (ring K) b u)) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u)))
-      (eq_trans (rel (ring K)) (rmul (ring K) M (radd (ring K) b (rneg (ring K) u))) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M (rneg (ring K) u))) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u))) (rdistrib (ring K) M b (rneg (ring K) u)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) M b) hole)) (rmul (ring K) M (rneg (ring K) u)) (rneg (ring K) (rmul (ring K) M u)) (ring_mul_neg (ring K) M u))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u))) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u))) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u))) hole)) (rsub (ring K) r (rmul (ring K) M b)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r) (gcomm (additive (ring K)) r (rneg (ring K) (rmul (ring K) M b))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u))) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r) (gassoc (additive (ring K)) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r))) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) M b) hole)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) (ring_add_left_comm (ring K) (rneg (ring K) (rmul (ring K) M u)) (rneg (ring K) (rmul (ring K) M b)) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r))) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r))) (gassoc (additive (ring K)) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) (radd (ring K) (rzero (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r))) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (rzero (ring K)) (group_neg_right (additive (ring K)) (rmul (ring K) M b))) (gzero_left (additive (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)))))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) (radd (ring K) (radd (ring K) (rmul (ring K) M u) (rneg (ring K) (rmul (ring K) M u))) r) r (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M u) (rneg (ring K) (rmul (ring K) M u))) r) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) r)) (gassoc (additive (ring K)) (rmul (ring K) M u) (rneg (ring K) (rmul (ring K) M u)) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M u) (rneg (ring K) (rmul (ring K) M u))) r) (radd (ring K) (rzero (ring K)) r) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole r)) (radd (ring K) (rmul (ring K) M u) (rneg (ring K) (rmul (ring K) M u))) (rzero (ring K)) (group_neg_right (additive (ring K)) (rmul (ring K) M u))) (gzero_left (additive (ring K)) r))))) (fle_add_nonneg K (rmul (ring K) M (rsub (ring K) u (rzero (ring K)))) (radd (ring K) (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b))) (fadd_nonneg K (rmul (ring K) M (rsub (ring K) b u)) (rsub (ring K) r (rmul (ring K) M b)) (fmul_nonneg K M (rsub (ring K) b u) M0 (fsub_nonneg K u b j)) (fsub_nonneg K (rmul (ring K) M b) r q))))))
-    (k. (near_flip K E r (X (rzero (ring K))) (X u) (fle_trans K (norm E (nsub K E (X (rzero (ring K))) (X u))) (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) r (((((sp u) (rzero (ring K))) i) k) b0) (fle_eq K (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) (radd (ring K) (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b)))) r (refl (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b)))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b)))) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b))))) (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) (rneg (ring K) (rmul (ring K) M u))
-      (eq_trans (rel (ring K)) (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) (rmul (ring K) M (rneg (ring K) u)) (rneg (ring K) (rmul (ring K) M u)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) M hole)) (rsub (ring K) (rzero (ring K)) u) (rneg (ring K) u) (gzero_left (additive (ring K)) (rneg (ring K) u))) (ring_mul_neg (ring K) M u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b)))) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rmul (ring K) M u) r)) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) hole)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (rmul (ring K) M u) r)
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M u)) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (rmul (ring K) M u) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rsub (ring K) r (rmul (ring K) M b)))) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M u))
-      (eq_trans (rel (ring K)) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rmul (ring K) M (radd (ring K) b u)) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M u)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (rmul (ring K) M hole)) (rsub (ring K) u (rneg (ring K) b)) (radd (ring K) b u)
-      (eq_trans (rel (ring K)) (radd (ring K) u (rneg (ring K) (rneg (ring K) b))) (radd (ring K) u b) (radd (ring K) b u) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) u hole)) (rneg (ring K) (rneg (ring K) b)) b (group_neg_neg (additive (ring K)) b)) (gcomm (additive (ring K)) u b))) (rdistrib (ring K) M b u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M u)) (rsub (ring K) r (rmul (ring K) M b))) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M u)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r)) (radd (ring K) (rmul (ring K) M u) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M u)) hole)) (rsub (ring K) r (rmul (ring K) M b)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r) (gcomm (additive (ring K)) r (rneg (ring K) (rmul (ring K) M b))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rmul (ring K) M u)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r))) (radd (ring K) (rmul (ring K) M u) r) (gassoc (additive (ring K)) (rmul (ring K) M b) (rmul (ring K) M u) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r))) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rmul (ring K) M u) r))) (radd (ring K) (rmul (ring K) M u) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) M b) hole)) (radd (ring K) (rmul (ring K) M u) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) r)) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rmul (ring K) M u) r)) (ring_add_left_comm (ring K) (rmul (ring K) M u) (rneg (ring K) (rmul (ring K) M b)) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rmul (ring K) M u) r))) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (radd (ring K) (rmul (ring K) M u) r)) (radd (ring K) (rmul (ring K) M u) r) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (radd (ring K) (rmul (ring K) M u) r)) (radd (ring K) (rmul (ring K) M b) (radd (ring K) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rmul (ring K) M u) r))) (gassoc (additive (ring K)) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b)) (radd (ring K) (rmul (ring K) M u) r)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (radd (ring K) (rmul (ring K) M u) r)) (radd (ring K) (rzero (ring K)) (radd (ring K) (rmul (ring K) M u) r)) (radd (ring K) (rmul (ring K) M u) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) (rmul (ring K) M u) r))) (radd (ring K) (rmul (ring K) M b) (rneg (ring K) (rmul (ring K) M b))) (rzero (ring K)) (group_neg_right (additive (ring K)) (rmul (ring K) M b))) (gzero_left (additive (ring K)) (radd (ring K) (rmul (ring K) M u) r)))))))))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rmul (ring K) M u) r)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (rmul (ring K) M u)) r) r (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (rmul (ring K) M u)) r) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (radd (ring K) (rmul (ring K) M u) r)) (gassoc (additive (ring K)) (rneg (ring K) (rmul (ring K) M u)) (rmul (ring K) M u) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (rmul (ring K) M u)) r) (radd (ring K) (rzero (ring K)) r) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole r)) (radd (ring K) (rneg (ring K) (rmul (ring K) M u)) (rmul (ring K) M u)) (rzero (ring K)) (gneg_left (additive (ring K)) (rmul (ring K) M u))) (gzero_left (additive (ring K)) r))))) (fle_add_nonneg K (rmul (ring K) M (rsub (ring K) (rzero (ring K)) u)) (radd (ring K) (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b))) (fadd_nonneg K (rmul (ring K) M (rsub (ring K) u (rneg (ring K) b))) (rsub (ring K) r (rmul (ring K) M b)) (fmul_nonneg K M (rsub (ring K) u (rneg (ring K) b)) M0 (fsub_nonneg K (rneg (ring K) b) u i)) (fsub_nonneg K (rmul (ring K) M b) r q)))))))
-    (fle_total K (rzero (ring K)) u))))) ;
-Schema two_sided_curve (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (p : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F p r M L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (q : (fle K (rmul (ring K) M b) r)) (X : (Path K E)) (g : (IsTwoSided K E F X p b M (rmul (ring K) (radd (ring K) L L) M))) : (IsIntegralCurve K E W F X (rneg (ring K) b) b) :=
-  (fn (u : (rel (ring K))) => (fn (i : (flt K (rneg (ring K) b) u)) => (fn (j : (flt K u b)) => (both (W (X u)) (IsDerivative K (fieldNormed K) E X u (multiples K E (F (X u)))) (((snd (fst h)) (X u)) ((((transport (el (vecs E)) (z. (StaysBetween K E (closedBall K E z r) X (rneg (ring K) b) b)) (X (rzero (ring K))) p (fst g) (stays_near_start K E X b b0 M (fst (fst (snd h))) (fst (snd g)) r q)) u) (fst i)) (fst j)))
-    (velocity_derivative K E X (alongPath K E F X) (rneg (ring K) b) b (rmul (ring K) (radd (ring K) L L) M) (snd (snd g)) (rmul (ring K) L M) (fmul_nonneg K L M (snd (fst (snd h))) (fst (fst (snd h))))
-      (speed_of_field K E F (closedBall K E p r) L (snd (fst (snd h))) (snd (snd (snd h))) X (rneg (ring K) b) b (transport (el (vecs E)) (z. (StaysBetween K E (closedBall K E z r) X (rneg (ring K) b) b)) (X (rzero (ring K))) p (fst g) (stays_near_start K E X b b0 M (fst (fst (snd h))) (fst (snd g)) r q)) M (fst (snd g))) (fmul_nonneg K (radd (ring K) L L) M (fadd_nonneg K L L (snd (fst (snd h))) (snd (fst (snd h)))) (fst (fst (snd h)))) u i j))))) ;
-abbrevFm CurveThrough (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (p : (el (vecs E))) (b : (rel (ring K))) (X : (Path K E)) := (Both (Id (el (vecs E)) (X (rzero (ring K))) p) (IsIntegralCurve K E W F X (rneg (ring K) b) b)) ;
-Schema half_room (K : OrderedField) (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (c : (rel (ring K))) (h : (fle K c (rmul (ring K) (fhalf K) r))) : (fle K c r) := (fle_eq K c c (radd (ring K) c (radd (ring K) (rsub (ring K) (rmul (ring K) (fhalf K) r) c) (rmul (ring K) (fhalf K) r))) r (refl c)
-      (eq_trans (rel (ring K)) (radd (ring K) c (radd (ring K) (rsub (ring K) (rmul (ring K) (fhalf K) r) c) (rmul (ring K) (fhalf K) r))) (radd (ring K) c (radd (ring K) (rneg (ring K) c) r)) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) c hole)) (radd (ring K) (rsub (ring K) (rmul (ring K) (fhalf K) r) c) (rmul (ring K) (fhalf K) r)) (radd (ring K) (rneg (ring K) c) r)
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) r) (rneg (ring K) c)) (rmul (ring K) (fhalf K) r)) (radd (ring K) (rmul (ring K) (fhalf K) r) (radd (ring K) (rneg (ring K) c) (rmul (ring K) (fhalf K) r))) (radd (ring K) (rneg (ring K) c) r) (gassoc (additive (ring K)) (rmul (ring K) (fhalf K) r) (rneg (ring K) c) (rmul (ring K) (fhalf K) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) r) (radd (ring K) (rneg (ring K) c) (rmul (ring K) (fhalf K) r))) (radd (ring K) (rmul (ring K) (fhalf K) r) (radd (ring K) (rmul (ring K) (fhalf K) r) (rneg (ring K) c))) (radd (ring K) (rneg (ring K) c) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rmul (ring K) (fhalf K) r) hole)) (radd (ring K) (rneg (ring K) c) (rmul (ring K) (fhalf K) r)) (radd (ring K) (rmul (ring K) (fhalf K) r) (rneg (ring K) c)) (gcomm (additive (ring K)) (rneg (ring K) c) (rmul (ring K) (fhalf K) r)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) r) (radd (ring K) (rmul (ring K) (fhalf K) r) (rneg (ring K) c))) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r)) (rneg (ring K) c)) (radd (ring K) (rneg (ring K) c) r) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r)) (rneg (ring K) c)) (radd (ring K) (rmul (ring K) (fhalf K) r) (radd (ring K) (rmul (ring K) (fhalf K) r) (rneg (ring K) c))) (gassoc (additive (ring K)) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r) (rneg (ring K) c)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r)) (rneg (ring K) c)) (radd (ring K) r (rneg (ring K) c)) (radd (ring K) (rneg (ring K) c) r) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) c))) (radd (ring K) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r)) r (fhalf_sum K r)) (gcomm (additive (ring K)) r (rneg (ring K) c)))))))
-      (eq_trans (rel (ring K)) (radd (ring K) c (radd (ring K) (rneg (ring K) c) r)) (radd (ring K) (radd (ring K) c (rneg (ring K) c)) r) r (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) c (rneg (ring K) c)) r) (radd (ring K) c (radd (ring K) (rneg (ring K) c) r)) (gassoc (additive (ring K)) c (rneg (ring K) c) r))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) c (rneg (ring K) c)) r) (radd (ring K) (rzero (ring K)) r) r (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole r)) (radd (ring K) c (rneg (ring K) c)) (rzero (ring K)) (group_neg_right (additive (ring K)) c)) (gzero_left (additive (ring K)) r)))) (fle_add_nonneg K c (radd (ring K) (rsub (ring K) (rmul (ring K) (fhalf K) r) c) (rmul (ring K) (fhalf K) r)) (fadd_nonneg K (rsub (ring K) (rmul (ring K) (fhalf K) r) c) (rmul (ring K) (fhalf K) r) (fsub_nonneg K c (rmul (ring K) (fhalf K) r) h) (fmul_nonneg K (fhalf K) r (fst (fhalf_pos K)) r0)))) ;
-Schema curve_in_tame_ball (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (p : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F p r M L)) (b : (rel (ring K))) (t : (ShortTime K r M L b)) : (Exists (X : (Path K E)) * (CurveThrough K E W F p b X)) :=
-  (exists_elim (X. g. (exists_intro (X. (CurveThrough K E W F p b X)) X (both (Id (el (vecs E)) (X (rzero (ring K))) p) (IsIntegralCurve K E W F X (rneg (ring K) b) b) (fst g) (two_sided_curve K E W F p r M L h b (fst t) (half_room K r (fst (fst (fst h))) (rmul (ring K) M b) (snd (snd t))) X g))))
-    (two_sided_exists em K E complete B uc F p r M L (fst (fst (snd h))) (snd (fst (snd h))) (snd (snd h)) p b (fst t) (room_near K E p r M b (snd (snd t)) p (norm_ball_center K E p (rmul (ring K) (fhalf K) r) (fhalf_of_pos K r (fst (fst h))))) (fst (snd t)))) ;
-Schema integral_curve_exists (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (h : (LocallyTame K E W F)) (p : (el (vecs E))) (w : (W p)) : (Exists (b : (rel (ring K))) * (Both (flt K (rzero (ring K)) b) (Exists (X : (Path K E)) * (CurveThrough K E W F p b X)))) :=
-  (exists_elim (r. i. (exists_elim (M. j. (exists_elim (L. g. (exists_elim (t. s. (exists_intro (b. (Both (flt K (rzero (ring K)) b) (Exists (X : (Path K E)) * (CurveThrough K E W F p b X)))) t
-      (both (flt K (rzero (ring K)) t) (Exists (X : (Path K E)) * (CurveThrough K E W F p t X)) (fst s) (curve_in_tame_ball em K E complete B uc W F p r M L g t ((((snd s) t) (fst (fst s))) (fle_refl K t))))))
-    (short_times K r (fst (fst g)) M (fst (fst (snd g))) L (snd (fst (snd g)))))) j)) i)) ((h p) w)) ;
+# X(u) is in S for all times a <= u <= b.
+# Example: X(u) = u^2, S the numbers 0 <= x <= 1, a = -1 and b = 1.
+# Counterexample: the same with b = 2.
+abbrevFm StaysBetween (E : NormedSpace K) (S : Sets (Vec E)) (X : Path K E) (a b : Scalar) :=
+  (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> S (X u)) ;
+Schema speed_of_field (E : NormedSpace K) (F : Fun K E E) (S : Sets (Vec E)) (L : Scalar) (L0 : 0 <= L)
+    (lip : LipschitzOn K E E F S L) (X : Path K E) (a b : Scalar) (st : StaysBetween K E S X a b) (M : Scalar)
+    (sp : SpeedBelow K E X a b M) : SpeedBelow K E (alongPath K E F X) a b (L * M) :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b) =>
+    (fle_trans K (|F (X t) -_E F (X s)|_E) (L * |X t -_E X s|_E) (L * M * (t - s))
+      ((((lip (X t)) (((st t) (fle_trans K a s t i j)) l)) (X s)) (((st s) i) (fle_trans K s t b j l)))
+      (fle_eq K (L * |X t -_E X s|_E) (L * |X t -_E X s|_E) (L * (M * (t - s))) (L * M * (t - s))
+        (refl (L * |X t -_E X s|_E))
+        (calc L * (M * (t - s))
+          = -(L * (M * s)) + L * (M * t)
+              by (calc L * (M * (t - s))
+                = L * (-(M * s) + M * t)
+                    by (calc M * (t - s)
+                      = M * (-s + t)      by gcomm Group t (-s)
+                      = M * (-s) + M * t  by rdistrib Ring M (-s) t
+                      = -(M * s) + M * t  by ring_mul_neg Ring M s)
+                = L * (-(M * s)) + L * (M * t)  by rdistrib Ring L (-(M * s)) (M * t)
+                = -(L * (M * s)) + L * (M * t)  by ring_mul_neg Ring L (M * s))
+          = L * M * (t - s)
+              by sym (calc L * M * (t - s)
+                = L * M * (-s + t)              by gcomm Group t (-s)
+                = L * M * (-s) + L * M * t      by rdistrib Ring (L * M) (-s) t
+                = -(L * (M * s)) + L * M * t
+                    by (calc L * M * (-s)
+                      = -(L * M * s)    by ring_mul_neg Ring (L * M) s
+                      = -(L * (M * s))  by rmul_assoc Ring L M s)
+                = -(L * (M * s)) + L * (M * t)  by rmul_assoc Ring L M t))
+        (fmul_le K (|X t -_E X s|_E) (M * (t - s)) L L0 (((((sp s) t) i) j) l))))) ;
+Schema stays_near_start (E : NormedSpace K) (X : Path K E) (b : Scalar) (b0 : 0 <= b) (M : Scalar) (M0 : 0 <= M)
+    (sp : SpeedBelow K E X (-b) b M) (r : Scalar) (q : M * b <= r)
+    : StaysBetween K E (closedBall K E (X 0) r) X (-b) b :=
+  (fn (u : Scalar) (i : -b <= u) (j : u <= b) =>
+    (or_elim (0 <= u) (u <= 0) ((closedBall K E (X 0) r) (X u))
+      (k. (fle_trans K (|X u -_E X 0|_E) (M * (u - 0)) r
+          (((((sp 0) u)
+              (fle_eq K (-b) (-b) (-b + b) 0 (refl (-b)) (gneg_left Group b) (fle_add_nonneg K (-b) b b0)))
+             k)
+            j)
+          (fle_eq K (M * (u - 0)) (M * (u - 0))
+            (M * (u - 0) + (M * (b - u) + (r - M * b)))
+            r
+            (refl (M * (u - 0)))
+            (calc M * (u - 0) + (M * (b - u) + (r - M * b))
+              = M * u + (M * (b - u) + (r - M * b))
+                  by (eq_map Scalar Scalar
+                    (hole. hole + (M * (b - u) + (r - M * b)))
+                    (M * (u - 0))
+                    (M * u)
+                    (eq_map Scalar Scalar (hole. M * hole) (u - 0) u
+                      (calc u + (-0)
+                        = u + 0  by eq_map Scalar Scalar (hole. u + hole) (-0) 0 (ring_neg_zero Ring) at u + (-0)
+                        = u      by group_zero_right Group u))) at M * (u - 0) + (M * (b - u) + (r - M * b))
+              = M * u + (-(M * u) + r)
+                  by (eq_map Scalar Scalar (hole. M * u + hole) (M * (b - u) + (r - M * b)) (-(M * u) + r)
+                    (calc M * (b - u) + (r - M * b)
+                      = M * b + (-(M * u)) + (r - M * b)
+                          by (calc M * (b + (-u))
+                            = M * b + M * (-u)    by rdistrib Ring M b (-u)
+                            = M * b + (-(M * u))  by ring_mul_neg Ring M u)
+                      = M * b + (-(M * u)) + (-(M * b) + r)
+                          by (eq_map Scalar Scalar (hole. M * b + (-(M * u)) + hole) (r - M * b) (-(M * b) + r)
+                            (gcomm Group r (-(M * b)))) at M * b + (-(M * u)) + (r - M * b)
+                      = M * b + (-(M * u) + (-(M * b) + r))  by gassoc Group (M * b) (-(M * u)) (-(M * b) + r)
+                      = M * b + (-(M * b) + (-(M * u) + r))  by ring_add_left_comm Ring (-(M * u)) (-(M * b)) r
+                      = M * b + (-(M * b)) + (-(M * u) + r)  by sym gassoc Group (M * b) (-(M * b)) (-(M * u) + r)
+                      = 0 + (-(M * u) + r)
+                          by (eq_map Scalar Scalar (hole. hole + (-(M * u) + r)) (M * b + (-(M * b))) 0
+                            (group_neg_right Group (M * b))) at M * b + (-(M * b)) + (-(M * u) + r)
+                      = -(M * u) + r                         by gzero_left Group (-(M * u) + r)))
+                  at M * u + (M * (b - u) + (r - M * b))
+              = M * u + (-(M * u)) + r               by sym gassoc Group (M * u) (-(M * u)) r
+              = 0 + r                                by group_neg_right Group (M * u)
+              = r                                    by gzero_left Group r)
+            (fle_add_nonneg K (M * (u - 0)) (M * (b - u) + (r - M * b))
+              (fadd_nonneg K (M * (b - u)) (r - M * b)
+                (fmul_nonneg K M (b - u) M0 (fsub_nonneg K u b j))
+                (fsub_nonneg K (M * b) r q))))))
+      (k. (near_flip K E r (X 0) (X u)
+          (fle_trans K (|X 0 -_E X u|_E) (M * (0 - u)) r (((((sp u) 0) i) k) b0)
+            (fle_eq K (M * (0 - u)) (M * (0 - u))
+              (M * (0 - u) + (M * (u - (-b)) + (r - M * b)))
+              r
+              (refl (M * (0 - u)))
+              (calc M * (0 - u) + (M * (u - (-b)) + (r - M * b))
+                = -(M * u) + (M * (u - (-b)) + (r - M * b))
+                    by (eq_map Scalar Scalar
+                      (hole. hole + (M * (u - (-b)) + (r - M * b)))
+                      (M * (0 - u))
+                      (-(M * u))
+                      (calc M * (0 - u)
+                        = M * (-u)  by gzero_left Group (-u)
+                        = -(M * u)  by ring_mul_neg Ring M u))
+                    at M * (0 - u) + (M * (u - (-b)) + (r - M * b))
+                = -(M * u) + (M * u + r)
+                    by (eq_map Scalar Scalar (hole. -(M * u) + hole) (M * (u - (-b)) + (r - M * b)) (M * u + r)
+                      (calc M * (u - (-b)) + (r - M * b)
+                        = M * b + M * u + (r - M * b)
+                            by (calc M * (u - (-b))
+                              = M * (b + u)
+                                  by (calc u + (-(-b))
+                                    = u + b
+                                        by (eq_map Scalar Scalar (hole. u + hole) (-(-b)) b
+                                          (group_neg_neg Group b)) at u + (-(-b))
+                                    = b + u  by gcomm Group u b)
+                              = M * b + M * u  by rdistrib Ring M b u)
+                        = M * b + M * u + (-(M * b) + r)
+                            by (eq_map Scalar Scalar (hole. M * b + M * u + hole) (r - M * b) (-(M * b) + r)
+                              (gcomm Group r (-(M * b)))) at M * b + M * u + (r - M * b)
+                        = M * b + (M * u + (-(M * b) + r))  by gassoc Group (M * b) (M * u) (-(M * b) + r)
+                        = M * b + (-(M * b) + (M * u + r))  by ring_add_left_comm Ring (M * u) (-(M * b)) r
+                        = M * b + (-(M * b)) + (M * u + r)  by sym gassoc Group (M * b) (-(M * b)) (M * u + r)
+                        = 0 + (M * u + r)
+                            by (eq_map Scalar Scalar (hole. hole + (M * u + r)) (M * b + (-(M * b))) 0
+                              (group_neg_right Group (M * b))) at M * b + (-(M * b)) + (M * u + r)
+                        = M * u + r                         by gzero_left Group (M * u + r)))
+                    at -(M * u) + (M * (u - (-b)) + (r - M * b))
+                = -(M * u) + M * u + r                       by sym gassoc Group (-(M * u)) (M * u) r
+                = 0 + r                                      by gneg_left Group (M * u)
+                = r                                          by gzero_left Group r)
+              (fle_add_nonneg K (M * (0 - u)) (M * (u - (-b)) + (r - M * b))
+                (fadd_nonneg K (M * (u - (-b))) (r - M * b)
+                  (fmul_nonneg K M (u - (-b)) M0 (fsub_nonneg K (-b) u i))
+                  (fsub_nonneg K (M * b) r q)))))))
+      (fle_total K 0 u))) ;
+Schema two_sided_curve (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (p : Vec E) (r M L : Scalar)
+    (h : TameBall K E W F p r M L) (b : Scalar) (b0 : 0 <= b) (q : M * b <= r) (X : Path K E)
+    (g : IsTwoSided K E F X p b M ((L + L) * M)) : IsIntegralCurve K E W F X (-b) b :=
+  (fn (u : Scalar) (i : -b < u) (j : u < b) =>
+    (both (W (X u))
+      (IsDerivative K (fieldNormed K) E X u (multiples K E (F (X u))))
+      (((snd (fst h)) (X u))
+        ((((transport (Vec E)
+             (z. StaysBetween K E (closedBall K E z r) X (-b) b)
+             (X 0)
+             p
+             (fst g)
+             (stays_near_start K E X b b0 M (fst (fst (snd h))) (fst (snd g)) r q))
+            u)
+           (fst i))
+          (fst j)))
+      (velocity_derivative K E X (alongPath K E F X) (-b) b ((L + L) * M) (snd (snd g)) (L * M)
+        (fmul_nonneg K L M (snd (fst (snd h))) (fst (fst (snd h))))
+        (speed_of_field K E F (closedBall K E p r) L (snd (fst (snd h))) (snd (snd (snd h))) X (-b) b
+          (transport (Vec E)
+            (z. StaysBetween K E (closedBall K E z r) X (-b) b)
+            (X 0)
+            p
+            (fst g)
+            (stays_near_start K E X b b0 M (fst (fst (snd h))) (fst (snd g)) r q))
+          M
+          (fst (snd g)))
+        (fmul_nonneg K (L + L) M
+          (fadd_nonneg K L L (snd (fst (snd h))) (snd (fst (snd h))))
+          (fst (fst (snd h))))
+        u
+        i
+        j))) ;
+
+# X(0) = p, and X is an integral curve of F in W for the times -b < u < b.
+# Example: F(x) = x^2, W = R, p = 1, X(u) = 1/(1 - u) and b = 1.
+abbrevFm CurveThrough (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (p : Vec E) (b : Scalar) (X : Path K E) :=
+  Both (X 0 =_E p) (IsIntegralCurve K E W F X (-b) b) ;
+Schema half_room (r : Scalar) (r0 : 0 <= r) (c : Scalar) (h : c <= half * r) : c <= r :=
+  (fle_eq K c c (c + (half * r - c + half * r)) r (refl c)
+    (calc c + (half * r - c + half * r)
+      = c + (-c + r)
+          by (calc half * r + (-c) + half * r
+            = half * r + (-c + half * r)    by gassoc Group (half * r) (-c) (half * r)
+            = half * r + (half * r + (-c))  by gcomm Group (-c) (half * r)
+            = half * r + half * r + (-c)    by sym gassoc Group (half * r) (half * r) (-c)
+            = r + (-c)                      by fhalf_sum K r
+            = -c + r                        by gcomm Group r (-c))
+      = c + (-c) + r  by sym gassoc Group c (-c) r
+      = 0 + r         by group_neg_right Group c
+      = r             by gzero_left Group r)
+    (fle_add_nonneg K c (half * r - c + half * r)
+      (fadd_nonneg K (half * r - c) (half * r) (fsub_nonneg K c (half * r) h)
+        (fmul_nonneg K half r (fst (fhalf_pos K)) r0)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema curve_in_tame_ball (E : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E)
+    (uc : UniqueChoice Scalar (Vec E)) (W : Sets (Vec E)) (F : Fun K E E) (p : Vec E) (r M L : Scalar)
+    (h : TameBall K E W F p r M L) (b : Scalar) (t : ShortTime K r M L b)
+    : (Exists (X : Path K E) * CurveThrough K E W F p b X) :=
+  (exists_elim
+    (X. g. (exists_intro (X. CurveThrough K E W F p b X) X
+        (both (X 0 =_E p) (IsIntegralCurve K E W F X (-b) b) (fst g)
+          (two_sided_curve K E W F p r M L h b (fst t)
+            (half_room K r (fst (fst (fst h))) (M * b) (snd (snd t)))
+            X
+            g))))
+    (two_sided_exists em K E complete B uc F p r M L (fst (fst (snd h))) (snd (fst (snd h))) (snd (snd h)) p
+      b
+      (fst t)
+      (room_near K E p r M b (snd (snd t)) p
+        (norm_ball_center K E p (half * r) (fhalf_of_pos K r (fst (fst h)))))
+      (fst (snd t)))) ;
+Schema integral_curve_exists (E : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E)
+    (uc : UniqueChoice Scalar (Vec E)) (W : Sets (Vec E)) (F : Fun K E E) (h : LocallyTame K E W F) (p : Vec E)
+    (w : W p) : (Exists (b : Scalar) * Both (0 < b) (Exists (X : Path K E) * CurveThrough K E W F p b X)) :=
+  (exists_elim
+    (r. i. (exists_elim
+        (M. j. (exists_elim
+            (L. g. (exists_elim
+                (t. s. (exists_intro
+                    (b. Both (0 < b) (Exists (X : Path K E) * CurveThrough K E W F p b X))
+                    t
+                    (both (0 < t)
+                      (Exists (X : Path K E) * CurveThrough K E W F p t X)
+                      (fst s)
+                      (curve_in_tame_ball em K E complete B uc W F p r M L g t
+                        ((((snd s) t) (fst (fst s))) (fle_refl K t))))))
+                (short_times K r (fst (fst g)) M (fst (fst (snd g))) L (snd (fst (snd g))))))
+            j))
+        i))
+    ((h p) w)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- uniqueness after a common point ----
 
-abbrevTerm startedAt (K : OrderedField) (E : (NormedSpace K)) (s : (rel (ring K))) (X : (Path K E)) : (Path K E) := (fn (u : (rel (ring K))) => (X (radd (ring K) s u))) ;
-Schema started_times (K : OrderedField) (Q(d : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) : prop) (s : (rel (ring K))) (t : (rel (ring K))) (k : (OnTimes K (u. v. (Q (rsub (ring K) v u) u v)) s t)) : (OnTimes K (u. v. (Q (rsub (ring K) v u) (radd (ring K) s u) (radd (ring K) s v))) (rzero (ring K)) (rsub (ring K) t s)) :=
-  (fn (u : (rel (ring K))) => (fn (v : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (j : (fle K u v)) => (fn (l : (fle K v (rsub (ring K) t s))) => (transport (rel (ring K)) (z. (Q z (radd (ring K) s u) (radd (ring K) s v))) (rsub (ring K) (radd (ring K) s v) (radd (ring K) s u)) (rsub (ring K) v u) (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) s v) (radd (ring K) s u)) (radd (ring K) (rneg (ring K) u) v) (rsub (ring K) v u)
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s v) (rneg (ring K) (radd (ring K) s u))) (radd (ring K) (radd (ring K) s v) (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (radd (ring K) (rneg (ring K) u) v) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) s v) hole)) (rneg (ring K) (radd (ring K) s u)) (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)) (group_neg_add (additive (ring K)) s u))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s v) (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (radd (ring K) s (radd (ring K) v (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))) (radd (ring K) (rneg (ring K) u) v) (gassoc (additive (ring K)) s v (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) v (radd (ring K) (rneg (ring K) s) (rneg (ring K) u)))) (radd (ring K) s (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v))) (radd (ring K) (rneg (ring K) u) v) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (radd (ring K) v (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v))
-      (eq_trans (rel (ring K)) (radd (ring K) v (radd (ring K) (rneg (ring K) s) (rneg (ring K) u))) (radd (ring K) (rneg (ring K) s) (radd (ring K) v (rneg (ring K) u))) (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v)) (ring_add_left_comm (ring K) v (rneg (ring K) s) (rneg (ring K) u)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) v (rneg (ring K) u)) (radd (ring K) (rneg (ring K) u) v) (gcomm (additive (ring K)) v (rneg (ring K) u)))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v))) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) (rneg (ring K) u) v) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v))) (gassoc (additive (ring K)) s (rneg (ring K) s) (radd (ring K) (rneg (ring K) u) v)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) (rzero (ring K)) (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) (rneg (ring K) u) v) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (radd (ring K) (rneg (ring K) u) v))) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (group_neg_right (additive (ring K)) s)) (gzero_left (additive (ring K)) (radd (ring K) (rneg (ring K) u) v))))))) (eq_sym (rel (ring K)) (rsub (ring K) v u) (radd (ring K) (rneg (ring K) u) v) (gcomm (additive (ring K)) v (rneg (ring K) u))))
-    (((((k (radd (ring K) s u)) (radd (ring K) s v)) (fle_eq K s s (radd (ring K) s u) (radd (ring K) s u) (refl s) (refl (radd (ring K) s u)) (fle_add_nonneg K s u i))) (fle_eq K (radd (ring K) s u) (radd (ring K) s u) (radd (ring K) (radd (ring K) s u) (rsub (ring K) v u)) (radd (ring K) s v) (refl (radd (ring K) s u))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s u) (rsub (ring K) v u)) (radd (ring K) (radd (ring K) s u) (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) s v) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) s u) hole)) (rsub (ring K) v u) (radd (ring K) (rneg (ring K) u) v) (gcomm (additive (ring K)) v (rneg (ring K) u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s u) (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) s (radd (ring K) u (radd (ring K) (rneg (ring K) u) v))) (radd (ring K) s v) (gassoc (additive (ring K)) s u (radd (ring K) (rneg (ring K) u) v)) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (radd (ring K) u (radd (ring K) (rneg (ring K) u) v)) v
-      (eq_trans (rel (ring K)) (radd (ring K) u (radd (ring K) (rneg (ring K) u) v)) (radd (ring K) (radd (ring K) u (rneg (ring K) u)) v) v (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) u (rneg (ring K) u)) v) (radd (ring K) u (radd (ring K) (rneg (ring K) u) v)) (gassoc (additive (ring K)) u (rneg (ring K) u) v))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) u (rneg (ring K) u)) v) (radd (ring K) (rzero (ring K)) v) v (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole v)) (radd (ring K) u (rneg (ring K) u)) (rzero (ring K)) (group_neg_right (additive (ring K)) u)) (gzero_left (additive (ring K)) v)))))) (fle_add_nonneg K (radd (ring K) s u) (rsub (ring K) v u) (fsub_nonneg K u v j)))) (fle_eq K (radd (ring K) s v) (radd (ring K) s v) (radd (ring K) (radd (ring K) s v) (rsub (ring K) (rsub (ring K) t s) v)) t (refl (radd (ring K) s v))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s v) (rsub (ring K) (rsub (ring K) t s) v)) (radd (ring K) (radd (ring K) s v) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v)))) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) s v) hole)) (rsub (ring K) (rsub (ring K) t s) v) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) t s) (rneg (ring K) v)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (rneg (ring K) v)) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) v))) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))) (gassoc (additive (ring K)) (rneg (ring K) s) t (rneg (ring K) v))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s v) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v)))) (radd (ring K) s (radd (ring K) v (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v))))) t (gassoc (additive (ring K)) s v (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) v (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v))))) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (radd (ring K) v (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v)))) (radd (ring K) (rneg (ring K) s) t)
-      (eq_trans (rel (ring K)) (radd (ring K) v (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v)))) (radd (ring K) (rneg (ring K) s) (radd (ring K) v (radd (ring K) t (rneg (ring K) v)))) (radd (ring K) (rneg (ring K) s) t) (ring_add_left_comm (ring K) v (rneg (ring K) s) (radd (ring K) t (rneg (ring K) v))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) v (radd (ring K) t (rneg (ring K) v))) t
-      (eq_trans (rel (ring K)) (radd (ring K) v (radd (ring K) t (rneg (ring K) v))) (radd (ring K) t (radd (ring K) v (rneg (ring K) v))) t (ring_add_left_comm (ring K) v t (rneg (ring K) v))
-      (eq_trans (rel (ring K)) (radd (ring K) t (radd (ring K) v (rneg (ring K) v))) (radd (ring K) t (rzero (ring K))) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) t hole)) (radd (ring K) v (rneg (ring K) v)) (rzero (ring K)) (group_neg_right (additive (ring K)) v)) (group_zero_right (additive (ring K)) t))))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) t (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (gassoc (additive (ring K)) s (rneg (ring K) s) t))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) (rzero (ring K)) t) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole t)) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (group_neg_right (additive (ring K)) s)) (gzero_left (additive (ring K)) t)))))) (fle_add_nonneg K (radd (ring K) s v) (rsub (ring K) (rsub (ring K) t s) v) (fsub_nonneg K v (rsub (ring K) t s) l))))))))))  ;
-Schema started_velocity (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (A : (Path K E)) (s : (rel (ring K))) (t : (rel (ring K))) (C : (rel (ring K))) (h : (HasVelocity K E X A s t C)) : (HasVelocity K E (startedAt K E s X) (startedAt K E s A) (rzero (ring K)) (rsub (ring K) t s) C) :=
-  (started_times K (d. u. v. (fle K (norm E (nsub K E (nsub K E (X v) (X u)) (scaled E d (A u)))) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (rzero (ring K)))))) s t h) ;
-Schema started_first (K : OrderedField) (s : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) s (rzero (ring K))) s) := (group_zero_right (additive (ring K)) s) ;
-Schema started_last (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) s (rsub (ring K) t s)) t) := (eq_trans (rel (ring K)) (radd (ring K) s (rsub (ring K) t s)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) t (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (gassoc (additive (ring K)) s (rneg (ring K) s) t))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) (rzero (ring K)) t) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole t)) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (group_neg_right (additive (ring K)) s)) (gzero_left (additive (ring K)) t)))) ;
-Schema started_flow (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (X : (Path K E)) (s : (rel (ring K))) (t : (rel (ring K))) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (h : (HasVelocity K E X (alongPath K E F X) s t C)) (st : (StaysBetween K E S X s t)) : (IsFlow K E F S (startedAt K E s X) (rsub (ring K) t s) C (X s) (X t)) :=
-  (both (Both (Id (el (vecs E)) (X (radd (ring K) s (rzero (ring K)))) (X s)) (Id (el (vecs E)) (X (radd (ring K) s (rsub (ring K) t s))) (X t))) (Both (StaysIn K E S (startedAt K E s X) (rsub (ring K) t s)) (Both (fle K (rzero (ring K)) C) (HasVelocity K E (startedAt K E s X) (alongPath K E F (startedAt K E s X)) (rzero (ring K)) (rsub (ring K) t s) C)))
-    (both (Id (el (vecs E)) (X (radd (ring K) s (rzero (ring K)))) (X s)) (Id (el (vecs E)) (X (radd (ring K) s (rsub (ring K) t s))) (X t)) (eq_map (rel (ring K)) (el (vecs E)) (z. (X z)) (radd (ring K) s (rzero (ring K))) s (started_first K s)) (eq_map (rel (ring K)) (el (vecs E)) (z. (X z)) (radd (ring K) s (rsub (ring K) t s)) t (started_last K s t)))
-    (both (StaysIn K E S (startedAt K E s X) (rsub (ring K) t s)) (Both (fle K (rzero (ring K)) C) (HasVelocity K E (startedAt K E s X) (alongPath K E F (startedAt K E s X)) (rzero (ring K)) (rsub (ring K) t s) C))
-      (fn (u : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (j : (fle K u (rsub (ring K) t s))) => (((st (radd (ring K) s u)) (fle_eq K s s (radd (ring K) s u) (radd (ring K) s u) (refl s) (refl (radd (ring K) s u)) (fle_add_nonneg K s u i))) (fle_eq K (radd (ring K) s u) (radd (ring K) s u) (radd (ring K) (radd (ring K) s u) (rsub (ring K) (rsub (ring K) t s) u)) t (refl (radd (ring K) s u))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s u) (rsub (ring K) (rsub (ring K) t s) u)) (radd (ring K) (radd (ring K) s u) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u)))) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (radd (ring K) s u) hole)) (rsub (ring K) (rsub (ring K) t s) u) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) t s) (rneg (ring K) u)) (radd (ring K) (radd (ring K) (rneg (ring K) s) t) (rneg (ring K) u)) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) u))) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))) (gassoc (additive (ring K)) (rneg (ring K) s) t (rneg (ring K) u))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s u) (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u)))) (radd (ring K) s (radd (ring K) u (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u))))) t (gassoc (additive (ring K)) s u (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) u (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u))))) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) s hole)) (radd (ring K) u (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u)))) (radd (ring K) (rneg (ring K) s) t)
-      (eq_trans (rel (ring K)) (radd (ring K) u (radd (ring K) (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u)))) (radd (ring K) (rneg (ring K) s) (radd (ring K) u (radd (ring K) t (rneg (ring K) u)))) (radd (ring K) (rneg (ring K) s) t) (ring_add_left_comm (ring K) u (rneg (ring K) s) (radd (ring K) t (rneg (ring K) u))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) u (radd (ring K) t (rneg (ring K) u))) t
-      (eq_trans (rel (ring K)) (radd (ring K) u (radd (ring K) t (rneg (ring K) u))) (radd (ring K) t (radd (ring K) u (rneg (ring K) u))) t (ring_add_left_comm (ring K) u t (rneg (ring K) u))
-      (eq_trans (rel (ring K)) (radd (ring K) t (radd (ring K) u (rneg (ring K) u))) (radd (ring K) t (rzero (ring K))) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) t hole)) (radd (ring K) u (rneg (ring K) u)) (rzero (ring K)) (group_neg_right (additive (ring K)) u)) (group_zero_right (additive (ring K)) t))))))
-      (eq_trans (rel (ring K)) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) t (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) s (radd (ring K) (rneg (ring K) s) t)) (gassoc (additive (ring K)) s (rneg (ring K) s) t))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) s (rneg (ring K) s)) t) (radd (ring K) (rzero (ring K)) t) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole t)) (radd (ring K) s (rneg (ring K) s)) (rzero (ring K)) (group_neg_right (additive (ring K)) s)) (gzero_left (additive (ring K)) t)))))) (fle_add_nonneg K (radd (ring K) s u) (rsub (ring K) (rsub (ring K) t s) u) (fsub_nonneg K u (rsub (ring K) t s) j)))))))
-      (both (fle K (rzero (ring K)) C) (HasVelocity K E (startedAt K E s X) (alongPath K E F (startedAt K E s X)) (rzero (ring K)) (rsub (ring K) t s) C) C0 (started_velocity K E X (alongPath K E F X) s t C h)))) ;
+# The path u -> X(s + u): X, with the time s as the new time 0.
+# Example: X(t) = t^2 and s = 1: u -> (1 + u)^2.
+abbrevTerm startedAt (E : NormedSpace K) (s : Scalar) (X : Path K E) : Path K E :=
+  (fn (u : Scalar) => X (s + u)) ;
+Schema started_times (Q(d : Scalar)(s : Scalar)(t : Scalar) : prop) (s t : Scalar)
+    (k : OnTimes K (u. v. Q (v - u) u v) s t) : OnTimes K (u. v. Q (v - u) (s + u) (s + v)) 0 (t - s) :=
+  (fn (u v : Scalar) (i : 0 <= u) (j : u <= v) (l : v <= t - s) =>
+    (transport Scalar (z. Q z (s + u) (s + v)) (s + v - (s + u)) (v - u)
+      (calc s + v - (s + u)
+        = -u + v
+            by (calc s + v + (-(s + u))
+              = s + v + (-s + (-u))    by group_neg_add Group s u
+              = s + (v + (-s + (-u)))  by gassoc Group s v (-s + (-u))
+              = s + (-s + (-u + v))
+                  by (calc v + (-s + (-u))
+                    = -s + (v + (-u))  by ring_add_left_comm Ring v (-s) (-u)
+                    = -s + (-u + v)    by gcomm Group v (-u))
+              = s + (-s) + (-u + v)    by sym gassoc Group s (-s) (-u + v)
+              = 0 + (-u + v)
+                  by eq_map Scalar Scalar (hole. hole + (-u + v)) (s + (-s)) 0 (group_neg_right Group s) at s + (-s) + (-u + v)
+              = -u + v                 by gzero_left Group (-u + v))
+        = v - u   by sym gcomm Group v (-u))
+      (((((k (s + u)) (s + v))
+          (fle_eq K s s (s + u) (s + u) (refl s) (refl (s + u)) (fle_add_nonneg K s u i)))
+         (fle_eq K (s + u) (s + u) (s + u + (v - u)) (s + v) (refl (s + u))
+           (calc s + u + (v - u)
+             = s + u + (-u + v)
+                 by eq_map Scalar Scalar (hole. s + u + hole) (v - u) (-u + v) (gcomm Group v (-u)) at s + u + (v - u)
+             = s + (u + (-u + v))  by gassoc Group s u (-u + v)
+             = s + v
+                 by (calc u + (-u + v)
+                   = u + (-u) + v  by sym gassoc Group u (-u) v
+                   = 0 + v         by group_neg_right Group u
+                   = v             by gzero_left Group v))
+           (fle_add_nonneg K (s + u) (v - u) (fsub_nonneg K u v j))))
+        (fle_eq K (s + v) (s + v) (s + v + (t - s - v)) t (refl (s + v))
+          (calc s + v + (t - s - v)
+            = s + v + (-s + (t + (-v)))
+                by (calc t - s + (-v)
+                  = -s + t + (-v)    by gcomm Group t (-s)
+                  = -s + (t + (-v))  by gassoc Group (-s) t (-v))
+            = s + (v + (-s + (t + (-v))))  by gassoc Group s v (-s + (t + (-v)))
+            = s + (-s + t)
+                by (calc v + (-s + (t + (-v)))
+                  = -s + (v + (t + (-v)))  by ring_add_left_comm Ring v (-s) (t + (-v))
+                  = -s + t
+                      by (calc v + (t + (-v))
+                        = t + (v + (-v))  by ring_add_left_comm Ring v t (-v)
+                        = t + 0           by group_neg_right Group v
+                        = t               by group_zero_right Group t))
+            = s + (-s) + t                 by sym gassoc Group s (-s) t
+            = 0 + t                        by group_neg_right Group s
+            = t                            by gzero_left Group t)
+          (fle_add_nonneg K (s + v) (t - s - v) (fsub_nonneg K v (t - s) l)))))) ;
+Schema started_velocity (E : NormedSpace K) (X A : Path K E) (s t C : Scalar) (h : HasVelocity K E X A s t C)
+    : HasVelocity K E (startedAt K E s X) (startedAt K E s A) 0 (t - s) C :=
+  started_times K (d. u. v. |X v -_E X u -_E d \Scaling_E A u|_E <= d * (C * d + 0)) s t h ;
+Schema started_first (s : Scalar) : s + 0 = s := group_zero_right Group s ;
+Schema started_last (s t : Scalar) : s + (t - s) = t :=
+  calc s + (t - s)
+    = s + (-s + t)  by gcomm Group t (-s)
+    = s + (-s) + t  by sym gassoc Group s (-s) t
+    = 0 + t         by group_neg_right Group s
+    = t             by gzero_left Group t ;
+Schema started_flow (E : NormedSpace K) (F : Fun K E E) (S : Sets (Vec E)) (X : Path K E) (s t C : Scalar)
+    (C0 : 0 <= C) (h : HasVelocity K E X (alongPath K E F X) s t C) (st : StaysBetween K E S X s t)
+    : IsFlow K E F S (startedAt K E s X) (t - s) C (X s) (X t) :=
+  (both
+    (Both (X (s + 0) =_E X s) (X (s + (t - s)) =_E X t))
+    (Both
+      (StaysIn K E S (startedAt K E s X) (t - s))
+      (Both (0 <= C)
+        (HasVelocity K E (startedAt K E s X) (alongPath K E F (startedAt K E s X)) 0 (t - s) C)))
+    (both (X (s + 0) =_E X s) (X (s + (t - s)) =_E X t)
+      (eq_map Scalar (Vec E) (z. X z) (s + 0) s (started_first K s))
+      (eq_map Scalar (Vec E) (z. X z) (s + (t - s)) t (started_last K s t)))
+    (both
+      (StaysIn K E S (startedAt K E s X) (t - s))
+      (Both (0 <= C)
+        (HasVelocity K E (startedAt K E s X) (alongPath K E F (startedAt K E s X)) 0 (t - s) C))
+      (fn (u : Scalar) (i : 0 <= u) (j : u <= t - s) =>
+        (((st (s + u)) (fle_eq K s s (s + u) (s + u) (refl s) (refl (s + u)) (fle_add_nonneg K s u i)))
+          (fle_eq K (s + u) (s + u) (s + u + (t - s - u)) t (refl (s + u))
+            (calc s + u + (t - s - u)
+              = s + u + (-s + (t + (-u)))
+                  by (eq_map Scalar Scalar (hole. s + u + hole) (t - s - u) (-s + (t + (-u)))
+                    (calc t - s + (-u)
+                      = -s + t + (-u)
+                          by eq_map Scalar Scalar (hole. hole + (-u)) (t - s) (-s + t) (gcomm Group t (-s)) at t - s + (-u)
+                      = -s + (t + (-u))  by gassoc Group (-s) t (-u))) at s + u + (t - s - u)
+              = s + (u + (-s + (t + (-u))))  by gassoc Group s u (-s + (t + (-u)))
+              = s + (-s + t)
+                  by (calc u + (-s + (t + (-u)))
+                    = -s + (u + (t + (-u)))  by ring_add_left_comm Ring u (-s) (t + (-u))
+                    = -s + t
+                        by (calc u + (t + (-u))
+                          = t + (u + (-u))  by ring_add_left_comm Ring u t (-u)
+                          = t + 0           by group_neg_right Group u
+                          = t               by group_zero_right Group t))
+              = s + (-s) + t                 by sym gassoc Group s (-s) t
+              = 0 + t                        by group_neg_right Group s
+              = t                            by gzero_left Group t)
+            (fle_add_nonneg K (s + u) (t - s - u) (fsub_nonneg K u (t - s) j)))))
+      (both (0 <= C)
+        (HasVelocity K E (startedAt K E s X) (alongPath K E F (startedAt K E s X)) 0 (t - s) C)
+        C0
+        (started_velocity K E X (alongPath K E F X) s t C h)))) ;
+
+# The number 2 L (2 M + 1) + 1. It is the constant C with which an integral curve in a tame ball has its velocity (velocity_from_slope,
+# path_derivative.obt).
+# Example: M = 1 and L = 1: 7.
+abbrevTerm slopeRate (M L : Scalar) : Scalar := aboveTwice K (L * aboveTwice K M) ;
+Schema tame_product_nonneg (M : Scalar) (M0 : 0 <= M) (L : Scalar) (L0 : 0 <= L) : 0 <= L * aboveTwice K M :=
+  fmul_nonneg K L (aboveTwice K M) L0 (fst (above_twice_pos K M M0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
 # a curve in a tame ball is a flow, C as in velocity_from_slope
-abbrevTerm slopeRate (K : OrderedField) (M : (rel (ring K))) (L : (rel (ring K))) : (rel (ring K)) := (aboveTwice K (rmul (ring K) L (aboveTwice K M))) ;
-Schema tame_product_nonneg (K : OrderedField) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) : (fle K (rzero (ring K)) (rmul (ring K) L (aboveTwice K M))) := (fmul_nonneg K L (aboveTwice K M) L0 (fst (above_twice_pos K M M0))) ;
-Schema slope_flow (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (tm : (TameOn K E F S M L)) (X : (Path K E)) (s : (rel (ring K))) (t : (rel (ring K))) (st : (StaysBetween K E S X s t)) (h : (HasSlope K E X (alongPath K E F X) s t)) : (IsFlow K E F S (startedAt K E s X) (rsub (ring K) t s) (slopeRate K M L) (X s) (X t)) :=
-  (started_flow K E F S X s t (slopeRate K M L) (fst (above_twice_pos K (rmul (ring K) L (aboveTwice K M)) (tame_product_nonneg K M M0 L L0)))
-    (velocity_from_slope em K E complete X (alongPath K E F X) s t h (rmul (ring K) L (aboveTwice K M)) (tame_product_nonneg K M M0 L L0)
-      (speed_of_field K E F S L L0 (snd tm) X s t st (aboveTwice K M) (speed_from_slope em K E complete X (alongPath K E F X) s t h M M0 (fn (u : (rel (ring K))) => (fn (i : (fle K s u)) => (fn (j : (fle K u t)) => (((fst tm) (X u)) (((st u) i) j)))))))) st) ;
-Schema agree_in_ball (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (tm : (TameOn K E F S M L)) (s : (rel (ring K))) (t : (rel (ring K))) (j : (fle K s t)) (l : (fle K (rmul (ring K) L (rsub (ring K) t s)) (fhalf K)))
-    (X : (Path K E)) (st : (StaysBetween K E S X s t)) (h : (HasSlope K E X (alongPath K E F X) s t)) (Y : (Path K E)) (st' : (StaysBetween K E S Y s t)) (h' : (HasSlope K E Y (alongPath K E F Y) s t)) (e : (Id (el (vecs E)) (X s) (Y s))) : (Id (el (vecs E)) (X t) (Y t)) :=
-  (flow_unique em K E complete F S L L0 (rsub (ring K) t s) (fsub_nonneg K s t j) l (snd tm) (startedAt K E s X) (slopeRate K M L) (X s) (X t) (slope_flow em K E complete F S M M0 L L0 tm X s t st h) (startedAt K E s Y) (slopeRate K M L) (Y t)
-    (transport (el (vecs E)) (z. (IsFlow K E F S (startedAt K E s Y) (rsub (ring K) t s) (slopeRate K M L) z (Y t))) (Y s) (X s) (eq_sym (el (vecs E)) (X s) (Y s) e) (slope_flow em K E complete F S M M0 L L0 tm Y s t st' h'))) ;
+Schema slope_flow (E : NormedSpace K) (complete : SupremumLaw K) (F : Fun K E E) (S : Sets (Vec E)) (M : Scalar)
+    (M0 : 0 <= M) (L : Scalar) (L0 : 0 <= L) (tm : TameOn K E F S M L) (X : Path K E) (s t : Scalar)
+    (st : StaysBetween K E S X s t) (h : HasSlope K E X (alongPath K E F X) s t)
+    : IsFlow K E F S (startedAt K E s X) (t - s) (slopeRate K M L) (X s) (X t) :=
+  (started_flow K E F S X s t (slopeRate K M L)
+    (fst (above_twice_pos K (L * aboveTwice K M) (tame_product_nonneg K M M0 L L0)))
+    (velocity_from_slope em K E complete X (alongPath K E F X) s t h (L * aboveTwice K M)
+      (tame_product_nonneg K M M0 L L0)
+      (speed_of_field K E F S L L0 (snd tm) X s t st (aboveTwice K M)
+        (speed_from_slope em K E complete X (alongPath K E F X) s t h M M0
+          (fn (u : Scalar) (i : s <= u) (j : u <= t) => ((fst tm) (X u)) (((st u) i) j)))))
+    st) ;
+Schema agree_in_ball (E : NormedSpace K) (complete : SupremumLaw K) (F : Fun K E E) (S : Sets (Vec E)) (M : Scalar)
+    (M0 : 0 <= M) (L : Scalar) (L0 : 0 <= L) (tm : TameOn K E F S M L) (s t : Scalar) (j : s <= t)
+    (l : L * (t - s) <= half) (X : Path K E) (st : StaysBetween K E S X s t)
+    (h : HasSlope K E X (alongPath K E F X) s t) (Y : Path K E) (st' : StaysBetween K E S Y s t)
+    (h' : HasSlope K E Y (alongPath K E F Y) s t) (e : X s =_E Y s) : X t =_E Y t :=
+  (flow_unique em K E complete F S L L0 (t - s) (fsub_nonneg K s t j) l (snd tm) (startedAt K E s X)
+    (slopeRate K M L)
+    (X s)
+    (X t)
+    (slope_flow em K E complete F S M M0 L L0 tm X s t st h)
+    (startedAt K E s Y)
+    (slopeRate K M L)
+    (Y t)
+    (transport (Vec E)
+      (z. IsFlow K E F S (startedAt K E s Y) (t - s) (slopeRate K M L) z (Y t))
+      (Y s)
+      (X s)
+      (eq_sym (Vec E) (X s) (Y s) e)
+      (slope_flow em K E complete F S M M0 L L0 tm Y s t st' h'))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- uniqueness on an interval ----
 
-abbrevFm StepAgrees (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) := (Both (fle K s t) (Forall (i : (flt K a s)) -> (Forall (j : (flt K t b)) -> (Forall (e : (Id (el (vecs E)) (X s) (Y s))) -> (Id (el (vecs E)) (X t) (Y t)))))) ;
-Schema step_agrees (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (l : (fle K s t)) (h : (Forall (i : (flt K a s)) -> (Forall (j : (flt K t b)) -> (Forall (e : (Id (el (vecs E)) (X s) (Y s))) -> (Id (el (vecs E)) (X t) (Y t)))))) : (StepAgrees K E X Y a b s t) := (both (fle K s t) (Forall (i : (flt K a s)) -> (Forall (j : (flt K t b)) -> (Forall (e : (Id (el (vecs E)) (X s) (Y s))) -> (Id (el (vecs E)) (X t) (Y t))))) l h) ;
-Schema steps_agree_transitive (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) : (TransitiveRelation K (s. t. (StepAgrees K E X Y a b s t))) :=
-  (fn (r : (rel (ring K))) => (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (h : (StepAgrees K E X Y a b r s)) => (fn (k : (StepAgrees K E X Y a b s t)) => (step_agrees K E X Y a b r t (fle_trans K r s t (fst h) (fst k))
-    (fn (i : (flt K a r)) => (fn (j : (flt K t b)) => (fn (e : (Id (el (vecs E)) (X r) (Y r))) => ((((snd k) (flt_le_trans K a r s i (fst h))) j) ((((snd h) i) (fle_lt_trans K s t b (fst k) j)) e)))))))))))  ;
-abbrevFm NearBoth (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) (s : (rel (ring K))) (e : (rel (ring K))) (d : (rel (ring K))) := (Both (flt K (rzero (ring K)) d) (Forall (t : (rel (ring K))) -> (Forall (h : (flt K (fabs K (rsub (ring K) t s)) d)) -> (Both (flt K (norm E (nsub K E (X t) (X s))) e) (flt K (norm E (nsub K E (Y t) (Y s))) e))))) ;
-Schema curve_continuous (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K E W F X a b)) (s : (rel (ring K))) (i : (flt K a s)) (j : (flt K s b)) : (NormContinuousAt K (fieldNormed K) E X s) :=
-  (map_derivative_continuous K (fieldNormed K) E X s (multiples K E (F (X s))) (snd (((h s) i) j)) (bounded_on_field K E (multiples K E (F (X s))) (multiples_linear K E (F (X s))))) ;
-Schema near_both (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (hX : (IsIntegralCurve K E W F X a b)) (hY : (IsIntegralCurve K E W F Y a b)) (s : (rel (ring K))) (i : (flt K a s)) (j : (flt K s b)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : (Exists (d : (rel (ring K))) * (NearBoth K E X Y s e d)) :=
-  (exists_elim (d. k. (exists_elim (d'. k'. (exists_elim (m. n. (exists_intro (d. (NearBoth K E X Y s e d)) m (both (flt K (rzero (ring K)) m) (Forall (t : (rel (ring K))) -> (Forall (h : (flt K (fabs K (rsub (ring K) t s)) m)) -> (Both (flt K (norm E (nsub K E (X t) (X s))) e) (flt K (norm E (nsub K E (Y t) (Y s))) e)))) (fst n)
-      (fn (t : (rel (ring K))) => (fn (h : (flt K (fabs K (rsub (ring K) t s)) m)) => (both (flt K (norm E (nsub K E (X t) (X s))) e) (flt K (norm E (nsub K E (Y t) (Y s))) e) (((snd k) t) (flt_le_trans K (fabs K (rsub (ring K) t s)) m d h (fst (snd n)))) (((snd k') t) (flt_le_trans K (fabs K (rsub (ring K) t s)) m d' h (snd (snd n))))))))))
-    (smaller_above K d d' (rzero (ring K)) (fst k) (fst k')))) (((curve_continuous K E W F Y a b hY s i j) e) p))) (((curve_continuous K E W F X a b hX s i j) e) p)) ;
-Schema curve_slope (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K E W F X a b)) (s : (rel (ring K))) (t : (rel (ring K))) (i : (flt K a s)) (j : (flt K t b)) : (HasSlope K E X (alongPath K E F X) s t) :=
-  (fn (u : (rel (ring K))) => (fn (i' : (fle K s u)) => (fn (j' : (fle K u t)) => (snd (((h u) (flt_le_trans K a s u i i')) (fle_lt_trans K u t b j' j)))))) ;
-Schema between_near (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) (d : (rel (ring K))) (h : (flt K (fabs K (rsub (ring K) t s)) d)) (u : (rel (ring K))) (i : (fle K s u)) (j : (fle K u t)) : (flt K (fabs K (rsub (ring K) u s)) d) :=
-  (fle_lt_trans K (fabs K (rsub (ring K) u s)) (fabs K (rsub (ring K) t s)) d (fle_eq K (rsub (ring K) u s) (fabs K (rsub (ring K) u s)) (rsub (ring K) t s) (fabs K (rsub (ring K) t s)) (eq_sym (rel (ring K)) (fabs K (rsub (ring K) u s)) (rsub (ring K) u s) (fabs_of_nonneg K (rsub (ring K) u s) (fsub_nonneg K s u i))) (eq_sym (rel (ring K)) (fabs K (rsub (ring K) t s)) (rsub (ring K) t s) (fabs_of_nonneg K (rsub (ring K) t s) (fsub_nonneg K s t (fle_trans K s u t i j)))) (fle_eq K (rsub (ring K) u s) (rsub (ring K) u s) (radd (ring K) (rsub (ring K) u s) (rsub (ring K) t u)) (rsub (ring K) t s) (refl (rsub (ring K) u s))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) u s) (rsub (ring K) t u)) (radd (ring K) (rneg (ring K) s) t) (rsub (ring K) t s)
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) u s) (rsub (ring K) t u)) (radd (ring K) (radd (ring K) (rneg (ring K) s) u) (rsub (ring K) t u)) (radd (ring K) (rneg (ring K) s) t) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rsub (ring K) t u))) (rsub (ring K) u s) (radd (ring K) (rneg (ring K) s) u) (gcomm (additive (ring K)) u (rneg (ring K) s)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) s) u) (radd (ring K) t (rneg (ring K) u))) (radd (ring K) (rneg (ring K) s) (radd (ring K) u (radd (ring K) t (rneg (ring K) u)))) (radd (ring K) (rneg (ring K) s) t) (gassoc (additive (ring K)) (rneg (ring K) s) u (radd (ring K) t (rneg (ring K) u))) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) s) hole)) (radd (ring K) u (radd (ring K) t (rneg (ring K) u))) t
-      (eq_trans (rel (ring K)) (radd (ring K) u (radd (ring K) t (rneg (ring K) u))) (radd (ring K) t (radd (ring K) u (rneg (ring K) u))) t (ring_add_left_comm (ring K) u t (rneg (ring K) u))
-      (eq_trans (rel (ring K)) (radd (ring K) t (radd (ring K) u (rneg (ring K) u))) (radd (ring K) t (rzero (ring K))) t (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) t hole)) (radd (ring K) u (rneg (ring K) u)) (rzero (ring K)) (group_neg_right (additive (ring K)) u)) (group_zero_right (additive (ring K)) t)))))) (eq_sym (rel (ring K)) (rsub (ring K) t s) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s)))) (fle_add_nonneg K (rsub (ring K) u s) (rsub (ring K) t u) (fsub_nonneg K u t j)))) h) ;
-Schema equal_step (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (hX : (IsIntegralCurve K E W F X a b)) (hY : (IsIntegralCurve K E W F Y a b)) (s : (rel (ring K))) (t : (rel (ring K))) (i : (flt K a s)) (j : (flt K t b)) (l : (fle K s t)) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F (X s) r M L)) (d : (rel (ring K))) (n : (NearBoth K E X Y s r d)) (k : (flt K (fabs K (rsub (ring K) t s)) d)) (q : (fle K (rmul (ring K) L (rsub (ring K) t s)) (fhalf K))) (e : (Id (el (vecs E)) (X s) (Y s))) : (Id (el (vecs E)) (X t) (Y t)) :=
-  (agree_in_ball em K E complete F (closedBall K E (X s) r) M (fst (fst (snd h))) L (snd (fst (snd h))) (snd (snd h)) s t l q
-    X (fn (u : (rel (ring K))) => (fn (i' : (fle K s u)) => (fn (j' : (fle K u t)) => (fst (fst (((snd n) u) (between_near K s t d k u i' j'))))))) (curve_slope K E W F X a b hX s t i j)
-    Y (fn (u : (rel (ring K))) => (fn (i' : (fle K s u)) => (fn (j' : (fle K u t)) => (transport (el (vecs E)) (z. (fle K (norm E (nsub K E (Y u) z)) r)) (Y s) (X s) (eq_sym (el (vecs E)) (X s) (Y s) e) (fst (snd (((snd n) u) (between_near K s t d k u i' j')))))))) (curve_slope K E W F Y a b hY s t i j) e) ;
-Schema apart_pos (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (n : (Not (Id (el (vecs E)) x y))) : (flt K (rzero (ring K)) (norm E (nsub K E x y))) :=
-  (or_elim (Id (rel (ring K)) (norm E (nsub K E x y)) (rzero (ring K))) (flt K (rzero (ring K)) (norm E (nsub K E x y))) (flt K (rzero (ring K)) (norm E (nsub K E x y))) (e. (false_elim (flt K (rzero (ring K)) (norm E (nsub K E x y))) (n (group_sub_zero (vecs E) x y (norm_definite K E (nsub K E x y) e))))) (h. h) (fzero_or_pos K (norm E (nsub K E x y)) (norm_nonneg K E (nsub K E x y)))) ;
-abbrevTerm quarter (K : OrderedField) (c : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) c)) ;
-Schema quarters_below (K : OrderedField) (c : (rel (ring K))) (p : (flt K (rzero (ring K)) c)) : (flt K (radd (ring K) (quarter K c) (quarter K c)) c) :=
-  (below_with_more K (radd (ring K) (quarter K c) (quarter K c)) (radd (ring K) (quarter K c) (quarter K c)) (rmul (ring K) (fhalf K) c) (fle_refl K (radd (ring K) (quarter K c) (quarter K c))) (fhalf_of_pos K c p) c (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) c)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) c))) (rmul (ring K) (fhalf K) c)) (radd (ring K) (rmul (ring K) (fhalf K) c) (rmul (ring K) (fhalf K) c)) c (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rmul (ring K) (fhalf K) c))) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) c)) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) c))) (rmul (ring K) (fhalf K) c) (fhalf_sum K (rmul (ring K) (fhalf K) c))) (fhalf_sum K c))) ;
-Schema no_common_point (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (z : (el (vecs E))) (p : (flt K (rzero (ring K)) (norm E (nsub K E x y)))) (h : (fle K (norm E (nsub K E z x)) (quarter K (norm E (nsub K E x y))))) (k : (fle K (norm E (nsub K E z y)) (quarter K (norm E (nsub K E x y))))) : False :=
-  (flt_not_le K (radd (ring K) (quarter K (norm E (nsub K E x y))) (quarter K (norm E (nsub K E x y)))) (norm E (nsub K E x y)) (quarters_below K (norm E (nsub K E x y)) p)
-    (norm_through K E x z y (quarter K (norm E (nsub K E x y))) (quarter K (norm E (nsub K E x y))) (radd (ring K) (quarter K (norm E (nsub K E x y))) (quarter K (norm E (nsub K E x y)))) (near_flip K E (quarter K (norm E (nsub K E x y))) z x h) k (fle_refl K (radd (ring K) (quarter K (norm E (nsub K E x y))) (quarter K (norm E (nsub K E x y))))))) ;
-Schema related_near (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (s : (rel (ring K))) (d : (rel (ring K))) (p : (flt K (rzero (ring K)) d)) (h : (Forall (t : (rel (ring K))) -> (Forall (k : (flt K (fabs K (rsub (ring K) t s)) d)) -> (NearRelated K (s. t. (StepAgrees K E X Y a b s t)) s t)))) : (LocallyRelated K (s. t. (StepAgrees K E X Y a b s t)) s) :=
-  (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RelatedWithin K (s. t. (StepAgrees K E X Y a b s t)) s d))) d (both (flt K (rzero (ring K)) d) (RelatedWithin K (s. t. (StepAgrees K E X Y a b s t)) s d) p h)) ;
-Schema both_steps (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (h : (Forall (l : (fle K s t)) -> (StepAgrees K E X Y a b s t))) (k : (Forall (l : (fle K t s)) -> (StepAgrees K E X Y a b t s))) : (NearRelated K (s. t. (StepAgrees K E X Y a b s t)) s t) :=
-  (both (Forall (l : (fle K s t)) -> (StepAgrees K E X Y a b s t)) (Forall (l : (fle K t s)) -> (StepAgrees K E X Y a b t s)) h k) ;
-Schema meets_near (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (hX : (IsIntegralCurve K E W F X a b)) (hY : (IsIntegralCurve K E W F Y a b)) (s : (rel (ring K))) (i : (flt K a s)) (j : (flt K s b)) (e : (Id (el (vecs E)) (X s) (Y s))) : (LocallyRelated K (s. t. (StepAgrees K E X Y a b s t)) s) :=
-  (exists_elim (r. i1. (exists_elim (M. i2. (exists_elim (L. h. (exists_elim (d. n. (exists_elim (q. st. (exists_elim (m. l. (related_near K E X Y a b s m (fst l)
-    (fn (t : (rel (ring K))) => (fn (k : (flt K (fabs K (rsub (ring K) t s)) m)) => (both_steps K E X Y a b s t
-      (fn (o : (fle K s t)) => (step_agrees K E X Y a b s t o (fn (i' : (flt K a s)) => (fn (j' : (flt K t b)) => (fn (e' : (Id (el (vecs E)) (X s) (Y s))) => (equal_step em K E complete W F X Y a b hX hY s t i j' o r M L h d n (flt_le_trans K (fabs K (rsub (ring K) t s)) m d k (fst (snd l)))
-        (fst (snd ((((snd st) (rsub (ring K) t s)) (fsub_nonneg K s t o)) (fle_trans K (rsub (ring K) t s) m q (fst (fle_lt_trans K (rsub (ring K) t s) (fabs K (rsub (ring K) t s)) m (fle_abs K (rsub (ring K) t s)) k)) (snd (snd l)))))) e'))))))
-      (fn (o : (fle K t s)) => (step_agrees K E X Y a b t s o (fn (i' : (flt K a t)) => (fn (j' : (flt K s b)) => (fn (e' : (Id (el (vecs E)) (X t) (Y t))) => e)))))))))) (smaller_above K d q (rzero (ring K)) (fst n) (fst st))))
-    (short_times K r (fst (fst h)) M (fst (fst (snd h))) L (snd (fst (snd h))))))
-    (near_both K E W F X Y a b hX hY s i j r (fst (fst h))))) i2)) i1)) ((tame (X s)) (fst (((hX s) i) j)))) ;
-Schema apart_near (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (hX : (IsIntegralCurve K E W F X a b)) (hY : (IsIntegralCurve K E W F Y a b)) (s : (rel (ring K))) (i : (flt K a s)) (j : (flt K s b)) (n : (Not (Id (el (vecs E)) (X s) (Y s)))) : (LocallyRelated K (s. t. (StepAgrees K E X Y a b s t)) s) :=
-  (exists_elim (d. k. (related_near K E X Y a b s d (fst k) (fn (t : (rel (ring K))) => (fn (l : (flt K (fabs K (rsub (ring K) t s)) d)) => (both_steps K E X Y a b s t
-      (fn (o : (fle K s t)) => (step_agrees K E X Y a b s t o (fn (i' : (flt K a s)) => (fn (j' : (flt K t b)) => (fn (e' : (Id (el (vecs E)) (X s) (Y s))) => (false_elim (Id (el (vecs E)) (X t) (Y t)) (n e')))))))
-      (fn (o : (fle K t s)) => (step_agrees K E X Y a b t s o (fn (i' : (flt K a t)) => (fn (j' : (flt K s b)) => (fn (e' : (Id (el (vecs E)) (X t) (Y t))) => (false_elim (Id (el (vecs E)) (X s) (Y s))
-        (no_common_point K E (X s) (Y s) (X t) (apart_pos K E (X s) (Y s) n) (fst (fst (((snd k) t) l))) (transport (el (vecs E)) (z. (fle K (norm E (nsub K E z (Y s))) (quarter K (norm E (nsub K E (X s) (Y s)))))) (Y t) (X t) (eq_sym (el (vecs E)) (X t) (Y t) e') (fst (snd (((snd k) t) l))))))))))))))))
-    (near_both K E W F X Y a b hX hY s i j (quarter K (norm E (nsub K E (X s) (Y s)))) (fhalf_of_pos K (rmul (ring K) (fhalf K) (norm E (nsub K E (X s) (Y s)))) (fhalf_of_pos K (norm E (nsub K E (X s) (Y s))) (apart_pos K E (X s) (Y s) n))))) ;
-Schema agree_after (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (hX : (IsIntegralCurve K E W F X a b)) (hY : (IsIntegralCurve K E W F Y a b)) (c : (rel (ring K))) (i : (flt K a c)) (e : (Id (el (vecs E)) (X c) (Y c))) (t : (rel (ring K))) (l : (fle K c t)) (j : (flt K t b)) : (Id (el (vecs E)) (X t) (Y t)) :=
-  ((((snd (interval_chain em K complete (s. t. (StepAgrees K E X Y a b s t)) c t l (steps_agree_transitive K E X Y a b)
-    (fn (s : (rel (ring K))) => (fn (h : (fle K c s)) => (fn (k : (fle K s t)) => (or_elim (Id (el (vecs E)) (X s) (Y s)) (Not (Id (el (vecs E)) (X s) (Y s))) (LocallyRelated K (s. t. (StepAgrees K E X Y a b s t)) s)
-      (n. (meets_near em K E complete W F tame X Y a b hX hY s (flt_le_trans K a c s i h) (fle_lt_trans K s t b k j) n))
-      (n. (apart_near K E W F X Y a b hX hY s (flt_le_trans K a c s i h) (fle_lt_trans K s t b k j) n)) (em (Id (el (vecs E)) (X s) (Y s))))))))) i) j) e) ;
+# s <= t, and if a < s, t < b and X(s) = Y(s), then X(t) = Y(t).
+# Example: X(u) = u and Y(u) = |u| with a = -1, b = 1, s = 0 and t = 0.5.
+# Counterexample: X(u) = u and Y(u) = u^2 with a = -1, b = 1, s = 0 and t = 0.5.
+abbrevFm StepAgrees (E : NormedSpace K) (X Y : Path K E) (a b s t : Scalar) :=
+  Both (s <= t) (Forall (i : a < s) (j : t < b) (e : X s =_E Y s) -> X t =_E Y t) ;
+Schema step_agrees (E : NormedSpace K) (X Y : Path K E) (a b s t : Scalar) (l : s <= t)
+    (h : (Forall (i : a < s) (j : t < b) (e : X s =_E Y s) -> X t =_E Y t)) : StepAgrees K E X Y a b s t :=
+  both (s <= t) (Forall (i : a < s) (j : t < b) (e : X s =_E Y s) -> X t =_E Y t) l h ;
+Schema steps_agree_transitive (E : NormedSpace K) (X Y : Path K E) (a b : Scalar)
+    : TransitiveRelation K (s. t. StepAgrees K E X Y a b s t) :=
+  (fn (r s t : Scalar) (h : StepAgrees K E X Y a b r s) (k : StepAgrees K E X Y a b s t) =>
+    (step_agrees K E X Y a b r t (fle_trans K r s t (fst h) (fst k))
+      (fn (i : a < r) (j : t < b) (e : X r =_E Y r) =>
+        (((snd k) (flt_le_trans K a r s i (fst h))) j) ((((snd h) i) (fle_lt_trans K s t b (fst k) j)) e)))) ;
+
+# d > 0, and for all times t with |t - s| < d, X(t) is nearer than e to X(s), and Y(t) nearer than e to Y(s).
+# Example: X(t) = t, Y(t) = 2 t, s = 0, e = 1 and d = 1/2.
+# Counterexample: the same with d = 1, as Y(0.9) = 1.8.
+abbrevFm NearBoth (E : NormedSpace K) (X Y : Path K E) (s e d : Scalar) :=
+  Both (0 < d) (Forall (t : Scalar) (h : |t - s| < d) -> Both (|X t -_E X s|_E < e) (|Y t -_E Y s|_E < e)) ;
+Schema curve_continuous (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (X : Path K E) (a b : Scalar)
+    (h : IsIntegralCurve K E W F X a b) (s : Scalar) (i : a < s) (j : s < b)
+    : NormContinuousAt K (fieldNormed K) E X s :=
+  (map_derivative_continuous K (fieldNormed K) E X s (multiples K E (F (X s))) (snd (((h s) i) j))
+    (bounded_on_field K E (multiples K E (F (X s))) (multiples_linear K E (F (X s))))) ;
+Schema near_both (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (X Y : Path K E) (a b : Scalar)
+    (hX : IsIntegralCurve K E W F X a b) (hY : IsIntegralCurve K E W F Y a b) (s : Scalar) (i : a < s) (j : s < b)
+    (e : Scalar) (p : 0 < e) : (Exists (d : Scalar) * NearBoth K E X Y s e d) :=
+  (exists_elim
+    (d. k. (exists_elim
+        (d'. k'. (exists_elim
+            (m. n. (exists_intro (d. NearBoth K E X Y s e d) m
+                (both (0 < m)
+                  (Forall (t : Scalar) (h : |t - s| < m) ->
+                    Both (|X t -_E X s|_E < e) (|Y t -_E Y s|_E < e))
+                  (fst n)
+                  (fn (t : Scalar) (h : |t - s| < m) =>
+                    (both (|X t -_E X s|_E < e) (|Y t -_E Y s|_E < e)
+                      (((snd k) t) (flt_le_trans K (|t - s|) m d h (fst (snd n))))
+                      (((snd k') t) (flt_le_trans K (|t - s|) m d' h (snd (snd n)))))))))
+            (smaller_above K d d' 0 (fst k) (fst k'))))
+        (((curve_continuous K E W F Y a b hY s i j) e) p)))
+    (((curve_continuous K E W F X a b hX s i j) e) p)) ;
+Schema curve_slope (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (X : Path K E) (a b : Scalar)
+    (h : IsIntegralCurve K E W F X a b) (s t : Scalar) (i : a < s) (j : t < b)
+    : HasSlope K E X (alongPath K E F X) s t :=
+  (fn (u : Scalar) (i' : s <= u) (j' : u <= t) =>
+    snd (((h u) (flt_le_trans K a s u i i')) (fle_lt_trans K u t b j' j))) ;
+Schema between_near (s t d : Scalar) (h : |t - s| < d) (u : Scalar) (i : s <= u) (j : u <= t) : |u - s| < d :=
+  (fle_lt_trans K (|u - s|) (|t - s|) d
+    (fle_eq K (u - s) (|u - s|) (t - s) (|t - s|)
+      (eq_sym Scalar (|u - s|) (u - s) (fabs_of_nonneg K (u - s) (fsub_nonneg K s u i)))
+      (eq_sym Scalar (|t - s|) (t - s)
+        (fabs_of_nonneg K (t - s) (fsub_nonneg K s t (fle_trans K s u t i j))))
+      (fle_eq K (u - s) (u - s) (u - s + (t - u)) (t - s) (refl (u - s))
+        (calc u - s + (t - u)
+          = -s + t
+              by (calc u - s + (t - u)
+                = -s + u + (t - u)
+                    by eq_map Scalar Scalar (hole. hole + (t - u)) (u - s) (-s + u) (gcomm Group u (-s)) at u - s + (t - u)
+                = -s + t
+                    by (calc -s + u + (t + (-u))
+                      = -s + (u + (t + (-u)))  by gassoc Group (-s) u (t + (-u))
+                      = -s + t
+                          by (calc u + (t + (-u))
+                            = t + (u + (-u))  by ring_add_left_comm Ring u t (-u)
+                            = t + 0           by group_neg_right Group u
+                            = t               by group_zero_right Group t)))
+          = t - s   by sym gcomm Group t (-s))
+        (fle_add_nonneg K (u - s) (t - u) (fsub_nonneg K u t j))))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema equal_step (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E) (X Y : Path K E)
+    (a b : Scalar) (hX : IsIntegralCurve K E W F X a b) (hY : IsIntegralCurve K E W F Y a b) (s t : Scalar)
+    (i : a < s) (j : t < b) (l : s <= t) (r M L : Scalar) (h : TameBall K E W F (X s) r M L) (d : Scalar)
+    (n : NearBoth K E X Y s r d) (k : |t - s| < d) (q : L * (t - s) <= half) (e : X s =_E Y s) : X t =_E Y t :=
+  (agree_in_ball em K E complete F (closedBall K E (X s) r) M (fst (fst (snd h))) L (snd (fst (snd h)))
+    (snd (snd h))
+    s
+    t
+    l
+    q
+    X
+    (fn (u : Scalar) (i' : s <= u) (j' : u <= t) =>
+      fst (fst (((snd n) u) (between_near K s t d k u i' j'))))
+    (curve_slope K E W F X a b hX s t i j)
+    Y
+    (fn (u : Scalar) (i' : s <= u) (j' : u <= t) =>
+      (transport (Vec E) (z. |Y u -_E z|_E <= r) (Y s) (X s) (eq_sym (Vec E) (X s) (Y s) e)
+        (fst (snd (((snd n) u) (between_near K s t d k u i' j'))))))
+    (curve_slope K E W F Y a b hY s t i j)
+    e) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema apart_pos (E : NormedSpace K) (x y : Vec E) (n : x ≠_E y) : 0 < |x -_E y|_E :=
+  (or_elim (|x -_E y|_E = 0) (0 < |x -_E y|_E) (0 < |x -_E y|_E)
+    (e. false_elim (0 < |x -_E y|_E) (n (group_sub_zero (vecs E) x y (norm_definite K E (x -_E y) e))))
+    (h. h)
+    (fzero_or_pos K (|x -_E y|_E) (norm_nonneg K E (x -_E y)))) ;
+
+# The number c/4.
+# Example: c = 1: 1/4.
+abbrevTerm quarter (c : Scalar) : Scalar := half * (half * c) ;
+Schema quarters_below (c : Scalar) (p : 0 < c) : quarter K c + quarter K c < c :=
+  (below_with_more K (quarter K c + quarter K c) (quarter K c + quarter K c) (half * c)
+    (fle_refl K (quarter K c + quarter K c))
+    (fhalf_of_pos K c p)
+    c
+    (calc half * (half * c) + half * (half * c) + half * c
+      = half * c + half * c  by fhalf_sum K (half * c)
+      = c                    by fhalf_sum K c)) ;
+Schema no_common_point (E : NormedSpace K) (x y z : Vec E) (p : 0 < |x -_E y|_E)
+    (h : |z -_E x|_E <= quarter K (|x -_E y|_E)) (k : |z -_E y|_E <= quarter K (|x -_E y|_E)) : False :=
+  (flt_not_le K
+    (quarter K (|x -_E y|_E) + quarter K (|x -_E y|_E))
+    (|x -_E y|_E)
+    (quarters_below K (|x -_E y|_E) p)
+    (norm_through K E x z y (quarter K (|x -_E y|_E)) (quarter K (|x -_E y|_E))
+      (quarter K (|x -_E y|_E) + quarter K (|x -_E y|_E))
+      (near_flip K E (quarter K (|x -_E y|_E)) z x h)
+      k
+      (fle_refl K (quarter K (|x -_E y|_E) + quarter K (|x -_E y|_E))))) ;
+Schema related_near (E : NormedSpace K) (X Y : Path K E) (a b s d : Scalar) (p : 0 < d)
+    (h : (Forall (t : Scalar) (k : |t - s| < d) -> NearRelated K (s. t. StepAgrees K E X Y a b s t) s t))
+    : LocallyRelated K (s. t. StepAgrees K E X Y a b s t) s :=
+  (exists_intro
+    (d. Both (0 < d) (RelatedWithin K (s. t. StepAgrees K E X Y a b s t) s d))
+    d
+    (both (0 < d) (RelatedWithin K (s. t. StepAgrees K E X Y a b s t) s d) p h)) ;
+Schema both_steps (E : NormedSpace K) (X Y : Path K E) (a b s t : Scalar)
+    (h : (Forall (l : s <= t) -> StepAgrees K E X Y a b s t))
+    (k : (Forall (l : t <= s) -> StepAgrees K E X Y a b t s))
+    : NearRelated K (s. t. StepAgrees K E X Y a b s t) s t :=
+  (both
+    (Forall (l : s <= t) -> StepAgrees K E X Y a b s t)
+    (Forall (l : t <= s) -> StepAgrees K E X Y a b t s)
+    h
+    k) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema meets_near (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E)
+    (tame : LocallyTame K E W F) (X Y : Path K E) (a b : Scalar) (hX : IsIntegralCurve K E W F X a b)
+    (hY : IsIntegralCurve K E W F Y a b) (s : Scalar) (i : a < s) (j : s < b) (e : X s =_E Y s)
+    : LocallyRelated K (s. t. StepAgrees K E X Y a b s t) s :=
+  (exists_elim
+    (r. i1. (exists_elim
+        (M. i2. (exists_elim
+            (L. h. (exists_elim
+                (d. n. (exists_elim
+                    (q. st. (exists_elim
+                        (m. l. (related_near K E X Y a b s m (fst l)
+                            (fn (t : Scalar) (k : |t - s| < m) =>
+                              (both_steps K E X Y a b s t
+                                (fn (o : s <= t) =>
+                                  (step_agrees K E X Y a b s t o
+                                    (fn (i' : a < s) (j' : t < b) (e' : X s =_E Y s) =>
+                                      (equal_step em K E complete W F X Y a b hX hY s t i j' o r M L h d n
+                                        (flt_le_trans K (|t - s|) m d k (fst (snd l)))
+                                        (fst
+                                          (snd
+                                            ((((snd st) (t - s)) (fsub_nonneg K s t o))
+                                              (fle_trans K (t - s) m q
+                                                (fst
+                                                  (fle_lt_trans K (t - s) (|t - s|) m (fle_abs K (t - s)) k))
+                                                (snd (snd l))))))
+                                        e'))))
+                                (fn (o : t <= s) =>
+                                  (step_agrees K E X Y a b t s o
+                                    (fn (i' : a < t) (j' : s < b) (e' : X t =_E Y t) => e)))))))
+                        (smaller_above K d q 0 (fst n) (fst st))))
+                    (short_times K r (fst (fst h)) M (fst (fst (snd h))) L (snd (fst (snd h))))))
+                (near_both K E W F X Y a b hX hY s i j r (fst (fst h)))))
+            i2))
+        i1))
+    ((tame (X s)) (fst (((hX s) i) j)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema apart_near (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (X Y : Path K E) (a b : Scalar)
+    (hX : IsIntegralCurve K E W F X a b) (hY : IsIntegralCurve K E W F Y a b) (s : Scalar) (i : a < s) (j : s < b)
+    (n : X s ≠_E Y s) : LocallyRelated K (s. t. StepAgrees K E X Y a b s t) s :=
+  (exists_elim
+    (d. k. (related_near K E X Y a b s d (fst k)
+        (fn (t : Scalar) (l : |t - s| < d) =>
+          (both_steps K E X Y a b s t
+            (fn (o : s <= t) =>
+              (step_agrees K E X Y a b s t o
+                (fn (i' : a < s) (j' : t < b) (e' : X s =_E Y s) => false_elim (X t =_E Y t) (n e'))))
+            (fn (o : t <= s) =>
+              (step_agrees K E X Y a b t s o
+                (fn (i' : a < t) (j' : s < b) (e' : X t =_E Y t) =>
+                  (false_elim (X s =_E Y s)
+                    (no_common_point K E (X s) (Y s) (X t) (apart_pos K E (X s) (Y s) n)
+                      (fst (fst (((snd k) t) l)))
+                      (transport (Vec E)
+                        (z. |z -_E Y s|_E <= quarter K (|X s -_E Y s|_E))
+                        (Y t)
+                        (X t)
+                        (eq_sym (Vec E) (X t) (Y t) e')
+                        (fst (snd (((snd k) t) l)))))))))))))
+    (near_both K E W F X Y a b hX hY s i j (quarter K (|X s -_E Y s|_E))
+      (fhalf_of_pos K (half * |X s -_E Y s|_E)
+        (fhalf_of_pos K (|X s -_E Y s|_E) (apart_pos K E (X s) (Y s) n))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema agree_after (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E)
+    (tame : LocallyTame K E W F) (X Y : Path K E) (a b : Scalar) (hX : IsIntegralCurve K E W F X a b)
+    (hY : IsIntegralCurve K E W F Y a b) (c : Scalar) (i : a < c) (e : X c =_E Y c) (t : Scalar) (l : c <= t)
+    (j : t < b) : X t =_E Y t :=
+  ((((snd
+       (interval_chain em K complete (s. t. StepAgrees K E X Y a b s t) c t l
+         (steps_agree_transitive K E X Y a b)
+         (fn (s : Scalar) (h : c <= s) (k : s <= t) =>
+           (or_elim (X s =_E Y s) (X s ≠_E Y s)
+             (LocallyRelated K (s. t. StepAgrees K E X Y a b s t) s)
+             (n. (meets_near em K E complete W F tame X Y a b hX hY s (flt_le_trans K a c s i h)
+                 (fle_lt_trans K s t b k j)
+                 n))
+             (n. apart_near K E W F X Y a b hX hY s (flt_le_trans K a c s i h) (fle_lt_trans K s t b k j) n)
+             (em (X s =_E Y s))))))
+      i)
+     j)
+    e) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- curves run backwards ----
 
-abbrevTerm timeBack (K : OrderedField) : (Fun K (fieldNormed K) (fieldNormed K)) := (fn (u : (rel (ring K))) => (rneg (ring K) u)) ;
-Schema time_back_linear (K : OrderedField) : (IsLinear K (fieldNormed K) (fieldNormed K) (timeBack K)) :=
-  (both (Forall (x : (rel (ring K))) -> (Forall (y : (rel (ring K))) -> (Id (rel (ring K)) (rneg (ring K) (radd (ring K) x y)) (radd (ring K) (rneg (ring K) x) (rneg (ring K) y))))) (Forall (c : (rel (ring K))) -> (Forall (x : (rel (ring K))) -> (Id (rel (ring K)) (rneg (ring K) (rmul (ring K) c x)) (rmul (ring K) c (rneg (ring K) x)))))
-    (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (group_neg_add (additive (ring K)) x y))) (fn (c : (rel (ring K))) => (fn (x : (rel (ring K))) => (eq_sym (rel (ring K)) (rmul (ring K) c (rneg (ring K) x)) (rneg (ring K) (rmul (ring K) c x)) (ring_mul_neg (ring K) c x))))) ;
-Schema multiple_of_negative (K : OrderedField) (E : (NormedSpace K)) (v : (el (vecs E))) (w : (rel (ring K))) : (Id (el (vecs E)) (scaled E (rneg (ring K) w) v) (scaled E w (gneg (vecs E) v))) := (eq_trans (el (vecs E)) (scaled E (rneg (ring K) w) v) (gneg (vecs E) (scaled E w v)) (scaled E w (gneg (vecs E) v)) (neg_scaled K E w v) (eq_sym (el (vecs E)) (scaled E w (gneg (vecs E) v)) (gneg (vecs E) (scaled E w v)) (scaled_neg K E w v))) ;
-Schema reversed_derivative (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (u : (rel (ring K))) (v : (el (vecs E))) (h : (IsDerivative K (fieldNormed K) E X (rneg (ring K) u) (multiples K E v))) : (IsDerivative K (fieldNormed K) E (reversed K E X) u (multiples K E (gneg (vecs E) v))) :=
-  (both (IsLinear K (fieldNormed K) E (multiples K E (gneg (vecs E) v))) (SmallRemainder K (fieldNormed K) E (reversed K E X) u (multiples K E (gneg (vecs E) v))) (multiples_linear K E (gneg (vecs E) v))
-    (small_remainder_same K (fieldNormed K) E (reversed K E X) u (mapAfter K (fieldNormed K) (fieldNormed K) E (multiples K E v) (timeBack K)) (multiples K E (gneg (vecs E) v)) (w. (multiple_of_negative K E v w))
-      (snd (map_derivative_chain K (fieldNormed K) (fieldNormed K) E X (timeBack K) u (multiples K E v) (timeBack K) h (map_derivative_linear K (fieldNormed K) (fieldNormed K) (timeBack K) (time_back_linear K) u)
-        (bounded_on_field K E (multiples K E v) (multiples_linear K E v)) (bounded_on_field K (fieldNormed K) (timeBack K) (time_back_linear K)))))) ;
-Schema flt_neg (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (h : (flt K x y)) : (flt K (rneg (ring K) y) (rneg (ring K) x)) :=
-  (transport (rel (ring K)) (z. (flt K (rneg (ring K) y) z)) (radd (ring K) y (radd (ring K) (rneg (ring K) x) (rneg (ring K) y))) (rneg (ring K) x) (eq_trans (rel (ring K)) (radd (ring K) y (radd (ring K) (rneg (ring K) x) (rneg (ring K) y))) (radd (ring K) (rneg (ring K) x) (radd (ring K) y (rneg (ring K) y))) (rneg (ring K) x) (ring_add_left_comm (ring K) y (rneg (ring K) x) (rneg (ring K) y))
-      (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) x) (radd (ring K) y (rneg (ring K) y))) (radd (ring K) (rneg (ring K) x) (rzero (ring K))) (rneg (ring K) x) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) (rneg (ring K) x) hole)) (radd (ring K) y (rneg (ring K) y)) (rzero (ring K)) (group_neg_right (additive (ring K)) y)) (group_zero_right (additive (ring K)) (rneg (ring K) x))))
-    (transport (rel (ring K)) (z. (flt K z (radd (ring K) y (radd (ring K) (rneg (ring K) x) (rneg (ring K) y))))) (radd (ring K) x (radd (ring K) (rneg (ring K) x) (rneg (ring K) y))) (rneg (ring K) y) (eq_trans (rel (ring K)) (radd (ring K) x (radd (ring K) (rneg (ring K) x) (rneg (ring K) y))) (radd (ring K) (radd (ring K) x (rneg (ring K) x)) (rneg (ring K) y)) (rneg (ring K) y) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) x (rneg (ring K) x)) (rneg (ring K) y)) (radd (ring K) x (radd (ring K) (rneg (ring K) x) (rneg (ring K) y))) (gassoc (additive (ring K)) x (rneg (ring K) x) (rneg (ring K) y)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) x (rneg (ring K) x)) (rneg (ring K) y)) (radd (ring K) (rzero (ring K)) (rneg (ring K) y)) (rneg (ring K) y) (eq_map (rel (ring K)) (rel (ring K)) (hole. (radd (ring K) hole (rneg (ring K) y))) (radd (ring K) x (rneg (ring K) x)) (rzero (ring K)) (group_neg_right (additive (ring K)) x)) (gzero_left (additive (ring K)) (rneg (ring K) y)))) (flt_add K x y (radd (ring K) (rneg (ring K) x) (rneg (ring K) y)) h))) ;
-Schema flt_flip_left (K : OrderedField) (b : (rel (ring K))) (u : (rel (ring K))) (h : (flt K (rneg (ring K) b) u)) : (flt K (rneg (ring K) u) b) :=
-  (transport (rel (ring K)) (z. (flt K (rneg (ring K) u) z)) (rneg (ring K) (rneg (ring K) b)) b (group_neg_neg (additive (ring K)) b) (flt_neg K (rneg (ring K) b) u h)) ;
-Schema flt_flip_right (K : OrderedField) (a : (rel (ring K))) (u : (rel (ring K))) (h : (flt K u (rneg (ring K) a))) : (flt K a (rneg (ring K) u)) :=
-  (transport (rel (ring K)) (z. (flt K z (rneg (ring K) u))) (rneg (ring K) (rneg (ring K) a)) a (group_neg_neg (additive (ring K)) a) (flt_neg K u (rneg (ring K) a) h)) ;
-Schema reversed_curve (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (X : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsIntegralCurve K E W F X a b)) : (IsIntegralCurve K E W (negativeField K E F) (reversed K E X) (rneg (ring K) b) (rneg (ring K) a)) :=
-  (fn (u : (rel (ring K))) => (fn (i : (flt K (rneg (ring K) b) u)) => (fn (j : (flt K u (rneg (ring K) a))) => (both (W (X (rneg (ring K) u))) (IsDerivative K (fieldNormed K) E (reversed K E X) u (multiples K E (gneg (vecs E) (F (X (rneg (ring K) u)))))) (fst (((h (rneg (ring K) u)) (flt_flip_right K a u j)) (flt_flip_left K b u i)))
-    (reversed_derivative K E X u (F (X (rneg (ring K) u))) (snd (((h (rneg (ring K) u)) (flt_flip_right K a u j)) (flt_flip_left K b u i)))))))) ;
-Schema negative_ball (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (o : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (h : (TameBall K E W F o r M L)) : (TameBall K E W (negativeField K E F) o r M L) :=
-  (both (Both (flt K (rzero (ring K)) r) (Within (el (vecs E)) (closedBall K E o r) W)) (Both (Both (fle K (rzero (ring K)) M) (fle K (rzero (ring K)) L)) (TameOn K E (negativeField K E F) (closedBall K E o r) M L)) (fst h)
-    (both (Both (fle K (rzero (ring K)) M) (fle K (rzero (ring K)) L)) (TameOn K E (negativeField K E F) (closedBall K E o r) M L) (fst (snd h)) (negative_tame K E F (closedBall K E o r) M L (snd (snd h))))) ;
-Schema negative_locally_tame (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (h : (LocallyTame K E W F)) : (LocallyTame K E W (negativeField K E F)) :=
-  (fn (o : (el (vecs E))) => (fn (w : (W o)) => (exists_elim (r. i. (exists_elim (M. j. (exists_elim (L. g. (locally_tame K E W (negativeField K E F) o r M L (negative_ball K E W F o r M L g))) j)) i)) ((h o) w)))) ;
-Schema double_negative (K : OrderedField) (t : (rel (ring K))) : (Id (rel (ring K)) (rneg (ring K) (rneg (ring K) t)) t) := (group_neg_neg (additive (ring K)) t) ;
-Schema agree_before (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (hX : (IsIntegralCurve K E W F X a b)) (hY : (IsIntegralCurve K E W F Y a b)) (c : (rel (ring K))) (i : (flt K c b)) (e : (Id (el (vecs E)) (X c) (Y c))) (t : (rel (ring K))) (l : (fle K t c)) (j : (flt K a t)) : (Id (el (vecs E)) (X t) (Y t)) :=
-  (transport (rel (ring K)) (z. (Id (el (vecs E)) (X z) (Y z))) (rneg (ring K) (rneg (ring K) t)) t (double_negative K t)
-    (agree_after em K E complete W (negativeField K E F) (negative_locally_tame K E W F tame) (reversed K E X) (reversed K E Y) (rneg (ring K) b) (rneg (ring K) a) (reversed_curve K E W F X a b hX) (reversed_curve K E W F Y a b hY) (rneg (ring K) c) (flt_neg K c b i)
-      (transport (rel (ring K)) (z. (Id (el (vecs E)) (X z) (Y z))) c (rneg (ring K) (rneg (ring K) c)) (eq_sym (rel (ring K)) (rneg (ring K) (rneg (ring K) c)) c (double_negative K c)) e) (rneg (ring K) t) (fle_neg K t c l) (flt_neg K a t j))) ;
-Schema integral_curves_agree (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (tame : (LocallyTame K E W F)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (hX : (IsIntegralCurve K E W F X a b)) (hY : (IsIntegralCurve K E W F Y a b)) (c : (rel (ring K))) (i : (flt K a c)) (i' : (flt K c b)) (e : (Id (el (vecs E)) (X c) (Y c))) (t : (rel (ring K))) (j : (flt K a t)) (j' : (flt K t b)) : (Id (el (vecs E)) (X t) (Y t)) :=
-  (or_elim (fle K c t) (fle K t c) (Id (el (vecs E)) (X t) (Y t)) (l. (agree_after em K E complete W F tame X Y a b hX hY c i e t l j')) (l. (agree_before em K E complete W F tame X Y a b hX hY c i' e t l j)) (fle_total K c t)) ;
+# The map u -> -u of the times.
+# Example: 3 -> -3.
+abbrevTerm timeBack : Fun K (fieldNormed K) (fieldNormed K) := (fn (u : Scalar) => -u) ;
+Schema time_back_linear : IsLinear K (fieldNormed K) (fieldNormed K) (timeBack K) :=
+  (both
+    (Forall (x y : Scalar) -> -(x + y) = -x + (-y))
+    (Forall (c x : Scalar) -> -(c * x) = c * (-x))
+    (fn (x y : Scalar) => group_neg_add Group x y)
+    (fn (c x : Scalar) => eq_sym Scalar (c * (-x)) (-(c * x)) (ring_mul_neg Ring c x))) ;
+Schema multiple_of_negative (E : NormedSpace K) (v : Vec E) (w : Scalar) : (-w) v =_E w (-_E v) :=
+  calc (-w) v
+    =_E -_E (w v)  by neg_scaled K E w v
+    =_E w (-_E v)  by sym scaled_neg K E w v ;
+Schema reversed_derivative (E : NormedSpace K) (X : Path K E) (u : Scalar) (v : Vec E)
+    (h : IsDerivative K (fieldNormed K) E X (-u) (multiples K E v))
+    : IsDerivative K (fieldNormed K) E (reversed K E X) u (multiples K E (-_E v)) :=
+  (both
+    (IsLinear K (fieldNormed K) E (multiples K E (-_E v)))
+    (SmallRemainder K (fieldNormed K) E (reversed K E X) u (multiples K E (-_E v)))
+    (multiples_linear K E (-_E v))
+    (small_remainder_same K (fieldNormed K) E (reversed K E X) u
+      (mapAfter K (fieldNormed K) (fieldNormed K) E (multiples K E v) (timeBack K))
+      (multiples K E (-_E v))
+      (w. multiple_of_negative K E v w)
+      (snd
+        (map_derivative_chain K (fieldNormed K) (fieldNormed K) E X (timeBack K) u (multiples K E v)
+          (timeBack K)
+          h
+          (map_derivative_linear K (fieldNormed K) (fieldNormed K) (timeBack K) (time_back_linear K) u)
+          (bounded_on_field K E (multiples K E v) (multiples_linear K E v))
+          (bounded_on_field K (fieldNormed K) (timeBack K) (time_back_linear K)))))) ;
+Schema flt_neg (x y : Scalar) (h : x < y) : -y < -x :=
+  (transport Scalar (z. -y < z) (y + (-x + (-y))) (-x)
+    (calc y + (-x + (-y))
+      = -x + (y + (-y))  by ring_add_left_comm Ring y (-x) (-y)
+      = -x + 0           by group_neg_right Group y
+      = -x               by group_zero_right Group (-x))
+    (transport Scalar (z. z < y + (-x + (-y))) (x + (-x + (-y))) (-y)
+      (calc x + (-x + (-y))
+        = x + (-x) + (-y)  by sym gassoc Group x (-x) (-y)
+        = 0 + (-y)         by group_neg_right Group x
+        = -y               by gzero_left Group (-y))
+      (flt_add K x y (-x + (-y)) h))) ;
+Schema flt_flip_left (b u : Scalar) (h : -b < u) : -u < b :=
+  transport Scalar (z. -u < z) (-(-b)) b (group_neg_neg Group b) (flt_neg K (-b) u h) ;
+Schema flt_flip_right (a u : Scalar) (h : u < -a) : a < -u :=
+  transport Scalar (z. z < -u) (-(-a)) a (group_neg_neg Group a) (flt_neg K u (-a) h) ;
+Schema reversed_curve (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (X : Path K E) (a b : Scalar)
+    (h : IsIntegralCurve K E W F X a b) : IsIntegralCurve K E W (negativeField K E F) (reversed K E X) (-b) (-a) :=
+  (fn (u : Scalar) (i : -b < u) (j : u < -a) =>
+    (both (W (X (-u)))
+      (IsDerivative K (fieldNormed K) E (reversed K E X) u (multiples K E (-_E F (X (-u)))))
+      (fst (((h (-u)) (flt_flip_right K a u j)) (flt_flip_left K b u i)))
+      (reversed_derivative K E X u (F (X (-u)))
+        (snd (((h (-u)) (flt_flip_right K a u j)) (flt_flip_left K b u i)))))) ;
+Schema negative_ball (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (o : Vec E) (r M L : Scalar)
+    (h : TameBall K E W F o r M L) : TameBall K E W (negativeField K E F) o r M L :=
+  (both
+    (Both (0 < r) (Within (Vec E) (closedBall K E o r) W))
+    (Both (Both (0 <= M) (0 <= L)) (TameOn K E (negativeField K E F) (closedBall K E o r) M L))
+    (fst h)
+    (both (Both (0 <= M) (0 <= L))
+      (TameOn K E (negativeField K E F) (closedBall K E o r) M L)
+      (fst (snd h))
+      (negative_tame K E F (closedBall K E o r) M L (snd (snd h))))) ;
+Schema negative_locally_tame (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (h : LocallyTame K E W F)
+    : LocallyTame K E W (negativeField K E F) :=
+  (fn (o : Vec E) (w : W o) =>
+    (exists_elim
+      (r. i. (exists_elim
+          (M. j. (exists_elim
+              (L. g. locally_tame K E W (negativeField K E F) o r M L (negative_ball K E W F o r M L g))
+              j))
+          i))
+      ((h o) w))) ;
+Schema double_negative (t : Scalar) : -(-t) = t := group_neg_neg Group t ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema agree_before (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E)
+    (tame : LocallyTame K E W F) (X Y : Path K E) (a b : Scalar) (hX : IsIntegralCurve K E W F X a b)
+    (hY : IsIntegralCurve K E W F Y a b) (c : Scalar) (i : c < b) (e : X c =_E Y c) (t : Scalar) (l : t <= c)
+    (j : a < t) : X t =_E Y t :=
+  (transport Scalar (z. X z =_E Y z) (-(-t)) t (double_negative K t)
+    (agree_after em K E complete W (negativeField K E F) (negative_locally_tame K E W F tame)
+      (reversed K E X)
+      (reversed K E Y)
+      (-b)
+      (-a)
+      (reversed_curve K E W F X a b hX)
+      (reversed_curve K E W F Y a b hY)
+      (-c)
+      (flt_neg K c b i)
+      (transport Scalar (z. X z =_E Y z) c (-(-c)) (eq_sym Scalar (-(-c)) c (double_negative K c)) e)
+      (-t)
+      (fle_neg K t c l)
+      (flt_neg K a t j))) ;
+Schema integral_curves_agree (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E)
+    (tame : LocallyTame K E W F) (X Y : Path K E) (a b : Scalar) (hX : IsIntegralCurve K E W F X a b)
+    (hY : IsIntegralCurve K E W F Y a b) (c : Scalar) (i : a < c) (i' : c < b) (e : X c =_E Y c) (t : Scalar)
+    (j : a < t) (j' : t < b) : X t =_E Y t :=
+  (or_elim (c <= t) (t <= c) (X t =_E Y t)
+    (l. agree_after em K E complete W F tame X Y a b hX hY c i e t l j')
+    (l. agree_before em K E complete W F tame X Y a b hX hY c i' e t l j)
+    (fle_total K c t)) ;
+
+End ;

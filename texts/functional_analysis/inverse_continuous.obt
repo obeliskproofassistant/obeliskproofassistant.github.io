@@ -1,0 +1,157 @@
+# texts/functional_analysis/inverse_continuous.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Proposition 3.4.11: on the operators with a
+# bounded inverse, L |-> L^(-1) is continuous in the operator norm (inverse_continuous). And, of Proposition 6.1.6, that the resolvent s |-> (s - T)^(-1) is
+# continuous (resolvent_continuous). That these operators are an open set is nearby_inverse.obt.
+#
+# How to read the names:
+#   M, A, b             an operator, its inverse and a bound of the inverse; L is an operator near M
+#   InverseNear M A e L L has a bounded inverse, and |J(w) - A(w)| <= e |w| for each inverse J of L
+#   ResolventNear s J e t   t - T has a bounded inverse, and each inverse of it is as near to J
+#
+# [WHY] J - A = J (M - L) A, and J has the bound 2 (b + 1) if |L - M| is small enough (nearby_map_growth of nearly_linear.obt); so no series is needed.
+# Premises: E is complete, em (excluded middle), complete (the law of the supremum), and uc (unique choice) to have the inverse as a function.
+use "resolvent_set.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# J(w) - A(w) = J(M(A(w)) - L(A(w)))
+Schema inverses_differ (E F : NormedSpace K) (L : Fun K E F) (kL : IsLinear K E F L) (J : Fun K F E)
+    (j : InverseMaps K E F L J) (M : Fun K E F) (A : Fun K F E) (a : InverseMaps K E F M A) (w : Vec F)
+    : J (M (A w) -_F L (A w)) =_E J w -_E A w :=
+  calc J (M (A w) -_F L (A w))
+    =_E J (M (A w)) -_E J (L (A w))  by linear_sub K F E J (inverse_linear K E F L J kL j) (M (A w)) (L (A w))
+    =_E J w -_E A w
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y -_E z) (J (M (A w))) (J w) (J (L (A w))) (A w)
+          (eq_map (Vec F) (Vec E) (z. J z) (M (A w)) w ((fst a) w))
+          ((snd j) (A w))) ;
+Schema inverses_near (E F : NormedSpace K) (L : Fun K E F) (kL : IsLinear K E F L) (J : Fun K F E)
+    (j : InverseMaps K E F L J) (C : Scalar) (C0 : 0 <= C) (h : BoundedBy K F E J C) (M : Fun K E F) (A : Fun K F E)
+    (a : InverseMaps K E F M A) (b : Scalar) (i : BoundedBy K F E A b) (c : Scalar) (c0 : 0 <= c)
+    (n : BoundedBy K E F (mapDifference K E F L M) c) : BoundedBy K F E (mapDifference K F E J A) (C * (c * b)) :=
+  (fn (w : Vec F) =>
+    (fle_eq K (|J (M (A w) -_F L (A w))|_E) (|(mapDifference K F E J A) w|_E) (C * (c * (b * |w|_F)))
+      (C * (c * b) * |w|_F)
+      (norm_eq K E (J (M (A w) -_F L (A w))) ((mapDifference K F E J A) w)
+        (inverses_differ K E F L kL J j M A a w))
+      (calc C * (c * (b * |w|_F))
+        = |w|_F * (C * (b * c))
+            by (calc C * (c * (b * |w|_F))
+              = C * (|w|_F * (b * c))
+                  by (calc c * (b * |w|_F)
+                    = c * (|w|_F * b)  by rmul_comm Ring b (|w|_F)
+                    = |w|_F * (c * b)  by ring_mul_left_comm Ring c (|w|_F) b
+                    = |w|_F * (b * c)  by rmul_comm Ring c b)
+              = |w|_F * (C * (b * c))  by ring_mul_left_comm Ring C (|w|_F) (b * c))
+        = C * (c * b) * |w|_F
+            by sym (calc C * (c * b) * |w|_F
+              = C * (b * c) * |w|_F
+                  by eq_map Scalar Scalar (z. C * z) (c * b) (b * c) (rmul_comm Ring c b) at C * (c * b)
+              = C * (b * c * |w|_F)    by rmul_assoc Ring C (b * c) (|w|_F)
+              = C * (|w|_F * (b * c))
+                  by (calc b * c * |w|_F
+                    = b * (c * |w|_F)  by rmul_assoc Ring b c (|w|_F)
+                    = b * (|w|_F * c)  by rmul_comm Ring c (|w|_F)
+                    = |w|_F * (b * c)  by ring_mul_left_comm Ring b (|w|_F) c)
+              = |w|_F * (C * (b * c))  by ring_mul_left_comm Ring C (|w|_F) (b * c)))
+      (fle_trans K (|J (M (A w) -_F L (A w))|_E) (C * |M (A w) -_F L (A w)|_F) (C * (c * (b * |w|_F)))
+        (h (M (A w) -_F L (A w)))
+        (fmul_le K (|M (A w) -_F L (A w)|_F) (c * (b * |w|_F)) C C0
+          (fle_trans K (|M (A w) -_F L (A w)|_F) (c * |A w|_E) (c * (b * |w|_F))
+            (fle_eq K (|L (A w) -_F M (A w)|_F) (|M (A w) -_F L (A w)|_F) (c * |A w|_E) (c * |A w|_E)
+              (norm_sub_flip K F (L (A w)) (M (A w)))
+              (refl (c * |A w|_E))
+              (n (A w)))
+            (fmul_le K (|A w|_E) (b * |w|_F) c c0 (i w))))))) ;
+# the growth of L bounds each inverse of L
+Schema growth_bounds_inverse (E F : NormedSpace K) (L : Fun K E F) (C : Scalar) (g : BoundedBelow K E F L C)
+    (J : Fun K F E) (j : InverseMaps K E F L J) : BoundedBy K F E J C :=
+  (fn (w : Vec F) =>
+    (fle_eq K (|J w|_E) (|J w|_E) (C * |L (J w)|_F) (C * |w|_F) (refl (|J w|_E))
+      (eq_map (el Group) (el Group) (z. C * z) (|L (J w)|_F) (|w|_F) (norm_eq K F (L (J w)) w ((fst j) w)))
+      (g (J w)))) ;
+
+Schema times_share (a : Scalar) (a0 : 0 <= a) (e : Scalar) (p : 0 < e) (b : Scalar) (l : b <= shareOf K a e)
+    : a * b <= e :=
+  (fle_trans K (a * b) (a * shareOf K a e) e (fmul_le K b (shareOf K a e) a a0 l)
+    (fle_eq K (shareOf K a e * a) (a * shareOf K a e) e e (rmul_comm Ring (shareOf K a e) a) (refl e)
+      (share_times K a e a0 p))) ;
+
+# L is a map from E to F with an inverse J and |J w| <= C |w| for some C.
+# Example: L x = 2 x on R.
+# Counterexample: L(x1, x2) = (x1, 0) on R^2.
+abbrevFm BoundedlyInvertible (E F : NormedSpace K) (L : Fun K E F) :=
+  (Exists (J : Fun K F E) (C : Scalar) * IsBoundedInverse K E F L J C) ;
+
+# L has a bounded inverse, and each inverse J of L has |J w - A w| <= e |w|. A is the inverse of another operator M.
+# Example: on R, M x = 2 x with A x = x/2, L x = 5 x/2, e = 1/10, as 1/2 - 2/5 = 1/10.
+# Counterexample: the same with e = 1/20.
+abbrevFm InverseNear (E F : NormedSpace K) (A : Fun K F E) (e : Scalar) (L : Fun K E F) :=
+  (Both (BoundedlyInvertible K E F L)
+    (Forall (J : Fun K F E) (j : InverseMaps K E F L J) -> BoundedBy K F E (mapDifference K F E J A) e)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# enough for |J - A| <= e: c <= 1 / (2 (b + 2)) and c <= e / (2 (b + 1)^2 + 1)
+Schema inverse_near (E F : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E)
+    (uc : UniqueChoice (Vec F) (Vec E)) (M : Fun K E F) (kM : IsLinear K E F M) (A : Fun K F E) (b : Scalar)
+    (a : IsBoundedInverse K E F M A b) (e : Scalar) (e0 : 0 < e) (c : Scalar) (c0 : 0 <= c)
+    (p : c <= shareOf K (b + 1) half) (q : c <= shareOf K ((b + 1 + (b + 1)) * (b + 1)) e) (L : Fun K E F)
+    (kL : IsLinear K E F L) (n : BoundedBy K E F (mapDifference K E F L M) c) : InverseNear K E F A e L :=
+  ((fn (b1 : 0 < b + 1) => (fn (i : BoundedBy K F E A (b + 1)) => (fn (d0 : 0 <= b + 1 + (b + 1)) => (fn (D0 : 0 <= (b + 1 + (b + 1)) * (b + 1)) => both (BoundedlyInvertible K E F L) (Forall (J : Fun K F E) (j : InverseMaps K E F L J) -> BoundedBy K F E (mapDifference K F E J A) e) (exists_elim (J. r. exists_intro (J. (Exists (C : Scalar) * IsBoundedInverse K E F L J C)) J (exists_intro (C. IsBoundedInverse K E F L J C) (inv (1 - (b + 1) * c) * (b + 1)) r)) (nearby_inverse em K E F complete B uc L kL M kM A (b + 1) (both (InverseMaps K E F M A) (Both (0 <= b + 1) (BoundedBy K F E A (b + 1))) (fst a) (both (0 <= b + 1) (BoundedBy K F E A (b + 1)) (fst b1) i)) c n (small_shift K (b + 1) (fst b1) c c0 p))) (fn (J : Fun K F E) (j : InverseMaps K E F L J) => larger_bound K F E (mapDifference K F E J A) ((b + 1 + (b + 1)) * (c * (b + 1))) e (fle_eq K ((b + 1 + (b + 1)) * (b + 1) * c) ((b + 1 + (b + 1)) * (c * (b + 1))) e e (calc (b + 1 + (b + 1)) * (b + 1) * c = b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + (c + c)))))) by (calc (b + 1 + (b + 1)) * (b + 1) * c = (1 + (1 + (b + (b + (b + (b + (b * b + b * b))))))) * c by (calc (b + 1 + (b + 1)) * (b + 1) = (1 + (1 + (b + b))) * (1 + b) by (calc (b + 1 + (b + 1)) * (b + 1) = (1 + (1 + (b + b))) * (b + 1) by (calc b + 1 + (b + 1) = 1 + b + (1 + b) by (calc b + 1 + (b + 1) = 1 + b + (b + 1) by gcomm Group b 1 = 1 + b + (1 + b) by gcomm Group b 1) = 1 + (b + (1 + b)) by gassoc Group 1 b (1 + b) = 1 + (1 + (b + b)) by group_left_comm Group b 1 b) = (1 + (1 + (b + b))) * (1 + b) by gcomm Group b 1) = 1 * (1 + b) + (1 + (b + b)) * (1 + b) by ring_distrib_right Ring 1 (1 + (b + b)) (1 + b) = 1 + b + (1 + (b + (b + (b + (b * b + b * b))))) by (calc 1 * (1 + b) + (1 + (b + b)) * (1 + b) = 1 + b + (1 + (b + b)) * (1 + b) by (calc 1 * (1 + b) = 1 * 1 + 1 * b by rdistrib Ring 1 1 b = 1 + 1 * b by rone_left Ring 1 = 1 + b by rone_left Ring b) = 1 + b + (1 + (b + (b + (b + (b * b + b * b))))) by (calc (1 + (b + b)) * (1 + b) = 1 * (1 + b) + (b + b) * (1 + b) by ring_distrib_right Ring 1 (b + b) (1 + b) = 1 + b + (b + (b + (b * b + b * b))) by (calc 1 * (1 + b) + (b + b) * (1 + b) = 1 + b + (b + b) * (1 + b) by (calc 1 * (1 + b) = 1 * 1 + 1 * b by rdistrib Ring 1 1 b = 1 + 1 * b by rone_left Ring 1 = 1 + b by rone_left Ring b) = 1 + b + (b + (b + (b * b + b * b))) by (calc (b + b) * (1 + b) = b * (1 + b) + b * (1 + b) by ring_distrib_right Ring b b (1 + b) = b + b * b + (b + b * b) by (calc b * (1 + b) + b * (1 + b) = b + b * b + b * (1 + b) by (calc b * (1 + b) = b * 1 + b * b by rdistrib Ring b 1 b = b + b * b by ring_one_right Ring b) = b + b * b + (b + b * b) by (calc b * (1 + b) = b * 1 + b * b by rdistrib Ring b 1 b = b + b * b by ring_one_right Ring b)) = b + (b * b + (b + b * b)) by gassoc Group b (b * b) (b + b * b) = b + (b + (b * b + b * b)) by group_left_comm Group (b * b) b (b * b))) = 1 + (b + (b + (b + (b * b + b * b)))) by gassoc Group 1 b (b + (b + (b * b + b * b))))) = 1 + (b + (1 + (b + (b + (b + (b * b + b * b)))))) by gassoc Group 1 b (1 + (b + (b + (b + (b * b + b * b))))) = 1 + (1 + (b + (b + (b + (b + (b * b + b * b)))))) by group_left_comm Group b 1 (b + (b + (b + (b * b + b * b))))) = 1 * c + (1 + (b + (b + (b + (b + (b * b + b * b)))))) * c by ring_distrib_right Ring 1 (1 + (b + (b + (b + (b + (b * b + b * b)))))) c = c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + c)))))) by (calc 1 * c + (1 + (b + (b + (b + (b + (b * b + b * b)))))) * c = c + (1 + (b + (b + (b + (b + (b * b + b * b)))))) * c by rone_left Ring c = c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + c)))))) by (calc (1 + (b + (b + (b + (b + (b * b + b * b)))))) * c = 1 * c + (b + (b + (b + (b + (b * b + b * b))))) * c by ring_distrib_right Ring 1 (b + (b + (b + (b + (b * b + b * b))))) c = c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + b * c))))) by (calc 1 * c + (b + (b + (b + (b + (b * b + b * b))))) * c = c + (b + (b + (b + (b + (b * b + b * b))))) * c by rone_left Ring c = c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + b * c))))) by (calc (b + (b + (b + (b + (b * b + b * b))))) * c = b * c + (b + (b + (b + (b * b + b * b)))) * c by ring_distrib_right Ring b (b + (b + (b + (b * b + b * b)))) c = b * c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + b * c)))) by (calc (b + (b + (b + (b * b + b * b)))) * c = b * c + (b + (b + (b * b + b * b))) * c by ring_distrib_right Ring b (b + (b + (b * b + b * b))) c = b * c + (b * (b * c) + (b * (b * c) + (b * c + b * c))) by (calc (b + (b + (b * b + b * b))) * c = b * c + (b + (b * b + b * b)) * c by ring_distrib_right Ring b (b + (b * b + b * b)) c = b * c + (b * (b * c) + (b * (b * c) + b * c)) by (calc (b + (b * b + b * b)) * c = b * c + (b * b + b * b) * c by ring_distrib_right Ring b (b * b + b * b) c = b * c + (b * (b * c) + b * (b * c)) by (calc (b * b + b * b) * c = b * b * c + b * b * c by ring_distrib_right Ring (b * b) (b * b) c = b * (b * c) + b * b * c by rmul_assoc Ring b b c = b * (b * c) + b * (b * c) by rmul_assoc Ring b b c) = b * (b * c) + (b * c + b * (b * c)) by group_left_comm Group (b * c) (b * (b * c)) (b * (b * c)) = b * (b * c) + (b * (b * c) + b * c) by gcomm Group (b * c) (b * (b * c))) = b * (b * c) + (b * c + (b * (b * c) + b * c)) by group_left_comm Group (b * c) (b * (b * c)) (b * (b * c) + b * c) = b * (b * c) + (b * (b * c) + (b * c + b * c)) by group_left_comm Group (b * c) (b * (b * c)) (b * c)) = b * (b * c) + (b * c + (b * (b * c) + (b * c + b * c))) by group_left_comm Group (b * c) (b * (b * c)) (b * (b * c) + (b * c + b * c)) = b * (b * c) + (b * (b * c) + (b * c + (b * c + b * c))) by group_left_comm Group (b * c) (b * (b * c)) (b * c + b * c)) = b * (b * c) + (b * c + (b * (b * c) + (b * c + (b * c + b * c)))) by group_left_comm Group (b * c) (b * (b * c)) (b * (b * c) + (b * c + (b * c + b * c))) = b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + b * c)))) by group_left_comm Group (b * c) (b * (b * c)) (b * c + (b * c + b * c)))) = b * (b * c) + (c + (b * (b * c) + (b * c + (b * c + (b * c + b * c))))) by group_left_comm Group c (b * (b * c)) (b * (b * c) + (b * c + (b * c + (b * c + b * c)))) = b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + c))))) by (calc c + (b * (b * c) + (b * c + (b * c + (b * c + b * c)))) = b * (b * c) + (c + (b * c + (b * c + (b * c + b * c)))) by group_left_comm Group c (b * (b * c)) (b * c + (b * c + (b * c + b * c))) = b * (b * c) + (b * c + (b * c + (b * c + (b * c + c)))) by (calc c + (b * c + (b * c + (b * c + b * c))) = b * c + (c + (b * c + (b * c + b * c))) by group_left_comm Group c (b * c) (b * c + (b * c + b * c)) = b * c + (b * c + (b * c + (b * c + c))) by (calc c + (b * c + (b * c + b * c)) = b * c + (c + (b * c + b * c)) by group_left_comm Group c (b * c) (b * c + b * c) = b * c + (b * c + (b * c + c)) by (calc c + (b * c + b * c) = b * c + (c + b * c) by group_left_comm Group c (b * c) (b * c) = b * c + (b * c + c) by gcomm Group c (b * c))))))) = b * (b * c) + (c + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + c)))))) by group_left_comm Group c (b * (b * c)) (b * (b * c) + (b * c + (b * c + (b * c + (b * c + c))))) = b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + (c + c)))))) by (calc c + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + c))))) = b * (b * c) + (c + (b * c + (b * c + (b * c + (b * c + c))))) by group_left_comm Group c (b * (b * c)) (b * c + (b * c + (b * c + (b * c + c)))) = b * (b * c) + (b * c + (b * c + (b * c + (b * c + (c + c))))) by (calc c + (b * c + (b * c + (b * c + (b * c + c)))) = b * c + (c + (b * c + (b * c + (b * c + c)))) by group_left_comm Group c (b * c) (b * c + (b * c + (b * c + c))) = b * c + (b * c + (b * c + (b * c + (c + c)))) by (calc c + (b * c + (b * c + (b * c + c))) = b * c + (c + (b * c + (b * c + c))) by group_left_comm Group c (b * c) (b * c + (b * c + c)) = b * c + (b * c + (b * c + (c + c))) by (calc c + (b * c + (b * c + c)) = b * c + (c + (b * c + c)) by group_left_comm Group c (b * c) (b * c + c) = b * c + (b * c + (c + c)) by group_left_comm Group c (b * c) c))))) = (b + 1 + (b + 1)) * (c * (b + 1)) by sym (calc (b + 1 + (b + 1)) * (c * (b + 1)) = (1 + (1 + (b + b))) * (b * c + c) by (calc (b + 1 + (b + 1)) * (c * (b + 1)) = (1 + (1 + (b + b))) * (c * (b + 1)) by (calc b + 1 + (b + 1) = 1 + b + (1 + b) by (calc b + 1 + (b + 1) = 1 + b + (b + 1) by gcomm Group b 1 = 1 + b + (1 + b) by gcomm Group b 1) = 1 + (b + (1 + b)) by gassoc Group 1 b (1 + b) = 1 + (1 + (b + b)) by group_left_comm Group b 1 b) = (1 + (1 + (b + b))) * (b * c + c) by (calc c * (b + 1) = c * (1 + b) by gcomm Group b 1 = c * 1 + c * b by rdistrib Ring c 1 b = c + b * c by (calc c * 1 + c * b = c + c * b by ring_one_right Ring c = c + b * c by rmul_comm Ring c b) = b * c + c by gcomm Group c (b * c))) = 1 * (b * c + c) + (1 + (b + b)) * (b * c + c) by ring_distrib_right Ring 1 (1 + (b + b)) (b * c + c) = b * c + c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + c))))) by (calc 1 * (b * c + c) + (1 + (b + b)) * (b * c + c) = b * c + c + (1 + (b + b)) * (b * c + c) by (calc 1 * (b * c + c) = 1 * (b * c) + 1 * c by rdistrib Ring 1 (b * c) c = b * c + 1 * c by rone_left Ring (b * c) = b * c + c by rone_left Ring c) = b * c + c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + c))))) by (calc (1 + (b + b)) * (b * c + c) = 1 * (b * c + c) + (b + b) * (b * c + c) by ring_distrib_right Ring 1 (b + b) (b * c + c) = b * c + c + (b * (b * c) + (b * (b * c) + (b * c + b * c))) by (calc 1 * (b * c + c) + (b + b) * (b * c + c) = b * c + c + (b + b) * (b * c + c) by (calc 1 * (b * c + c) = 1 * (b * c) + 1 * c by rdistrib Ring 1 (b * c) c = b * c + 1 * c by rone_left Ring (b * c) = b * c + c by rone_left Ring c) = b * c + c + (b * (b * c) + (b * (b * c) + (b * c + b * c))) by (calc (b + b) * (b * c + c) = b * (b * c + c) + b * (b * c + c) by ring_distrib_right Ring b b (b * c + c) = b * (b * c) + b * c + (b * (b * c) + b * c) by (calc b * (b * c + c) + b * (b * c + c) = b * (b * c) + b * c + b * (b * c + c) by rdistrib Ring b (b * c) c = b * (b * c) + b * c + (b * (b * c) + b * c) by rdistrib Ring b (b * c) c) = b * (b * c) + (b * c + (b * (b * c) + b * c)) by gassoc Group (b * (b * c)) (b * c) (b * (b * c) + b * c) = b * (b * c) + (b * (b * c) + (b * c + b * c)) by group_left_comm Group (b * c) (b * (b * c)) (b * c))) = b * c + (c + (b * (b * c) + (b * (b * c) + (b * c + b * c)))) by gassoc Group (b * c) c (b * (b * c) + (b * (b * c) + (b * c + b * c))) = b * c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + c)))) by (calc c + (b * (b * c) + (b * (b * c) + (b * c + b * c))) = b * (b * c) + (c + (b * (b * c) + (b * c + b * c))) by group_left_comm Group c (b * (b * c)) (b * (b * c) + (b * c + b * c)) = b * (b * c) + (b * (b * c) + (b * c + (b * c + c))) by (calc c + (b * (b * c) + (b * c + b * c)) = b * (b * c) + (c + (b * c + b * c)) by group_left_comm Group c (b * (b * c)) (b * c + b * c) = b * (b * c) + (b * c + (b * c + c)) by (calc c + (b * c + b * c) = b * c + (c + b * c) by group_left_comm Group c (b * c) (b * c) = b * c + (b * c + c) by gcomm Group c (b * c)))) = b * (b * c) + (b * c + (b * (b * c) + (b * c + (b * c + c)))) by group_left_comm Group (b * c) (b * (b * c)) (b * (b * c) + (b * c + (b * c + c))) = b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + c)))) by group_left_comm Group (b * c) (b * (b * c)) (b * c + (b * c + c)))) = b * c + (c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + c)))))) by gassoc Group (b * c) c (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + c))))) = b * c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (c + c)))))) by (calc c + (b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + c))))) = b * (b * c) + (c + (b * (b * c) + (b * c + (b * c + (b * c + c))))) by group_left_comm Group c (b * (b * c)) (b * (b * c) + (b * c + (b * c + (b * c + c)))) = b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (c + c))))) by (calc c + (b * (b * c) + (b * c + (b * c + (b * c + c)))) = b * (b * c) + (c + (b * c + (b * c + (b * c + c)))) by group_left_comm Group c (b * (b * c)) (b * c + (b * c + (b * c + c))) = b * (b * c) + (b * c + (b * c + (b * c + (c + c)))) by (calc c + (b * c + (b * c + (b * c + c))) = b * c + (c + (b * c + (b * c + c))) by group_left_comm Group c (b * c) (b * c + (b * c + c)) = b * c + (b * c + (b * c + (c + c))) by (calc c + (b * c + (b * c + c)) = b * c + (c + (b * c + c)) by group_left_comm Group c (b * c) (b * c + c) = b * c + (b * c + (c + c)) by group_left_comm Group c (b * c) c)))) = b * (b * c) + (b * c + (b * (b * c) + (b * c + (b * c + (b * c + (c + c)))))) by group_left_comm Group (b * c) (b * (b * c)) (b * (b * c) + (b * c + (b * c + (b * c + (c + c))))) = b * (b * c) + (b * (b * c) + (b * c + (b * c + (b * c + (b * c + (c + c)))))) by group_left_comm Group (b * c) (b * (b * c)) (b * c + (b * c + (b * c + (c + c)))))) (refl e) (times_share K ((b + 1 + (b + 1)) * (b + 1)) D0 e e0 c q)) (inverses_near K E F L kL J j (b + 1 + (b + 1)) d0 (growth_bounds_inverse K E F L (b + 1 + (b + 1)) (fn (v : Vec E) => nearby_map_growth K E F L M A (b + 1) c (both (IsLinear K E F M) (Both (InverseMaps K E F M A) (Both (0 < b + 1) (Both (BoundedBy K F E A (b + 1)) ((b + 1) * c <= half)))) kM (both (InverseMaps K E F M A) (Both (0 < b + 1) (Both (BoundedBy K F E A (b + 1)) ((b + 1) * c <= half))) (fst a) (both (0 < b + 1) (Both (BoundedBy K F E A (b + 1)) ((b + 1) * c <= half)) b1 (both (BoundedBy K F E A (b + 1)) ((b + 1) * c <= half) i (times_share K (b + 1) (fst b1) half (fhalf_pos K) c p))))) n v) J j) M A (fst a) (b + 1) i c c0 n))) (fmul_nonneg K (b + 1 + (b + 1)) (b + 1) d0 (fst b1))) (fadd_nonneg K (b + 1) (b + 1) (fst b1) (fst b1))) (larger_bound K F E A b (b + 1) (fle_add_nonneg K b 1 (fst (fzero_lt_one K))) (snd (snd a))))
+    (fsuccessor_pos K b (fst (snd a)))) ;
+# for each e > 0 there is a d > 0 such that |L - M| <= d gives a bounded inverse of L within e of the inverse A of M
+Schema inverse_continuous (E F : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E)
+    (uc : UniqueChoice (Vec F) (Vec E)) (M : Fun K E F) (kM : IsLinear K E F M) (A : Fun K F E) (b : Scalar)
+    (a : IsBoundedInverse K E F M A b) (e : Scalar) (e0 : 0 < e)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (L : Fun K E F) (kL : IsLinear K E F L) (n : BoundedBy K E F (mapDifference K E F L M) d) -> InverseNear K E F A e L)) :=
+  ((fn (b1 : 0 < b + 1) => (fn (D0 : 0 <= (b + 1 + (b + 1)) * (b + 1)) => exists_elim (d. h. exists_intro (d. Both (0 < d) (Forall (L : Fun K E F) (kL : IsLinear K E F L) (n : BoundedBy K E F (mapDifference K E F L M) d) -> InverseNear K E F A e L)) d (both (0 < d) (Forall (L : Fun K E F) (kL : IsLinear K E F L) (n : BoundedBy K E F (mapDifference K E F L M) d) -> InverseNear K E F A e L) (fst h) (fn (L : Fun K E F) (kL : IsLinear K E F L) (n : BoundedBy K E F (mapDifference K E F L M) d) => inverse_near em K E F complete B uc M kM A b a e e0 d (fst (fst h)) (fst (snd h)) (snd (snd h)) L kL n))) (smaller_above K (shareOf K (b + 1) half) (shareOf K ((b + 1 + (b + 1)) * (b + 1)) e) 0 (share_pos K (b + 1) half (fst b1) (fhalf_pos K)) (share_pos K ((b + 1 + (b + 1)) * (b + 1)) e D0 e0))) (fmul_nonneg K (b + 1 + (b + 1)) (b + 1) (fadd_nonneg K (b + 1) (b + 1) (fst b1) (fst b1)) (fst b1)))
+    (fsuccessor_pos K b (fst (snd a)))) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# ---- the resolvent is continuous ----
+
+# t - T has a bounded inverse, and it differs from J by at most e; J is the inverse of s - T for another s.
+# Example: T = 0 on C, J x = x/2 for s = 2, t = 5/2, e = 1/10.
+# Counterexample: the same with e = 1/20; t = 0 for every e.
+abbrevFm ResolventNear (E : NormedSpace (cf_reals Z)) (m : ScalingOn Z E) (T J : Fun (cf_reals Z) E E) (e : Scalar)
+    (t : Complex) := InverseNear (cf_reals Z) E E J e (shifted Z E m T t) ;
+Schema resolvent_continuous (E : NormedSpace (cf_reals Z)) (m : ScalingOn Z E) (l : ComplexScaling Z E m)
+    (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E)
+    (uc : UniqueChoice (Vec E) (Vec E)) (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T) (s : Complex)
+    (J : Fun (cf_reals Z) E E) (C : Scalar) (r : IsResolventAt Z E m T s J C) (e : Scalar) (e0 : 0 < e)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (h : a <= d) -> ResolventNear Z E m T J e t)) :=
+  (exists_elim
+    (d. h. (exists_intro
+        (d. (Both (0 < d)
+            (Forall (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (h : a <= d) ->
+              ResolventNear Z E m T J e t)))
+        d
+        (both (0 < d)
+          (Forall (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (h : a <= d) ->
+            ResolventNear Z E m T J e t)
+          (fst h)
+          (fn (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (j : a <= d) =>
+            ((((snd h) (shifted Z E m T t)) (shifted_linear Z E m l T k t))
+              (larger_bound (cf_reals Z) E E
+                (mapDifference (cf_reals Z) E E (shifted Z E m T t) (shifted Z E m T s))
+                a
+                d
+                j
+                (shifts_differ Z E m l T s t a i)))))))
+    (inverse_continuous em (cf_reals Z) E E complete B uc (shifted Z E m T s) (shifted_linear Z E m l T k s)
+      J
+      C
+      r
+      e
+      e0)) ;
+
+End ;

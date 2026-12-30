@@ -10,87 +10,294 @@
 # Proved: the resolvent set is open (resolvent_near, resolvent_set_open), and |s| <= |T| for s in the spectrum (spectrum_below_norm).
 #
 # [WHY] Both are cases of nearby_inverse: t - T is near s - T if t is near s, and s - T is near s if |T| < |s|.
-# Not compared with the notes, which were not at hand: the numbers of the statements, and whether they write s - T or T - s.
+# Compared with the notes: Definition 6.1.1, the first part of Proposition 6.1.6 (the resolvent set is open) and, of Theorem 6.1.8, that the spectrum lies in
+# the closed ball of radius |T|. The notes write T - z, which has a bounded inverse if and only if z - T has one. They allow a closed operator T on a dense
+# subspace in 6.1.1 and 6.1.6; here T is bounded and defined on E. Their scalars are complex; here they can be real too. Not here: that the resolvent is
+# analytic (6.1.6; that it is continuous is in inverse_continuous.obt), and that the spectrum is compact (6.1.8), of which only the two parts "closed" and "bounded" are proved.
 # Premises: E is complete, em (excluded middle), complete (the law of the supremum), uc (unique choice).
 use "complex_normed_space.obt";
 use "nearby_inverse.obt";
 
-abbrevTerm shifted (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) : (Fun (cf_reals Z) E E) := (mapDifference (cf_reals Z) E E (m s) T) ;
-abbrevFm IsResolventAt (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) (J : (Fun (cf_reals Z) E E)) (C : (rel (ring (cf_reals Z)))) := (IsBoundedInverse (cf_reals Z) E E (shifted Z E m T s) J C) ;
-abbrevFm InResolventSet (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) := (Exists (J : (Fun (cf_reals Z) E E)) * (Exists (C : (rel (ring (cf_reals Z)))) * (IsResolventAt Z E m T s J C))) ;
-abbrevFm InSpectrum (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) := (Not (InResolventSet Z E m T s)) ;
-Schema in_resolvent_set (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) (C : (rel (ring (cf_reals Z)))) (h : (Exists (J : (Fun (cf_reals Z) E E)) * (IsResolventAt Z E m T s J C))) : (InResolventSet Z E m T s) :=
-  (exists_elim (J. i. (exists_intro (J. (Exists (C : (rel (ring (cf_reals Z)))) * (IsResolventAt Z E m T s J C))) J (exists_intro (C. (IsResolventAt Z E m T s J C)) C i))) h) ;
-Schema shifted_linear (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (T : (Fun (cf_reals Z) E E)) (k : (IsComplexLinear Z E m E m T)) (s : (rel (cf_ring Z))) : (IsLinear (cf_reals Z) E E (shifted Z E m T s)) := (difference_linear (cf_reals Z) E E (m s) T (complex_scaling_linear Z E m l s) (complex_is_linear Z E m l E m l T k)) ;
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# The operator x -> s x - T x; m is the multiplication by scalars in E.
+# Example: for T x = 2 x and s = 3 the identity.
+abbrevTerm shifted (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) : Fun (cf_reals Z) E E :=
+  mapDifference (cf_reals Z) E E (m s) T ;
+
+# J is the inverse of s - T, and |J w| <= C |w|.
+# Example: T x = 2 x, s = 4, J x = x/2, C = 1/2.
+# Counterexample: T x = 2 x with s = 2: s - T = 0 has no inverse, if E has a vector other than 0.
+abbrevFm IsResolventAt (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) (J : Fun (cf_reals Z) E E)
+    (C : Scalar) := IsBoundedInverse (cf_reals Z) E E (shifted Z E m T s) J C ;
+
+# s - T has a bounded inverse.
+# Example: T(x1, x2) = (2 x1, 3 x2) on C^2 with s = 5.
+# Counterexample: s = 2 for the same T.
+abbrevFm InResolventSet (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) :=
+  (Exists (J : Fun (cf_reals Z) E E) (C : Scalar) * IsResolventAt Z E m T s J C) ;
+
+# s - T has no bounded inverse. For a matrix this says that s is an eigenvalue; in general the spectrum is larger.
+# Example: T(x1, x2) = (2 x1, 3 x2) on C^2 with s = 2; the shift (x1, x2, ...) -> (0, x1, ...) on l^2 with s = 0, which is no eigenvalue.
+# Counterexample: s = 5 for the first T.
+abbrevFm InSpectrum (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) :=
+  Not (InResolventSet Z E m T s) ;
+Schema in_resolvent_set (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) (C : Scalar)
+    (h : (Exists (J : Fun (cf_reals Z) E E) * IsResolventAt Z E m T s J C)) : InResolventSet Z E m T s :=
+  (exists_elim
+    (J. i. (exists_intro
+        (J. (Exists (C : Scalar) * IsResolventAt Z E m T s J C))
+        J
+        (exists_intro (C. IsResolventAt Z E m T s J C) C i)))
+    h) ;
+Schema shifted_linear (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (s : Complex) : IsLinear (cf_reals Z) E E (shifted Z E m T s) :=
+  (difference_linear (cf_reals Z) E E (m s) T (complex_scaling_linear Z E m l s)
+    (complex_is_linear Z E m l E m l T k)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # 0 <= q < 1
-Schema factor_of_lt (K : OrderedField) (q : (rel (ring K))) (h : (fle K (rzero (ring K)) q)) (p : (flt K q (rone (ring K)))) : (IsFactor K q) :=
-  (both (fle K (rzero (ring K)) q) (flt K (rzero (ring K)) (rsub (ring K) (rone (ring K)) q)) h
-    (flt_eq K (radd (ring K) q (rneg (ring K) q)) (rzero (ring K)) (rsub (ring K) (rone (ring K)) q) (rsub (ring K) (rone (ring K)) q) (group_neg_right (additive (ring K)) q) (refl (rsub (ring K) (rone (ring K)) q)) (flt_add K q (rone (ring K)) (rneg (ring K) q) p))) ;
+Schema factor_of_lt (q : Scalar) (h : 0 <= q) (p : q < 1) : IsFactor K q :=
+  (both (0 <= q) (0 < 1 - q) h
+    (flt_eq K (q + (-q)) 0 (1 - q) (1 - q) (group_neg_right Group q) (refl (1 - q)) (flt_add K q 1 (-q) p))) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
 
 # ---- the resolvent set is open ----
 
 # (t - T) x - (s - T) x = (t - s) x
-Schema shifts_differ (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) (t : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z (radd (cf_ring Z) t (rneg (cf_ring Z) s)) a)) : (BoundedBy (cf_reals Z) E E (mapDifference (cf_reals Z) E E (shifted Z E m T t) (shifted Z E m T s)) a) :=
-  (fn (x : (el (vecs E))) => (fle_of_eq (cf_reals Z) (norm E (nsub (cf_reals Z) E ((shifted Z E m T t) x) ((shifted Z E m T s) x))) (rmul (ring (cf_reals Z)) a (norm E x)) (eq_trans (rel (ring (cf_reals Z))) (norm E (nsub (cf_reals Z) E ((shifted Z E m T t) x) ((shifted Z E m T s) x))) (norm E ((m (radd (cf_ring Z) t (rneg (cf_ring Z) s))) x)) (rmul (ring (cf_reals Z)) a (norm E x))
-    (norm_eq (cf_reals Z) E (nsub (cf_reals Z) E ((shifted Z E m T t) x) ((shifted Z E m T s) x)) ((m (radd (cf_ring Z) t (rneg (cf_ring Z) s))) x) (eq_trans (el (vecs E)) (nsub (cf_reals Z) E ((shifted Z E m T t) x) ((shifted Z E m T s) x)) (nsub (cf_reals Z) E ((m t) x) ((m s) x)) ((m (radd (cf_ring Z) t (rneg (cf_ring Z) s))) x) (group_sub_cancel_right (vecs E) ((m t) x) ((m s) x) (T x))
-      (eq_sym (el (vecs E)) ((m (radd (cf_ring Z) t (rneg (cf_ring Z) s))) x) (nsub (cf_reals Z) E ((m t) x) ((m s) x)) (group_hom_sub (additive (cf_ring Z)) (vecs E) (c. ((m c) x)) (c. d. ((((snd (fst l)) c) d) x)) t s))))
-    (complex_scaled_norm Z E m l (radd (cf_ring Z) t (rneg (cf_ring Z) s)) a i x)))) ;
+Schema shifts_differ (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E) (s t : Complex)
+    (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a)
+    : BoundedBy (cf_reals Z) E E (mapDifference (cf_reals Z) E E (shifted Z E m T t) (shifted Z E m T s)) a :=
+  (fn (x : Vec E) =>
+    (fle_of_eq (cf_reals Z)
+      (|(shifted Z E m T t) x -_E (shifted Z E m T s) x|_E)
+      (a * |x|_E)
+      (calc |(shifted Z E m T t) x -_E (shifted Z E m T s) x|_E
+        = |(m (t +_Z (-_Z s))) x|_E
+            by (norm_eq (cf_reals Z) E
+              ((shifted Z E m T t) x -_E (shifted Z E m T s) x)
+              ((m (t +_Z (-_Z s))) x)
+              (calc (shifted Z E m T t) x -_E (shifted Z E m T s) x
+                =_E (m t) x -_E (m s) x    by group_sub_cancel_right (vecs E) ((m t) x) ((m s) x) (T x)
+                =_E (m (t +_Z (-_Z s))) x
+                    by sym (group_hom_sub (additive (cf_ring Z)) (vecs E) (c. (m c) x)
+                      (c. d. (((snd (fst l)) c) d) x)
+                      t
+                      s))) at |(shifted Z E m T t) x -_E (shifted Z E m T s) x|_E
+        = a * |x|_E                  by complex_scaled_norm Z E m l (t +_Z (-_Z s)) a i x))) ;
 # |t - s| C < 1
-Schema resolvent_near (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (em : ExcludedMiddle) (complete : (SupremumLaw (cf_reals Z))) (B : (IsBanach (cf_reals Z) E)) (uc : (UniqueChoice (el (vecs E)) (el (vecs E)))) (T : (Fun (cf_reals Z) E E)) (k : (IsComplexLinear Z E m E m T)) (s : (rel (cf_ring Z))) (J : (Fun (cf_reals Z) E E)) (C : (rel (ring (cf_reals Z)))) (r : (IsResolventAt Z E m T s J C)) (t : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z (radd (cf_ring Z) t (rneg (cf_ring Z) s)) a)) (f : (IsFactor (cf_reals Z) (rmul (ring (cf_reals Z)) C a))) : (Exists (J' : (Fun (cf_reals Z) E E)) * (IsResolventAt Z E m T t J' (rmul (ring (cf_reals Z)) (finv (cf_reals Z) (rsub (ring (cf_reals Z)) (rone (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) C a))) C))) :=
-  (nearby_inverse em (cf_reals Z) E E complete B uc (shifted Z E m T t) (shifted_linear Z E m l T k t) (shifted Z E m T s) (shifted_linear Z E m l T k s) J C r a (shifts_differ Z E m l T s t a i) f) ;
+Schema resolvent_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T) (s : Complex) (J : Fun (cf_reals Z) E E)
+    (C : Scalar) (r : IsResolventAt Z E m T s J C) (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a)
+    (f : IsFactor (cf_reals Z) (C * a))
+    : (Exists (J' : Fun (cf_reals Z) E E) * IsResolventAt Z E m T t J' (inv (1 - C * a) * C)) :=
+  (nearby_inverse em (cf_reals Z) E E complete B uc (shifted Z E m T t) (shifted_linear Z E m l T k t)
+    (shifted Z E m T s)
+    (shifted_linear Z E m l T k s)
+    J
+    C
+    r
+    a
+    (shifts_differ Z E m l T s t a i)
+    f) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # C a <= 1/2 for a <= d, where d = 1/(2 (C + 1)) > 0
-Schema small_shift (K : OrderedField) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (a : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (h : (fle K a (shareOf K C (fhalf K)))) : (IsFactor K (rmul (ring K) C a)) :=
-  (factor_of_lt K (rmul (ring K) C a) (fmul_nonneg K C a C0 a0) (fle_lt_trans K (rmul (ring K) C a) (fhalf K) (rone (ring K))
-    (fle_trans K (rmul (ring K) C a) (rmul (ring K) C (shareOf K C (fhalf K))) (fhalf K) (fmul_le K a (shareOf K C (fhalf K)) C C0 h)
-      (fle_eq K (rmul (ring K) (shareOf K C (fhalf K)) C) (rmul (ring K) C (shareOf K C (fhalf K))) (fhalf K) (fhalf K) (rmul_comm (ring K) (shareOf K C (fhalf K)) C) (refl (fhalf K)) (share_times K C (fhalf K) C0 (fhalf_pos K))))
-    (flt_eq K (fhalf K) (fhalf K) (radd (ring K) (fhalf K) (fhalf K)) (rone (ring K)) (refl (fhalf K)) (fhalf_and_half K) (fabove K (fhalf K) (fhalf K) (fhalf_pos K))))) ;
-abbrevFm ResolventWithin (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) (d : (rel (ring (cf_reals Z)))) := (Forall (t : (rel (cf_ring Z))) -> (Forall (a : (rel (ring (cf_reals Z)))) -> (Forall (i : (IsModulus Z (radd (cf_ring Z) t (rneg (cf_ring Z) s)) a)) -> (Forall (h : (fle (cf_reals Z) a d)) -> (InResolventSet Z E m T t))))) ;
-Schema resolvent_set_open (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (em : ExcludedMiddle) (complete : (SupremumLaw (cf_reals Z))) (B : (IsBanach (cf_reals Z) E)) (uc : (UniqueChoice (el (vecs E)) (el (vecs E)))) (T : (Fun (cf_reals Z) E E)) (k : (IsComplexLinear Z E m E m T)) (s : (rel (cf_ring Z))) (r : (InResolventSet Z E m T s)) : (Exists (d : (rel (ring (cf_reals Z)))) * (Both (flt (cf_reals Z) (rzero (ring (cf_reals Z))) d) (ResolventWithin Z E m T s d))) :=
-  (exists_elim (J. r'. (exists_elim (C. i. (exists_intro (d. (Both (flt (cf_reals Z) (rzero (ring (cf_reals Z))) d) (ResolventWithin Z E m T s d))) (shareOf (cf_reals Z) C (fhalf (cf_reals Z))) (both (flt (cf_reals Z) (rzero (ring (cf_reals Z))) (shareOf (cf_reals Z) C (fhalf (cf_reals Z)))) (ResolventWithin Z E m T s (shareOf (cf_reals Z) C (fhalf (cf_reals Z))))
-      (share_pos (cf_reals Z) C (fhalf (cf_reals Z)) (fst (snd i)) (fhalf_pos (cf_reals Z)))
-      (fn (t : (rel (cf_ring Z))) => (fn (a : (rel (ring (cf_reals Z)))) => (fn (j : (IsModulus Z (radd (cf_ring Z) t (rneg (cf_ring Z) s)) a)) => (fn (h : (fle (cf_reals Z) a (shareOf (cf_reals Z) C (fhalf (cf_reals Z))))) =>
-        (in_resolvent_set Z E m T t (rmul (ring (cf_reals Z)) (finv (cf_reals Z) (rsub (ring (cf_reals Z)) (rone (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) C a))) C) (resolvent_near Z E m l em complete B uc T k s J C i t a j (small_shift (cf_reals Z) C (fst (snd i)) a (fst j) h)))))))))) r')) r) ;
+Schema small_shift (C : Scalar) (C0 : 0 <= C) (a : Scalar) (a0 : 0 <= a) (h : a <= shareOf K C half)
+    : IsFactor K (C * a) :=
+  (factor_of_lt K (C * a) (fmul_nonneg K C a C0 a0)
+    (fle_lt_trans K (C * a) half 1
+      (fle_trans K (C * a) (C * shareOf K C half) half (fmul_le K a (shareOf K C half) C C0 h)
+        (fle_eq K (shareOf K C half * C) (C * shareOf K C half) half half
+          (rmul_comm Ring (shareOf K C half) C)
+          (refl half)
+          (share_times K C half C0 (fhalf_pos K))))
+      (flt_eq K half half (half + half) 1 (refl half) (fhalf_and_half K) (fabove K half half (fhalf_pos K))))) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# Each t with |t - s| <= d is in the resolvent set of T.
+# Example: T x = 2 x with s = 5 and d = 2.
+# Counterexample: T x = 2 x with s = 5 and d = 3, as t = 2 is then one of them.
+abbrevFm ResolventWithin (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) (d : Scalar) :=
+  (Forall (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (h : a <= d) ->
+    InResolventSet Z E m T t) ;
+Schema resolvent_set_open (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T) (s : Complex) (r : InResolventSet Z E m T s)
+    : (Exists (d : Scalar) * Both (0 < d) (ResolventWithin Z E m T s d)) :=
+  (exists_elim
+    (J. r'. (exists_elim
+        (C. i. (exists_intro
+            (d. Both (0 < d) (ResolventWithin Z E m T s d))
+            (shareOf (cf_reals Z) C half)
+            (both (0 < shareOf (cf_reals Z) C half)
+              (ResolventWithin Z E m T s (shareOf (cf_reals Z) C half))
+              (share_pos (cf_reals Z) C half (fst (snd i)) (fhalf_pos (cf_reals Z)))
+              (fn (t : Complex) (a : Scalar) (j : IsModulus Z (t +_Z (-_Z s)) a) (h : a <= shareOf (cf_reals Z) C half) =>
+                (in_resolvent_set Z E m T t (inv (1 - C * a) * C)
+                  (resolvent_near Z E m l em complete B uc T k s J C i t a j
+                    (small_shift (cf_reals Z) C (fst (snd i)) a (fst j) h)))))))
+        r'))
+    r) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
 
 # ---- the spectrum is bounded ----
 
 # 1/s = conj(s) / |s|^2
-abbrevTerm scalarInverse (Z : ComplexField) (s : (rel (cf_ring Z))) : (rel (cf_ring Z)) := (rmul (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) ((cf_conj Z) s)) ;
-Schema scalar_inverse_left (Z : ComplexField) (s : (rel (cf_ring Z))) (n : (Not (Id (rel (ring (cf_reals Z))) ((cf_square Z) s) (rzero (ring (cf_reals Z)))))) : (Id (rel (cf_ring Z)) (rmul (cf_ring Z) (scalarInverse Z s) s) ((cf_real Z) (rone (ring (cf_reals Z))))) :=
-  (eq_trans (rel (cf_ring Z)) (rmul (cf_ring Z) (scalarInverse Z s) s) (rmul (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) (rmul (cf_ring Z) ((cf_conj Z) s) s)) ((cf_real Z) (rone (ring (cf_reals Z)))) (rmul_assoc (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) ((cf_conj Z) s) s)
-    (eq_trans (rel (cf_ring Z)) (rmul (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) (rmul (cf_ring Z) ((cf_conj Z) s) s)) (rmul (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) ((cf_real Z) ((cf_square Z) s))) ((cf_real Z) (rone (ring (cf_reals Z))))
-      (eq_map (rel (cf_ring Z)) (rel (cf_ring Z)) (z. (rmul (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) z)) (rmul (cf_ring Z) ((cf_conj Z) s) s) ((cf_real Z) ((cf_square Z) s)) (eq_sym (rel (cf_ring Z)) ((cf_real Z) ((cf_square Z) s)) (rmul (cf_ring Z) ((cf_conj Z) s) s) (fst ((snd (snd (snd (snd (snd (complex_laws Z)))))) s))))
-      (eq_trans (rel (cf_ring Z)) (rmul (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) ((cf_real Z) ((cf_square Z) s))) ((cf_real Z) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) ((cf_square Z) s)) ((cf_square Z) s))) ((cf_real Z) (rone (ring (cf_reals Z))))
-        (eq_sym (rel (cf_ring Z)) ((cf_real Z) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) ((cf_square Z) s)) ((cf_square Z) s))) (rmul (cf_ring Z) ((cf_real Z) (finv (cf_reals Z) ((cf_square Z) s))) ((cf_real Z) ((cf_square Z) s))) (((fst (snd (complex_laws Z))) (finv (cf_reals Z) ((cf_square Z) s))) ((cf_square Z) s)))
-        (eq_map (rel (ring (cf_reals Z))) (rel (cf_ring Z)) (z. ((cf_real Z) z)) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) ((cf_square Z) s)) ((cf_square Z) s)) (rone (ring (cf_reals Z))) (finv_left (cf_reals Z) ((cf_square Z) s) n))))) ;
-Schema modulus_square_ne (Z : ComplexField) (s : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z s a)) (p : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) a)) : (Not (Id (rel (ring (cf_reals Z))) ((cf_square Z) s) (rzero (ring (cf_reals Z))))) :=
-  (fn (e : (Id (rel (ring (cf_reals Z))) ((cf_square Z) s) (rzero (ring (cf_reals Z))))) => ((fpos_ne_zero (cf_reals Z) a p) (fsquare_zero (cf_reals Z) a (eq_trans (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) a a) ((cf_square Z) s) (rzero (ring (cf_reals Z))) (snd i) e)))) ;
-Schema scalar_inverse_scales (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (s : (rel (cf_ring Z))) (n : (Not (Id (rel (ring (cf_reals Z))) ((cf_square Z) s) (rzero (ring (cf_reals Z)))))) (x : (el (vecs E))) : (Id (el (vecs E)) ((m (scalarInverse Z s)) ((m s) x)) x) :=
-  (eq_trans (el (vecs E)) ((m (scalarInverse Z s)) ((m s) x)) ((m (rmul (cf_ring Z) (scalarInverse Z s) s)) x) x (eq_sym (el (vecs E)) ((m (rmul (cf_ring Z) (scalarInverse Z s) s)) x) ((m (scalarInverse Z s)) ((m s) x)) ((((fst (snd l)) (scalarInverse Z s)) s) x))
-    (eq_trans (el (vecs E)) ((m (rmul (cf_ring Z) (scalarInverse Z s) s)) x) ((m ((cf_real Z) (rone (ring (cf_reals Z))))) x) x (eq_map (rel (cf_ring Z)) (el (vecs E)) (z. ((m z) x)) (rmul (cf_ring Z) (scalarInverse Z s) s) ((cf_real Z) (rone (ring (cf_reals Z)))) (scalar_inverse_left Z s n))
-      (eq_trans (el (vecs E)) ((m ((cf_real Z) (rone (ring (cf_reals Z))))) x) (scaled E (rone (ring (cf_reals Z))) x) x (((fst (snd (snd l))) (rone (ring (cf_reals Z)))) x) (one_scaled (cf_reals Z) E x)))) ;
+# s is a scalar that is not 0.
+# Example: 1/i = -i; 1/(3 + 4 i) = (3 - 4 i)/25.
+abbrevTerm scalarInverse (s : Complex) : Complex := complex (inv (sqabs s)) *_Z conj s ;
+Schema scalar_inverse_left (s : Complex) (n : sqabs s ≠ 0) : scalarInverse Z s *_Z s =_Z complex 1 :=
+  calc scalarInverse Z s *_Z s
+    =_Z complex (inv (sqabs s)) *_Z (conj s *_Z s)
+        by rmul_assoc (cf_ring Z) (complex (inv (sqabs s))) (conj s) s
+    =_Z complex (inv (sqabs s)) *_Z complex (sqabs s)  by sym fst ((snd (snd (snd (snd (snd (complex_laws Z)))))) s)
+    =_Z complex (inv (sqabs s) * sqabs s)
+        by sym ((fst (snd (complex_laws Z))) (inv (sqabs s))) (sqabs s)
+    =_Z complex 1                                      by finv_left (cf_reals Z) (sqabs s) n in Scalar ;
+Schema modulus_square_ne (s : Complex) (a : Scalar) (i : IsModulus Z s a) (p : 0 < a) : sqabs s ≠ 0 :=
+  (fn (e : sqabs s = 0) =>
+    ((fpos_ne_zero (cf_reals Z) a p)
+      (fsquare_zero (cf_reals Z) a
+        (calc a * a
+          = sqabs s  by snd i
+          = 0        by e)))) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema scalar_inverse_scales (m : ScalingOn Z E) (l : ComplexScaling Z E m) (s : Complex) (n : sqabs s ≠ 0)
+    (x : Vec E) : (m (scalarInverse Z s)) ((m s) x) =_E x :=
+  calc (m (scalarInverse Z s)) ((m s) x)
+    =_E (m (scalarInverse Z s *_Z s)) x  by sym (((fst (snd l)) (scalarInverse Z s)) s) x
+    =_E (m (complex 1)) x
+        by (eq_map Complex (Vec E) (z. (m z) x) (scalarInverse Z s *_Z s) (complex 1)
+          (scalar_inverse_left Z s n))
+    =_E 1 x                          by ((fst (snd (snd l))) 1) x
+    =_E x                                by one_scaled (cf_reals Z) E x ;
 # |x / s| = |x| / |s|
-Schema scaling_inverse (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (s : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z s a)) (p : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) a)) : (IsBoundedInverse (cf_reals Z) E E (m s) (m (scalarInverse Z s)) (finv (cf_reals Z) a)) :=
-  (both (InverseMaps (cf_reals Z) E E (m s) (m (scalarInverse Z s))) (Both (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (finv (cf_reals Z) a)) (BoundedBy (cf_reals Z) E E (m (scalarInverse Z s)) (finv (cf_reals Z) a)))
-    (both (Forall (w : (el (vecs E))) -> (Id (el (vecs E)) ((m s) ((m (scalarInverse Z s)) w)) w)) (Forall (v : (el (vecs E))) -> (Id (el (vecs E)) ((m (scalarInverse Z s)) ((m s) v)) v))
-      (fn (w : (el (vecs E))) => (eq_trans (el (vecs E)) ((m s) ((m (scalarInverse Z s)) w)) ((m (scalarInverse Z s)) ((m s) w)) w (scalings_commute Z E m l s (scalarInverse Z s) w) (scalar_inverse_scales Z E m l s (modulus_square_ne Z s a i p) w)))
-      (fn (v : (el (vecs E))) => (scalar_inverse_scales Z E m l s (modulus_square_ne Z s a i p) v)))
-    (both (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (finv (cf_reals Z) a)) (BoundedBy (cf_reals Z) E E (m (scalarInverse Z s)) (finv (cf_reals Z) a)) (fst (finv_pos (cf_reals Z) a p)) (fn (w : (el (vecs E))) => (fle_of_eq (cf_reals Z) (norm E ((m (scalarInverse Z s)) w)) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) (norm E w))
-      (eq_sym (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) (norm E w)) (norm E ((m (scalarInverse Z s)) w)) (eq_trans (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) (norm E w)) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) (rmul (ring (cf_reals Z)) a (norm E ((m (scalarInverse Z s)) w)))) (norm E ((m (scalarInverse Z s)) w))
-        (eq_map (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))) (z. (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) z)) (norm E w) (rmul (ring (cf_reals Z)) a (norm E ((m (scalarInverse Z s)) w)))
-          (eq_trans (rel (ring (cf_reals Z))) (norm E w) (norm E ((m s) ((m (scalarInverse Z s)) w))) (rmul (ring (cf_reals Z)) a (norm E ((m (scalarInverse Z s)) w))) (norm_eq (cf_reals Z) E w ((m s) ((m (scalarInverse Z s)) w)) (eq_sym (el (vecs E)) ((m s) ((m (scalarInverse Z s)) w)) w (eq_trans (el (vecs E)) ((m s) ((m (scalarInverse Z s)) w)) ((m (scalarInverse Z s)) ((m s) w)) w (scalings_commute Z E m l s (scalarInverse Z s) w) (scalar_inverse_scales Z E m l s (modulus_square_ne Z s a i p) w)))) (complex_scaled_norm Z E m l s a i ((m (scalarInverse Z s)) w))))
-        (eq_trans (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) (rmul (ring (cf_reals Z)) a (norm E ((m (scalarInverse Z s)) w)))) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) a) (norm E ((m (scalarInverse Z s)) w))) (norm E ((m (scalarInverse Z s)) w)) (eq_sym (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) a) (norm E ((m (scalarInverse Z s)) w))) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) (rmul (ring (cf_reals Z)) a (norm E ((m (scalarInverse Z s)) w)))) (rmul_assoc (ring (cf_reals Z)) (finv (cf_reals Z) a) a (norm E ((m (scalarInverse Z s)) w))))
-          (eq_trans (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) a) (norm E ((m (scalarInverse Z s)) w))) (rmul (ring (cf_reals Z)) (rone (ring (cf_reals Z))) (norm E ((m (scalarInverse Z s)) w))) (norm E ((m (scalarInverse Z s)) w)) (eq_map (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))) (z. (rmul (ring (cf_reals Z)) z (norm E ((m (scalarInverse Z s)) w)))) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) a) (rone (ring (cf_reals Z))) (finv_left (cf_reals Z) a (fpos_ne_zero (cf_reals Z) a p))) (rone_left (ring (cf_reals Z)) (norm E ((m (scalarInverse Z s)) w))))))))))) ;
+Schema scaling_inverse (m : ScalingOn Z E) (l : ComplexScaling Z E m) (s : Complex) (a : Scalar)
+    (i : IsModulus Z s a) (p : 0 < a) : IsBoundedInverse (cf_reals Z) E E (m s) (m (scalarInverse Z s)) (inv a) :=
+  (both
+    (InverseMaps (cf_reals Z) E E (m s) (m (scalarInverse Z s)))
+    (Both (0 <= inv a) (BoundedBy (cf_reals Z) E E (m (scalarInverse Z s)) (inv a)))
+    (both
+      (Forall (w : Vec E) -> (m s) ((m (scalarInverse Z s)) w) =_E w)
+      (Forall (v : Vec E) -> (m (scalarInverse Z s)) ((m s) v) =_E v)
+      (fn (w : Vec E) =>
+        (calc (m s) ((m (scalarInverse Z s)) w)
+          =_E (m (scalarInverse Z s)) ((m s) w)  by scalings_commute Z E m l s (scalarInverse Z s) w
+          =_E w                                  by scalar_inverse_scales Z E m l s (modulus_square_ne Z s a i p) w))
+      (fn (v : Vec E) => scalar_inverse_scales Z E m l s (modulus_square_ne Z s a i p) v))
+    (both (0 <= inv a)
+      (BoundedBy (cf_reals Z) E E (m (scalarInverse Z s)) (inv a))
+      (fst (finv_pos (cf_reals Z) a p))
+      (fn (w : Vec E) =>
+        (fle_of_eq (cf_reals Z) (|(m (scalarInverse Z s)) w|_E) (inv a * |w|_E)
+          (eq_sym Scalar (inv a * |w|_E) (|(m (scalarInverse Z s)) w|_E)
+            (calc inv a * |w|_E
+              = inv a * (a * |(m (scalarInverse Z s)) w|_E)
+                  by (calc |w|_E
+                    = |(m s) ((m (scalarInverse Z s)) w)|_E
+                        by (norm_eq (cf_reals Z) E w ((m s) ((m (scalarInverse Z s)) w))
+                          (eq_sym (Vec E) ((m s) ((m (scalarInverse Z s)) w)) w
+                            (calc (m s) ((m (scalarInverse Z s)) w)
+                              =_E (m (scalarInverse Z s)) ((m s) w)
+                                  by scalings_commute Z E m l s (scalarInverse Z s) w
+                              =_E w
+                                  by scalar_inverse_scales Z E m l s (modulus_square_ne Z s a i p) w)))
+                        at |w|_E
+                    = a * |(m (scalarInverse Z s)) w|_E
+                        by complex_scaled_norm Z E m l s a i ((m (scalarInverse Z s)) w))
+              = inv a * a * |(m (scalarInverse Z s)) w|_E
+                  by sym rmul_assoc Ring (inv a) a (|(m (scalarInverse Z s)) w|_E)
+              = 1 * |(m (scalarInverse Z s)) w|_E
+                  by finv_left (cf_reals Z) a (fpos_ne_zero (cf_reals Z) a p)
+              = |(m (scalarInverse Z s)) w|_E                by rone_left Ring (|(m (scalarInverse Z s)) w|_E))))))) ;
 # (s - T) x - s x = - T x
-Schema shift_near_scaling (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (T : (Fun (cf_reals Z) E E)) (s : (rel (cf_ring Z))) (c : (rel (ring (cf_reals Z)))) (b : (BoundedBy (cf_reals Z) E E T c)) : (BoundedBy (cf_reals Z) E E (mapDifference (cf_reals Z) E E (shifted Z E m T s) (m s)) c) :=
-  (fn (x : (el (vecs E))) => (fle_eq (cf_reals Z) (norm E (T x)) (norm E (nsub (cf_reals Z) E ((shifted Z E m T s) x) ((m s) x))) (rmul (ring (cf_reals Z)) c (norm E x)) (rmul (ring (cf_reals Z)) c (norm E x))
-    (eq_trans (rel (ring (cf_reals Z))) (norm E (T x)) (norm E (nsub (cf_reals Z) E ((m s) x) ((shifted Z E m T s) x))) (norm E (nsub (cf_reals Z) E ((shifted Z E m T s) x) ((m s) x)))
-      (norm_eq (cf_reals Z) E (T x) (nsub (cf_reals Z) E ((m s) x) ((shifted Z E m T s) x)) (eq_sym (el (vecs E)) (nsub (cf_reals Z) E ((m s) x) ((shifted Z E m T s) x)) (T x) (eq_trans (el (vecs E)) (nsub (cf_reals Z) E ((m s) x) ((shifted Z E m T s) x)) (gadd (vecs E) ((m s) x) (nsub (cf_reals Z) E (T x) ((m s) x))) (T x)
-        (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) ((m s) x) z)) (gneg (vecs E) ((shifted Z E m T s) x)) (nsub (cf_reals Z) E (T x) ((m s) x)) (group_neg_sub (vecs E) ((m s) x) (T x))) (group_add_sub (vecs E) ((m s) x) (T x)))))
-      (norm_sub_flip (cf_reals Z) E ((m s) x) ((shifted Z E m T s) x))) (refl (rmul (ring (cf_reals Z)) c (norm E x))) (b x))) ;
+Schema shift_near_scaling (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) (c : Scalar)
+    (b : BoundedBy (cf_reals Z) E E T c)
+    : BoundedBy (cf_reals Z) E E (mapDifference (cf_reals Z) E E (shifted Z E m T s) (m s)) c :=
+  (fn (x : Vec E) =>
+    (fle_eq (cf_reals Z) (|T x|_E) (|(shifted Z E m T s) x -_E (m s) x|_E) (c * |x|_E) (c * |x|_E)
+      (calc |T x|_E
+        = |(m s) x -_E (shifted Z E m T s) x|_E
+            by (norm_eq (cf_reals Z) E (T x) ((m s) x -_E (shifted Z E m T s) x)
+              (eq_sym (Vec E) ((m s) x -_E (shifted Z E m T s) x) (T x)
+                (calc (m s) x -_E (shifted Z E m T s) x
+                  =_E (m s) x +_E (T x -_E (m s) x)
+                      by (eq_map (Vec E) (Vec E) (z. (m s) x +_E z) (-_E (shifted Z E m T s) x)
+                        (T x -_E (m s) x)
+                        (group_neg_sub (vecs E) ((m s) x) (T x)))
+                  =_E T x                            by group_add_sub (vecs E) ((m s) x) (T x)))) at |T x|_E
+        = |(shifted Z E m T s) x -_E (m s) x|_E
+            by norm_sub_flip (cf_reals Z) E ((m s) x) ((shifted Z E m T s) x) at |(m s) x -_E (shifted Z E m T s) x|_E)
+      (refl (c * |x|_E))
+      (b x))) ;
 # If |T x| <= c |x| and c < |s|, then s - T has a bounded inverse.
-Schema resolvent_outside (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (em : ExcludedMiddle) (complete : (SupremumLaw (cf_reals Z))) (B : (IsBanach (cf_reals Z) E)) (uc : (UniqueChoice (el (vecs E)) (el (vecs E)))) (T : (Fun (cf_reals Z) E E)) (k : (IsComplexLinear Z E m E m T)) (c : (rel (ring (cf_reals Z)))) (c0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) c)) (b : (BoundedBy (cf_reals Z) E E T c)) (s : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z s a)) (p : (flt (cf_reals Z) c a)) : (InResolventSet Z E m T s) :=
-  (in_resolvent_set Z E m T s (rmul (ring (cf_reals Z)) (finv (cf_reals Z) (rsub (ring (cf_reals Z)) (rone (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) c))) (finv (cf_reals Z) a))
-    (nearby_inverse em (cf_reals Z) E E complete B uc (shifted Z E m T s) (shifted_linear Z E m l T k s) (m s) (complex_scaling_linear Z E m l s) (m (scalarInverse Z s)) (finv (cf_reals Z) a) (scaling_inverse Z E m l s a i (fle_lt_trans (cf_reals Z) (rzero (ring (cf_reals Z))) c a c0 p)) c (shift_near_scaling Z E m T s c b)
-      (factor_of_lt (cf_reals Z) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) c) (fmul_nonneg (cf_reals Z) (finv (cf_reals Z) a) c (fst (finv_pos (cf_reals Z) a (fle_lt_trans (cf_reals Z) (rzero (ring (cf_reals Z))) c a c0 p))) c0) (flt_eq (cf_reals Z) (fquot (cf_reals Z) c a) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) a) c) (rone (ring (cf_reals Z))) (rone (ring (cf_reals Z))) (rmul_comm (ring (cf_reals Z)) c (finv (cf_reals Z) a)) (refl (rone (ring (cf_reals Z)))) (fquot_lt_one (cf_reals Z) c a (fle_lt_trans (cf_reals Z) (rzero (ring (cf_reals Z))) c a c0 p) p))))) ;
-Schema spectrum_below_norm (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : (ScalingOn Z E)) (l : (ComplexScaling Z E m)) (em : ExcludedMiddle) (complete : (SupremumLaw (cf_reals Z))) (B : (IsBanach (cf_reals Z) E)) (uc : (UniqueChoice (el (vecs E)) (el (vecs E)))) (T : (Fun (cf_reals Z) E E)) (k : (IsComplexLinear Z E m E m T)) (n : (rel (ring (cf_reals Z)))) (N : (IsOperatorNorm (cf_reals Z) E E T n)) (s : (rel (cf_ring Z))) (a : (rel (ring (cf_reals Z)))) (i : (IsModulus Z s a)) (h : (InSpectrum Z E m T s)) : (fle (cf_reals Z) a n) :=
-  (fle_of_not_lt (cf_reals Z) a n (fn (p : (flt (cf_reals Z) n a)) => (h (resolvent_outside Z E m l em complete B uc T k n (operator_norm_nonneg (cf_reals Z) E E T n N) (operator_norm_bound (cf_reals Z) E E T (complex_is_linear Z E m l E m l T k) n N) s a i p)))) ;
+Schema resolvent_outside (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T) (c : Scalar) (c0 : 0 <= c)
+    (b : BoundedBy (cf_reals Z) E E T c) (s : Complex) (a : Scalar) (i : IsModulus Z s a) (p : c < a)
+    : InResolventSet Z E m T s :=
+  (in_resolvent_set Z E m T s (inv (1 - inv a * c) * inv a)
+    (nearby_inverse em (cf_reals Z) E E complete B uc (shifted Z E m T s) (shifted_linear Z E m l T k s)
+      (m s)
+      (complex_scaling_linear Z E m l s)
+      (m (scalarInverse Z s))
+      (inv a)
+      (scaling_inverse Z E m l s a i (fle_lt_trans (cf_reals Z) 0 c a c0 p))
+      c
+      (shift_near_scaling Z E m T s c b)
+      (factor_of_lt (cf_reals Z) (inv a * c)
+        (fmul_nonneg (cf_reals Z) (inv a) c
+          (fst (finv_pos (cf_reals Z) a (fle_lt_trans (cf_reals Z) 0 c a c0 p)))
+          c0)
+        (flt_eq (cf_reals Z) (fquot (cf_reals Z) c a) (inv a * c) 1 1 (rmul_comm Ring c (inv a)) (refl 1)
+          (fquot_lt_one (cf_reals Z) c a (fle_lt_trans (cf_reals Z) 0 c a c0 p) p))))) ;
+Schema spectrum_below_norm (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T) (n : Scalar)
+    (N : IsOperatorNorm (cf_reals Z) E E T n) (s : Complex) (a : Scalar) (i : IsModulus Z s a)
+    (h : InSpectrum Z E m T s) : a <= n :=
+  (fle_of_not_lt (cf_reals Z) a n
+    (fn (p : n < a) =>
+      (h
+        (resolvent_outside Z E m l em complete B uc T k n
+          (operator_norm_nonneg (cf_reals Z) E E T n N)
+          (operator_norm_bound (cf_reals Z) E E T (complex_is_linear Z E m l E m l T k) n N)
+          s
+          a
+          i
+          p)))) ;
+
+End ;
