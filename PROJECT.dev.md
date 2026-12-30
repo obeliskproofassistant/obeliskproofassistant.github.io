@@ -14,7 +14,23 @@ it only when the user names it or approves.
 | Render the pages of the projects beside Obelisk (`hyperdoctrine/`, `theory-chain/`) from their own repositories | `python3 tools/render_project_pages.py`; never edit these two folders by hand |
 | Check local links | `python3 tools/check_html_links.py` |
 | Run the site tests | `python3 -B -m unittest discover -s tests`. Install `tools/requirements-docs.txt` for the renderer tests. The formula-display test uses Playwright, Chromium and system fonts. |
+| List interface texts without a German translation | `python3 tools/interface_translations.py` (needs Playwright) |
 | Rebuild `foundations.pdf` | build `/botworkspace/foundations/001_foundations.tex` (see `foundations/PROJECT.dev.md`) and copy the PDF here |
+
+## Languages
+
+The interface is in English and German (operator, 2026-12-30); everything generated, the outlines, PDFs, code and comments
+are English only.
+
+- **Write English only.** `js/language.js` looks up each text of the page in `js/language_de.js` by its English wording,
+  and shows the English text if it finds none. So a changed text is English until the next translation, never wrong.
+- **Once a month** the agent `.claude/agents/interface-translation.md` translates what is new or changed. It also has the
+  vocabulary.
+- **Which pages:** those listed in `PAGES` of `tools/interface_translations.py`: the portal, `about.html` and the frame of
+  the outlines page. To add a page, load `js/language.js` in it, add a button with the class `language-switch`
+  (hidden, `translate="no"`), and list it there.
+- `translate="no"` keeps an element as it is (names, addresses, file formats).
+- The first visit is in English; the choice is kept in the browser (`localStorage`, `opa_language`).
 
 ## Rules for this repository
 
