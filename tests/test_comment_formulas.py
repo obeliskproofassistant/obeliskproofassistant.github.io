@@ -1,0 +1,31 @@
+"""js/formula_display.js finds the formulas in the comment of an outline (formulaParts), which are not green."""
+import json
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parents[1]
+NODE = shutil.which("node") or "/botworkspace/installed/bin/node"
+SCRIPT = """
+const text = require('fs').readFileSync(process.argv[1], 'utf8');
+const part = text.slice(text.indexOf('const SIGN'), text.indexOf('for (const comment of'));
+const formulaParts = new Function(part + 'return formulaParts;')();
+const lines = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+process.stdout.write(JSON.stringify(lines.map(line => formulaParts(line.replace(/[{}]/g, '')).map(([t, f]) => f ? `{${t}}` : t).join(''))));
+"""
+# a formula stands in braces
+LINES = ["# {x <= y} gives {x + z <= y + z}", "# {T(x, y) = <x, y>}, for {x} and {y} in {R^2}.", "# A set with a lower bound, and {A} is a set.",
+         "# the square root of {a}", "# {isSet} and {by_cases}, see order.obt.", "# Proposition 7.2.2 (e) of C. Baer, version of 2023.",
+         "# - (em : ExcludedMiddle): in MKTD3 it is a theorem.", '# "{x} divides {y}"', "# it is distributive over the sum."]
+
+
+class CommentFormulas(unittest.TestCase):
+    def test_formulas(self):
+        run = subprocess.run([NODE, "-e", SCRIPT, str(SITE / "js/formula_display.js")], input=json.dumps(LINES), text=True, capture_output=True, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout), LINES)
+
+
+if __name__ == "__main__":
+    unittest.main()
