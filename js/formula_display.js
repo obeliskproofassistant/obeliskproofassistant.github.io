@@ -253,3 +253,43 @@ for (const comment of document.querySelectorAll('.ol-comment')) {
     }));
   }
 }
+
+// Statements of MKTD3 and of the libraries over it: each sign gets a class for its role, and css/formula_display.css has the colours.
+// MKTD1A has its colours from its own printer (set_theory_prover/program/shared/libs/colors.ML).
+const COLOURED = ['MKTD3', 'Analysis', 'FunctionalAnalysis', 'DifferentialGeometry'];
+// The role of a sign that is a link: href is the link and text the sign.
+function signRole(href, text) {
+  if (href.startsWith('#term-binding-')) return 'variable';
+  if (href.endsWith('#judgement') || /^[()[\]{}⟨⟩:,]$/.test(text)) return 'mark';
+  if (/^[ΠΣλ∀∃→×]$/.test(text)) return 'binder';
+  if (/^[=≠<>≤≥≼≺∈∉⊆⊂↔]$/.test(text)) return 'relation';
+  return /^(\p{Lu}[\p{L}\d]|[𝟘𝟙]$)/u.test(text) ? 'type' : 'function';     // Prop, NormedSpace; but V, norm
+}
+// [text, is a variable] for the parts of a text without links. All names of the theory are links, so another name is a variable.
+function variableParts(text) {
+  return text.split(/(\p{L}[\p{L}\d_]*['′]*)/u).map((part, i) => [part, i % 2 === 1 && !/^(type|where)$/.test(part)]).filter(([part]) => part);
+}
+for (const statements of COLOURED.includes(document.body?.dataset.theory) ? document.querySelectorAll('.outline') : []) {
+  // the parts with colours of their own: comments, names, numbers, kinds, headings, proofs and blocks of a theory file
+  const other = '.ol-num, .ol-kind, .ol-name, .ol-head, .ol-side, .ol-comment, .ol-proof, .obt';
+  for (const link of statements.querySelectorAll('a.sym-link')) {
+    if (!link.closest(other)) link.classList.add('sign-' + signRole(link.getAttribute('href'), link.textContent));
+  }
+  for (const place of statements.querySelectorAll('[id^="term-binding-"]')) {
+    if (!place.closest(other)) place.classList.add('sign-variable');
+  }
+  const texts = document.createTreeWalker(statements, NodeFilter.SHOW_TEXT), found = [];
+  while (texts.nextNode()) {
+    const node = texts.currentNode;
+    if (/\p{L}/u.test(node.data) && !node.parentElement.closest(other + ', a, .sign-variable')) found.push(node);
+  }
+  for (const node of found) {
+    node.replaceWith(...variableParts(node.data).map(([text, variable]) => {
+      if (!variable) return text;
+      const span = document.createElement('span');
+      span.className = 'sign-variable';
+      span.textContent = text;
+      return span;
+    }));
+  }
+}
